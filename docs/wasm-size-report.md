@@ -85,6 +85,8 @@
 | `simbiguity_morphogenesis_wasm.simd.wasm` | N/A | 63,033 | 65,000 | N/A | N/A | 57,695 | 4,364 |
 | `simbiguity_stigmergy_wasm.wasm` | N/A | 85,963 | 88,000 | N/A | N/A | 78,224 | 6,404 |
 | `simbiguity_stigmergy_wasm.simd.wasm` | N/A | 84,416 | 86,500 | N/A | N/A | 76,687 | 6,404 |
+| `simbiguity_wildfire_wasm.wasm` | N/A | 178,785 | 182,000 | N/A | N/A | 123,834 | 53,546 |
+| `simbiguity_wildfire_wasm.simd.wasm` | N/A | 183,889 | 187,000 | N/A | N/A | 128,948 | 53,546 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -995,6 +997,30 @@
   - `<simbiguity_math::sparse::SparseLu>::factor`: 1,880 B
   - `<std::thread::local::LocalKey<core::cell::RefCell<simbiguity_stigmergy_wasm::state::BridgeState>>>::with<simbiguity_stigmergy_wasm::stigmergy_new::{closure#0}, i32>`: 1,838 B
 - **Unused / bloat flags:** core::fmt/float/panic machinery (6166 B: fmt=4051, float=0, panic=2115); repeated generic monomorphizations (~19334 B extra)
+
+#### `simbiguity_wildfire_wasm.wasm`
+- **Sections:** total 178,785 B stripped (123,834 B code, 53,546 B data; 294/294 functions named)
+- **Top crates (code body):** `simbiguity_wind` (32,879 B), `simbiguity_terrain` (30,979 B), `simbiguity_wildfire` (22,670 B), `dlmalloc` (7,970 B), `simbiguity_wildfire_wasm` (6,607 B)
+- **Formatting & panic code:** 5,013 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,907 B); **duplicated generics:** ~11,143 B extra across 29 stems
+- **Top functions:**
+  - `<simbiguity_wind::mass_consistent::MassConsistentField>::solve`: 21,730 B
+  - `<simbiguity_terrain::LandscapeSim>::preset`: 9,129 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `simbiguity_terrain::hillslope::relax_talus`: 4,672 B
+  - `<simbiguity_wildfire_wasm::scenes::WildfireScene>::build`: 4,581 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (5013 B: fmt=3106, float=0, panic=1907); repeated generic monomorphizations (~11143 B extra); large static data section (53546 B)
+
+#### `simbiguity_wildfire_wasm.simd.wasm`
+- **Sections:** total 183,889 B stripped (128,948 B code, 53,546 B data; 292/292 functions named)
+- **Top crates (code body):** `simbiguity_wind` (36,194 B), `simbiguity_terrain` (33,975 B), `simbiguity_wildfire` (22,467 B), `dlmalloc` (7,970 B), `simbiguity_wildfire_wasm` (6,433 B)
+- **Formatting & panic code:** 5,013 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,907 B); **duplicated generics:** ~10,940 B extra across 29 stems
+- **Top functions:**
+  - `<simbiguity_wind::mass_consistent::MassConsistentField>::solve`: 25,323 B
+  - `<simbiguity_terrain::LandscapeSim>::preset`: 9,393 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `simbiguity_terrain::hillslope::relax_talus`: 4,785 B
+  - `<simbiguity_wildfire_wasm::scenes::WildfireScene>::build`: 4,437 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (5013 B: fmt=3106, float=0, panic=1907); repeated generic monomorphizations (~10940 B extra); large static data section (53546 B)
 
 ## 2. What shrinks them, and at what cost
 

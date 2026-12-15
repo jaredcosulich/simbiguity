@@ -109,6 +109,8 @@
     "crates/simbiguity-lightning/src/dbm/config.rs::GridConfig": {
       "filePath": "crates/simbiguity-lightning/src/dbm/config.rs",
       "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_eta_scene",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_lichtenberg_scene",
         "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge",
         "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge::config",
         "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge::new",
@@ -117,8 +119,6 @@
         "crates/simbiguity-lightning/src/lib.rs::__file_root__",
         "crates/simbiguity-lightning/src/strike.rs::strike_point_from_x",
         "crates/simbiguity-lightning/tests/realtime_budget.rs::bolt_128x256_grow",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_eta_scene",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_lichtenberg_scene",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1031,6 +1031,13 @@
     "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge": {
       "filePath": "crates/simbiguity-lightning/src/dbm/mod.rs",
       "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_discharge_for_scene",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_eta_scene",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_lichtenberg_scene",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_rod_scene",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_storm_scene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::discharge",
         "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge::apply",
         "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge::state",
         "crates/simbiguity-lightning/src/dbm/mod.rs::LightningSnapshot",
@@ -1040,13 +1047,6 @@
         "crates/simbiguity-lightning/src/strike.rs::StrikeOutcome::discharge",
         "crates/simbiguity-lightning/src/strike.rs::strike_point_from_x",
         "crates/simbiguity-lightning/tests/realtime_budget.rs::bolt_128x256_grow",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_discharge_for_scene",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_eta_scene",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_lichtenberg_scene",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_rod_scene",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_storm_scene",
-        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
-        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::discharge",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -2015,6 +2015,7 @@
         "crates/simbiguity-lightning/src/dbm/mod.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/presets.rs",
         "crates/simbiguity-lightning/src/dbm/growth.rs",
         "crates/simbiguity-lightning/src/dbm/mod.rs",
         "crates/simbiguity-lightning/src/dbm/mod.rs",
@@ -2030,16 +2031,15 @@
         "crates/simbiguity-lightning/src/strike.rs",
         "crates/simbiguity-lightning/src/thunder.rs",
         "crates/simbiguity-lightning/tests/realtime_budget.rs",
-        "crates/simbiguity-lightning-wasm/src/presets.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
+        "crates/simbiguity-lightning/src/error.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-lightning/src/error.rs"
+        "crates/simbiguity-math/src/vec.rs"
       ]
     },
     "crates/simbiguity-lightning/src/dbm/growth.rs": {
@@ -2050,15 +2050,15 @@
         "crates/simbiguity-lightning/src/dbm/mod.rs"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-lightning/src/dbm/config.rs",
         "crates/simbiguity-lightning/src/dbm/helpers.rs",
         "crates/simbiguity-lightning/src/dbm/helpers.rs",
         "crates/simbiguity-lightning/src/dbm/helpers.rs",
         "crates/simbiguity-lightning/src/dbm/helpers.rs",
         "crates/simbiguity-lightning/src/dbm/helpers.rs",
-        "crates/simbiguity-lightning/src/dbm/helpers.rs"
+        "crates/simbiguity-lightning/src/dbm/helpers.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs"
       ]
     },
     "crates/simbiguity-lightning/src/dbm/helpers.rs": {
@@ -2082,9 +2082,9 @@
         "crates/simbiguity-lightning/src/dbm/mod.rs"
       ],
       "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-lightning/src/laplace/grid2d.rs"
+        "crates/simbiguity-math/src/vec.rs"
       ],
       "namedMethods": [
         "too_many_arguments"
@@ -2100,45 +2100,45 @@
         "crates/simbiguity-lightning/src/dbm/helpers.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/presets.rs",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs",
         "crates/simbiguity-lightning/src/lib.rs",
         "crates/simbiguity-lightning/src/lib.rs",
         "crates/simbiguity-lightning/src/lib.rs",
         "crates/simbiguity-lightning/src/strike.rs",
         "crates/simbiguity-lightning/tests/realtime_budget.rs",
-        "crates/simbiguity-lightning-wasm/src/presets.rs",
-        "crates/simbiguity-lightning-wasm/src/scenes.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
-        "crates/simbiguity-lightning/src/dbm/config.rs",
-        "crates/simbiguity-lightning/src/dbm/growth.rs",
-        "crates/simbiguity-lightning/src/dbm/helpers.rs",
+        "crates/simbiguity-core/src/clock.rs",
+        "crates/simbiguity-core/src/lockstep.rs",
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
-        "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-lightning/src/dbm/config.rs",
+        "crates/simbiguity-lightning/src/dbm/config.rs",
+        "crates/simbiguity-lightning/src/dbm/config.rs",
+        "crates/simbiguity-lightning/src/dbm/config.rs",
+        "crates/simbiguity-lightning/src/dbm/config.rs",
+        "crates/simbiguity-lightning/src/dbm/config.rs",
+        "crates/simbiguity-lightning/src/dbm/growth.rs",
+        "crates/simbiguity-lightning/src/dbm/helpers.rs",
+        "crates/simbiguity-lightning/src/dbm/helpers.rs",
+        "crates/simbiguity-lightning/src/dbm/helpers.rs",
+        "crates/simbiguity-lightning/src/dbm/helpers.rs",
+        "crates/simbiguity-lightning/src/dbm/helpers.rs",
+        "crates/simbiguity-lightning/src/dbm/helpers.rs",
+        "crates/simbiguity-lightning/src/dbm/helpers.rs",
+        "crates/simbiguity-lightning/src/dbm/helpers.rs",
         "crates/simbiguity-lightning/src/error.rs",
+        "crates/simbiguity-lightning/src/fractal.rs",
         "crates/simbiguity-lightning/src/laplace/grid2d.rs",
         "crates/simbiguity-lightning/src/laplace/grid3d.rs",
-        "crates/simbiguity-lightning/src/dbm/config.rs",
-        "crates/simbiguity-lightning/src/dbm/config.rs",
-        "crates/simbiguity-lightning/src/dbm/config.rs",
-        "crates/simbiguity-lightning/src/dbm/config.rs",
-        "crates/simbiguity-lightning/src/dbm/config.rs",
-        "crates/simbiguity-lightning/src/dbm/helpers.rs",
-        "crates/simbiguity-lightning/src/dbm/helpers.rs",
-        "crates/simbiguity-lightning/src/dbm/helpers.rs",
-        "crates/simbiguity-lightning/src/dbm/helpers.rs",
-        "crates/simbiguity-lightning/src/dbm/helpers.rs",
-        "crates/simbiguity-lightning/src/dbm/helpers.rs",
-        "crates/simbiguity-lightning/src/dbm/helpers.rs",
-        "crates/simbiguity-lightning/src/fractal.rs",
-        "crates/simbiguity-core/src/clock.rs",
-        "crates/simbiguity-core/src/lockstep.rs",
-        "crates/simbiguity-core/src/simulation.rs"
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs"
       ]
     }
   }

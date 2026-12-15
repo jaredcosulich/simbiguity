@@ -312,6 +312,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         kind: TimingKind::RealtimeBudget,
         guards: "10,000 spatially coupled fireflies single 60 Hz step <= 1 ms advisory real-time budget",
     },
+    InventoryEntry {
+        file: "crates/simbiguity-wildfire/tests/realtime_budget.rs",
+        test: "wildfire_512x512_step",
+        kind: TimingKind::RealtimeBudget,
+        guards: "512x512 Rothermel + MTT wildfire single step <= 4 ms advisory real-time budget",
+    },
 ];
 
 /// Collects every `.rs` file under `crates/` and `xtask/`, sorted by path,

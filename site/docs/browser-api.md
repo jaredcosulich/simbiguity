@@ -539,3 +539,10 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `stigmergy_abi_version`, `stigmergy_last_error_len`, `stigmergy_last_error_ptr` |
 | simulation | `stigmergy_fingerprint`, `stigmergy_move_food`, `stigmergy_new`, `stigmergy_paint_obstacle`, `stigmergy_set_params`, `stigmergy_step` |
 | buffers | `stigmergy_agents_count`, `stigmergy_agents_ptr`, `stigmergy_height`, `stigmergy_markers_count`, `stigmergy_markers_ptr`, `stigmergy_obstacles_ptr`, `stigmergy_readouts_len`, `stigmergy_readouts_ptr`, `stigmergy_trail_a_ptr`, `stigmergy_trail_b_len`, `stigmergy_trail_b_ptr`, `stigmergy_tubes_count`, `stigmergy_tubes_ptr`, `stigmergy_width` |
+
+### wildfire: `simbiguity_wildfire_wasm.wasm`, `engines/wildfire.js`
+
+| Group | Exports |
+|---|---|
+| status | `wildfire_abi_version`, `wildfire_arrival_ptr`, `wildfire_burn_ptr`, `wildfire_cell_size`, `wildfire_flame_ptr`, `wildfire_fuel_ptr`, `wildfire_height`, `wildfire_heights_ptr`, `wildfire_intensity_ptr`, `wildfire_last_error_len`, `wildfire_last_error_ptr`, `wildfire_moisture_ptr`, `wildfire_readouts_len`, `wildfire_readouts_ptr`, `wildfire_width`, `wildfire_wind_x_ptr`, `wildfire_wind_z_ptr` |
+| simulation | `wildfire_cut_firebreak`, `wildfire_drop_water`, `wildfire_ignite`, `wildfire_new`, `wildfire_set_moisture`, `wildfire_set_wind`, `wildfire_step` |

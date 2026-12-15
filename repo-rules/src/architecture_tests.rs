@@ -70,6 +70,7 @@ mod tests {
         ("simbiguity-learn", Layer::Engine),
         ("simbiguity-turbid", Layer::Engine),
         ("simbiguity-wind", Layer::Engine),
+        ("simbiguity-wildfire", Layer::Engine),
         ("simbiguity-rivers", Layer::Engine),
         ("simbiguity-lava", Layer::Engine),
         ("simbiguity-locomotion", Layer::Engine),

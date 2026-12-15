@@ -306,6 +306,13 @@ pub use simbiguity_morphogenesis as morphogenesis;
 #[cfg(feature = "stigmergy")]
 pub use simbiguity_stigmergy as stigmergy;
 
+/// Deterministic surface wildfire spread engine: Rothermel (1972) spread rates
+/// across Anderson 13 and Scott & Burgan 40 fuel models, Anderson (1983)
+/// elliptical fire shapes, Finney (2002) minimum-travel-time propagation, and
+/// Byram fireline intensity and flame length (`simbiguity-wildfire`).
+#[cfg(feature = "wildfire")]
+pub use simbiguity_wildfire as wildfire;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -484,6 +491,12 @@ pub mod prelude {
     pub use simbiguity_waves::{Pipe, Tank, WaveError, WaveString};
     #[cfg(feature = "weather")]
     pub use simbiguity_weather::{WeatherError, WeatherInput, WeatherSim};
+    #[cfg(feature = "wildfire")]
+    pub use simbiguity_wildfire::{
+        fireline_intensity, flame_length, spread_rate, spread_rate_2d, BurnSample, CellBurnState,
+        FireEllipse, FrontCell, FuelModel, FuelMoisture, SpreadResult, TerrainGrid, Wildfire,
+        WildfireError, WildfireInput, WildfireSnapshot, WildfireState,
+    };
     #[cfg(feature = "wind")]
     pub use simbiguity_wind::{
         SurfaceCover, WindError, WindField, WindInput, WindSnapshot, WindState,

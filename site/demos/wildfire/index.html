@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wildfire: Rothermel spread with wind, slope &amp; dry fuel · simbiguity</title>
+  <style>
+    :root { color-scheme: light; --muted: #5b6170; --accent: #c8421a; }
+    html { background: #f6f5f2; }
+    body { font-family: system-ui, sans-serif; max-width: 1020px; margin: 1.5rem auto; padding: 0 1rem; line-height: 1.45; color: #1b1f27; }
+    h1 { margin-bottom: 0.2rem; }
+    .lede { color: var(--muted); margin-top: 0; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; }
+    button { font: inherit; padding: 0.35rem 0.85rem; border-radius: 999px; border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas); background: Canvas; cursor: pointer; color: #1b1f27; }
+    button:disabled { opacity: 0.55; cursor: default; }
+    .tabs button[aria-selected="true"] { background: #1b1f27; color: #fff; border-color: #1b1f27; }
+    .tools button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+    section { background: #fff; border: 1px solid color-mix(in srgb, CanvasText 15%, Canvas); border-radius: 10px; padding: 1rem 1.2rem; margin: 1.1rem 0; }
+    section h2 { margin: 0 0 0.25rem; font-size: 1.2rem; }
+    section > p { margin: 0 0 0.75rem; color: var(--muted); }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 1rem; align-items: start; }
+    canvas { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 6px; background: #1d2219; cursor: crosshair; touch-action: none; }
+    .readouts { display: flex; flex-direction: column; gap: 0.32rem; font-variant-numeric: tabular-nums; font-size: 0.94rem; }
+    .readouts b { font-weight: 600; }
+    .readouts .why { font-size: 0.79rem; color: var(--muted); margin: -0.15rem 0 0.3rem; line-height: 1.35; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.75rem; align-items: center; }
+    .tools { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+    .controls label { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; color: var(--muted); }
+    .controls select { font: inherit; padding: 0.22rem 0.5rem; border-radius: 999px; border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas); background: Canvas; color: #1b1f27; }
+    .controls input[type="range"] { width: 104px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.7rem; font-size: 0.8rem; color: var(--muted); margin-top: 0.45rem; align-items: center; }
+    .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 0.28rem; vertical-align: -1px; border: 1px solid rgba(0,0,0,0.2); }
+    .caption { font-size: 0.85rem; color: var(--muted); margin: 0.45rem 0 0; }
+    .status { font-size: 0.85rem; color: var(--muted); min-height: 1.1em; }
+    @media (max-width: 780px) { .stage { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Wildfire: Rothermel Spread on a Landscape</h1>
+  <p class="lede">Surface wildfire spreading by Rothermel's (1972) equation, Anderson's (1983) elliptical
+    expansion, Finney's (2002) minimum travel time and Byram's flame length — coupled live with
+    <code>simbiguity-terrain</code> and <code>simbiguity-wind</code> in WebAssembly.</p>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-preset="landscape" aria-selected="true">Hillside landscape</button>
+    <button role="tab" data-preset="flat-grass" aria-selected="false">Flat grass (circle)</button>
+    <button role="tab" data-preset="wind-ellipse" aria-selected="false">Grass in wind (ellipse)</button>
+    <button role="tab" data-preset="hillside" aria-selected="false">Uphill vs downhill</button>
+    <button role="tab" data-preset="firebreak-hold" aria-selected="false">Firebreak holds</button>
+    <button role="tab" data-preset="firebreak-breach" aria-selected="false">Wind jumps firebreak</button>
+  </nav>
+
+  <section>
+    <h2 id="title">Hillside of grass, chaparral and timber</h2>
+    <p id="blurb"></p>
+    <p class="status" id="status"></p>
+    <div class="stage">
+      <div>
+        <canvas id="wildfire-canvas" width="640" height="480"></canvas>
+        <div class="legend">
+          <span><i class="swatch" style="background:#b9b26b"></i>Short grass (FM1)</span>
+          <span><i class="swatch" style="background:#6f7c46"></i>Chaparral (FM4)</span>
+          <span><i class="swatch" style="background:#38563a"></i>Timber (FM10)</span>
+          <span><i class="swatch" style="background:#c5baa7"></i>Firebreak</span>
+          <span><i class="swatch" style="background:#4b86b4"></i>Wet drop</span>
+          <span><i class="swatch" style="background:#ff6b1a"></i>Active flame</span>
+          <span><i class="swatch" style="background:#262321"></i>Burned scar</span>
+        </div>
+        <p class="caption" id="caption"></p>
+        <div class="controls">
+          <div class="tools" role="group" aria-label="Canvas tool">
+            <button data-tool="ignite" aria-pressed="true">Ignite</button>
+            <button data-tool="firebreak" aria-pressed="false">Draw firebreak</button>
+            <button data-tool="water" aria-pressed="false">Water drop</button>
+          </div>
+          <button id="play-pause">Pause</button>
+          <button id="restart">Restart</button>
+          <button id="toggle-wind">Hide wind</button>
+          <label>Wind 10 m
+            <input id="wind-speed" type="range" min="0" max="18" step="0.5" value="7">
+            <span id="wind-speed-val">7.0 m/s</span>
+          </label>
+          <label>From
+            <input id="wind-dir" type="range" min="0" max="355" step="5" value="270">
+            <span id="wind-dir-val">270° (W)</span>
+          </label>
+          <label>Dead moisture
+            <input id="moisture" type="range" min="2" max="25" step="1" value="6">
+            <span id="moisture-val">6%</span>
+          </label>
+          <label id="fuel-wrap">Fuel
+            <select id="fuel-model">
+              <option value="1" selected>FM1 Short grass</option>
+              <option value="3">FM3 Tall grass</option>
+              <option value="4">FM4 Chaparral</option>
+              <option value="10">FM10 Timber understory</option>
+              <option value="102">GR2 Dry grass</option>
+              <option value="145">SH5 High-load shrub</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="readouts">
+        <span>Simulated time: <b id="r-time">–</b></span>
+        <span>Peak spread rate: <b id="r-rate">–</b></span>
+        <span>Fireline intensity: <b id="r-intensity">–</b></span>
+        <span>Byram flame length: <b id="r-flame">–</b></span>
+        <span class="why">I = H·w·R (kW/m) and L = 0.0775·I<sup>0.46</sup> (m). Flames above 1.2 m overwhelm hand crews; above 2.5 m spotting begins.</span>
+        <span>Burned area: <b id="r-area">–</b></span>
+        <span>Active front cells: <b id="r-front">–</b></span>
+        <span>Shape L/B ratio: <b id="r-lb">–</b></span>
+        <span>10 m / midflame wind: <b id="r-wind">–</b></span>
+        <span>Dead fuel moisture: <b id="r-moisture">–</b></span>
+        <span>Spot fires: <b id="r-spots">–</b></span>
+        <span>Step time: <b id="r-stepMs">–</b></span>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

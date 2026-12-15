@@ -89,6 +89,8 @@ mod tests {
         "simbiguity_quakes_wasm.simd.wasm",
         "simbiguity_glaciers_wasm.wasm",
         "simbiguity_glaciers_wasm.simd.wasm",
+        "simbiguity_aurora_wasm.wasm",
+        "simbiguity_aurora_wasm.simd.wasm",
     ];
 
     use crate::repo_root;

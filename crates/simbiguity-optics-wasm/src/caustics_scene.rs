@@ -157,7 +157,8 @@ impl CausticsScene {
 
         let water_mesh_id = scene.add_mesh(build_water_volume_mesh(WATER_RES, span));
         scene.dynamic_meshes.push(water_mesh_id);
-        let water_mat = Material::pbr([0.97, 0.995, 1.0], 0.028, 0.0)
+        let water_mat = Material::textured(Maps::NONE, 0.028, 0.0)
+            .with_tint([0.97, 0.995, 1.0])
             .with_transmission(0.96)
             .with_ior(1.333)
             .with_attenuation([0.86, 0.97, 0.99], 1.6)

@@ -143,6 +143,85 @@
       ],
       "name": "loadAudio"
     },
+    "site/js/engines/aurora.exports.js::EXPORTS": {
+      "filePath": "site/js/engines/aurora.exports.js",
+      "importedBy": [
+        "site/js/engines/aurora.js::SPEC",
+        "site/js/engines/aurora.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "EXPORTS"
+    },
+    "site/js/engines/aurora.js::SPEC": {
+      "filePath": "site/js/engines/aurora.js",
+      "importedBy": [
+        "site/js/engines/aurora.js::auroraFromExports",
+        "site/js/engines/aurora.js::loadAurora"
+      ],
+      "imports": [
+        "site/js/engines/aurora.exports.js::EXPORTS"
+      ],
+      "name": "SPEC"
+    },
+    "site/js/engines/aurora.js::__file_root__": {
+      "filePath": "site/js/engines/aurora.js",
+      "importedBy": [
+        "site/js/engines/aurora.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/aurora.exports.js::EXPORTS"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/engines/aurora.js::auroraApi": {
+      "filePath": "site/js/engines/aurora.js",
+      "importedBy": [
+        "site/js/engines/aurora.js::auroraFromExports",
+        "site/js/engines/aurora.js::loadAurora"
+      ],
+      "imports": [
+        "site/js/aurora-bridge.js::AuroraScene",
+        "site/js/aurora-bridge.js::PRESETS"
+      ],
+      "name": "auroraApi"
+    },
+    "site/js/engines/aurora.js::auroraFromExports": {
+      "filePath": "site/js/engines/aurora.js",
+      "importedBy": [
+        "site/js/engines/aurora.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/aurora.js::SPEC",
+        "site/js/engines/aurora.js::auroraApi",
+        "site/js/engines/bridge.js::bridgeFromExports"
+      ],
+      "name": "auroraFromExports"
+    },
+    "site/js/engines/aurora.js::loadAurora": {
+      "filePath": "site/js/engines/aurora.js",
+      "importedBy": [
+        "site/demos/aurora/demo.js::main",
+        "site/integration/aurora-wasm.test.js::__file_root__",
+        "site/js/engines/aurora.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/aurora.js::SPEC",
+        "site/js/engines/aurora.js::auroraApi",
+        "site/js/engines/bridge.js::loadBridge"
+      ],
+      "name": "loadAurora"
+    },
+    "site/js/engines/aurora.test.js::__file_root__": {
+      "filePath": "site/js/engines/aurora.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/aurora.js::__file_root__",
+        "site/js/engines/aurora.js::auroraFromExports",
+        "site/js/engines/aurora.js::loadAurora",
+        "site/js/engines/bridge.js::BridgeVersionError"
+      ],
+      "name": "__file_root__"
+    },
     "site/js/engines/bioelectric.exports.js::EXPORTS": {
       "filePath": "site/js/engines/bioelectric.exports.js",
       "importedBy": [
@@ -308,6 +387,7 @@
       "importedBy": [
         "site/examples/box-drop/load-physics.test.js::__file_root__",
         "site/js/engines/aeolian.test.js::__file_root__",
+        "site/js/engines/aurora.test.js::__file_root__",
         "site/js/engines/bioelectric.test.js::__file_root__",
         "site/js/engines/bridge.js::checkBridge",
         "site/js/engines/bridge.test.js::__file_root__",
@@ -331,6 +411,7 @@
       "importedBy": [
         "site/js/engines/aeolian.js::aeolianFromExports",
         "site/js/engines/audio.js::audioFromExports",
+        "site/js/engines/aurora.js::auroraFromExports",
         "site/js/engines/bioelectric.js::bioelectricFromExports",
         "site/js/engines/bridge.test.js::__file_root__",
         "site/js/engines/chemistry.js::chemistryFromExports",
@@ -424,6 +505,7 @@
       "importedBy": [
         "site/js/engines/aeolian.js::loadAeolian",
         "site/js/engines/audio.js::loadAudio",
+        "site/js/engines/aurora.js::loadAurora",
         "site/js/engines/bioelectric.js::loadBioelectric",
         "site/js/engines/chemistry.js::loadChemistry",
         "site/js/engines/ciphers.js::loadCiphers",
@@ -3973,8 +4055,7 @@
       "imports": [
         "site/js/engines/weather.js::decodeJarOutput",
         "site/js/engines/weather.js::decodeNightOutput",
-        "site/js/engines/weather.js::decodeParcelOutput",
-        "site/js/engines/weather.js::wrapCloudScene"
+        "site/js/engines/weather.js::decodeParcelOutput"
       ],
       "name": "wrapBridge"
     },
@@ -4207,6 +4288,31 @@
         "site/js/simbiguity-audio.js"
       ]
     },
+    "site/js/engines/aurora.exports.js": {
+      "importedBy": [
+        "site/js/engines/aurora.js"
+      ],
+      "imports": []
+    },
+    "site/js/engines/aurora.js": {
+      "importedBy": [
+        "site/demos/aurora/demo.js",
+        "site/integration/aurora-wasm.test.js",
+        "site/js/engines/aurora.test.js"
+      ],
+      "imports": [
+        "site/js/aurora-bridge.js",
+        "site/js/engines/aurora.exports.js",
+        "site/js/engines/bridge.js"
+      ]
+    },
+    "site/js/engines/aurora.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/aurora.js",
+        "site/js/engines/bridge.js"
+      ]
+    },
     "site/js/engines/bioelectric.exports.js": {
       "importedBy": [
         "site/js/engines/bioelectric.js"
@@ -4238,6 +4344,8 @@
         "site/js/engines/aeolian.js",
         "site/js/engines/aeolian.test.js",
         "site/js/engines/audio.js",
+        "site/js/engines/aurora.js",
+        "site/js/engines/aurora.test.js",
         "site/js/engines/bioelectric.js",
         "site/js/engines/bioelectric.test.js",
         "site/js/engines/bridge.test.js",

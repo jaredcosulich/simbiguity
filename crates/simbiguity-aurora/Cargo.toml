@@ -1,0 +1,24 @@
+[package]
+name = "simbiguity-aurora"
+description = "Polar aurora and magnetospheric curtains: exact magnetic dipole field, symplectic energy-conserving Boris charged-particle pusher, loss-cone pitch-angle trapping, altitude-stratified Chapman spectral emission (557.7 nm O, 630.0 nm O with collisional quenching, 427.8 nm N2+), and Kelvin-Helmholtz folding aurora curtain dynamics."
+readme = "README.md"
+keywords = ["simulation", "aurora", "magnetosphere", "physics", "no-std"]
+categories = ["simulation", "science", "no-std"]
+include = ["src/**", "Cargo.toml", "README.md"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[package.metadata.docs.rs]
+features = ["std"]
+
+[features]
+default = ["std"]
+std = ["simbiguity-math/std", "simbiguity-core/std"]
+
+[dependencies]
+simbiguity-math = { path = "../simbiguity-math", version = "0.3.0", default-features = false }
+simbiguity-core = { path = "../simbiguity-core", version = "0.3.0", default-features = false }

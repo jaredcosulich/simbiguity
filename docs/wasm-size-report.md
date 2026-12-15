@@ -93,6 +93,8 @@
 | `simbiguity_quakes_wasm.simd.wasm` | N/A | 65,817 | 68,500 | N/A | N/A | 59,428 | 5,189 |
 | `simbiguity_glaciers_wasm.wasm` | N/A | 175,901 | 178,000 | N/A | N/A | 158,000 | 15,000 |
 | `simbiguity_glaciers_wasm.simd.wasm` | N/A | 176,164 | 178,000 | N/A | N/A | 158,000 | 15,000 |
+| `simbiguity_aurora_wasm.wasm` | N/A | 187,623 | 191,500 | N/A | N/A | 169,680 | 15,941 |
+| `simbiguity_aurora_wasm.simd.wasm` | N/A | 185,581 | 189,500 | N/A | N/A | 167,641 | 15,941 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -1095,6 +1097,28 @@
   - `simbiguity_glaciers_wasm::readouts::format_readouts`
   - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
 - **Unused / bloat flags:** links shared render passes and core float formatting for JSON readouts
+
+#### `simbiguity_aurora_wasm.wasm`
+- **Sections:** total 187,623 B stripped (169,680 B code, 15,941 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_aurora`, `simbiguity_colour`, `core`, `simbiguity_aurora_wasm`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_aurora_wasm::water::bake_water_reflection_texture`
+  - `simbiguity_aurora_wasm::curtain_mesh::bake_curtain_texture`
+  - `<simbiguity_aurora::curtain::AuroraCurtainSim>::evaluate_fold_kinematics`
+  - `simbiguity_aurora_wasm::readouts::format_readouts`
+- **Unused / bloat flags:** links shared render HDR/bloom passes, CIE 1931 colour-matching tables, and core float formatting for JSON readouts
+
+#### `simbiguity_aurora_wasm.simd.wasm`
+- **Sections:** total 185,581 B stripped (167,641 B code, 15,941 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_aurora`, `simbiguity_colour`, `core`, `simbiguity_aurora_wasm`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_aurora_wasm::water::bake_water_reflection_texture`
+  - `simbiguity_aurora_wasm::curtain_mesh::bake_curtain_texture`
+  - `<simbiguity_aurora::curtain::AuroraCurtainSim>::evaluate_fold_kinematics`
+  - `simbiguity_aurora_wasm::readouts::format_readouts`
+- **Unused / bloat flags:** links shared render HDR/bloom passes, CIE 1931 colour-matching tables, and core float formatting for JSON readouts
 
 ## 2. What shrinks them, and at what cost
 

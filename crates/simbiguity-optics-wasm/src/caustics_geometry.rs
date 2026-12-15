@@ -150,7 +150,7 @@ pub(crate) fn build_pool_architecture(
     }
 
     let mut ladder_nodes = Vec::new();
-    let chrome_mat = Material::pbr([0.88, 0.90, 0.93], 0.14, 0.94);
+    let chrome_mat = Material::textured(Maps::NONE, 0.14, 0.94).with_tint([0.88, 0.90, 0.93]);
     let rail_path = [
         Vec3::new(0.0, -0.68, 0.08),
         Vec3::new(0.0, 0.34, 0.08),

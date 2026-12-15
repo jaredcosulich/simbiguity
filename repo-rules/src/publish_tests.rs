@@ -53,8 +53,8 @@ fn scratch_dir(label: &str) -> PathBuf {
     dir
 }
 
-/// Every publishable layer (1 umbrella, 5 foundation, 1 runtime, 37 engine,
-/// 6 presentation, and 3 view) sums to exactly 53 publishable crates in the
+/// Every publishable layer (1 umbrella, 5 foundation, 1 runtime, 38 engine,
+/// 6 presentation, and 3 view) sums to exactly 54 publishable crates in the
 /// real workspace, derived directly from `layer_of`.
 #[test]
 fn publishable_crate_count_matches_the_layers() {
@@ -63,7 +63,7 @@ fn publishable_crate_count_matches_the_layers() {
         .iter()
         .filter(|p| is_publishable(&p.name))
         .collect();
-    assert_eq!(publishable.len(), 53, "expected 53 publishable crates");
+    assert_eq!(publishable.len(), 54, "expected 54 publishable crates");
 
     let count_layer = |target: Layer| {
         publishable
@@ -74,12 +74,12 @@ fn publishable_crate_count_matches_the_layers() {
     assert_eq!(count_layer(Layer::Umbrella), 1);
     assert_eq!(count_layer(Layer::Foundation), 5);
     assert_eq!(count_layer(Layer::Runtime), 1);
-    assert_eq!(count_layer(Layer::Engine), 37);
+    assert_eq!(count_layer(Layer::Engine), 38);
     assert_eq!(count_layer(Layer::Presentation), 6);
     assert_eq!(count_layer(Layer::View), 3);
 }
 
-/// All 42 `-wasm` bridges plus `repo-rules` and `xtask` (44 crates total) are
+/// All 43 `-wasm` bridges plus `repo-rules` and `xtask` (45 crates total) are
 /// non-publishable and explicitly carry `publish = false`.
 #[test]
 fn bridges_and_tools_are_never_published() {
@@ -90,8 +90,8 @@ fn bridges_and_tools_are_never_published() {
         .collect();
     assert_eq!(
         non_publishable.len(),
-        44,
-        "expected 42 bridges + repo-rules + xtask"
+        45,
+        "expected 43 bridges + repo-rules + xtask"
     );
     for pkg in &non_publishable {
         assert_eq!(
@@ -226,7 +226,7 @@ fn publish_order_reports_a_cycle_by_name() {
 fn real_publish_order_puts_every_dependency_first() {
     let (_version, packages) = load_workspace_packages(&repo_root()).expect("load workspace");
     let order = workspace_publish_order(&packages).expect("workspace graph is acyclic");
-    assert_eq!(order.len(), 53);
+    assert_eq!(order.len(), 54);
 
     let index: BTreeMap<&str, usize> = order
         .iter()
@@ -255,15 +255,15 @@ fn real_publish_order_puts_every_dependency_first() {
 
 /// The real publish order starts with `simbiguity-math` (no workspace
 /// dependencies, alphabetically first), places `simbiguity-anim` second by
-/// name tie-break, and finishes #53 with the `simbiguity` umbrella crate.
+/// name tie-break, and finishes #54 with the `simbiguity` umbrella crate.
 #[test]
 fn real_publish_order_starts_with_math_and_ends_with_the_umbrella() {
     let (_version, packages) = load_workspace_packages(&repo_root()).expect("load workspace");
     let order = workspace_publish_order(&packages).expect("workspace graph is acyclic");
-    assert_eq!(order.len(), 53);
+    assert_eq!(order.len(), 54);
     assert_eq!(order[0], "simbiguity-math");
     assert_eq!(order[1], "simbiguity-anim");
-    assert_eq!(order[52], "simbiguity");
+    assert_eq!(order[53], "simbiguity");
 }
 
 /// Every publishable crate's `include` whitelist ships zero forbidden files
@@ -368,7 +368,7 @@ fn crate_readmes_are_current() {
     let root = repo_root();
     let (_version, packages) = load_workspace_packages(&root).expect("load workspace");
     let publishable_count = packages.iter().filter(|p| is_publishable(&p.name)).count();
-    assert_eq!(publishable_count, 53);
+    assert_eq!(publishable_count, 54);
     let diffs = crate_readme_diffs(&root).expect("check crate READMEs");
     assert_eq!(
         diffs.len(),
@@ -387,7 +387,7 @@ fn cargo_package_workspace_verifies() {
     let root = repo_root();
     let (version, packages) = load_workspace_packages(&root).expect("load workspace");
     let order = workspace_publish_order(&packages).expect("workspace publish order");
-    assert_eq!(order.len(), 53);
+    assert_eq!(order.len(), 54);
     let mut failures: Vec<String> = metadata_violations(&packages, &version);
 
     let ci = fs::read_to_string(root.join(".github/workflows/ci.yml")).expect("read ci.yml");

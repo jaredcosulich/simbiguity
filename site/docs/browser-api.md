@@ -472,7 +472,8 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `optics_abi_version`, `optics_last_error_len`, `optics_last_error_ptr`, `optics_out_len`, `optics_out_ptr`, `optics_rgba_len`, `optics_rgba_ptr` |
-| simulation | `optics_fresnel_transmittance`, `optics_pool_add_source`, `optics_pool_calm`, `optics_pool_depth_profile`, `optics_pool_drop`, `optics_pool_eval`, `optics_pool_free`, `optics_pool_new`, `optics_pool_set_lens`, `optics_pool_step` |
+| simulation | `optics_caustics_eval_spectral`, `optics_caustics_orbit`, `optics_caustics_poke_at`, `optics_caustics_set_basin`, `optics_caustics_set_camera`, `optics_caustics_set_dispersion`, `optics_caustics_zoom`, `optics_fresnel_transmittance`, `optics_pool_add_source`, `optics_pool_calm`, `optics_pool_depth_profile`, `optics_pool_drop`, `optics_pool_eval`, `optics_pool_free`, `optics_pool_new`, `optics_pool_set_lens`, `optics_pool_step` |
+| drawing | `optics_caustics_cmd_len`, `optics_caustics_cmd_ptr`, `optics_caustics_mesh_count`, `optics_caustics_mesh_indices_len`, `optics_caustics_mesh_indices_ptr`, `optics_caustics_mesh_surface_len`, `optics_caustics_mesh_surface_ptr`, `optics_caustics_mesh_vertices_len`, `optics_caustics_mesh_vertices_ptr`, `optics_caustics_render_frame`, `optics_caustics_texture_count`, `optics_caustics_texture_height`, `optics_caustics_texture_len`, `optics_caustics_texture_ptr`, `optics_caustics_texture_srgb`, `optics_caustics_texture_width` |
 
 ### rivers: `simbiguity_rivers_wasm.wasm`, `engines/rivers.js`
 
@@ -578,3 +579,11 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `glaciers_abi_version`, `glaciers_last_error_len`, `glaciers_last_error_ptr` |
 | simulation | `glaciers_advance`, `glaciers_fingerprint`, `glaciers_free`, `glaciers_new`, `glaciers_orbit`, `glaciers_readouts`, `glaciers_set_climate`, `glaciers_set_hide_ice`, `glaciers_text_ptr`, `glaciers_zoom` |
 | drawing | `glaciers_commands_ptr`, `glaciers_encode`, `glaciers_mesh_count`, `glaciers_mesh_indices_len`, `glaciers_mesh_indices_ptr`, `glaciers_mesh_surface_len`, `glaciers_mesh_surface_ptr`, `glaciers_mesh_version`, `glaciers_mesh_vertices_len`, `glaciers_mesh_vertices_ptr`, `glaciers_texture_count`, `glaciers_texture_height`, `glaciers_texture_pixels_len`, `glaciers_texture_pixels_ptr`, `glaciers_texture_srgb`, `glaciers_texture_width` |
+
+### aurora: `simbiguity_aurora_wasm.wasm`, `engines/aurora.js`
+
+| Group | Exports |
+|---|---|
+| status | `aurora_abi_version`, `aurora_last_error_len`, `aurora_last_error_ptr` |
+| simulation | `aurora_fingerprint`, `aurora_free`, `aurora_new`, `aurora_orbit`, `aurora_readouts`, `aurora_set_camera`, `aurora_set_params`, `aurora_step`, `aurora_text_ptr`, `aurora_trigger_substorm`, `aurora_zoom` |
+| drawing | `aurora_commands_ptr`, `aurora_encode`, `aurora_mesh_count`, `aurora_mesh_indices_len`, `aurora_mesh_indices_ptr`, `aurora_mesh_surface_len`, `aurora_mesh_surface_ptr`, `aurora_mesh_version`, `aurora_mesh_vertices_len`, `aurora_mesh_vertices_ptr`, `aurora_texture_count`, `aurora_texture_height`, `aurora_texture_pixels_len`, `aurora_texture_pixels_ptr`, `aurora_texture_srgb`, `aurora_texture_width` |

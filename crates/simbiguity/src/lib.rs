@@ -64,6 +64,13 @@ pub use simbiguity_waves as waves;
 #[cfg(feature = "audio")]
 pub use simbiguity_audio as audio;
 
+/// Polar aurora and magnetospheric curtains: exact magnetic dipole field,
+/// symplectic Boris particle trapping, loss-cone precipitation, altitude-layered
+/// spectral emission (557.7 / 630.0 / 427.8 nm) and Kelvin-Helmholtz folding
+/// curtains (`simbiguity-aurora`).
+#[cfg(feature = "aurora")]
+pub use simbiguity_aurora as aurora;
+
 /// The sun and sky: solar position from date, time and place, sunlight
 /// through the atmosphere, and clear-sky colour (`simbiguity-sky`).
 #[cfg(feature = "sky")]
@@ -394,6 +401,12 @@ pub mod prelude {
     };
     #[cfg(feature = "audio")]
     pub use simbiguity_audio::AudioError;
+    #[cfg(feature = "aurora")]
+    pub use simbiguity_aurora::{
+        AuroraConfig, AuroraCurtainSim, AuroraError, AuroraInput, AuroraSnapshot, AuroraState,
+        ChargedParticle, CurtainRay, DipoleField, EmissionModel, EmissionSample,
+        ThermosphereDensity, TrajectoryOutcome,
+    };
     #[cfg(feature = "bioelectric")]
     pub use simbiguity_bioelectric::{
         BioelectricError, ConcentricSpheres, CurrentDipole, EcgLeads, HomogeneousSphere, LeadField,

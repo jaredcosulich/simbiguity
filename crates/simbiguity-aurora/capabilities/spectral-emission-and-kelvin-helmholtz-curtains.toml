@@ -1,0 +1,18 @@
+[[capability]]
+name = "Altitude-stratified auroral spectral emission & Kelvin-Helmholtz curtains"
+description = "Chapman electron energy deposition vs altitude (85–350 km) with Stern–Volmer collisional quenching for 557.7 nm O(¹S) green (τ = 0.74 s), 630.0 nm O(¹D) crimson (τ = 110 s, quenched below ~180 km), and prompt 427.8 nm N2+ violet lower fringes, driving deterministic Kelvin-Helmholtz folding aurora curtains."
+demo = "demos/aurora/#preset=substorm"
+model = "Rees (1963) penetration altitude scaling, Bates diffusive-equilibrium thermosphere, Stern–Volmer collisional quenching, and multi-mode Kelvin-Helmholtz shear curtain kinematics."
+assumptions = [
+    "Vertically stratified polar thermosphere in diffusive equilibrium above 100 km with nominal exospheric temperature 920 K.",
+    "Quasi-steady excitation/quenching balance per step for altitude emission profiles.",
+]
+valid_range = "Geomagnetic Kp in [0, 9], characteristic electron energy E0 in [0.2, 25.0] keV, altitude 75–400 km, curtain ray count >= 8."
+references = [
+    { title = "Rees, Auroral ionization and excitation by incident energetic electrons, Planet. Space Sci. 11 (1963)", url = "https://doi.org/10.1016/0032-0633(63)90252-6" },
+    { title = "Vallance Jones, Aurora (D. Reidel, 1974)", url = "https://doi.org/10.1007/978-94-010-2099-2" },
+]
+proves = [
+    "tests/acceptance::oxygen_red_peaks_above_green_by_quenching",
+    "tests/acceptance::aurora_curtain_deterministic",
+]

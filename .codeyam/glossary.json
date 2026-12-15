@@ -207,6 +207,32 @@
     "testFile": "site/js/simbiguity-audio.test.js"
   },
   {
+    "description": "Interactive 3D Polar Aurora and Magnetospheric Curtains showcase over a nocturnal arctic fjord with Quiet, Substorm, SAR Arc, and Dipole Magnetic Bottle presets.",
+    "filePath": "site/demos/aurora/index.html",
+    "name": "AuroraPage",
+    "scenarios": [
+      "aurora-quiet-green-arc-over-arctic-fjord",
+      "aurora-substorm-corona-and-folding-curtains",
+      "aurora-high-altitude-red-sar-arc",
+      "aurora-dipole-magnetic-bottle"
+    ],
+    "tags": [
+      "aurora",
+      "demo",
+      "3d-rendering"
+    ]
+  },
+  {
+    "description": "Thin JavaScript wrapper over simbiguity-aurora-wasm C-ABI exports copying meshes, textures, draw commands, and JSON readouts.",
+    "filePath": "site/js/aurora-bridge.js",
+    "name": "AuroraScene",
+    "tags": [
+      "aurora",
+      "browser-api"
+    ],
+    "testFile": "site/js/aurora-bridge.test.js"
+  },
+  {
     "description": "Acoustics demo table of every octave band: each room's T60 and the clock's level where you stand.",
     "filePath": "site/demos/acoustics/components/band-table.js",
     "name": "BandTable",
@@ -2486,6 +2512,16 @@
     "testFile": "crates/simbiguity-physics/src/oscillator_tests.rs"
   },
   {
+    "description": "Adds instanced dim and bright arctic night sky stars to the fjord scene.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/fjord_view.rs",
+    "name": "add_fjord_starfield",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
     "description": "Accumulate a single weighted neighbor face contribution into a Poisson stencil row when its conductance is nonzero",
     "filePath": "crates/simbiguity-fluids/src/poisson.rs",
     "name": "add_if_nonzero",
@@ -3735,6 +3771,16 @@
     "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
+    "description": "Appends a smooth cylindrical tube mesh along 3D polyline points for dipole field lines and helical Boris trails.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/dipole_mesh.rs",
+    "name": "append_tube",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
     "description": "Applies a linear impulse at the contact lever arms: pushes body B by it and body A the opposite way, changing both velocity and spin.",
     "filePath": "crates/simbiguity-physics/src/impulse.rs",
     "name": "apply",
@@ -4036,6 +4082,16 @@
     "testFile": "crates/simbiguity-physics/src/granular/contacts.rs"
   },
   {
+    "description": "Configures orbital space lighting for the 3D Dipole Magnetic Bottle preset.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/presets.rs",
+    "name": "apply_dipole_lighting",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
     "description": "Applies drag forces (F = -c * v) to particles during the integration step",
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "apply_drags",
@@ -4075,6 +4131,16 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials/src/modifiers.rs"
+  },
+  {
+    "description": "Configures nocturnal arctic moonlight and dynamic spectral aurora illumination for fjord presets.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/presets.rs",
+    "name": "apply_fjord_lighting",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
     "description": "Computes and applies kinetic and static friction during a ground collision, correctly integrating exact stopping distance.",
@@ -5028,6 +5094,326 @@
     "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
   },
   {
+    "description": "Wraps verified simbiguity-aurora-wasm exports in the public aurora browser API.",
+    "filePath": "site/js/engines/aurora.js",
+    "name": "auroraApi",
+    "tags": [
+      "aurora",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/aurora.test.js"
+  },
+  {
+    "description": "Validates simbiguity-aurora-wasm ABI version and exports before returning the aurora browser API.",
+    "filePath": "site/js/engines/aurora.js",
+    "name": "auroraFromExports",
+    "tags": [
+      "aurora",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/aurora.test.js"
+  },
+  {
+    "description": "C-ABI export returning the simbiguity-aurora-wasm ABI version.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_abi_version",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to the encoded WebGL2 draw-command buffer.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_commands_ptr",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export encoding one 3D aurora frame into the draw-command buffer.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_encode",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the bit-exact 64-bit state fingerprint of an aurora scene.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_fingerprint",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export freeing an allocated AuroraView scene handle.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_free",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the byte length of the last aurora bridge error message.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_last_error_len",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to the last aurora bridge UTF-8 error message.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_last_error_ptr",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the number of meshes in the active aurora scene.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_mesh_count",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the index buffer length for an aurora scene mesh.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_mesh_indices_len",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the index buffer pointer for an aurora scene mesh.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_mesh_indices_ptr",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the UV/tangent surface buffer length for an aurora mesh.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_mesh_surface_len",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the UV/tangent surface buffer pointer for an aurora mesh.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_mesh_surface_ptr",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the monotonic mesh/texture revision counter.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_mesh_version",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the vertex buffer length for an aurora scene mesh.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_mesh_vertices_len",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the vertex buffer pointer for an aurora scene mesh.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_mesh_vertices_ptr",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export allocating a new AuroraView scene for a preset code.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_new",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export orbiting the aurora scene camera by yaw and pitch deltas.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_orbit",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the byte length of the JSON telemetry readouts buffer.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_readouts",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export setting orbit camera yaw, pitch, and distance directly.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_set_camera",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export updating geomagnetic Kp and characteristic electron energy E0.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_set_params",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export advancing the aurora curtain or dipole bottle simulation by dt_s.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_step",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to the JSON readouts string buffer.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_text_ptr",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the number of textures in the active aurora scene.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_texture_count",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the pixel height of an aurora scene texture.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_texture_height",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the RGBA8 pixel buffer byte length for a texture.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_texture_pixels_len",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the RGBA8 pixel buffer pointer for a texture.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_texture_pixels_ptr",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning whether an aurora scene texture is sRGB-encoded.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_texture_srgb",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the pixel width of an aurora scene texture.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_texture_width",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export injecting a decaying geomagnetic substorm pulse.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_trigger_substorm",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export zooming the aurora scene orbit camera by a multiplicative factor.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_zoom",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
     "description": "Computes padded x/y axis bounds across one or more simbiguity-plot time series.",
     "filePath": "crates/simbiguity-life-wasm/src/charts.rs",
     "name": "auto_bounds",
@@ -5273,6 +5659,16 @@
     "testFile": "crates/simbiguity-texture/src/maps.rs"
   },
   {
+    "description": "Bakes the live CIE 1931 spectral emission texture for 3D folded aurora curtains from AuroraCurtainSim.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/curtain_mesh.rs",
+    "name": "bake_curtain_texture",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
     "description": "Bakes live sand or alpine snow albedo, wind micro-ripples, and 15-degree lee shadow shading onto the dune surface texture.",
     "filePath": "crates/simbiguity-aeolian-wasm/src/geometry.rs",
     "name": "bake_dune_texture",
@@ -5291,6 +5687,26 @@
       "wasm-budget"
     ],
     "testFile": "crates/simbiguity-texture/src/maps.rs"
+  },
+  {
+    "description": "Bakes the polar Earth globe texture with glowing northern and southern auroral ovals scaled by geomagnetic Kp.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/dipole_mesh.rs",
+    "name": "bake_earth_oval_texture",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bakes the nocturnal snow-and-granite albedo texture for the procedural arctic fjord mountains.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/fjord.rs",
+    "name": "bake_fjord_terrain_texture",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
     "description": "Bakes the live dispersive RGB floor caustic texture with Beer–Lambert absorption and solar altitude tint onto `tex`.",
@@ -5442,6 +5858,26 @@
     "filePath": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
     "name": "bake_wall_caustics_texture",
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs"
+  },
+  {
+    "description": "Bakes a calm icy fjord capillary-ripple tangent-space normal map texture.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/water.rs",
+    "name": "bake_water_normal_map",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bakes live Fresnel-weighted spectral aurora reflections onto the icy fjord water texture.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/water.rs",
+    "name": "bake_water_reflection_texture",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
     "description": "Bakes weathered brass with fingerprints on handled stems and dark oxide / verdigris tarnish concentrated in concave crevices.",
@@ -6121,6 +6557,16 @@
       "air"
     ],
     "testFile": "site/demos/air/controls.test.js"
+  },
+  {
+    "description": "Attaches DOM event listeners for aurora preset tabs, Kp/E0 sliders, substorm trigger, pause, and restart controls.",
+    "filePath": "site/demos/aurora/controls.js",
+    "name": "bindControls",
+    "tags": [
+      "aurora",
+      "demo"
+    ],
+    "testFile": "site/demos/aurora/controls.test.js"
   },
   {
     "description": "Wires orbit drag, wheel zoom, presets, height slider, floor toggle and controls.",
@@ -8146,6 +8592,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
+    "description": "Builds a double-sided field-aligned 3D folded aurora curtain ribbon mesh from live Kelvin-Helmholtz ray positions.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/curtain_mesh.rs",
+    "name": "build_curtain_mesh",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds the foam cushion scene pressed by a hand-held rigid sphere driven by the hands engine.",
     "filePath": "crates/simbiguity-physics-view/src/softbody/scenes.rs",
     "name": "build_cushion_scene",
@@ -8183,6 +8639,26 @@
       "path-tracing"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Builds the 3D dipole magnetic field-line cage mesh across McIlwain L-shells 3.5, 4.8, and 6.2.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/dipole_mesh.rs",
+    "name": "build_dipole_field_lines_mesh",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Populates the 3D Dipole Magnetic Bottle scene with stars, Earth globe, L-shell field lines, and Boris particle helices.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/dipole_view.rs",
+    "name": "build_dipole_scene",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
     "description": "Dispatches scene construction for storm, rod, eta, and lichtenberg presets.",
@@ -8304,6 +8780,36 @@
       "area-lights"
     ],
     "testFile": "crates/simbiguity-render/src/ltc.rs"
+  },
+  {
+    "description": "Populates the nocturnal arctic fjord scene with terrain, icy water, starfield, and translucent HDR aurora curtains.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/fjord_view.rs",
+    "name": "build_fjord_scene",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Builds the procedural snow-capped arctic fjord terrain mesh and tangent-space surface attributes.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/fjord.rs",
+    "name": "build_fjord_terrain_mesh",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Builds the calm icy arctic fjord water surface mesh at y = 0.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/water.rs",
+    "name": "build_fjord_water_mesh",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
     "description": "Builds the full furnished flagship period room for `preset` and `seed`.",
@@ -8697,6 +9203,16 @@
       "material-calibration"
     ],
     "testFile": "xtask/src/fit_material_specs.rs"
+  },
+  {
+    "description": "Builds live helical trajectory trail meshes for trapped or loss-cone precipitating particles.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/dipole_mesh.rs",
+    "name": "build_particle_trails_mesh",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
     "description": "Builds a tangent-space normal map for organic river pebbles.",
@@ -9236,6 +9752,16 @@
     "testFile": "crates/simbiguity-physics-view/src/smooth/staircase.rs"
   },
   {
+    "description": "Generates deterministic nocturnal starfield positions on the upper arctic sky dome.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/fjord.rs",
+    "name": "build_starfield_positions",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds the 60-degree steep Alpine shed walls, gable, snow-shedding roof slopes, and eave snowdrift bank.",
     "filePath": "crates/simbiguity-snow-wasm/src/layout.rs",
     "name": "build_steep_shed",
@@ -9439,6 +9965,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Builds a UV-mapped sphere mesh for the polar Earth globe, starfield points, and particle heads.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/dipole_mesh.rs",
+    "name": "build_uv_sphere",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
     "description": "Generates a deterministic multi-year valley growing-season temperature and soil-moisture series with a configurable drought decade.",
@@ -14160,6 +14696,16 @@
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
+    "description": "Clears the thread-local last error message buffer for simbiguity-aurora-wasm.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/status.rs",
+    "name": "clear_error",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
     "description": "Clears the thread-local WASM bridge last-error message.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/status.rs",
     "name": "clear_error",
@@ -16710,6 +17256,16 @@
       "image"
     ],
     "testFile": "crates/simbiguity-reference/src/image.rs"
+  },
+  {
+    "description": "Creates the stateful WebGL2/WASM loop, live stepping timer, and UI interaction controller for the Polar Aurora demo.",
+    "filePath": "site/demos/aurora/controller.js",
+    "name": "createAuroraController",
+    "tags": [
+      "aurora",
+      "demo"
+    ],
+    "testFile": "site/demos/aurora/controller.test.js"
   },
   {
     "description": "Creates a DPR-aware canvas resize handler that refreshes interactive WebGL2 and Photo Mode surfaces.",
@@ -21379,6 +21935,16 @@
       "learn",
       "demo"
     ]
+  },
+  {
+    "description": "Draws the 2D altitude-vs-spectral-emission chart for 557.7 nm O, 630.0 nm O, and 427.8 nm N2+ with the 180 km quenching line.",
+    "filePath": "site/demos/aurora/profile-chart.js",
+    "name": "drawProfileChart",
+    "tags": [
+      "aurora",
+      "demo"
+    ],
+    "testFile": "site/demos/aurora/profile-chart.test.js"
   },
   {
     "description": "Dispatches 2D profile plotting between longitudinal thalweg view and V-to-U cross-section.",
@@ -26296,6 +26862,16 @@
     "testFile": "xtask/src/deflate.rs"
   },
   {
+    "description": "Evaluates the procedural glacial fjord elevation heightfield separating flanking ridges from the water channel.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/fjord.rs",
+    "name": "fjord_height",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds the demo flag: a 1.5 by 1 m sheet pinned to a pole in a steady 6 m/s wind.",
     "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
     "name": "flag",
@@ -28728,6 +29304,16 @@
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
+    "description": "Serializes live geomagnetic, spectral peak, Boris dipole, and 28-point altitude profile metrics to JSON.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/readouts.rs",
+    "name": "format_readouts",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
     "description": "Formats glacier telemetry, retreat history, thalweg profile, and V-to-U cross-section as JSON.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/readouts.rs",
     "name": "format_readouts",
@@ -29474,6 +30060,16 @@
     "filePath": "crates/simbiguity-materials/src/catalog.rs",
     "name": "geology",
     "testFile": "crates/simbiguity-materials/src/catalog.rs"
+  },
+  {
+    "description": "Converts geomagnetic Cartesian Earth-radii coordinates into renderer Y-up world coordinates.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/dipole_scene.rs",
+    "name": "geomag_re_to_world",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
     "description": "Computes circuit params from state",
@@ -30718,6 +31314,16 @@
     "testFile": "site/demos/forest/stand-view.test.js"
   },
   {
+    "description": "Deterministic 2D lattice hash in [0, 1] for procedural arctic fjord terrain noise.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/fjord.rs",
+    "name": "hash2",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
     "description": "The shortest URL hash that reproduces the acoustics demo's settings.",
     "filePath": "site/demos/acoustics/state.js",
     "name": "hashFromState",
@@ -30745,6 +31351,16 @@
       "ui"
     ],
     "testFile": "site/demos/ants/state.test.js"
+  },
+  {
+    "description": "Serializes interactive Polar Aurora preset and parameter state into a compact URL hash.",
+    "filePath": "site/demos/aurora/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "aurora",
+      "demo"
+    ],
+    "testFile": "site/demos/aurora/state.test.js"
   },
   {
     "description": "The camera demo's URL hash for a state, leaving defaults out, so every view is a shareable link.",
@@ -34504,6 +35120,16 @@
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
+    "description": "Returns the byte length of the thread-local error buffer in simbiguity-aurora-wasm.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/status.rs",
+    "name": "last_error_len",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
     "description": "Returns the UTF-8 byte length of the most recent epidemics-wasm error message.",
     "filePath": "crates/simbiguity-epidemics-wasm/src/status.rs",
     "name": "last_error_len",
@@ -34608,6 +35234,16 @@
       "dunes"
     ],
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns a pointer to the thread-local UTF-8 error buffer in simbiguity-aurora-wasm.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/status.rs",
+    "name": "last_error_ptr",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
     "description": "Returns a pointer to the UTF-8 bytes of the most recent epidemics-wasm error message.",
@@ -36273,6 +36909,16 @@
     "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
+    "description": "Encodes a linear-light radiance channel in [0, 1] to an 8-bit sRGB byte via simbiguity-colour.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/spectral.rs",
+    "name": "linear_to_srgb_u8",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
     "description": "Encodes a linear RGB channel in 0..=1 into an sRGB byte.",
     "filePath": "crates/simbiguity-moisture-wasm/src/bake.rs",
     "name": "linear_to_srgb_u8",
@@ -36474,6 +37120,16 @@
       "justification": "fetch and WebAssembly.instantiate of the bridge file; the wrapped bridge is unit-tested",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Instantiates simbiguity_aurora_wasm.wasm and returns the verified aurora browser API.",
+    "filePath": "site/js/engines/aurora.js",
+    "name": "loadAurora",
+    "tags": [
+      "aurora",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/aurora.test.js"
   },
   {
     "description": "Fetches and parses bench.json with cache disabled, returning the validated benchmark array or null on any network, HTTP status, JSON parse, or shape error.",
@@ -38230,6 +38886,21 @@
     "tags": [
       "stigmergy",
       "ui"
+    ]
+  },
+  {
+    "description": "Boot entry point for the interactive 3D Polar Aurora showcase wiring WebGL2Executor, orbit input, and controller.",
+    "filePath": "site/demos/aurora/demo.js",
+    "name": "main",
+    "scenarios": [
+      "aurora-quiet-green-arc-over-arctic-fjord",
+      "aurora-substorm-corona-and-folding-curtains",
+      "aurora-high-altitude-red-sar-arc",
+      "aurora-dipole-magnetic-bottle"
+    ],
+    "tags": [
+      "aurora",
+      "demo"
     ]
   },
   {
@@ -43567,6 +44238,16 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Parses a comma-separated yaw,pitch,dist camera tuple from the aurora URL hash.",
+    "filePath": "site/demos/aurora/state.js",
+    "name": "parseCam",
+    "tags": [
+      "aurora",
+      "demo"
+    ],
+    "testFile": "site/demos/aurora/state.test.js"
+  },
+  {
     "description": "Parses Section 2 candidate savings summary table rows from a WASM size report markdown document into structured per-bridge byte savings and availability flags.",
     "filePath": "scripts/wasm-size/report.js",
     "name": "parseCandidateSavings",
@@ -43816,6 +44497,16 @@
     "filePath": "site/demos/turbid/state.js",
     "name": "parseHash",
     "testFile": "site/demos/turbid/state.test.js"
+  },
+  {
+    "description": "Parses and clamps a finite numeric URL hash parameter with a fallback default for the aurora demo.",
+    "filePath": "site/demos/aurora/state.js",
+    "name": "parseNum",
+    "tags": [
+      "aurora",
+      "demo"
+    ],
+    "testFile": "site/demos/aurora/state.test.js"
   },
   {
     "description": "Parses and clamps numeric URL hash parameters with fallback handling.",
@@ -48726,6 +49417,16 @@
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
+    "description": "Returns the framing OrbitCamera configuration for each aurora preset.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/presets.rs",
+    "name": "preset_camera",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
     "description": "Returns the framing OrbitCamera pose for each glacier showcase preset.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/presets.rs",
     "name": "preset_camera",
@@ -48776,6 +49477,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns the layered 3D aurora curtain ribbon placements for each fjord preset.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/presets.rs",
+    "name": "preset_curtain_placements",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
     "description": "Decodes a numeric WASM preset code (0..=8) into its corresponding morphogenesis Preset enum.",
@@ -49406,6 +50117,16 @@
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
+    "description": "Resolves an opaque aurora scene handle into a mutable AuroraView reference or sets a null-handle error.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "ptr_mut",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
     "description": "Validates and dereferences a mutable GlacierView handle, recording an error if null.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/lib.rs",
     "name": "ptr_mut",
@@ -49454,6 +50175,16 @@
       "dunes"
     ],
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "Resolves an opaque aurora scene handle into a shared AuroraView reference or sets a null-handle error.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "ptr_ref",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
     "description": "Validates and dereferences a shared GlacierView handle, recording an error if null.",
@@ -52003,6 +52734,36 @@
       "caustics",
       "demo"
     ]
+  },
+  {
+    "description": "Synchronizes live helical particle trail meshes and instanced particle head offsets in the dipole scene.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/dipole_view.rs",
+    "name": "refresh_dipole_visuals",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Re-bakes curtain meshes, spectral emission texture, water reflection, and nocturnal lighting from live simulation state.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/fjord_view.rs",
+    "name": "refresh_fjord_visuals",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Re-bakes the view-dependent Fresnel aurora reflection texture on the icy fjord water.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/fjord_view.rs",
+    "name": "refresh_fjord_water",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
     "description": "Records an engine error as the bridge's last error and returns its negative code.",
@@ -56890,6 +57651,16 @@
     "testFile": "crates/simbiguity-learn/src/linear_tests.rs"
   },
   {
+    "description": "Multi-octave ridged fractal Brownian motion noise for arctic fjord mountain crests.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/fjord.rs",
+    "name": "ridged_fbm",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
     "description": "Computes signed distance and outward unit normal from a rigid body shape to a world-space point.",
     "filePath": "crates/simbiguity-physics/src/softbody/contacts.rs",
     "name": "rigid_body_distance",
@@ -59810,6 +60581,16 @@
     "testFile": "site/js/gl-ops.test.js"
   },
   {
+    "description": "Sets textContent on an aurora readout DOM element by id when present.",
+    "filePath": "site/demos/aurora/readouts.js",
+    "name": "setText",
+    "tags": [
+      "aurora",
+      "demo"
+    ],
+    "testFile": "site/demos/aurora/readouts.test.js"
+  },
+  {
     "description": "Sets textContent on a glacier readout DOM element by id when present.",
     "filePath": "site/demos/glaciers/readouts.js",
     "name": "setText",
@@ -59865,6 +60646,16 @@
       "dunes"
     ],
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "Stores a UTF-8 error message in the thread-local error buffer of simbiguity-aurora-wasm.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/status.rs",
+    "name": "set_error",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
     "description": "Stores a UTF-8 error message in the thread-local WASM bridge error buffer.",
@@ -61695,6 +62486,16 @@
     "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
     "name": "smooth_uniform_3d",
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
+    "description": "Cubic Hermite smoothstep interpolation used by arctic fjord terrain shaping.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/fjord.rs",
+    "name": "smoothstep",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
     "description": "Hermite smoothstep interpolation used for seasonal phenology transitions.",
@@ -63637,6 +64438,16 @@
       "ui"
     ],
     "testFile": "site/demos/ants/state.test.js"
+  },
+  {
+    "description": "Parses URL hash parameters into validated Polar Aurora preset, Kp, E0, elapsed time, pause, and camera state.",
+    "filePath": "site/demos/aurora/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "aurora",
+      "demo"
+    ],
+    "testFile": "site/demos/aurora/state.test.js"
   },
   {
     "description": "Parses the URL hash (`#preset=glass-stone&height=0.75&floor=stone&paused=1&steps=48`). Unknown presets fall back to `glass-stone`.",
@@ -65842,6 +66653,16 @@
     "testFile": "site/demos/air/controls.test.js"
   },
   {
+    "description": "Synchronizes active preset tab aria-selected state, header copy, formatted Kp/E0 labels, and pause button label.",
+    "filePath": "site/demos/aurora/controls.js",
+    "name": "syncControls",
+    "tags": [
+      "aurora",
+      "demo"
+    ],
+    "testFile": "site/demos/aurora/controls.test.js"
+  },
+  {
     "description": "Syncs button active states and slider label for the Breakage UI.",
     "filePath": "site/demos/breakage/controls.js",
     "name": "syncControls",
@@ -66242,6 +67063,16 @@
     "testFile": "site/demos/house/controls.test.js"
   },
   {
+    "description": "Synchronizes the Kp and electron energy E0 range slider values from demo state.",
+    "filePath": "site/demos/aurora/controls.js",
+    "name": "syncInputs",
+    "tags": [
+      "aurora",
+      "demo"
+    ],
+    "testFile": "site/demos/aurora/controls.test.js"
+  },
+  {
     "description": "Synchronizes friction velocity slider, wind direction slider, formatted labels, and material dropdown.",
     "filePath": "site/demos/dunes/controls.js",
     "name": "syncInputs",
@@ -66325,6 +67156,16 @@
     "filePath": "site/demos/rivers/controller.js",
     "name": "syncSceneAssets",
     "testFile": "site/demos/rivers/controller.test.js"
+  },
+  {
+    "description": "Uploads aurora meshes and textures to WebGL2Executor whenever sim.meshVersion advances.",
+    "filePath": "site/demos/aurora/controller.js",
+    "name": "syncSceneGpuResources",
+    "tags": [
+      "aurora",
+      "demo"
+    ],
+    "testFile": "site/demos/aurora/controller.test.js"
   },
   {
     "description": "Uploads dynamic dune and saltation ribbon meshes to the WebGL2 executor when meshVersion advances.",
@@ -69708,6 +70549,16 @@
     "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
   },
   {
+    "description": "Smooth 2D value noise used by arctic fjord elevation and snow/rock texturing.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/fjord.rs",
+    "name": "value_noise",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
     "description": "Interpolates smoothstep 2D value noise deterministically over integer lattice hashes.",
     "filePath": "crates/simbiguity-terrain/src/noise.rs",
     "name": "value_noise_2d",
@@ -70686,6 +71537,16 @@
       "transmission"
     ],
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Converts an arbitrary optical wavelength in [380, 780] nm into linear sRGB via CIE 1931 colour-matching functions.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/spectral.rs",
+    "name": "wavelength_to_linear_srgb",
+    "tags": [
+      "aurora",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
     "description": "Builds the waves module's public object from checked Bridge helpers: the bridge itself plus the Waves wrapper.",
@@ -74934,6 +75795,16 @@
       "air"
     ],
     "testFile": "site/demos/air/readouts.test.js"
+  },
+  {
+    "description": "Writes live geomagnetic, spectral emission peak, and Boris dipole telemetry readouts to the aurora sidebar.",
+    "filePath": "site/demos/aurora/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "aurora",
+      "demo"
+    ],
+    "testFile": "site/demos/aurora/readouts.test.js"
   },
   {
     "description": "Writes each camera readout text into its r- element of the page.",

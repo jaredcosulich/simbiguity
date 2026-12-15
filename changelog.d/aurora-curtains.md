@@ -1,0 +1,4 @@
+---
+section: added
+---
+- **Polar aurora & magnetospheric curtains (`simbiguity-aurora`, `simbiguity-aurora-wasm`, `aurora` feature on `simbiguity`, `site/demos/aurora/`).** Added the `#![no_std]` + `alloc` Layer-3 magnetosphere and aeronomy engine modelling Earth's magnetic dipole field, volume-preserving Drift-Kick-Drift symplectic Boris charged-particle trapping and exact analytical pitch-angle loss cone (`sin² α_lc = B_eq / B_atm`), Chapman altitude-stratified spectral emission with Stern–Volmer collisional quenching (`557.7 nm` O green, `630.0 nm` O crimson, `427.8 nm` N₂⁺ violet), and Kelvin-Helmholtz folding aurora curtain dynamics implementing `Simulation` and `Snapshot`, paired with the interactive 3D nocturnal arctic fjord and Dipole Magnetic Bottle showcase at `site/demos/aurora/`.

@@ -1,0 +1,18 @@
+[[capability]]
+name = "Dipole magnetic field & symplectic Boris particle trapping"
+description = "Exact Earth magnetic dipole B(r), McIlwain L-shell geometry, analytical pitch-angle loss cone sin²(α_lc) = B_eq / B_atm, and volume-preserving symplectic Boris charged-particle integration conserving kinetic energy to floating-point precision and tracking magnetic-mirror bounce."
+demo = "demos/aurora/#preset=dipole"
+model = "Point magnetic dipole with exact Cayley-rotation Boris Lorentz pusher in SI units."
+assumptions = [
+    "Dipole approximation valid inside ~6–7 Earth radii where solar-wind magnetopause compression is modest.",
+    "Non-relativistic electron kinematics (valid for typical 0.3–15 keV auroral electrons).",
+]
+valid_range = "Positive equatorial field B0, planetary radius > 0, L-shells exceeding atmospheric radius, and finite positive electron energy."
+references = [
+    { title = "Boris, Relativistic plasma simulation — optimization of a hybrid code, Proc. 4th Conf. Num. Sim. Plasmas (1970)", url = "https://www.osti.gov/biblio/4057042" },
+    { title = "Baumjohann & Treumann, Basic Space Plasma Physics (Imperial College Press, 1997)", url = "https://doi.org/10.1142/p015" },
+]
+proves = [
+    "tests/acceptance::boris_integrator_conserves_kinetic_energy",
+    "tests/acceptance::loss_cone_angle_matches_dipole_formula",
+]

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Polar aurora &amp; magnetospheric curtains: dipole particle trapping &amp; spectral emission · simbiguity</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070d18;
+      --card: #0e1729;
+      --panel: #111d33;
+      --ink: #e8f1fc;
+      --muted: #93a9c7;
+      --border: #203250;
+      --accent: #2cd47e;
+      --accent-ink: #042113;
+    }
+    html { background: var(--bg); }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1100px;
+      margin: 1.3rem auto;
+      padding: 0 1rem;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+    h1 { margin: 0 0 0.25rem; font-size: 1.72rem; letter-spacing: -0.01em; }
+    .lede { color: var(--muted); margin: 0 0 0.9rem; max-width: 88ch; font-size: 0.96rem; }
+    code { color: #8ff0be; font-size: 0.92em; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.8rem 0 1rem; }
+    button {
+      font: inherit;
+      padding: 0.38rem 0.88rem;
+      border-radius: 6px;
+      border: 1px solid #2b4266;
+      background: #13213a;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { background: #1a2d4e; border-color: #3d5f91; }
+    .tabs button { border-radius: 999px; font-size: 0.9rem; }
+    .tabs button[aria-selected="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.2rem;
+      margin: 1rem 0;
+    }
+    section h2 { margin: 0 0 0.3rem; font-size: 1.12rem; }
+    section > p.blurb { margin: 0 0 0.85rem; color: var(--muted); font-size: 0.93rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 322px; gap: 1.1rem; align-items: start; }
+    #view {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #050a14;
+      border-radius: 8px;
+      border: 1px solid #1b2c47;
+      touch-action: none;
+      cursor: grab;
+    }
+    #view:active { cursor: grabbing; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.5rem 0.7rem; align-items: center; margin-top: 0.75rem; }
+    #substorm-btn { border-color: #6a42b8; background: #26184a; color: #e2d1ff; }
+    #substorm-btn:hover { background: #352166; }
+    .aurora-controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem 1.2rem;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .aurora-controls label { display: flex; flex-direction: column; gap: 0.25rem; }
+    .aurora-controls input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .caption { font-size: 0.82rem; color: var(--muted); margin: 0.45rem 0 0; }
+    .sidebar { display: flex; flex-direction: column; gap: 0.8rem; }
+    .chart-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem 0.8rem;
+    }
+    .chart-card h3 {
+      margin: 0 0 0.4rem;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    #profile-plot { display: block; width: 100%; height: auto; border-radius: 4px; background: #0b1322; }
+    .readouts {
+      display: flex;
+      flex-direction: column;
+      gap: 0.34rem;
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.8rem 0.9rem;
+    }
+    .readouts h3 {
+      margin: 0.35rem 0 0.1rem;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .readouts h3:first-child { margin-top: 0; }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-bottom: 1px solid #1b2c47;
+      padding-bottom: 0.2rem;
+    }
+    .row:last-of-type { border-bottom: none; padding-bottom: 0; }
+    .row b { font-weight: 600; text-align: right; white-space: nowrap; color: #eef5ff; }
+    .dipole-box[hidden] { display: none; }
+    @media (max-width: 820px) {
+      .stage { grid-template-columns: 1fr; }
+      .aurora-controls { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Polar aurora &amp; magnetospheric curtains: dipole particle trapping &amp; spectral emission</h1>
+  <p class="lede">Solar-wind electrons spiralling along Earth's magnetic dipole (<code>simbiguity-aurora</code>)
+    under the symplectic Boris pusher, mirroring or precipitating through the pitch-angle loss cone
+    (<code>sin² α_lc = B_eq / B_atm</code>), and exciting altitude-stratified atomic oxygen
+    (<code>557.7 nm</code> green, collisionally quenched <code>630.0 nm</code> crimson) and molecular nitrogen
+    (<code>427.8 nm</code> violet) curtains folded by Kelvin-Helmholtz shear waves over an arctic fjord.</p>
+
+  <nav class="tabs" role="tablist" aria-label="Aurora presets">
+    <button role="tab" data-preset="quiet" aria-selected="true">Quiet Green Arc (Kp 2)</button>
+    <button role="tab" data-preset="substorm" aria-selected="false">Geomagnetic Substorm Corona (Kp 7)</button>
+    <button role="tab" data-preset="sar" aria-selected="false">High-Altitude Red SAR Arc (Low E₀)</button>
+    <button role="tab" data-preset="dipole" aria-selected="false">Dipole Magnetic Bottle (3D Field Lines)</button>
+  </nav>
+
+  <section>
+    <h2 id="scene-title">Quiet Green Arc (Kp 2) — mirror-calm arctic fjord</h2>
+    <p id="scene-blurb" class="blurb"></p>
+
+    <div class="stage">
+      <div>
+        <canvas id="view"></canvas>
+        <p id="scene-caption" class="caption"></p>
+
+        <div class="controls">
+          <button id="substorm-btn">Trigger substorm pulse</button>
+          <button id="pause">Pause</button>
+          <button id="restart">Reset preset</button>
+        </div>
+
+        <div class="aurora-controls">
+          <label>
+            <span>Geomagnetic Kp index: <b id="kp-val">Kp 2.0</b></span>
+            <input id="kp-slider" type="range" min="0" max="9" step="0.1" value="2.0">
+          </label>
+          <label>
+            <span>Characteristic electron energy E₀: <b id="e0-val">2.40 keV</b></span>
+            <input id="e0-slider" type="range" min="0.3" max="15.0" step="0.05" value="2.4">
+          </label>
+        </div>
+      </div>
+
+      <aside class="sidebar" aria-label="Spectral emission profile and geomagnetic readouts">
+        <div class="chart-card">
+          <h3>Altitude spectral emission profile</h3>
+          <canvas id="profile-plot" width="300" height="195"></canvas>
+        </div>
+
+        <div class="readouts">
+          <h3>Geomagnetic activity</h3>
+          <div class="row"><span>Activity index</span><b id="r-kp">Kp 2.0</b></div>
+          <div class="row"><span>Electron energy E₀</span><b id="r-e0">2.40 keV</b></div>
+          <div class="row"><span>Auroral oval latitude</span><b id="r-oval">–</b></div>
+          <div class="row"><span>Hemispheric power</span><b id="r-power">–</b></div>
+
+          <h3>Spectral emission peaks</h3>
+          <div class="row"><span>557.7 nm O (green)</span><b id="r-peak-green">–</b></div>
+          <div class="row"><span>630.0 nm O (crimson)</span><b id="r-peak-red">–</b></div>
+          <div class="row"><span>427.8 nm N₂⁺ (violet)</span><b id="r-peak-violet">–</b></div>
+          <div class="row"><span>Red − Green offset</span><b id="r-sep">–</b></div>
+
+          <h3>Dipole magnetosphere</h3>
+          <div class="row"><span>Oval L-shell</span><b id="r-lshell">–</b></div>
+          <div class="row"><span>Loss-cone pitch α_lc</span><b id="r-losscone">–</b></div>
+          <div class="row"><span>Equatorial field B_eq</span><b id="r-beq">–</b></div>
+          <div class="row"><span>Boris ΔK / K drift</span><b id="r-drift">–</b></div>
+
+          <div id="dipole-box" class="dipole-box" hidden>
+            <h3>Live magnetic bottle</h3>
+            <div class="row"><span>Mirror bounces</span><b id="r-bounces">0</b></div>
+            <div class="row"><span>Loss-cone impacts</span><b id="r-precip">0</b></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

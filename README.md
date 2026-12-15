@@ -340,6 +340,14 @@ double as the reference for how your own project can embed the engines.
   band close and spots dissolve back to uniform
   ([`crates/simbiguity-morphogenesis`](crates/simbiguity-morphogenesis);
   bridge: [`crates/simbiguity-morphogenesis-wasm`](crates/simbiguity-morphogenesis-wasm)).
+- [Polar aurora & magnetospheric curtains: dipole particle trapping & spectral emission](site/demos/aurora/) — watch solar-wind electrons spiral along Earth's magnetic dipole field lines under
+  the energy-conserving Boris pusher, mirror or precipitate through the analytical
+  loss cone (`sin² α_lc = B_eq / B_atm`), and excite altitude-stratified atomic
+  oxygen (`557.7 nm` green, collisionally quenched `630.0 nm` crimson) and molecular
+  nitrogen (`427.8 nm` violet) aurora curtains folded by Kelvin-Helmholtz shear waves
+  and reflected across a calm nocturnal arctic fjord
+  ([`crates/simbiguity-aurora`](crates/simbiguity-aurora);
+  bridge: [`crates/simbiguity-aurora-wasm`](crates/simbiguity-aurora-wasm)).
 - [Earthquakes from sticking faults: spring-block models, Gutenberg–Richter & seismic waves](site/demos/quakes/) — drag a tectonic spring-block chain through stick-slip cycles matching `2(Fs−Fd)/(k·v)`,
   watch a 2D Olami–Feder–Christensen fault self-organize over centuries into a straight
   Gutenberg–Richter power-law line (`b ≈ 1`), triangulate an earthquake epicentre from

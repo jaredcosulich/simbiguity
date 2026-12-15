@@ -11,16 +11,28 @@
 
 extern crate alloc;
 
+pub mod geometry;
+pub mod lighting;
+pub mod pick;
 mod presets;
+pub mod render_abi;
+/// PBR 3D rendering context.
+pub mod scene;
 pub mod scenes;
+#[cfg(test)]
+mod tests;
+pub mod textures;
 
 use alloc::string::String;
 
+use scene::WildfireRender;
 use scenes::{PresetKind, WildfireScene};
 use simbiguity_wildfire::WildfireError;
 
 /// Active wildfire scene instance in WASM linear memory.
-static mut SCENE: Option<WildfireScene> = None;
+pub(crate) static mut SCENE: Option<WildfireScene> = None;
+/// Active render instance for the scene.
+pub(crate) static mut RENDER: Option<WildfireRender> = None;
 /// Last UTF-8 error message read by JS via `wildfire_last_error_*`.
 static mut LAST_ERR: String = String::new();
 
@@ -38,7 +50,7 @@ fn wildfire_error_str(err: &WildfireError) -> &'static str {
     }
 }
 
-unsafe fn fail(msg: &'static str) -> u32 {
+pub(crate) unsafe fn fail(msg: &'static str) -> u32 {
     LAST_ERR.clear();
     LAST_ERR.push_str(msg);
     0
@@ -86,6 +98,7 @@ pub unsafe extern "C" fn wildfire_new(
         fuel_override as u16,
     ) {
         Ok(scene) => {
+            RENDER = Some(WildfireRender::new(&scene));
             SCENE = Some(scene);
             1
         }
@@ -101,7 +114,12 @@ pub unsafe extern "C" fn wildfire_step(steps: u32, dt: f64) -> u32 {
         return fail("no active wildfire scene");
     };
     match scene.step(steps, dt) {
-        Ok(()) => 1,
+        Ok(()) => {
+            if let Some(render) = RENDER.as_mut() {
+                render.sync(scene);
+            }
+            1
+        }
         Err(e) => fail(wildfire_error_str(&e)),
     }
 }
@@ -114,7 +132,12 @@ pub unsafe extern "C" fn wildfire_set_wind(speed_m_s: f64, from_deg: f64) -> u32
         return fail("no active wildfire scene");
     };
     match scene.set_wind(speed_m_s, from_deg) {
-        Ok(()) => 1,
+        Ok(()) => {
+            if let Some(render) = RENDER.as_mut() {
+                render.sync(scene);
+            }
+            1
+        }
         Err(e) => fail(wildfire_error_str(&e)),
     }
 }
@@ -127,7 +150,12 @@ pub unsafe extern "C" fn wildfire_set_moisture(dead_1h: f64) -> u32 {
         return fail("no active wildfire scene");
     };
     match scene.set_moisture(dead_1h) {
-        Ok(()) => 1,
+        Ok(()) => {
+            if let Some(render) = RENDER.as_mut() {
+                render.sync(scene);
+            }
+            1
+        }
         Err(e) => fail(wildfire_error_str(&e)),
     }
 }
@@ -140,7 +168,12 @@ pub unsafe extern "C" fn wildfire_ignite(x_m: f64, z_m: f64) -> u32 {
         return fail("no active wildfire scene");
     };
     match scene.ignite(x_m, z_m) {
-        Ok(()) => 1,
+        Ok(()) => {
+            if let Some(render) = RENDER.as_mut() {
+                render.sync(scene);
+            }
+            1
+        }
         Err(e) => fail(wildfire_error_str(&e)),
     }
 }
@@ -159,7 +192,12 @@ pub unsafe extern "C" fn wildfire_cut_firebreak(
         return fail("no active wildfire scene");
     };
     match scene.cut_firebreak(x0_m, z0_m, x1_m, z1_m, half_width_m) {
-        Ok(()) => 1,
+        Ok(()) => {
+            if let Some(render) = RENDER.as_mut() {
+                render.sync(scene);
+            }
+            1
+        }
         Err(e) => fail(wildfire_error_str(&e)),
     }
 }
@@ -177,7 +215,12 @@ pub unsafe extern "C" fn wildfire_drop_water(
         return fail("no active wildfire scene");
     };
     match scene.drop_water(x_m, z_m, radius_m, moisture_boost) {
-        Ok(()) => 1,
+        Ok(()) => {
+            if let Some(render) = RENDER.as_mut() {
+                render.sync(scene);
+            }
+            1
+        }
         Err(e) => fail(wildfire_error_str(&e)),
     }
 }

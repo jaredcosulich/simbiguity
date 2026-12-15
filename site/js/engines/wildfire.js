@@ -127,6 +127,50 @@ function wrapBridge(bridge) {
       check(wasm.wildfire_drop_water(xM, zM, radiusM, moistureBoost));
       return snapshot();
     },
+    orbit(dYaw, dPitch) {
+      check(wasm.wildfire_orbit_camera(dYaw, dPitch));
+    },
+    zoom(factor) {
+      check(wasm.wildfire_zoom_camera(factor));
+    },
+    pick(sx, sy, w, h) {
+      const hit = wasm.wildfire_pick(sx, sy, w, h);
+      return hit ? { xM: wasm.wildfire_pick_x(), zM: wasm.wildfire_pick_z() } : null;
+    },
+    encode(width, height) {
+      const words = wasm.wildfire_render_frame(width, height);
+      const ptr = wasm.wildfire_commands_ptr();
+      return bridge.u32(ptr, words);
+    },
+    fingerprint() {
+      return wasm.wildfire_fingerprint();
+    },
+    textureCount: () => wasm.wildfire_texture_count(),
+    textureWidth: (id) => wasm.wildfire_texture_width(id),
+    textureHeight: (id) => wasm.wildfire_texture_height(id),
+    textureSrgb: (id) => wasm.wildfire_texture_srgb(id) !== 0,
+    texturePixels(id) {
+      const ptr = wasm.wildfire_texture_pixels_ptr(id);
+      const len = wasm.wildfire_texture_pixels_len(id);
+      return bridge.u8(ptr, len);
+    },
+    meshVersion: () => wasm.wildfire_mesh_version(),
+    meshCount: () => wasm.wildfire_mesh_count(),
+    meshVertices(id) {
+      const ptr = wasm.wildfire_mesh_vertices_ptr(id);
+      const len = wasm.wildfire_mesh_vertices_len(id);
+      return bridge.f32(ptr, len);
+    },
+    meshIndices(id) {
+      const ptr = wasm.wildfire_mesh_indices_ptr(id);
+      const len = wasm.wildfire_mesh_indices_len(id);
+      return bridge.u32(ptr, len);
+    },
+    meshSurface(id) {
+      const ptr = wasm.wildfire_mesh_surface_ptr(id);
+      const len = wasm.wildfire_mesh_surface_len(id);
+      return bridge.f32(ptr, len);
+    },
     snapshot,
   };
 }

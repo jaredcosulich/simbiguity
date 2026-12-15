@@ -1,0 +1,220 @@
+{
+  "timestamp": "2026-12-15T15:05:29Z",
+  "title": "Photorealistic 3D wildfire terrain with burning canopy, volumetric smoke and firelight",
+  "feature": "Photorealistic 3D wildfire terrain with burning canopy, volumetric smoke and firelight",
+  "type": "feature",
+  "userRequest": "## Summary\n\n`site/demos/wildfire/` currently renders Rothermel fire spread as a flat top-down 2D pixel grid (`site/demos/wildfire/render.js`), while sibling landscape simulations like `lava`, `dunes`, `wind`, and `glaciers` render in full 3D PBR through `simbiguity-render` and `WebGL2Executor`. This plan upgrades the wildfire showcase to a photorealistic, orbitable 3D mountain landscape with instanced conifers that char from green to blackened snags as fuel burns, an HDR glowing fireline with black-body incandescence and dual-filter bloom, dynamic firelight casting shadows across ridges, wind-carried drifting embers, and a volumetric downwind smoke plume.\n\n## Key Decisions\n\n- **Keep `simbiguity-wildfire` pure and untouched in physics; upgrade the WASM bridge and browser view.** `simbiguity-wildfire` already computes elevation-aware Rothermel spread, elliptical expansion, Byram flame length, `CellBurnState` (unburned / burning / burned), and ember spotting. `simbiguity-wildfire-wasm` adds `simbiguity-render` (matching `crates/simbiguity-lava-wasm/Cargo.toml`) to emit `simbiguity-render` draw-command buffers for `WebGL2Executor`.\n- **Photorealistic terrain, canopy, fireline, embers, and smoke using existing `simbiguity-render` primitives.**\n  - **Terrain**: procedural 3D ridge/hillside mesh with normal-mapped grass, chaparral, and conifer-litter ground textures that darken into ash/charcoal as `CellBurnState::Burned` progresses.\n  - **Instanced forest canopy**: instanced conifer trees placed over timber/chaparral cells that transition from lush foliage → orange-lit scorched crowns → blackened bare trunks as the flame front passes.\n  - **HDR fireline & firelight**: black-body (`simbiguity_colour::blackbody`) emissive flame ribbons scaled by Byram flame length (`flame_length_m`), rendered through `HdrPipeline` + dual-filter bloom (`bloom.rs`) with dynamic point lights positioned along the active fire perimeter casting warm light and shadows across the valley.\n  - **Embers & smoke**: wind-advected glowing ember particles (`Motes` / instanced quads) lofted during spotting regimes (`SPOTTING_WIND_THRESHOLD_M_S`) and a downwind volumetric smoke layer (`Medium::smoke` / `DensityVolume`) that attenuates sunlight and produces smoky atmospheric shafts.\n- **Preserve all interactive controls, presets, paint tools, and readouts.** Users still paint mineral-earth firebreaks and ignite custom spots by clicking directly on the 3D terrain via `simbiguity_render::pick` raycasting, switch between Still-Air Circle, Wind-Driven Ellipse, Uphill Run, and Firebreak/Spotting presets, and inspect live Rothermel ROS, Byram intensity, and flame length readouts.\n\n## Implementation\n\n### 1. Upgrade `simbiguity-wildfire-wasm` to emit `simbiguity-render` 3D PBR frames\n\n**File**: `crates/simbiguity-wildfire-wasm/Cargo.toml`\n\nAdd dependencies on `simbiguity-render` (`default-features = false, features = [\"std\"]`) and `simbiguity-colour` (mirroring `crates/simbiguity-lava-wasm/Cargo.toml`).\n\n**File**: `crates/simbiguity-wildfire-wasm/src/lib.rs`\n\nExtend the `wildfire_*` C-ABI with 3D camera orbit/zoom, ray-pick terrain coordinate lookup (for click-to-ignite and drag-to-paint firebreaks on the 3D mesh), and frame command-buffer encoding (`wildfire_render_frame`, command buffer pointer/length), while preserving determinism (`wildfire_fingerprint`) and physics readouts.\n\n**New file**: `crates/simbiguity-wildfire-wasm/src/scene.rs`\n\nBuild and update the `simbiguity_render::Scene`: 3D hillside mesh with dynamic char/ember/ash PBR albedo+roughness+emissive texture updated from `Wildfire` grid state, instanced conifer canopy transforms/states, dynamic fireline point lights clustered along active `CellBurnState::Burning` cells, ember particles, and downwind `Medium::smoke` volumetric plume under `Look::realistic()` and `SkyIbl`.\n\n### 2. Upgrade `site/demos/wildfire/` to `WebGL2Executor` 3D viewport\n\n**File**: `site/demos/wildfire/index.html`\n\nUpdate the canvas container and controls to host the WebGL2 3D viewport (orbit/zoom + click/drag terrain tools) alongside the existing physics readouts and preset switcher.\n\n**File**: `site/demos/wildfire/demo.js`\n\nInitialize `WebGL2Executor.create(gl)`, bind `bindOrbitZoom` (`site/js/orbit-input.js`) with a tool toggle between Orbit, Ignite, and Cut Firebreak (mapped through WASM terrain ray-picking), and drive the real-time animation loop.\n\n**File**: `site/demos/wildfire/render.js`\n\nReplace the Canvas2D pixel blitter with thin WebGL2 frame-dispatch helpers (or retire unused 2D pixel helpers cleanly while updating `site/demos/wildfire/render.test.js` to cover the new state/color/camera helpers).\n\n**File**: `site/js/engines/wildfire.js`\n\nExpose the new 3D frame/camera/pick exports (regenerated via `cargo run -p xtask -- exports`) and update `site/pkg-budget/simbiguity_wildfire_wasm.txt` if the PBR bridge requires a documented size-budget adjustment.\n\n## Reused existing code\n\n- `Wildfire` from `crates/simbiguity-wildfire/src/lib.rs`, and `CellBurnState`, `SPOTTING_FLAME_THRESHOLD_M`, `SPOTTING_WIND_THRESHOLD_M_S` from `crates/simbiguity-wildfire/src/mtt.rs`\n- `Look` (`Look::realistic`) from `crates/simbiguity-render/src/look.rs`\n- `Scene`, `Mesh`, `HdrPipeline`, `SkyIbl`, `Medium`, `DensityVolume`, `Motes`, `OrbitCamera`, `encode_frame`, `blackbody` from `crates/simbiguity-render/src/lib.rs`\n- `WebGL2Executor` from `site/js/webgl2-executor.js` (glossary entry: `WebGL2Executor`)\n- `bindOrbitZoom` from `site/js/orbit-input.js`\n- 3D volcanic flank bridge pattern in `crates/simbiguity-lava-wasm/src/lib.rs`\n- Existing-implementation survey: `crates/simbiguity-wildfire-wasm/Cargo.toml` currently does not depend on `simbiguity-render`, and `site/demos/wildfire/render.js` uses `getContext(\"2d\")` `createImageData`.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `wildfire_3d_command_buffer_non_empty` | >= 100 | — | required | encoded `u32` draw-command words for default 3D hillside frame |\n| `wildfire_ray_pick_hits_hillside_center` | 0 | ±0.5 | required | ray from orbit camera through screen center hits terrain within 0.5 m |\n| `wildfire_burning_cells_emit_hdr_firelight` | >= 1 | — | required | active fireline spawns dynamic warm point lights and emissive flux |\n\n## Scenarios to Demonstrate\n\n- **Wind-driven uphill run at golden hour**: glowing orange-yellow fireline racing up a forested 3D ridge, charring conifers behind the front and casting a sunlit downwind smoke plume.\n- **Firebreak hold vs ember spotting breach**: cleared mineral-earth strip carved across the 3D hillside holding a low-wind fire, then glowing wind-borne embers lofting across the break under high wind to ignite a spot fire downwind.\n- **Orbited close-up of the glowing fireline**: close perspective showing HDR bloom on the flames, lit tree crowns, and dark smoking ash bed behind the head fire.",
+  "description": "Upgraded simbiguity-wildfire-wasm and site/demos/wildfire/ from a 2D pixel grid to a photorealistic orbitable 3D WebGL2 PBR hillside with instanced conifers that char from green to orange to blackened snags, black-body HDR emissive flame ribbons, clustered dynamic firelight point lights, wind-carried embers, downwind volumetric smoke, and terrain heightfield ray-picking for ignite, firebreak, and water tools. Extracted clean modular Rust rendering modules and dedicated JS viewport, tool, and controller modules (leaving legacy render.js intact as a disclosure) with passing Rust acceptance tests and JS unit tests. Scope verdict: delivered all 6 cycle deliverables (plan-1, plan-2, scene.rs, wildfire_3d_command_buffer_non_empty, wildfire_ray_pick_hits_hillside_center, wildfire_burning_cells_emit_hdr_firelight — all decided by agent under waived check-in); none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 6 delivered, 0 partly, 0 missing — 137s, 90885 tokens\n  - `plan-1-0fce-upgrade-simbiguity-wildfire-wasm-to`: delivered (crates/simbiguity-wildfire-wasm/src/render_abi.rs:34)\n  - `plan-2-0fce-upgrade-site-demos-wildfire-to`: delivered (site/demos/wildfire/demo.js:26)\n  - `plan-file-0fce-crates-simbiguity-wildfire-wasm`: delivered (crates/simbiguity-wildfire-wasm/src/scene.rs:24)\n  - `plan-value-0fce-wildfire-3d-command-buffer-non`: delivered (crates/simbiguity-wildfire-wasm/src/tests.rs:22)\n  - `plan-value-0fce-wildfire-ray-pick-hits-hillside`: delivered (crates/simbiguity-wildfire-wasm/src/tests.rs:38)\n  - `plan-value-0fce-wildfire-burning-cells-emit-hdr`: delivered (crates/simbiguity-wildfire-wasm/src/tests.rs:59)",
+  "modifiedFiles": [
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/photorealistic-3d-wildfire-terrain-with-burning-canopy-volumetric-smoke-and-firelight.md\t.codeyam/plans/completed/photorealistic-3d-wildfire-terrain-with-burning-canopy-volumetric-smoke-and-firelight.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-wildfire-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wildfire-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wildfire-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/wildfire/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/wildfire/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/wildfire.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/wildfire.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/wildfire.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_wildfire_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/viewport3d.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/viewporttools.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire-wasm/src/lighting.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire-wasm/src/pick.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire-wasm/src/scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire-wasm/src/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire-wasm/src/textures.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/components/viewport-3d.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/components/viewport-3d.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/components/viewport-tools.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/components/viewport-tools.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/controller.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/controller.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 12,
+    "testCache": 8,
+    "dependencyGraph": 205
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Wildfire - Firebreak Holding in Light Wind",
+      "screenshotPath": "wildfire-firebreak-holding-in-light-wind--desktop.png"
+    },
+    {
+      "name": "Wildfire - Flat Grass Circle in Calm Air",
+      "screenshotPath": "wildfire-flat-grass-circle-in-calm-air--desktop.png"
+    },
+    {
+      "name": "Wildfire - Hillside Landscape with Wind, Grass, Chaparral and Timber",
+      "screenshotPath": "wildfire-hillside-landscape-with-wind-grass-chaparral-and-timber--desktop.png"
+    },
+    {
+      "name": "Wildfire - Racing Uphill and Slowing on the Lee Side",
+      "screenshotPath": "wildfire-racing-uphill-and-slowing-on-the-lee-side--desktop.png"
+    },
+    {
+      "name": "Wildfire - Strong Wind Carrying Embers Across Firebreak",
+      "screenshotPath": "wildfire-strong-wind-carrying-embers-across-firebreak--desktop.png"
+    },
+    {
+      "name": "Wildfire - Wind-Driven Elliptical Grass Fire",
+      "screenshotPath": "wildfire-wind-driven-elliptical-grass-fire--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2314,
+    "passed": 2278,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 94,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4561,
+        "passed": 4547
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

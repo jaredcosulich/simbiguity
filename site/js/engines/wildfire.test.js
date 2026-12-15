@@ -38,6 +38,27 @@ function fakeExports(version, overrides = {}) {
   w.wildfire_readouts_len = () => 12;
   w.wildfire_last_error_ptr = () => 0;
   w.wildfire_last_error_len = () => 0;
+  w.wildfire_pick = () => 1;
+  w.wildfire_pick_x = () => 192.0;
+  w.wildfire_pick_z = () => 144.0;
+  w.wildfire_render_frame = () => 4;
+  w.wildfire_commands_ptr = () => 640;
+  w.wildfire_commands_len = () => 4;
+  w.wildfire_fingerprint = () => 42n;
+  w.wildfire_texture_count = () => 2;
+  w.wildfire_texture_width = () => 8;
+  w.wildfire_texture_height = () => 8;
+  w.wildfire_texture_srgb = () => 1;
+  w.wildfire_texture_pixels_ptr = () => 704;
+  w.wildfire_texture_pixels_len = () => 16;
+  w.wildfire_mesh_version = () => 3;
+  w.wildfire_mesh_count = () => 2;
+  w.wildfire_mesh_vertices_ptr = () => 768;
+  w.wildfire_mesh_vertices_len = () => 6;
+  w.wildfire_mesh_indices_ptr = () => 832;
+  w.wildfire_mesh_indices_len = () => 3;
+  w.wildfire_mesh_surface_ptr = () => 896;
+  w.wildfire_mesh_surface_len = () => 6;
   return Object.assign(w, overrides);
 }
 
@@ -88,6 +109,29 @@ describe("wildfire engine bridge", () => {
     assert.throws(() => wildfireFromExports(fakeExports(ABI_VERSION + 1)), BridgeVersionError);
     const errApi = wildfireFromExports(fakeExports(ABI_VERSION, { wildfire_step: () => 0 }));
     assert.throws(() => errApi.step(1, 1.0), /wildfire bridge error/);
+  });
+
+  // 3D render, camera, terrain pick, texture, mesh, and fingerprint wrappers read linear memory cleanly
+  it("wraps 3D orbit, zoom, pick, encode, textures, meshes, and fingerprint exports", () => {
+    const api = wildfireFromExports(fakeExports(ABI_VERSION));
+    api.orbit(0.2, -0.1);
+    api.zoom(1.1);
+    assert.deepEqual(api.pick(320, 240, 640, 480), { xM: 192.0, zM: 144.0 });
+    assert.equal(api.encode(640, 480).length, 4);
+    assert.equal(api.fingerprint(), 42n);
+    assert.equal(api.textureCount(), 2);
+    assert.equal(api.textureWidth(0), 8);
+    assert.equal(api.textureHeight(0), 8);
+    assert.equal(api.textureSrgb(0), true);
+    assert.equal(api.texturePixels(0).length, 16);
+    assert.equal(api.meshVersion(), 3);
+    assert.equal(api.meshCount(), 2);
+    assert.equal(api.meshVertices(0).length, 6);
+    assert.equal(api.meshIndices(0).length, 3);
+    assert.equal(api.meshSurface(0).length, 6);
+
+    const missApi = wildfireFromExports(fakeExports(ABI_VERSION, { wildfire_pick: () => 0 }));
+    assert.equal(missApi.pick(0, 0, 640, 480), null);
   });
 
   // loadWildfire rejects a WebAssembly binary missing wildfire_abi_version

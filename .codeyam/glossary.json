@@ -1984,6 +1984,30 @@
     "testFile": "crates/simbiguity-puzzle/src/lib.rs"
   },
   {
+    "description": "3D WebGL2 viewport component managing canvas DPR sizing, texture/mesh uploads, and draw-command execution for the wildfire showcase.",
+    "filePath": "site/demos/wildfire/components/viewport-3d.js",
+    "name": "Viewport3D",
+    "tags": [
+      "wildfire",
+      "demo",
+      "ui",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/wildfire/components/viewport-3d.test.js"
+  },
+  {
+    "description": "Pointer interaction controller coordinating 3D camera orbit and zoom gestures with terrain ray-pick painting tools.",
+    "filePath": "site/demos/wildfire/components/viewport-tools.js",
+    "name": "ViewportTools",
+    "tags": [
+      "wildfire",
+      "demo",
+      "ui",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/wildfire/components/viewport-tools.test.js"
+  },
+  {
     "description": "The walkable-worlds demo page: a first-person view of a room with stairs, a ramp, a steep slope, an angled wall and a ledge, a readouts panel, Try it place buttons and an explanation of collide and slide.",
     "filePath": "site/demos/walk/index.html",
     "name": "WalkPage",
@@ -2271,6 +2295,17 @@
     "filePath": "crates/simbiguity-render/src/frame.rs",
     "name": "active_clouds",
     "testFile": "crates/simbiguity-render/src/frame.rs"
+  },
+  {
+    "description": "Clusters active burning cells into intensity-weighted dynamic firelight point-light anchors.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/lighting.rs",
+    "name": "active_fire_clusters",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
   },
   {
     "description": "Radiated power in watts when a filament is warm enough to emit visible light (`kelvin > ROOM_KELVIN` and `rated_power > 0`), or `None` when cold or invalid.",
@@ -3910,6 +3945,12 @@
     "testFile": "site/demos/walk/runner.test.js"
   },
   {
+    "description": "Applies a terrain ray-pick tool action (`ignite`, `firebreak`, `water`) via `api`.",
+    "filePath": "site/demos/wildfire/controller.js",
+    "name": "applyWildfireTool",
+    "testFile": "site/demos/wildfire/controller.test.js"
+  },
+  {
     "description": "Applies per-channel calibration gain to linear RGB albedo and clamps to unit range.",
     "filePath": "crates/simbiguity-texture/src/lib.rs",
     "name": "apply_albedo_gain",
@@ -4333,6 +4374,17 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials/src/modifiers.rs"
+  },
+  {
+    "description": "Applies golden-hour mountain sun, clustered dynamic firelight point lights, and volumetric smoke to the 3D scene.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/lighting.rs",
+    "name": "apply_wildfire_lighting",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
   },
   {
     "description": "Copies interior border heights onto perimeter cells to enforce zero-flux Neumann diffusion boundaries.",
@@ -5332,6 +5384,17 @@
     "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
   },
   {
+    "description": "Bakes PBR terrain albedo (fuel cover, firebreaks, wet drops, ash scars) and black-body HDR flame glow textures.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/textures.rs",
+    "name": "bake_wildfire_textures",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
+  },
+  {
     "description": "Orchestrates lightmap rasterization, per-channel lightmap and reflection baking, and irradiance volume tracing.",
     "filePath": "crates/simbiguity-render/src/bake/baker.rs",
     "name": "bake_with_channels",
@@ -5513,6 +5576,17 @@
       "render"
     ],
     "testFile": "site/demos/wildfire/render.test.js"
+  },
+  {
+    "description": "Maps Anderson and Scott-Burgan fuel model codes to normalized linear RGB terrain cover tints.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/textures.rs",
+    "name": "base_fuel_rgb",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
   },
   {
     "description": "The battery, lying along Z with + toward −Z.",
@@ -7863,6 +7937,17 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Builds a 2-tier procedural conifer tree mesh for instanced wildfire forest canopy.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
+    "name": "build_conifer_mesh",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds a Cornell box [`Scene`] with the 19 published quads (`Material::lit`) and the rectangular ceiling luminaire (`LightSource::Area` with `LightShape::Rect`) configured with `albedos` (`[white, red, green, light]`) and per-channel luminaire radiance `light_color`.",
     "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
     "name": "build_cornell_channel_scene",
@@ -8001,6 +8086,17 @@
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
+    "description": "Builds an octahedron mesh used for self-lit glowing wind-carried wildfire ember particles.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
+    "name": "build_ember_mesh",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds the clean cloud-to-ground domain for sweeping branching exponent eta.",
     "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
     "name": "build_eta_scene",
@@ -8077,6 +8173,17 @@
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
     "name": "build_flagship_room_inner",
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Builds the HDR emissive flame-ribbon overlay mesh scaled by Byram flame length over burning cells.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
+    "name": "build_flame_mesh",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
   },
   {
     "description": "Converts an SI FuelModel and FuelMoisture into US customary dead/live FuelClass arrays with Scott & Burgan dynamic herbaceous curing.",
@@ -8872,6 +8979,17 @@
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
   },
   {
+    "description": "Builds a downwind volumetric smoke plume Medium and DensityVolume advected by midflame wind.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/lighting.rs",
+    "name": "build_smoke_medium",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds the 3D wooden slatted snow fence mesh along non-erodible obstacle cells.",
     "filePath": "crates/simbiguity-aeolian-wasm/src/geometry.rs",
     "name": "build_snow_fence_mesh",
@@ -9029,6 +9147,17 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
+    "description": "Builds the PBR 3D hillside terrain mesh with smooth outward normals and UVs.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
+    "name": "build_terrain_mesh",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
   },
   {
     "description": "Builds an indexed 3D terrain heightfield mesh with smooth normals and UVs for the wind showcase.",
@@ -10089,6 +10218,12 @@
     "filePath": "crates/simbiguity-physics/src/granular/spatial_hash.rs",
     "name": "cell_hash",
     "testFile": "crates/simbiguity-physics/src/granular/spatial_hash.rs"
+  },
+  {
+    "description": "Deterministic cell hash in 0..1 for wildfire conifer jitter and ember drift.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
+    "name": "cell_hash01",
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
   },
   {
     "description": "Computes flat index into the 3D terrain-following cell array.",
@@ -15478,6 +15613,17 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Generates instanced conifer canopy transforms over timber and chaparral cells with burn-state charring tints.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
+    "name": "conifer_instances",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
+  },
+  {
     "description": "Textbook preconditioned conjugate gradient for symmetric positive (semi-)definite systems given as matrix-free products.",
     "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
     "name": "conjugate_gradient",
@@ -16475,6 +16621,12 @@
     "testFile": "site/demos/walk/runner.test.js"
   },
   {
+    "description": "Creates the wildfire demo controller coordinating WASM physics stepping, WebGL2 rendering, URL hash synchronization, and UI controls.",
+    "filePath": "site/demos/wildfire/controller.js",
+    "name": "createWildfireController",
+    "testFile": "site/demos/wildfire/controller.test.js"
+  },
+  {
     "description": "Creates a bounded-dt requestAnimationFrame wind animation loop controller exposing ensure and stop methods.",
     "filePath": "site/demos/garden/wind-loop.js",
     "name": "createWindLoop",
@@ -16656,6 +16808,17 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
+    "description": "Allocates an upsampled sRGB RGBA8 surface texture in the 3D wildfire scene.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/textures.rs",
+    "name": "create_surface_texture",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
   },
   {
     "description": "Helper tennis racket preset",
@@ -22008,6 +22171,17 @@
     "testFile": "crates/simbiguity-math/src/linsolve.rs"
   },
   {
+    "description": "Computes downwind render-space positions for glowing embers lofted from active flames.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
+    "name": "ember_offsets",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
+  },
+  {
     "description": "Computes normalised 1D Wasserstein-1 earth mover distance between two histograms.",
     "filePath": "crates/simbiguity-texture/src/stats.rs",
     "name": "emd_1d",
@@ -25245,6 +25419,16 @@
     "filePath": "crates/simbiguity-turbid/src/presets.rs",
     "name": "finger_tissue_at",
     "testFile": "crates/simbiguity-turbid/src/presets.rs"
+  },
+  {
+    "description": "Computes a deterministic 64-bit FNV-1a fingerprint over wildfire elapsed time and burn states.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/pick.rs",
+    "name": "fingerprint_scene",
+    "tags": [
+      "wildfire",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
   },
   {
     "description": "Fingerprint and handling-smudge roughness-breakup mask (`0..=1`) at `(u, v)` proportional to `handling` (`0..=1`).",
@@ -29501,6 +29685,12 @@
       "locomotion"
     ],
     "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
+    "description": "Deterministic micro-grain noise offset for PBR wildfire terrain surface texture.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/textures.rs",
+    "name": "ground_grain",
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
   },
   {
     "description": "When a sweeping body first reaches the infinite ground, by conservative advancement on its lowest point's height.",
@@ -45290,6 +45480,17 @@
     "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
   },
   {
+    "description": "Casts a camera ray from viewport coordinates and intersects it against the 3D wildfire heightfield.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/pick.rs",
+    "name": "pick_terrain",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
+  },
+  {
     "description": "Tags a scene node so picking under the cursor reports it.",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "pickable",
@@ -54495,6 +54696,17 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
   },
   {
+    "description": "Converts render-space XZ coordinates back into wildfire terrain world metres.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
+    "name": "render_to_world_xz",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
+  },
+  {
     "description": "Renders fitted parameters, citations, metrics and target stats into calibration.toml format.",
     "filePath": "xtask/src/fit_material_format.rs",
     "name": "render_toml",
@@ -54951,17 +55163,10 @@
     }
   },
   {
-    "description": "Sizes the wildfire canvas backing buffer to match its CSS box and devicePixelRatio (capped at 2x).",
-    "filePath": "site/demos/wildfire/demo.js",
+    "description": "Resizes a canvas backing buffer to match CSS layout scaled by clamped DPR.",
+    "filePath": "site/demos/wildfire/components/viewport-3d.js",
     "name": "resizeCanvas",
-    "scenarios": [
-      "wildfire-hillside-landscape-with-wind-grass-chaparral-and-timber"
-    ],
-    "tags": [
-      "wildfire",
-      "demo",
-      "canvas"
-    ]
+    "testFile": "site/demos/wildfire/components/viewport-3d.test.js"
   },
   {
     "description": "CPU reference TAA resolve: clamps reprojected history to the current 3x3 neighbourhood range then blends; returns current on size mismatch.",
@@ -56938,6 +57143,17 @@
       "signals"
     ],
     "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
+    "description": "Bilinearly samples terrain elevation in metres from a wildfire heightfield.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
+    "name": "sample_terrain_height",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
   },
   {
     "description": "Samples deterministic 3D Voronoi seed points biased radially toward the local impact point.",
@@ -68561,6 +68777,12 @@
     "testFile": "crates/simbiguity-lightning/src/dbm/mod.rs"
   },
   {
+    "description": "Computes warm-up duration, step dt, and step count for a preset state.",
+    "filePath": "site/demos/wildfire/controller.js",
+    "name": "warmupParamsFor",
+    "testFile": "site/demos/wildfire/controller.test.js"
+  },
+  {
     "description": "Rewrite a plain .wasm URL string or URL object to its sibling .simd.wasm path while preserving query and hash parts",
     "filePath": "site/js/engines/bridge.js",
     "name": "wasmUrlFor",
@@ -69512,6 +69734,34 @@
     }
   },
   {
+    "description": "WASM export returning the word count of the encoded 3D draw-command buffer.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_commands_len",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI buffer length accessor for encoded command words",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export returning the linear-memory pointer to the encoded 3D draw-command buffer.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_commands_ptr",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI linear-memory pointer accessor for encoded command words",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "WASM export cutting a cleared mineral-earth firebreak strip along a segment.",
     "filePath": "crates/simbiguity-wildfire-wasm/src/lib.rs",
     "name": "wildfire_cut_firebreak",
@@ -69547,6 +69797,19 @@
     ],
     "untestabilityReason": {
       "justification": "WASM FFI error string mapper for static error buffer",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export returning the deterministic 64-bit FNV-1a fingerprint of the wildfire state.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_fingerprint",
+    "tags": [
+      "wildfire",
+      "wasm"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI WASM export delegating to fingerprint_scene (tested in tests.rs)",
       "kind": "platform-glue"
     }
   },
@@ -69655,6 +69918,118 @@
     }
   },
   {
+    "description": "WASM export returning the number of meshes registered in the 3D wildfire scene.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_mesh_count",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI count accessor for scene meshes",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export returning the index count of a mesh index buffer.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_mesh_indices_len",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI buffer length accessor for mesh indices",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export returning the linear-memory pointer to a mesh index buffer.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_mesh_indices_ptr",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI linear-memory pointer accessor for mesh indices",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export returning the float length of a mesh UV and tangent buffer.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_mesh_surface_len",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI buffer length accessor for mesh surface attributes",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export returning the linear-memory pointer to a mesh UV and tangent buffer.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_mesh_surface_ptr",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI linear-memory pointer accessor for mesh surface attributes",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export returning the dynamic mesh version counter for GPU upload invalidation.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_mesh_version",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI version accessor for dynamic wildfire meshes",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export returning the float length of a mesh vertex buffer.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_mesh_vertices_len",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI buffer length accessor for mesh vertices",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export returning the linear-memory pointer to a mesh vertex buffer.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_mesh_vertices_ptr",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI linear-memory pointer accessor for mesh vertices",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "WASM export returning the pointer to the per-cell dead 1-hour moisture f64 buffer.",
     "filePath": "crates/simbiguity-wildfire-wasm/src/lib.rs",
     "name": "wildfire_moisture_ptr",
@@ -69681,6 +70056,62 @@
     }
   },
   {
+    "description": "WASM export orbiting the 3D wildfire camera by yaw and pitch radian deltas.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_orbit_camera",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI WASM export delegating to WildfireRender camera orbit",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export raycasting viewport coordinates against the 3D hillside terrain and storing hit coordinates.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_pick",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI WASM export delegating to pick_terrain (tested in tests.rs)",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export returning the world X coordinate in metres from the last terrain ray-pick hit.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_pick_x",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI scalar accessor for the last ray-pick X coordinate",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export returning the world Z coordinate in metres from the last terrain ray-pick hit.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_pick_z",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI scalar accessor for the last ray-pick Z coordinate",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "WASM export returning the length of the summary readouts f64 buffer.",
     "filePath": "crates/simbiguity-wildfire-wasm/src/lib.rs",
     "name": "wildfire_readouts_len",
@@ -69703,6 +70134,20 @@
     ],
     "untestabilityReason": {
       "justification": "C ABI WASM linear-memory pointer export",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export encoding a 3D PBR wildfire frame and returning its draw-command word count.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_render_frame",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI WASM export delegating to WildfireRender::encode (tested in tests.rs)",
       "kind": "platform-glue"
     }
   },
@@ -69746,6 +70191,90 @@
     }
   },
   {
+    "description": "WASM export returning the number of PBR textures registered in the 3D wildfire scene.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_texture_count",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI count accessor for scene textures",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export returning the pixel height of a registered 3D wildfire texture.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_texture_height",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI metadata accessor for scene texture height",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export returning the byte length of a texture RGBA8 pixel buffer.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_texture_pixels_len",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI buffer length accessor for scene texture pixels",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export returning the linear-memory pointer to a texture RGBA8 pixel buffer.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_texture_pixels_ptr",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI linear-memory pointer accessor for scene texture pixels",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export reporting whether a registered 3D wildfire texture uses sRGB encoding.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_texture_srgb",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI metadata accessor for scene texture color space",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export returning the pixel width of a registered 3D wildfire texture.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_texture_width",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI metadata accessor for scene texture width",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "WASM export returning the active wildfire grid column count.",
     "filePath": "crates/simbiguity-wildfire-wasm/src/lib.rs",
     "name": "wildfire_width",
@@ -69781,6 +70310,20 @@
     ],
     "untestabilityReason": {
       "justification": "C ABI WASM linear-memory pointer export",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "WASM export scaling the 3D wildfire orbit camera distance.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/render_abi.rs",
+    "name": "wildfire_zoom_camera",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "untestabilityReason": {
+      "justification": "C ABI WASM export delegating to WildfireRender camera zoom",
       "kind": "platform-glue"
     }
   },
@@ -71895,6 +72438,17 @@
       "presets"
     ],
     "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
+    "description": "Converts world coordinates in metres into centred 3D render space for wildfire geometry.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
+    "name": "world_to_render",
+    "tags": [
+      "wildfire",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
   },
   {
     "description": "Converts simulation world metres into centered 3D render-space coordinates.",

@@ -671,6 +671,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `evolution_abi_version`, `evolution_last_error_len`, `evolution_last_error_ptr` |
+| determinism | `evolution_det_probe`, `evolution_det_replay` |
 | simulation | `evolution_advance`, `evolution_fingerprint`, `evolution_free`, `evolution_new`, `evolution_readouts`, `evolution_series_len`, `evolution_series_ptr`, `evolution_set_dominance`, `evolution_set_migration`, `evolution_set_population`, `evolution_set_predation`, `evolution_set_soot`, `evolution_set_year`, `evolution_text_ptr` |
 | render & camera | `evolution_commands_ptr`, `evolution_encode`, `evolution_mesh_count`, `evolution_mesh_indices_len`, `evolution_mesh_indices_ptr`, `evolution_mesh_surface_len`, `evolution_mesh_surface_ptr`, `evolution_mesh_version`, `evolution_mesh_vertices_len`, `evolution_mesh_vertices_ptr`, `evolution_orbit`, `evolution_texture_count`, `evolution_texture_height`, `evolution_texture_pixels_len`, `evolution_texture_pixels_ptr`, `evolution_texture_srgb`, `evolution_texture_width`, `evolution_zoom` |
 

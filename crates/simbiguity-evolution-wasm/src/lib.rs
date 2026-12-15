@@ -6,6 +6,7 @@
 //! bit-exact native-vs-WASM determinism checks (`evolution_fingerprint`).
 #![deny(missing_docs)]
 
+mod determinism;
 mod moths;
 mod presets;
 mod readouts;
@@ -22,6 +23,7 @@ use std::cell::RefCell;
 use std::format;
 use std::vec::Vec;
 
+pub use determinism::{evolution_det_probe, evolution_det_replay};
 pub use moths::MOTH_COUNT;
 pub use presets::{HistoricalMarker, PresetKind, MANCHESTER_MARKERS};
 pub use scene::EvolutionView;

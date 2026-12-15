@@ -6,6 +6,8 @@ export const EXPORTS = Object.freeze([
   "evolution_abi_version",
   "evolution_advance",
   "evolution_commands_ptr",
+  "evolution_det_probe",
+  "evolution_det_replay",
   "evolution_encode",
   "evolution_fingerprint",
   "evolution_free",

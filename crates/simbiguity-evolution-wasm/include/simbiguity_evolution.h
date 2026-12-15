@@ -29,6 +29,20 @@ int32_t evolution_advance(uintptr_t handle, uint32_t generations);
 /* Pointer to the encoded frame command buffer words. */
 const uint32_t* evolution_commands_ptr(uintptr_t handle);
 
+/*
+ * Builds a seeded finite-population peppered moth woodland simulation,
+ * advances it `steps` generations, and returns its canonical FNV-1a 64
+ * fingerprint.
+ */
+uint64_t evolution_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs to `steps`, snapshots, advances `k` generations, restores, advances
+ * `k` generations again, and returns the second fingerprint (or `0` on
+ * mismatch).
+ */
+uint64_t evolution_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
 /* Encodes one WebGL2 command-buffer frame and returns its word count. */
 int32_t evolution_encode(uintptr_t handle, uint32_t width, uint32_t height);
 

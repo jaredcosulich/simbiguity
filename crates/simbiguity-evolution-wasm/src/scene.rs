@@ -461,19 +461,13 @@ impl EvolutionView {
 
     /// Bit-exact 64-bit FNV-1a fingerprint across the active simulation state.
     pub fn fingerprint(&self) -> u64 {
-        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-        let mix = |hash: &mut u64, word: u64| {
-            for b in word.to_le_bytes() {
-                *hash ^= u64::from(b);
-                *hash = hash.wrapping_mul(0x0100_0000_01b3);
-            }
-        };
-        mix(&mut h, self.kind as u64);
-        mix(&mut h, self.moth.fingerprint());
-        mix(&mut h, self.drift_pop.fingerprint());
-        mix(&mut h, self.cline.fingerprint());
-        mix(&mut h, self.soot.to_bits());
-        mix(&mut h, self.year.to_bits());
-        h
+        let mut fp = simbiguity_core::determinism::Fingerprint::new();
+        fp.u64(self.kind as u64)
+            .u64(self.moth.fingerprint())
+            .u64(self.drift_pop.fingerprint())
+            .u64(self.cline.fingerprint())
+            .f64(self.soot)
+            .f64(self.year);
+        fp.finish()
     }
 }

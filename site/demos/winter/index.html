@@ -32,14 +32,26 @@
     .row { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid #eaeff5; padding-bottom: 0.22rem; }
     .row:last-of-type { border-bottom: none; padding-bottom: 0; }
     .row b { font-weight: 600; text-align: right; white-space: nowrap; }
+    .hidden { display: none !important; }
+    .crystal-stage { display: grid; grid-template-columns: 360px minmax(0, 1fr) 265px; gap: 1.1rem; align-items: start; }
+    .crystal-canvas-wrap { display: flex; flex-direction: column; gap: 0.65rem; }
+    #crystal-view { display: block; width: 100%; aspect-ratio: 1 / 1; background: #0b162a; border-radius: 8px; border: 1px solid #1e2f4d; }
+    .nakaya-wrap { display: flex; flex-direction: column; gap: 0.65rem; }
+    #nakaya-canvas { display: block; width: 100%; height: auto; aspect-ratio: 420 / 290; background: #f8fbff; border-radius: 8px; border: 1px solid var(--border); touch-action: none; cursor: crosshair; }
+    .preset-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .preset-pills button { font-size: 0.84rem; padding: 0.3rem 0.7rem; border-radius: 999px; }
+    .preset-pills button[aria-pressed="true"] { background: #1d3557; color: #fff; border-color: #1d3557; }
+    .path-note { font-size: 0.82rem; color: var(--muted); word-break: break-word; }
+    @media (max-width: 960px) { .crystal-stage { grid-template-columns: 1fr; } }
     @media (max-width: 800px) { .stage { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <h1>Snow that settles and melts, and ponds that freeze</h1>
+  <h1>Snow that settles and melts, ponds that freeze, and six-armed snowflakes</h1>
   <p class="lede">A winter garden driven by <code>simbiguity-snow</code>, <code>simbiguity-weather</code> and <code>simbiguity-sky</code>:
     snowfall accumulation by upward exposure and 50° slope shedding, Hedstrom–Pomeroy density &amp; Anderson compaction,
-    energy-balance snowmelt (<code>L<sub>f</sub> = 334 kJ/kg</code>), glinting ice crystals, and Stefan's law pond ice.</p>
+    energy-balance snowmelt (<code>L<sub>f</sub> = 334 kJ/kg</code>), Stefan's law pond ice, unique falling crystal flakes,
+    and Reiter (2005) / Gravner–Griffeath (2009) hexagonal crystal growth along the Nakaya morphology diagram.</p>
 
   <nav class="tabs" role="tablist" aria-label="Winter garden scenarios">
     <button role="tab" data-scene="overnight">Overnight snowfall</button>
@@ -47,13 +59,14 @@
     <button role="tab" data-scene="pond">Pond freezing (5 nights)</button>
     <button role="tab" data-scene="steep">Steep roof shedding</button>
     <button role="tab" data-scene="warm">Warm rainy day</button>
+    <button role="tab" data-scene="crystal">Grow a snowflake</button>
   </nav>
 
   <section>
     <h2 id="scene-title">Overnight snowfall — roofs and fence tops white, walls bare</h2>
     <p id="scene-blurb" class="blurb"></p>
 
-    <div class="stage">
+    <div id="garden-stage" class="stage">
       <div>
         <canvas id="view"></canvas>
         <p id="scene-caption" class="caption"></p>
@@ -109,6 +122,50 @@
         <h3>Garden pond (Stefan's law)</h3>
         <div class="row"><span>Ice thickness</span><b id="r-ice">–</b></div>
         <div class="row"><span>Freezing degree-days</span><b id="r-fdd">–</b></div>
+      </aside>
+    </div>
+
+    <div id="crystal-stage" class="crystal-stage hidden">
+      <div class="crystal-canvas-wrap">
+        <canvas id="crystal-view" width="420" height="420"></canvas>
+        <div class="controls">
+          <label>Model
+            <select id="crystal-model">
+              <option value="reiter">Reiter (2005)</option>
+              <option value="gravner-griffeath">Gravner–Griffeath (2009)</option>
+            </select>
+          </label>
+          <button id="crystal-step">+10 steps</button>
+          <button id="crystal-regrow">Regrow</button>
+        </div>
+      </div>
+
+      <div class="nakaya-wrap">
+        <canvas id="nakaya-canvas" width="420" height="290"></canvas>
+        <div class="preset-pills" role="group" aria-label="Snowflake presets">
+          <button data-crystal-preset="dendrite" aria-pressed="true">Stellar dendrite (−15 °C)</button>
+          <button data-crystal-preset="plate" aria-pressed="false">Hexagonal plate (−2 °C)</button>
+          <button data-crystal-preset="two-layer" aria-pressed="false">Two-layer: plate + arms</button>
+          <button data-crystal-preset="needle" aria-pressed="false">Needle (−5 °C)</button>
+        </div>
+        <p class="caption">Drag a path across the Nakaya–Libbrecht diagram (or drag waypoints 1 &amp; 2) to change the cloud layers the snowflake falls through.</p>
+      </div>
+
+      <aside class="readouts" aria-label="Snowflake crystal readouts">
+        <h3>Crystal morphology</h3>
+        <div class="row"><span>Habit</span><b id="c-habit">–</b></div>
+        <div class="row"><span>Growth model</span><b id="c-model">–</b></div>
+        <div class="row"><span>Steps</span><b id="c-steps">–</b></div>
+        <div class="row"><span>Frozen lattice</span><b id="c-cells">–</b></div>
+        <div class="row"><span>Fill ratio</span><b id="c-fill">–</b></div>
+        <div class="row"><span>Aspect (c / a)</span><b id="c-ratio">–</b></div>
+        <div class="row"><span>60° symmetry diff</span><b id="c-sym">–</b></div>
+
+        <h3>Cloud layer conditions</h3>
+        <div class="row"><span>Temperature</span><b id="c-temp">–</b></div>
+        <div class="row"><span>Supersaturation</span><b id="c-sup">–</b></div>
+        <div class="row"><span>Parameters</span><b id="c-params">–</b></div>
+        <div class="path-note" id="c-path">–</div>
       </aside>
     </div>
   </section>

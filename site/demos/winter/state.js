@@ -31,9 +31,47 @@ export const SCENE_INFO = Object.freeze({
     caption: "Lower the temperature slider below +1 °C to switch the rainfall over to settling snow.",
     defaultSpeed: 3600,
   },
+  crystal: {
+    title: "Grow a snowflake — six-fold crystal growth on the Nakaya diagram",
+    blurb: "Drag a falling path through temperature and supersaturation on the Nakaya–Libbrecht morphology diagram: plates grow near −2 °C, needles near −5 °C, and branched stellar dendrites near −15 °C in humid air. Multi-layer paths record every cloud layer in the snowflake's shape.",
+    caption: "Drag points on the Nakaya diagram or click a preset to grow a crystal layer by layer with bit-exact 60° symmetry.",
+    defaultSpeed: 3600,
+  },
+});
+
+export const CRYSTAL_PRESETS = Object.freeze({
+  dendrite: {
+    label: "Stellar dendrite (−15 °C)",
+    title: "Stellar dendrite at −15 °C (humid air)",
+    blurb: "Near −15 °C in humid cloud air (high supersaturation), diffusion starves the flat faces while the six corners race outward and sprout side branches — the classic six-armed stellar dendrite.",
+    layers: [{ tempC: -15, supersat: 0.24, steps: 360 }],
+  },
+  plate: {
+    label: "Hexagonal plate (−2 °C)",
+    title: "Hexagonal plate at −2 °C",
+    blurb: "Just below freezing near −2 °C, basal facets advance steadily across all six faces, building a compact, crisp hexagonal plate with high fill ratio and exact 60° symmetry.",
+    layers: [{ tempC: -2, supersat: 0.12, steps: 24 }],
+  },
+  "two-layer": {
+    label: "Two-layer: plate + dendritic arms",
+    title: "Two-layer flake — plate centre (−2 °C) with dendritic arms (−15 °C)",
+    blurb: "A falling crystal records its atmospheric journey: it starts as a solid hexagonal plate near −2 °C, then falls into a cold humid −15 °C layer where six delicate dendritic arms sprout from the plate's corners.",
+    layers: [
+      { tempC: -2, supersat: 0.12, steps: 14 },
+      { tempC: -15, supersat: 0.25, steps: 220 },
+    ],
+  },
+  needle: {
+    label: "Needle (−5 °C)",
+    title: "Slender needle at −5 °C (humid air)",
+    blurb: "Near −5 °C in humid air, prismatic c-axis growth outpaces basal spreading by more than 4:1, stretching the hexagonal prism into a slender ice needle (side-profile inset bottom-right).",
+    layers: [{ tempC: -5, supersat: 0.20, steps: 26 }],
+  },
 });
 
 const VALID_SCENES = new Set(Object.keys(SCENE_INFO));
+const VALID_CRYSTAL_PRESETS = new Set(Object.keys(CRYSTAL_PRESETS));
+const VALID_CRYSTAL_MODELS = new Set(["reiter", "gravner-griffeath"]);
 
 export function stateFromHash(hash) {
   const params = new URLSearchParams((hash || "").replace(/^#/, ""));
@@ -43,12 +81,20 @@ export function stateFromHash(hash) {
   const speed = Number(params.get("speed")) || info.defaultSpeed;
   const extraHours = Math.max(0, Number(params.get("h")) || 0);
   const still = params.get("still") === "1";
-  return { scene, speed, extraHours, still };
+  const rawPreset = params.get("preset") || "dendrite";
+  const preset = VALID_CRYSTAL_PRESETS.has(rawPreset) ? rawPreset : "dendrite";
+  const rawModel = params.get("model") || "reiter";
+  const model = VALID_CRYSTAL_MODELS.has(rawModel) ? rawModel : "reiter";
+  return { scene, speed, extraHours, still, preset, model };
 }
 
 export function hashFromState(state) {
   const p = new URLSearchParams();
   if (state.scene && state.scene !== "overnight") p.set("scene", state.scene);
+  if (state.scene === "crystal") {
+    if (state.preset && state.preset !== "dendrite") p.set("preset", state.preset);
+    if (state.model && state.model !== "reiter") p.set("model", state.model);
+  }
   if (state.extraHours > 0) p.set("h", String(state.extraHours));
   if (state.still) p.set("still", "1");
   const s = p.toString();

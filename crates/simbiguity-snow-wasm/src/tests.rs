@@ -10,20 +10,23 @@ use simbiguity_snow::WeatherInputs;
 use crate::bake::{
     bake_pond_textures, bake_snow_mask_texture, create_mask_textures, to_srgb_u8, MASK_TEX_SIZE,
 };
-use crate::geometry::{gable_prism_mesh, pond_disc_mesh, sloped_panel_mesh};
+use crate::geometry::{crystal_flake_mesh, gable_prism_mesh, pond_disc_mesh, sloped_panel_mesh};
 use crate::presets::{
     SceneKind, ELEM_FENCE_TOP, ELEM_GROUND, ELEM_ROOF_NORTH, ELEM_ROOF_SOUTH, ELEM_STEEP_SOUTH,
     ELEM_WALL_SOUTH,
 };
 use crate::readouts::{classify_phase, format_readouts};
 use crate::{
-    snow_abi_version, snow_advance, snow_commands_ptr, snow_encode, snow_fingerprint, snow_free,
-    snow_last_error_len, snow_last_error_ptr, snow_mesh_count, snow_mesh_indices_len,
-    snow_mesh_indices_ptr, snow_mesh_surface_len, snow_mesh_surface_ptr, snow_mesh_vertices_len,
-    snow_mesh_vertices_ptr, snow_new, snow_orbit, snow_readouts, snow_set_precip, snow_set_temp,
-    snow_text_ptr, snow_texture_count, snow_texture_height, snow_texture_pixels_len,
-    snow_texture_pixels_ptr, snow_texture_srgb, snow_texture_width, snow_zoom, WinterView,
-    ABI_VERSION,
+    snow_abi_version, snow_advance, snow_commands_ptr, snow_crystal_clear_path,
+    snow_crystal_fingerprint, snow_crystal_free, snow_crystal_new, snow_crystal_pixels_ptr,
+    snow_crystal_push_layer, snow_crystal_readouts, snow_crystal_render, snow_crystal_reset,
+    snow_crystal_run_path, snow_crystal_set_conditions, snow_crystal_step, snow_crystal_text_ptr,
+    snow_encode, snow_fingerprint, snow_free, snow_last_error_len, snow_last_error_ptr,
+    snow_mesh_count, snow_mesh_indices_len, snow_mesh_indices_ptr, snow_mesh_surface_len,
+    snow_mesh_surface_ptr, snow_mesh_vertices_len, snow_mesh_vertices_ptr, snow_new, snow_orbit,
+    snow_readouts, snow_set_precip, snow_set_temp, snow_text_ptr, snow_texture_count,
+    snow_texture_height, snow_texture_pixels_len, snow_texture_pixels_ptr, snow_texture_srgb,
+    snow_texture_width, snow_zoom, CrystalView, WinterView, ABI_VERSION,
 };
 
 /// All five winter presets construct cleanly and produce their signature
@@ -265,4 +268,83 @@ fn overnight_native_fingerprint_is_deterministic() {
         a, GOLDEN_OVERNIGHT_FINGERPRINT,
         "native fingerprint {a} diverged from WASM golden {GOLDEN_OVERNIGHT_FINGERPRINT}"
     );
+}
+
+/// `crystal_flake_mesh` emits a valid double-sided hexagonal snowflake mesh.
+#[test]
+fn crystal_flake_mesh_emits_valid_geometry() {
+    let crystal = simbiguity_snow::Crystal::random_flake(7_100, -14.5, 0.20, 18, 8).unwrap();
+    let mesh = crystal_flake_mesh(&crystal, 0.085);
+    assert!(!mesh.vertices.is_empty());
+    assert_eq!(mesh.vertices.len() % 6, 0);
+    assert_eq!(mesh.surface.len(), mesh.vertices.len());
+    assert_eq!(mesh.indices.len() % 3, 0);
+}
+
+/// `CrystalView` and the `snow_crystal_*` C-ABI lifecycle handle both models,
+/// multi-layer descent paths, RGBA rasterization, JSON readouts, errors, and
+/// deterministic fingerprinting.
+#[test]
+fn crystal_c_abi_lifecycle_covers_paths_rendering_and_errors() {
+    // Reject bad model code & null handles cleanly.
+    assert_eq!(snow_crystal_new(9, -15.0, 0.24, 24, 1), 0);
+    assert!(snow_last_error_len() > 0);
+    assert_eq!(snow_crystal_set_conditions(0, -2.0, 0.12), -1);
+    assert_eq!(snow_crystal_step(0, 5), -1);
+    assert_eq!(snow_crystal_clear_path(0), -1);
+    assert_eq!(snow_crystal_push_layer(0, -2.0, 0.12, 5), -1);
+    assert_eq!(snow_crystal_run_path(0), -1);
+    assert_eq!(snow_crystal_reset(0), -1);
+    assert_eq!(snow_crystal_render(0, 32, 32), -1);
+    assert_eq!(snow_crystal_readouts(0), -1);
+    assert!(snow_crystal_pixels_ptr(0).is_null());
+    assert!(snow_crystal_text_ptr(0).is_null());
+    assert_eq!(snow_crystal_fingerprint(0), 0);
+
+    // Reiter two-layer crystal via C-ABI.
+    let h = snow_crystal_new(0, -2.0, 0.12, 24, 7);
+    assert_ne!(h, 0);
+    assert_eq!(snow_crystal_clear_path(h), 0);
+    assert_eq!(snow_crystal_push_layer(h, -2.0, 0.12, 10), 0);
+    assert_eq!(snow_crystal_push_layer(h, -15.0, 0.25, 80), 0);
+    assert_eq!(snow_crystal_run_path(h), 0);
+    assert_eq!(snow_crystal_set_conditions(h, -15.0, 0.24), 0);
+    assert_eq!(snow_crystal_step(h, 5), 0);
+
+    let px_len = snow_crystal_render(h, 32, 32);
+    assert_eq!(px_len, 32 * 32 * 4);
+    assert!(!snow_crystal_pixels_ptr(h).is_null());
+
+    let r_len = snow_crystal_readouts(h);
+    assert!(r_len > 20);
+    let r_bytes = unsafe { core::slice::from_raw_parts(snow_crystal_text_ptr(h), r_len as usize) };
+    let r_str = core::str::from_utf8(r_bytes).unwrap();
+    for key in [
+        "\"model\":\"reiter\"",
+        "\"habit\":",
+        "\"symmetry_error\":0.000000",
+        "\"fingerprint\":\"",
+    ] {
+        assert!(r_str.contains(key), "missing {key} in {r_str}");
+    }
+    let fp1 = snow_crystal_fingerprint(h);
+    assert_ne!(fp1, 0);
+    assert_eq!(snow_crystal_reset(h), 0);
+    assert_ne!(snow_crystal_fingerprint(h), fp1);
+    snow_crystal_free(h);
+
+    // Gravner-Griffeath via CrystalView directly with default radius (0),
+    // exercising every public CrystalView method by name.
+    let mut gg = CrystalView::new(1, -2.0, 0.14, 0, 1).unwrap();
+    gg.set_conditions(-2.0, 0.14);
+    gg.clear_path();
+    gg.push_layer(-2.0, 0.14, 4);
+    gg.run_path();
+    gg.step_many(2);
+    let px = gg.render_rgba(16, 16);
+    assert_eq!(px.len(), 16 * 16 * 4);
+    let json = gg.write_readouts();
+    assert!(json.contains("\"model\":\"gravner-griffeath\""));
+    gg.reset();
+    assert_eq!(gg.crystal.step_count(), 0);
 }

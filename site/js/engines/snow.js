@@ -3,7 +3,7 @@
 //   const snow = await loadSnow("./simbiguity_snow_wasm.wasm");
 //   const scene = snow.scene("overnight"); // overnight, thaw, pond, steep, warm
 
-import { SCENES, SnowScene } from "../snow-bridge.js";
+import { CRYSTAL_MODELS, SCENES, SnowCrystal, SnowScene } from "../snow-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
 
 /** The export prefix of this bridge. */
@@ -17,6 +17,19 @@ export const EXPORTS = Object.freeze([
   "snow_abi_version",
   "snow_advance",
   "snow_commands_ptr",
+  "snow_crystal_clear_path",
+  "snow_crystal_fingerprint",
+  "snow_crystal_free",
+  "snow_crystal_new",
+  "snow_crystal_pixels_ptr",
+  "snow_crystal_push_layer",
+  "snow_crystal_readouts",
+  "snow_crystal_render",
+  "snow_crystal_reset",
+  "snow_crystal_run_path",
+  "snow_crystal_set_conditions",
+  "snow_crystal_step",
+  "snow_crystal_text_ptr",
   "snow_encode",
   "snow_fingerprint",
   "snow_free",
@@ -63,10 +76,13 @@ function snowApi(bridge) {
   return {
     bridge,
     SCENES,
+    CRYSTAL_MODELS,
     /** Builds a winter garden scene by slug or numeric code. */
     scene: (which) => {
       const code = typeof which === "number" ? which : (SCENES[which] ?? SCENES.overnight);
       return new SnowScene(bridge.exports, code);
     },
+    /** Builds a hexagonal snow-crystal simulator handle. */
+    crystal: (opts) => new SnowCrystal(bridge.exports, opts),
   };
 }

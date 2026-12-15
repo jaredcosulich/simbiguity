@@ -11,6 +11,98 @@ accumulate.rs: pub fn upward_exposure(normal: Vec3) -> f64
 accumulate.rs: pub fn slope_retention(normal: Vec3) -> f64
 accumulate.rs: pub fn accumulate_element(elem: &mut SnowElement, air_temp_c: f64, precip_mm_per_h: f64, cloud_cover: f64, relative_humidity: f64, dt_s: f64) -> (f64, f64, f64)
 accumulate.rs: pub fn redistribute_wind_drift(elements: &mut [SnowElement], wind: Vec3, dt_s: f64)
+crystal/lattice.rs: pub fn axial_to_xy(q: i32, r: i32) -> [f64; 2]
+crystal/lattice.rs: pub fn xy_to_axial(x: f64, y: f64) -> (i32, i32)
+crystal/nakaya.rs: pub struct NakayaConditions
+crystal/nakaya.rs: struct NakayaConditions :: pub temp_c: f64
+crystal/nakaya.rs: struct NakayaConditions :: pub supersaturation: f64
+crystal/nakaya.rs: struct NakayaConditions :: pub reiter_alpha: f64
+crystal/nakaya.rs: struct NakayaConditions :: pub reiter_beta: f64
+crystal/nakaya.rs: struct NakayaConditions :: pub reiter_gamma: f64
+crystal/nakaya.rs: struct NakayaConditions :: pub gravner_griffeath: GravnerGriffeathParams
+crystal/nakaya.rs: struct NakayaConditions :: pub c_to_a_rate: f64
+crystal/nakaya.rs: struct NakayaConditions :: pub expected_habit: CrystalHabit
+crystal/nakaya.rs: pub fn nakaya_conditions(temp_c: f64, supersaturation: f64) -> NakayaConditions
+crystal/query.rs: impl Crystal :: pub fn mask(&self) -> Vec<u8>
+crystal/query.rs: impl Crystal :: pub fn habit(&self) -> CrystalHabit
+crystal/query.rs: impl Crystal :: pub fn radius(&self) -> i32
+crystal/query.rs: impl Crystal :: pub fn cell_count(&self) -> usize
+crystal/query.rs: impl Crystal :: pub fn coords(&self) -> &[(i32, i32)]
+crystal/query.rs: impl Crystal :: pub fn frozen_steps(&self) -> &[u32]
+crystal/query.rs: impl Crystal :: pub fn model(&self) -> CrystalModel
+crystal/query.rs: impl Crystal :: pub fn reiter_params(&self) -> (f64, f64, f64)
+crystal/query.rs: impl Crystal :: pub fn gravner_griffeath_params(&self) -> GravnerGriffeathParams
+crystal/query.rs: impl Crystal :: pub fn frozen_count(&self) -> usize
+crystal/query.rs: impl Crystal :: pub fn max_radius(&self) -> i32
+crystal/query.rs: impl Crystal :: pub fn fill_ratio(&self) -> f64
+crystal/query.rs: impl Crystal :: pub fn c_to_a_ratio(&self) -> f64
+crystal/query.rs: impl Crystal :: pub fn step_count(&self) -> u64
+crystal/query.rs: impl Crystal :: pub fn is_frozen(&self, q: i32, r: i32) -> bool
+crystal/query.rs: impl Crystal :: pub fn sample_axial(&self, q: i32, r: i32) -> f64
+crystal/query.rs: impl Crystal :: pub fn sample_xy(&self, x: f64, y: f64) -> f64
+crystal/query.rs: impl Crystal :: pub fn sample_point_3d(&self, point: Vec3) -> f64
+crystal/query.rs: impl Crystal :: pub fn rotation_60_max_diff(&self) -> f64
+crystal/query.rs: impl Crystal :: pub fn fingerprint(&self) -> u64
+crystal/render.rs: impl Crystal :: pub fn rasterize_rgba(&self, width: usize, height: usize, out: &mut [u8])
+crystal/types.rs: pub const DEFAULT_CRYSTAL_RADIUS: i32 = 48
+crystal/types.rs: pub const MIN_CRYSTAL_RADIUS: i32 = 4
+crystal/types.rs: pub const MAX_CRYSTAL_RADIUS: i32 = 128
+crystal/types.rs: pub const DEFAULT_STEP_DT_S: f64 = 1.0
+crystal/types.rs: pub enum CrystalHabit
+crystal/types.rs: CrystalHabit :: Plate
+crystal/types.rs: CrystalHabit :: Column
+crystal/types.rs: CrystalHabit :: Needle
+crystal/types.rs: CrystalHabit :: Dendrite
+crystal/types.rs: impl CrystalHabit :: pub const fn as_str(self) -> &'static str
+crystal/types.rs: pub enum CrystalModel
+crystal/types.rs: CrystalModel :: Reiter
+crystal/types.rs: CrystalModel :: GravnerGriffeath
+crystal/types.rs: impl CrystalModel :: pub const fn as_str(self) -> &'static str
+crystal/types.rs: pub struct GravnerGriffeathParams
+crystal/types.rs: struct GravnerGriffeathParams :: pub rho: f64
+crystal/types.rs: struct GravnerGriffeathParams :: pub beta: f64
+crystal/types.rs: struct GravnerGriffeathParams :: pub alpha: f64
+crystal/types.rs: struct GravnerGriffeathParams :: pub theta: f64
+crystal/types.rs: struct GravnerGriffeathParams :: pub kappa: f64
+crystal/types.rs: struct GravnerGriffeathParams :: pub mu: f64
+crystal/types.rs: struct GravnerGriffeathParams :: pub gamma: f64
+crystal/types.rs: struct GravnerGriffeathParams :: pub sigma: f64
+crystal/types.rs: impl GravnerGriffeathParams :: pub const fn dendrite() -> Self
+crystal/types.rs: impl GravnerGriffeathParams :: pub const fn plate() -> Self
+crystal/types.rs: impl GravnerGriffeathParams :: pub fn from_conditions(temp_c: f64, supersaturation: f64) -> Self
+crystal/types.rs: impl GravnerGriffeathParams :: pub fn validate(&self) -> Result<(), SnowError>
+crystal/types.rs: pub enum CrystalInput
+crystal/types.rs: CrystalInput :: Conditions
+crystal/types.rs: CrystalInput :: ReiterParams
+crystal/types.rs: CrystalInput :: GravnerGriffeathParams(GravnerGriffeathParams)
+crystal/types.rs: CrystalInput :: Reset
+crystal/types.rs: pub struct CrystalState
+crystal/types.rs: struct CrystalState :: pub model: CrystalModel
+crystal/types.rs: struct CrystalState :: pub step_count: u64
+crystal/types.rs: struct CrystalState :: pub elapsed_s: f64
+crystal/types.rs: struct CrystalState :: pub frozen_cells: usize
+crystal/types.rs: struct CrystalState :: pub max_radius: i32
+crystal/types.rs: struct CrystalState :: pub fill_ratio: f64
+crystal/types.rs: struct CrystalState :: pub c_to_a_ratio: f64
+crystal/types.rs: struct CrystalState :: pub habit: CrystalHabit
+crystal/types.rs: struct CrystalState :: pub temp_c: f64
+crystal/types.rs: struct CrystalState :: pub supersaturation: f64
+crystal.rs: pub use lattice::{axial_to_xy, xy_to_axial}
+crystal.rs: pub use nakaya::{nakaya_conditions, NakayaConditions}
+crystal.rs: pub use types::{CrystalHabit, CrystalInput, CrystalModel, CrystalState, GravnerGriffeathParams, DEFAULT_CRYSTAL_RADIUS, DEFAULT_STEP_DT_S, MAX_CRYSTAL_RADIUS, MIN_CRYSTAL_RADIUS}
+crystal.rs: pub struct Crystal
+crystal.rs: impl Crystal :: pub fn reiter(alpha: f64, beta: f64, gamma: f64) -> Result<Self, SnowError>
+crystal.rs: impl Crystal :: pub fn reiter_with_radius(alpha: f64, beta: f64, gamma: f64, radius: i32) -> Result<Self, SnowError>
+crystal.rs: impl Crystal :: pub fn gravner_griffeath(params: GravnerGriffeathParams) -> Result<Self, SnowError>
+crystal.rs: impl Crystal :: pub fn gravner_griffeath_with_radius(params: GravnerGriffeathParams, radius: i32) -> Result<Self, SnowError>
+crystal.rs: impl Crystal :: pub fn from_conditions(model: CrystalModel, temp_c: f64, supersaturation: f64, radius: i32) -> Result<Self, SnowError>
+crystal.rs: impl Crystal :: pub fn random_flake(seed: u64, base_temp_c: f64, supersaturation: f64, steps: usize, radius: i32) -> Result<Self, SnowError>
+crystal.rs: impl Crystal :: pub fn with_seed(mut self, seed: u64) -> Self
+crystal.rs: impl Crystal :: pub fn with_step_dt(mut self, step_dt_s: f64) -> Result<Self, SnowError>
+crystal.rs: impl Crystal :: pub fn set_conditions(&mut self, temp_c: f64, supersaturation: f64)
+crystal.rs: impl Crystal :: pub fn grow_step(&mut self)
+crystal.rs: impl Crystal :: pub fn grow_through(&mut self, path: &[(f64, f64, usize)])
+crystal.rs: impl Crystal :: pub fn reset(&mut self)
 element.rs: pub struct WeatherInputs
 element.rs: struct WeatherInputs :: pub air_temp_c: f64
 element.rs: struct WeatherInputs :: pub precip_mm_per_h: f64
@@ -61,11 +153,13 @@ ice.rs: impl Ice :: pub fn thickness_cm(&self) -> f64
 ice.rs: impl Ice :: pub fn step(&mut self, dt_s: f64, air_temp_c: f64, snow_depth_m: f64)
 ice.rs: impl Ice :: pub fn step_with_snow_k(&mut self, dt_s: f64, air_temp_c: f64, snow_depth_m: f64, k_snow: f64, absorbed_solar_w_m2: f64)
 lib.rs: pub mod accumulate
+lib.rs: pub mod crystal
 lib.rs: pub mod error
 lib.rs: pub mod ice
 lib.rs: pub mod melt
 lib.rs: pub mod pack
 lib.rs: pub use accumulate::{is_snow_temperature, slope_retention, upward_exposure, CRITICAL_SLOPE_COS, CRITICAL_SLOPE_DEGREES, DRIFT_THRESHOLD_M_S, RAIN_SNOW_THRESHOLD_C}
+lib.rs: pub use crystal::{axial_to_xy, nakaya_conditions, xy_to_axial, Crystal, CrystalHabit, CrystalInput, CrystalModel, CrystalState, GravnerGriffeathParams, NakayaConditions, DEFAULT_CRYSTAL_RADIUS, DEFAULT_STEP_DT_S, MAX_CRYSTAL_RADIUS, MIN_CRYSTAL_RADIUS}
 lib.rs: pub use element::{SnowElement, WeatherInputs}
 lib.rs: pub use error::SnowError
 lib.rs: pub use ice::{stefan_thickness, Ice, DEFAULT_ICE_CONDUCTIVITY, DEFAULT_ICE_DENSITY, DEFAULT_SNOW_INSULATION_CONDUCTIVITY}

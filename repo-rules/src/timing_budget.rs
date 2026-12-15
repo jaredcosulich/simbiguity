@@ -318,6 +318,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         kind: TimingKind::RealtimeBudget,
         guards: "512x512 Rothermel + MTT wildfire single step <= 4 ms advisory real-time budget",
     },
+    InventoryEntry {
+        file: "crates/simbiguity-snow/tests/crystal_acceptance.rs",
+        test: "crystal_game_scale_step",
+        kind: TimingKind::RealtimeBudget,
+        guards: "Reiter R=24 snow crystal step + 64 point queries within 4 ms advisory real-time budget",
+    },
 ];
 
 /// Collects every `.rs` file under `crates/` and `xtask/`, sorted by path,

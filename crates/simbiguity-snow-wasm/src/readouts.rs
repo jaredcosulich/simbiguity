@@ -28,7 +28,7 @@ pub(crate) fn classify_phase(w: &WeatherInputs) -> &'static str {
     }
 }
 
-fn push_u64(out: &mut String, mut n: u64) {
+pub(crate) fn push_u64(out: &mut String, mut n: u64) {
     if n == 0 {
         out.push('0');
         return;
@@ -45,7 +45,7 @@ fn push_u64(out: &mut String, mut n: u64) {
     }
 }
 
-fn push_fixed(out: &mut String, value: f64, decimals: u32) {
+pub(crate) fn push_fixed(out: &mut String, value: f64, decimals: u32) {
     if !value.is_finite() {
         out.push('0');
         return;
@@ -73,7 +73,7 @@ fn push_fixed(out: &mut String, value: f64, decimals: u32) {
     }
 }
 
-fn push_kv_fixed(out: &mut String, key: &str, val: f64, dec: u32) {
+pub(crate) fn push_kv_fixed(out: &mut String, key: &str, val: f64, dec: u32) {
     out.push_str(",\"");
     out.push_str(key);
     out.push_str("\":");

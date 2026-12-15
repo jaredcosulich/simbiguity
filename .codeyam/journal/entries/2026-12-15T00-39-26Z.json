@@ -1,0 +1,316 @@
+{
+  "timestamp": "2026-12-15T00:39:26Z",
+  "title": "Snowflakes that grow six arms: crystal growth by temperature and humidity",
+  "feature": "Snowflakes that grow six arms: crystal growth by temperature and humidity",
+  "type": "feature",
+  "userRequest": "## Summary\n\nEvery snowflake has six-fold symmetry because ice's crystal lattice is hexagonal, and\nits shape records the temperature and humidity it grew through. Plates grow near\n−2 °C, needles near −5 °C, and the classic branched dendrites near −15 °C in humid\nair (the Nakaya diagram; Libbrecht 2005). `simbiguity-snow` makes snow settle and\nmelt but has no crystals. This plan adds a `crystal` module to `simbiguity-snow`:\nReiter's (2005) hexagonal cellular automaton and the Gravner–Griffeath (2009)\ndiffusion-limited model. A flake can grow along a path through changing conditions,\nso a flake that fell through different layers of cloud shows it.\n\n## Key Decisions\n\n- **Hexagonal grid with exact 60° symmetry** when started symmetric (the update is\n  written so floating-point order cannot break it).\n- **Reiter for speed** (game-ready, thousands of distinct flakes), Gravner–Griffeath\n  for realism and teaching.\n- **Conditions → parameters** mapping cited to the Nakaya/Libbrecht morphology diagram.\n- **Output** is a hex mask that the caller turns into a mesh or a texture (sparkle\n  sprites in the winter demo).\n- **Usable alone or inside a game**: implements `Simulation` and `Snapshot` from `simbiguity-core` (fixed step, bit-exact save/restore for undo, replay and lockstep networking), is seeded through `Rng`, answers cheap point queries so a game can sample it without copying grids, and takes and returns plain numbers (slices, `Vec3`, closures) so a caller couples it to other engines without a crate dependency. A game-scale real-time budget test is added, marked `#[ignore = \"realtime_budget\"]` and listed in `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`).\n\n## Implementation\n\n### 1. Crystal module\n\n**New file**: `crates/simbiguity-snow/src/crystal.rs`\n\n`Crystal::reiter(alpha, beta, gamma)`, `Crystal::gravner_griffeath(params)`,\n`grow_step()`, `grow_through(path: &[(temp_c, supersaturation, steps)])`, `mask()`,\n`habit()` (plate, column, needle, dendrite). Export from `crates/simbiguity-snow/src/lib.rs`;\ncapabilities; public API; changelog.\n\n### 2. Bridge and demo\n\n**File**: `crates/simbiguity-snow-wasm/src/lib.rs`\n\n**File**: `site/demos/winter/index.html`\n\nA \"grow a snowflake\" panel: drag a path through the Nakaya diagram and watch the\ncrystal change as it falls; falling flakes in the winter scene each a unique crystal.\n\n## Reused existing code\n\n- `simbiguity-snow` crate structure (`crates/simbiguity-snow/src/lib.rs`, `SnowError` in `crates/simbiguity-snow/src/error.rs`)\n- `Rng` from `crates/simbiguity-core/src/rng.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `crystal_has_six_fold_symmetry` | 0 | 0 | required | state vs its 60° rotation, bit-exact |\n| `reiter_low_beta_grows_dendrite` | 1 | — | target | habit() == Dendrite at β = 0.4, γ = 0.001 (Reiter 2005) |\n| `reiter_high_beta_grows_plate` | 1 | — | target | habit() == Plate at β = 0.9 |\n| `minus_15c_humid_is_dendritic` | 1 | — | target | habit() == Dendrite at −15 °C, humid (Nakaya) |\n| `crystal_deterministic` | 0 | 0 | required |  |\n\n## Scenarios to Demonstrate\n\n- A stellar dendrite at −15 °C\n- A hexagonal plate at −2 °C\n- A flake that fell through two layers: plate centre with dendritic arms",
+  "description": "Added hexagonal snow-crystal growth to simbiguity-snow::crystal with Reiter 2005 and Gravner-Griffeath 2009 cellular automata, bit-exact 60-degree symmetry via symmetric_sum6, Nakaya-Libbrecht morphology mapping, Simulation and Snapshot traits, O1 point queries, RGBA microscopy rasterization, and a realtime_budget test. Wired 13 snow_crystal_* WASM exports in simbiguity-snow-wasm, 24 unique falling 3D crystal flakes in the winter garden scenes, and the interactive Grow a snowflake Nakaya diagram studio in site/demos/winter/ with three newly captured scenarios covering stellar dendrite, hexagonal plate, and two-layer plate-plus-arms growth. Scope verdict: delivered all 8 cycle deliverables — crystal module, bridge and demo, crystal.rs, crystal_has_six_fold_symmetry, reiter_low_beta_grows_dendrite, reiter_high_beta_grows_plate, minus_15c_humid_is_dendritic, and crystal_deterministic — with none deferred; all 8 rows were marked decided by agent under the waived check-in, and crystal.rs was decomposed into six size-budget submodules under crates/simbiguity-snow/src/crystal/.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 8 delivered, 0 partly, 0 missing — 97s, 165729 tokens\n  - `plan-1-dc7d-crystal-module`: delivered (crates/simbiguity-snow/src/crystal.rs:84)\n  - `plan-2-dc7d-bridge-and-demo`: delivered (crates/simbiguity-snow-wasm/src/lib.rs:25)\n  - `plan-file-dc7d-crates-simbiguity-snow-src`: delivered (crates/simbiguity-snow/src/crystal.rs:1)\n  - `plan-value-dc7d-crystal-has-six-fold-symmetry`: delivered (crates/simbiguity-snow/tests/crystal_acceptance.rs:16)\n  - `plan-value-dc7d-reiter-low-beta-grows-dendrite`: delivered (crates/simbiguity-snow/tests/crystal_acceptance.rs:57)\n  - `plan-value-dc7d-reiter-high-beta-grows-plate`: delivered (crates/simbiguity-snow/tests/crystal_acceptance.rs:78)\n  - `plan-value-dc7d-minus-15c-humid-is-dendritic`: delivered (crates/simbiguity-snow/tests/crystal_acceptance.rs:110)\n  - `plan-value-dc7d-crystal-deterministic`: delivered (crates/simbiguity-snow/tests/crystal_acceptance.rs:135)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/snowflakes-that-grow-six-arms-crystal-growth-by-temperature-and-humidity.md\t.codeyam/plans/completed/snowflakes-that-grow-six-arms-crystal-growth-by-temperature-and-humidity.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gemini/hooks/_step_metadata.py",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-snow-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-snow.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-snow-wasm/src/geometry.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-snow-wasm/src/layout.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-snow-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-snow-wasm/src/readouts.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-snow-wasm/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-snow-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-snow/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-snow/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/winter/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/winter/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/winter/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/winter/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/winter/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/snow.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/snow-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/snow-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/winter-crystal-hexagonal-plate-at-2-c.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/winter-crystal-stellar-dendrite-at-15-c.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/winter-crystal-two-layer-plate-and-dendritic-arms.json",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/snow-crystals.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow-wasm/src/crystal_ffi.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow-wasm/src/crystal_view.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow-wasm/src/visuals.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow/src/crystal.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow/src/crystal/lattice.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow/src/crystal/nakaya.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow/src/crystal/query.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow/src/crystal/render.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow/src/crystal/step.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow/src/crystal/types.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow/tests/crystal_acceptance.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/winter/crystal-studio.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/winter/crystal-studio.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/winter/nakaya-diagram.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/winter/nakaya-diagram.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 17,
+    "testCache": 16,
+    "dependencyGraph": 32
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Winter - Crystal Hexagonal Plate at -2 C",
+      "screenshotPath": "winter-crystal-hexagonal-plate-at-2-c--desktop.png"
+    },
+    {
+      "name": "Winter - Crystal Stellar Dendrite at -15 C",
+      "screenshotPath": "winter-crystal-stellar-dendrite-at-15-c--desktop.png"
+    },
+    {
+      "name": "Winter - Crystal Two-Layer Plate and Dendritic Arms",
+      "screenshotPath": "winter-crystal-two-layer-plate-and-dendritic-arms--desktop.png"
+    },
+    {
+      "name": "Winter - Overnight Snowfall",
+      "screenshotPath": "winter-overnight-snowfall--desktop.png"
+    },
+    {
+      "name": "Winter - Pond Freezing Over Five Cold Nights",
+      "screenshotPath": "winter-pond-freezing-over-five-cold-nights--desktop.png"
+    },
+    {
+      "name": "Winter - Steep Roof Shedding Snow",
+      "screenshotPath": "winter-steep-roof-shedding-snow--desktop.png"
+    },
+    {
+      "name": "Winter - Sunny Roof Thaw",
+      "screenshotPath": "winter-sunny-roof-thaw--desktop.png"
+    },
+    {
+      "name": "Winter - Warm Rainy Day",
+      "screenshotPath": "winter-warm-rainy-day--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2147,
+    "passed": 2119,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 86,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 2126,
+        "passed": 2119
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

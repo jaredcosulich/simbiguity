@@ -386,6 +386,7 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `snow_abi_version`, `snow_last_error_len`, `snow_last_error_ptr` |
 | simulation | `snow_advance`, `snow_fingerprint`, `snow_free`, `snow_new`, `snow_orbit`, `snow_readouts`, `snow_set_precip`, `snow_set_temp`, `snow_text_ptr`, `snow_zoom` |
 | drawing | `snow_commands_ptr`, `snow_encode`, `snow_mesh_count`, `snow_mesh_indices_len`, `snow_mesh_indices_ptr`, `snow_mesh_surface_len`, `snow_mesh_surface_ptr`, `snow_mesh_vertices_len`, `snow_mesh_vertices_ptr`, `snow_texture_count`, `snow_texture_height`, `snow_texture_pixels_len`, `snow_texture_pixels_ptr`, `snow_texture_srgb`, `snow_texture_width` |
+| crystal | `snow_crystal_clear_path`, `snow_crystal_fingerprint`, `snow_crystal_free`, `snow_crystal_new`, `snow_crystal_pixels_ptr`, `snow_crystal_push_layer`, `snow_crystal_readouts`, `snow_crystal_render`, `snow_crystal_reset`, `snow_crystal_run_path`, `snow_crystal_set_conditions`, `snow_crystal_step`, `snow_crystal_text_ptr` |
 
 ### ciphers: `simbiguity_ciphers_wasm.wasm`, `engines/ciphers.js`
 

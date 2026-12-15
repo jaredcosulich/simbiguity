@@ -6,12 +6,15 @@
 #![deny(missing_docs)]
 
 mod bake;
+mod crystal_ffi;
+mod crystal_view;
 mod geometry;
 mod layout;
 mod presets;
 mod readouts;
 mod scene;
 mod status;
+mod visuals;
 
 #[cfg(test)]
 mod tests;
@@ -19,6 +22,13 @@ mod tests;
 use std::boxed::Box;
 use std::format;
 
+pub use crystal_ffi::{
+    snow_crystal_clear_path, snow_crystal_fingerprint, snow_crystal_free, snow_crystal_new,
+    snow_crystal_pixels_ptr, snow_crystal_push_layer, snow_crystal_readouts, snow_crystal_render,
+    snow_crystal_reset, snow_crystal_run_path, snow_crystal_set_conditions, snow_crystal_step,
+    snow_crystal_text_ptr,
+};
+pub use crystal_view::CrystalView;
 pub use presets::SceneKind;
 pub use scene::{WinterView, SUBSTEP_S};
 pub use status::ABI_VERSION;

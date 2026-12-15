@@ -225,12 +225,15 @@ double as the reference for how your own project can embed the engines.
   under Beer–Lambert canopy extinction (`I/I₀ = exp(−k·LAI)`) coupled with `ShadowGrid`,
   storm windthrow gaps reopen and recover, crowded plantations self-thin along Yoda's −3/2
   power law, and any individual tree expands on demand via `Forest::to_plant(id)`.
-- [Winter garden: snow & freezing ponds](site/demos/winter/) — a cottage, steep shed, fence
-  and garden pond through winter weather. [`crates/simbiguity-snow`](crates/simbiguity-snow)
-  accumulates snow by upward exposure `max(0, n·up)` below `+1 °C`, sheds slopes steeper
-  than `50°`, compacts snowpack while conserving SWE (Hedstrom–Pomeroy & Anderson), melts
-  south-facing roofs first by surface energy balance (`L_f = 334 kJ/kg`), and freezes the
-  pond by Stefan's law (bridge: [`crates/simbiguity-snow-wasm`](crates/simbiguity-snow-wasm)).
+- [Winter garden: snow, freezing ponds & six-armed snowflakes](site/demos/winter/) — a cottage, steep shed, fence,
+  garden pond, and interactive snowflake crystal studio through winter weather.
+  [`crates/simbiguity-snow`](crates/simbiguity-snow) accumulates snow by upward exposure
+  `max(0, n·up)` below `+1 °C`, sheds slopes steeper than `50°`, compacts snowpack while
+  conserving SWE (Hedstrom–Pomeroy & Anderson), melts south-facing roofs first by surface
+  energy balance (`L_f = 334 kJ/kg`), freezes the pond by Stefan's law, and grows six-fold
+  symmetric snow crystals by temperature and supersaturation via Reiter (2005) and
+  Gravner–Griffeath (2009) along the Nakaya–Libbrecht morphology diagram
+  (bridge: [`crates/simbiguity-snow-wasm`](crates/simbiguity-snow-wasm)).
 - [Moist air: dew, fog, rising parcels & cumulus clouds](site/demos/clouds/) — drag surface
   temperature and dew point on a skew-T diagram to watch a lifted parcel cool at `9.77 K/km`
   dry and `~4.3 K/km` moist above its LCL (`125 m/°C` Espy rule), growing a shallow

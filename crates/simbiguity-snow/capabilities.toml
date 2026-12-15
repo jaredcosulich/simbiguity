@@ -64,3 +64,26 @@ references = [
     { title = "Sturm, Holmgren, König & Morris, The thermal conductivity of seasonal snow, Journal of Glaciology 43 (1997)", url = "https://doi.org/10.3189/S0022143000002781" },
 ]
 proves = ["tests::stefan_ice_after_one_day_minus_10c", "tests::ice_thickness_grows_as_sqrt_time", "tests::snow_deterministic"]
+
+[[capability]]
+name = "Hexagonal snow-crystal growth on the Nakaya–Libbrecht morphology diagram"
+description = "Grows six-fold symmetric snow crystals on a hexagonal lattice via Reiter's (2005) fast receptive/diffusive cellular automaton and the Gravner–Griffeath (2009) mesoscopic diffusion-limited model, preserving bit-exact 60° symmetry while recording multi-layer temperature and humidity trajectories (plates near −2 °C, needles near −5 °C, branched stellar dendrites near −15 °C in humid air)."
+demo = "demos/winter/#scene=crystal"
+model = "Hexagonal cellular automata with order-invariant six-neighbor summation (`symmetric_sum6`) for exact 60° rotational invariance: Reiter (2005) single-field receptive/diffusive update (`α, β, γ`) and Gravner–Griffeath (2009) diffusion, freezing, attachment, and boundary melting (`ρ, β, α, θ, κ, μ, γ, σ`), parameterized from cloud temperature and supersaturation via Nakaya (1954) / Libbrecht (2005)."
+assumptions = [
+    "2D hexagonal basal-plane cellular automaton paired with a scalar c/a prismatic aspect tracker for columns and needles.",
+    "Uniform far-field ambient vapor reservoir around the finite hexagonal lattice boundary.",
+]
+valid_range = "Grid radius 4..=128, temperature −60..=0 °C, fractional supersaturation 0.01..=1.0, finite positive parameters."
+references = [
+    { title = "Reiter, A local cellular model for snow crystal growth, Chaos, Solitons & Fractals 23(4):1111–1119 (2005)", url = "https://doi.org/10.1016/j.chaos.2004.06.071" },
+    { title = "Gravner & Griffeath, Modeling snow-crystal growth: A three-dimensional mesoscopic approach, Phys. Rev. E 79(1):011601 (2009)", url = "https://doi.org/10.1103/PhysRevE.79.011601" },
+    { title = "Libbrecht, The physics of snow crystals, Rep. Prog. Phys. 68(4):855–895 (2005)", url = "https://doi.org/10.1088/0034-4885/68/4/R03" },
+]
+proves = [
+    "tests/crystal_acceptance::crystal_has_six_fold_symmetry",
+    "tests/crystal_acceptance::reiter_low_beta_grows_dendrite",
+    "tests/crystal_acceptance::reiter_high_beta_grows_plate",
+    "tests/crystal_acceptance::minus_15c_humid_is_dendritic",
+    "tests/crystal_acceptance::crystal_deterministic",
+]

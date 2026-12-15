@@ -145,6 +145,7 @@ fn realtime_budget_crates_discovers_workspace_crates() {
             "simbiguity-rhythms".to_string(),
             "simbiguity-rivers".to_string(),
             "simbiguity-stigmergy".to_string(),
+            "simbiguity-snow".to_string(),
             "simbiguity-weather".to_string(),
             "simbiguity-wildfire".to_string(),
             "simbiguity-wind".to_string(),

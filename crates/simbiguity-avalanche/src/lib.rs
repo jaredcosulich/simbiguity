@@ -15,6 +15,22 @@
 //! spreading `K_act/pass`, basal snowpack entrainment, exact stick-stop runout
 //! arrest, and a coupled suspended powder-snow cloud.
 //!
+//! # Quickstart
+//!
+//! See `examples/avalanche_quickstart.rs` for the full Voellmy-Salm terminal
+//! velocity, stick-stop arrest, and stepped `AvalancheField` example
+//! (`cargo run -p simbiguity-avalanche --example avalanche_quickstart`).
+//!
+//! ```
+//! use simbiguity_avalanche::{voellmy_terminal_velocity, VoellmyParams, DEG_TO_RAD};
+//!
+//! let mut params = VoellmyParams::dry_snow();
+//! params.mu = 0.20;
+//! params.xi = 1500.0;
+//! let v_inf = voellmy_terminal_velocity(params.mu, params.xi, 2.0, 30.0 * DEG_TO_RAD);
+//! assert!((v_inf - 31.3095).abs() < 0.05);
+//! ```
+//!
 //! - [`voellmy`] — Voellmy-Salm basal shear stress, analytical steady terminal
 //!   velocity `v_∞ = sqrt(ξ h (sin θ − μ cos θ))`, slab factor of safety `F_s`,
 //!   dynamic impact pressure `½ ρ v²`, and exact stick-stop friction clamping.

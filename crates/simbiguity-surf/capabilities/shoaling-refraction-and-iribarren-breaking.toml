@@ -1,0 +1,20 @@
+[[capability]]
+name = "Linear shoaling, Snell refraction, Iribarren breaking, and Battjes–Janssen dissipation"
+description = "Exact gravity-wave dispersion (ω² = g·k·tanh(k·h)), shoaling wave-height growth (H/H₀ = √(c_g0/c_g)), Snell's law wave-ray refraction, deep-water Iribarren breaker classification (spilling, plunging, surging), McCowan depth-limited breaking (H_b = γ_b·h_b), and Battjes–Janssen bore energy dissipation."
+demo = "demos/surf/#preset=plunging"
+model = "Airy linear dispersion with Newton–Raphson inversion, Snell's law ray refraction, Battjes (1974) Iribarren number ξ₀, McCowan (1894) breaking limit γ_b = 0.78, and Battjes & Janssen (1978) bore dissipation."
+assumptions = [
+    "Linear wave theory governs shoaling and refraction prior to breaking onset.",
+    "Depth-limited surf-zone wave heights follow the McCowan ratio and decay via Battjes–Janssen bore dissipation.",
+]
+valid_range = "Positive water depth, positive offshore wave height and period > 0.5 s, beach slope in (0, 1.5], and incidence angle within ±83°."
+references = [
+    { title = "Battjes, Surf similarity, Proc. 14th Int. Conf. Coastal Eng. (1974)", url = "https://doi.org/10.9753/icce.v14.26" },
+    { title = "Battjes & Janssen, Energy loss and set-up due to breaking of random waves, Proc. 16th Int. Conf. Coastal Eng. (1978)", url = "https://doi.org/10.9753/icce.v16.32" },
+    { title = "McCowan, On the highest wave of permanent type, Phil. Mag. 38 (1894)", url = "https://doi.org/10.1080/14786449408620643" },
+]
+proves = [
+    "tests/acceptance::dispersion_recovers_deep_and_shallow_limits",
+    "tests/acceptance::iribarren_classifies_spilling_plunging_surging",
+    "tests/acceptance::breaking_depth_matches_mccowan_ratio",
+]

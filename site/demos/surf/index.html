@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Breaking ocean surf, rip currents &amp; coastal swash — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 22%, Canvas);
+      --line-strong: color-mix(in srgb, CanvasText 60%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 5%, Canvas);
+      --active: color-mix(in srgb, CanvasText 15%, Canvas);
+      --accent: #0f766e;
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 76rem; margin: 1.5rem auto; padding: 0 1.5rem; line-height: 1.55; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; margin: 0; }
+    h1 { margin: 0.25rem 0 0.35rem; font-size: 1.85rem; }
+    .lede { margin: 0; color: var(--muted); max-width: 60rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 21.5rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 58rem) { .stage { grid-template-columns: 1fr; } }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #0c2233; cursor: grab; touch-action: none; outline: none; }
+    canvas:active { cursor: grabbing; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.45rem 0 0; }
+    .caption { font-size: 0.9rem; margin: 0.35rem 0 0; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.2rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.75rem; margin: 0; font-size: 0.87rem; font-variant-numeric: tabular-nums; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls { margin-top: 0.9rem; border-top: 1px solid var(--line); padding-top: 0.75rem; }
+    .controls h2 { font-size: 0.9rem; margin: 0.75rem 0 0.35rem; }
+    .controls h2:first-child { margin-top: 0; }
+    .btn-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.4rem; }
+    .controls button { font: inherit; font-size: 0.84rem; padding: 0.4rem 0.5rem; border-radius: 0.45rem; border: 1px solid var(--line-strong); background: Canvas; color: inherit; cursor: pointer; text-align: center; }
+    .controls button[aria-pressed="true"] { background: var(--active); font-weight: 600; border-color: var(--accent); }
+    .slider-head { display: flex; justify-content: space-between; font-size: 0.86rem; margin-top: 0.45rem; font-variant-numeric: tabular-nums; }
+    .controls input[type="range"] { width: 100%; margin: 0.15rem 0 0.25rem; }
+    .explain { margin-top: 1.5rem; max-width: 60rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.25rem; }
+    .explain h2 { font-size: 1rem; margin: 0 0 0.25rem; }
+    .explain p { margin: 0; font-size: 0.92rem; color: var(--muted); }
+    .source { margin-top: 1.5rem; font-size: 0.86rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Breaking ocean surf, rip currents &amp; coastal swash</h1>
+  <p class="lede">
+    Incoming swell shoals over a 3D sloping beach under exact finite-depth dispersion
+    (<code>ω² = g·k·tanh(k·h)</code>) and Snell's law refraction, pitches into
+    <strong>spilling</strong> or backlit translucent turquoise <strong>plunging</strong> breakers
+    governed by the Iribarren number (<code>ξ₀ = tan β / √(H₀/L₀)</code>), drives radiation-stress
+    <strong>wave set-up</strong> and offshore <strong>rip currents</strong> through sandbar gaps,
+    and leaves glistening wet sand after every swash.
+  </p>
+
+  <div class="stage">
+    <div>
+      <canvas id="view" tabindex="0" aria-label="Interactive 3D sunlit coastal beach with shoaling breaking waves, translucent turquoise curling faces, whitewater foam trails, rip current dye plumes, and glistening wet swash sand."></canvas>
+      <p id="preset-caption" class="caption">Loading…</p>
+      <p class="hint">Click anywhere on the water to drop fluorescent Rhodamine dye &amp; a drifter buoy; drag to orbit, scroll to zoom.</p>
+    </div>
+
+    <div class="panel">
+      <dl class="readouts">
+        <dt>Breaker regime</dt><dd id="r-regime">–</dd>
+        <dt>Breaking onset</dt><dd id="r-break">–</dd>
+        <dt>Wave set-up η̄</dt><dd id="r-setup">–</dd>
+        <dt>Peak rip current</dt><dd id="r-rip">–</dd>
+        <dt>Longshore drift</dt><dd id="r-longshore">–</dd>
+        <dt>Surf foam cover</dt><dd id="r-foam">–</dd>
+      </dl>
+
+      <div class="controls">
+        <h2>Coastal presets</h2>
+        <div class="btn-row">
+          <button type="button" data-preset="plunging" aria-pressed="true">Steep Plunging Barrel</button>
+          <button type="button" data-preset="spilling" aria-pressed="false">Gentle Spilling Beach</button>
+          <button type="button" data-preset="rip" aria-pressed="false">Sandbar Rip Channel</button>
+          <button type="button" data-preset="longshore" aria-pressed="false">Oblique Longshore Drift</button>
+        </div>
+
+        <h2>Swell &amp; beach</h2>
+        <div class="slider-head">
+          <label for="height">Wave height H₀</label>
+          <output id="height-out">1.75 m</output>
+        </div>
+        <input type="range" id="height" min="0.40" max="3.00" step="0.05" value="1.75">
+
+        <div class="slider-head">
+          <label for="period">Wave period T</label>
+          <output id="period-out">8.5 s</output>
+        </div>
+        <input type="range" id="period" min="4.0" max="16.0" step="0.5" value="8.5">
+
+        <div class="slider-head">
+          <label for="angle">Swell angle θ₀</label>
+          <output id="angle-out">8°</output>
+        </div>
+        <input type="range" id="angle" min="-35" max="35" step="1" value="8">
+
+        <div class="slider-head">
+          <label for="slope">Beach slope tan β</label>
+          <output id="slope-out">0.105</output>
+        </div>
+        <input type="range" id="slope" min="0.015" max="0.220" step="0.005" value="0.105">
+
+        <div class="slider-head">
+          <label for="hour">Solar time</label>
+          <output id="hour-out">17:33</output>
+        </div>
+        <input type="range" id="hour" min="6.5" max="18.8" step="0.05" value="17.55">
+
+        <h2>Tracers &amp; playback</h2>
+        <div class="btn-row">
+          <button type="button" id="drop-dye">Drop Rhodamine dye</button>
+          <button type="button" id="clear-dye">Clear dye</button>
+          <button type="button" id="toggle-pause" aria-pressed="false">Pause surf</button>
+          <button type="button" id="reset-view">Reset view</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <div>
+      <h2>Shoaling &amp; Iribarren breaking</h2>
+      <p>
+        As water depth falls, group velocity slows and energy flux conservation amplifies wave height
+        (<code>H/H₀ = √(c_g0/c_g)</code>) until depth-limited breaking begins near McCowan's ratio
+        <code>H_b / h_b ≈ 0.78</code>. Steep beaches with long swell push <code>ξ₀</code> above 0.5,
+        transforming gentle spilling rollers into curling translucent turquoise barrels.
+      </p>
+    </div>
+    <div>
+      <h2>Radiation stress &amp; rip currents</h2>
+      <p>
+        Breaking dissipates wave momentum (Longuet-Higgins &amp; Stewart radiation stress), piling water up
+        behind shallow sandbars. Where a deeper channel cuts the bar, waves break less and set-up is lower—driving
+        feeder currents along the trough that converge and accelerate seaward as a narrow rip jet.
+      </p>
+    </div>
+    <div>
+      <h2>Swash &amp; wet-sand optics</h2>
+      <p>
+        Each bore runs up the sloping beach face and saturates the porous quartz sand. Using Lagarde's wet-surface
+        model, water fills surface pores to darken the albedo and drop perceptual roughness toward a reflective film
+        until the receding swash drains away.
+      </p>
+    </div>
+  </section>
+
+  <p class="source">
+    Source: <code>crates/simbiguity-surf/src/</code>,
+    <code>crates/simbiguity-surf-wasm/src/</code>,
+    <code>site/js/engines/surf.js</code>,
+    <code>site/demos/surf/</code>.
+  </p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

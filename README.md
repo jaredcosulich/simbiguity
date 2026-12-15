@@ -356,6 +356,14 @@ double as the reference for how your own project can embed the engines.
   shaking arrive later and weaker farther from the rupture
   ([`crates/simbiguity-quakes`](crates/simbiguity-quakes);
   bridge: [`crates/simbiguity-quakes-wasm`](crates/simbiguity-quakes-wasm)).
+- [Breaking ocean surf, rip currents & coastal swash](site/demos/surf/) — watch incoming ocean swell shoal over a 3D sloping beach under exact gravity-wave
+  dispersion (`ω² = g·k·tanh(k·h)`) and Snell's law refraction, pitch into spilling
+  or translucent backlit turquoise plunging barrels governed by the Iribarren number,
+  drive radiation-stress wave setup and offshore rip-current jets through sandbar
+  gaps (click the water to drop fluorescent Rhodamine dye and drifter buoys), and
+  wash up glistening wet sand along the swash zone
+  ([`crates/simbiguity-surf`](crates/simbiguity-surf);
+  bridge: [`crates/simbiguity-surf-wasm`](crates/simbiguity-surf-wasm)).
 - [Snow avalanches & granular debris flows: Voellmy-Salm & Savage-Hutter](site/demos/avalanche/) — trigger a crisp snow-slab crown fracture on a sunlit 38° alpine mountain face and watch
   depth-averaged Voellmy-Salm and Savage-Hutter shallow granular flow accelerate down a
   couloir, entrain basal snowpack, loft a billowing backlit powder-snow suspension cloud,

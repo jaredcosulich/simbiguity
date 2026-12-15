@@ -93,6 +93,8 @@ mod tests {
         "simbiguity_aurora_wasm.simd.wasm",
         "simbiguity_avalanche_wasm.wasm",
         "simbiguity_avalanche_wasm.simd.wasm",
+        "simbiguity_surf_wasm.wasm",
+        "simbiguity_surf_wasm.simd.wasm",
     ];
 
     use crate::repo_root;

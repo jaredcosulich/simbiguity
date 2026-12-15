@@ -350,6 +350,13 @@ pub use simbiguity_quakes as quakes;
 #[cfg(feature = "glaciers")]
 pub use simbiguity_glaciers as glaciers;
 
+/// Coastal surf-zone hydrodynamics: exact gravity-wave dispersion and shoaling,
+/// Snell refraction, Iribarren breaker classification, McCowan and
+/// Battjes–Janssen breaking dissipation, radiation stress, wave setup,
+/// longshore drift, rip currents, and swash wetness (`simbiguity-surf`).
+#[cfg(feature = "surf")]
+pub use simbiguity_surf as surf;
+
 /// 3D visual view of a DC circuit: component meshes, wire tubes, moving charge
 /// particles and glowing bulbs (`simbiguity-circuits-view`).
 #[cfg(feature = "circuits-view")]
@@ -567,6 +574,15 @@ pub mod prelude {
         SlimeMouldConfig, SlimeMouldInput, SlimeMouldSnapshot, SlimeMouldState, StigmergyError,
         TrailField, TubeEdge, TubeNetwork, TubeNetworkInput, TubeNetworkSnapshot, TubeNetworkState,
         TubeNode, CHANNEL_FOOD, CHANNEL_HOME,
+    };
+    #[cfg(feature = "surf")]
+    pub use simbiguity_surf::{
+        battjes_janssen_dissipation, battjes_janssen_fraction, breaking_onset_planar,
+        classify_breaker, curl_profile, group_velocity, iribarren_from_period, iribarren_number,
+        mccowan_max_height, phase_speed, planar_beach, radiation_stress, refract_angle,
+        refraction_coefficient, sandbar_rip_beach, shoaling_coefficient, wave_energy_density,
+        wave_setdown, wavelength, wavenumber, BreakerType, RadiationStress, SurfError, SurfInput,
+        SurfParams, SurfSnapshot, SurfState, SurfZone,
     };
     #[cfg(feature = "terrain")]
     pub use simbiguity_terrain::{

@@ -97,6 +97,8 @@
 | `simbiguity_aurora_wasm.simd.wasm` | N/A | 185,581 | 189,500 | N/A | N/A | 167,641 | 15,941 |
 | `simbiguity_avalanche_wasm.wasm` | N/A | 217,174 | 221,500 | N/A | N/A | 199,200 | 16,200 |
 | `simbiguity_avalanche_wasm.simd.wasm` | N/A | 217,180 | 221,500 | N/A | N/A | 199,200 | 16,200 |
+| `simbiguity_surf_wasm.wasm` | N/A | 256,671 | 264,500 | N/A | N/A | 220,000 | 34,000 |
+| `simbiguity_surf_wasm.simd.wasm` | N/A | 256,671 | 262,000 | N/A | N/A | 220,000 | 34,000 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -1143,6 +1145,28 @@
   - `simbiguity_avalanche_wasm::textures::sample_terrain_rgb`
   - `simbiguity_avalanche_wasm::powder_mesh::build_powder_cloud_mesh`
 - **Unused / bloat flags:** links shared render HDR/volumetric fog/IBL passes, Preetham sky IBL tables, and core float formatting for JSON readouts
+
+#### `simbiguity_surf_wasm.wasm`
+- **Sections:** total 256,671 B stripped
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_materials`, `simbiguity_surf`, `simbiguity_surf_wasm`, `simbiguity_sky`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_surf::circulation::step_circulation`
+  - `simbiguity_surf_wasm::textures::bake_water_textures`
+  - `simbiguity_surf::wave_field::compute_wave_field`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared 3D HDR/subsurface/SkyIbl render passes, catalog materials, and core float formatting for JSON readouts
+
+#### `simbiguity_surf_wasm.simd.wasm`
+- **Sections:** total 256,671 B stripped
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_materials`, `simbiguity_surf`, `simbiguity_surf_wasm`, `simbiguity_sky`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_surf::circulation::step_circulation`
+  - `simbiguity_surf_wasm::textures::bake_water_textures`
+  - `simbiguity_surf::wave_field::compute_wave_field`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared 3D HDR/subsurface/SkyIbl render passes, catalog materials, and core float formatting for JSON readouts
 
 ## 2. What shrinks them, and at what cost
 

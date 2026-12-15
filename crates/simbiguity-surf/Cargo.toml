@@ -1,0 +1,28 @@
+[package]
+name = "simbiguity-surf"
+description = "Coastal surf-zone hydrodynamics: exact gravity-wave dispersion and shoaling, Snell refraction, Iribarren breaker classification, McCowan and Battjes–Janssen wave breaking, Longuet-Higgins & Stewart radiation stress, wave setup, longshore and rip currents, and swash-zone wetness."
+readme = "README.md"
+keywords = ["simulation", "ocean", "surf", "rip-current", "no-std"]
+categories = ["simulation", "science", "no-std"]
+include = ["src/**", "examples/**", "Cargo.toml", "README.md"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[package.metadata.docs.rs]
+features = ["std"]
+
+[features]
+default = ["std"]
+std = ["simbiguity-math/std", "simbiguity-core/std"]
+
+[dependencies]
+simbiguity-math = { path = "../simbiguity-math", version = "0.3.0", default-features = false }
+simbiguity-core = { path = "../simbiguity-core", version = "0.3.0", default-features = false }
+
+[[example]]
+name = "surf_quickstart"
+test = true

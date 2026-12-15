@@ -1871,6 +1871,12 @@
     ]
   },
   {
+    "description": "Browser wrapper class around an opaque `surf_new` handle exposing simulation stepping, parameter updates, dye ray-picking, mesh/texture views, and WebGL2 command encoding.",
+    "filePath": "site/js/surf-bridge.js",
+    "name": "SurfScene",
+    "testFile": "site/js/engines/surf.test.js"
+  },
+  {
     "description": "Scene preset tab bar component switching between double-bridge, foraging, slime-mould, and maze views.",
     "filePath": "site/demos/ants/components/tabs.js",
     "name": "Tabs",
@@ -2933,6 +2939,12 @@
     "testFile": "crates/simbiguity-moisture/src/lib.rs"
   },
   {
+    "description": "Advects and diffuses scalar foam or dye tracer fields through surf-zone currents using semi-Lagrangian backtracking.",
+    "filePath": "crates/simbiguity-surf/src/tracers.rs",
+    "name": "advect_tracer",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "Wraps a verified aeolian WASM bridge into a high-level scene factory exposing SCENES and MATERIALS.",
     "filePath": "site/js/engines/aeolian.js",
     "name": "aeolianApi",
@@ -3602,6 +3614,18 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
+    "description": "Evaluates linear gravity-wave angular frequency omega = sqrt(g * k * tanh(k * h)).",
+    "filePath": "crates/simbiguity-surf/src/dispersion.rs",
+    "name": "angular_frequency",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Converts wave period T in seconds into angular frequency 2 * pi / T.",
+    "filePath": "crates/simbiguity-surf/src/dispersion.rs",
+    "name": "angular_frequency_from_period",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "The angle between two directions on the sky, in degrees, by the haversine formula, which stays accurate for small angles.",
     "filePath": "crates/simbiguity-sky/src/coords.rs",
     "name": "angular_separation",
@@ -4130,6 +4154,12 @@
       "terrain"
     ],
     "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
+  },
+  {
+    "description": "Configures solar elevation, directional sun irradiance, coastal haze, and sky dome lighting for a given solar hour.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lighting.rs",
+    "name": "apply_coastal_lighting",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
     "description": "Applies flux-form mass and momentum updates, optional basal snowpack erosion, and Voellmy-Salm friction across all cells.",
@@ -5982,6 +6012,12 @@
     "testFile": "crates/simbiguity-texture/src/maps.rs"
   },
   {
+    "description": "Bakes RGBA8 sRGB albedo, roughness, and normal textures for dry sand, darkened wet swash sand, and foam fringes.",
+    "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+    "name": "bake_beach_textures",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
     "description": "Bakes the live CIE 1931 spectral emission texture for 3D folded aurora curtains from AuroraCurtainSim.",
     "filePath": "crates/simbiguity-aurora-wasm/src/curtain_mesh.rs",
     "name": "bake_curtain_texture",
@@ -6207,6 +6243,12 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bakes RGBA8 water albedo, roughness, and capillary-perturbed normal textures from live surf depth, foam, and dye fields.",
+    "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+    "name": "bake_water_textures",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
     "description": "Bakes weathered brass with fingerprints on handled stems and dark oxide / verdigris tarnish concentrated in concave crevices.",
@@ -6485,6 +6527,24 @@
     "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
     "name": "batch_inv4",
     "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
+  },
+  {
+    "description": "Computes depth-limited surf-zone wave energy dissipation rate using the Battjes-Janssen (1978) bore model.",
+    "filePath": "crates/simbiguity-surf/src/breaking.rs",
+    "name": "battjes_janssen_dissipation",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Solves the implicit Battjes-Janssen relation for the fraction of waves actively breaking at a given H_rms / H_max ratio.",
+    "filePath": "crates/simbiguity-surf/src/breaking.rs",
+    "name": "battjes_janssen_fraction",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Maps a surf-zone bed elevation into vertical scene coordinates with vertical exaggeration.",
+    "filePath": "crates/simbiguity-surf-wasm/src/geometry.rs",
+    "name": "beach_surface_y",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
     "description": "Computes meniscus edge fraction around a surface water bead cell for contact-shadow and sheen shading.",
@@ -7101,6 +7161,12 @@
       "sun-and-sky"
     ],
     "testFile": "site/demos/sun/controls.test.js"
+  },
+  {
+    "description": "Attaches DOM listeners to preset buttons, sliders, and action buttons.",
+    "filePath": "site/demos/surf/controls.js",
+    "name": "bindControls",
+    "testFile": "site/demos/surf/controls.test.js"
   },
   {
     "description": "Wires scenario tabs, playback buttons, and wind speed, direction, and roughness sliders to handlers.",
@@ -8381,6 +8447,12 @@
     }
   },
   {
+    "description": "Finds the breaking wave height and McCowan breaking depth along a planar beach under linear shoaling.",
+    "filePath": "crates/simbiguity-surf/src/breaking.rs",
+    "name": "breaking_onset_planar",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "The gallery bridge's constructor numbers (mode, material, seed) for a material library page state.",
     "filePath": "site/demos/material-library/state.js",
     "name": "bridgeArgs",
@@ -8651,6 +8723,18 @@
     "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
+    "description": "Creates the preset patch object that preserves the current `paused` mode.",
+    "filePath": "site/demos/surf/handlers.js",
+    "name": "buildPresetPatch",
+    "testFile": "site/demos/surf/handlers.test.js"
+  },
+  {
+    "description": "Creates the reset patch object restoring active preset defaults in live mode.",
+    "filePath": "site/demos/surf/handlers.js",
+    "name": "buildResetPatch",
+    "testFile": "site/demos/surf/handlers.test.js"
+  },
+  {
     "description": "Builds a map of baseline plus named in-memory GLSL fault-injection variants and rejects unknown mutation names.",
     "filePath": "scripts/shader-parity/mutation-utils.js",
     "name": "buildShaderVariants",
@@ -8798,6 +8882,18 @@
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
   },
   {
+    "description": "Constructs either a planar beach or sandbar-rip bathymetry grid matching a preset and beach slope.",
+    "filePath": "crates/simbiguity-surf-wasm/src/presets.rs",
+    "name": "build_bathymetry",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Constructs the indexed 3D coastal seabed and dry-sand beach mesh with smooth normals and tangent frame.",
+    "filePath": "crates/simbiguity-surf-wasm/src/geometry.rs",
+    "name": "build_beach_mesh",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
     "description": "Builds the 3D terrain bed heightfield mesh with central-difference normals, normalized UVs, and tangents.",
     "filePath": "crates/simbiguity-rivers-wasm/src/geometry.rs",
     "name": "build_bed_mesh",
@@ -8836,6 +8932,12 @@
       "colonisation"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Computes per-instance transform offsets placing floating research drift buoys on the instantaneous water surface.",
+    "filePath": "crates/simbiguity-surf-wasm/src/markers.rs",
+    "name": "build_buoy_offsets",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
     "description": "Builds the `cargo test` argument list for running all `SameRunRatio` tests in parallel with `--nocapture` under the workspace's default test profile.",
@@ -9397,6 +9499,12 @@
     "testFile": "crates/simbiguity-wildfire-wasm/src/scenes.rs"
   },
   {
+    "description": "Constructs the far-field deep ocean extension mesh connecting the surf domain out to the horizon.",
+    "filePath": "crates/simbiguity-surf-wasm/src/geometry.rs",
+    "name": "build_horizon_ocean_mesh",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
     "description": "Adds the eleven doorway portals, bevelled door leaves and map markers in canonical order.",
     "filePath": "crates/simbiguity-house-wasm/src/furnishing.rs",
     "name": "build_house_doors",
@@ -9833,6 +9941,12 @@
     "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
   },
   {
+    "description": "Instantiates and spins up a SurfZone simulation configured for a named coastal preset and optional overrides.",
+    "filePath": "crates/simbiguity-surf-wasm/src/presets.rs",
+    "name": "build_preset_surf",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
     "description": "Generates the heightfield, roughness map, and forest mask for each wind showcase preset.",
     "filePath": "crates/simbiguity-wind-wasm/src/presets.rs",
     "name": "build_preset_terrain",
@@ -10253,6 +10367,12 @@
     "testFile": "crates/simbiguity-lightning-wasm/src/tests.rs"
   },
   {
+    "description": "Computes per-instance transform offsets for aerated sea-spray droplets ejected along breaking wave crests.",
+    "filePath": "crates/simbiguity-surf-wasm/src/markers.rs",
+    "name": "build_spray_offsets",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
     "description": "Adds the Smoothness demo's still scenery to a scene: floor, wall, ten oak steps, handrail, two thin balusters per step and the pendulum's beam.",
     "filePath": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
     "name": "build_staircase",
@@ -10571,6 +10691,12 @@
     "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
+    "description": "Creates the physically based ocean water Material bound to the dynamic water albedo, normal, and roughness textures.",
+    "filePath": "crates/simbiguity-surf-wasm/src/scene.rs",
+    "name": "build_water_material",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
     "description": "Builds the dynamic 3D water-surface mesh at y = z + h with flow-advected micro-ripple normals and dry-cell depression.",
     "filePath": "crates/simbiguity-rivers-wasm/src/geometry.rs",
     "name": "build_water_mesh",
@@ -10580,6 +10706,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
+  },
+  {
+    "description": "Constructs the dynamic ocean free-surface mesh including plunging wave-lip overhang displacement and normals.",
+    "filePath": "crates/simbiguity-surf-wasm/src/geometry.rs",
+    "name": "build_water_mesh",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
     "description": "Builds a closed thin optical water sheet (`0.075 m` thickness): an animated `res × res` top wave surface plus a shallow bottom back-face so `transmission.frag` refracts submerged tiles locally beneath each wave crest without ray-marching outside the pool rim onto the coping deck.",
@@ -11322,6 +11454,12 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Evaluates animated multi-directional capillary ripple height for ocean surface normal perturbation.",
+    "filePath": "crates/simbiguity-surf-wasm/src/noise.rs",
+    "name": "capillary_height",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
     "description": "Calculates the Euler-Eytelwein capstan tension ratio e^(mu*theta) for a rope wrapping a pulley or post.",
@@ -14798,6 +14936,12 @@
     "testFile": "site/demos/fireflies/state.test.js"
   },
   {
+    "description": "Parses a numeric value and clamps it to `[lo, hi]`, returning a fallback when non-finite.",
+    "filePath": "site/demos/surf/state.js",
+    "name": "clampNum",
+    "testFile": "site/demos/surf/state.test.js"
+  },
+  {
     "description": "Parses and clamps a numeric URL hash parameter with finite fallback.",
     "filePath": "site/demos/bioelectric/state.js",
     "name": "clampNumber",
@@ -15145,6 +15289,12 @@
     "testFile": "site/demos/tides/state.test.js"
   },
   {
+    "description": "Classifies an Iribarren surf-similarity number into Spilling, Plunging, or Surging/Collapsing breaker regimes.",
+    "filePath": "crates/simbiguity-surf/src/breaking.rs",
+    "name": "classify_breaker",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "Classifies live weather inputs into a human-readable winter regime label.",
     "filePath": "crates/simbiguity-snow-wasm/src/readouts.rs",
     "name": "classify_phase",
@@ -15330,6 +15480,12 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Clears the thread-local last-error UTF-8 buffer for the surf WASM C-ABI.",
+    "filePath": "crates/simbiguity-surf-wasm/src/status.rs",
+    "name": "clear_error",
+    "testFile": "crates/simbiguity-surf-wasm/tests/bridge.rs"
   },
   {
     "description": "Clears the thread-local wind bridge error buffer.",
@@ -16705,6 +16861,12 @@
     "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
   },
   {
+    "description": "Computes a deterministic 64-bit FNV-1a state hash across surf elevations, foam, currents, dye, and buoys.",
+    "filePath": "crates/simbiguity-surf-wasm/src/readouts.rs",
+    "name": "compute_fingerprint",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
     "description": "Computes the penalised scalar fitting objective combining distance metrics and acceptance thresholds.",
     "filePath": "xtask/src/fit_material.rs",
     "name": "compute_fit_loss",
@@ -16844,6 +17006,12 @@
       "fall"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Computes smoothed 2D radiation stress tensor components and their spatial divergence forcing on the surf grid.",
+    "filePath": "crates/simbiguity-surf/src/currents.rs",
+    "name": "compute_radiation_forcing",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
     "description": "Finds steepest-descent D8 downstream receiver indices and distances on an elevation grid and counts interior pits.",
@@ -17103,6 +17271,12 @@
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
   },
   {
+    "description": "Integrates offshore swell shoaling, refraction, and Battjes-Janssen breaking across every alongshore row of the surf grid.",
+    "filePath": "crates/simbiguity-surf/src/wave_field.rs",
+    "name": "compute_wave_field",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "Validates samples and sampling rate, removes DC via baseline_correct, and computes a one-sided Welch PSD via simbiguity_signals::welch_psd.",
     "filePath": "crates/simbiguity-rhythms/src/jansen_rit.rs",
     "name": "compute_welch_psd",
@@ -17173,6 +17347,12 @@
       "fresnel"
     ],
     "testFile": "crates/simbiguity-colour/src/fresnel.rs"
+  },
+  {
+    "description": "Applies state overrides (params, dye, fixedTime, camera) to a fresh scene.",
+    "filePath": "site/demos/surf/controller.js",
+    "name": "configureSceneFromState",
+    "testFile": "site/demos/surf/controller.test.js"
   },
   {
     "description": "Applies the initial flagship lighting preset and populates the cached sky colours, IBL, and per-preset probes.",
@@ -18195,6 +18375,18 @@
     "testFile": "site/demos/life/spatial-controller.test.js"
   },
   {
+    "description": "Creates the controller managing the active `SurfScene`, GPU uploads, live animation timer, click-to-drop-dye ray-picking, and DOM bindings.",
+    "filePath": "site/demos/surf/controller.js",
+    "name": "createSurfController",
+    "testFile": "site/demos/surf/controller.test.js"
+  },
+  {
+    "description": "Builds the DOM event handler map bound by `bindControls`.",
+    "filePath": "site/demos/surf/handlers.js",
+    "name": "createSurfHandlers",
+    "testFile": "site/demos/surf/handlers.test.js"
+  },
+  {
     "description": "Allocates a render target for CreateTarget: one half-float image, or two plus depth for a scene; frees and throws if the framebuffer is incomplete.",
     "filePath": "site/js/gl-setup.js",
     "name": "createTarget",
@@ -18450,6 +18642,12 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Allocates the six RGBA8 beach and water PBR texture maps owned by a SurfScene.",
+    "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+    "name": "create_surf_textures",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
     "description": "Allocates the dynamic sRGB RGBA8 glacier surface texture in the PBR scene.",
@@ -18803,6 +19001,12 @@
       "justification": "Shells out to the system curl to download a CC0 photograph over the network; a test would depend on network access and a third-party site.",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Evaluates the overhanging plunging breaker curl lip displacement offset for a normalized breaking phase.",
+    "filePath": "crates/simbiguity-surf/src/breaking.rs",
+    "name": "curl_profile",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
     "description": "Fetches UTF-8 metadata text from Poly Haven API endpoints via curl.",
@@ -19856,6 +20060,24 @@
     "testFile": "xtask/src/timing_survey.rs"
   },
   {
+    "description": "Computes deep-water linear gravity-wave phase speed c0 = g * T / (2 * pi).",
+    "filePath": "crates/simbiguity-surf/src/dispersion.rs",
+    "name": "deep_phase_speed",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Computes deep-water gravity-wave wavelength L0 = g * T^2 / (2 * pi).",
+    "filePath": "crates/simbiguity-surf/src/dispersion.rs",
+    "name": "deep_wavelength",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Computes deep-water gravity-wave wavenumber k0 = omega^2 / g.",
+    "filePath": "crates/simbiguity-surf/src/dispersion.rs",
+    "name": "deep_wavenumber",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "Returns the default outdoor camera altitude in metres for a weather viewpoint (5 m on ground, 35 percent into layer in cloud view).",
     "filePath": "site/demos/weather/state.js",
     "name": "defaultAltitudeForView",
@@ -20025,6 +20247,12 @@
       "wasm-budget"
     ],
     "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
+    "description": "Creates the initial coastal array of Lagrangian drift buoys spanning the surf zone and rip channel.",
+    "filePath": "crates/simbiguity-surf-wasm/src/markers.rs",
+    "name": "default_buoys",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
     "description": "The opening three-quarter orbit camera of the 3D circuit.",
@@ -26516,6 +26744,12 @@
     ]
   },
   {
+    "description": "Evaluates two-dimensional fractal Brownian motion noise for procedural sand grain and foam breakup.",
+    "filePath": "crates/simbiguity-surf-wasm/src/noise.rs",
+    "name": "fbm2",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
     "description": "Evaluates deterministic multi-octave 2D fractional Brownian motion value noise in 0..=1.",
     "filePath": "crates/simbiguity-terrain/src/noise.rs",
     "name": "fbm_2d",
@@ -29271,6 +29505,12 @@
     "testFile": "site/demos/sea/state.test.js"
   },
   {
+    "description": "Formats decimal solar hour (`17.55`) into `HH:MM` clock text (`17:33`).",
+    "filePath": "site/demos/surf/state.js",
+    "name": "formatHour",
+    "testFile": "site/demos/surf/state.test.js"
+  },
+  {
     "description": "Formats the hover telemetry or idle instruction banner beneath the forest stand canvas.",
     "filePath": "site/demos/forest/readouts.js",
     "name": "formatHoverHint",
@@ -29572,6 +29812,12 @@
       "snow"
     ],
     "testFile": "site/demos/winter/readouts.test.js"
+  },
+  {
+    "description": "Formats breaker classification and Iribarren number concisely.",
+    "filePath": "site/demos/surf/readouts.js",
+    "name": "formatRegime",
+    "testFile": "site/demos/surf/readouts.test.js"
   },
   {
     "description": "Composes the complete Markdown WASM size investigation report from metadata, size rows, contributors, candidates, and limit rules.",
@@ -30021,6 +30267,12 @@
       "snow"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Serializes live surf-zone telemetry metrics (breaker regime, Iribarren number, rip speed, swash) into JSON.",
+    "filePath": "crates/simbiguity-surf-wasm/src/readouts.rs",
+    "name": "format_readouts",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
     "description": "Formats live wind field metrics and vertical speed profiles as a JSON string.",
@@ -31674,6 +31926,18 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Computes the ratio n = c_g / c = 0.5 * (1 + 2kh / sinh(2kh)) between group velocity and phase speed.",
+    "filePath": "crates/simbiguity-surf/src/dispersion.rs",
+    "name": "group_ratio_n",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Computes linear surface gravity-wave group velocity c_g = n * c for a given period and depth.",
+    "filePath": "crates/simbiguity-surf/src/dispersion.rs",
+    "name": "group_velocity",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "Group velocity `c_g = dω/dk` in m/s for wavenumber `k` (rad/m) and depth `h` (m). Equals `½ c_p` in deep water and `c_p = √(g·h)` in shallow water.",
     "filePath": "crates/simbiguity-waves/src/spectrum.rs",
     "name": "group_velocity",
@@ -31980,6 +32244,12 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-render/src/rain.rs"
+  },
+  {
+    "description": "Deterministically hashes 2D integer lattice coordinates into a unit-interval pseudo-random float.",
+    "filePath": "crates/simbiguity-surf-wasm/src/noise.rs",
+    "name": "hash01",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
     "description": "Deterministic 32-bit integer hash returning a value in [0, 1) for organic crown lobe jitter.",
@@ -32336,6 +32606,12 @@
       "sun-and-sky"
     ],
     "testFile": "site/demos/sun/state.test.js"
+  },
+  {
+    "description": "Serializes state back into a compact shareable URL hash.",
+    "filePath": "site/demos/surf/state.js",
+    "name": "hashFromState",
+    "testFile": "site/demos/surf/state.test.js"
   },
   {
     "description": "Writes the heat demo's settings to a URL hash, leaving out any that match the defaults.",
@@ -34803,6 +35079,18 @@
     "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
+    "description": "Computes the deep-water Iribarren number directly from beach slope, offshore wave height, and wave period.",
+    "filePath": "crates/simbiguity-surf/src/breaking.rs",
+    "name": "iribarren_from_period",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Computes the dimensionless surf-similarity Iribarren number tan(beta) / sqrt(H0 / L0).",
+    "filePath": "crates/simbiguity-surf/src/breaking.rs",
+    "name": "iribarren_number",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "Reference irradiance at a surface point: exact direct lamp light plus pi times the mean radiance of cosine-sampled paths.",
     "filePath": "crates/simbiguity-render/src/pathtrace.rs",
     "name": "irradiance",
@@ -35930,6 +36218,12 @@
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
+    "description": "Returns the byte length of the current surf WASM C-ABI last-error string.",
+    "filePath": "crates/simbiguity-surf-wasm/src/status.rs",
+    "name": "last_error_len",
+    "testFile": "crates/simbiguity-surf-wasm/tests/bridge.rs"
+  },
+  {
     "description": "Returns the byte length of the last recorded terrain bridge UTF-8 error message.",
     "filePath": "crates/simbiguity-terrain-wasm/src/status.rs",
     "name": "last_error_len",
@@ -36050,6 +36344,12 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns a pointer to the current surf WASM C-ABI last-error UTF-8 bytes.",
+    "filePath": "crates/simbiguity-surf-wasm/src/status.rs",
+    "name": "last_error_ptr",
+    "testFile": "crates/simbiguity-surf-wasm/tests/bridge.rs"
   },
   {
     "description": "Returns a pointer to the last recorded terrain bridge UTF-8 error message.",
@@ -37941,6 +38241,12 @@
     }
   },
   {
+    "description": "Quantizes a clamped linear unit-interval float into an 8-bit unsigned texture channel value.",
+    "filePath": "crates/simbiguity-surf-wasm/src/noise.rs",
+    "name": "lin_u8",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
     "description": "Transform stretching a unit Y cylinder from point a to point b with radius r; handles straight-down and zero-length lines.",
     "filePath": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
     "name": "line",
@@ -38010,6 +38316,12 @@
     "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
     "name": "linear_to_srgb_u8",
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
+  },
+  {
+    "description": "Converts a linear RGB channel value to sRGB transfer encoding and quantizes it to u8.",
+    "filePath": "crates/simbiguity-surf-wasm/src/noise.rs",
+    "name": "linear_to_srgb_u8",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
     "description": "Helper for linearize_bjt",
@@ -38745,6 +39057,12 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/stigmergy.test.js"
+  },
+  {
+    "description": "Fetches, instantiates and checks the coastal surf bridge. @param {string | URL | BufferSource | WebAssembly.Module} source",
+    "filePath": "site/js/engines/surf.js",
+    "name": "loadSurf",
+    "testFile": "site/js/engines/surf.test.js"
   },
   {
     "description": "Fetches, instantiates, and ABI-validates the simbiguity-terrain-wasm module and returns the terrain engine API.",
@@ -41099,6 +41417,20 @@
     }
   },
   {
+    "description": "Browser entry point for the 3D Coastal Surf & Rip Currents showcase that boots WebGL2, loads the surf WASM bridge, binds controls, and runs the render loop.",
+    "filePath": "site/demos/surf/demo.js",
+    "name": "main",
+    "scenarios": [
+      "surf-golden-hour-plunging-beach-break",
+      "surf-sandbar-rip-current-channel",
+      "surf-gentle-spilling-beach"
+    ],
+    "tags": [
+      "surf",
+      "demo"
+    ]
+  },
+  {
     "description": "Boots the heat demo: loads the engine, wires the scene, speed, heater and restart controls, and runs the animation loop.",
     "filePath": "site/demos/thermal/demo.js",
     "name": "main",
@@ -41341,6 +41673,12 @@
       "physics"
     ],
     "testFile": "crates/simbiguity-rivers/src/friction.rs"
+  },
+  {
+    "description": "Maps a pointer client coordinate into canvas backing-buffer pixels, or null.",
+    "filePath": "site/demos/surf/controller.js",
+    "name": "mapClientPointToCanvas",
+    "testFile": "site/demos/surf/controller.test.js"
   },
   {
     "description": "Maps a click coordinate on the Gray-Scott parameter map canvas into (feed, kill) kinetic parameters.",
@@ -41813,6 +42151,12 @@
       "roots"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Returns the McCowan depth-limited maximum breaking wave height gamma * h for a given local water depth.",
+    "filePath": "crates/simbiguity-surf/src/breaking.rs",
+    "name": "mccowan_max_height",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
     "description": "Builds the central axis-aligned stone wall LineOccluder bisecting the meadow at x = 0.",
@@ -44695,6 +45039,12 @@
     "testFile": "crates/simbiguity-geometry/src/room.rs"
   },
   {
+    "description": "Parses an optional numeric hash parameter, returning null when absent or non-finite.",
+    "filePath": "site/demos/surf/state.js",
+    "name": "optNum",
+    "testFile": "site/demos/surf/state.test.js"
+  },
+  {
     "description": "Evaluates Beer-Lambert powder-cloud optical opacity 1 - exp(-kappa * column_density) in the unit interval.",
     "filePath": "crates/simbiguity-avalanche/src/powder.rs",
     "name": "optical_density",
@@ -45764,6 +46114,12 @@
     "tags": [
       "3d-rendering"
     ]
+  },
+  {
+    "description": "Returns true when `state` overrides any physical preset parameter.",
+    "filePath": "site/demos/surf/controller.js",
+    "name": "paramsDifferFromBase",
+    "testFile": "site/demos/surf/controller.test.js"
   },
   {
     "description": "Creates the default sunlit valley orbit camera framing both rolling hills and volumetric cumulus cloud decks.",
@@ -47552,6 +47908,12 @@
     "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
+    "description": "Computes linear surface gravity-wave phase speed c = omega / k for a given period and depth.",
+    "filePath": "crates/simbiguity-surf/src/dispersion.rs",
+    "name": "phase_speed",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "Phase speed `c_p = ω / k` in m/s for wavenumber `k` (rad/m) and depth `h` (m). In the shallow long-wave limit (`k·h → 0`), returns `√(g·h)`.",
     "filePath": "crates/simbiguity-waves/src/spectrum.rs",
     "name": "phase_speed",
@@ -49336,6 +49698,12 @@
     "filePath": "crates/simbiguity-render/src/shadow.rs",
     "name": "plan_sized_with_camera",
     "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
+    "description": "Generates a uniform-slope planar coastal beach bathymetry grid from offshore water across the shoreline to dry beach.",
+    "filePath": "crates/simbiguity-surf/src/bathymetry.rs",
+    "name": "planar_beach",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
     "description": "Evaluates the short-wavelength Planck blackbody cumulative fraction for dimensionless x >= 1 via the rapidly convergent exponential series.",
@@ -51231,6 +51599,12 @@
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
+    "description": "Returns the default orbit camera spherical coordinates framed for a given coastal surf preset.",
+    "filePath": "crates/simbiguity-surf-wasm/src/presets.rs",
+    "name": "preset_camera",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
     "description": "Returns the default OrbitCamera framing for each wind showcase preset.",
     "filePath": "crates/simbiguity-wind-wasm/src/presets.rs",
     "name": "preset_camera",
@@ -51925,6 +52299,12 @@
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
+    "description": "Validates a non-null C-ABI mutable scene handle pointer, recording a last-error message on null.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "ptr_mut",
+    "testFile": "crates/simbiguity-surf-wasm/tests/bridge.rs"
+  },
+  {
     "description": "Validates an opaque WindView C-ABI handle and borrows it mutably.",
     "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
     "name": "ptr_mut",
@@ -51989,6 +52369,12 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Validates a non-null C-ABI shared scene handle pointer, recording a last-error message on null.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "ptr_ref",
+    "testFile": "crates/simbiguity-surf-wasm/tests/bridge.rs"
   },
   {
     "description": "Validates an opaque WindView C-ABI handle and borrows it immutably.",
@@ -53171,6 +53557,12 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
+    "description": "Evaluates the Longuet-Higgins & Stewart (1964) wave radiation stress tensor (Sxx, Sxy, Syy) from height, depth, group ratio, and incidence angle.",
+    "filePath": "crates/simbiguity-surf/src/currents.rs",
+    "name": "radiation_stress",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
     "description": "Computes two-component Stefan-Boltzmann radiative heat flux from exposed incandescent cracks and crust.",
@@ -54528,6 +54920,12 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Applies Snell's law sin(theta) / c = sin(theta0) / c0 to refract swell incidence angle in finite depth.",
+    "filePath": "crates/simbiguity-surf/src/dispersion.rs",
+    "name": "refract_angle",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "Computes 2-wide SIMD unnormalised-normal Snell refraction and Fresnel transmission for a pair of surface height vertices.",
     "filePath": "crates/simbiguity-optics/src/caustics.rs",
     "name": "refract_pair_unnorm",
@@ -54551,6 +54949,12 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/sun.rs"
+  },
+  {
+    "description": "Computes the linear wave refraction height factor K_r = sqrt(cos(theta0) / cos(theta)).",
+    "filePath": "crates/simbiguity-surf/src/dispersion.rs",
+    "name": "refraction_coefficient",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
     "description": "Queries the WASM CausticPool depth-profile sweep and caches the curve points for plotting.",
@@ -58587,6 +58991,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
   },
   {
+    "description": "Converts 3D render-space horizontal coordinates back into physical surf-zone meter coordinates.",
+    "filePath": "crates/simbiguity-surf-wasm/src/presets.rs",
+    "name": "render_to_world_xz",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
     "description": "Converts render-space XZ coordinates back into wildfire terrain world metres.",
     "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
     "name": "render_to_world_xz",
@@ -61695,6 +62105,12 @@
     "testFile": "crates/simbiguity-sky/src/tides.rs"
   },
   {
+    "description": "Generates a coastal beach bathymetry featuring a submerged alongshore sandbar incised by a deeper rip channel.",
+    "filePath": "crates/simbiguity-surf/src/bathymetry.rs",
+    "name": "sandbar_rip_beach",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "Clamps negative or non-finite spectral samples to zero.",
     "filePath": "crates/simbiguity-colour/src/photometry.rs",
     "name": "sanitize",
@@ -62776,6 +63192,12 @@
     "testFile": "site/js/gl-bindings.test.js"
   },
   {
+    "description": "Updates the text content of a named `<output>` readout element if present in the DOM.",
+    "filePath": "site/demos/surf/controls.js",
+    "name": "setOut",
+    "testFile": "site/demos/surf/controls.test.js"
+  },
+  {
     "description": "Updates or hides the clouds demo status/error banner element.",
     "filePath": "site/demos/clouds/demo.js",
     "name": "setStatus",
@@ -62906,6 +63328,12 @@
     ]
   },
   {
+    "description": "readouts.js — writes coastal surf-zone physics telemetry into the panel DOM.",
+    "filePath": "site/demos/surf/readouts.js",
+    "name": "setText",
+    "testFile": "site/demos/surf/readouts.test.js"
+  },
+  {
     "description": "Safely sets textContent on an element resolved via byId.",
     "filePath": "site/demos/tides/readouts.js",
     "name": "setText",
@@ -62914,6 +63342,12 @@
       "demo"
     ],
     "testFile": "site/demos/tides/readouts.test.js"
+  },
+  {
+    "description": "Sets the string value of a named `<input>` slider element if present in the DOM.",
+    "filePath": "site/demos/surf/controls.js",
+    "name": "setVal",
+    "testFile": "site/demos/surf/controls.test.js"
   },
   {
     "description": "Writes a 3-element f64 array into consecutive f32 slots of a WGPT record.",
@@ -63063,6 +63497,12 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Records a UTF-8 error message into the surf WASM C-ABI last-error buffer.",
+    "filePath": "crates/simbiguity-surf-wasm/src/status.rs",
+    "name": "set_error",
+    "testFile": "crates/simbiguity-surf-wasm/tests/bridge.rs"
   },
   {
     "description": "Stores an error message in the thread-local wind bridge error buffer.",
@@ -63474,6 +63914,12 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Computes depth-tinted Beer-Lambert ocean albedo, aerated foam blending, dye tinting, and roughness for one water texel.",
+    "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+    "name": "shade_water_texel",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
     "description": "Computes the mean cloud-shaded ground fraction across a patch centred at the origin to verify coverage-to-shadow calibration.",
     "filePath": "crates/simbiguity-render/src/clouds.rs",
     "name": "shaded_ground_fraction",
@@ -63649,6 +64095,12 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Computes the linear wave shoaling height factor K_s = sqrt(c_g0 / c_g).",
+    "filePath": "crates/simbiguity-surf/src/dispersion.rs",
+    "name": "shoaling_coefficient",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
     "description": "Shock-propagation weighting (Macklin et al. 2014 §6.2): in a vertical contact, the lower grain carries slightly higher effective mass so tall Shock-propagation weighting (Macklin et al. 2014 §6.2): in a vertical resting contact, the lower grain carries higher effective mass so tall piles stay incompressible without dozens of iterations. Fast-falling grains (such as inside a silo free-fall arch) keep symmetric mass ratios so downward momentum transfers cleanly.",
@@ -64318,6 +64770,12 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Evaluates hyperbolic sine for non-negative arguments in no_std dispersion calculations.",
+    "filePath": "crates/simbiguity-surf/src/dispersion.rs",
+    "name": "sinh_pos",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "Runs every crate's tests, reads sources and manifests, and writes site/status/report.json.",
     "filePath": "xtask/src/main.rs",
     "name": "site_report",
@@ -64791,6 +65249,12 @@
     "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
     "name": "smooth_uniform_3d",
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
+    "description": "Applies a wet-cell-masked 5-point diffusion pass to suppress grid-scale noise in radiation stress fields.",
+    "filePath": "crates/simbiguity-surf/src/currents.rs",
+    "name": "smooth_wet_field",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
     "description": "Cubic Hermite smoothstep interpolation used by arctic fjord terrain shaping.",
@@ -65643,6 +66107,12 @@
     "filePath": "crates/simbiguity-physics/src/rope.rs",
     "name": "solve_ropes",
     "testFile": "crates/simbiguity-physics/src/world_joints.rs"
+  },
+  {
+    "description": "Marches cross-shore wave energy flux conservation with Battjes-Janssen dissipation along a single alongshore transect.",
+    "filePath": "crates/simbiguity-surf/src/wave_field.rs",
+    "name": "solve_row_shoaling",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
     "description": "Solves steady autorotating blade-element momentum equilibrium with Glauert wake coupling, returning descent speed and spin rate.",
@@ -67104,6 +67574,12 @@
     "testFile": "site/demos/sun/state.test.js"
   },
   {
+    "description": "Parses URL hash parameters into a normalized surf showcase state.",
+    "filePath": "site/demos/surf/state.js",
+    "name": "stateFromHash",
+    "testFile": "site/demos/surf/state.test.js"
+  },
+  {
     "description": "Reads the heat demo's scene, speed, heater and held moment from the URL hash, with defaults and a two-day cap.",
     "filePath": "site/demos/thermal/state.js",
     "name": "stateFromHash",
@@ -67393,6 +67869,24 @@
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
+    "description": "Advects floating research drift buoys through the surf-zone current field with periodic wrap and re-seeding.",
+    "filePath": "crates/simbiguity-surf-wasm/src/markers.rs",
+    "name": "step_buoys",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Advances depth-averaged surf-zone circulation (setup, cross-shore and longshore currents) using CFL-stable substeps.",
+    "filePath": "crates/simbiguity-surf/src/circulation.rs",
+    "name": "step_circulation",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Updates mean water-level setup via depth-averaged mass continuity with gentle relaxation and open offshore clamping.",
+    "filePath": "crates/simbiguity-surf/src/circulation.rs",
+    "name": "step_continuity_substep",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "Advances the dense granular core and basal snowpack by one CFL-safe explicit substep, returning entrained volume.",
     "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
     "name": "step_dense_substep",
@@ -67453,6 +67947,12 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
+  },
+  {
+    "description": "Updates depth-averaged cross-shore and longshore velocities from setup gradients, radiation stress, eddy viscosity, and quadratic drag.",
+    "filePath": "crates/simbiguity-surf/src/circulation.rs",
+    "name": "step_momentum_substep",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
     "description": "Advances the coupled suspended powder-snow cloud via upwind advection, lateral diffusion, Froude-scaled entrainment, and settling.",
@@ -68677,6 +69177,210 @@
     "testFile": "site/js/engines/bridge.test.js"
   },
   {
+    "description": "Wraps validated `surf_*` WebAssembly exports into the SurfScene factory and bridge API.",
+    "filePath": "site/js/engines/surf.js",
+    "name": "surfApi",
+    "testFile": "site/js/engines/surf.test.js"
+  },
+  {
+    "description": "The same API over exports you instantiated yourself.",
+    "filePath": "site/js/engines/surf.js",
+    "name": "surfFromExports",
+    "testFile": "site/js/engines/surf.test.js"
+  },
+  {
+    "description": "Returns the browser ABI version spoken by this bridge (`1`).",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_abi_version",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Clears all dye tracers from the surf zone.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_clear_dye",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the encoded WebGL2 command buffer words.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_commands_ptr",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Injects fluorescent dye via 3D ray-pick through canvas pixel `(px, py)` on a `width × height` viewport. Returns `1` on hit, `0` on miss, `-1` on error.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_drop_dye_at_pixel",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Drops a Rhodamine WT dye patch into the active rip throat or surf zone.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_drop_dye_default",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Encodes one WebGL2 draw-command buffer frame for viewport `width × height`. Returns the word count (or `-1` on error).",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_encode",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the bit-exact 64-bit state fingerprint for determinism checks.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_fingerprint",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Releases a scene allocated by [`surf_new`].",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_free",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Byte length of the last UTF-8 error message.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_last_error_len",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the last UTF-8 error message.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_last_error_ptr",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of meshes in the scene.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_mesh_count",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Length (in `u32` elements) of mesh `id` triangle index buffer.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_mesh_indices_len",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to mesh `id` triangle index buffer.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_mesh_indices_ptr",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Length (in `f32` elements) of mesh `id` surface attribute buffer.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_mesh_surface_len",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to mesh `id` surface attribute buffer (`u, v, tx, ty, tz, sign`).",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_mesh_surface_ptr",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the mesh/texture revision counter.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_mesh_version",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Length (in `f32` elements) of mesh `id` vertex buffer.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_mesh_vertices_len",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to mesh `id` vertex buffer (`[px, py, pz, nx, ny, nz]`).",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_mesh_vertices_ptr",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Allocates a coastal surf scene for `preset_code` (`0 = spilling`, `1 = plunging`, `2 = rip`, `3 = longshore`).",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_new",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Orbits the camera by `(d_yaw, d_pitch)` radians.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_orbit",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Refreshes and returns the byte length of the UTF-8 JSON readout buffer.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_readouts",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Sets orbit camera spherical coordinates `(yaw, pitch, distance)`.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_set_camera",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Updates offshore wave height (`m`), wave period (`s`), swell incidence angle (`deg`), beach slope (`tan β`), and solar time (`hour`).",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_set_params",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Advances the surf simulation by `dt` seconds.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_step",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the UTF-8 JSON readout buffer.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_text_ptr",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of textures in the scene.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_texture_count",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Height in pixels of texture `id`.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_texture_height",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Byte length of RGBA8 pixel buffer of texture `id`.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_texture_pixels_len",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to RGBA8 pixel buffer of texture `id`.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_texture_pixels_ptr",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns `1` if texture `id` is sRGB, `0` if linear, or `-1` on error.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_texture_srgb",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Width in pixels of texture `id`.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_texture_width",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Zooms the camera by multiplicative `factor`.",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_zoom",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
     "description": "The tap-the-table surface at an index: the material touched, the body that rings, its plate shape, strike point and any fitted loss factor.",
     "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
     "name": "surface",
@@ -69231,6 +69935,12 @@
     "testFile": "site/demos/sun/controls.test.js"
   },
   {
+    "description": "Syncs pressed states, preset caption, and pause button text.",
+    "filePath": "site/demos/surf/controls.js",
+    "name": "syncControls",
+    "testFile": "site/demos/surf/controls.test.js"
+  },
+  {
     "description": "Delegates control synchronization to syncTabsAndControls with current document and state.",
     "filePath": "site/demos/tides/demo.js",
     "name": "syncControls",
@@ -69458,6 +70168,12 @@
     "testFile": "site/demos/lava/controls.test.js"
   },
   {
+    "description": "Syncs all slider positions and numeric `<output>` labels.",
+    "filePath": "site/demos/surf/controls.js",
+    "name": "syncInputs",
+    "testFile": "site/demos/surf/controls.test.js"
+  },
+  {
     "description": "Formats the phase-clustering vs drift insight paragraph for the Synchrony view.",
     "filePath": "site/demos/signals/readouts.js",
     "name": "syncInsightText",
@@ -69547,6 +70263,12 @@
     "filePath": "site/demos/lava/controller.js",
     "name": "syncSceneMeshes",
     "testFile": "site/demos/lava/controller.test.js"
+  },
+  {
+    "description": "Uploads meshes when `sim.meshVersion()` advances, returning the latest version.",
+    "filePath": "site/demos/surf/controller.js",
+    "name": "syncSceneMeshes",
+    "testFile": "site/demos/surf/controller.test.js"
   },
   {
     "description": "Uploads meshes and dynamic terrain texture whenever `sim.meshVersion()` advances.",
@@ -69786,6 +70508,12 @@
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "tanh",
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Evaluates overflow-safe hyperbolic tangent in no_std coastal dispersion solvers.",
+    "filePath": "crates/simbiguity-surf/src/dispersion.rs",
+    "name": "tanh_stable",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
     "description": "Maps a scene name and struck structure id to a human-readable strike target label.",
@@ -72300,6 +73028,12 @@
     "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
   },
   {
+    "description": "Evaluates the time-varying skewed wave elevation, swash runup, breaking curl fraction, and wet-sand inundation map.",
+    "filePath": "crates/simbiguity-surf/src/wave_field.rs",
+    "name": "update_instantaneous_surface",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "Updates every leg's terrain contact and solves sagittal two-link IK per step",
     "filePath": "crates/simbiguity-locomotion/src/stepping.rs",
     "name": "update_legs_and_ik",
@@ -72567,6 +73301,12 @@
     "filePath": "site/demos/rivers/controller.js",
     "name": "uploadSceneTextures",
     "testFile": "site/demos/rivers/controller.test.js"
+  },
+  {
+    "description": "Uploads every texture owned by `sim` to the WebGL2 executor.",
+    "filePath": "site/demos/surf/controller.js",
+    "name": "uploadSceneTextures",
+    "testFile": "site/demos/surf/controller.test.js"
   },
   {
     "description": "Uploads or updates in place the half-float prefiltered sky IBL octahedral atlas on SKY_IBL_UNIT.",
@@ -72881,6 +73621,12 @@
     "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
+    "description": "Validates physical bounds and finiteness of SurfParams, returning SurfError on invalid coastal parameters.",
+    "filePath": "crates/simbiguity-surf/src/types.rs",
+    "name": "validate_params",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "Validates that a montage sphere radius is finite and strictly positive.",
     "filePath": "crates/simbiguity-bioelectric/src/montage.rs",
     "name": "validate_radius",
@@ -72974,6 +73720,12 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Evaluates smooth Hermite-interpolated 2D value noise on the procedural texture lattice.",
+    "filePath": "crates/simbiguity-surf-wasm/src/noise.rs",
+    "name": "value_noise",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
     "description": "Interpolates smoothstep 2D value noise deterministically over integer lattice hashes.",
@@ -73918,6 +74670,12 @@
     "testFile": "crates/simbiguity-rivers/src/wetdry.rs"
   },
   {
+    "description": "Computes depth-integrated linear surface wave energy density E = (1/8) * rho * g * H^2.",
+    "filePath": "crates/simbiguity-surf/src/breaking.rs",
+    "name": "wave_energy_density",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "Maps a WaveError variant into a static error string for the optics WASM bridge.",
     "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
     "name": "wave_err_msg",
@@ -73935,6 +74693,12 @@
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
   },
   {
+    "description": "Computes the Longuet-Higgins & Stewart analytical shoaling wave setdown outside the breaker line.",
+    "filePath": "crates/simbiguity-surf/src/currents.rs",
+    "name": "wave_setdown",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "2D wavevector variance density `Ψ(kx, kz)` in `m⁴` such that `∬ Ψ(k) dk_x dk_z = ∫ S(ω) dω = m_0`.",
     "filePath": "crates/simbiguity-waves/src/spectrum.rs",
     "name": "wave_spectrum_2d",
@@ -73949,6 +74713,12 @@
       "physics"
     ],
     "testFile": "crates/simbiguity-rivers/src/hll.rs"
+  },
+  {
+    "description": "Computes finite-depth gravity-wave wavelength L = 2 * pi / k for a given period and water depth.",
+    "filePath": "crates/simbiguity-surf/src/dispersion.rs",
+    "name": "wavelength",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
     "description": "Wavelength `λ` (m) of a linear gravity wave with period `period` (s) in water of depth `depth` (m). Solves `ω(2π/λ, h) = 2π/T` via deterministic Newton iteration. In deep water this matches `λ = g·T² / (2π)`.",
@@ -73976,6 +74746,12 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Solves the exact finite-depth linear dispersion relation omega^2 = g * k * tanh(k * h) via Fenton-McKee seed and Newton-Raphson iterations.",
+    "filePath": "crates/simbiguity-surf/src/dispersion.rs",
+    "name": "wavenumber",
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
     "description": "Builds the waves module's public object from checked Bridge helpers: the bridge itself plus the Waves wrapper.",
@@ -77860,6 +78636,12 @@
     "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
+    "description": "Converts physical surf-zone meter coordinates and elevation into 3D render-space coordinates.",
+    "filePath": "crates/simbiguity-surf-wasm/src/presets.rs",
+    "name": "world_to_render",
+    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
     "description": "Converts world coordinates in metres into centred 3D render space for wildfire geometry.",
     "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
     "name": "world_to_render",
@@ -78429,6 +79211,12 @@
       "sun-and-sky"
     ],
     "testFile": "site/demos/sun/readouts.test.js"
+  },
+  {
+    "description": "Updates all physics readout fields from a WASM `sim.readouts()` object.",
+    "filePath": "site/demos/surf/readouts.js",
+    "name": "writeReadouts",
+    "testFile": "site/demos/surf/readouts.test.js"
   },
   {
     "description": "Writes each readout text into the element with its id, skipping missing ones.",

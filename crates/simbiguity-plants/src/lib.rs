@@ -25,6 +25,23 @@
 //!
 //! Pure `#![no_std]` with `alloc`, zero external dependencies, deterministic
 //! across native and WebAssembly builds.
+//!
+//! # Quickstart
+//!
+//! See `examples/plants_quickstart.rs` for the full pipe-model, golden-angle,
+//! cantilever-sway, and stepped `Plant` example
+//! (`cargo run -p simbiguity-plants --example plants_quickstart`).
+//!
+//! ```
+//! use simbiguity_plants::{cantilever_first_mode_hz, golden_angle_deg, parent_radius};
+//!
+//! let r_parent = parent_radius(&[0.03, 0.04], 2.0, 0.01);
+//! let angle_deg = golden_angle_deg();
+//! let f1_hz = cantilever_first_mode_hz(2.0, 0.02, 12.0e9, 700.0);
+//! assert!((r_parent - 0.05).abs() <= 1e-12);
+//! assert!((angle_deg - 137.508).abs() <= 0.001);
+//! assert!((f1_hz - 5.79).abs() / 5.79 <= 0.01);
+//! ```
 #![cfg_attr(
     not(test),
     deny(

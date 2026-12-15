@@ -4,6 +4,25 @@
 //! tapering animal tails, and uniformly growing domains, paired with exact
 //! linear-stability dispersion analysis.
 //!
+//! # Quickstart
+//!
+//! See `examples/morphogenesis_quickstart.rs` for the full Turing dispersion
+//! and stepped `Pattern` example
+//! (`cargo run -p simbiguity-morphogenesis --example morphogenesis_quickstart`).
+//!
+//! ```
+//! use simbiguity_morphogenesis::{
+//!     critical_diffusion_ratio, fastest_wavelength, presets, turing_unstable,
+//! };
+//!
+//! let model = presets::leopard_model();
+//! assert!(turing_unstable(&model));
+//! let d_c = critical_diffusion_ratio(&model).unwrap();
+//! let lambda_star = fastest_wavelength(&model).unwrap();
+//! assert!((d_c - 8.5676).abs() < 1e-3);
+//! assert!((lambda_star - 12.911).abs() < 1e-2);
+//! ```
+//!
 //! ## Biological and mathematical foundation
 //!
 //! - **Turing instability** ([`stability`]): Alan Turing (1952) proved that a

@@ -23,6 +23,26 @@
 //! - [`VicsekSim`] — the Vicsek (1995) minimal alignment model on a periodic 2D
 //!   box, measuring the order parameter `φ = |Σ vᵢ| / (N·v)` across angular noise.
 //!
+//! # Quickstart
+//!
+//! See `examples/flocks_quickstart.rs` for the full stepped `Flock` and
+//! `Snapshot` replay example (`cargo run -p simbiguity-flocks --example flocks_quickstart`).
+//!
+//! ```
+//! use simbiguity_core::{Seconds, Simulation};
+//! use simbiguity_flocks::{Bounds, Flock, Species};
+//! use simbiguity_math::Vec3;
+//!
+//! let start = Vec3::new(-20.0, 26.0, 0.0);
+//! let vel = Vec3::new(12.5, 0.0, 0.0);
+//! let mut flock = Flock::single(Species::starling(), start, vel, Bounds::murmuration(), 1).unwrap();
+//! for _ in 0..30 {
+//!     flock.step(Seconds(1.0 / 30.0));
+//! }
+//! assert!((flock.state().boids[0].position - (start + vel)).length() < 1e-9);
+//! assert!((flock.order_parameter() - 1.0).abs() < 1e-12);
+//! ```
+//!
 //! ## Model card (what is modelled vs. simplified)
 //!
 //! Flight and swimming use kinematic speed limits, a maximum turn rate and

@@ -24,6 +24,25 @@
 //! [`simbiguity_core::Simulation`] and [`simbiguity_core::Snapshot`] (one
 //! trial per step) with deterministic seeded randomness from
 //! [`simbiguity_core::Rng`].
+//!
+//! # Quickstart
+//!
+//! See `examples/perception_quickstart.rs` for the full Weber's law and
+//! signal-detection `Observer` / `DetectionSim` example
+//! (`cargo run -p simbiguity-perception --example perception_quickstart`).
+//!
+//! ```
+//! use simbiguity_perception::{jnd, weber_fraction, Modality, Observer};
+//!
+//! let k = Modality::Heaviness.weber_fraction();
+//! let jnd_100 = jnd(100.0, k).unwrap();
+//! let jnd_500 = jnd(500.0, k).unwrap();
+//! assert!((jnd_100 - 2.0).abs() < 1e-12);
+//! assert!((weber_fraction(jnd_500, 500.0).unwrap() - k).abs() < 1e-15);
+//!
+//! let (hit, fa) = Observer::try_new(2.0, 0.0).unwrap().expected_rates();
+//! assert!((hit - 0.8413).abs() < 1e-3 && (fa - 0.1587).abs() < 1e-3);
+//! ```
 #![no_std]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]

@@ -31,6 +31,22 @@
 //!   [`simbiguity_core::Simulation`] / [`simbiguity_core::Snapshot`] traits.
 //!
 //! `#![no_std]` with `alloc`; enable the `std` feature for `std::error::Error`.
+//!
+//! # Quickstart
+//!
+//! See `examples/lava_quickstart.rs` for the full stepped `LavaFlow` inclined
+//! sheet example (`cargo run -p simbiguity-lava --example lava_quickstart`).
+//!
+//! ```
+//! use simbiguity_lava::{jeffreys_velocity, yield_thickness};
+//!
+//! let rho = 2600.0;
+//! let sin_a = 5.0_f64.to_radians().sin();
+//! let u_j = jeffreys_velocity(rho, 2.0, 1000.0, sin_a);
+//! let h_c = yield_thickness(1000.0, rho, sin_a);
+//! assert!((u_j - 2.964).abs() <= 0.005);
+//! assert!((h_c - 0.450).abs() <= 0.450 * 0.05);
+//! ```
 #![no_std]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]

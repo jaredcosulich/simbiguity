@@ -35,6 +35,24 @@
 //!   [`simbiguity_core::Simulation`] / [`simbiguity_core::Snapshot`] traits.
 //!
 //! `#![no_std]` with `alloc`; enable the `std` feature for `std::error::Error`.
+//!
+//! # Quickstart
+//!
+//! See `examples/glaciers_quickstart.rs` for the full inclined-slab Glen's-law
+//! and stepped `Glacier` example
+//! (`cargo run -p simbiguity-glaciers --example glaciers_quickstart`).
+//!
+//! ```
+//! use simbiguity_glaciers::{
+//!     deformational_mean_velocity, slab_surface_velocity, SECONDS_PER_YEAR, TEMPERATE_A,
+//! };
+//!
+//! let sin_alpha = 5.0_f64.to_radians().sin();
+//! let u_surface_m_yr = slab_surface_velocity(100.0, sin_alpha, TEMPERATE_A) * SECONDS_PER_YEAR;
+//! let u_mean_m_yr = deformational_mean_velocity(100.0, sin_alpha, TEMPERATE_A) * SECONDS_PER_YEAR;
+//! assert!((u_surface_m_yr - 1.825).abs() < 0.002);
+//! assert!((u_mean_m_yr / u_surface_m_yr - 0.8).abs() < 1e-12);
+//! ```
 #![no_std]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]

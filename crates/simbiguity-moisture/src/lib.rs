@@ -13,6 +13,23 @@
 //! nonlinear Richards diffusion, Magnus evaporation to room air, and
 //! dissolved solute transport that produces the coffee-ring effect naturally.
 //!
+//! # Quickstart
+//!
+//! See `examples/moisture_quickstart.rs` for the full Magnus–Tetens and stepped
+//! Hall & Hoff sorptivity `Sheet` example
+//! (`cargo run -p simbiguity-moisture --example moisture_quickstart`).
+//!
+//! ```
+//! use simbiguity_moisture::{
+//!     saturation_vapour_pressure_kpa, vapour_pressure_deficit_kpa, AmbientAir,
+//! };
+//!
+//! let es_20c = saturation_vapour_pressure_kpa(20.0);
+//! let vpd_room = vapour_pressure_deficit_kpa(AmbientAir::ROOM);
+//! assert!((es_20c - 2.339).abs() / 2.339 <= 0.005);
+//! assert!(vpd_room > 0.0);
+//! ```
+//!
 //! ## Physical model
 //!
 //! - **Capillary uptake & spreading.** A porous sheet holds volumetric

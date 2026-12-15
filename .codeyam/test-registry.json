@@ -3862,7 +3862,7 @@
       "file": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
       "format": "cargo",
       "key": "caustics_geometry::tests::water_volume_mesh_is_valid_and_updates_heights",
-      "line": 454,
+      "line": 453,
       "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "cargo"
     },
@@ -24635,6 +24635,78 @@
       "key": "quat::tests::slerp_weights_lerp_fallback_and_sine_ratio",
       "line": 241,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A fixture engine whose `//! # Quickstart` doctest compiles without any `assert` is flagged so every crate-level quickstart verifies a textbook value.",
+      "file": "repo-rules/src/quickstart_tests.rs",
+      "format": "cargo",
+      "key": "quickstart_tests::tests::a_quickstart_doctest_without_assert_fails",
+      "line": 469,
+      "registeredAt": "2026-12-15T17:31:27.099234518+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A fixture engine missing both `examples/<engine>_quickstart.rs` and a `//! # Quickstart` doctest reports exactly two violations naming the crate and both gaps.",
+      "file": "repo-rules/src/quickstart_tests.rs",
+      "format": "cargo",
+      "key": "quickstart_tests::tests::an_engine_without_a_quickstart_fails",
+      "line": 419,
+      "registeredAt": "2026-12-15T17:31:27.099234518+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A fixture engine whose quickstart imports another engine crate (whether via `use` or `pub(crate) use`) is caught by the dependency check.",
+      "file": "repo-rules/src/quickstart_tests.rs",
+      "format": "cargo",
+      "key": "quickstart_tests::tests::an_example_importing_another_engine_fails",
+      "line": 481,
+      "registeredAt": "2026-12-15T17:31:27.099234518+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A fixture engine whose `//! # Quickstart` doctest is marked ```` ```ignore ```` or ```` ```no_run ```` reports a violation refusing non-runnable quickstart snippets.",
+      "file": "repo-rules/src/quickstart_tests.rs",
+      "format": "cargo",
+      "key": "quickstart_tests::tests::an_ignored_quickstart_doctest_fails",
+      "line": 451,
+      "registeredAt": "2026-12-15T17:31:27.099234518+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A fixture engine whose `Cargo.toml` omits `test = true` on its `[[example]]` entry is flagged so `cargo test --workspace` always runs every quickstart's assertions.",
+      "file": "repo-rules/src/quickstart_tests.rs",
+      "format": "cargo",
+      "key": "quickstart_tests::tests::an_untested_quickstart_example_fails",
+      "line": 438,
+      "registeredAt": "2026-12-15T17:31:27.099234518+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every `Layer::Engine` crate in the workspace opens its `src/lib.rs` documentation with a `//! # Quickstart` section containing a runnable plain ```` ``` ```` doctest that asserts a hand-computed answer.",
+      "file": "repo-rules/src/quickstart_tests.rs",
+      "format": "cargo",
+      "key": "quickstart_tests::tests::every_engine_has_a_quickstart_doctest",
+      "line": 385,
+      "registeredAt": "2026-12-15T17:31:27.099234518+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every `Layer::Engine` crate in the workspace ships a headless `examples/<engine>_quickstart.rs` declared with `[[example]] test = true` in its `Cargo.toml`.",
+      "file": "repo-rules/src/quickstart_tests.rs",
+      "format": "cargo",
+      "key": "quickstart_tests::tests::every_engine_has_a_quickstart_example",
+      "line": 360,
+      "registeredAt": "2026-12-15T17:31:27.099234518+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every engine's quickstart example imports only its own crate and its existing `[dependencies]`, with zero new dependencies and no engine-to-engine imports.",
+      "file": "repo-rules/src/quickstart_tests.rs",
+      "format": "cargo",
+      "key": "quickstart_tests::tests::quickstart_examples_use_only_their_crates_dependencies",
+      "line": 402,
+      "registeredAt": "2026-12-15T17:31:27.099234518+00:00",
       "runner": "cargo"
     },
     {
@@ -53817,7 +53889,7 @@
       "file": "crates/simbiguity-weather/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_gust_keeps_the_wind_direction",
-      "line": 187,
+      "line": 201,
       "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
@@ -53988,7 +54060,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::age_trend_narrows_rings",
-      "line": 861,
+      "line": 885,
       "registeredAt": "2026-12-14T20:25:14.567751874+00:00",
       "runner": "cargo"
     },
@@ -54076,7 +54148,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::apply_sink_removes_pore_water_clamps_and_validates",
-      "line": 409,
+      "line": 426,
       "registeredAt": "2026-12-14T18:55:36.538954632+00:00",
       "runner": "cargo"
     },
@@ -54132,6 +54204,15 @@
       "key": "tests::bagnold_flux_volumetric_flux_and_hop_cells_behaviour",
       "line": 163,
       "registeredAt": "2026-12-14T18:52:29.374154798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "For 0.25 mm quartz sand, Bagnold's threshold friction velocity is 0.230 m/s, the equilibrium flux at u* = 0.4 m/s is 0.01439 kg/(m*s), and doubling u* to 0.8 m/s multiplies both the analytic and stepped DuneField mass flux by 8.",
+      "file": "crates/simbiguity-aeolian/examples/aeolian_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::bagnold_threshold_and_cube_law_match_dune_field",
+      "line": 99,
+      "registeredAt": "2026-12-15T17:33:51.421291526+00:00",
       "runner": "cargo"
     },
     {
@@ -54383,6 +54464,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Shifting `\"HELLO\"` forward by 3 letters produces the classical Caesar ciphertext `\"KHOOR\"`, and `decipher` with shift 3 recovers `\"HELLO\"`.",
+      "file": "crates/simbiguity-ciphers/examples/ciphers_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::caesar_shift_three_enciphers_hello",
+      "line": 45,
+      "registeredAt": "2026-12-15T17:33:51.423776136+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The camera exports work in degrees and clamp to the camera's limits.",
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
@@ -54423,7 +54513,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::cantilever_first_mode_frequency",
-      "line": 361,
+      "line": 385,
       "registeredAt": "2026-12-09T12:19:32.870659766+00:00",
       "runner": "cargo"
     },
@@ -54450,7 +54540,7 @@
       "file": "crates/simbiguity-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::check_all_goals",
-      "line": 137,
+      "line": 160,
       "registeredAt": "2026-11-27T13:15:45.602511993+00:00",
       "runner": "cargo"
     },
@@ -54626,6 +54716,15 @@
       "runner": "cargo"
     },
     {
+      "description": "The 320 m^3 classroom has 40.6 sabins of absorption, giving a Sabine reverberation time of 1.269 s and a slightly shorter Eyring time of 1.182 s.",
+      "file": "crates/simbiguity-audio/examples/audio_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::classroom_sabine_and_eyring_rt60",
+      "line": 72,
+      "registeredAt": "2026-12-15T17:33:51.421737547+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Clear humid freezing nights deposit hoarfrost and strong wind drifts dry snow from windward to leeward while conserving SWE.",
       "file": "crates/simbiguity-snow/src/tests.rs",
       "format": "cargo",
@@ -54716,11 +54815,29 @@
       "runner": "cargo"
     },
     {
+      "description": "A 10 nA*m dipole in 0.33 S/m tissue produces 0.4921 uV at 7 cm along its axis, and enclosing a central dipole in an insulating head sphere multiplies its surface potential by exactly 3.",
+      "file": "crates/simbiguity-bioelectric/examples/bioelectric_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::cortical_dipole_and_insulating_sphere_factor_of_three",
+      "line": 79,
+      "registeredAt": "2026-12-15T17:33:51.423062687+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A level requiring 5 steps is unsolved at step 0, solved after 5 steps, rewound to unsolved via UndoStack::undo, and restored to solved via redo.",
+      "file": "crates/simbiguity-puzzle/examples/puzzle_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::counter_level_solves_after_five_steps_and_undoes",
+      "line": 128,
+      "registeredAt": "2026-12-15T17:33:51.435716676+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Only directories under crates/ with a Cargo.toml count, sorted by name.",
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_lists_crates_sorted",
-      "line": 174,
+      "line": 178,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -54729,7 +54846,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_without_crates_is_an_error",
-      "line": 197,
+      "line": 201,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -54738,7 +54855,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::cross_date_finds_offset",
-      "line": 902,
+      "line": 926,
       "registeredAt": "2026-12-14T20:25:14.567751874+00:00",
       "runner": "cargo"
     },
@@ -54756,7 +54873,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::crowded_trees_grow_taller_and_narrower",
-      "line": 190,
+      "line": 213,
       "registeredAt": "2026-12-09T10:23:42.329552828+00:00",
       "runner": "cargo"
     },
@@ -54819,7 +54936,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_of_a_bare_manifest",
-      "line": 167,
+      "line": 171,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -54828,7 +54945,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_split_workspace_from_external",
-      "line": 159,
+      "line": 163,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -54837,8 +54954,26 @@
       "file": "crates/simbiguity-weather/src/lib.rs",
       "format": "cargo",
       "key": "tests::derived_readings_come_from_the_state",
-      "line": 198,
+      "line": 212,
       "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Magnus dew point at 20 °C / 50% RH is 9.26 °C, Espy and exact LCL at 25 °C / 15 °C are near 1250 m, and a stepped isothermal ClosedJar saturates to RH = 1.0 ± 0.01 while conserving total water mass.",
+      "file": "crates/simbiguity-weather/examples/weather_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::dew_point_cloud_base_and_closed_jar_match_textbook",
+      "line": 88,
+      "registeredAt": "2026-12-15T17:33:51.441551355+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Diffusion theory yields mu_eff = 0.17407 mm^-1 and delta = 5.745 mm for tissue-like scattering, and 760/850 nm MBLL recovers +6.5 uM HbO2 and -2.8 uM HbR to within 1e-9 mol/L.",
+      "file": "crates/simbiguity-turbid/examples/turbid_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::diffusion_depth_and_fnirs_mbll_match_textbook",
+      "line": 78,
+      "registeredAt": "2026-12-15T17:33:51.440527706+00:00",
       "runner": "cargo"
     },
     {
@@ -54869,11 +55004,20 @@
       "runner": "cargo"
     },
     {
+      "description": "At L = 2.5, Earth's equatorial loss cone satisfies sin^2(alpha_lc) = B_eq / B_atm (~11.57 deg), the Boris pusher conserves electron kinetic energy to <= 1e-10, and collisional quenching places the 630 nm red aurora peak at least 80 km above the 557.7 nm green peak.",
+      "file": "crates/simbiguity-aurora/examples/aurora_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::dipole_loss_cone_boris_energy_and_red_above_green",
+      "line": 114,
+      "registeredAt": "2026-12-15T17:33:51.422484916+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Acceptance test (`drought_year_ring_is_narrower`): At the same tree age, a drought growing season produces a strictly narrower annual ring than a well-watered season (`drought / normal < 1.0`).",
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::drought_year_ring_is_narrower",
-      "line": 838,
+      "line": 862,
       "registeredAt": "2026-12-14T20:25:14.567751874+00:00",
       "runner": "cargo"
     },
@@ -54882,7 +55026,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::drying_drop_leaves_ring",
-      "line": 173,
+      "line": 190,
       "registeredAt": "2026-12-08T17:43:08.561345499+00:00",
       "runner": "cargo"
     },
@@ -54959,6 +55103,24 @@
       "runner": "cargo"
     },
     {
+      "description": "At local solar noon on the March equinox, declination is near zero and solar elevation equals 90 degrees minus latitude at both London and the equator.",
+      "file": "crates/simbiguity-sky/examples/sky_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::equinox_noon_elevation_is_ninety_minus_latitude",
+      "line": 71,
+      "registeredAt": "2026-12-15T17:33:51.437951536+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "After 50,000 years of stream-power and hillslope evolution on a 24x24 plateau, Priority-Flood leaves zero interior pits and D8 boundary outlets account for all 576 cells with zero error.",
+      "file": "crates/simbiguity-terrain/examples/terrain_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::eroded_plateau_drains_all_cells_without_pits",
+      "line": 89,
+      "registeredAt": "2026-12-15T17:33:51.439607376+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies every `LavaError` Display format and `LavaFlow::new` input guards.",
       "file": "crates/simbiguity-lava/src/tests.rs",
       "format": "cargo",
@@ -55008,7 +55170,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::exact_oscillator_update_conserves_energy_undamped",
-      "line": 390,
+      "line": 414,
       "registeredAt": "2026-12-09T12:19:32.870659766+00:00",
       "runner": "cargo"
     },
@@ -55209,6 +55371,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Falling from rest for 1 s under g = 9.81 m/s² drops exactly `0.5 * g * t² = 4.905 m` and reaches `9.81 m/s`; velocity Verlet integrates constant acceleration without truncation error.",
+      "file": "crates/simbiguity-physics/examples/physics_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::free_fall_one_second_drops_half_g",
+      "line": 69,
+      "registeredAt": "2026-12-15T17:33:51.434365176+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A freed handle is never reused, so it cannot alias a newer circuit.",
       "file": "crates/simbiguity-circuits-wasm/src/tests.rs",
       "format": "cargo",
@@ -55224,6 +55395,15 @@
       "key": "tests::fresh_snow_ten_cm_is_ten_mm_water",
       "line": 170,
       "registeredAt": "2026-12-09T12:07:28.032626152+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Anderson Fuel Model 1 at 8% dead moisture spreads at R_0 ~= 0.0202 m/s with no wind or slope, matches BehavePlus 78 ch/h at 5 mi/h wind, drops to zero at 12% moisture of extinction, and expands on a flat grid.",
+      "file": "crates/simbiguity-wildfire/examples/wildfire_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::fuel_model_1_no_wind_and_behaveplus_spread",
+      "line": 104,
+      "registeredAt": "2026-12-15T17:33:51.442224315+00:00",
       "runner": "cargo"
     },
     {
@@ -55339,7 +55519,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::grain_anisotropy_wicks_faster_along_x",
-      "line": 284,
+      "line": 301,
       "registeredAt": "2026-12-08T17:43:08.576210259+00:00",
       "runner": "cargo"
     },
@@ -55366,7 +55546,7 @@
       "file": "crates/simbiguity-wind/src/lib.rs",
       "format": "cargo",
       "key": "tests::grid_field_matches_wind_sample_2d",
-      "line": 982,
+      "line": 997,
       "registeredAt": "2026-12-15T16:16:30.991011435+00:00",
       "runner": "cargo"
     },
@@ -55380,11 +55560,20 @@
       "runner": "cargo"
     },
     {
+      "description": "A 65 cm string with wave speed 143 m/s has exact fundamental `c / (2L) = 110 Hz`, and stepping a plucked lossless `WaveString` via `Simulation::step` conserves its discrete energy within 1e-6.",
+      "file": "crates/simbiguity-waves/examples/waves_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::guitar_a_string_fundamental_is_c_over_two_l",
+      "line": 74,
+      "registeredAt": "2026-12-15T17:33:51.441038986+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Acceptance test (`gust_travels_at_wind_speed`): Travelling gust waves in `GrassField` propagate across the meadow at `5.0 m/s ± 5%` when driven by a `5.0 m/s` `WindField`.",
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::gust_travels_at_wind_speed",
-      "line": 446,
+      "line": 470,
       "registeredAt": "2026-12-09T12:19:32.870659766+00:00",
       "runner": "cargo"
     },
@@ -55486,6 +55675,15 @@
       "runner": "cargo"
     },
     {
+      "description": "A 100 m temperate ice slab on a 5-degree slope flows at ~1.825 m/yr in both the analytical Glen-law formula and the 2D Glacier solver, while stepping one year with zero balance conserves total ice volume.",
+      "file": "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::inclined_slab_matches_glens_law_and_conserves_volume",
+      "line": 97,
+      "registeredAt": "2026-12-15T17:33:51.427505696+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Incomplete dominance on Rr x Rr gives an exact 1/4 red, 1/2 pink, 1/4 white Punnett ratio.",
       "file": "crates/simbiguity-life/src/tests.rs",
       "format": "cargo",
@@ -55549,6 +55747,15 @@
       "runner": "cargo"
     },
     {
+      "description": "On a 5-degree slope, a 2 m sheet with viscosity 1000 Pa*s flows at 2.964 m/s both analytically and inside a stepped 24x8 LavaFlow grid, while a 1000 Pa Bingham yield stress stalls sheets thinner than 0.450 m.",
+      "file": "crates/simbiguity-lava/examples/lava_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::jeffreys_sheet_velocity_and_bingham_yield_thickness",
+      "line": 108,
+      "registeredAt": "2026-12-15T17:33:51.428899056+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "After a failure the page reads the reason from linear memory: the pointer and length locate exactly the message fail recorded.",
       "file": "crates/simbiguity-walk-wasm/src/tests.rs",
       "format": "cargo",
@@ -55594,6 +55801,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Ordinary least squares recovers the exact slope (2) and intercept (1) of `y = 2x + 1`, and 20 deterministic `LogisticTrainer` steps reduce cross-entropy loss and separate the 6-point dataset cleanly.",
+      "file": "crates/simbiguity-learn/examples/learn_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::least_squares_recovers_line_and_trainer_reduces_loss",
+      "line": 102,
+      "registeredAt": "2026-12-15T17:33:51.429586956+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "\"Walk off the ledge\": facing +X off the 2 m landing, the walker leaves the ground, falls, and lands on the floor 2 m below.",
       "file": "crates/simbiguity-walk-wasm/src/tests.rs",
       "format": "cargo",
@@ -55609,6 +55825,15 @@
       "key": "tests::level_7_rejects_27_ohm_resistor",
       "line": 884,
       "registeredAt": "2026-11-29T02:09:18.630862284+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Driven at 2.0 nA, the textbook LIF neuron fires with exact analytic interspike interval `10 * ln(4) ≈ 13.8629 ms`, matching the stepped `Simulation::step` spike timestamps to sub-nanosecond precision.",
+      "file": "crates/simbiguity-neurons/examples/neurons_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::lif_interspike_interval_matches_analytic_formula",
+      "line": 80,
+      "registeredAt": "2026-12-15T17:33:51.432884916+00:00",
       "runner": "cargo"
     },
     {
@@ -55666,6 +55891,15 @@
       "runner": "cargo"
     },
     {
+      "description": "At z = 10 m with u* = 0.5 m/s and z0 = 0.03 m, the neutral log-law and a 16x16 mass-consistent WindField both give 7.084 m/s with divergence <= 1e-6 s^-1 and exact downwind advection over 2 s.",
+      "file": "crates/simbiguity-wind/examples/wind_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::log_law_and_wind_field_match_ten_metre_benchmark",
+      "line": 92,
+      "registeredAt": "2026-12-15T17:33:51.442752645+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies the logarithmic boundary-layer speed at z = 10 m for u* = 0.5 m/s, κ = 0.41 and z₀ = 0.03 m equals 7.084 ± 0.005 m/s.",
       "format": "cargo",
       "key": "tests::log_law_speed_at_10_m",
@@ -55682,6 +55916,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Starting a Lotka–Volterra system at its exact interior equilibrium `(γ/δ, α/β) = (4.0, 2.75)` makes both derivatives vanish, so stepping past a full linearized period keeps both populations fixed to 1e-12.",
+      "file": "crates/simbiguity-life/examples/life_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::lotka_volterra_equilibrium_stays_fixed",
+      "line": 68,
+      "registeredAt": "2026-12-15T17:33:51.430007366+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "LotkaVolterra rejects invalid rates, negative populations, and bad dt, and obeys Simulation/Snapshot.",
       "file": "crates/simbiguity-life/src/tests.rs",
       "format": "cargo",
@@ -55691,11 +55934,20 @@
       "runner": "cargo"
     },
     {
+      "description": "At 20 °C the Magnus–Tetens saturation vapour pressure matches 2.339 kPa within 0.5%, and a porous sheet with sorptivity `0.1 mm/√s` absorbs `1.0 mm` of water after `100 s` within 3%.",
+      "file": "crates/simbiguity-moisture/examples/moisture_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::magnus_pressure_and_sorptivity_uptake",
+      "line": 71,
+      "registeredAt": "2026-12-15T17:33:51.431653946+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies Magnus-Tetens saturation vapour pressure at 20 C matches 2.339 kPa within 0.5 percent and increases with temperature.",
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::magnus_saturation_pressure_20c",
-      "line": 132,
+      "line": 149,
       "registeredAt": "2026-12-08T17:43:08.551273764+00:00",
       "runner": "cargo"
     },
@@ -55706,6 +55958,15 @@
       "key": "tests::manifest_value_reads_the_package_table",
       "line": 28,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Gravel-bed Manning uniform flow (n = 0.03, R = 1 m, S = 0.001) equals 1.0541 m/s, and a 16x16 bumpy lake with a dry island stays at rest to <= 1e-12 m/s while conserving volume and restoring cleanly from a snapshot.",
+      "file": "crates/simbiguity-rivers/examples/rivers_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::manning_velocity_and_lake_at_rest_match_textbook",
+      "line": 99,
+      "registeredAt": "2026-12-15T17:33:51.437463625+00:00",
       "runner": "cargo"
     },
     {
@@ -55806,6 +56067,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Hanks–Kanamori `Mw(1e18 N·m)` is `5.933 ± 1e-3`, crustal S−P lag at `100 km` is `11.905 ± 1e-3 s`, and the stepped `SingleBlock` reproduces its analytical stick period `2.5 s` within `1e-6` relative error.",
+      "file": "crates/simbiguity-quakes/examples/quakes_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::moment_magnitude_sp_lag_and_stick_slip_period",
+      "line": 99,
+      "registeredAt": "2026-12-15T17:33:51.436278556+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "An Aa x Aa monohybrid cross produces an exact 3/4 dominant to 1/4 recessive phenotype ratio.",
       "file": "crates/simbiguity-life/src/tests.rs",
       "format": "cargo",
@@ -55873,7 +56143,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::no_uptake_below_wilting_point",
-      "line": 669,
+      "line": 698,
       "registeredAt": "2026-12-14T18:55:36.538954632+00:00",
       "runner": "cargo"
     },
@@ -55882,7 +56152,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::non_porous_glass_absorbs_nothing",
-      "line": 217,
+      "line": 234,
       "registeredAt": "2026-12-08T17:43:08.566259454+00:00",
       "runner": "cargo"
     },
@@ -55923,6 +56193,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Placing an object at 2f (0.10 m) in front of a 0.05 m converging lens produces a real inverted image at 2f (0.10 m) with magnification -1.",
+      "file": "crates/simbiguity-optics/examples/optics_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::object_at_two_f_images_at_two_f_inverted",
+      "line": 55,
+      "registeredAt": "2026-12-15T17:33:51.433223526+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Sphere and box obstacles push agents outward within clearance and return zero steering outside reach.",
       "file": "crates/simbiguity-flocks/src/tests.rs",
       "format": "cargo",
@@ -55932,11 +56211,20 @@
       "runner": "cargo"
     },
     {
+      "description": "After one 10-second half-life, both the closed-form rate law `remaining_after(rate_from_half_life(10.0), 10.0)` and a stepped `Reactions` simulation leave exactly half (`0.5`) of the material.",
+      "file": "crates/simbiguity-chemistry/examples/chemistry_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::one_half_life_leaves_half",
+      "line": 76,
+      "registeredAt": "2026-12-15T17:33:51.423515986+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Acceptance test (`one_ring_per_year`): Feeding 100 annual climate records produces exactly 100 positive rings.",
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::one_ring_per_year",
-      "line": 827,
+      "line": 851,
       "registeredAt": "2026-12-14T20:25:14.567751874+00:00",
       "runner": "cargo"
     },
@@ -56038,6 +56326,15 @@
       "runner": "cargo"
     },
     {
+      "description": "A 6 V battery across 3 ohm and 6 ohm resistors in parallel drives 2.0 A, 1.0 A, and 3.0 A matching Ohm's law and KCL.",
+      "file": "crates/simbiguity-circuits/examples/circuits_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::parallel_resistors_split_current_by_ohms_law",
+      "line": 68,
+      "registeredAt": "2026-12-15T17:33:35.579515944+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`parse_cli_args` accepts no args (flag mode) or `--names` (plain lines), and rejects unknown or extra arguments with a usage error.",
       "file": "repo-rules/src/bin/realtime_budget_crates.rs",
       "format": "cargo",
@@ -56062,6 +56359,15 @@
       "key": "tests::part_probe_maps_type_numbers_to_probes",
       "line": 401,
       "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The inverted-pendulum ceiling at `L = 0.9 m` is `2.971 ± 0.005 m/s`, a rock pigeon stalls below `8.44 ± 0.01 m/s`, and a stepped human walking at `1.35 m/s` stays in `Gait::Walk` with duty factor strictly above 0.5.",
+      "file": "crates/simbiguity-locomotion/examples/locomotion_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::pendulum_ceiling_pigeon_stall_and_walking_human",
+      "line": 80,
+      "registeredAt": "2026-12-15T17:33:51.431187806+00:00",
       "runner": "cargo"
     },
     {
@@ -56096,8 +56402,17 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::phyllotaxis_golden_angle",
-      "line": 127,
+      "line": 150,
       "registeredAt": "2026-12-09T10:23:42.320611845+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Tero's adaptive Poiseuille tube network prunes dead ends and detours in Nakagaki's maze to match Dijkstra's 110.0 m shortest path within 1e-6, while Deneubourg's choice rule returns 0.5 for equal pheromone trails.",
+      "file": "crates/simbiguity-stigmergy/examples/stigmergy_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::physarum_maze_converges_to_dijkstra_shortest_path",
+      "line": 92,
+      "registeredAt": "2026-12-15T17:33:51.439076476+00:00",
       "runner": "cargo"
     },
     {
@@ -56114,8 +56429,17 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::pipe_model_area_conserved_at_forks",
-      "line": 104,
+      "line": 127,
       "registeredAt": "2026-12-09T10:23:42.316621386+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Leonardo's pipe model gives exact 3–4–5 area conservation, phyllotaxis matches the 137.508° golden angle, an oak rod's first mode is 5.79 Hz, and a 5-year stepped oak preserves pipe area and restores its snapshot.",
+      "file": "crates/simbiguity-plants/examples/plants_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::pipe_model_golden_angle_cantilever_and_oak_growth",
+      "line": 101,
+      "registeredAt": "2026-12-15T17:33:51.435007486+00:00",
       "runner": "cargo"
     },
     {
@@ -56150,7 +56474,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::plant_growth_deterministic",
-      "line": 240,
+      "line": 263,
       "registeredAt": "2026-12-09T10:23:42.337554670+00:00",
       "runner": "cargo"
     },
@@ -56159,7 +56483,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::plant_validation_rejects_invalid_inputs",
-      "line": 318,
+      "line": 341,
       "registeredAt": "2026-12-09T10:24:05.214651270+00:00",
       "runner": "cargo"
     },
@@ -56267,7 +56591,7 @@
       "file": "crates/simbiguity-wind/src/lib.rs",
       "format": "cargo",
       "key": "tests::public_accessors_profile_and_roughness_update",
-      "line": 948,
+      "line": 963,
       "registeredAt": "2026-12-14T16:48:34.441320567+00:00",
       "runner": "cargo"
     },
@@ -56287,6 +56611,15 @@
       "key": "tests::puzzle_bridge_tests",
       "line": 253,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At R0 = 2.0, the Kermack-McKendrick final-size equation and a stepped deterministic SEIR run both infect about 79.68% of the population, with an exact 50% herd-immunity threshold.",
+      "file": "crates/simbiguity-epidemics/examples/epidemics_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::r0_two_infects_about_eighty_percent",
+      "line": 70,
+      "registeredAt": "2026-12-15T17:33:51.424230336+00:00",
       "runner": "cargo"
     },
     {
@@ -56402,7 +56735,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_root_points_to_workspace_root",
-      "line": 204,
+      "line": 208,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -56411,7 +56744,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_rules_has_zero_dependencies",
-      "line": 215,
+      "line": 219,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -56540,7 +56873,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::roots_deterministic",
-      "line": 690,
+      "line": 719,
       "registeredAt": "2026-12-14T18:55:36.538954632+00:00",
       "runner": "cargo"
     },
@@ -56549,7 +56882,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::roots_simulation_snapshot_point_queries_and_validation",
-      "line": 717,
+      "line": 746,
       "registeredAt": "2026-12-14T18:55:36.538954632+00:00",
       "runner": "cargo"
     },
@@ -56558,7 +56891,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::roots_turn_toward_wet_soil",
-      "line": 617,
+      "line": 646,
       "registeredAt": "2026-12-14T18:55:36.538954632+00:00",
       "runner": "cargo"
     },
@@ -56689,6 +57022,15 @@
       "runner": "cargo"
     },
     {
+      "description": "The Schnakenberg leopard preset is Turing-unstable with exact critical diffusion ratio `d_c ≈ 8.5676` and fastest wavelength `λ* ≈ 12.911`, its unperturbed steady state stays strictly uniform, and a seeded `16x16` pattern restores its snapshot bit-identically.",
+      "file": "crates/simbiguity-morphogenesis/examples/morphogenesis_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::schnakenberg_turing_threshold_and_pattern_snapshot",
+      "line": 109,
+      "registeredAt": "2026-12-15T17:33:51.432346536+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies camera raycast hits the sheet centre, misses the far corner and rejects zero viewports.",
       "file": "crates/simbiguity-moisture-wasm/src/lib.rs",
       "format": "cargo",
@@ -56702,7 +57044,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::seasonal_leaf_colour_progression_and_abscission",
-      "line": 254,
+      "line": 277,
       "registeredAt": "2026-12-09T10:23:42.341524182+00:00",
       "runner": "cargo"
     },
@@ -56747,7 +57089,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::shadow_grid_shades_below_canopy",
-      "line": 341,
+      "line": 365,
       "registeredAt": "2026-12-09T10:23:42.350920680+00:00",
       "runner": "cargo"
     },
@@ -56756,7 +57098,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::shoots_lean_toward_light",
-      "line": 165,
+      "line": 188,
       "registeredAt": "2026-12-09T10:23:42.325095300+00:00",
       "runner": "cargo"
     },
@@ -56801,7 +57143,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::simulation_and_snapshot_replay_identically",
-      "line": 321,
+      "line": 338,
       "registeredAt": "2026-12-08T17:43:08.581186694+00:00",
       "runner": "cargo"
     },
@@ -56810,7 +57152,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::simulation_and_snapshot_round_trip",
-      "line": 295,
+      "line": 318,
       "registeredAt": "2026-12-09T10:23:42.346626577+00:00",
       "runner": "cargo"
     },
@@ -56968,11 +57310,20 @@
       "runner": "cargo"
     },
     {
+      "description": "A solitary starling with no neighbours, wind, or predator flies dead straight from (-20, 26, 0) m to (5, 26, 0) m in 2 s at 12.5 m/s with polarization 1.0, and replays bit-identically from a mid-flight snapshot.",
+      "file": "crates/simbiguity-flocks/examples/flocks_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::solitary_starling_flies_straight_and_replays_from_snapshot",
+      "line": 112,
+      "registeredAt": "2026-12-15T17:33:51.424821516+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies Hall & Hoff sorptivity uptake: S = 0.1 mm/sqrt(s) yields i(100 s) = 1.0 mm within 3 percent.",
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::sorptivity_uptake_after_100_seconds",
-      "line": 81,
+      "line": 98,
       "registeredAt": "2026-12-08T17:43:08.541068733+00:00",
       "runner": "cargo"
     },
@@ -57044,7 +57395,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::static_deflection_matches_drag_load",
-      "line": 411,
+      "line": 435,
       "registeredAt": "2026-12-09T12:19:32.870659766+00:00",
       "runner": "cargo"
     },
@@ -57076,6 +57427,15 @@
       "runner": "cargo"
     },
     {
+      "description": "At -10 °C with standard freshwater constants, bare pond ice reaches 11.14 cm after 1 day (matching Stefan's closed-form law) and doubles to 22.28 cm after 4 days (h proportional to sqrt(t)).",
+      "file": "crates/simbiguity-snow/examples/snow_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::stefan_ice_growth_matches_closed_form_and_sqrt_time",
+      "line": 100,
+      "registeredAt": "2026-12-15T17:33:51.438490256+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies `step_slab_transport` conserves volume, moves sand downwind when above threshold, and does nothing when `dt <= 0` or `u* < u*t`.",
       "file": "crates/simbiguity-aeolian/src/tests.rs",
       "format": "cargo",
@@ -57100,6 +57460,15 @@
       "key": "tests::stir_and_swirl_validate_their_numbers",
       "line": 704,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Stirring a closed 24x24 air box creates divergence that pressure projection drives below 1e-8 s^-1 while preserving swirling kinetic energy, and restoring a snapshot replays subsequent steps identically.",
+      "file": "crates/simbiguity-fluids/examples/fluids_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::stirred_box_stays_divergence_free_and_replays_from_snapshot",
+      "line": 92,
+      "registeredAt": "2026-12-15T17:33:51.425402586+00:00",
       "runner": "cargo"
     },
     {
@@ -57130,11 +57499,20 @@
       "runner": "cargo"
     },
     {
+      "description": "With Lorentzian half-width gamma = 0.5 (K_c = 1.0) and sub-critical coupling K = 0.5, the Kuramoto order parameter stays incoherent near zero instead of synchronizing.",
+      "file": "crates/simbiguity-rhythms/examples/rhythms_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::subcritical_kuramoto_network_stays_incoherent",
+      "line": 83,
+      "registeredAt": "2026-12-15T17:33:51.436780466+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies PROSPECT summer leaf visible reflectance peaks within 550 nm +/- 20 nm and renders green-dominant.",
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::summer_leaf_reflectance_peaks_in_green",
-      "line": 219,
+      "line": 242,
       "registeredAt": "2026-12-09T10:23:42.333589057+00:00",
       "runner": "cargo"
     },
@@ -57143,7 +57521,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::surface_beads_evaporate_and_deposit_solute",
-      "line": 388,
+      "line": 405,
       "registeredAt": "2026-12-08T17:43:08.591725339+00:00",
       "runner": "cargo"
     },
@@ -57152,7 +57530,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::sway_and_grass_unit_invariants",
-      "line": 513,
+      "line": 537,
       "registeredAt": "2026-12-09T12:19:32.870659766+00:00",
       "runner": "cargo"
     },
@@ -57170,8 +57548,17 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::taproot_length_grows_linearly",
-      "line": 598,
+      "line": 627,
       "registeredAt": "2026-12-14T18:55:36.538954632+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "After one thermal time constant (`τ = C / G = 600 s`), an 80 °C cup of tea in a 20 °C room cools to `T_room + ΔT / e ≈ 42.07 °C`, and 600 one-second backward-Euler steps land within 0.05 °C of that exact value.",
+      "file": "crates/simbiguity-thermal/examples/thermal_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::tea_cools_by_one_over_e_after_one_time_constant",
+      "line": 78,
+      "registeredAt": "2026-12-15T17:33:51.440099296+00:00",
       "runner": "cargo"
     },
     {
@@ -57287,7 +57674,7 @@
       "file": "crates/simbiguity-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_undo_redo",
-      "line": 155,
+      "line": 178,
       "registeredAt": "2026-11-27T13:15:45.602511993+00:00",
       "runner": "cargo"
     },
@@ -57364,6 +57751,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Thunder takes exactly 3.0 s to travel 1029 m at 343 m/s, a 26 m rod shields an 8.5 m roof 10 m away under a 45 m rolling sphere while a 10 m rod does not, and a stepped 24x24 DBM discharge restores its snapshot bit-identically.",
+      "file": "crates/simbiguity-lightning/examples/lightning_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::thunder_delay_rolling_sphere_and_discharge_snapshot",
+      "line": 100,
+      "registeredAt": "2026-12-15T17:33:51.430658906+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Acceptance value: a 130 Hz tone sampled at 200 Hz aliases exactly to 70 Hz and peaks at 70 Hz in Welch PSD.",
       "file": "crates/simbiguity-signals/src/tests.rs",
       "format": "cargo",
@@ -57377,7 +57773,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::trees_cross_date",
-      "line": 876,
+      "line": 900,
       "registeredAt": "2026-12-14T20:25:14.567751874+00:00",
       "runner": "cargo"
     },
@@ -57386,6 +57782,15 @@
       "format": "cargo",
       "key": "tests::turbulence_sigma_u_over_ustar",
       "registeredAt": "2026-12-14T16:39:47Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A two-element Windkessel with R = 1.0 and C = 1.5 decays exponentially from 100 mmHg to 100/e (~36.7879 mmHg) at tau = R*C = 1.5 s.",
+      "file": "crates/simbiguity-hemodynamics/examples/hemodynamics_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::two_element_windkessel_decays_with_rc_time_constant",
+      "line": 96,
+      "registeredAt": "2026-12-15T17:33:51.428187596+00:00",
       "runner": "cargo"
     },
     {
@@ -57411,7 +57816,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::uptake_doubles_when_time_quadruples",
-      "line": 107,
+      "line": 124,
       "registeredAt": "2026-12-08T17:43:08.546228771+00:00",
       "runner": "cargo"
     },
@@ -57420,7 +57825,7 @@
       "file": "crates/simbiguity-plants/src/lib.rs",
       "format": "cargo",
       "key": "tests::uptake_meets_demand_in_wet_soil",
-      "line": 644,
+      "line": 673,
       "registeredAt": "2026-12-14T18:55:36.538954632+00:00",
       "runner": "cargo"
     },
@@ -57438,7 +57843,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::validation_rejects_bad_parameters",
-      "line": 353,
+      "line": 370,
       "registeredAt": "2026-12-08T17:43:08.586281002+00:00",
       "runner": "cargo"
     },
@@ -57528,7 +57933,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::warm_dry_plaster_dries_faster_than_cold_humid",
-      "line": 243,
+      "line": 260,
       "registeredAt": "2026-12-08T17:43:08.571128173+00:00",
       "runner": "cargo"
     },
@@ -57663,8 +58068,17 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::water_mass_conserved_without_evaporation",
-      "line": 150,
+      "line": 167,
       "registeredAt": "2026-12-08T17:43:08.556402677+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Doubling or quintupling a baseline weight scales the just-noticeable difference proportionally so the Weber fraction stays 0.02, while an unbiased d' = 2.0 observer produces 84.13% hits and 15.87% false alarms.",
+      "file": "crates/simbiguity-perception/examples/perception_quickstart.rs",
+      "format": "cargo",
+      "key": "tests::weber_fraction_stays_constant_and_observer_matches_d_prime",
+      "line": 103,
+      "registeredAt": "2026-12-15T17:33:51.433881216+00:00",
       "runner": "cargo"
     },
     {
@@ -57717,7 +58131,7 @@
       "file": "crates/simbiguity-weather/src/lib.rs",
       "format": "cargo",
       "key": "tests::wind_direction_is_quoted_as_where_it_comes_from",
-      "line": 177,
+      "line": 191,
       "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
@@ -57749,7 +58163,7 @@
       "file": "crates/simbiguity-wind/src/lib.rs",
       "format": "cargo",
       "key": "tests::wind_slice_samples_steady_horizontal_wind_at_agl",
-      "line": 1015,
+      "line": 1030,
       "registeredAt": "2026-12-15T16:16:30.991011435+00:00",
       "runner": "cargo"
     },

@@ -41,11 +41,11 @@ pub use simbiguity_math as math;
 pub use simbiguity_core as core;
 
 /// The DC circuit engine: batteries, resistors, bulbs, switches and wires,
-/// solved by Modified Nodal Analysis (`simbiguity-circuits`).
+/// solved by Modified Nodal Analysis ([`simbiguity_circuits`]).
 #[cfg(feature = "circuits")]
 pub use simbiguity_circuits as circuits;
 
-/// The physics engine: particles, springs, rods (`simbiguity-physics`).
+/// The physics engine: particles, springs, rods ([`simbiguity_physics`]).
 #[cfg(feature = "physics")]
 pub use simbiguity_physics as physics;
 
@@ -54,41 +54,41 @@ pub use simbiguity_physics as physics;
 pub use simbiguity_plot as plot;
 
 /// The wave engine: vibrating strings, organ pipes and a 2D ripple tank,
-/// with audio out (`simbiguity-waves`).
+/// with audio out ([`simbiguity_waves`]).
 #[cfg(feature = "waves")]
 pub use simbiguity_waves as waves;
 
 /// Room acoustics and spatial audio computed from the room: Sabine and
 /// Eyring reverberation, sound through walls and doorways, distance, and
-/// impulse responses (`simbiguity-audio`).
+/// impulse responses ([`simbiguity_audio`]).
 #[cfg(feature = "audio")]
 pub use simbiguity_audio as audio;
 
 /// Polar aurora and magnetospheric curtains: exact magnetic dipole field,
 /// symplectic Boris particle trapping, loss-cone precipitation, altitude-layered
 /// spectral emission (557.7 / 630.0 / 427.8 nm) and Kelvin-Helmholtz folding
-/// curtains (`simbiguity-aurora`).
+/// curtains ([`simbiguity_aurora`]).
 #[cfg(feature = "aurora")]
 pub use simbiguity_aurora as aurora;
 
 /// The sun and sky: solar position from date, time and place, sunlight
-/// through the atmosphere, and clear-sky colour (`simbiguity-sky`).
+/// through the atmosphere, and clear-sky colour ([`simbiguity_sky`]).
 #[cfg(feature = "sky")]
 pub use simbiguity_sky as sky;
 
 /// Geometric optics: images from lenses, pinholes and mirrors, with their
-/// brightness and blur, and the camera obscura (`simbiguity-optics`).
+/// brightness and blur, and the camera obscura ([`simbiguity_optics`]).
 #[cfg(feature = "optics")]
 pub use simbiguity_optics as optics;
 
 /// Bioelectric fields: EEG scalp potentials, MEG magnetic fields (Sarvas),
 /// ECG limb leads (Einthoven), and the non-unique inverse problem
-/// (`simbiguity-bioelectric`).
+/// ([`simbiguity_bioelectric`]).
 #[cfg(feature = "bioelectric")]
 pub use simbiguity_bioelectric as bioelectric;
 
 /// The puzzle engine: levels, goals checked against any simulation, and
-/// undo/redo built on snapshots (`simbiguity-puzzle`).
+/// undo/redo built on snapshots ([`simbiguity_puzzle`]).
 #[cfg(feature = "puzzle")]
 pub use simbiguity_puzzle as puzzle;
 
@@ -132,7 +132,7 @@ pub use simbiguity_texture as texture;
 pub use simbiguity_props as props;
 
 /// The weather: cloud cover, rain, wind and gusts, temperature and
-/// humidity through a day, seeded or scripted (`simbiguity-weather`).
+/// humidity through a day, seeded or scripted ([`simbiguity_weather`]).
 #[cfg(feature = "weather")]
 pub use simbiguity_weather as weather;
 
@@ -156,7 +156,7 @@ pub use simbiguity_signals as signals;
 
 /// The heat engine: cups, walls and rooms as thermal masses joined by
 /// conduction, convection and radiation, the thermal twin of an RC circuit
-/// (`simbiguity-thermal`).
+/// ([`simbiguity_thermal`]).
 #[cfg(feature = "thermal")]
 pub use simbiguity_thermal as thermal;
 
@@ -167,156 +167,156 @@ pub use simbiguity_thermal as thermal;
 pub use simbiguity_geometry as geometry;
 
 /// The fluid engine: smoke, steam and air currents by Stam's stable
-/// fluids, with buoyancy so hot air rises (`simbiguity-fluids`).
+/// fluids, with buoyancy so hot air rises ([`simbiguity_fluids`]).
 #[cfg(feature = "fluids")]
 pub use simbiguity_fluids as fluids;
 
-/// The classical ciphers engine (`simbiguity-ciphers`).
+/// The classical ciphers engine ([`simbiguity_ciphers`]).
 #[cfg(feature = "ciphers")]
 pub use simbiguity_ciphers as ciphers;
 
 /// The hemodynamics engine: the canonical fMRI hemodynamic response function,
 /// the four-state Balloon–Windkessel model and Otto Frank's arterial
-/// windkessel (`simbiguity-hemodynamics`).
+/// windkessel ([`simbiguity_hemodynamics`]).
 #[cfg(feature = "hemodynamics")]
 pub use simbiguity_hemodynamics as hemodynamics;
 
 /// The chemistry engine: reaction rates by half-life, Arrhenius and light
 /// dose, for ink that browns, paper that scorches and paint that fades
-/// (`simbiguity-chemistry`).
+/// ([`simbiguity_chemistry`]).
 #[cfg(feature = "chemistry")]
 pub use simbiguity_chemistry as chemistry;
 
 /// The moisture engine: capillary uptake by sorptivity, nonlinear Richards
 /// diffusion, Magnus evaporation and advected solute staining / coffee rings
-/// in porous sheets (`simbiguity-moisture`).
+/// in porous sheets ([`simbiguity_moisture`]).
 #[cfg(feature = "moisture")]
 pub use simbiguity_moisture as moisture;
 
 /// The collective-motion engine: topological Reynolds boids (starlings,
 /// sardines, midges), predator flash-expansion and the Vicsek phase-transition
-/// model (`simbiguity-flocks`).
+/// model ([`simbiguity_flocks`]).
 #[cfg(feature = "flocks")]
 pub use simbiguity_flocks as flocks;
 
 /// The landscape-evolution engine: tectonic uplift, Braun–Willett implicit
 /// stream-power river incision, Priority-Flood lakes, hillslope diffusion,
 /// talus slumping, layered rock strata, and shallow-water storm gullies
-/// (`simbiguity-terrain`).
+/// ([`simbiguity_terrain`]).
 #[cfg(feature = "terrain")]
 pub use simbiguity_terrain as terrain;
 
 /// The botanical growth and foliar optics engine: space colonisation,
 /// shadow-voxel light competition, phototropism, Leonardo's pipe model,
 /// golden-angle phyllotaxis, and PROSPECT seasonal leaf pigments
-/// (`simbiguity-plants`).
+/// ([`simbiguity_plants`]).
 #[cfg(feature = "plants")]
 pub use simbiguity_plants as plants;
 
 /// The snow and ice engine: snowfall accumulation by exposure and slope,
 /// Hedstrom–Pomeroy density and Anderson compaction, energy-balance melting,
-/// hoarfrost, and Stefan's law lake ice (`simbiguity-snow`).
+/// hoarfrost, and Stefan's law lake ice ([`simbiguity_snow`]).
 #[cfg(feature = "snow")]
 pub use simbiguity_snow as snow;
 
 /// The ecology and Mendelian inheritance engine: Lotka–Volterra predator–prey
 /// cycles, a three-species Conservatory garden food chain with extinction,
 /// exact Punnett-square ratios, seeded crosses, and Pearson's chi-squared
-/// (`simbiguity-life`).
+/// ([`simbiguity_life`]).
 #[cfg(feature = "life")]
 pub use simbiguity_life as life;
 
 /// The excitable-cell engine: leaky integrate-and-fire, the 1952 Hodgkin–Huxley
 /// squid axon with Q10 temperature scaling, passive and active compartmental
 /// cables, myelinated saltatory conduction, and alpha-synapse networks
-/// (`simbiguity-neurons`).
+/// ([`simbiguity_neurons`]).
 #[cfg(feature = "neurons")]
 pub use simbiguity_neurons as neurons;
 
 /// The perception and psychophysics engine: Weber–Fechner and Stevens laws,
 /// signal detection theory, psychometric functions and Levitt staircases,
 /// ex-Gaussian reaction times with Donders/Hick laws, and V1 cortical
-/// retinotopy (`simbiguity-perception`).
+/// retinotopy ([`simbiguity_perception`]).
 #[cfg(feature = "perception")]
 pub use simbiguity_perception as perception;
 
 /// The coupled-oscillator and neural-rhythm engine: Kuramoto phase networks,
 /// two-oscillator Adler locking and beating, Wilson–Cowan excitatory–inhibitory
 /// populations, Jansen–Rit cortical column alpha rhythm, and spatial
-/// pulse-coupled firefly swarms (`simbiguity-rhythms`).
+/// pulse-coupled firefly swarms ([`simbiguity_rhythms`]).
 #[cfg(feature = "rhythms")]
 pub use simbiguity_rhythms as rhythms;
 
 /// Small, deterministic learning machines: least squares, ridge and logistic
 /// regression, linear and attentive probes, k-means++, residual vector
 /// quantisation, PCA, masked reconstruction, two-layer MLP, cross-validation
-/// and power-law scaling curves (`simbiguity-learn`).
+/// and power-law scaling curves ([`simbiguity_learn`]).
 #[cfg(feature = "learn")]
 pub use simbiguity_learn as learn;
 
 /// Light transport in turbid media: diffusion theory, seeded Monte Carlo
 /// photon tracing, Modified Beer–Lambert fNIRS spectroscopy, and cited
-/// biological chromophore spectra (`simbiguity-turbid`).
+/// biological chromophore spectra ([`simbiguity_turbid`]).
 #[cfg(feature = "turbid")]
 pub use simbiguity_turbid as turbid;
 
 /// 3D mass-consistent wind fields over terrain: logarithmic boundary layer,
 /// Sherman variational projection over hills, aerodynamic roughness tables, and
-/// Kaimal frozen spectral turbulence (`simbiguity-wind`).
+/// Kaimal frozen spectral turbulence ([`simbiguity_wind`]).
 #[cfg(feature = "wind")]
 pub use simbiguity_wind as wind;
 
 /// 2D shallow-water river and flood simulation over arbitrary terrain with
 /// hydrostatic reconstruction, HLL fluxes, Manning friction, dam breaks, and
-/// hydraulic jumps (`simbiguity-rivers`).
+/// hydraulic jumps ([`simbiguity_rivers`]).
 #[cfg(feature = "rivers")]
 pub use simbiguity_rivers as rivers;
 
 /// Legged locomotion for bipeds and quadrupeds: inverted-pendulum walking,
 /// spring-loaded inverted pendulum (SLIP) running, coupled central pattern
 /// generators, Froude-number gait transitions, and two-link leg IK
-/// (`simbiguity-locomotion`).
+/// ([`simbiguity_locomotion`]).
 #[cfg(feature = "locomotion")]
 pub use simbiguity_locomotion as locomotion;
 
 /// Dielectric breakdown model (DBM) for branching lightning bolts, Lichtenberg
 /// figures, strike-point selection over terrain and buildings, rolling-sphere
-/// protection zones, and thunder arrival timing (`simbiguity-lightning`).
+/// protection zones, and thunder arrival timing ([`simbiguity_lightning`]).
 #[cfg(feature = "lightning")]
 pub use simbiguity_lightning as lightning;
 
 /// Wind-blown sand and snow transport: Bagnold threshold friction velocity and
 /// cube-law saltation flux, Werner cellular slab hopping, 15° lee shadow zones,
 /// and angle-of-repose avalanching for ripples, barchan dunes and snow drifts
-/// (`simbiguity-aeolian`).
+/// ([`simbiguity_aeolian`]).
 #[cfg(feature = "aeolian")]
 pub use simbiguity_aeolian as aeolian;
 
 /// Cooling Bingham gravity-current lava flow over terrain: depth-averaged
 /// Jeffreys/Bingham viscous flow with yield stress, Giordano et al. (2008)
 /// VFT viscosity, radiative/conductive cooling, and crust growth
-/// (`simbiguity-lava`).
+/// ([`simbiguity_lava`]).
 #[cfg(feature = "lava")]
 pub use simbiguity_lava as lava;
 
 /// Turing reaction–diffusion coat patterns: Gray–Scott, Schnakenberg, and
 /// Gierer–Meinhardt kinetics on periodic planes, cylinders, tapering tails,
 /// and growing domains with linear-stability dispersion analysis
-/// (`simbiguity-morphogenesis`).
+/// ([`simbiguity_morphogenesis`]).
 #[cfg(feature = "morphogenesis")]
 pub use simbiguity_morphogenesis as morphogenesis;
 
 /// Ant foraging and *Physarum* slime-mould networks through stigmergy: shared
 /// diffusing/evaporating pheromone trail fields, Deneubourg double-bridge ant
 /// colonies, Jones motorised slime-mould agents, and Tero tube-adaptation
-/// shortest-path flow networks (`simbiguity-stigmergy`).
+/// shortest-path flow networks ([`simbiguity_stigmergy`]).
 #[cfg(feature = "stigmergy")]
 pub use simbiguity_stigmergy as stigmergy;
 
 /// Deterministic surface wildfire spread engine: Rothermel (1972) spread rates
 /// across Anderson 13 and Scott & Burgan 40 fuel models, Anderson (1983)
 /// elliptical fire shapes, Finney (2002) minimum-travel-time propagation, and
-/// Byram fireline intensity and flame length (`simbiguity-wildfire`).
+/// Byram fireline intensity and flame length ([`simbiguity_wildfire`]).
 #[cfg(feature = "wildfire")]
 pub use simbiguity_wildfire as wildfire;
 
@@ -324,7 +324,7 @@ pub use simbiguity_wildfire as wildfire;
 /// compartments, exact final size and herd immunity threshold, seeded
 /// stochastic Gillespie SIR, Erdős–Rényi / Barabási–Albert / Watts–Strogatz
 /// contact graphs, and vaccination, isolation, and distancing interventions
-/// (`simbiguity-epidemics`).
+/// ([`simbiguity_epidemics`]).
 #[cfg(feature = "epidemics")]
 pub use simbiguity_epidemics as epidemics;
 
@@ -332,14 +332,14 @@ pub use simbiguity_epidemics as epidemics;
 /// Olami–Feder–Christensen (OFC) cellular faults, Burridge–Knopoff velocity-
 /// weakening chains, Hanks–Kanamori moment magnitude, Aki *b*-value MLE,
 /// S−P epicentre triangulation, and analytic P/S ground-shaking attenuation
-/// (`simbiguity-quakes`).
+/// ([`simbiguity_quakes`]).
 #[cfg(feature = "quakes")]
 pub use simbiguity_quakes as quakes;
 
 /// Shallow-ice glacier dynamics over arbitrary terrain: Glen's flow law
 /// (`n = 3`), Cuffey & Paterson rate factor `A(T)`, elevation mass balance
 /// around the equilibrium-line altitude (ELA), Weertman basal sliding, and
-/// glacial bedrock abrasion (`simbiguity-glaciers`).
+/// glacial bedrock abrasion ([`simbiguity_glaciers`]).
 #[cfg(feature = "glaciers")]
 pub use simbiguity_glaciers as glaciers;
 

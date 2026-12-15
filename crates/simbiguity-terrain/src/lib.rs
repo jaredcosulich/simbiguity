@@ -15,6 +15,26 @@
 //! layered bedrock from `simbiguity-materials`, and shallow-water virtual-pipe
 //! storm gullies.
 //!
+//! # Quickstart
+//!
+//! See `examples/terrain_quickstart.rs` for the full stepped `LandscapeSim`
+//! Priority-Flood and D8 drainage conservation example
+//! (`cargo run -p simbiguity-terrain --example terrain_quickstart`).
+//!
+//! ```
+//! use simbiguity_core::Simulation;
+//! use simbiguity_terrain::{
+//!     boundary_outlet_sum, count_pits, FlowWorkspace, LandscapePreset, LandscapeSim,
+//! };
+//!
+//! let sim = LandscapeSim::preset(LandscapePreset::Plateau, 16, 42).unwrap();
+//! let st = sim.state();
+//! let mut ws = FlowWorkspace::new(st.width, st.height);
+//! ws.route_d8(&st.heights);
+//! assert_eq!(count_pits(st.width, st.height, &ws.filled), 0);
+//! assert_eq!(boundary_outlet_sum(st.width, st.height, &ws.area_cells), 256.0);
+//! ```
+//!
 //! The engine produces plain numbers only (`Heightfield`: elevations, drainage
 //! areas, lake depth, storm water depth, suspended sediment, exposed rock layer
 //! index per cell) and implements `simbiguity_core::Simulation` and `Snapshot`

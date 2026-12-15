@@ -23,6 +23,22 @@
 //!   causal shaking waveforms for games and seismograms.
 //! - [`Fault`]: unified [`simbiguity_core::Simulation`] + [`simbiguity_core::Snapshot`]
 //!   facade exposing `step(dt)`, `events()`, and `shaking_at(pos, t)`.
+//!
+//! # Quickstart
+//!
+//! See `examples/quakes_quickstart.rs` for the full moment-magnitude, S−P
+//! arrival, and stepped `SingleBlock` stick-slip example
+//! (`cargo run -p simbiguity-quakes --example quakes_quickstart`).
+//!
+//! ```
+//! use simbiguity_quakes::{arrival_times_for_distance, moment_magnitude, WaveModel};
+//!
+//! let mw = moment_magnitude(1.0e18).unwrap();
+//! let model = WaveModel::new(6.0, 3.5).unwrap();
+//! let arr = arrival_times_for_distance(100.0, model).unwrap();
+//! assert!((mw - 5.933).abs() <= 1e-3);
+//! assert!((arr.s_minus_p_s - 11.905).abs() <= 1e-3);
+//! ```
 
 #![no_std]
 #![forbid(unsafe_code)]

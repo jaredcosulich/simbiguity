@@ -5,6 +5,24 @@
 //! elliptical fire shape, **Finney's (2002)** minimum-travel-time (MTT) grid
 //! propagation, and **Byram's (1959)** fireline intensity and flame length.
 //!
+//! # Quickstart
+//!
+//! See `examples/wildfire_quickstart.rs` for the full Anderson Fuel Model 1
+//! Rothermel spread-rate and stepped grid example
+//! (`cargo run -p simbiguity-wildfire --example wildfire_quickstart`).
+//!
+//! ```
+//! use simbiguity_wildfire::{spread_rate, FuelModel, FuelMoisture};
+//!
+//! let fm1 = FuelModel::anderson(1).unwrap();
+//! let moisture = FuelMoisture::uniform_dead(0.08, 0.60, 1.00);
+//! let calm = spread_rate(fm1, moisture, 0.0, 0.0).unwrap();
+//! let windy = spread_rate(fm1, moisture, 5.0 * 0.447_04, 0.0).unwrap();
+//! assert!((calm.spread_rate_m_s - calm.base_spread_rate_m_s).abs() < 1e-12);
+//! assert!((calm.spread_rate_m_s - 0.0202).abs() < 0.002);
+//! assert!((windy.spread_rate_m_s / (78.0 * 0.005_588) - 1.0).abs() <= 0.05);
+//! ```
+//!
 //! ## Physical models
 //!
 //! - **Rothermel surface spread** ([`rothermel`]): full multi-class formulation

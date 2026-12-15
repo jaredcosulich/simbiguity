@@ -19,6 +19,25 @@
 //! Both [`Balloon`] and [`Windkessel`] implement [`simbiguity_core::Simulation`]
 //! and [`simbiguity_core::Snapshot`] with deterministic RK4 integration built
 //! solely on [`simbiguity_math::float`].
+//!
+//! # Quickstart
+//!
+//! See `examples/hemodynamics_quickstart.rs` for the full Otto Frank arterial
+//! Windkessel decay example (`cargo run -p simbiguity-hemodynamics --example hemodynamics_quickstart`).
+//!
+//! ```
+//! use core::f64::consts::E;
+//! use simbiguity_core::{Seconds, Simulation};
+//! use simbiguity_hemodynamics::{Windkessel, WindkesselParams};
+//!
+//! let params = WindkesselParams::try_two_element(1.0, 1.5).unwrap();
+//! let mut sim = Windkessel::try_new(params, 100.0).unwrap();
+//! for _ in 0..300 {
+//!     sim.step(Seconds(0.005));
+//! }
+//! let p = sim.state().compliance_pressure_mmhg;
+//! assert!((p - 100.0 / E).abs() < 1e-4);
+//! ```
 #![no_std]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]

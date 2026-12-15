@@ -4,6 +4,21 @@
 //! leave local chemical traces that evaporate and diffuse, and respond to the
 //! traces left by others without a leader or global map.
 //!
+//! # Quickstart
+//!
+//! See `examples/stigmergy_quickstart.rs` for the full stepped `TubeNetwork`
+//! Nakagaki maze-solving example
+//! (`cargo run -p simbiguity-stigmergy --example stigmergy_quickstart`).
+//!
+//! ```
+//! use simbiguity_stigmergy::{deneubourg_choice_probability, TubeNetwork};
+//!
+//! let net = TubeNetwork::nakagaki_maze().unwrap();
+//! let shortest_m = net.dijkstra_shortest_path_length().unwrap();
+//! assert!((shortest_m - 110.0).abs() < 1e-9);
+//! assert!((deneubourg_choice_probability(1.0, 1.0, 0.2, 2.0) - 0.5).abs() < 1e-12);
+//! ```
+//!
 //! This crate provides one shared 2D ground-plane trail field and two
 //! biological models built over it:
 //!

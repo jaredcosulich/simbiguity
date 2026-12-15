@@ -10,6 +10,20 @@
 //! All simulation types implement [`simbiguity_core::Simulation`] and
 //! [`simbiguity_core::Snapshot`] so an epidemic can be stepped on its own or
 //! in lockstep beside other engines.
+//!
+//! # Quickstart
+//!
+//! See `examples/epidemics_quickstart.rs` for the full stepped `Seir` example
+//! (`cargo run -p simbiguity-epidemics --example epidemics_quickstart`).
+//!
+//! ```
+//! use simbiguity_epidemics::{final_size, herd_immunity_threshold};
+//!
+//! let z = final_size(2.0).unwrap();
+//! let p_c = herd_immunity_threshold(2.0).unwrap();
+//! assert!((z - 0.79681213).abs() < 1e-4);
+//! assert!((p_c - 0.5).abs() < 1e-12);
+//! ```
 
 #![no_std]
 #![forbid(unsafe_code)]

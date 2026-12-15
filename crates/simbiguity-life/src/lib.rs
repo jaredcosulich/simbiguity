@@ -32,6 +32,25 @@
 //! - [`stats`] — Pearson's [`chi_squared`] goodness-of-fit test and Mendel's
 //!   1866 historical pea counts (`5474 : 1850`).
 //!
+//! # Quickstart
+//!
+//! See `examples/life_quickstart.rs` for the full Lotka–Volterra equilibrium
+//! example (`cargo run -p simbiguity-life --example life_quickstart`).
+//!
+//! ```
+//! use simbiguity_core::{Seconds, Simulation};
+//! use simbiguity_life::{LotkaVolterra, LotkaVolterraParams};
+//!
+//! let params = LotkaVolterraParams::classic();
+//! let (x_star, y_star) = (params.gamma / params.delta, params.alpha / params.beta);
+//! let mut lv = LotkaVolterra::new(params, x_star, y_star).unwrap();
+//! for _ in 0..100 {
+//!     lv.step(Seconds(0.1));
+//! }
+//! assert!((lv.prey() - 4.0).abs() < 1e-12);
+//! assert!((lv.predators() - 2.75).abs() < 1e-12);
+//! ```
+//!
 //! ## Model card (what is modelled vs. simplified)
 //!
 //! Population models treat species as well-mixed over a single patch without

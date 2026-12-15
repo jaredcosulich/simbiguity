@@ -4,6 +4,23 @@
 //! its light is once it has crossed the atmosphere, and the colour of the
 //! clear sky around it.
 //!
+//! # Quickstart
+//!
+//! See `examples/sky_quickstart.rs` for the full equinox solar-noon example
+//! (`cargo run -p simbiguity-sky --example sky_quickstart`).
+//!
+//! ```
+//! use simbiguity_sky::sun::GEOMETRIC_HORIZON;
+//! use simbiguity_sky::{day_times, solar_position, Place, UtcDateTime};
+//!
+//! let london = Place::new(51.5, -0.13).unwrap();
+//! let noon = day_times(2025, 3, 20, &london, GEOMETRIC_HORIZON)
+//!     .unwrap()
+//!     .solar_noon();
+//! let sun = solar_position(&UtcDateTime::new(2025, 3, 20, noon).unwrap(), &london).unwrap();
+//! assert!((sun.elevation - (90.0 - london.latitude())).abs() < 0.5);
+//! ```
+//!
 //! ## Where the sun is
 //!
 //! The Earth spins once a day about an axis tilted 23.44° from the plane of

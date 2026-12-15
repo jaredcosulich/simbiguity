@@ -3,6 +3,28 @@
 //! Snowfall accumulation, snowpack densification, energy-balance snowmelt,
 //! clear-night hoarfrost, and Stefan's law lake/pond ice growth.
 //!
+//! # Quickstart
+//!
+//! See `examples/snow_quickstart.rs` for the full stepped `SnowCover`
+//! Stefan's-law lake ice example
+//! (`cargo run -p simbiguity-snow --example snow_quickstart`).
+//!
+//! ```
+//! use simbiguity_snow::{
+//!     stefan_thickness, DEFAULT_ICE_CONDUCTIVITY, DEFAULT_ICE_DENSITY,
+//!     LATENT_HEAT_FUSION_J_PER_KG,
+//! };
+//!
+//! let h_cm = stefan_thickness(
+//!     10.0,
+//!     86_400.0,
+//!     DEFAULT_ICE_CONDUCTIVITY,
+//!     DEFAULT_ICE_DENSITY,
+//!     LATENT_HEAT_FUSION_J_PER_KG,
+//! ) * 100.0;
+//! assert!((h_cm - 11.141).abs() < 0.01);
+//! ```
+//!
 //! ## Physical models
 //!
 //! - **Accumulation & shedding** ([`accumulate`]): each surface element

@@ -14,10 +14,12 @@
 //! - **Budgets & realism floor** (`check_budgets_tests`, `pkg_budget_tests`,
 //!   `realism_floor_tests`): WASM size limits, budget script checks, and 3D
 //!   look/material floor rules.
-//! - **Capabilities, bridge API, public API & test descriptions**
-//!   (`capabilities`, `bridge_api_tests`, `public_api`, `test_descriptions`):
-//!   `capabilities.toml` manifests and model cards, Rust/JS/doc browser ABI
-//!   parity, `api/<crate>.txt` listings, and learner-facing test descriptions.
+//! - **Capabilities, bridge API, public API, quickstarts & test descriptions**
+//!   (`capabilities`, `bridge_api_tests`, `public_api`, `quickstart_tests`,
+//!   `test_descriptions`): `capabilities.toml` manifests and model cards,
+//!   Rust/JS/doc browser ABI parity, `api/<crate>.txt` listings, per-engine
+//!   headless quickstarts and `# Quickstart` doctests, and learner-facing test
+//!   descriptions.
 //!
 //! Run every rule check with `cargo test -p repo-rules`.
 
@@ -64,6 +66,8 @@ mod pkg_budget_tests;
 mod public_api_tests;
 #[cfg(test)]
 mod publish_tests;
+#[cfg(test)]
+mod quickstart_tests;
 #[cfg(test)]
 mod readme_demos_tests;
 #[cfg(test)]

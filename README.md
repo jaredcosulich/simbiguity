@@ -50,6 +50,7 @@ Then read
 [`room_with_a_falling_book.rs`](crates/simbiguity/examples/room_with_a_falling_book.rs),
 a small world built from several engines (run it with
 `cargo run -p simbiguity --all-features --example room_with_a_falling_book`).
+Every engine has a headless quickstart: `cargo run -p simbiguity-<engine> --example <engine>_quickstart`.
 Every public item is documented (`cargo doc --open -p simbiguity --all-features`),
 the habits every crate shares are in [ARCHITECTURE.md](ARCHITECTURE.md#api-habits),
 and the versioning promise is in [CHANGELOG.md](CHANGELOG.md).

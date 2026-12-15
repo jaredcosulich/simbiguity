@@ -4,6 +4,23 @@
 //! mass flux, coupled to a Werner (1995) heightfield transport model with 15°
 //! leeward shadow zones and mass-conserving angle-of-repose avalanching.
 //!
+//! # Quickstart
+//!
+//! See `examples/aeolian_quickstart.rs` for the full stepped `DuneField`
+//! example (`cargo run -p simbiguity-aeolian --example aeolian_quickstart`).
+//!
+//! ```
+//! use simbiguity_aeolian::{bagnold_flux, threshold_friction_velocity, GrainMaterial};
+//!
+//! let sand = GrainMaterial::sand();
+//! let u_t = threshold_friction_velocity(&sand);
+//! let q_04 = bagnold_flux(&sand, 0.4);
+//! let q_08 = bagnold_flux(&sand, 0.8);
+//! assert!((u_t - 0.230).abs() <= 0.002);
+//! assert!((q_04 - 0.01439).abs() <= 1e-4);
+//! assert!((q_08 / q_04 - 8.0).abs() <= 1e-9);
+//! ```
+//!
 //! ## Physical models
 //!
 //! - **Threshold & flux** ([`transport`]): Bagnold's fluid threshold

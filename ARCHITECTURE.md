@@ -155,7 +155,11 @@ explains the versioning promise.
    `simbiguity::prelude`, run `cargo run -p xtask -- public-api` to write
    `api/simbiguity-<name>.txt`, and note it under *Unreleased* in
    `CHANGELOG.md`.
-8. It is published automatically; give its manifest the publish metadata
+8. Write `examples/<name>_quickstart.rs` (declared in `Cargo.toml` with
+   `[[example]] name = "<name>_quickstart"` and `test = true`, with
+   `"examples/**"` in `include`) and a runnable `//! # Quickstart` doctest in
+   `src/lib.rs`.
+9. It is published automatically; give its manifest the publish metadata
    (`cargo test -p repo-rules publish` says what is missing) and run
    `cargo run -p xtask -- crate-readmes`.
 

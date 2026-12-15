@@ -22,6 +22,26 @@
 //! for fixed-step composition, deterministic replay, and bit-exact undo/restore.
 //!
 //! `#![no_std]` with `alloc`; enable the `std` feature for `std::error::Error`.
+//!
+//! # Quickstart
+//!
+//! See `examples/lightning_quickstart.rs` for the full thunder-timing,
+//! rolling-sphere, and stepped `Discharge` example
+//! (`cargo run -p simbiguity-lightning --example lightning_quickstart`).
+//!
+//! ```
+//! use simbiguity_lightning::{
+//!     rolling_sphere_protected, thunder_delay, LightningRod, ROLLING_SPHERE_RADIUS_M,
+//! };
+//! use simbiguity_math::Vec3;
+//!
+//! let delay_s = thunder_delay(Vec3::ZERO, Vec3::new(1029.0, 0.0, 0.0));
+//! assert!((delay_s - 3.0).abs() < 1e-12);
+//!
+//! let rod = LightningRod::new(52.0, 0.0, 0.0, 26.0).unwrap();
+//! let roof = Vec3::new(62.0, 8.5, 0.0);
+//! assert!(rolling_sphere_protected(roof, &[rod], 0.0, ROLLING_SPHERE_RADIUS_M).unwrap());
+//! ```
 #![no_std]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]

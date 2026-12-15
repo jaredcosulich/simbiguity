@@ -3,6 +3,19 @@
 //! Geometric optics: where lenses, pinholes and mirrors form images, how
 //! big the images are, how bright, and how sharp.
 //!
+//! # Quickstart
+//!
+//! See `examples/optics_quickstart.rs` for the full 2f thin-lens example
+//! (`cargo run -p simbiguity-optics --example optics_quickstart`).
+//!
+//! ```
+//! use simbiguity_optics::ThinLens;
+//!
+//! let img = ThinLens::new(0.05).unwrap().image(0.10).unwrap();
+//! assert!((img.distance - 0.10).abs() < 1e-12);
+//! assert!((img.magnification + 1.0).abs() < 1e-12);
+//! ```
+//!
 //! ## The models, simplest first
 //!
 //! - **Thin lenses** ([`lens::ThinLens`]): `1/u + 1/v = 1/f`. Enough for

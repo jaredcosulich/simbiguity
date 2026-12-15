@@ -3,6 +3,20 @@
 //! Waves you can see and hear: vibrating strings, air columns in pipes, and a
 //! 2D ripple tank with interference and diffraction.
 //!
+//! # Quickstart
+//!
+//! See `examples/waves_quickstart.rs` for the full plucked guitar-string example
+//! (`cargo run -p simbiguity-waves --example waves_quickstart`).
+//!
+//! ```
+//! use simbiguity_waves::audio::SAMPLE_RATE;
+//! use simbiguity_waves::{StringParams, WaveString};
+//!
+//! let params = StringParams::for_audio(0.65, 143.0, SAMPLE_RATE).unwrap();
+//! let string = WaveString::new(params).unwrap();
+//! assert!((string.fundamental() - 110.0).abs() < 1e-9);
+//! ```
+//!
 //! Every medium here is solved the same way: the **wave equation** on a fixed
 //! grid, stepped by the explicit, second-order **leapfrog** finite-difference
 //! scheme. Three ideas carry over to almost every simulation a learner will

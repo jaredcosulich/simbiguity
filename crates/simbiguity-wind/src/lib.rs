@@ -3,6 +3,21 @@
 //! A seeded, deterministic 3D mass-consistent wind field over a caller-supplied
 //! terrain heightfield.
 //!
+//! # Quickstart
+//!
+//! See `examples/wind_quickstart.rs` for the full logarithmic boundary-layer
+//! and stepped `WindField` example
+//! (`cargo run -p simbiguity-wind --example wind_quickstart`).
+//!
+//! ```
+//! use simbiguity_wind::{friction_velocity_from_speed, log_law_speed};
+//!
+//! let u_10 = log_law_speed(10.0, 0.5, 0.03, 0.0);
+//! let u_star = friction_velocity_from_speed(u_10, 10.0, 0.03, 0.0);
+//! assert!((u_10 - 7.084).abs() <= 0.005);
+//! assert!((u_star - 0.5).abs() <= 1e-12);
+//! ```
+//!
 //! ## Physical models
 //!
 //! - **Logarithmic boundary layer** ([`profile`]): neutral surface-layer shear

@@ -13,6 +13,23 @@
 //! (human, dog, horse, cat), undulating fish (trout, eel, tuna), and flapping
 //! birds (pigeon, gull, hummingbird).
 //!
+//! # Quickstart
+//!
+//! See `examples/locomotion_quickstart.rs` for the full inverted-pendulum,
+//! pigeon stall-speed, and stepped `Animal` example
+//! (`cargo run -p simbiguity-locomotion --example locomotion_quickstart`).
+//!
+//! ```
+//! use simbiguity_locomotion::{
+//!     max_walk_speed, minimum_flight_speed, AIR_DENSITY_SEA_LEVEL, GRAVITY,
+//! };
+//!
+//! let v_walk_max = max_walk_speed(0.9, GRAVITY).unwrap();
+//! let v_pigeon_min = minimum_flight_speed(0.40, 0.060, 1.5, AIR_DENSITY_SEA_LEVEL, GRAVITY);
+//! assert!((v_walk_max - 2.971).abs() <= 0.005);
+//! assert!((v_pigeon_min - 8.44).abs() <= 0.01);
+//! ```
+//!
 //! ## Physics models
 //!
 //! - **Walking** ([`pendulum`]): inverted pendulum vaulting over a stiff stance

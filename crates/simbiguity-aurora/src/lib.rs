@@ -30,6 +30,24 @@
 //!
 //! `#![no_std]` with `alloc`; depends only on `simbiguity-math` and
 //! `simbiguity-core`.
+//!
+//! # Quickstart
+//!
+//! See `examples/aurora_quickstart.rs` for the full dipole loss-cone,
+//! Boris-pusher, and `AuroraCurtainSim` example
+//! (`cargo run -p simbiguity-aurora --example aurora_quickstart`).
+//!
+//! ```
+//! use simbiguity_aurora::{DipoleField, DEFAULT_ATMOSPHERE_ALT_KM};
+//!
+//! let dipole = DipoleField::earth();
+//! let l_shell = 2.5;
+//! let alpha_lc = dipole.loss_cone_angle_rad(l_shell, DEFAULT_ATMOSPHERE_ALT_KM).unwrap();
+//! let lat_foot = dipole.footprint_latitude_rad(l_shell, DEFAULT_ATMOSPHERE_ALT_KM).unwrap();
+//! let b_eq = dipole.field_magnitude_on_shell(l_shell, 0.0);
+//! let b_atm = dipole.field_magnitude_on_shell(l_shell, lat_foot);
+//! assert!((alpha_lc.sin().powi(2) - b_eq / b_atm).abs() < 1e-12);
+//! ```
 #![no_std]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]

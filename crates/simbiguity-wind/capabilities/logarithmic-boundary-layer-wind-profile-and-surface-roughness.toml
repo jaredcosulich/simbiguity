@@ -1,0 +1,15 @@
+[[capability]]
+name = "Logarithmic boundary-layer wind profile and surface roughness"
+description = "Horizontal wind slows smoothly toward the ground following u(z) = (u*/κ)·ln((z − d)/z₀) with cited roughness lengths from open water (0.0002 m) to forest canopies (1.0 m), dropping sharply across a meadow-to-forest edge."
+demo = "demos/wind/#scene=forest"
+model = "Neutral Monin–Obukhov logarithmic profile with von Kármán constant κ = 0.41, zero-plane displacement d, and Wieringa (1986) blending-height matching across spatially varying roughness maps."
+assumptions = [
+    "Neutrally stratified atmospheric surface layer (no buoyancy stability correction).",
+    "Blending-height equilibrium assumed across roughness transitions.",
+]
+valid_range = "Roughness length z₀ > 0 m, reference height > d + z₀, non-negative wind speed."
+references = [
+    { title = "Stull, An Introduction to Boundary Layer Meteorology (Kluwer, 1988), Chapter 9", url = "https://doi.org/10.1007/978-94-009-3027-8" },
+    { title = "Wieringa, Updating the Davenport roughness classification, J. Wind Eng. Ind. Aerodyn. 41 (1992)", url = "https://doi.org/10.1016/0167-6105(92)90434-C" },
+]
+proves = ["tests::log_law_speed_at_10_m", "tests::forest_edge_roughness_step_and_validation"]

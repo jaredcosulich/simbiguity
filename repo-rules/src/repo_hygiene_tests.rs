@@ -260,7 +260,7 @@ mod tests {
                     "crates/simbiguity-circuits-puzzle/levels/**",
                     "scripts/build-site.sh",
                     "scripts/check-budgets.sh",
-                    "site/pkg-budget.txt",
+                    "site/pkg-budget/**",
                     "site/bench-budget.txt",
                     "site/realism-floor.txt",
                 ],
@@ -282,7 +282,7 @@ mod tests {
             for build_only in [
                 "scripts/build-site.sh",
                 "scripts/check-budgets.sh",
-                "site/pkg-budget.txt",
+                "site/pkg-budget/**",
                 "site/bench-budget.txt",
                 "site/realism-floor.txt",
             ] {
@@ -502,7 +502,7 @@ mod tests {
             "crates/*/Cargo.toml",
             "site/docs/browser-api.md",
             "scripts/check-budgets.sh",
-            "site/pkg-budget.txt",
+            "site/pkg-budget/**",
         ] {
             assert!(
                 !xtask_inputs.contains(&stripped),

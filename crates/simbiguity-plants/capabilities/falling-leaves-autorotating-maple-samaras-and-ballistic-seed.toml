@@ -1,0 +1,16 @@
+[[capability]]
+name = "Falling leaves, autorotating maple samaras, and ballistic seed dispersal"
+description = "Detached leaves follow the Andersen, Pesavento & Wang (2005) 2.5D falling-plate model — light thin leaves flutter side to side while thick heavy plates tumble end over end — while maple samaras solve blade-element momentum balance across a 20 deg coned rotor disc to descend near 1.0 m/s and disperse downwind."
+demo = "demos/garden/#scene=autumn-fall"
+model = "Quasi-steady 2.5D rigid plate aerodynamics with added mass, translational and rotational circulation lift, and Kirchhoff torque (Andersen, Pesavento & Wang 2005); steady blade-element momentum equilibrium with Glauert turbulent-wake coupling for single-winged samaras (Norberg 1973; Azuma & Yasuda 1989); and ballistic dispersal distance x = H * U / v_t."
+assumptions = [
+    "Each falling plate moves in a vertical fall plane coupled to 3D ambient wind via lateral drag without leaf-to-leaf aerodynamic wake interaction.",
+    "Samara autorotation relaxes exponentially toward its steady BEM equilibrium spin rate and measured 20 deg coning angle.",
+]
+valid_range = "Positive finite plate chord, thickness, span, and solid density above air density; positive finite samara mass, wing span, wing chord, and coning angle in 0..=1.25 rad."
+references = [
+    { title = "Andersen, Pesavento & Wang, Unsteady aerodynamics of fluttering and tumbling plates, J. Fluid Mech. 541 (2005)", url = "https://doi.org/10.1017/S002211200500594X" },
+    { title = "Norberg, Autorotation, self-stability, and structure of single-winged fruits and seeds (samaras), Biol. Rev. 48 (1973)", url = "https://doi.org/10.1111/j.1469-185X.1973.tb01569.x" },
+    { title = "Azuma & Yasuda, Flight performance of rotary seeds, J. Theor. Biol. 138 (1989)", url = "https://doi.org/10.1016/S0022-5193(89)80176-6" },
+]
+proves = ["fall::tests::broadside_terminal_velocity", "fall::tests::thick_plate_tumbles_thin_plate_flutters", "fall::tests::maple_samara_descent_speed", "fall::tests::ballistic_dispersal_distance", "fall::tests::leaves_drift_downwind"]

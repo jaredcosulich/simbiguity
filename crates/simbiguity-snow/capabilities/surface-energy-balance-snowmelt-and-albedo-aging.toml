@@ -1,0 +1,15 @@
+[[capability]]
+name = "Surface energy-balance snowmelt and albedo aging"
+description = "Snow absorbs shortwave sun according to its aging albedo (0.85 fresh down to 0.50 old), exchanges longwave and sensible heat with air and wind, warms to 0 °C, and melts at 334 kJ/kg so sunny south-facing roofs clear before shaded north slopes."
+demo = "demos/winter/#scene=thaw"
+model = "Net surface flux Q = (1 − α)·(S_dir·max(0, n·sun) + S_diff·sky) + ε·(L_down − σ·T_s⁴) + ρ_air·c_p·C_h·(u₀ + u)·(T_air − T_s), warming cold content with c_ice = 2040 J/(kg·K) and melting at L_f = 334 kJ/kg."
+assumptions = [
+    "Surface temperature clamped at 0 °C while snow is present.",
+    "Capillary liquid-water retention capped at 7 % of solid SWE; excess drains immediately as runoff.",
+]
+valid_range = "Non-negative solar irradiance, finite air temperature and wind speed."
+references = [
+    { title = "Warren & Wiscombe, A model for the spectral albedo of snow, J. Atmos. Sci. 37 (1980)", url = "https://doi.org/10.1175/1520-0469(1980)037<2734:AMFTSA>2.0.CO;2" },
+    { title = "Bergman, Lavine, Incropera & DeWitt, Fundamentals of Heat and Mass Transfer, 7th ed. (latent heat of fusion L_f = 334 kJ/kg)", url = "https://www.wiley.com/en-us/Fundamentals+of+Heat+and+Mass+Transfer%2C+7th+Edition-p-9780470501979" },
+]
+proves = ["tests::melt_energy_per_kilogram", "tests::south_facing_slope_melts_faster_than_north"]

@@ -1,0 +1,15 @@
+[[capability]]
+name = "ArchiSimple root architecture and Feddes soil water uptake"
+description = "Root-tip agents grow downward by gravitropism, branch at regular spacing per order, steer toward wetter soil gradients (hydrotropism), and extract water from a caller-supplied 3D soil-moisture grid with Feddes reduction to zero at the −1.5 MPa permanent wilting point."
+demo = "demos/garden/#scene=root-hydrotropism"
+model = "ArchiSimple root-tip elongation, branching and senescence (Pages et al. 2014) paired with Campbell (1974) soil water retention and Feddes (1978) potential-driven root water uptake."
+assumptions = [
+    "Soil moisture and matric potential are passed as plain-data 3D slices without depending on a specific Richards solver; caller-side coupling handles soil water transport.",
+    "Uptake reduction follows a piecewise-linear Feddes curve between species stress onset and the −1.5 MPa permanent wilting point.",
+]
+valid_range = "Non-negative growth time steps, finite soil grids with positive cell spacing, non-negative transpiration demand, any 64-bit seed."
+references = [
+    { title = "Pages et al., Calibration and evaluation of ArchiSimple, a simple model of root system architecture, Ecological Modelling 290 (2014)", url = "https://doi.org/10.1016/j.ecolmodel.2013.11.014" },
+    { title = "Feddes, Kowalik & Zaradny, Simulation of Field Water Use and Crop Yield, Pudoc Wageningen (1978)", url = "https://edepot.wur.nl/171894" },
+]
+proves = ["tests::taproot_length_grows_linearly", "tests::roots_turn_toward_wet_soil", "tests::uptake_meets_demand_in_wet_soil", "tests::no_uptake_below_wilting_point", "tests::roots_deterministic"]

@@ -8,24 +8,15 @@
 
 import { walkClass } from "../walk-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./walk.exports.js";
+
+export { EXPORTS };
 
 /** The export prefix of this bridge. */
 export const ENGINE = "walk";
 
 /** The browser API version this module speaks (`walk_abi_version`). */
 export const ABI_VERSION = 1;
-
-/** Every export of simbiguity_walk_wasm.wasm; checked when it loads. */
-export const EXPORTS = Object.freeze([
-  "walk_abi_version", "walk_advance", "walk_commands_ptr", "walk_encode", "walk_free",
-  "walk_last_error_len", "walk_last_error_ptr", "walk_look", "walk_mesh_count",
-  "walk_mesh_indices_len", "walk_mesh_indices_ptr", "walk_mesh_surface_len",
-  "walk_mesh_surface_ptr", "walk_mesh_vertices_len", "walk_mesh_vertices_ptr", "walk_new",
-  "walk_push", "walk_readouts", "walk_readouts_ptr", "walk_reset_props", "walk_set_input",
-  "walk_set_pose", "walk_set_ramp_wetness", "walk_step_exposure", "walk_target_label_len", "walk_target_label_ptr",
-  "walk_texture_count", "walk_texture_height", "walk_texture_pixels_len",
-  "walk_texture_pixels_ptr", "walk_texture_srgb", "walk_texture_width",
-]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 

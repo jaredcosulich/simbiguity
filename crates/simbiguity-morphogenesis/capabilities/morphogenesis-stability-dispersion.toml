@@ -1,0 +1,20 @@
+[[capability]]
+name = "morphogenesis.stability.dispersion"
+description = "Linear stability analysis of two-species reaction-diffusion systems: Jacobian evaluation, dispersion relation Re(lambda(k)), unstable wavenumber band, critical diffusion ratio, and fastest-growing wavelength."
+demo = "demos/patterns/#preset=vanish"
+model = "Linearised PDE eigenvalue problem det(J - k^2 D - lambda I) = 0 around the homogeneous steady state (u*, v*) for Schnakenberg, Gray-Scott, and Gierer-Meinhardt kinetics."
+assumptions = [
+  "Small perturbations around a spatially uniform reaction steady state.",
+  "Isotropic scalar diffusion coefficients D_u, D_v > 0.",
+  "Continuous wavenumber approximation k >= 0 for predicting dominant pattern wavelength.",
+]
+valid_range = "Positive diffusion coefficients and kinetic parameters yielding a positive homogeneous steady state."
+references = [
+  { title = "Turing (1952), The Chemical Basis of Morphogenesis, Phil. Trans. R. Soc. B 237, 37-72", url = "https://doi.org/10.1098/rstb.1952.0012" },
+  { title = "Murray (2003), Mathematical Biology II: Spatial Models and Biomedical Applications, 3rd ed., Springer, Ch. 2", url = "https://doi.org/10.1007/b98869" },
+]
+proves = [
+  "tests/acceptance::pattern_wavelength_matches_linear_theory",
+  "tests/acceptance::stable_parameters_decay_to_uniform",
+  "tests/unit::stability_dispersion_matches_band_and_critical_ratio",
+]

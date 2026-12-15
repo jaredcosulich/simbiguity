@@ -1,6 +1,9 @@
 // stigmergy.js — browser ES module wrapper for simbiguity_stigmergy_wasm.wasm.
 
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./stigmergy.exports.js";
+
+export { EXPORTS };
 
 export const ENGINE = "stigmergy";
 export const EXPORT_PREFIX = "stigmergy_";
@@ -12,32 +15,6 @@ export const SCENE_CODES = Object.freeze({
   "slime-mould": 2,
   maze: 3,
 });
-
-export const EXPORTS = Object.freeze([
-  "stigmergy_abi_version",
-  "stigmergy_agents_count",
-  "stigmergy_agents_ptr",
-  "stigmergy_fingerprint",
-  "stigmergy_height",
-  "stigmergy_last_error_len",
-  "stigmergy_last_error_ptr",
-  "stigmergy_markers_count",
-  "stigmergy_markers_ptr",
-  "stigmergy_move_food",
-  "stigmergy_new",
-  "stigmergy_obstacles_ptr",
-  "stigmergy_paint_obstacle",
-  "stigmergy_readouts_len",
-  "stigmergy_readouts_ptr",
-  "stigmergy_set_params",
-  "stigmergy_step",
-  "stigmergy_trail_a_ptr",
-  "stigmergy_trail_b_len",
-  "stigmergy_trail_b_ptr",
-  "stigmergy_tubes_count",
-  "stigmergy_tubes_ptr",
-  "stigmergy_width",
-]);
 
 /** Resolves a scene name (`double-bridge`, `foraging`, `slime-mould`, `maze`) to its numeric code. */
 export function sceneCodeFor(scene) {

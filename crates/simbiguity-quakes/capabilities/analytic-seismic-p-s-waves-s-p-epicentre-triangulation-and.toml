@@ -1,0 +1,16 @@
+[[capability]]
+name = "Analytic seismic P/S waves, S-P epicentre triangulation, and ground-shaking attenuation"
+description = "Crustal P- and S-wave arrival times, multi-station S-P epicentre trilateration with Gauss-Newton refinement, Joyner-Boore (1981) peak ground velocity attenuation, and causal time-domain ground shaking for seismograms and camera shake."
+demo = "demos/quakes/#scene=triangulate"
+model = "Homogeneous crustal P/S wave speeds (Vp = 6.0, Vs = 3.5 km/s), linearised + Gauss-Newton S-P trilateration, and Joyner & Boore (1981) rock-site PGV GMPE."
+assumptions = [
+    "Homogeneous isotropic crustal speeds with Vp > Vs > 0.",
+    "At least three non-collinear seismic stations for 2D epicentre triangulation.",
+]
+valid_range = "Vp > Vs > 0, non-negative distances, finite moment magnitudes, and >= 3 non-collinear stations."
+references = [
+    { title = "Joyner & Boore, Peak horizontal acceleration and velocity from strong-motion records including records from the 1979 Imperial Valley, California, earthquake, Bull. Seismol. Soc. Am. 71(6) (1981)", url = "https://doi.org/10.1785/BSSA0710062011" },
+]
+proves = [
+    "tests/acceptance::s_minus_p_time_at_100_km",
+]

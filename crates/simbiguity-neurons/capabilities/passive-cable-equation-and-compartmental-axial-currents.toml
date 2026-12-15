@@ -1,0 +1,20 @@
+[[capability]]
+name = "Passive cable equation and compartmental axial currents"
+description = "1D cylindrical compartment chains solved by backward Euler with the O(N) Thomas tridiagonal solver, matching the passive electrotonic length constant lambda = sqrt(d * R_m / (4 * R_i)) and reporting membrane currents, axial currents, and A*m current dipoles."
+demo = "demos/neurons/#panel=axon&preset=helmholtz"
+model = "C_m dV_j/dt = sum_k g_{j,k} (V_k - V_j) - I_ion,j + I_ext,j with strictly diagonally dominant tridiagonal backward Euler solve."
+assumptions = [
+    "Cylindrical 1D compartments with uniform radial potential and extracellular space at constant ground.",
+    "Sealed ends (zero axial current across the two tips of the cable).",
+    "No dendritic branching within a single chain (unbranched 1D cable).",
+]
+valid_range = "Positive compartment lengths, diameters, R_i, C_m, and R_m; compartment length small compared to lambda for spatial accuracy."
+references = [
+    { title = "Cable theory (Wikipedia)", url = "https://en.wikipedia.org/wiki/Cable_theory" },
+    { title = "Dayan & Abbott, Theoretical Neuroscience, ch. 6 (Cable Theory)", url = "https://mitpress.mit.edu/9780262541855/theoretical-neuroscience/" },
+]
+proves = [
+    "cable::tests::passive_cable_length_constant",
+    "cable::tests::thomas_solver_matches_hand_computed_system",
+    "cable::tests::cable_conserves_current_and_reports_dipoles",
+]

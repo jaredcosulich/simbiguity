@@ -1,0 +1,14 @@
+[[capability]]
+name = "Solute advection and coffee rings"
+description = "Dissolved tea, coffee and ink ride the outward capillary flow toward the faster-evaporating perimeter of a drying drop, concentrating and precipitating along the edge to leave a dark ring stain with over twice the pigment density of the centre."
+demo = "demos/moisture/#scene=cloth"
+model = "Two-pool solute conservation (mobile solute advected upwind with conservative water fluxes, plus immobile deposited stain). Perimeter-enhanced evaporation draws liquid outward; solute precipitates into stain when local concentration exceeds the jamming threshold or the pore dries out."
+assumptions = [
+    "Passive dissolved or colloidal solute that does not alter water viscosity or surface tension.",
+    "No back-diffusion of deposited stain once precipitated onto fibres.",
+]
+valid_range = "Any non-negative solute concentration; total solute (mobile + surface + stain) is conserved to floating-point precision."
+references = [
+    { title = "Deegan, Bakajin, Dupont, Huber, Nagel & Witten, Capillary flow as the cause of ring stains from dried liquid drops, Nature 389 (1997)", url = "https://doi.org/10.1038/39827" },
+]
+proves = ["tests::drying_drop_leaves_ring"]

@@ -1,0 +1,25 @@
+[[capability]]
+name = "Circuits that change over time"
+description = "Capacitors and inductors evaluated with backward Euler and trapezoidal integration to simulate transient responses."
+demo = "demos/rc-charging/"
+model = "Ideal capacitors (i = C·dv/dt) and inductors (v = L·di/dt), each replaced at every time step by a resistor and a source, the companion model SPICE uses."
+assumptions = [
+    "Parts are ideal: no capacitor leakage, no winding resistance in an inductor.",
+    "Backward Euler is stable but bleeds energy (lc_ringing_backward_euler_decays_energy); the trapezoidal rule keeps an LC circuit ringing (lc_ringing_trapezoidal_preserves_energy).",
+    "Accuracy depends on the time step being small compared with the RC or L/R time constant.",
+]
+valid_range = "Time steps at most about a tenth of the shortest time constant; component values finite and positive."
+references = [
+    { title = "OpenStax University Physics Vol. 2, 10.5 RC Circuits", url = "https://openstax.org/books/university-physics-volume-2/pages/10-5-rc-circuits" },
+    { title = "OpenStax University Physics Vol. 2, 14.4 RL Circuits", url = "https://openstax.org/books/university-physics-volume-2/pages/14-4-rl-circuits" },
+    { title = "OpenStax University Physics Vol. 2, 14.5 Oscillations in an LC Circuit", url = "https://openstax.org/books/university-physics-volume-2/pages/14-5-oscillations-in-an-lc-circuit" },
+]
+proves = [
+  "tests/analysis::trapezoidal_rc_matches_hand_computed_discrete_answer",
+  "tests/analysis::rc_circuit_charging_matches_exact_solution",
+  "tests/analysis::lc_ringing_trapezoidal_preserves_energy",
+  "tests/analysis::lc_ringing_backward_euler_decays_energy",
+  "tests/analysis::rl_circuit_matches_exact_solution",
+  "tests/analysis::rc_dc_limit_matches_solve",
+  "tests/analysis::transient_snapshot_restore_replay_is_bit_identical"
+]

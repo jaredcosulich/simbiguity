@@ -1,0 +1,19 @@
+[[capability]]
+name = "Flapping flight: wing loading, minimum speed, Pennycuick scaling and hovering"
+description = "Quasi-steady blade-element flapping flight with wing-loading minimum speed V_min = sqrt(2mg / (rho S C_L,max)), Pennycuick wingbeat frequency scaling across bird sizes, stall below V_min, and symmetrical horizontal-stroke hummingbird hovering."
+demo = "demos/gaits/#panel=fly&preset=pigeon-sequence&t=7.2"
+model = "8-strip quasi-steady blade-element lift with linear attached-flow slope and post-stall drop, Pennycuick U-shaped induced/parasite/profile power curve, and wingbeat frequency f = m^(3/8) g^(1/2) b^(-23/24) S^(-1/3) rho^(-3/8)."
+assumptions = [
+    "Quasi-steady radial strip aerodynamics with leading-edge vortex lift scaling for hovering hummingbirds (no unsteady 3D wake-capture solver).",
+    "Point-mass longitudinal flight dynamics with articulated wing pose (flap, pitch, sweep, fold) and deterministic wind coupling.",
+]
+valid_range = "Positive mass, wingspan, wing area, C_L,max, air density, gravity and stroke amplitude; non-negative target speed and throttle."
+references = [
+    { title = "Pennycuick, Modelling the Flying Bird, Academic Press (2008)", url = "https://doi.org/10.1016/S1875-306X(08)X0001-3" },
+    { title = "Warrick, Tobalske & Powers, Aerodynamics of the hovering hummingbird, Nature 435:1094-1097 (2005)", url = "https://doi.org/10.1038/nature03647" },
+]
+proves = [
+    "tests/acceptance::pigeon_minimum_flight_speed",
+    "tests/acceptance::bigger_bird_flaps_slower",
+    "tests/acceptance::flyer_regimes_hover_stall_and_validation",
+]

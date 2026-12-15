@@ -1,0 +1,15 @@
+[[capability]]
+name = "Modal branch wind sway (Euler-Bernoulli cantilevers)"
+description = "Each branch segment oscillates at its first Euler-Bernoulli cantilever bending mode driven by aerodynamic drag (1/2 rho C_d A v^2) from wood modulus and density in simbiguity-materials, stepped analytically and coupled parent-to-child so outer twigs flutter faster and saplings bend far more than old oak trunks."
+demo = "demos/garden/#scene=birch-breeze"
+model = "Tapered circular cantilever first-mode natural frequency f1 = (1.875^2 / 2pi) * sqrt(E I / (rho A L^4)) with exact closed-form damped harmonic oscillator stepping (Stam 1997; Habel et al. 2009) and hierarchical parent-tip displacement and acceleration coupling."
+assumptions = [
+    "Each branch segment is represented by its fundamental bending mode in two orthogonal transverse axes without torsional or higher-harmonic modes.",
+    "Foliage drag uses a sheltered effective frontal area and a constant streamlined drag coefficient.",
+]
+valid_range = "Finite positive beam length, radius, Young's modulus and density; non-negative damping ratio; wind speeds 0..=35 m/s."
+references = [
+    { title = "Stam, Stochastic dynamics: simulating the effects of turbulence on flexible structures, Eurographics 1997", url = "https://doi.org/10.1111/1467-8659.00150" },
+    { title = "Habel, Kusternig & Wimmer, Physically Guided Animation of Trees, Eurographics 2009", url = "https://doi.org/10.1111/j.1467-8659.2009.01391.x" },
+]
+proves = ["tests::cantilever_first_mode_frequency", "tests::exact_oscillator_update_conserves_energy_undamped", "tests::static_deflection_matches_drag_load"]

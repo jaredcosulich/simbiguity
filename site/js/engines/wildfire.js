@@ -1,4 +1,7 @@
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./wildfire.exports.js";
+
+export { EXPORTS };
 
 export const ENGINE = "wildfire";
 export const EXPORT_PREFIX = "wildfire_";
@@ -12,33 +15,6 @@ export const PRESET_CODES = Object.freeze({
   "firebreak-hold": 4,
   "firebreak-breach": 5,
 });
-
-export const EXPORTS = Object.freeze([
-  "wildfire_abi_version",
-  "wildfire_arrival_ptr",
-  "wildfire_burn_ptr",
-  "wildfire_cell_size",
-  "wildfire_cut_firebreak",
-  "wildfire_drop_water",
-  "wildfire_flame_ptr",
-  "wildfire_fuel_ptr",
-  "wildfire_height",
-  "wildfire_heights_ptr",
-  "wildfire_ignite",
-  "wildfire_intensity_ptr",
-  "wildfire_last_error_len",
-  "wildfire_last_error_ptr",
-  "wildfire_moisture_ptr",
-  "wildfire_new",
-  "wildfire_readouts_len",
-  "wildfire_readouts_ptr",
-  "wildfire_set_moisture",
-  "wildfire_set_wind",
-  "wildfire_step",
-  "wildfire_width",
-  "wildfire_wind_x_ptr",
-  "wildfire_wind_z_ptr",
-]);
 
 /** Decodes the flat 12-element `Float64Array` summary readouts buffer. */
 export function decodeReadouts(buf) {

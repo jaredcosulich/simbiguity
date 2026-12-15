@@ -1,0 +1,18 @@
+[[capability]]
+name = "Individual-based forest gap dynamics and ecological succession"
+description = "Hundreds or thousands of individual trees compete for sunlight over centuries via Beer-Lambert canopy extinction coupled with ShadowGrid: fast pioneers (birch, pine) fill open clearings and windthrow gaps, shade-tolerant beech and maple overtake stand basal area, crowded stands self-thin along Yoda's -3/2 power law, and any tree expands on demand into a full 3D Plant."
+demo = "demos/forest/#preset=succession&year=300"
+model = "Individual-based JABOWA / SORTIE forest gap model (Botkin et al. 1972; Pacala et al. 1996; Bugmann 2001) combining top-down height-sorted Beer-Lambert leaf-area attenuation (I/I_0 = exp(-k * LAI)) with stand-scale ShadowGrid lateral gap shading, species allometry and shade-tolerance traits, stress and senescence mortality, cell-level and windthrow disturbances, and on-demand Forest::to_plant 3D level-of-detail expansion."
+assumptions = [
+    "Forest dynamics advance in annual steps with spatially explicit tree positions on a flat rectangular stand.",
+    "Canopy light combines top-down vertical Beer-Lambert attenuation with aggregated stand-scale ShadowGrid directional gap shading.",
+    "Soil moisture and nutrient stress are folded into species growth-rate and carrying-basal-area parameters.",
+]
+valid_range = "Stand extent dimensions >= 4 m, positive finite extinction coefficient k in (0, 2], finite seedling positions and positive diameters, any 64-bit seed."
+references = [
+    { title = "Botkin, Janak & Wallis, Some ecological consequences of a computer model of forest growth, J. Ecol. 60 (1972)", url = "https://doi.org/10.2307/2258570" },
+    { title = "Pacala et al., Forest models defined by field measurements: estimation, error analysis and dynamics (SORTIE), Ecol. Monogr. 66 (1996)", url = "https://doi.org/10.2307/2963479" },
+    { title = "Bugmann, A review of forest gap models, Climatic Change 51 (2001)", url = "https://doi.org/10.1023/A:1012525626267" },
+    { title = "Yoda et al., Self-thinning in overcrowded pure stands under cultivated and natural conditions, J. Biol. Osaka City Univ. 14 (1963)", url = "https://en.wikipedia.org/wiki/Self-thinning" },
+]
+proves = ["forest::tests::beer_lambert_canopy_light", "forest::tests::pioneers_fill_a_fresh_gap", "forest::tests::shade_tolerant_species_win_late", "forest::tests::self_thinning_slope", "forest::tests::forest_deterministic"]

@@ -1,0 +1,20 @@
+[[capability]]
+name = "Current dipole potentials in infinite and spherical conductors (EEG)"
+description = "A 10 nA·m current dipole in 0.33 S/m tissue produces 0.4921 µV at 7 cm along its axis; enclosing it in a homogeneous sphere multiplies a central dipole's surface potential by exactly 3, and concentric brain/CSF/skull/scalp shells blur and attenuate the scalp topography."
+demo = "demos/bioelectric/#view=head&angle=90"
+model = "Quasi-static volume conduction (∇·(σ∇V) = ∇·J_p): infinite-medium point dipole V = p·r̂/(4πσr²), Brody/Yao closed-form homogeneous sphere, and Legendre multipole series with exact radial transfer across concentric isotropic shells."
+assumptions = [
+    "Quasi-static regime: capacitive, inductive, and wave-propagation effects are negligible at EEG frequencies (< 1 kHz).",
+    "Piecewise homogeneous, isotropic spherical conductors (brain 0.33 S/m, CSF 1.79 S/m, skull 0.0042 S/m, scalp 0.33 S/m).",
+    "Point current dipoles inside the innermost conducting compartment.",
+]
+valid_range = "Any dipole strictly inside the inner shell (r_0 < r_1) and electrodes on the outer scalp surface."
+references = [
+    { title = "Malmivuo & Plonsey, Bioelectromagnetism (Oxford, 1995), ch. 7–8", url = "https://www.bem.fi/book/" },
+]
+proves = [
+    "tests::dipole_in_infinite_medium",
+    "tests::central_dipole_surface_is_three_times_infinite",
+    "tests::equal_shells_match_one_sphere",
+    "tests::four_shell_skull_attenuates_scalp_potential",
+]

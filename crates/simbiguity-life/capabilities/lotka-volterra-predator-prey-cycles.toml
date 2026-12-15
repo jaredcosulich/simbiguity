@@ -1,0 +1,15 @@
+[[capability]]
+name = "Lotka–Volterra predator–prey cycles"
+description = "Deterministic fourth-order Runge–Kutta integration of two-species predator–prey oscillations around their coexistence equilibrium, conserving the Lotka–Volterra Hamiltonian invariant and reproducing the textbook small-cycle period 2π/√(αγ)."
+demo = "demos/life/#scene=cycles"
+model = "Classical two-species Lotka–Volterra equations (dx/dt = αx − βxy, dy/dt = δxy − γy) integrated with fixed-substep classic RK4."
+assumptions = [
+    "Well-mixed continuous populations with mass-action encounters and no spatial refuge.",
+    "No seasonal forcing or carrying capacity in the classical two-species formulation.",
+    "Prey growth and predator conversion respond instantaneously without gestation lag.",
+]
+valid_range = "Positive rates α, β, δ, γ > 0; non-negative populations x, y >= 0; finite time steps dt >= 0."
+references = [
+    { title = "Wikipedia: Lotka–Volterra equations", url = "https://en.wikipedia.org/wiki/Lotka%E2%80%93Volterra_equations" },
+]
+proves = ["tests::equilibrium_stays_put", "tests::small_cycles_have_the_textbook_period", "tests::invariant_is_conserved"]

@@ -1,0 +1,31 @@
+[[capability]]
+name = "Rigid bodies"
+description = "Simulation of rigid bodies with forces, torques, orientation, angular velocity."
+model = "Rigid spheres and boxes: Newton's law for the centre of mass, Euler's equations for rotation with the body's inertia tensor, and orientation tracked as a unit quaternion. The gyroscopic term ω × Iω is stepped by implicit Euler (Newton's method to convergence), which never gains energy, so a thin key tumbling at 70 rad/s stays finite. Contacts with the ground are impulses with restitution and Coulomb friction."
+assumptions = [
+    "Bodies never bend or deform, and their mass is uniform.",
+    "Implicit gyroscopic stepping loses a little spin energy, most when a body's moments of inertia differ a lot at a large step: a tumbling key's spin settles toward its most stable axis within a second or two.",
+    "Rigid bodies collide with the ground plane only, not with each other.",
+    "The intermediate-axis flip (spin_about_intermediate_axis_flips) is real physics, not a bug: it is the tennis-racket theorem.",
+    "Rolling uses the same Coulomb friction as sliding; with μ = 0.05 on a 30° ramp a sphere slips instead of rolling.",
+]
+valid_range = "Angular speeds where a body turns well under a radian per step; flat, horizontal ground."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 10.5 Calculating Moments of Inertia", url = "https://openstax.org/books/university-physics-volume-1/pages/10-5-calculating-moments-of-inertia" },
+    { title = "OpenStax University Physics Vol. 1, 11.1 Rolling Motion", url = "https://openstax.org/books/university-physics-volume-1/pages/11-1-rolling-motion" },
+    { title = "Baraff, Physically Based Modeling: Rigid Body Simulation (SIGGRAPH course notes)", url = "https://www.cs.cmu.edu/~baraff/sigcourse/notesd1.pdf" },
+]
+proves = [
+    "rigid_tests::box_inertia_tensor_matches_formula",
+    "rigid_tests::torque_free_box_spinning_conserves_momentum_and_energy",
+    "rigid_tests::spin_about_largest_inertia_axis_is_stable",
+    "rigid_tests::spin_about_smallest_inertia_axis_is_stable",
+    "rigid_tests::spin_about_intermediate_axis_flips",
+    "rigid_tests::sphere_rolling_down_30_deg_ramp_mu_0_5",
+    "rigid_tests::sphere_rolling_down_30_deg_ramp_mu_0_05",
+    "rigid_tests::box_resting_on_ground_is_stable",
+    "rigid_tests::box_dropped_corner_first_comes_to_rest",
+    "rigid_tests::implicit_gyroscopic_never_gains_energy",
+    "rigid_tests::implicit_gyroscopic_matches_eulers_equations_for_small_steps",
+    "rigid_tests::free_spinning_key_stays_finite"
+]

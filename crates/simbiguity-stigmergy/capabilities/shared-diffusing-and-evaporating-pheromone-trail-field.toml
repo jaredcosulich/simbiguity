@@ -1,0 +1,17 @@
+[[capability]]
+name = "Shared diffusing and evaporating pheromone trail field"
+description = "Multi-channel 2D ground-plane trail field (x, z) supporting mass-conserving 5-point diffusion, exact discrete evaporation M_n = M_0 (1 - rho)^n on periodic or clamped grids, obstacle zero-flux boundaries, and allocation-free bilinear point queries trail_at(x, z)."
+demo = "demos/ants/#scene=foraging"
+model = "Conservative 5-point discrete diffusion with zero-flux obstacle reflection followed by uniform discrete decay c <- c * (1 - rho) per step."
+assumptions = [
+    "Uniform square grid spacing cell_size on the horizontal (x, z) plane.",
+    "Per-step diffusion fraction d in [0, 1] and evaporation fraction rho in [0, 1].",
+]
+valid_range = "Any grid of at least 2 x 2 cells with positive cell spacing, at least 1 channel, and d, rho in [0, 1]."
+references = [
+    { title = "Goss, Aron, Deneubourg & Pasteels, Self-organized shortcuts in the Argentine ant, Naturwissenschaften 76 (1989)", url = "https://doi.org/10.1007/BF00462870" },
+]
+proves = [
+    "tests/acceptance::trail_decay_exact",
+    "tests/acceptance::stigmergy_deterministic",
+]

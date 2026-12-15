@@ -1,0 +1,16 @@
+[[capability]]
+name = "Deterministic, snapshot-able simulation"
+description = "The same circuit always solves to the same bits, and a snapshot restores a running simulation exactly."
+model = "A circuit simulation is a pure function of its parts, its state and its inputs, so replaying from a snapshot reproduces every bit."
+assumptions = [
+    "No hashing or platform maths library decides the order of arithmetic; nodes are numbered and solved in a fixed order.",
+    "All time-varying state (capacitor voltages, inductor currents, blown bulbs, probe buffers) is inside the snapshot.",
+]
+valid_range = "Any circuit, on any platform that runs the same build."
+references = [
+    { title = "Goldberg, What Every Computer Scientist Should Know About Floating-Point Arithmetic (ACM Computing Surveys, 1991)", url = "https://doi.org/10.1145/103162.103163" },
+]
+proves = [
+  "tests/analysis::snapshot_round_trip_restores_state",
+  "tests/analysis::solving_is_deterministic",
+]

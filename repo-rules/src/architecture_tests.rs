@@ -420,7 +420,7 @@ mod tests {
                 workspace_deps,
                 external_deps,
                 no_std: declares_no_std(&lib_rs),
-                has_capabilities: dir.join("capabilities.toml").is_file(),
+                has_capabilities: crate::capabilities::has_manifest(&dir),
                 denies_missing_docs: lib_rs.lines().any(|l| l.trim() == "#![deny(missing_docs)]"),
                 error_enum: exported_error_enum(&source, &lib_rs),
                 implements_simulation: implements_simulation(&source),

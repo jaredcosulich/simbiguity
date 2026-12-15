@@ -1,0 +1,16 @@
+[[capability]]
+name = "Wilson–Cowan excitatory–inhibitory neural population dynamics"
+description = "Coupled excitatory and inhibitory neural populations with baseline-shifted logistic firing-rate sigmoids and refractory limits producing limit-cycle oscillations."
+demo = "demos/rhythms/#panel=cortex&preset=alpha"
+model = "Wilson–Cowan (1972) two-population mean-field ODEs τ_e dE/dt = −E + (k_e − r_e E) S_e(c_1 E − c_2 I + P), τ_i dI/dt = −I + (k_i − r_i I) S_i(c_3 E − c_4 I + Q)."
+assumptions = [
+    "Spatially homogeneous mean-field populations with no axonal conduction delays.",
+    "Firing rates follow smooth static sigmoids rather than individual spikes.",
+]
+valid_range = "Positive time constants τ_e, τ_i and sigmoid gains, non-negative refractory weights and noise, positive time step dt."
+references = [
+    { title = "Wilson & Cowan, Excitatory and inhibitory interactions in localized populations of model neurons, Biophysical Journal 12(1):1-24 (1972)", url = "https://doi.org/10.1016/S0006-3495(72)86068-5" },
+]
+proves = [
+    "tests/acceptance::wilson_cowan_oscillates_and_restores",
+]

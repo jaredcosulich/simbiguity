@@ -2,15 +2,17 @@
 //!
 //! Every test in `crates/` or `xtask/` that measures wall-clock or CPU time
 //! (`Instant::now`, `CpuStopwatch`, or `simbiguity_core::timing`) must be
-//! classified in [`TIMING_TEST_INVENTORY`]:
+//! classified in its owning crate's `timing-inventory.toml`
+//! (`crates/<crate>/timing-inventory.toml` or `xtask/timing-inventory.toml`),
+//! loaded via [`load_workspace_timing_inventory`]:
 //!
 //! - [`TimingKind::RealtimeBudget`]: guards a real-time interactive target
 //!   (such as a 16.7 ms 60 fps frame budget). Keeps its absolute threshold and
 //!   must carry `#[ignore = "realtime_budget"]` so parallel workspace test runs
 //!   cannot starve it; run serially via `-- --ignored --test-threads=1`.
 //! - [`TimingKind::SameRunRatio`]: guards against performance regressions by
-//!   comparing against a reference loop timed in the same run (or a p99/median
-//!   ratio). Must never assert fixed wall-clock milliseconds.
+//!   comparing against a same-run reference loop (or a p99/median ratio).
+//!   Must never assert fixed wall-clock milliseconds.
 //! - [`TimingKind::PrintOnly`]: records timings for diagnostics without a
 //!   timing assertion.
 //! - [`TimingKind::ClockUnitTest`]: tests a timing/clock helper itself.
@@ -18,31 +20,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// How a timing test keeps itself machine-independent.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TimingKind {
-    /// Absolute wall-clock real-time target isolated behind `#[ignore = "realtime_budget"]`.
-    RealtimeBudget,
-    /// Regression guard comparing against a same-run reference loop (or p99/median ratio).
-    SameRunRatio,
-    /// Diagnostic timing print with no timing assertion.
-    PrintOnly,
-    /// Unit test for a clock or ratio-measurement helper itself.
-    ClockUnitTest,
-}
-
-/// One classified timing test in the workspace inventory.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct InventoryEntry {
-    /// Repo-relative source path with forward slashes.
-    pub file: &'static str,
-    /// Test function name.
-    pub test: &'static str,
-    /// Machine-independence category.
-    pub kind: TimingKind,
-    /// Short summary of what this test guards.
-    pub guards: &'static str,
-}
+pub use crate::timing_inventory::{
+    inventory_path_for_source, load_workspace_timing_inventory, parse_timing_inventory,
+    InventoryEntry, TimingKind,
+};
 
 /// One timing test discovered by scanning Rust source files.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -58,297 +39,6 @@ pub struct ScannedTimingTest {
     /// True if the test body asserts directly on a fixed wall-clock duration.
     pub asserts_fixed_wall_clock: bool,
 }
-
-/// Authoritative inventory of every timing test in `crates/` and `xtask/`.
-pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
-    // Real-time interactive frame/step budgets (serial group)
-    InventoryEntry {
-        file: "crates/simbiguity-render-wasm/src/flagship.rs",
-        test: "flagship_room_frame_max",
-        kind: TimingKind::RealtimeBudget,
-        guards: "1440p flagship period room raw max 16.7 ms (60 fps) CPU step+encode budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-render-wasm/src/flagship.rs",
-        test: "flagship_room_frame_p99",
-        kind: TimingKind::RealtimeBudget,
-        guards: "1440p flagship period room raw p99 16.7 ms (60 fps) CPU step+encode budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-render-wasm/src/flagship.rs",
-        test: "flagship_room_cpu_step_and_encode_pacing",
-        kind: TimingKind::RealtimeBudget,
-        guards: "1440p flagship period room raw p99/max 16.7 ms (60 fps) CPU step+encode budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-render-wasm/src/flagship.rs",
-        test: "flagship_room_with_new_props_cpu_step_and_encode_pacing",
-        kind: TimingKind::RealtimeBudget,
-        guards:
-            "1440p flagship room with 28 props raw p99/max 16.7 ms (60 fps) CPU step+encode budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-render-wasm/src/flagship.rs",
-        test: "baked_frame_time_p99",
-        kind: TimingKind::RealtimeBudget,
-        guards: "1440p flagship room with baked lightmaps raw p99 16.7 ms (60 fps) CPU step+encode budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-render-wasm/src/indirect.rs",
-        test: "gi_cpu_step_pacing",
-        kind: TimingKind::RealtimeBudget,
-        guards: "GI probe CPU step raw p99/max 250 ms unoptimised / 3 ms optimised target",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-house-wasm/src/house.rs",
-        test: "ten_room_house_cpu_step_and_encode_pacing",
-        kind: TimingKind::RealtimeBudget,
-        guards: "ten-room house 1440p raw p99/max 10.0 ms CPU step+encode budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-house-wasm/src/house.rs",
-        test: "realistic_house_cpu_step_and_encode_pacing",
-        kind: TimingKind::RealtimeBudget,
-        guards: "realistic-look house 1440p raw p99/max 16.7 ms (60 fps) CPU step+encode budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-render/src/trace/tests.rs",
-        test: "photo_step_respects_time_budget",
-        kind: TimingKind::RealtimeBudget,
-        guards: "progressive photo renderer respects 16 ms interactive frame budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-wind/src/lib.rs",
-        test: "wind_field_128x128x16_step",
-        kind: TimingKind::RealtimeBudget,
-        guards: "128x128x16 3D wind field step + 1024 point queries within 4 ms advisory real-time budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-optics/tests/caustics_budget.rs",
-        test: "caustics_256x256",
-        kind: TimingKind::RealtimeBudget,
-        guards: "256x256 pool-floor caustic irradiance map stays within 2 ms real-time budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-rivers/tests/realtime_budget.rs",
-        test: "river_256x256_step",
-        kind: TimingKind::RealtimeBudget,
-        guards: "256x256 shallow-water river grid single 60 Hz step <= 4 ms budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-weather/tests/moist_acceptance.rs",
-        test: "moist_air_game_scale_frame_budget",
-        kind: TimingKind::RealtimeBudget,
-        guards: "moist air 8-parcel + 256 point queries + 64 night tiles + 16 jars 16.7 ms (60 fps) frame budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-locomotion/tests/acceptance.rs",
-        test: "hundred_animals_step",
-        kind: TimingKind::RealtimeBudget,
-        guards: "100 mixed animals stepping over bumpy ground raw p99/max 2.0 ms budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-plants/src/fall/tests.rs",
-        test: "thousand_leaves_step",
-        kind: TimingKind::RealtimeBudget,
-        guards: "1000 falling leaf plates single 60 Hz step <= 1 ms advisory real-time budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-lightning/tests/realtime_budget.rs",
-        test: "bolt_128x256_grow",
-        kind: TimingKind::RealtimeBudget,
-        guards: "128x256 full lightning bolt growth <= 16 ms advisory real-time budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-plants/tests/roots_budget.rs",
-        test: "roots_game_scale_step",
-        kind: TimingKind::RealtimeBudget,
-        guards: "16 established root systems growth + uptake + point queries stay within 4 ms real-time budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-aeolian/tests/acceptance.rs",
-        test: "dune_field_256x256_step",
-        kind: TimingKind::RealtimeBudget,
-        guards: "256x256 aeolian dune field step within 2 ms advisory real-time budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-plants/src/forest/tests.rs",
-        test: "forest_5000_trees_year",
-        kind: TimingKind::RealtimeBudget,
-        guards: "5000-tree individual-based forest stand single simulated year <= 16 ms advisory real-time budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-life/tests/spatial_acceptance.rs",
-        test: "spatial_256x256_step",
-        kind: TimingKind::RealtimeBudget,
-        guards: "256x256 spatial population reaction-diffusion step within 2 ms advisory real-time budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-lava/tests/acceptance.rs",
-        test: "lava_256x256_step",
-        kind: TimingKind::RealtimeBudget,
-        guards: "256x256 cooling Bingham lava step within 4 ms advisory real-time budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-glaciers/tests/acceptance.rs",
-        test: "glacier_256x256_year",
-        kind: TimingKind::RealtimeBudget,
-        guards: "256x256 shallow-ice glacier single simulated year <= 8 ms advisory real-time budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-morphogenesis/tests/acceptance.rs",
-        test: "pattern_256x256_step",
-        kind: TimingKind::RealtimeBudget,
-        guards: "256x256 reaction-diffusion pattern step within 2 ms advisory real-time budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-stigmergy/tests/acceptance.rs",
-        test: "colony_2000_ants_step",
-        kind: TimingKind::RealtimeBudget,
-        guards: "2000-ant foraging colony single step raw p99/max <= 2.0 ms advisory real-time budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-locomotion/tests/acceptance.rs",
-        test: "hundred_swimmers_and_flyers_step",
-        kind: TimingKind::RealtimeBudget,
-        guards: "50 undulating swimmers + 50 flapping birds with point queries raw p99/max 2.0 ms budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-epidemics/tests/acceptance.rs",
-        test: "epidemics_2000_villagers_step",
-        kind: TimingKind::RealtimeBudget,
-        guards: "2000-villager contact-network epidemic step + 64 point queries within 2 ms advisory real-time budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-quakes/tests/acceptance.rs",
-        test: "fault_36x36_ofc_step",
-        kind: TimingKind::RealtimeBudget,
-        guards: "36x36 OFC fault single step + 64 shaking_at point queries raw p99/max <= 2.0 ms advisory real-time budget",
-    },
-    // Same-run reference ratio regression guards
-    InventoryEntry {
-        file: "crates/simbiguity-render/src/probes.rs",
-        test: "probe_update_cost",
-        kind: TimingKind::SameRunRatio,
-        guards: "per-rotation probe averaging ratio vs pre-fix single-rotation update",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-waves/src/cascades.rs",
-        test: "ocean_256_step_cost",
-        kind: TimingKind::SameRunRatio,
-        guards: "3x256^2 ocean cascade step ratio vs 6x256^2 reference 2D IFFT loop",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-terrain/tests/acceptance.rs",
-        test: "erode_512_by_1000_steps_time",
-        kind: TimingKind::SameRunRatio,
-        guards: "512x512 terrain erosion throughput ratio vs reference work loop",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-texture/src/stone.rs",
-        test: "marble_512_generation_time",
-        kind: TimingKind::SameRunRatio,
-        guards: "512x512 marble texture bake ratio vs reference work loop",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-flocks/src/tests.rs",
-        test: "murmuration_5000_birds_step_cost",
-        kind: TimingKind::SameRunRatio,
-        guards: "5000-starling flock step ratio vs reference work loop",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-physics/src/contact_tests.rs",
-        test: "hundred_sleeping_bodies_step_time",
-        kind: TimingKind::SameRunRatio,
-        guards: "100 sleeping rigid bodies fast-path ratio vs reference work loop",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-physics/src/softbody_tests.rs",
-        test: "rubber_ball_1000_tets_frame_cost",
-        kind: TimingKind::SameRunRatio,
-        guards: "1080-tet XPBD softbody frame ratio vs reference work loop",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-render/src/frame.rs",
-        test: "ten_thousand_instances_encode_cost",
-        kind: TimingKind::SameRunRatio,
-        guards: "10000-instance culling/LOD encode ratio vs reference work loop",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-render/src/pipeline.rs",
-        test: "dof_and_blur_cost_1080p",
-        kind: TimingKind::SameRunRatio,
-        guards: "1080p velocity/motion-blur/DOF encode ratio vs reference work loop",
-    },
-    InventoryEntry {
-        file: "xtask/src/walk_path.rs",
-        test: "walk_path_p99_frame_ratio",
-        kind: TimingKind::SameRunRatio,
-        guards: "1440p Smoothness walk-path p99/median frame stability ratio",
-    },
-    // Print-only diagnostic timing test
-    InventoryEntry {
-        file: "crates/simbiguity-physics/src/character_tests.rs",
-        test: "controller_step_time_room_mesh",
-        kind: TimingKind::PrintOnly,
-        guards: "prints 20k-triangle character step ms without asserting a wall limit",
-    },
-    // Clock and ratio-harness unit tests
-    InventoryEntry {
-        file: "xtask/src/cpu_clock.rs",
-        test: "sleeping_costs_no_cpu_time",
-        kind: TimingKind::ClockUnitTest,
-        guards: "CpuStopwatch ignores sleep wall time",
-    },
-    InventoryEntry {
-        file: "xtask/src/cpu_clock.rs",
-        test: "busy_work_costs_cpu_time",
-        kind: TimingKind::ClockUnitTest,
-        guards: "CpuStopwatch counts active CPU spinning",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-core/src/timing.rs",
-        test: "measure_interleaved_ratio_sorts_samples_and_tracks_identical_work",
-        kind: TimingKind::ClockUnitTest,
-        guards: "shared interleaved ratio harness invariants",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-core/src/timing.rs",
-        test: "flaky_timing_failures_in_10_loaded_runs",
-        kind: TimingKind::SameRunRatio,
-        guards: "0 flaky failures across 5 parallel and 5 CPU-loaded ratio runs",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-core/src/timing.rs",
-        test: "frame_pacing_record_times_each_frame_and_clamps_zero",
-        kind: TimingKind::ClockUnitTest,
-        guards: "FramePacingStats::record clamping and ordered per-frame stats invariants",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-waves/src/cascades.rs",
-        test: "measure_step_cost_records_ordered_positive_ratios",
-        kind: TimingKind::ClockUnitTest,
-        guards: "ocean ratio measurement helper invariants",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-rhythms/tests/acceptance.rs",
-        test: "ten_thousand_fireflies_step",
-        kind: TimingKind::RealtimeBudget,
-        guards: "10,000 spatially coupled fireflies single 60 Hz step <= 1 ms advisory real-time budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-wildfire/tests/realtime_budget.rs",
-        test: "wildfire_512x512_step",
-        kind: TimingKind::RealtimeBudget,
-        guards: "512x512 Rothermel + MTT wildfire single step <= 4 ms advisory real-time budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-snow/tests/crystal_acceptance.rs",
-        test: "crystal_game_scale_step",
-        kind: TimingKind::RealtimeBudget,
-        guards: "Reiter R=24 snow crystal step + 64 point queries within 4 ms advisory real-time budget",
-    },
-];
 
 /// Collects every `.rs` file under `crates/` and `xtask/`, sorted by path,
 /// returning `(repo_relative_forward_slash_path, source_text)` pairs.
@@ -466,8 +156,10 @@ pub fn find_uninventoried_timing_tests(
             .any(|e| e.file == found.file && e.test == found.test);
         if !matched {
             issues.push(format!(
-                "uninventoried timing test: {} :: {}",
-                found.file, found.test
+                "uninventoried timing test: {} :: {} (add an entry to {})",
+                found.file,
+                found.test,
+                inventory_path_for_source(&found.file)
             ));
         }
     }

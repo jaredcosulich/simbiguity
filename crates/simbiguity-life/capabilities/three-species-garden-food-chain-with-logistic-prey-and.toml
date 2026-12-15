@@ -1,0 +1,16 @@
+[[capability]]
+name = "Three-species garden food chain with logistic prey and extinction"
+description = "A Conservatory food chain coupling logistic aphid growth (with carrying capacity K), ladybird biocontrol, and insectivorous birds, with a hard single-individual extinction threshold so over-predation permanently collapses a trophic level."
+demo = "demos/life/#scene=garden"
+model = "Three-level Rosenzweig–MacArthur / Lotka–Volterra food chain (dA/dt = rA(1 − A/K) − β_AL·A·L, dL/dt = δ_LA·A·L − γ_L·L − β_LB·L·B, dB/dt = δ_BL·L·B − γ_B·B) stepped by RK4 with an absorbing extinction floor at 1.0 individual."
+assumptions = [
+    "Well-mixed garden bed over a single growing season without external re-colonisation once a population drops below 1 individual.",
+    "Linear (Type I) functional response per predator rather than saturating handling-time Holling Type II.",
+    "Species rates are illustrative garden-scale values anchored to published aphid intrinsic growth and coccinellid predation rates.",
+]
+valid_range = "Positive growth/predation/mortality rates and carrying capacity K > 0; non-negative initial counts; populations < 1.0 are absorbed at 0.0."
+references = [
+    { title = "Wikipedia: Lotka–Volterra equations", url = "https://en.wikipedia.org/wiki/Lotka%E2%80%93Volterra_equations" },
+    { title = "Dixon, Aphid Ecology (2nd ed., Chapman & Hall, 1998)", url = "https://en.wikipedia.org/wiki/Aphid" },
+]
+proves = ["tests::extinct_stays_extinct", "tests::garden_balanced_survives_season_and_validates_inputs"]

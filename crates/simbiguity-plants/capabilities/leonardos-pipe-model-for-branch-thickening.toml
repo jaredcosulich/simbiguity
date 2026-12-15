@@ -1,0 +1,14 @@
+[[capability]]
+name = "Leonardo's pipe model for branch thickening"
+description = "Branch radii taper organically from trunk to twig by conserving cross-sectional conducting area across every fork (r^n = sum of child r_i^n, with n = 2 preserving area exactly)."
+demo = "demos/garden/#scene=field-oak"
+model = "Bottom-up accumulation of Da Vinci's rule / Shinozaki pipe model: terminal shoots carry a species twig radius and each parent segment radius satisfies r_parent^n = sum(r_child^n)."
+assumptions = [
+    "All terminal shoots carry a uniform species tip radius and constant exponent n (default 2.0).",
+    "Secondary heartwood thickening beyond active vascular area is omitted.",
+]
+valid_range = "Pipe exponent n in [1.5, 3.0], positive tip radius."
+references = [
+    { title = "Shinozaki et al., A quantitative analysis of plant form — the pipe model theory, Japanese Journal of Ecology 14 (1964)", url = "https://doi.org/10.18960/seitai.14.3_97" },
+]
+proves = ["tests::pipe_model_area_conserved_at_forks"]

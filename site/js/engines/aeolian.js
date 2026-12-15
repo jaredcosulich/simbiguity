@@ -5,46 +5,15 @@
 
 import { AeolianScene, MATERIALS, SCENES } from "../aeolian-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./aeolian.exports.js";
+
+export { EXPORTS };
 
 /** The export prefix of this bridge. */
 export const ENGINE = "aeolian";
 
 /** The browser API version this module speaks (`aeolian_abi_version`). */
 export const ABI_VERSION = 1;
-
-/** Every export of simbiguity_aeolian_wasm.wasm; checked when it loads. */
-export const EXPORTS = Object.freeze([
-  "aeolian_abi_version",
-  "aeolian_advance",
-  "aeolian_commands_ptr",
-  "aeolian_encode",
-  "aeolian_fingerprint",
-  "aeolian_flip_wind",
-  "aeolian_free",
-  "aeolian_last_error_len",
-  "aeolian_last_error_ptr",
-  "aeolian_mesh_count",
-  "aeolian_mesh_indices_len",
-  "aeolian_mesh_indices_ptr",
-  "aeolian_mesh_surface_len",
-  "aeolian_mesh_surface_ptr",
-  "aeolian_mesh_version",
-  "aeolian_mesh_vertices_len",
-  "aeolian_mesh_vertices_ptr",
-  "aeolian_new",
-  "aeolian_orbit",
-  "aeolian_readouts",
-  "aeolian_set_material",
-  "aeolian_set_wind",
-  "aeolian_text_ptr",
-  "aeolian_texture_count",
-  "aeolian_texture_height",
-  "aeolian_texture_pixels_len",
-  "aeolian_texture_pixels_ptr",
-  "aeolian_texture_srgb",
-  "aeolian_texture_width",
-  "aeolian_zoom",
-]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 

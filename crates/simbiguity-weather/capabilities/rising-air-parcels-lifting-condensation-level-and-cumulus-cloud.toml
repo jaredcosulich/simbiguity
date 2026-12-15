@@ -1,0 +1,21 @@
+[[capability]]
+name = "Rising air parcels, lifting condensation level and cumulus cloud tops"
+description = "Dry (9.77 K/km) and saturated pseudo-adiabatic (4.3 K/km at 20 °C / 1000 hPa) lapse rates, exact iterative and Espy (125 m/°C) cloud-base height, and parcel ascent through any temperature sounding to find cloud top (equilibrium level), CAPE, CIN and updraft speed."
+demo = "demos/clouds/#panel=parcel&preset=fair-cumulus"
+model = "Dry adiabat Γ_d = g/c_p, saturated pseudo-adiabat Γ_m(T, p) integrated by RK2 midpoint over virtual temperature buoyancy g·(T_v,p − T_v,e)/T_v,e with bisection LCL and O(log N) sounding point queries."
+assumptions = [
+    "Undiluted pseudo-adiabatic ascent (condensate falls out immediately; no lateral entrainment or ice-phase freezing heat).",
+    "Hydrostatic pressure profile computed from the environmental virtual temperature.",
+]
+valid_range = "Temperatures −90 °C to 60 °C, pressures 50–1200 hPa, altitudes up to 30 km."
+references = [
+    { title = "Stull, Practical Meteorology: An Algebra-based Survey of Atmospheric Science (2017), ch. 4–5 (adiabatic ascent, LCL and CAPE)", url = "https://www.eoas.ubc.ca/books/Practical_Meteorology/" },
+    { title = "Rogers & Yau, A Short Course in Cloud Physics, 3rd ed. (1989)", url = "https://doi.org/10.1016/C2009-0-14864-X" },
+]
+proves = [
+    "tests/moist_acceptance::dry_adiabatic_lapse_rate",
+    "tests/moist_acceptance::moist_lapse_rate_at_20c_1000hpa",
+    "tests/moist_acceptance::espy_cloud_base",
+    "tests/moist_acceptance::stable_sounding_has_no_cape",
+    "tests/moist_acceptance::cumulus_vs_thunderhead_growth",
+]

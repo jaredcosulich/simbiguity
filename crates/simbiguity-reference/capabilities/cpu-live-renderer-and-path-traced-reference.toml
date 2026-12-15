@@ -1,0 +1,13 @@
+[[capability]]
+name = "CPU live renderer and path-traced reference"
+description = "Deterministic CPU shading matching simbiguity-render's BRDF, probe/sky IBL, AgX tonemap and sRGB encode alongside a seeded path-traced reference renderer and scene cache hashing."
+model = "Casts camera rays through TraceScene's BVH to shade direct lights, shadow occlusion and indirect irradiance probes (returning an sRGB RgbImage and GBuffer), and evaluates PhotoRenderer across deterministic sample passes (multi-threaded under std, single-threaded in no_std) with FNV-1a scene cache hashing."
+assumptions = [
+    "Live CPU shading resolves texture maps by their linear mean colour to match the native realism pipeline.",
+    "Reference path-traced images converge as Monte Carlo sample count increases.",
+]
+valid_range = "Any simbiguity_render::Scene and Camera at positive resolution and sample counts."
+references = [
+    { title = "Andersson, Nilsson, Akenine-Möller, Oskarsson, Åström & Fairchild, FLIP: A Difference Evaluator for Alternating Images, HPG 2020", url = "https://doi.org/10.1145/3406183" },
+]
+proves = ["render::tests", "image::tests"]

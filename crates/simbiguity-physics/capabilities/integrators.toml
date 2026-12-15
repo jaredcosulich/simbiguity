@@ -1,0 +1,21 @@
+[[capability]]
+name = "integrators"
+description = "Simulation of point masses with different integrators."
+model = "Newton's second law for point masses, F = ma, stepped forward in time by explicit Euler, symplectic Euler or velocity Verlet."
+assumptions = [
+    "Every body is a point: it has mass and position but no size or spin.",
+    "Forces are constant across one time step, so a smaller step is a better answer.",
+    "Explicit Euler adds energy on every step (undamped_spring_energy_grows_under_euler shows it); prefer symplectic Euler or Verlet for anything that oscillates or orbits.",
+]
+valid_range = "Time steps well below the fastest motion's period: the tests use 1/1000 s to 1/100 s; a non-positive or non-finite step is refused."
+references = [
+    { title = "Feynman Lectures on Physics, Vol. I, Ch. 9: Newton's Laws of Dynamics (numerical solution)", url = "https://www.feynmanlectures.caltech.edu/I_09.html" },
+    { title = "Hairer, Lubich & Wanner, Geometric numerical integration illustrated by the Störmer–Verlet method (Acta Numerica, 2003)", url = "https://doi.org/10.1017/S0962492902000144" },
+]
+proves = [
+    "world_tests::determinism",
+    "world_tests::pendulum_energy_is_conserved_by_verlet",
+    "world_tests::projectile_range",
+    "world_tests::bounce",
+    "world_tests::error_paths"
+]

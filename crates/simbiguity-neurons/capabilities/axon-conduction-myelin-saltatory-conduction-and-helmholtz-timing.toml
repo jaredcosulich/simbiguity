@@ -1,0 +1,22 @@
+[[capability]]
+name = "Axon conduction, myelin saltatory conduction and Helmholtz timing"
+description = "Action potential propagation down bare squid axons (~18.8 m/s at 18.5 C), temperature-dependent speed, emergent saltatory conduction (>= 5x speedup) from passive myelinated internodes between active nodes of Ranvier, and Helmholtz's 1850 two-site latency subtraction."
+demo = "demos/neurons/#panel=axon&preset=myelinated"
+model = "Compartmental Hodgkin-Huxley chain with optional passive low-C_m / high-R_m myelinated internodes alternating with dense-channel active nodes of Ranvier."
+assumptions = [
+    "Squid-axon HH channel kinetics at active segments and nodes (scaled density at nodes of Ranvier).",
+    "Ideal passive myelin sheath with constant lumped C_myelin and R_myelin (no paranodal/periaxonal sub-sheath pathway).",
+    "No ephaptic coupling between neighbouring axons.",
+]
+valid_range = "At least 3 compartments (or 3 nodes for myelinated cables), positive diameters and resistivities, and dt_ms <= 0.05 / phi(T)."
+references = [
+    { title = "Hodgkin & Huxley, J. Physiol. 117(4):500-544 (1952)", url = "https://doi.org/10.1113/jphysiol.1952.sp004764" },
+    { title = "Hursh, Conduction velocity and diameter of nerve fibers, Am. J. Physiol. 127:131-139 (1939)", url = "https://doi.org/10.1152/ajplegacy.1939.127.1.131" },
+]
+proves = [
+    "axon::tests::squid_axon_conduction_velocity",
+    "axon::tests::myelin_speeds_conduction",
+    "axon::tests::warming_axon_speeds_conduction",
+    "axon::tests::helmholtz_two_site_subtraction_recovers_axon_speed",
+    "axon::tests::axon_conducts_from_either_end",
+]

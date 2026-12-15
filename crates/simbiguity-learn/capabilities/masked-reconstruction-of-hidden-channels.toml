@@ -1,0 +1,17 @@
+[[capability]]
+name = "Masked reconstruction of hidden channels"
+description = "Hides a chosen fraction of channels or time slices (such as 75%) and reconstructs the missing values from visible correlations using the regularised conditional linear estimator."
+demo = "demos/learn/#panel=masked&preset=masked-restore"
+model = "Conditional Gaussian / ridge estimator x_hat_M = mu_M + Sigma_{M,V} (Sigma_{V,V} + lambda I)^{-1} (x_V - mu_V) fitted on clean training recordings."
+assumptions = [
+    "Linear cross-channel correlations carry the predictive signal between visible and masked entries.",
+    "Small ridge diagonal keeps the visible covariance block invertible under any mask pattern.",
+]
+valid_range = "Mask ratio strictly inside (0, 1) and non-negative ridge parameter."
+references = [
+    { title = "He et al., Masked Autoencoders Are Scalable Vision Learners (2022)", url = "https://arxiv.org/abs/2111.06377" },
+    { title = "Meta FAIR, Universal Brain Model", url = "https://github.com/facebookresearch/universal-brain/blob/main/paper/universal_brain_model.pdf" },
+]
+proves = [
+    "masked::tests::masked_channel_from_its_twin",
+]

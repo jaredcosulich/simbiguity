@@ -6,52 +6,15 @@
 
 import { TERRAIN_PRESETS, TerrainWorld } from "../terrain-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./terrain.exports.js";
+
+export { EXPORTS };
 
 /** The export prefix of this bridge. */
 export const ENGINE = "terrain";
 
 /** The browser API version this module speaks (`terrain_abi_version`). */
 export const ABI_VERSION = 1;
-
-/** Every export of simbiguity_terrain_wasm.wasm; checked when it loads. */
-export const EXPORTS = Object.freeze([
-  "terrain_abi_version",
-  "terrain_commands_ptr",
-  "terrain_encode",
-  "terrain_flow_ptr",
-  "terrain_free",
-  "terrain_hash",
-  "terrain_heights_len",
-  "terrain_heights_ptr",
-  "terrain_lake_mask_ptr",
-  "terrain_last_error_len",
-  "terrain_last_error_ptr",
-  "terrain_layers_ptr",
-  "terrain_look",
-  "terrain_mesh_count",
-  "terrain_mesh_indices_len",
-  "terrain_mesh_indices_ptr",
-  "terrain_mesh_vertices_len",
-  "terrain_mesh_vertices_ptr",
-  "terrain_move",
-  "terrain_new",
-  "terrain_new_preset",
-  "terrain_readouts",
-  "terrain_readouts_ptr",
-  "terrain_reset",
-  "terrain_river_mask_ptr",
-  "terrain_sediment_ptr",
-  "terrain_set_debug_rings",
-  "terrain_set_sky",
-  "terrain_set_uplift",
-  "terrain_set_view",
-  "terrain_size",
-  "terrain_step",
-  "terrain_storm_seconds",
-  "terrain_storm_step",
-  "terrain_water_ptr",
-  "terrain_years",
-]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 

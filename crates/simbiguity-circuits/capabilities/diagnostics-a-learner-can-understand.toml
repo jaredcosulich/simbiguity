@@ -1,0 +1,22 @@
+[[capability]]
+name = "Diagnostics a learner can understand"
+description = "Short circuits, impossible values and floating parts are reported in plain language instead of producing a wrong number."
+demo = "demos/hello-circuit/#closed&short"
+model = "Before solving, the circuit's graph is checked for situations an ideal model cannot answer: a wire across an ideal battery, a loop of ideal batteries, a part connected to nothing, or a value that is not a finite, positive number."
+assumptions = [
+    "An ideal battery shorted by a wire would drive infinite current, so it is reported instead of solved; a real battery's short is solved as EMF / r (real_battery_short_reports_emf_over_r).",
+    "A floating island of parts has no defined voltage, so it is reported and left unmeasured.",
+]
+valid_range = "Every circuit: solve always returns an analysis, with a solution when one exists."
+references = [
+    { title = "OpenStax University Physics Vol. 2, 10.1 Electromotive Force", url = "https://openstax.org/books/university-physics-volume-2/pages/10-1-electromotive-force" },
+    { title = "OpenStax University Physics Vol. 2, 10.3 Kirchhoff's Rules", url = "https://openstax.org/books/university-physics-volume-2/pages/10-3-kirchhoffs-rules" },
+]
+proves = [
+  "tests/analysis::ideal_battery_short_is_fatal",
+  "tests/analysis::real_battery_short_reports_emf_over_r",
+  "tests/analysis::parallel_ideal_batteries_are_a_voltage_source_loop",
+  "tests/analysis::invalid_value_is_fatal",
+  "tests/analysis::floating_island_is_reported_and_unmeasured",
+  "diagnostics::tests",
+]

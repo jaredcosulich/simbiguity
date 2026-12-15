@@ -1,0 +1,15 @@
+[[capability]]
+name = "Radiation and convection"
+description = "Newton's law of cooling, q = h·A·ΔT, and Stefan–Boltzmann radiation, q = ε·σ·A·(T₁⁴ − T₂⁴): one square metre of black body at 1000 K radiates 56 704 W."
+demo = "demos/thermal/#scene=lamp"
+model = "Radiation as a temperature-dependent conductance ε·σ·A·(T₁² + T₂²)(T₁ + T₂), the exact factorisation of T₁⁴ − T₂⁴, evaluated at the start of each step; steady states re-evaluate it a fixed number of rounds."
+assumptions = [
+    "Radiation is from a small surface to large surroundings (no view factors between two finite surfaces).",
+    "Convection coefficients are fixed numbers, not computed from the flow.",
+]
+valid_range = "Emissivity 0–1; temperatures in kelvin above zero."
+references = [
+    { title = "CODATA 2018: Stefan–Boltzmann constant", url = "https://physics.nist.gov/cgi-bin/cuu/Value?sigma" },
+    { title = "ISO 6946:2017, Building components and building elements — Thermal resistance and thermal transmittance (surface resistances)", url = "https://www.iso.org/standard/65708.html" },
+]
+proves = ["network::tests", "scenes::tests"]

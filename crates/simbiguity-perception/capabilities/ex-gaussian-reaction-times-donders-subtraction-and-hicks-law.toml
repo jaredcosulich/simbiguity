@@ -1,0 +1,18 @@
+[[capability]]
+name = "Ex-Gaussian reaction times, Donders subtraction and Hick's law"
+description = "Seeded ex-Gaussian reaction-time sampling and overflow-free density evaluation, Donders's simple-vs-choice subtraction with standard error, and Hick–Hyman choice latency."
+demo = "demos/perception/#view=reaction&seed=7"
+model = "Convolution of Gaussian N(μ, σ²) and exponential Exp(1/τ) latencies; Donders additive-stage subtraction; Hick's law RT = a + b·log₂(n + 1)."
+assumptions = [
+    "Reaction times are independent across trials with no sequential priming or speed–accuracy drift.",
+    "Donders's pure-insertion assumption: adding a choice stage does not alter perceptual or motor stage durations.",
+]
+valid_range = "Positive σ and τ, non-negative Hick intercept and slope, and at least one choice."
+references = [
+    { title = "Mental chronometry (Wikipedia — Donders 1868 & Hick 1952)", url = "https://en.wikipedia.org/wiki/Mental_chronometry" },
+]
+proves = [
+    "tests/acceptance::hick_three_choices",
+    "tests/acceptance::donders_subtraction",
+    "tests/acceptance::same_seed_same_trials",
+]

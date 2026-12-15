@@ -1,0 +1,13 @@
+[[capability]]
+name = "Viscous channel flow: plane Poiseuille"
+description = "Water pushed steadily between two plates settles into a parabolic speed profile whose top speed is exactly 1.5 times its average, the textbook answer for laminar flow in a channel."
+model = "Viscosity ν∇²u stepped implicitly ((I − ν·dt·∇²)u_new = u), with a no-slip ghost value at walls, solved by Jacobi-preconditioned conjugate gradient; a periodic channel driven by a steady body force."
+assumptions = [
+    "Laminar flow: the Reynolds number stays far below the ~1000 where channel flow turns turbulent.",
+    "The walls are flat and lie on cell faces.",
+]
+valid_range = "Any viscosity and time step (the implicit step is unconditionally stable); at least eight cells across the channel for a 2 % profile."
+references = [
+    { title = "White, Viscous Fluid Flow, 3rd ed. (McGraw-Hill, 2006), §3-3", url = "https://www.mheducation.com/highered/product/viscous-fluid-flow-white/M9780072402315.html" },
+]
+proves = ["diffuse::tests", "stable::tests::channel_flow_settles_to_a_parabola"]

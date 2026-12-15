@@ -1,0 +1,18 @@
+[[capability]]
+name = "Contacts drive the modes: Hertz impacts, rolling and scraping"
+description = "A steel ball touches felt for about eighty times longer than it touches oak, so on felt only the low modes ring; a ball rolling at 0.5 m/s is many decibels louder than at 0.1 m/s; a book slides to a stop with a scrape coloured by the table it is on."
+demo = "demos/acoustics/"
+model = "Impact contact time τ = 2.94·δmax/v with δmax = (15·m·v²/(16·E*·√R))^(2/5) (Hertz), the force spectrum of a half-sine pulse |cos(π·f·τ)/(1−(2·f·τ)²)| weighting each mode; rolling and scraping as the rate of change of a seeded random surface profile, averaged over the Hertz contact patch for rolling, fed through the modes as resonators (after van den Doel, Kry & Pai)."
+assumptions = [
+    "The surface profile is random with a fixed 20 µm grain and an RMS roughness the caller chooses; real surfaces have richer, fractal profiles.",
+    "A rolling ball never leaves the surface (no bouncing or micro-impacts).",
+    "Contacts are frictionless for the Hertz time; one effective radius and mass describe each impact.",
+    "Sound is generated from plain event data at the crate's 44.1 kHz rate (any rate can be passed in); simbiguity-audio never reads the physics engine directly.",
+]
+valid_range = "Impact speeds up to a few m/s, sliding and rolling speeds from about 1 cm/s to 5 m/s."
+references = [
+    { title = "Johnson, Contact Mechanics (Cambridge University Press, 1985), ch. 4 and 11", url = "https://doi.org/10.1017/CBO9781139171731" },
+    { title = "van den Doel, Kry & Pai, FoleyAutomatic: physically-based sound effects for interactive simulation and animation, SIGGRAPH 2001", url = "https://doi.org/10.1145/383259.383322" },
+    { title = "Rath, An expressive real-time sound model of rolling, DAFx 2003", url = "https://www.dafx.de/paper-archive/2003/pdfs/dafx38.pdf" },
+]
+proves = ["contact::tests"]

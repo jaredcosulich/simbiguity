@@ -1,6 +1,9 @@
 // neurons.js — browser API for simbiguity-neurons-wasm.
 
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./neurons.exports.js";
+
+export { EXPORTS };
 import {
   decodeAxonPropagate,
   decodeFiCurve,
@@ -14,23 +17,6 @@ export const ENGINE = "neurons";
 
 /** Browser ABI version spoken by this module (`neurons_abi_version`). */
 export const ABI_VERSION = 1;
-
-/** Every export of `simbiguity_neurons_wasm.wasm`, checked at load time. */
-export const EXPORTS = Object.freeze([
-  "neurons_abi_version",
-  "neurons_alloc_f64",
-  "neurons_axon_helmholtz",
-  "neurons_axon_propagate",
-  "neurons_free_f64",
-  "neurons_hh_simulate",
-  "neurons_last_error_len",
-  "neurons_last_error_ptr",
-  "neurons_lif_fi_curve",
-  "neurons_metrics_ptr",
-  "neurons_network_oscillator",
-  "neurons_out_len",
-  "neurons_out_ptr",
-]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 

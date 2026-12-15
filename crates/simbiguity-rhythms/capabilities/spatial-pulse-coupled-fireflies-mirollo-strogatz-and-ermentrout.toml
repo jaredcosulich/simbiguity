@@ -1,0 +1,22 @@
+[[capability]]
+name = "Spatial pulse-coupled fireflies (Mirollo–Strogatz) and Ermentrout frequency adaptation"
+description = "Integrate-and-fire firefly swarms with concave Mirollo–Strogatz (1990) pulse coupling, CSR spatial visibility radius, box and closure line-of-sight occluders, Ermentrout (1991) frequency adaptation to periodic LEDs/torches, cheap point queries, and bit-exact snapshots."
+demo = "demos/fireflies/#scene=dusk"
+model = "Mirollo–Strogatz concave state map x = f_b(φ) = (1/b) ln(1 + (e^b − 1)φ) with exact affine pulse jump and absorption, paired with Ermentrout adaptive firing rate Δf_i = −α w f_{0,i} sin(2π φ_i) clamped to [f_min, f_max]."
+assumptions = [
+    "Flashes propagate across visible neighbours within one discrete time step (finite-radius mode enforces 1-hop-per-step wave propagation).",
+    "Fireflies remain at fixed 3D meadow coordinates during stepping.",
+    "Deterministic given initial positions, parameters, and PCG32 seed.",
+]
+valid_range = "N >= 1, positive natural period, concavity and flash decay, non-negative pulse strength ε, adaptation rate and refractory period, positive or infinite visibility radius."
+references = [
+    { title = "Mirollo & Strogatz, Synchronization of Pulse-Coupled Biological Oscillators, SIAM J. Appl. Math. 50(6):1645-1662 (1990)", url = "https://doi.org/10.1137/0150098" },
+    { title = "Ermentrout, An adaptive model for synchrony in the firefly Pteroptyx malaccae, J. Math. Biol. 29:571-585 (1991)", url = "https://doi.org/10.1007/BF00164052" },
+]
+proves = [
+    "tests/acceptance::all_to_all_swarm_synchronises",
+    "tests/acceptance::uncoupled_swarm_stays_incoherent",
+    "tests/acceptance::firefly_entrains_to_led",
+    "tests/acceptance::fireflies_deterministic",
+    "tests/acceptance::ten_thousand_fireflies_step",
+]

@@ -691,4 +691,94 @@ mod tests {
             "check-budgets.sh should fail when check-realism exits non-zero"
         );
     }
+
+    /// Verifies `scripts/check-budgets.sh` accepts a per-bundle `pkg-budget/`
+    /// directory, passes when within budget, refuses over-budget artifacts,
+    /// refuses empty directories, and cleans up its temporary merged budget file.
+    #[test]
+    fn test_check_budgets_supports_per_bundle_directory_and_cleans_tmp() {
+        let dir = std::env::temp_dir().join(format!(
+            "check-budgets-{}-per-bundle-dir",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        let budget_dir = dir.join("pkg-budget");
+        let tmp_dir = dir.join("tmp");
+        fs::create_dir_all(&budget_dir).unwrap();
+        fs::create_dir_all(&tmp_dir).unwrap();
+
+        fs::write(
+            budget_dir.join("simbiguity_alpha_wasm.txt"),
+            "# reason: alpha\nsimbiguity_alpha_wasm.wasm 50000\n",
+        )
+        .unwrap();
+        fs::write(
+            budget_dir.join("simbiguity_beta_wasm.txt"),
+            "# reason: beta\nsimbiguity_beta_wasm.wasm 60000\n",
+        )
+        .unwrap();
+        fs::write(dir.join("simbiguity_alpha_wasm.wasm"), vec![0u8; 49_000]).unwrap();
+        fs::write(dir.join("simbiguity_beta_wasm.wasm"), vec![0u8; 59_000]).unwrap();
+
+        let build_script = dir.join("build-site.sh");
+        fs::write(
+            &build_script,
+            "#!/usr/bin/env sh\nbridges=\"simbiguity-alpha-wasm simbiguity-beta-wasm\"\n",
+        )
+        .unwrap();
+
+        // Passing run over directory leaves zero temp files in TMPDIR.
+        let out = std::process::Command::new("sh")
+            .env("TMPDIR", &tmp_dir)
+            .arg(repo_root().join("scripts/check-budgets.sh"))
+            .arg(&budget_dir)
+            .arg(&dir)
+            .arg(&build_script)
+            .output()
+            .expect("run check-budgets.sh");
+        assert!(
+            out.status.success(),
+            "directory budget check should pass: {}",
+            combined_output(&out)
+        );
+        assert_eq!(
+            fs::read_dir(&tmp_dir).unwrap().count(),
+            0,
+            "check-budgets.sh must clean up temporary merged budget file"
+        );
+
+        // Over-budget artifact fails and still cleans up TMPDIR.
+        fs::write(dir.join("simbiguity_beta_wasm.wasm"), vec![0u8; 60_001]).unwrap();
+        let fail_out = std::process::Command::new("sh")
+            .env("TMPDIR", &tmp_dir)
+            .arg(repo_root().join("scripts/check-budgets.sh"))
+            .arg(&budget_dir)
+            .arg(&dir)
+            .arg(&build_script)
+            .output()
+            .expect("run check-budgets.sh over budget");
+        assert!(!fail_out.status.success());
+        assert!(combined_output(&fail_out).contains("exceeds budget"));
+        assert_eq!(
+            fs::read_dir(&tmp_dir).unwrap().count(),
+            0,
+            "failed check-budgets.sh must still clean up temporary merged budget file"
+        );
+
+        // Empty budget directory fails cleanly.
+        let empty_budget_dir = dir.join("empty-budget");
+        fs::create_dir_all(&empty_budget_dir).unwrap();
+        let empty_out = std::process::Command::new("sh")
+            .env("TMPDIR", &tmp_dir)
+            .arg(repo_root().join("scripts/check-budgets.sh"))
+            .arg(&empty_budget_dir)
+            .arg(&dir)
+            .arg(&build_script)
+            .output()
+            .expect("run check-budgets.sh on empty dir");
+        assert!(!empty_out.status.success());
+        assert!(combined_output(&empty_out).contains("No budget files found"));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

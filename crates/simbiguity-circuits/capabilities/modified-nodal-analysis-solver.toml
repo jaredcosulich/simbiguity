@@ -1,0 +1,21 @@
+[[capability]]
+name = "Modified Nodal Analysis solver"
+description = "Netlists are built from components and wires, merged into nodes and solved as one linear system per connected island."
+model = "Modified Nodal Analysis: one unknown voltage per node plus one unknown current per voltage source, solved as a single linear system by LU decomposition with partial pivoting."
+assumptions = [
+    "Lumped elements: every part sits at a point, and signals cross wires instantly.",
+    "Wires and closed switches merge nodes instead of becoming tiny resistors, which keeps the system well-conditioned.",
+    "Each connected island is solved on its own, with its own ground.",
+]
+valid_range = "Any topology of the supported parts, at frequencies where wires are much shorter than a wavelength."
+references = [
+    { title = "Ho, Ruehli & Brennan, The modified nodal approach to network analysis (IEEE Trans. Circuits and Systems, 1975)", url = "https://doi.org/10.1109/TCS.1975.1084079" },
+    { title = "Nagel, SPICE2: A Computer Program to Simulate Semiconductor Circuits (UC Berkeley, 1975)", url = "https://www2.eecs.berkeley.edu/Pubs/TechRpts/1975/9602.html" },
+]
+proves = [
+  "mna::tests",
+  "netlist::tests",
+  "wires::tests",
+  "dsu::tests",
+  "component::tests",
+]

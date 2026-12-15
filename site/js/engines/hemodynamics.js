@@ -1,30 +1,15 @@
 // hemodynamics.js — browser API for simbiguity-hemodynamics-wasm.
 
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./hemodynamics.exports.js";
+
+export { EXPORTS };
 
 /** Export prefix of the hemodynamics bridge. */
 export const ENGINE = "hemodynamics";
 
 /** Browser ABI version spoken by this module (`hemodynamics_abi_version`). */
 export const ABI_VERSION = 1;
-
-/** Every export of `simbiguity_hemodynamics_wasm.wasm`, checked at load time. */
-export const EXPORTS = Object.freeze([
-  "hemodynamics_abi_version",
-  "hemodynamics_alloc_f64",
-  "hemodynamics_balloon_simulate",
-  "hemodynamics_free_f64",
-  "hemodynamics_hrf_convolve_block",
-  "hemodynamics_hrf_convolve_events",
-  "hemodynamics_hrf_deconvolve",
-  "hemodynamics_hrf_eval",
-  "hemodynamics_last_error_len",
-  "hemodynamics_last_error_ptr",
-  "hemodynamics_metrics_ptr",
-  "hemodynamics_out_len",
-  "hemodynamics_out_ptr",
-  "hemodynamics_windkessel_simulate",
-]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 

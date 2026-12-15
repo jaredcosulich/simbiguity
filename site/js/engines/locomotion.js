@@ -1,6 +1,7 @@
 // locomotion.js — browser API for simbiguity-locomotion-wasm.
 
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./locomotion.exports.js";
 import {
   FLIGHT_REGIME_NAMES,
   FLY_MODES,
@@ -12,6 +13,7 @@ import {
 } from "./locomotion-decoders.js";
 
 export {
+  EXPORTS,
   FLIGHT_REGIME_NAMES,
   FLY_MODES,
   FLYER_PRESETS,
@@ -26,26 +28,6 @@ export const ENGINE = "locomotion";
 
 /** Browser ABI version spoken by this module (`locomotion_abi_version`). */
 export const ABI_VERSION = 1;
-
-/** Every export of `simbiguity_locomotion_wasm.wasm`, checked at load time. */
-export const EXPORTS = Object.freeze([
-  "locomotion_abi_version",
-  "locomotion_diagrams_eval",
-  "locomotion_eval",
-  "locomotion_fly_eval",
-  "locomotion_fly_live_init",
-  "locomotion_fly_live_step",
-  "locomotion_ground_height",
-  "locomotion_last_error_len",
-  "locomotion_last_error_ptr",
-  "locomotion_live_init",
-  "locomotion_live_step",
-  "locomotion_out_len",
-  "locomotion_out_ptr",
-  "locomotion_swim_eval",
-  "locomotion_swim_live_init",
-  "locomotion_swim_live_step",
-]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 

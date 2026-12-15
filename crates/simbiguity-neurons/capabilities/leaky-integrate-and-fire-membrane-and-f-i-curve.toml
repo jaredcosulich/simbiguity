@@ -1,0 +1,21 @@
+[[capability]]
+name = "Leaky integrate-and-fire membrane and f-I curve"
+description = "Subthreshold RC membrane charging (parallel to the circuits engine's RC demo), threshold reset, refractory period, exact rheobase current, and firing-rate vs current (f-I) curve."
+demo = "demos/neurons/#panel=membrane&preset=fi-curve"
+model = "tau_m * dV/dt = -(V - V_rest) + R_m * I_ext with exact exponential integration, threshold reset, and analytic inter-spike interval T = t_ref + tau_m * ln((V_inf - V_reset) / (V_inf - V_th))."
+assumptions = [
+    "Single isopotential point compartment with linear subthreshold leak (no active spike waveform).",
+    "Instantaneous reset to V_reset upon crossing V_threshold and fixed absolute refractory duration.",
+    "Constant membrane resistance R_m and capacitance C_m; no ion concentration changes.",
+]
+valid_range = "Positive resistance R_m and time constant tau_m, V_threshold strictly above V_reset and V_rest, and positive time steps dt_ms."
+references = [
+    { title = "Dayan & Abbott, Theoretical Neuroscience, ch. 5 (Model Neurons I)", url = "https://mitpress.mit.edu/9780262541855/theoretical-neuroscience/" },
+]
+proves = [
+    "lif::tests::lif_rheobase",
+    "lif::tests::lif_rate_at_two_nanoamps",
+    "lif::tests::lif_subthreshold_follows_rc_charging_curve",
+    "lif::tests::lif_refractory_period_caps_firing_rate",
+    "lif::tests::lif_snapshot_restore_with_noise_is_bit_identical",
+]

@@ -1,0 +1,16 @@
+[[capability]]
+name = "Capillary uptake by sorptivity (i = S·√t)"
+description = "Water enters dry paper, cotton, wood, brick, plaster and soil by capillary suction: cumulative uptake follows Hall & Hoff's square-root law i = S·√t, so quadrupling the time doubles the water absorbed. Grain direction can wick faster along fibres than across them."
+demo = "demos/moisture/#scene=paper"
+model = "Horizontal Richards nonlinear diffusion ∂θ/∂t = ∇·(D(θ)∇θ) with exponential diffusivity D(θ) = D₀·exp(6·θ/θ_sat), Kirchhoff-transformed and stepped by backward Euler with Newton iterations. D₀ is calibrated from S and θ_sat via the exact Boltzmann constant K(6)² = 122.5825."
+assumptions = [
+    "2D sheet of uniform thickness; volumetric 3D soaking of thick blocks is out of scope.",
+    "Gravity and swelling/cockling of paper fibres are neglected (capillary suction dominates at millimetre scales).",
+    "Isothermal pores at room temperature; sorptivity and porosity are cited from handbooks per material.",
+]
+valid_range = "Porous solids with 0 < θ_sat ≤ φ ≤ 1 and S ≥ 0; unconditionally stable for any positive time step dt."
+references = [
+    { title = "Hall & Hoff, Water Transport in Brick, Stone and Concrete, 3rd ed. (CRC Press, 2021), Chapters 3–4", url = "https://www.routledge.com/Water-Transport-in-Brick-Stone-and-Concrete/Hall-Hoff/p/book/9780367189549" },
+    { title = "Alava & Niskanen, The physics of paper, Reports on Progress in Physics 69 (2006)", url = "https://doi.org/10.1088/0034-4885/69/3/R03" },
+]
+proves = ["tests::sorptivity_uptake_after_100_seconds", "tests::uptake_doubles_when_time_quadruples", "tests::water_mass_conserved_without_evaporation"]

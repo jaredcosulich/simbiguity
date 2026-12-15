@@ -1,0 +1,14 @@
+[[capability]]
+name = "Rays, boxes and a BVH"
+description = "Ray–box (slab method) and ray–triangle (Möller–Trumbore) tests, and a bounding-volume hierarchy that finds exactly the same first hit as testing every triangle, on thousands of seeded rays."
+model = "Ray–box by the slab method (the ray is inside the box where its three per-axis intervals overlap); ray–triangle by Möller–Trumbore (solve origin + t·dir = a + u·(b − a) + v·(c − a) with Cramer's rule); a top-down median-split BVH whose ties are broken by item number, so queries are deterministic."
+assumptions = [
+    "Ray–triangle tests are two-sided; a ray lying in a triangle's plane never hits it.",
+    "Equal-distance hits go to the lower item number, so the answer never depends on the tree's shape.",
+]
+references = [
+    { title = "Möller and Trumbore, Fast, Minimum Storage Ray/Triangle Intersection, Journal of Graphics Tools 2(1), 21–28 (1997)", url = "https://doi.org/10.1080/10867651.1997.10487468" },
+    { title = "Kay and Kajiya, Ray Tracing Complex Scenes, SIGGRAPH 1986", url = "https://doi.org/10.1145/15886.15916" },
+    { title = "Pharr, Jakob, Humphreys, Physically Based Rendering, 4th ed., §7.3 Bounding Volume Hierarchies", url = "https://pbr-book.org/4ed/Primitives_and_Intersection_Acceleration/Bounding_Volume_Hierarchies" },
+]
+proves = ["aabb::tests", "ray::tests", "bvh::tests"]

@@ -1,0 +1,17 @@
+[[capability]]
+name = "MEG magnetic fields by the Sarvas formula"
+description = "Outside any spherically symmetric head, a tangential cortical dipole produces a clean dipolar magnetic field pattern independent of skull conductivity, while a radial dipole or a dipole at the centre produces identically zero magnetic field."
+demo = "demos/bioelectric/#view=head&angle=0"
+model = "Sarvas (1987) eq. 25 closed-form external magnetic field B(r) = (μ_0 / 4π F²)[F(p×r_0) − ((p×r_0)·r)∇F] outside a spherically symmetric conductor."
+assumptions = [
+    "Quasi-static magnetostatics outside a spherically symmetric piecewise-homogeneous conductor.",
+    "Point current dipole strictly inside the conducting sphere; magnetometers on or outside the sphere.",
+]
+valid_range = "Any dipole with |r_0| < R and any magnetometer with |r| >= R."
+references = [
+    { title = "Sarvas, Basic mathematical and electromagnetic concepts of the biomagnetic inverse problem, Phys. Med. Biol. 32(1):11–22 (1987)", url = "https://doi.org/10.1088/0031-9155/32/1/004" },
+]
+proves = [
+    "tests::radial_dipole_is_invisible_to_meg",
+    "tests::central_dipole_is_invisible_to_meg",
+]

@@ -63,8 +63,8 @@ mod webgpu_prototype;
 mod webgpu_prototype_tests;
 
 pub(crate) use repo_rules::{
-    capabilities, changelog, crate_dirs, dependencies, json, public_api, readme_demos,
-    test_descriptions,
+    bridge_exports, capabilities, changelog, crate_dirs, dependencies, json, public_api,
+    readme_demos, test_descriptions, wasm_budget,
 };
 
 use std::fs::{self, File};
@@ -102,6 +102,17 @@ fn main() -> ExitCode {
         Some("import-mesh") => run_subcommand("import-mesh", import_mesh_cmd(&args[1..])),
         Some("sample-glb") => run_subcommand("sample-glb", sample_glb_cmd(&args[1..])),
         Some("public-api") => run_subcommand("public-api", public_api::write_all(&repo_root())),
+        Some("exports") => run_subcommand("exports", bridge_exports::write_all(&repo_root())),
+        Some("split-capabilities") => run_subcommand(
+            "split-capabilities",
+            capabilities::migrate_all(&repo_root()),
+        ),
+        Some("split-budgets") => run_subcommand(
+            "split-budgets",
+            wasm_budget::migrate_budget_file(&repo_root()).map(|n| {
+                eprintln!("split-budgets: wrote {n} per-bundle file(s) under site/pkg-budget/");
+            }),
+        ),
         Some("readme") => run_subcommand("readme", release::readme(&repo_root())),
         Some("changelog") => run_subcommand("changelog", release::changelog(&repo_root())),
         Some("release") => run_subcommand("release", release::run(&repo_root(), &args[1..])),
@@ -118,7 +129,7 @@ fn main() -> ExitCode {
         Some("bake") => run_subcommand("bake", bake::run(&repo_root(), &args[1..])),
         _ => {
             eprintln!(
-                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- ground-truth [--samples <n>]\n       cargo run -p xtask -- moonlit-twinkle [--width <w>] [--height <h>] [--frames <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- readme\n       cargo run -p xtask -- changelog\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite|moonlit-twinkle> [options]\n       cargo run -p xtask -- fit-material [--material <id>] [--cache-dir <dir>] [--date <YYYY-MM-DD>] [--check]"
+                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- ground-truth [--samples <n>]\n       cargo run -p xtask -- moonlit-twinkle [--width <w>] [--height <h>] [--frames <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- exports\n       cargo run -p xtask -- readme\n       cargo run -p xtask -- changelog\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite|moonlit-twinkle> [options]\n       cargo run -p xtask -- fit-material [--material <id>] [--cache-dir <dir>] [--date <YYYY-MM-DD>] [--check]"
             );
             ExitCode::FAILURE
         }
@@ -259,12 +270,7 @@ fn site_report(args: &[String]) -> Result<(), String> {
             .map(|t| (t.clone(), test_descriptions::scan(&crate_dir, &t)))
             .collect();
 
-        let cap_path = crate_dir.join("capabilities.toml");
-        let capabilities = match fs::read_to_string(&cap_path) {
-            Ok(text) => capabilities::parse(&text)
-                .map_err(|e| format!("{}:{}: {}", cap_path.display(), e.line, e.message))?,
-            Err(_) => Vec::new(),
-        };
+        let capabilities = capabilities::load_crate(&crate_dir)?;
         // `cargo test` refuses a missing model card; warn here as well so a
         // report built from a stale tree says what it is publishing without.
         for gap in capabilities::model_card_gaps(&name, &capabilities) {

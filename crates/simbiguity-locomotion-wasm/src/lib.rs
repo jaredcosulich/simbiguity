@@ -600,8 +600,12 @@ mod tests {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("..")
             .join("..");
-        let budget_text =
-            std::fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read pkg-budget.txt");
+        let per_bundle = root.join("site/pkg-budget/simbiguity_locomotion_wasm.txt");
+        let budget_text = if per_bundle.is_file() {
+            std::fs::read_to_string(&per_bundle).expect("read simbiguity_locomotion_wasm.txt")
+        } else {
+            std::fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read pkg-budget.txt")
+        };
         let find_budget = |artifact: &str| -> u64 {
             budget_text
                 .lines()

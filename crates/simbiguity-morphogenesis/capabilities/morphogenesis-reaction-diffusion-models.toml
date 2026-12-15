@@ -1,0 +1,22 @@
+[[capability]]
+name = "morphogenesis.reaction-diffusion.models"
+description = "Deterministic 2D finite-difference solvers for Schnakenberg, Gray-Scott, and Gierer-Meinhardt reaction-diffusion systems with automatic CFL substepping, bit-exact snapshots, and uniform domain growth."
+demo = "demos/patterns/#preset=mitosis"
+model = "Explicit CFL-substepped two-species reaction-diffusion PDE with 5-point conservative surface Laplacian and Crampin-Gaffney-Maini exponential area-growth dilution."
+assumptions = [
+  "Well-mixed local chemical kinetics at each grid cell.",
+  "Deterministic fixed-order IEEE-754 stepping with PCG32 seeded initial perturbations.",
+  "Uniform isotropic domain growth scaling diffusion as 1/s(t)^2 with dilution -2 r u.",
+]
+valid_range = "Grid dimensions >= 2x2, positive physical extents and diffusion rates, non-negative time steps and growth rates."
+references = [
+  { title = "Pearson (1993), Complex Patterns in a Simple System, Science 261, 189-192", url = "https://doi.org/10.1126/science.261.5118.189" },
+  { title = "Gierer & Meinhardt (1972), A Theory of Biological Pattern Formation, Kybernetik 12, 30-39", url = "https://doi.org/10.1007/BF00289234" },
+  { title = "Crampin, Gaffney & Maini (1999), Reaction and Diffusion on Growing Domains, Bull. Math. Biol. 61, 1093-1120", url = "https://doi.org/10.1006/bulm.1999.0131" },
+]
+proves = [
+  "tests/acceptance::uniform_state_stays_uniform_without_noise",
+  "tests/acceptance::patterns_deterministic",
+  "tests/unit::models_steady_states_and_jacobians_are_exact",
+  "tests/unit::snapshot_restore_and_lockstep_are_bit_exact",
+]

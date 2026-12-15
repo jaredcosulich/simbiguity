@@ -1,0 +1,17 @@
+[[capability]]
+name = "Contact-network epidemics & vaccination strategies"
+description = "SIR/SEIR spread over Erdős–Rényi random, Barabási–Albert scale-free, Watts–Strogatz small-world, or caller-supplied contact graphs with random, degree-targeted hub, and ring vaccination, case isolation, and timed distancing interventions."
+demo = "demos/epidemics/#scene=vaccination"
+model = "Discrete-individual contact-network SIR/SEIR with deterministic PCG32 seeding, Pastor-Satorras & Vespignani hub-vulnerability dynamics, and cheap spatial/person point queries."
+assumptions = [
+    "Static undirected contact graph with independent per-edge infection hazards within each fixed time step.",
+]
+valid_range = "Any contact graph with >= 1 person, non-negative per-contact transmission rate, positive recovery rate, and coverage/compliance fractions in [0, 1]."
+references = [
+    { title = "Pastor-Satorras & Vespignani, Immunization of complex networks, Phys. Rev. E 65 (2002)", url = "https://doi.org/10.1103/PhysRevE.65.036104" },
+    { title = "Newman, Spread of epidemic disease on networks, Phys. Rev. E 66 (2002)", url = "https://doi.org/10.1103/PhysRevE.66.016128" },
+]
+proves = [
+    "tests/acceptance::targeted_vaccination_beats_random",
+    "tests/acceptance::epidemics_deterministic",
+]

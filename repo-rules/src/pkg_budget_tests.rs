@@ -90,13 +90,12 @@ mod tests {
     #[test]
     fn test_pkg_budget_reasons_and_limits() {
         let root = repo_root();
-        let budget_file = root.join("site/pkg-budget.txt");
-        if !budget_file.exists() {
+        let budget_path = crate::wasm_budget::default_budget_path(&root);
+        if !budget_path.exists() {
             return;
         }
 
-        let content = fs::read_to_string(&budget_file).unwrap();
-        let entries = parse_pkg_budget(&content).unwrap_or_else(|e| panic!("{e}"));
+        let entries = load_pkg_budgets(&root);
 
         for entry in entries {
             let wasm_path = root.join("site/pkg").join(&entry.name);
@@ -454,11 +453,33 @@ simbiguity_thermal_wasm.wasm 105000
         }
     }
 
-    /// Loads and parses `site/pkg-budget.txt` from `root`.
+    /// Loads and parses every per-bundle `site/pkg-budget/*.txt` file (or
+    /// legacy `site/pkg-budget.txt`) under `root`, enforcing the `# reason:`
+    /// requirement inside each file.
     fn load_pkg_budgets(root: &Path) -> Vec<BudgetEntry> {
-        let budget_content =
-            fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
-        parse_pkg_budget(&budget_content).unwrap_or_else(|e| panic!("{e}"))
+        let budget_path = crate::wasm_budget::default_budget_path(root);
+        if budget_path.is_dir() {
+            let mut files: Vec<_> = fs::read_dir(&budget_path)
+                .expect("read site/pkg-budget/")
+                .filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|p| p.is_file() && p.extension().and_then(|x| x.to_str()) == Some("txt"))
+                .collect();
+            files.sort();
+            assert!(!files.is_empty(), "no *.txt files in site/pkg-budget/");
+            let mut all = Vec::new();
+            for file in files {
+                let content = fs::read_to_string(&file)
+                    .unwrap_or_else(|e| panic!("read {}: {e}", file.display()));
+                let entries = parse_pkg_budget(&content)
+                    .unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+                all.extend(entries);
+            }
+            all
+        } else {
+            let budget_content =
+                fs::read_to_string(&budget_path).expect("read site/pkg-budget.txt");
+            parse_pkg_budget(&budget_content).unwrap_or_else(|e| panic!("{e}"))
+        }
     }
 
     /// Verifies that a crate's `Cargo.toml` depends on `simbiguity-render`
@@ -714,9 +735,7 @@ simbiguity-render = { path = \"../simbiguity-render\", default-features = false,
             "simbiguity-math/src/float.rs must define clamp_f64 and clamp_f32"
         );
 
-        let budget_content =
-            fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
-        let entries = parse_pkg_budget(&budget_content).unwrap_or_else(|e| panic!("{e}"));
+        let entries = load_pkg_budgets(&root);
 
         // Pre-change budgets and baseline sizes from docs/wasm-size-report.md (commit 8e8cb475).
         let scalar_pre_budget: i64 = 406_000;
@@ -777,9 +796,7 @@ simbiguity-render = { path = \"../simbiguity-render\", default-features = false,
             "simbiguity-plot/src/ticks.rs must not use format! in release paths"
         );
 
-        let budget_content =
-            fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
-        let entries = parse_pkg_budget(&budget_content).unwrap_or_else(|e| panic!("{e}"));
+        let entries = load_pkg_budgets(&root);
 
         // Pre-change budgets and baseline sizes from docs/wasm-size-report.md (commit 8e8cb475).
         let scalar_pre_budget: i64 = 466_000;

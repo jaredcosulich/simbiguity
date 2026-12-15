@@ -1,0 +1,17 @@
+[[capability]]
+name = "Ripple tank interference"
+description = "Plane ripples through two slits make Young's fringes; with λ = 2 cm, d = 10 cm and L = 1 m the measured spacing is λL/d = 0.20 m, and the fringes spread as the slits close in."
+demo = "demos/waves/#view=tank"
+model = "The 2D wave equation on a square grid, stepped by leapfrog with the nine-point isotropic Laplacian, walls held at zero, and a graded absorbing sponge at the edges."
+assumptions = [
+    "Small ripples at one depth, so every wavelength travels at the same speed (no dispersion).",
+    "Slits narrower than a wavelength, so each acts as a near-point source.",
+    "The sponge is a graded damping layer, not a perfectly matched layer; it reflects well under a percent at five wavelengths deep.",
+    "Eight or more grid cells per wavelength; coarser grids slow short waves down.",
+]
+valid_range = "Courant numbers up to √3/2 and at least eight cells per wavelength."
+references = [
+    { title = "Young, The Bakerian Lecture: On the Theory of Light and Colours, Phil. Trans. R. Soc. 92, 12 (1802)", url = "https://doi.org/10.1098/rstl.1802.0004" },
+    { title = "Patra & Karttunen, Stencils with isotropic discretization error for differential operators, Numer. Methods PDE 22, 936 (2006)", url = "https://doi.org/10.1002/num.20129" },
+]
+proves = ["tank::tests"]

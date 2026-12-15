@@ -1,6 +1,9 @@
 // morphogenesis.js — the browser API for simbiguity's Turing reaction-diffusion bridge.
 
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./morphogenesis.exports.js";
+
+export { EXPORTS };
 
 export const ENGINE = "morphogenesis";
 export const EXPORT_PREFIX = "morphogenesis_";
@@ -17,30 +20,6 @@ export const PRESET_CODES = Object.freeze({
   pufferfish: 7,
   "gierer-meinhardt": 8,
 });
-
-export const EXPORTS = Object.freeze([
-  "morphogenesis_abi_version",
-  "morphogenesis_activator_ptr",
-  "morphogenesis_dispersion_len",
-  "morphogenesis_dispersion_ptr",
-  "morphogenesis_height",
-  "morphogenesis_last_error_len",
-  "morphogenesis_last_error_ptr",
-  "morphogenesis_new",
-  "morphogenesis_paint_spot",
-  "morphogenesis_preset_code",
-  "morphogenesis_preset_turing_unstable",
-  "morphogenesis_readouts_len",
-  "morphogenesis_readouts_ptr",
-  "morphogenesis_set_diffusion_ratio",
-  "morphogenesis_set_gray_scott",
-  "morphogenesis_set_growth",
-  "morphogenesis_step",
-  "morphogenesis_tail_activator_ptr",
-  "morphogenesis_tail_height",
-  "morphogenesis_tail_width",
-  "morphogenesis_width",
-]);
 
 /** Decodes the flat 20-element `Float64Array` summary readouts buffer. */
 export function decodeReadouts(buf) {

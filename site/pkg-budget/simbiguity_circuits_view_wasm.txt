@@ -1,0 +1,22 @@
+# The circuits engine seen in 3D gets its own bridge, so neither the renderer
+# nor the lean circuits bridge (the .wasm learners copy to embed a circuit)
+# carries it: the c3d_* view, circuit puzzles (levels, goals, share codes) and
+# the sandbox board, all moved out of simbiguity-render-wasm.
+# new bridge, the circuit view plus the shared frame encoder it draws with (measured 298.3 KB);
+# then light in the air in the shared frame encoder (air passes, dust motes, the medium's uniforms) (measured 302.0 KB), +3.7 KB;
+# reason: shapes built once in simbiguity-geometry (f64 TriMesh builders narrowed to f32) and picking through the shared BVH (measured 312.9 KB), +11 KB
+# reason: night vision's u_vision uniform and pixels-per-degree in the shared frame encoder (measured 314027 bytes), +0.3 KB
+# reason: the projected-image light (picture coordinates, its shadow cone and the BindProjector command) in the shared frame encoder (measured 315140 bytes), +0.8 KB
+# reason: indirect light in the shared frame encoder (the probe atlas upload, the GTAO and indirect-light passes, the GI scene target) (measured 317915 bytes), +2.8 KB (0.9%)
+# reason: deterministic IEEE-754 scalar sqrt fallback in simbiguity-math (measured 318573 bytes), +0.7 KB (+0.2%)
+# reason: optical transmission pass (Program::Transmission, SetCull, Uniform::Volume, back-face thickness) in the shared frame encoder (measured 328574 bytes), +10.0 KB
+# reason: volumetric cloud passes (Program::Clouds/CloudApply/CloudShadow, Uniform::Cloud*, BindCloudShadow) in the shared frame encoder (measured 334409 bytes), +5.8 KB
+# reason: outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective atmosphere, floating origin) in the shared frame encoder (measured 343935 bytes), +9.5 KB
+# reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, Uniform::Triplanar and bevelled primitives in shared frame encoder (measured 458851 bytes)
+# reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 445374 bytes)
+# reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 435989 bytes), -9.4 KB
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (combined measured 407652 bytes)
+simbiguity_circuits_view_wasm.wasm 416000
+# reason: WebAssembly SIMD (simd128) build of circuits-view bridge after frame::encode de-monomorphization and draw_order heapsort (measured 432002 bytes), -9.4 KB
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (combined measured 403669 bytes)
+simbiguity_circuits_view_wasm.simd.wasm 412000

@@ -11,72 +11,15 @@
 // only names the calls; see site/docs/browser-api.md for the conventions.
 
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./physics.exports.js";
+
+export { EXPORTS };
 
 /** The export prefix of this bridge. */
 export const ENGINE = "physics";
 
 /** The browser API version this module speaks (`physics_abi_version`). */
 export const ABI_VERSION = 1;
-
-/** Every export of simbiguity_physics_wasm.wasm; checked when it loads. */
-export const EXPORTS = Object.freeze([
-  "physics_abi_version", "physics_advance", "physics_breakage_commands_ptr",
-  "physics_breakage_drop", "physics_breakage_encode", "physics_breakage_frame",
-  "physics_breakage_free", "physics_breakage_hash_hi", "physics_breakage_hash_lo",
-  "physics_breakage_idle", "physics_breakage_mesh_count", "physics_breakage_mesh_indices_len",
-  "physics_breakage_mesh_indices_ptr", "physics_breakage_mesh_vertices_len",
-  "physics_breakage_mesh_vertices_ptr", "physics_breakage_new", "physics_breakage_orbit",
-  "physics_breakage_pause", "physics_breakage_preset", "physics_breakage_readout",
-  "physics_breakage_seek", "physics_breakage_set_floor", "physics_breakage_set_height",
-  "physics_breakage_set_seed", "physics_breakage_zoom", "physics_commands_ptr", "physics_encode",
-  "physics_free", "physics_granular_commands_ptr", "physics_granular_encode",
-  "physics_granular_frame", "physics_granular_free", "physics_granular_hash_hi",
-  "physics_granular_hash_lo", "physics_granular_idle", "physics_granular_mesh_count",
-  "physics_granular_mesh_indices_len", "physics_granular_mesh_indices_ptr",
-  "physics_granular_mesh_vertices_len", "physics_granular_mesh_vertices_ptr",
-  "physics_granular_new", "physics_granular_orbit", "physics_granular_pause",
-  "physics_granular_preset", "physics_granular_readout", "physics_granular_reset",
-  "physics_granular_seek", "physics_granular_set_material", "physics_granular_set_moisture",
-  "physics_granular_walk", "physics_granular_zoom", "physics_hands_commands_ptr", "physics_hands_encode", "physics_hands_frame",
-  "physics_hands_free", "physics_hands_idle", "physics_hands_mesh_count",
-  "physics_hands_mesh_indices_len", "physics_hands_mesh_indices_ptr",
-  "physics_hands_mesh_vertices_len", "physics_hands_mesh_vertices_ptr", "physics_hands_new",
-  "physics_hands_pause", "physics_hands_pointer_down", "physics_hands_pointer_move",
-  "physics_hands_pointer_up", "physics_hands_precision", "physics_hands_preset",
-  "physics_hands_push", "physics_hands_readout", "physics_hands_tilt",
-  "physics_last_error_len", "physics_last_error_ptr",
-  "physics_mech_act", "physics_mech_commands_ptr", "physics_mech_encode", "physics_mech_frame",
-  "physics_mech_free", "physics_mech_idle", "physics_mech_mesh_count",
-  "physics_mech_mesh_indices_len", "physics_mech_mesh_indices_ptr",
-  "physics_mech_mesh_vertices_len", "physics_mech_mesh_vertices_ptr", "physics_mech_new",
-  "physics_mech_pause", "physics_mech_preset", "physics_mech_readout", "physics_mesh_count",
-  "physics_mesh_indices_len", "physics_mesh_indices_ptr", "physics_mesh_surface_len",
-  "physics_mesh_surface_ptr", "physics_mesh_vertices_len", "physics_mesh_vertices_ptr",
-  "physics_momentum", "physics_new_ball_pit", "physics_new_binary",
-  "physics_new_box_drop", "physics_new_chain", "physics_new_cloth", "physics_new_cloth_scene",
-  "physics_new_cradle", "physics_new_double_pendulum", "physics_new_driven_oscillator",
-  "physics_new_figure_eight", "physics_new_orbit", "physics_new_pendulum",
-  "physics_new_projectile", "physics_new_rolling_ramp", "physics_new_sliding_block",
-  "physics_new_spring_mass", "physics_new_tennis_racket", "physics_particle_count",
-  "physics_positions_ptr", "physics_push", "physics_results_ptr", "physics_set_camera",
-  "physics_set_driven_oscillator_c", "physics_set_driven_oscillator_omega", "physics_set_friction",
-  "physics_set_integrator", "physics_set_restitution", "physics_set_time_scale",
-  "physics_set_wind", "physics_smooth_commands_ptr", "physics_smooth_encode",
-  "physics_smooth_frame", "physics_smooth_free", "physics_smooth_idle",
-  "physics_smooth_mesh_count", "physics_smooth_mesh_indices_len",
-  "physics_smooth_mesh_indices_ptr", "physics_smooth_mesh_vertices_len",
-  "physics_smooth_mesh_vertices_ptr", "physics_smooth_new", "physics_smooth_readout",
-  "physics_smooth_set", "physics_softbody_commands_ptr", "physics_softbody_encode",
-  "physics_softbody_frame", "physics_softbody_free", "physics_softbody_hash_hi",
-  "physics_softbody_hash_lo", "physics_softbody_idle", "physics_softbody_mesh_count",
-  "physics_softbody_mesh_indices_len", "physics_softbody_mesh_indices_ptr",
-  "physics_softbody_mesh_vertices_len", "physics_softbody_mesh_vertices_ptr",
-  "physics_softbody_new", "physics_softbody_orbit", "physics_softbody_pause",
-  "physics_softbody_preset", "physics_softbody_press", "physics_softbody_readout",
-  "physics_softbody_zoom", "physics_step_time_ms", "physics_texture_count",
-  "physics_texture_height", "physics_texture_pixels_len", "physics_texture_pixels_ptr",
-  "physics_texture_srgb", "physics_texture_width", "physics_time",
-]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 

@@ -4,7 +4,7 @@
 //
 // Usage:
 //   node scripts/wasm-size.js <file.wasm>
-//   node scripts/wasm-size.js --budget site/pkg-budget.txt --stripped site/pkg \
+//   node scripts/wasm-size.js --budget site/pkg-budget --stripped site/pkg \
 //       --unstripped-scalar target/wasm-unstripped-scalar/wasm32-unknown-unknown/release \
 //       --unstripped-simd target/wasm-unstripped-simd/wasm32-unknown-unknown/release \
 //       --baseline ../v0.1.0/site/pkg
@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { analyzeWasmFile, detectUnusedCodeFlags } from "./wasm-size/analyze.js";
-import { computeGrowth, parseBudgetFile } from "./wasm-size/budget.js";
+import { computeGrowth, loadBudgetEntries } from "./wasm-size/budget.js";
 
 function parseCliArgs(argv) {
   const opts = {};
@@ -38,7 +38,7 @@ function unstrippedPathFor(file, scalarDir, simdDir) {
 }
 
 function runBatch(opts) {
-  const budgetText = fs.readFileSync(opts.budget || "site/pkg-budget.txt", "utf8");
+  const budgetPath = opts.budget || "site/pkg-budget";
   const strippedDir = opts.stripped || "site/pkg";
   const scalarDir =
     opts["unstripped-scalar"] ||
@@ -48,7 +48,7 @@ function runBatch(opts) {
     "target/wasm-unstripped-simd/wasm32-unknown-unknown/release";
   const baselineDir = opts.baseline || "";
 
-  const entries = parseBudgetFile(budgetText);
+  const entries = loadBudgetEntries(budgetPath);
   const results = [];
 
   for (const { file, budgetBytes } of entries) {
@@ -115,7 +115,7 @@ if (opts.budget) {
   process.stdout.write(JSON.stringify(summary, null, 2) + "\n");
 } else {
   process.stderr.write(
-    "Usage: node scripts/wasm-size.js <file.wasm> | --budget site/pkg-budget.txt [options]\n",
+    "Usage: node scripts/wasm-size.js <file.wasm> | --budget site/pkg-budget [options]\n",
   );
   process.exit(1);
 }

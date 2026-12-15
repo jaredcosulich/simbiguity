@@ -19,11 +19,12 @@ import {
 } from "../js/webgpu-photo.js";
 import { runInWebGPUBrowser } from "../../scripts/webgpu-prototype/webgpu-harness.js";
 import { compareGpuFrameWithCpu } from "../../scripts/webgpu-prototype/runner.js";
+import { loadBudgetEntries } from "../../scripts/wasm-size/budget.js";
 
 const REPO_ROOT = path.resolve(new URL("../..", import.meta.url).pathname);
 const RENDER_WASM_PATH = path.join(REPO_ROOT, "site/pkg/simbiguity_render_wasm.wasm");
 const RENDER_SIMD_WASM_PATH = path.join(REPO_ROOT, "site/pkg/simbiguity_render_wasm.simd.wasm");
-const BUDGET_PATH = path.join(REPO_ROOT, "site/pkg-budget.txt");
+const BUDGET_PATH = path.join(REPO_ROOT, "site/pkg-budget");
 const REPORT_PATH = path.join(REPO_ROOT, "docs/webgpu-report.md");
 const FLAGSHIP_HTML_PATH = path.join(REPO_ROOT, "site/demos/flagship-room/index.html");
 
@@ -214,15 +215,11 @@ describe("production WebGPU compute Photo Mode acceptance checks", () => {
     }
   });
 
-  // Verifies acceptance value wasm_budget_within_limits: scalar and SIMD render WASM builds remain within site/pkg-budget.txt limits.
+  // Verifies acceptance value wasm_budget_within_limits: scalar and SIMD render WASM builds remain within site/pkg-budget/ limits.
   it("wasm_budget_within_limits", () => {
-    const budgets = new Map();
-    for (const line of fs.readFileSync(BUDGET_PATH, "utf8").split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith("#")) continue;
-      const [name, limit] = trimmed.split(/\s+/);
-      budgets.set(name, Number(limit));
-    }
+    const budgets = new Map(
+      loadBudgetEntries(BUDGET_PATH).map(({ file, budgetBytes }) => [file, budgetBytes]),
+    );
     const scalarLimit = budgets.get("simbiguity_render_wasm.wasm");
     const simdLimit = budgets.get("simbiguity_render_wasm.simd.wasm");
     assert.ok(scalarLimit > 0 && simdLimit > 0, "render WASM budgets must be present");

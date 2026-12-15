@@ -21,7 +21,9 @@
 //!
 //! Run every rule check with `cargo test -p repo-rules`.
 
+pub mod bridge_exports;
 pub mod capabilities;
+mod capabilities_store;
 pub mod changelog;
 mod changelog_render;
 pub mod json;
@@ -35,7 +37,9 @@ pub mod render_budget_gate;
 pub mod static_checks;
 pub mod test_descriptions;
 pub mod timing_budget;
+mod timing_inventory;
 pub mod wasm_budget;
+mod wasm_budget_files;
 
 #[cfg(test)]
 mod architecture_tests;

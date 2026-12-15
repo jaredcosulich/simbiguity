@@ -1,27 +1,10 @@
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./optics.exports.js";
+
+export { EXPORTS };
 
 export const ENGINE = "optics";
 export const ABI_VERSION = 1;
-
-export const EXPORTS = Object.freeze([
-  "optics_abi_version",
-  "optics_fresnel_transmittance",
-  "optics_last_error_len",
-  "optics_last_error_ptr",
-  "optics_out_len",
-  "optics_out_ptr",
-  "optics_pool_add_source",
-  "optics_pool_calm",
-  "optics_pool_depth_profile",
-  "optics_pool_drop",
-  "optics_pool_eval",
-  "optics_pool_free",
-  "optics_pool_new",
-  "optics_pool_set_lens",
-  "optics_pool_step",
-  "optics_rgba_len",
-  "optics_rgba_ptr",
-]);
 
 export function decodePoolEval(buf) {
   return {

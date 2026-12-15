@@ -1,0 +1,25 @@
+[[capability]]
+name = "Canonical hemodynamic response and convolution"
+description = "The SPM double-gamma HRF (peak near 5 s, undershoot near 15.5 s, integral 5/6) and gamma-variate variant, convolved with event trains and sustained blocks, plus ridge-regularised least-squares deconvolution."
+demo = "demos/hemodynamics/#preset=single"
+model = "Linear time-invariant convolution y(t) = (u * h)(t) with h(t) = Gamma(6, 1) - Gamma(16, 1)/6; Tikhonov least-squares deconvolution (H^T H + lambda I) u = H^T y solved via LU factorisation."
+assumptions = [
+    "Linear time-invariant response: events superpose without saturation (use the Balloon model for hemodynamic nonlinearity).",
+    "One homogeneous cortical region with no spatial point-spread function or draining-vein delay.",
+    "Deconvolution assumes known kernel and additive white observation noise.",
+]
+valid_range = "Positive time steps dt_s, non-negative event onsets, and positive regulariser lambda for stable deconvolution."
+references = [
+    { title = "Friston et al., Nonlinear responses in fMRI: The Balloon model, Volterra kernels, and other hemodynamics, NeuroImage 12(4):466-477 (2000)", url = "https://doi.org/10.1006/nimg.2000.0630" },
+    { title = "Sandrone et al., Weighing brain activity with the balance: Angelo Mosso's original manuscripts come to light, Brain 137(2):621-633 (2014)", url = "https://doi.org/10.1093/brain/awt091" },
+]
+proves = [
+    "tests::canonical_hrf_integral",
+    "tests::canonical_hrf_peaks_near_five_seconds",
+    "tests::canonical_hrf_undershoot",
+    "tests::linear_hrf_superposes",
+    "tests::two_events_1s_apart_blur_while_10s_apart_separate",
+    "tests::block_design_reaches_plateau_and_undershoots",
+    "tests::ridge_deconvolution_recovers_event_onset",
+    "tests::same_inputs_same_response",
+]

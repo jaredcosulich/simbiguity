@@ -1,0 +1,21 @@
+[[capability]]
+name = "Alpha synapses and deterministic spiking networks"
+description = "Excitatory and inhibitory alpha-function conductance synapses with transmission delays, deterministic network stepping with seeded noise currents via simbiguity-core::Rng, and a two-neuron mutually inhibitory half-centre oscillator."
+demo = "demos/neurons/#panel=network&preset=oscillator"
+model = "g_syn(t) = g_max * (t/tau) * exp(1 - t/tau) integrated exactly via its 2-state linear ODE, driving I_syn = g_syn * (E_syn - V_post)."
+assumptions = [
+    "Deterministic chemical synapses with fixed conductance weight (no short-term facilitation/depression or STDP).",
+    "Instantaneous spike detection on upward threshold crossing with constant axonal delay.",
+    "Independent seeded Gaussian noise currents per neuron when noise is enabled.",
+]
+valid_range = "Non-negative g_max and delay_ms, positive tau_ms, and step sizes within the constituent neurons' stability limits."
+references = [
+    { title = "Dayan & Abbott, Theoretical Neuroscience, ch. 5 (Synaptic Conductances)", url = "https://mitpress.mit.edu/9780262541855/theoretical-neuroscience/" },
+]
+proves = [
+    "synapse::tests::alpha_synapse_peaks_at_delay_plus_tau",
+    "synapse::tests::excitatory_and_inhibitory_signs_at_rest",
+    "network::tests::half_centre_oscillator_alternates",
+    "network::tests::excitatory_synapse_triggers_postsynaptic_spike",
+    "network::tests::same_inputs_same_spikes",
+]

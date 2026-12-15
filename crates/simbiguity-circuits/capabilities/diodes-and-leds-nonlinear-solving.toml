@@ -1,0 +1,23 @@
+[[capability]]
+name = "Diodes and LEDs (nonlinear solving)"
+description = "Newton-Raphson nonlinear solver for Shockley diode and LED components."
+model = "The Shockley diode equation, I = I_s·(e^(V / (n·V_T)) − 1), solved by Newton-Raphson with SPICE's junction-voltage limiting to stop the exponential overshooting."
+assumptions = [
+    "Room temperature: the thermal voltage V_T is fixed near 25.85 mV.",
+    "No reverse breakdown, junction capacitance or series resistance; a reversed diode only leaks its tiny saturation current (diode_reversed).",
+    "An LED is a Shockley diode with a higher turn-on voltage that blows when driven with no current-limiting resistor (led_direct_blows).",
+]
+valid_range = "Forward and reverse bias at room temperature, below breakdown; Newton runs at most 100 iterations per solve."
+references = [
+    { title = "Shockley, The Theory of p-n Junctions in Semiconductors and p-n Junction Transistors (Bell System Technical Journal, 1949)", url = "https://doi.org/10.1002/j.1538-7305.1949.tb03645.x" },
+    { title = "Nagel, SPICE2: A Computer Program to Simulate Semiconductor Circuits (UC Berkeley, 1975)", url = "https://www2.eecs.berkeley.edu/Pubs/TechRpts/1975/9602.html" },
+]
+proves = [
+  "tests/nonlinear::diode_with_1k_from_5v_drops_0_6925_volts",
+  "tests/nonlinear::two_diodes_in_series",
+  "tests/nonlinear::diode_reversed",
+  "tests/nonlinear::led_with_160_ohm",
+  "tests/nonlinear::led_with_330_ohm",
+  "tests/nonlinear::led_direct_blows",
+  "invariants_tests::tests::kcl_with_diodes"
+]

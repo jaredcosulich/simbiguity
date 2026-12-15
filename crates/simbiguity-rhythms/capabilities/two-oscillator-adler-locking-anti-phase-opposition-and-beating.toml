@@ -1,0 +1,19 @@
+[[capability]]
+name = "Two-oscillator Adler locking, anti-phase opposition and beating"
+description = "Two coupled phase oscillators showing the locking threshold K >= |Δω|, equilibrium phase φ* = asin(Δω / K), anti-phase opposition (Huygens clocks), and periodic beating T = 2π / √(Δω² − K²)."
+demo = "demos/rhythms/#panel=pair&preset=locked-in-phase"
+model = "Adler phase-difference equation dφ/dt = Δω ∓ K sin(φ) for in-phase and anti-phase sinusoidal coupling, integrated by fixed-step RK4."
+assumptions = [
+    "Phase-only oscillators with pure first-harmonic sinusoidal coupling (no inertial pendulum swing or escapement impulse dynamics).",
+    "Deterministic except for optional seeded phase noise.",
+]
+valid_range = "Finite angular frequencies ω_1, ω_2, non-negative coupling strength K, positive time step dt."
+references = [
+    { title = "Strogatz, From Kuramoto to Crawford, Physica D 143(1-4):1-20 (2000)", url = "https://doi.org/10.1016/S0167-2789(00)00094-4" },
+    { title = "Kuramoto model (Wikipedia)", url = "https://en.wikipedia.org/wiki/Kuramoto_model" },
+]
+proves = [
+    "tests/acceptance::pair_locks_at_thirty_degrees",
+    "tests/acceptance::pair_beats_when_too_weak",
+    "tests/acceptance::pair_anti_phase_locks_in_opposition",
+]

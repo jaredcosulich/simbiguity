@@ -1,4 +1,7 @@
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./rivers.exports.js";
+
+export { EXPORTS };
 
 export const ENGINE = "rivers";
 export const EXPORT_PREFIX = "rivers_";
@@ -10,28 +13,6 @@ export const SCENE_CODES = Object.freeze({
   weir: 2,
   basin: 3,
 });
-
-export const EXPORTS = Object.freeze([
-  "rivers_abi_version",
-  "rivers_bed_ptr",
-  "rivers_breach_dam",
-  "rivers_cell_size",
-  "rivers_depth_ptr",
-  "rivers_froude_ptr",
-  "rivers_height",
-  "rivers_last_error_len",
-  "rivers_last_error_ptr",
-  "rivers_new",
-  "rivers_readouts_len",
-  "rivers_readouts_ptr",
-  "rivers_set_manning",
-  "rivers_set_rain",
-  "rivers_set_weir",
-  "rivers_step",
-  "rivers_vx_ptr",
-  "rivers_vz_ptr",
-  "rivers_width",
-]);
 
 /** Decodes the flat 10-element `Float64Array` summary readouts buffer. */
 export function decodeReadouts(buf) {

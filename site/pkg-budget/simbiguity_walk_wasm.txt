@@ -1,0 +1,32 @@
+# The walk demo gets its own bridge: added to the physics bridge it measured
+# 221.7 KB against that bridge's 176 KB budget (+26%), far past the 5% cap.
+# reason: new walk bridge: triangle-mesh colliders, the character controller, the crosshair ray cast, the room and first-person drawing (measured 144.8 KB)
+# reason: loose props (books, a crate pyramid, a crate on the ramp): the rigid-body contact solver and the materials catalog for their masses and frictions (measured 264392 bytes), +118 KB
+# reason: the physics world it links now solves joints (hinge/slider/ball/weld rows with limits, springs and motors) and body pushes at a point, even with no joints in the room (measured 278828 bytes), +14 KB (+5.5%)
+# reason: the projected-image light in the shared frame encoder it links (measured 280043 bytes), +0.5 KB
+# reason: the physics world it links now runs continuous collision (sweep margins, the turning sweep, the implicit gyroscopic step) for small fast props (measured 293369 bytes), +13 KB (+5%)
+# reason: the material catalog it links now carries elastic constants (Young's modulus, Poisson's ratio, loss factor) and four more sources for every solid (measured 294629 bytes), +1.2 KB
+# reason: the physics world it links now solves hand grips (the force- and torque-limited grip rows and the hand inputs), even with no hands in the room (measured 298810 bytes before the material catalog's elastic constants), +5.4 KB (+2%)
+# reason: the physics solver it links now runs mechanisms in every World::step: couplings (gears, racks, ratchets, cams), lock stumps and the anchor escapement (measured 304924 bytes before hands; 309689 bytes with hands), +9.3 KB (+3%)
+# reason: indirect light in the shared frame encoder it links (probe atlas upload, GTAO and indirect-light passes) (measured 312507 bytes), +2.8 KB (0.9%)
+# reason: static and kinetic friction (μs/μk) in simbiguity-materials and stick-slip contact/torsional friction in simbiguity-physics (measured 313990 bytes), +1.5 KB (0.5%)
+# reason: SIMD XPBD graph-coloured batch projection and SIMD GJK support search linked via simbiguity-physics (measured 327854 bytes), +13.9 KB (+4.4%)
+# reason: shared frame encoder transmission pass and 5 new transmissive catalog materials in simbiguity-materials (measured 340906 bytes), +12.9 KB
+# reason: layered-surface catalog entries/Layers in simbiguity-materials and u_coat/u_sheen/BindLut in the shared frame encoder, +4.0 KB (+1.2%)
+# reason: the physics world it links now evaluates brittle fracture (Hertzian impact stress + 3D Voronoi fragmentation) in World::step and carries Strength + Porous citations in simbiguity-materials (measured 410366 bytes), +49.5 KB
+# reason: shared frame encoder SSS pass + 5 new translucent catalog materials in simbiguity-materials (measured 419060 bytes), +8.7 KB (+2.1%)
+# reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 431782 bytes), +9.1 KB
+# reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, MaterialCache procedural textures, bevelled crates/furniture and triplanar mapping in walk demo (measured 628787 bytes)
+# reason: simbiguity-props procedural prop kit (swept oak skirting, woven rug, bevelled table, turned-leg walnut chairs, cast-iron radiator) in the walkable room (measured 666616 bytes)
+# reason: the physics world it links now solves ropes over pulleys (tension-only rope constraints, capstan friction, breaking tension) in every World::step (measured 678468 bytes), +11.9 KB (+1.8%)
+# reason: feature-gate optional physics subsystems (cloth, fracture, softbody, granular) out of simbiguity-walk-wasm via default-features = false (measured 545592 bytes), -136.5 KB (-20.0%)
+# reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 526095 bytes)
+# reason: de-monomorphized frame::encode, compact draw_order heapsort, and replaced core::slice::sort::stable instantiations in simbiguity-physics (measured 508233 bytes), -17.9 KB
+# reason: remove dynamic f64::clamp float formatting from WASM release paths (combined measured 481730 bytes)
+simbiguity_walk_wasm.wasm 491500
+# reason: WebAssembly SIMD (simd128) build of walk bridge linking simbiguity-physics ropes over pulleys (measured 667725 bytes), +11.6 KB (+1.8%)
+# reason: feature-gate optional physics subsystems (cloth, fracture, softbody, granular) out of simbiguity-walk-wasm SIMD build via default-features = false (measured 536582 bytes), -134.8 KB (-20.1%)
+# reason: WebAssembly SIMD (simd128) build of walk bridge with feature-gated simbiguity-render passes (keeps probes, measured 517267 bytes)
+# reason: de-monomorphized frame::encode and physics sort de-duplication in walk SIMD build (measured 499412 bytes), -17.9 KB
+# reason: WebAssembly SIMD (simd128) build after removing dynamic f64::clamp float formatting (combined measured 472913 bytes)
+simbiguity_walk_wasm.simd.wasm 482500

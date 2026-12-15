@@ -1,0 +1,19 @@
+[[capability]]
+name = "Elevation mass balance, climate-driven retreat, Weertman sliding, and glacial abrasion"
+description = "Linear mass-balance gradient around the equilibrium-line altitude (ELA) driven by climate temperature and precipitation shifts, advancing and retreating glacier tongues with tracked terminus elevation, coupled to Weertman basal sliding and sliding-proportional bedrock abrasion rates."
+demo = "demos/glaciers/#scene=carve"
+model = "Linear elevation mass balance with atmospheric lapse-rate ELA shift, Weertman (1957) basal sliding ub = Cs·τb^m, and Hallet (1979) abrasion rate proportional to basal sliding speed."
+assumptions = [
+    "Bedrock abrasion rate is emitted as a plain output field so callers can couple carving to any terrain engine without crate dependencies.",
+    "Positive-preserving flux limiting guarantees non-negative ice thickness and exact mass-balance conservation.",
+]
+valid_range = "Finite ELA, positive balance gradient, non-negative Weertman sliding and abrasion coefficients."
+references = [
+    { title = "Weertman, On the sliding of glaciers, J. Glaciol. 3 (1957)", url = "https://doi.org/10.3189/S0022143000024709" },
+    { title = "Hallet, A theoretical model of glacial abrasion, J. Glaciol. 23 (1979)", url = "https://doi.org/10.3189/S0022143000029725" },
+    { title = "Humphrey & Raymond, Hydrology, erosion and sediment production in a surging glacier: Variegated Glacier, Alaska, J. Glaciol. 40 (1994)", url = "https://doi.org/10.3189/S0022143000012429" },
+]
+proves = [
+    "tests/acceptance::raising_ela_retreats_terminus",
+    "tests/acceptance::glacier_256x256_year",
+]

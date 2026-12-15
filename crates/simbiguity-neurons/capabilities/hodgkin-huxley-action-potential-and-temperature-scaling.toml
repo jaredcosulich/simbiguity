@@ -1,0 +1,22 @@
+[[capability]]
+name = "Hodgkin-Huxley action potential and temperature scaling"
+description = "The 1952 four-variable squid giant axon membrane (V, m, h, n) in modern sign convention (rest near -65 mV), all-or-none action potential overshoot >= +30 mV, absolute refractory period, and Q10 = 3 gating acceleration phi(T) = 3^((T - 6.3)/10)."
+demo = "demos/neurons/#panel=membrane&preset=suprathreshold"
+model = "C_m dV/dt = I_ext - g_Na m^3 h (V - E_Na) - g_K n^4 (V - E_K) - g_L (V - E_L) with Rush-Larsen exponential-Euler gating and semi-implicit exponential-Euler voltage step."
+assumptions = [
+    "Single-compartment squid-axon Na+ and K+ channel kinetics (1952), not mammalian myelinated channels.",
+    "Constant reversal potentials E_Na, E_K, E_L (no intracellular or extracellular ion concentration drift).",
+    "Uniform Q10 = 3 temperature scaling applied identically to all three gates.",
+]
+valid_range = "Positive capacitance C_m, non-negative conductances, and time step dt_ms <= min(0.1, 0.05 / phi(T))."
+references = [
+    { title = "Hodgkin & Huxley, A quantitative description of membrane current and its application to conduction and excitation in nerve, J. Physiol. 117(4):500-544 (1952)", url = "https://doi.org/10.1113/jphysiol.1952.sp004764" },
+    { title = "Dayan & Abbott, Theoretical Neuroscience, ch. 5-6", url = "https://mitpress.mit.edu/9780262541855/theoretical-neuroscience/" },
+]
+proves = [
+    "hh::tests::hh_rests_near_minus_65",
+    "hh::tests::hh_spike_overshoots",
+    "hh::tests::temperature_factor_at_16_3_c",
+    "hh::tests::second_spike_fails_when_refractory",
+    "hh::tests::hh_subthreshold_pulse_decays_without_spiking",
+]

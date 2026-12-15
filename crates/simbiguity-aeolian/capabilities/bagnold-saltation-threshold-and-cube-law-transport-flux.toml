@@ -1,0 +1,19 @@
+[[capability]]
+name = "Bagnold saltation threshold and cube-law transport flux"
+description = "Closed-form fluid threshold friction velocity u*t = A·√((ρs−ρ)/ρ · g·d) (0.230 m/s for 0.25 mm quartz sand) and Bagnold saltation flux q = C·√(d/D)·(ρ/g)·u*³ (zero below threshold), with sand and age-cohesive snow presets."
+demo = "demos/dunes/#scene=threshold"
+model = "Bagnold (1941) fluid threshold and equilibrium saltation mass flux with Li & Pomeroy (1997) snow sintering cohesion scaling with snowpack age."
+assumptions = [
+    "Steady, fully developed equilibrium saltation above threshold friction velocity.",
+    "Dry granular sand (zero cohesion) or sintered snow represented by an effective cohesive shear stress.",
+]
+valid_range = "Positive grain diameter, grain density > air density, positive gravity and bulk density, non-negative friction velocity."
+references = [
+    { title = "Bagnold, The Physics of Blown Sand and Desert Dunes (Methuen, 1941)", url = "https://doi.org/10.1007/978-94-009-5682-7" },
+    { title = "Li & Pomeroy, Estimates of threshold wind speeds for snow transport using meteorological data, J. Appl. Meteorol. 36 (1997)", url = "https://doi.org/10.1175/1520-0450(1997)036<0205:EOTWSF>2.0.CO;2" },
+]
+proves = [
+    "tests/acceptance::sand_threshold_friction_velocity",
+    "tests/acceptance::bagnold_flux_cube_law",
+    "tests/acceptance::no_transport_below_threshold",
+]

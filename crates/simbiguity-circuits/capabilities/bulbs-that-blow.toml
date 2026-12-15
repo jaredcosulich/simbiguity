@@ -1,0 +1,18 @@
+[[capability]]
+name = "Bulbs that blow"
+description = "Overdrive a bulb and its filament burns out, opening the circuit, and it stays blown until it is replaced. In series, the most overloaded bulb goes first."
+demo = "demos/hello-circuit/#closed&v=20"
+model = "A bulb burns out the moment it dissipates more than twice its rated power (about 1.41 × its rated voltage), and from then on it is an open circuit."
+assumptions = [
+    "Burn-out is instant and certain at the threshold; a real filament heats over time and fails with some randomness.",
+    "When several bulbs are overloaded at once, only the most overloaded one blows in that step, and the circuit is re-solved.",
+]
+valid_range = "Steady overloads; brief surges shorter than one step are not seen."
+references = [
+    { title = "OpenStax University Physics Vol. 2, 9.5 Electrical Energy and Power", url = "https://openstax.org/books/university-physics-volume-2/pages/9-5-electrical-energy-and-power" },
+]
+proves = [
+  "tests/analysis::overloaded_bulb_blows_and_opens_the_circuit",
+  "tests/analysis::most_overloaded_series_bulb_blows_first_and_saves_the_other",
+  "tests/analysis::blown_bulb_persists_until_replaced",
+]

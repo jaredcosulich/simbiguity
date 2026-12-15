@@ -1,0 +1,15 @@
+[[capability]]
+name = "Things cool and warm over time"
+description = "Heat stores (a cup, a room's air, a wall) joined by thermal links, stepped in time: tea at 80 °C with a 600 s time constant in a 20 °C room is at 42.07 °C after one time constant, and a 1 kW heater warms a kilogram of water 14.33 K in a minute."
+demo = "demos/thermal/"
+model = "A lumped thermal network: each node holds heat C·T, each link carries G·(T₁ − T₂), solved by backward Euler, (C/dt + L)·ΔT = P − L·T, with the shared LU solver. Unconditionally stable, first-order accurate, and conserves energy in a closed network."
+assumptions = [
+    "Each node has one temperature throughout (no gradients inside a cup or a wall lump).",
+    "Material properties do not change with temperature.",
+    "No phase changes: water does not boil or freeze.",
+]
+valid_range = "Any time step; accuracy is first order, so choose dt well below the network's shortest time constant C/G for smooth curves."
+references = [
+    { title = "Incropera, DeWitt, Bergman & Lavine, Fundamentals of Heat and Mass Transfer, 7th ed. (2011), §5.2 the lumped capacitance method", url = "https://www.wiley.com/en-us/Fundamentals+of+Heat+and+Mass+Transfer%2C+7th+Edition-p-9780470501979" },
+]
+proves = ["network::tests"]

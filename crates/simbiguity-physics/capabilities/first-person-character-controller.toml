@@ -1,0 +1,22 @@
+[[capability]]
+name = "first-person character controller"
+description = "A person-sized capsule that walks, slides along walls, climbs stairs, stays off steep slopes and falls off ledges, for first-person games."
+model = "Kinematic collide-and-slide: each step the wished motion is swept against the level; at each hit the part of the leftover motion into the surface is removed and the rest swept again (up to 4 times). On the ground each move is also tried lifted by a step height. In the air the walker falls by v·dt − ½·g·dt², exact for constant gravity."
+assumptions = [
+    "The player is kinematic: forces do not push them, and they do not yet push dynamic bodies.",
+    "Defaults are real-world figures: radius 0.3 m, height 1.75 m, eyes at 1.6 m, walking at 1.4 m/s, 0.2 m step, 45° steepest slope, g = 9.80665 m/s².",
+    "Surfaces tilted more than the slope limit act as walls; standing on the edge of a ledge holds only while floor lies within a step below the soles.",
+    "No jumping, crouching or running.",
+]
+valid_range = "Fixed steps around 1/60 s; static triangle-mesh levels. Non-positive or non-finite steps and impossible bodies (shorter than they are wide, a 90° slope limit) are refused."
+references = [
+    { title = "Fauerby, Improved Collision Detection and Response (2003)", url = "https://www.peroxide.dk/papers/collision/collision.pdf" },
+    { title = "OpenStax University Physics Vol. 1, 3.5 Free Fall", url = "https://openstax.org/books/university-physics-volume-1/pages/3-5-free-fall" },
+]
+proves = [
+    "character_tests::walks_up_a_staircase",
+    "character_tests::cannot_climb_a_50_degree_slope",
+    "character_tests::slides_along_a_wall_at_45_degrees",
+    "character_tests::falls_with_g",
+    "character_tests::same_walk_twice_is_bit_identical"
+]

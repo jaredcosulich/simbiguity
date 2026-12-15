@@ -1,0 +1,15 @@
+[[capability]]
+name = "lightning.dbm.fractal"
+description = "Dielectric breakdown model (DBM) branching discharge growth with branching exponent eta, box-counting fractal dimension, and return-stroke current weighting."
+model = "Stochastic perimeter growth with probability proportional to |E|^eta driven by Laplace potential solves and PCG32 deterministic sampling."
+assumptions = [
+  "Growth proceeds one lattice site per stepped-leader increment.",
+  "Branching morphology is governed by the dimensionless field exponent eta >= 0.",
+  "Deterministic seeded RNG produces bit-identical discharge trees across platforms.",
+]
+valid_range = "Branching exponent eta >= 0 (eta = 0 Eden compact cluster, eta = 1 DLA-like fractal, eta = 2..4 stringy lightning bolts)."
+references = [
+  { title = "Niemeyer, Pietronero & Wiesmann (1984), Fractal Dimension of Dielectric Breakdown, Phys. Rev. Lett. 52, 1033", url = "https://doi.org/10.1103/PhysRevLett.52.1033" },
+  { title = "Kim & Lin (2007), Physically Based Animation and Rendering of Lightning, Pacific Graphics 2007", url = "https://doi.org/10.1109/PG.2007.36" },
+]
+proves = ["dbm::tests::dbm_eta_one_fractal_dimension", "dbm::tests::eta_zero_is_compact", "dbm::tests::lightning_deterministic"]

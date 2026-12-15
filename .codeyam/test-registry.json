@@ -2196,7 +2196,7 @@
       "file": "repo-rules/src/bridge_api_tests.rs",
       "format": "cargo",
       "key": "bridge_api_tests::tests::bridge_exports_match_js_and_docs",
-      "line": 187,
+      "line": 161,
       "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
       "runner": "cargo"
     },
@@ -2205,7 +2205,7 @@
       "file": "repo-rules/src/bridge_api_tests.rs",
       "format": "cargo",
       "key": "bridge_api_tests::tests::circuits_golden_hashes_unchanged",
-      "line": 232,
+      "line": 205,
       "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
       "runner": "cargo"
     },
@@ -2214,7 +2214,7 @@
       "file": "repo-rules/src/bridge_api_tests.rs",
       "format": "cargo",
       "key": "bridge_api_tests::tests::every_bridge_reports_its_abi_version",
-      "line": 169,
+      "line": 108,
       "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
       "runner": "cargo"
     },
@@ -2223,8 +2223,80 @@
       "file": "repo-rules/src/bridge_api_tests.rs",
       "format": "cargo",
       "key": "bridge_api_tests::tests::every_export_follows_the_naming_pattern",
-      "line": 134,
+      "line": 73,
       "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every generated `site/js/engines/<engine>.exports.js` matches its Rust bridge crate byte-for-byte, and every `site/js/engines/<engine>.js` imports `EXPORTS` from that generated file rather than maintaining a hand-sorted copy.",
+      "file": "repo-rules/src/bridge_api_tests.rs",
+      "format": "cargo",
+      "key": "bridge_api_tests::tests::generated_bridge_exports_are_up_to_date",
+      "line": 126,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`bridge_info_from_dir` extracts crate name, underscore engine prefix, and hyphenated JS module stem from `simbiguity-*-wasm` directories and ignores non-bridge directories or files.",
+      "file": "repo-rules/src/bridge_exports_tests.rs",
+      "format": "cargo",
+      "key": "bridge_exports::tests::bridge_info_from_dir_parses_bridge_dirs_and_skips_others",
+      "line": 34,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`discover_bridges` returns every `crates/simbiguity-*-wasm` directory sorted by engine name and errors when no bridge crates exist.",
+      "file": "repo-rules/src/bridge_exports_tests.rs",
+      "format": "cargo",
+      "key": "bridge_exports::tests::discover_bridges_sorts_by_engine_and_rejects_empty_crates_dir",
+      "line": 66,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`format_export_diff` reports missing and stale names cleanly and falls back to a header/formatting note when the export sets match.",
+      "file": "repo-rules/src/bridge_exports_tests.rs",
+      "format": "cargo",
+      "key": "bridge_exports::tests::format_export_diff_names_missing_stale_and_formatting_changes",
+      "line": 181,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`render_exports_js` and `parse_exports_js` round-trip sorted export lists, and `parse_exports_js` rejects missing or unterminated `EXPORTS` arrays.",
+      "file": "repo-rules/src/bridge_exports_tests.rs",
+      "format": "cargo",
+      "key": "bridge_exports::tests::render_and_parse_exports_js_round_trip_and_reject_malformed",
+      "line": 151,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`rust_exports_in_source` extracts exported `extern \"C\" fn` identifiers while ignoring commented-out lines and non-C functions.",
+      "file": "repo-rules/src/bridge_exports_tests.rs",
+      "format": "cargo",
+      "key": "bridge_exports::tests::rust_exports_in_source_ignores_comments_and_collects_c_exports",
+      "line": 88,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`rust_exports` reads top-level `src/*.rs` files while skipping `tests.rs`, `*_tests.rs`, and nested internal submodules so internal/test exports are never added to `<engine>.exports.js`.",
+      "file": "repo-rules/src/bridge_exports_tests.rs",
+      "format": "cargo",
+      "key": "bridge_exports::tests::rust_exports_reads_top_level_src_and_skips_test_and_nested_files",
+      "line": 109,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`write_all` generates `<engine>.exports.js` idempotently and `check_all` / `check_bridge` pass when current and fail naming `xtask exports` when a Rust export is added without regenerating or a file is missing.",
+      "file": "repo-rules/src/bridge_exports_tests.rs",
+      "format": "cargo",
+      "key": "bridge_exports::tests::write_all_and_check_all_detect_missing_and_stale_exports",
+      "line": 204,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
       "runner": "cargo"
     },
     {
@@ -2232,7 +2304,7 @@
       "file": "xtask/src/budget_restore.rs",
       "format": "cargo",
       "key": "budget_restore::tests::budget_parsers_extract_valid_values_and_reject_malformed_inputs",
-      "line": 258,
+      "line": 261,
       "registeredAt": "2026-12-11T00:04:45.350161821+00:00",
       "runner": "cargo"
     },
@@ -2241,7 +2313,7 @@
       "file": "xtask/src/budget_restore.rs",
       "format": "cargo",
       "key": "budget_restore::tests::budgets_loosened",
-      "line": 446,
+      "line": 442,
       "registeredAt": "2026-12-11T00:04:45.350161821+00:00",
       "runner": "cargo"
     },
@@ -2250,7 +2322,7 @@
       "file": "xtask/src/budget_restore.rs",
       "format": "cargo",
       "key": "budget_restore::tests::find_loosened_budgets_detects_each_loosened_budget_and_allows_tightening",
-      "line": 330,
+      "line": 333,
       "registeredAt": "2026-12-11T00:04:45.350161821+00:00",
       "runner": "cargo"
     },
@@ -2259,7 +2331,7 @@
       "file": "xtask/src/budget_restore.rs",
       "format": "cargo",
       "key": "budget_restore::tests::flagship_room_flip_floor",
-      "line": 367,
+      "line": 370,
       "registeredAt": "2026-12-11T00:04:45.350161821+00:00",
       "runner": "cargo"
     },
@@ -2268,7 +2340,7 @@
       "file": "xtask/src/budget_restore.rs",
       "format": "cargo",
       "key": "budget_restore::tests::thermal_wasm_size",
-      "line": 408,
+      "line": 411,
       "registeredAt": "2026-12-11T00:04:45.350161821+00:00",
       "runner": "cargo"
     },
@@ -2861,7 +2933,7 @@
       "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::dangling_proves_labels_entries_with_crate_and_capability",
-      "line": 311,
+      "line": 308,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
@@ -2897,7 +2969,7 @@
       "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::every_proves_entry_in_the_repo_matches_a_test",
-      "line": 297,
+      "line": 294,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
@@ -2906,7 +2978,7 @@
       "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::every_simulation_capability_has_a_model_card",
-      "line": 502,
+      "line": 499,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
@@ -2942,7 +3014,7 @@
       "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::malformed_references_are_errors",
-      "line": 412,
+      "line": 409,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
@@ -2960,7 +3032,7 @@
       "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::missing_card_fields_lists_what_is_absent",
-      "line": 461,
+      "line": 458,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
@@ -2969,7 +3041,7 @@
       "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::model_card_gaps_name_the_crate_and_capability",
-      "line": 483,
+      "line": 480,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
@@ -2989,6 +3061,15 @@
       "key": "capabilities::tests::parses_every_key_of_each_capability",
       "line": 6,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`has_manifest`, `load_crate`, `migrate_crate`, and `migrate_all` read both `capabilities/*.toml` and legacy `capabilities.toml`, split legacy manifests into per-capability files while removing the old file, and leave the legacy file intact on parse error.",
+      "file": "repo-rules/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::per_file_capabilities_load_and_migrate_cleanly",
+      "line": 570,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
       "runner": "cargo"
     },
     {
@@ -3023,7 +3104,7 @@
       "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::references_accept_any_key_order_and_an_empty_list",
-      "line": 398,
+      "line": 395,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
@@ -3032,7 +3113,7 @@
       "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::references_parse_as_title_and_url",
-      "line": 355,
+      "line": 352,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
@@ -3041,8 +3122,17 @@
       "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::simulation_crates_need_model_cards_and_presentation_crates_do_not",
-      "line": 433,
+      "line": 430,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`slug_for_name` produces stable lowercase ASCII filenames, strips apostrophes, truncates long titles at word boundaries, and falls back to `\"capability\"` on non-alphanumeric input.",
+      "file": "repo-rules/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::slug_for_name_normalizes_and_truncates",
+      "line": 527,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
       "runner": "cargo"
     },
     {
@@ -3050,7 +3140,7 @@
       "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::source_tests_finds_unit_and_integration_tests",
-      "line": 253,
+      "line": 250,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
@@ -3059,8 +3149,17 @@
       "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::source_tests_of_an_empty_directory_is_empty",
-      "line": 281,
+      "line": 278,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`split_manifest_blocks` splits multi-capability TOML into one block per capability, keeps adjacent `#` comments attached, and disambiguates duplicate slugs with numeric suffixes.",
+      "file": "repo-rules/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::split_manifest_blocks_preserves_comments_and_disambiguates_duplicates",
+      "line": 544,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
       "runner": "cargo"
     },
     {
@@ -3077,7 +3176,7 @@
       "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::unmatched_proves_accepts_tests_modules_and_prefixes",
-      "line": 198,
+      "line": 195,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
@@ -3086,7 +3185,7 @@
       "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::unmatched_proves_reports_each_dangling_entry_with_its_capability",
-      "line": 217,
+      "line": 214,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
@@ -3095,7 +3194,7 @@
       "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::unmatched_proves_with_no_tests_flags_every_entry",
-      "line": 240,
+      "line": 237,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
@@ -4551,6 +4650,15 @@
       "line": 525,
       "platformGate": "unix",
       "registeredAt": "2026-12-08T12:21:19.901761764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `scripts/check-budgets.sh` accepts a per-bundle `pkg-budget/` directory, passes when within budget, refuses over-budget artifacts, refuses empty directories, and cleans up its temporary merged budget file.",
+      "file": "repo-rules/src/check_budgets_tests.rs",
+      "format": "cargo",
+      "key": "check_budgets_tests::tests::test_check_budgets_supports_per_bundle_directory_and_cleans_tmp",
+      "line": 693,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
       "runner": "cargo"
     },
     {
@@ -9043,7 +9151,7 @@
       "file": "crates/simbiguity-wildfire/tests/acceptance.rs",
       "format": "cargo",
       "key": "fire_runs_faster_uphill",
-      "line": 97,
+      "line": 98,
       "registeredAt": "2026-12-15T00:04:48.575653207+00:00",
       "runner": "cargo"
     },
@@ -9052,7 +9160,7 @@
       "file": "crates/simbiguity-wildfire/tests/acceptance.rs",
       "format": "cargo",
       "key": "fire_stops_at_moisture_of_extinction",
-      "line": 63,
+      "line": 64,
       "registeredAt": "2026-12-15T00:04:48.575653207+00:00",
       "runner": "cargo"
     },
@@ -9061,7 +9169,7 @@
       "file": "crates/simbiguity-wildfire/tests/acceptance.rs",
       "format": "cargo",
       "key": "firebreak_holds_in_light_wind_and_spots_across_in_strong_wind",
-      "line": 179,
+      "line": 180,
       "registeredAt": "2026-12-15T00:04:48.575653207+00:00",
       "runner": "cargo"
     },
@@ -11591,7 +11699,7 @@
       "file": "crates/simbiguity-wildfire/tests/acceptance.rs",
       "format": "cargo",
       "key": "fuel_model_1_spread_matches_behaveplus",
-      "line": 136,
+      "line": 137,
       "registeredAt": "2026-12-15T00:04:48.575653207+00:00",
       "runner": "cargo"
     },
@@ -11600,7 +11708,7 @@
       "file": "crates/simbiguity-wildfire/tests/acceptance.rs",
       "format": "cargo",
       "key": "fuel_models_catalog_ellipse_and_error_validation",
-      "line": 311,
+      "line": 312,
       "registeredAt": "2026-12-15T00:04:48.575653207+00:00",
       "runner": "cargo"
     },
@@ -20384,7 +20492,7 @@
       "file": "crates/simbiguity-wildfire/tests/acceptance.rs",
       "format": "cargo",
       "key": "no_wind_flat_fire_is_circular",
-      "line": 40,
+      "line": 41,
       "registeredAt": "2026-12-15T00:04:48.575653207+00:00",
       "runner": "cargo"
     },
@@ -22075,7 +22183,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::circuits_view_wasm_render_gate_saved_bytes",
-      "line": 682,
+      "line": 703,
       "registeredAt": "2026-12-11T23:42:08.140305752+00:00",
       "runner": "cargo"
     },
@@ -22084,7 +22192,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::circuits_view_wasm_size_reduced",
-      "line": 770,
+      "line": 789,
       "registeredAt": "2026-12-12T02:28:25.137851009+00:00",
       "runner": "cargo"
     },
@@ -22093,7 +22201,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::five_bridges_scalar_bytes_saved",
-      "line": 242,
+      "line": 241,
       "registeredAt": "2026-12-11T20:12:38.465483514+00:00",
       "runner": "cargo"
     },
@@ -22102,7 +22210,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::house_wasm_render_gate_saved_bytes",
-      "line": 660,
+      "line": 681,
       "registeredAt": "2026-12-11T23:42:08.140305752+00:00",
       "runner": "cargo"
     },
@@ -22111,7 +22219,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::house_wasm_size_reduced",
-      "line": 707,
+      "line": 728,
       "registeredAt": "2026-12-12T02:28:25.137851009+00:00",
       "runner": "cargo"
     },
@@ -22120,7 +22228,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::test_check_render_gate_manifest_validates_opt_in_and_rejects_leaks",
-      "line": 606,
+      "line": 627,
       "registeredAt": "2026-12-11T23:42:08.140305752+00:00",
       "runner": "cargo"
     },
@@ -22129,7 +22237,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::test_check_wasm_size_accepts_within_budget_and_slack",
-      "line": 202,
+      "line": 201,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
@@ -22138,7 +22246,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::test_check_wasm_size_rejects_actual_exceeding_budget",
-      "line": 211,
+      "line": 210,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
@@ -22147,7 +22255,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::test_check_wasm_size_rejects_loose_budget_over_five_percent",
-      "line": 228,
+      "line": 227,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
@@ -22156,7 +22264,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::test_parse_pkg_budget_accepts_valid_entries_and_ignores_comments",
-      "line": 115,
+      "line": 114,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
@@ -22165,7 +22273,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::test_parse_pkg_budget_rejects_malformed_and_non_numeric_lines",
-      "line": 173,
+      "line": 172,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
@@ -22174,7 +22282,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::test_parse_pkg_budget_rejects_missing_reason_comment",
-      "line": 144,
+      "line": 143,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
@@ -22192,7 +22300,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::walk_wasm_size_reduced_bytes",
-      "line": 380,
+      "line": 379,
       "registeredAt": "2026-12-11T21:42:23.796195226+00:00",
       "runner": "cargo"
     },
@@ -25002,7 +25110,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::audit_workspace_realtime_budget_gates_checks_real_repo_and_errors_on_missing_files",
-      "line": 481,
+      "line": 485,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -25011,7 +25119,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::ci_and_check_all_gates_require_serial_step_after_parallel_tests",
-      "line": 349,
+      "line": 353,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -25020,7 +25128,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::command_covers_realtime_crate_follows_scripts_and_blocks_cycles",
-      "line": 259,
+      "line": 263,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -25029,7 +25137,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::command_runs_ignored_serially_checks_cargo_ignored_and_single_thread",
-      "line": 168,
+      "line": 172,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -25047,7 +25155,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::editor_runner_covers_realtime_test_requires_serial_command_and_both_patterns",
-      "line": 385,
+      "line": 389,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -25056,7 +25164,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::extract_ci_run_commands_handles_single_line_quoted_and_block_scalars",
-      "line": 316,
+      "line": 320,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -25065,7 +25173,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::find_uncovered_realtime_budget_tests_pinpoints_each_missing_gate",
-      "line": 436,
+      "line": 440,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -25074,7 +25182,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::format_cargo_package_flags_and_crate_output_handle_empty_and_multiple",
-      "line": 155,
+      "line": 159,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -25119,7 +25227,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::shell_helpers_parse_exec_dynamic_vars_and_package_targets",
-      "line": 195,
+      "line": 199,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -30133,7 +30241,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::build_site_gate_ready_validates_command_and_inputs",
-      "line": 284,
+      "line": 274,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -30151,7 +30259,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::check_over_budget_refusal_allows_under_and_exact_budget_and_errors_without_script",
-      "line": 327,
+      "line": 317,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -30160,7 +30268,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::collect_gated_commands_expands_local_shell_scripts",
-      "line": 180,
+      "line": 170,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -30169,7 +30277,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::command_is_covered_handles_exact_and_runner_variants",
-      "line": 221,
+      "line": 211,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -30178,7 +30286,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::extract_section_commands_reads_non_empty_commands",
-      "line": 152,
+      "line": 142,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -30187,7 +30295,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::extract_shell_commands_skips_comments_and_set_lines",
-      "line": 111,
+      "line": 101,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -30196,7 +30304,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::find_static_check_resolves_named_entries_and_errors_when_missing",
-      "line": 393,
+      "line": 383,
       "registeredAt": "2026-12-12T03:36:25.857413029+00:00",
       "runner": "cargo"
     },
@@ -30205,7 +30313,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::glob_matches_supports_editor_runner_and_static_check_patterns",
-      "line": 415,
+      "line": 405,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -30214,7 +30322,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::interpret_budget_output_rejects_unrelated_failures",
-      "line": 380,
+      "line": 370,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -30223,7 +30331,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::invoked_shell_script_matches_only_simple_sh_invocations",
-      "line": 135,
+      "line": 125,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -30232,7 +30340,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::load_editor_json_rejects_malformed_json",
-      "line": 273,
+      "line": 263,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -30250,7 +30358,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::temp_fixture_dir_cleans_up_on_drop",
-      "line": 364,
+      "line": 354,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -30259,7 +30367,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::uncovered_check_all_steps_reports_missing_step_and_errors_on_absent_files",
-      "line": 247,
+      "line": 237,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -31904,7 +32012,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › analyzes a real site/pkg WASM binary without throwing",
-      "line": 303,
+      "line": 305,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
       "runner": "node"
     },
@@ -31913,7 +32021,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › analyzes synthetic WASM bytes and flags unused code",
-      "line": 275,
+      "line": 277,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
       "runner": "node"
     },
@@ -32714,7 +32822,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › candidates_have_measured_savings",
-      "line": 491,
+      "line": 527,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
       "runner": "node"
     },
@@ -32849,7 +32957,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › circuit_class_binds_circuits_to_the_given_exports",
-      "line": 139,
+      "line": 142,
       "registeredAt": "2026-12-06T23:02:42.584534821+00:00",
       "runner": "node"
     },
@@ -32858,7 +32966,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › circuits_module_builds_circuits_through_the_renamed_exports",
-      "line": 131,
+      "line": 134,
       "registeredAt": "2026-12-06T22:58:32.407578631+00:00",
       "runner": "node"
     },
@@ -32867,7 +32975,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › circuits_view_module_offers_the_3d_circuit_class",
-      "line": 165,
+      "line": 168,
       "registeredAt": "2026-12-06T22:58:32.407591931+00:00",
       "runner": "node"
     },
@@ -33344,7 +33452,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › classifies owning crates for Rust paths and exports",
-      "line": 227,
+      "line": 229,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
       "runner": "node"
     },
@@ -33362,7 +33470,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › classifies symbols into diagnostic bloat categories",
-      "line": 238,
+      "line": 240,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
       "runner": "node"
     },
@@ -33992,7 +34100,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › counts imported functions across mixed import kinds",
-      "line": 143,
+      "line": 145,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
       "runner": "node"
     },
@@ -34145,7 +34253,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › decodes UTF-8 names and rejects truncated payloads",
-      "line": 130,
+      "line": 132,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
       "runner": "node"
     },
@@ -34676,7 +34784,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › decodes single-byte and multi-byte LEB128 integers",
-      "line": 112,
+      "line": 114,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
       "runner": "node"
     },
@@ -35234,7 +35342,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › demangles Rust v0 legacy and plain symbol names",
-      "line": 209,
+      "line": 211,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
       "runner": "node"
     },
@@ -36314,7 +36422,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › every_budgeted_file_is_measured",
-      "line": 460,
+      "line": 498,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
       "runner": "node"
     },
@@ -36332,8 +36440,17 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › every_engine_module_accepts_its_own_version",
-      "line": 76,
+      "line": 79,
       "registeredAt": "2026-12-06T22:58:32.407496758+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "every_engine_module_imports_its_generated_exports_file: every engine wrapper under site/js/engines/ imports EXPORTS from its sibling generated <engine>.exports.js file rather than maintaining a hand-sorted copy, and each generated exports file carries the xtask header and frozen EXPORTS array.",
+      "file": "site/js/engines/engines.test.js",
+      "format": "junit-xml",
+      "key": "test › every_engine_module_imports_its_generated_exports_file",
+      "line": 177,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
       "runner": "node"
     },
     {
@@ -36341,7 +36458,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › every_engine_module_lists_its_version_export",
-      "line": 95,
+      "line": 98,
       "registeredAt": "2026-12-06T22:58:32.407524419+00:00",
       "runner": "node"
     },
@@ -36350,7 +36467,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › every_engine_module_refuses_another_version",
-      "line": 87,
+      "line": 90,
       "registeredAt": "2026-12-06T22:58:32.407510478+00:00",
       "runner": "node"
     },
@@ -36359,7 +36476,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › every_loader_refuses_a_wasm_that_is_not_a_bridge",
-      "line": 105,
+      "line": 108,
       "registeredAt": "2026-12-06T22:58:32.407537890+00:00",
       "runner": "node"
     },
@@ -38150,7 +38267,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › formats size tables contributor sections and complete reports",
-      "line": 343,
+      "line": 381,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
       "runner": "node"
     },
@@ -38843,7 +38960,7 @@
       "file": "site/integration/webgpu-photo-parity.test.js",
       "format": "junit-xml",
       "key": "test › gpu_pack_is_deterministic",
-      "line": 146,
+      "line": 147,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
       "runner": "node"
     },
@@ -38852,7 +38969,7 @@
       "file": "site/integration/webgpu-photo-parity.test.js",
       "format": "junit-xml",
       "key": "test › gpu_still_1440p_time_to_flip_002",
-      "line": 290,
+      "line": 287,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
       "runner": "node"
     },
@@ -39644,7 +39761,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › instantiate_accepts_bytes_and_compiled_modules",
-      "line": 113,
+      "line": 116,
       "registeredAt": "2026-12-06T22:58:32.407551600+00:00",
       "runner": "node"
     },
@@ -40382,7 +40499,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › limits_unchanged",
-      "line": 544,
+      "line": 580,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
       "runner": "node"
     },
@@ -40580,7 +40697,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › load_bridge_names_the_file_it_expected",
-      "line": 122,
+      "line": 125,
       "registeredAt": "2026-12-06T22:58:32.407565201+00:00",
       "runner": "node"
     },
@@ -40609,6 +40726,15 @@
       "key": "test › loads bake when enabled and disables when off or unsupported",
       "line": 103,
       "registeredAt": "2026-12-12T17:05:13.014602426+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Loads per-bundle budget directories in sorted order, supports single budget files, and rejects empty directories.",
+      "file": "site/integration/wasm-size.test.js",
+      "format": "junit-xml",
+      "key": "test › loads budget entries from per-bundle directories and single files",
+      "line": 345,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
       "runner": "node"
     },
     {
@@ -41894,7 +42020,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › normalizes generic stems and groups repeated monomorphizations",
-      "line": 249,
+      "line": 251,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
       "runner": "node"
     },
@@ -42380,7 +42506,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › parses Section 2 candidate savings table rows and edge cases",
-      "line": 399,
+      "line": 437,
       "registeredAt": "2026-12-12T22:39:39.096833821+00:00",
       "runner": "node"
     },
@@ -42524,7 +42650,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › parses budget entries computes growth and selects audit targets",
-      "line": 313,
+      "line": 315,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
       "runner": "node"
     },
@@ -42578,7 +42704,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › parses full WASM sections and rejects invalid headers",
-      "line": 176,
+      "line": 178,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
       "runner": "node"
     },
@@ -43946,7 +44072,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › reads code bodies and name subsection entries cleanly",
-      "line": 157,
+      "line": 159,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
       "runner": "node"
     },
@@ -45233,7 +45359,7 @@
       "file": "site/integration/webgpu-photo-parity.test.js",
       "format": "junit-xml",
       "key": "test › renders AnisoGgx and Subsurface materials cleanly in production pathtrace WGSL",
-      "line": 260,
+      "line": 257,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
       "runner": "node"
     },
@@ -49868,7 +49994,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › throws RangeError on truncated or overflowing LEB128",
-      "line": 120,
+      "line": 122,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
       "runner": "node"
     },
@@ -51101,7 +51227,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › view_classes_reads_errors_from_the_bridge_it_was_given",
-      "line": 150,
+      "line": 153,
       "registeredAt": "2026-12-06T23:02:42.584554720+00:00",
       "runner": "node"
     },
@@ -51182,7 +51308,7 @@
       "file": "site/integration/webgpu-photo-parity.test.js",
       "format": "junit-xml",
       "key": "test › wasm_budget_within_limits",
-      "line": 218,
+      "line": 219,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
       "runner": "node"
     },
@@ -51191,7 +51317,7 @@
       "file": "site/integration/wasm-size.test.js",
       "format": "junit-xml",
       "key": "test › wasm_size_test_does_not_read_mutable_plans",
-      "line": 522,
+      "line": 558,
       "registeredAt": "2026-12-12T22:39:39.096833821+00:00",
       "runner": "node"
     },
@@ -51209,7 +51335,7 @@
       "file": "site/integration/webgpu-photo-parity.test.js",
       "format": "junit-xml",
       "key": "test › webgpu_fallback_when_unavailable",
-      "line": 185,
+      "line": 186,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
       "runner": "node"
     },
@@ -51218,7 +51344,7 @@
       "file": "site/integration/webgpu-photo-parity.test.js",
       "format": "junit-xml",
       "key": "test › webgpu_photo_matches_cpu_lamplight",
-      "line": 250,
+      "line": 247,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
       "runner": "node"
     },
@@ -51227,7 +51353,7 @@
       "file": "site/integration/webgpu-photo-parity.test.js",
       "format": "junit-xml",
       "key": "test › webgpu_photo_matches_cpu_noon",
-      "line": 240,
+      "line": 237,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
       "runner": "node"
     },
@@ -53289,7 +53415,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_lists_crates_sorted",
-      "line": 159,
+      "line": 163,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -53298,7 +53424,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_without_crates_is_an_error",
-      "line": 182,
+      "line": 186,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -53388,7 +53514,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_of_a_bare_manifest",
-      "line": 152,
+      "line": 156,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -53397,7 +53523,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_split_workspace_from_external",
-      "line": 144,
+      "line": 148,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -54890,7 +55016,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_root_points_to_workspace_root",
-      "line": 189,
+      "line": 193,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -54899,7 +55025,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_rules_has_zero_dependencies",
-      "line": 200,
+      "line": 204,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -56625,7 +56751,7 @@
       "file": "repo-rules/src/timing_budget_tests.rs",
       "format": "cargo",
       "key": "timing_budget_tests::averaged_frame_time_scanner_catches_averages_and_allows_raw_pacing",
-      "line": 241,
+      "line": 248,
       "registeredAt": "2026-12-12T07:51:00.911817382+00:00",
       "runner": "cargo"
     },
@@ -56634,7 +56760,7 @@
       "file": "repo-rules/src/timing_budget_tests.rs",
       "format": "cargo",
       "key": "timing_budget_tests::averaged_frame_time_tests",
-      "line": 294,
+      "line": 301,
       "registeredAt": "2026-12-12T07:51:00.911817382+00:00",
       "runner": "cargo"
     },
@@ -56643,7 +56769,7 @@
       "file": "repo-rules/src/timing_budget_tests.rs",
       "format": "cargo",
       "key": "timing_budget_tests::ignored_realtime_tests_without_a_runner",
-      "line": 207,
+      "line": 214,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -56655,11 +56781,38 @@
       "runner": "cargo"
     },
     {
+      "description": "`inventory_path_for_source` maps crate and xtask source paths to their owning per-crate `timing-inventory.toml` path.",
+      "file": "repo-rules/src/timing_budget_tests.rs",
+      "format": "cargo",
+      "key": "timing_budget_tests::inventory_path_for_source_maps_crates_and_xtask",
+      "line": 333,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`load_workspace_timing_inventory` loads entries across multiple crate `timing-inventory.toml` files and `xtask/timing-inventory.toml`, and `find_uninventoried_timing_tests` names the crate's `timing-inventory.toml`.",
+      "file": "repo-rules/src/timing_budget_tests.rs",
+      "format": "cargo",
+      "key": "timing_budget_tests::load_workspace_timing_inventory_aggregates_per_crate_files",
+      "line": 396,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_timing_inventory` prefixes crate-relative paths, preserves already prefixed paths, and reports syntax, unknown-key, and missing-field errors.",
+      "file": "repo-rules/src/timing_budget_tests.rs",
+      "format": "cargo",
+      "key": "timing_budget_tests::parse_timing_inventory_prefixes_paths_and_rejects_errors",
+      "line": 355,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Required acceptance test (`realtime_budgets_run_in_ci_and_editor == 1`): whenever at least one `#[ignore = \"realtime_budget\"]` test exists, CI (`.github/workflows/ci.yml`), `scripts/check-all.sh` (after parallel tests), and a `.codeyam/editor.json` test runner all execute every discovered real-time budget crate serially (`--ignored --test-threads=1`).",
       "file": "repo-rules/src/timing_budget_tests.rs",
       "format": "cargo",
       "key": "timing_budget_tests::realtime_budgets_run_in_ci_and_editor",
-      "line": 169,
+      "line": 176,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -56682,8 +56835,17 @@
       "file": "repo-rules/src/timing_budget_tests.rs",
       "format": "cargo",
       "key": "timing_budget_tests::timing_failures_in_10_runs",
-      "line": 224,
+      "line": 231,
       "registeredAt": "2026-12-12T05:10:10.519285003+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`TimingKind::parse` accepts canonical PascalCase and snake_case spellings, round-trips with `as_str`, and rejects unknown variants.",
+      "file": "repo-rules/src/timing_budget_tests.rs",
+      "format": "cargo",
+      "key": "timing_budget_tests::timing_kind_parse_and_as_str_round_trip",
+      "line": 315,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
       "runner": "cargo"
     },
     {
@@ -58330,7 +58492,7 @@
       "file": "repo-rules/src/wasm_budget_tests.rs",
       "format": "cargo",
       "key": "wasm_budget::tests::baseline_line_helpers_validate_syntax_and_reasons",
-      "line": 369,
+      "line": 367,
       "registeredAt": "2026-12-11T22:11:34.650697634+00:00",
       "runner": "cargo"
     },
@@ -58339,7 +58501,7 @@
       "file": "repo-rules/src/wasm_budget_tests.rs",
       "format": "cargo",
       "key": "wasm_budget::tests::check_budgets_script_handles_baseline_cli_and_pass_ordering",
-      "line": 531,
+      "line": 529,
       "registeredAt": "2026-12-11T22:11:34.650697634+00:00",
       "runner": "cargo"
     },
@@ -58348,7 +58510,7 @@
       "file": "repo-rules/src/wasm_budget_tests.rs",
       "format": "cargo",
       "key": "wasm_budget::tests::check_release_growth_caps_covers_exact_math_approvals_and_scalar_sum",
-      "line": 477,
+      "line": 475,
       "registeredAt": "2026-12-11T22:11:34.650697634+00:00",
       "runner": "cargo"
     },
@@ -58357,7 +58519,7 @@
       "file": "repo-rules/src/wasm_budget_tests.rs",
       "format": "cargo",
       "key": "wasm_budget::tests::live_pkg_baseline_matches_all_budgeted_bridges_and_v0_2_0_totals",
-      "line": 594,
+      "line": 592,
       "registeredAt": "2026-12-11T22:11:34.650697634+00:00",
       "runner": "cargo"
     },
@@ -58366,7 +58528,7 @@
       "file": "repo-rules/src/wasm_budget_tests.rs",
       "format": "cargo",
       "key": "wasm_budget::tests::parse_budget_entries_parses_and_rejects_invalid_lines",
-      "line": 455,
+      "line": 453,
       "registeredAt": "2026-12-11T22:11:34.650697634+00:00",
       "runner": "cargo"
     },
@@ -58375,8 +58537,17 @@
       "file": "repo-rules/src/wasm_budget_tests.rs",
       "format": "cargo",
       "key": "wasm_budget::tests::parse_release_baseline_handles_approvals_and_rejects_errors",
-      "line": 418,
+      "line": 416,
       "registeredAt": "2026-12-11T22:11:34.650697634+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`split_budget_file`, `default_budget_path`, `load_budget_source`, `load_budget_entries`, and `migrate_budget_file` split legacy `site/pkg-budget.txt` into per-bundle `site/pkg-budget/<bundle>.txt` files preserving reason comments, load from either directory or single file, and reject empty directories or malformed lines without removing legacy files.",
+      "file": "repo-rules/src/wasm_budget_tests.rs",
+      "format": "cargo",
+      "key": "wasm_budget::tests::per_bundle_budget_files_split_load_and_migrate",
+      "line": 629,
+      "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
       "runner": "cargo"
     },
     {
@@ -58384,7 +58555,7 @@
       "file": "repo-rules/src/wasm_budget_tests.rs",
       "format": "cargo",
       "key": "wasm_budget::tests::ratchet_checks_boundaries_and_regressions",
-      "line": 318,
+      "line": 316,
       "registeredAt": "2026-12-11T22:11:34.650697634+00:00",
       "runner": "cargo"
     },
@@ -58402,7 +58573,7 @@
       "file": "repo-rules/src/wasm_budget_tests.rs",
       "format": "cargo",
       "key": "wasm_budget::tests::release_growth_cap_enforced",
-      "line": 194,
+      "line": 193,
       "registeredAt": "2026-12-11T22:11:34.650697634+00:00",
       "runner": "cargo"
     },
@@ -58411,7 +58582,7 @@
       "file": "repo-rules/src/wasm_budget_tests.rs",
       "format": "cargo",
       "key": "wasm_budget::tests::scalar_classification_and_summing_exclude_simd",
-      "line": 348,
+      "line": 346,
       "registeredAt": "2026-12-11T22:11:34.650697634+00:00",
       "runner": "cargo"
     },
@@ -58420,7 +58591,7 @@
       "file": "repo-rules/src/wasm_budget_tests.rs",
       "format": "cargo",
       "key": "wasm_budget::tests::tightened_budget_matches_exact_ceiling_formula",
-      "line": 303,
+      "line": 301,
       "registeredAt": "2026-12-11T22:11:34.650697634+00:00",
       "runner": "cargo"
     },
@@ -58438,7 +58609,7 @@
       "file": "xtask/src/wasm_size_reduction.rs",
       "format": "cargo",
       "key": "wasm_size_reduction::house_wasm_size_reduced",
-      "line": 214,
+      "line": 216,
       "registeredAt": "2026-12-12T01:37:16.444875803+00:00",
       "runner": "cargo"
     },
@@ -58456,7 +58627,7 @@
       "file": "crates/simbiguity-wildfire/tests/acceptance.rs",
       "format": "cargo",
       "key": "water_drop_extinguishes_and_blocks_spread",
-      "line": 228,
+      "line": 229,
       "registeredAt": "2026-12-15T00:04:48.575653207+00:00",
       "runner": "cargo"
     },
@@ -58826,7 +58997,7 @@
       "file": "crates/simbiguity-wildfire/tests/acceptance.rs",
       "format": "cargo",
       "key": "wind_elongates_fire_into_anderson_ellipse",
-      "line": 159,
+      "line": 160,
       "registeredAt": "2026-12-15T00:04:48.575653207+00:00",
       "runner": "cargo"
     },

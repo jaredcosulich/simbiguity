@@ -10,19 +10,15 @@
 
 import { Colour } from "../colour-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./colour.exports.js";
+
+export { EXPORTS };
 
 /** The export prefix of this bridge. */
 export const ENGINE = "colour";
 
 /** The browser API version this module speaks (`colour_abi_version`). */
 export const ABI_VERSION = 1;
-
-/** Every export of simbiguity_colour_wasm.wasm; checked when it loads. */
-export const EXPORTS = Object.freeze([
-  "colour_abi_version", "colour_blackbody", "colour_fading", "colour_last_error_len",
-  "colour_last_error_ptr", "colour_metamerism", "colour_mixing", "colour_palette",
-  "colour_text_ptr",
-]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 

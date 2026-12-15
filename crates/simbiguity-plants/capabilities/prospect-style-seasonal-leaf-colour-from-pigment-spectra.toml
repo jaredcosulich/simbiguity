@@ -1,0 +1,16 @@
+[[capability]]
+name = "PROSPECT-style seasonal leaf colour from pigment spectra"
+description = "Leaf reflectance and transmittance spectra are computed from cited chlorophyll a, chlorophyll b, beta-carotene and anthocyanin absorption spectra, shifting from green in summer (peak near 550 nm) to golden yellow and crimson red in autumn."
+demo = "demos/garden/#scene=autumn-maple"
+model = "Simplified PROSPECT N-plate optical model (Jacquemoud & Baret 1990) combining specific pigment absorption curves from simbiguity-colour, seasonal chlorophyll breakdown and cool-weather anthocyanin synthesis, converted to linear sRGB via CIE 1931."
+assumptions = [
+    "Leaf mesophyll is modelled as N parallel isotropic diffusing plates with constant epidermal refractive index (n = 1.45).",
+    "Pigment phenology is a deterministic function of day of year and ambient temperature.",
+]
+valid_range = "Day of year 1..=365, temperature -30..=50 C, non-negative pigment concentrations (ug/cm^2)."
+references = [
+    { title = "Jacquemoud & Baret, PROSPECT: A model of leaf optical properties spectra, Remote Sensing of Environment 34 (1990)", url = "https://doi.org/10.1016/0034-4257(90)90100-Z" },
+    { title = "Lichtenthaler, Chlorophylls and carotenoids: Pigments of photosynthetic biomembranes, Methods in Enzymology 148 (1987)", url = "https://doi.org/10.1016/0076-6879(87)48036-1" },
+    { title = "Feret et al., PROSPECT-D: Towards modeling leaf optical properties through a complete lifecycle, Remote Sensing of Environment 193 (2017)", url = "https://doi.org/10.1016/j.rse.2017.03.004" },
+]
+proves = ["tests::summer_leaf_reflectance_peaks_in_green"]

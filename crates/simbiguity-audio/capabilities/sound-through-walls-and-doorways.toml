@@ -1,0 +1,17 @@
+[[capability]]
+name = "Sound through walls and doorways"
+description = "A clock in the next room is quieter and duller behind a closed oak door than through an open doorway: the shut door costs tens of decibels, most of all at high notes."
+demo = "demos/acoustics/#x=13&door=closed"
+model = "Each wall's transmission loss comes from the mass law in the material catalog; a doorway is part of the partition with τ = 1 when open, and the partition radiates Lw₂ = Lp₁ − 6 + 10·log10(S·τ̄) into the next room from the doorway."
+assumptions = [
+    "Both rooms are diffuse fields; sound passes from one to the next only through the shared partition.",
+    "The mass law is an upper estimate: real walls do worse near their coincidence frequency and wherever air leaks round a door.",
+    "A partly open door lets through that fraction of the doorway's area.",
+    "Sound never comes out of a wall louder than the room it came from.",
+]
+valid_range = "Rooms joined by one shared wall each; chains of rooms are reached hop by hop."
+references = [
+    { title = "Long, Architectural Acoustics, 2nd ed. (Academic Press, 2014), ch. 9–10", url = "https://doi.org/10.1016/C2009-0-64452-4" },
+    { title = "Bies, Hansen & Howard, Engineering Noise Control, 5th ed. (CRC Press, 2017), ch. 7", url = "https://doi.org/10.1201/9781351228152" },
+]
+proves = ["spatial::tests", "materials::tests"]

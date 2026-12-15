@@ -1,0 +1,24 @@
+[[capability]]
+name = "collisions and restitution"
+description = "Particle-particle and particle-ground collisions with restitution."
+model = "Instantaneous impulses between hard spheres: momentum is conserved and the coefficient of restitution e sets how much of the closing speed bounces back (e = 1 elastic, e = 0 perfectly inelastic)."
+assumptions = [
+    "Collisions take no time and the balls do not deform.",
+    "A pair uses the smaller of its two restitution coefficients.",
+    "Contacts are found at the end of each step, so a ball moving more than its own radius in one step can pass through another.",
+    "No spin is transferred: particles are frictionless spheres to each other.",
+]
+valid_range = "0 ≤ e ≤ 1; speeds where a ball moves less than its radius per step."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 9.4 Types of Collisions", url = "https://openstax.org/books/university-physics-volume-1/pages/9-4-types-of-collisions" },
+    { title = "OpenStax University Physics Vol. 1, 9.5 Collisions in Multiple Dimensions", url = "https://openstax.org/books/university-physics-volume-1/pages/9-5-collisions-in-multiple-dimensions" },
+]
+proves = [
+    "collide_tests::elastic_collision_one_kg_into_three_kg_bounces_back_at_minus_one",
+    "collide_tests::perfectly_inelastic_collision",
+    "collide_tests::equal_masses_elastic_head_on",
+    "collide_tests::newtons_cradle",
+    "collide_tests::bounce_drop",
+    "collide_tests::balls_in_box_overlap_and_momentum",
+    "collide_tests::broadphase_equivalence"
+]

@@ -54,8 +54,8 @@ education. Work is driven by the plans in `.codeyam/plans/` (run them in their
   cargo test -p simbiguity-render -p simbiguity-render-wasm -p simbiguity-house-wasm -- --ignored --test-threads=1
   ```
 - Every test that asserts on `Instant::now` or `CpuStopwatch` must be listed in
-  `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`), enforced by
-  `cargo test -p repo-rules`.
+  its owning crate's `timing-inventory.toml` (`crates/<crate>/timing-inventory.toml`
+  or `xtask/timing-inventory.toml`), enforced by `cargo test -p repo-rules`.
 - **Open performance note (ocean 256²):** `ocean_256_step_cost`
   (`crates/simbiguity-waves/src/cascades.rs`) now guards against regressions
   via a ratio against a 6 × 256² reference 2D IFFT loop. Its original 2.0 ms

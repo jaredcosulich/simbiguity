@@ -1,0 +1,41 @@
+# Transistors, op-amps, puzzle goals and the Sandbox exports;
+# then the materials demo (mat_* exports, real-unit lights, PBR frames);
+# then simbiguity-texture's procedural library and the gal_* gallery exports;
+# then the tungsten filament solver path it links via the circuit view, +3.1 KB;
+# then the .sbmesh decoder and the mdl_* imported-model exports, +13 KB;
+# then the HDR pipeline (target/pass commands, bloom chain) and the cam_* camera demo exports, +11.9 KB;
+# then level of detail and culled-light selection in the shared frame encoder, +2.5 KB;
+# then shadow maps (light cameras, shadow passes, cube faces) and the sh_* shadows demo exports, +18 KB;
+# temporal anti-aliasing then fit inside the shadow-map budget (measured 386.1 KB);
+# then batteries that run down in the circuits engine it links (measured 388.7 KB), +2.5 KB;
+# then simbiguity-sky (NOAA solar position, sunlight through air, the Preetham sky) and the su_* sun demo exports (measured 409.2 KB), +22 KB;
+# then the UpdateMesh opcode for deforming meshes in the shared frame encoder and decoder (+0.9 KB on its own, measured 389.6 KB before the sky), +1 KB;
+# then the c3d_*, puzzle_* and sandbox_* circuit exports moved to simbiguity-circuits-view-wasm, so the renderer links no circuits engine (measured 202.1 KB before UpdateMesh), -207 KB;
+# reason: then simbiguity-weather (seeded/scripted weather, Magnus, Kasten–Czeplak, Gunn–Kinzer), rain on glass and wet surfaces, the XPBD cloth curtain from simbiguity-physics and the wx_* weather demo exports (measured 247.1 KB), +44 KB;
+# then light in the air: the medium, the air passes, seeded dust motes and the air_* demo's three rooms (measured 264.2 KB), +17 KB;
+# reason: then shapes built once in simbiguity-geometry (f64 TriMesh builders, the shared .sbmesh decoder) and picking through the shared BVH (measured 268.1 KB), +3.5 KB
+# reason: the browser API's render_<object>_* export names (sh_*, su_*, gal_*, cam_* … became render_shadows_*, render_sun_* …) and render_abi_version (measured 269365 bytes), +0.6 KB
+# reason: the physics it links for cloth now depends on simbiguity-geometry and its error enum gained the mesh-collider variants (measured 269660 bytes), +0.3 KB
+# reason: night vision: the vision module (V′(λ) table, CIE 191 mesopic blend, acuity, eye adaptation) and the render_night_* demo's moonlit room with its colour chart (measured 282665 bytes), +13 KB (+5%)
+# reason: optics: simbiguity-optics (pinhole brightness and blur, Rayleigh's hole), the projected-image light, and the render_obscura_* camera obscura demo with its procedural garden picture (measured 301545 bytes), +18.5 KB (+6.5%)
+# reason: moon and night sky: Meeus's lunar series, moonrise/moonset, Krisciunas–Schaefer moonlight and the sun demo's moonlit nights; the star catalogue is not linked (measured 310446 bytes), +8.9 KB (+3%)
+# reason: indirect light: the probe atlas upload, GTAO and indirect-light passes in the shared frame encoder (+4 KB), and the render_indirect_* demo: irradiance probes (BVH ray casts, the ray-hit cache, octahedral maps, Chebyshev visibility, wall-to-wall placement), the Foyer and its chandelier (+44 KB); the size was approved by the user (measured 359287 bytes), +48.5 KB (+16%)
+# reason: reference mesh path tracer (TraceScene over shared BVH, pluggable Bsdf enum with Lambert + GGX VNDF importance sampling, Veach MIS, progressive PhotoRenderer) and render_photo_* bridge exports for the materials demo photo mode (measured 386213 bytes), +26.9 KB (+7.5%)
+# reason: deterministic SIMD noise/wood texture kernels and graph-coloured XPBD cloth batches linked via simbiguity-texture and simbiguity-physics (+18.8 KB over pre-photo baseline)
+# reason: optical transmission, rough microfacet refraction, Beer-Lambert absorption, Cauchy dispersion, Bsdf::Dielectric path tracing, and 5 glass/water/bottle/frosted/prism/underwater presets (measured 437287 bytes), +32.8 KB
+# reason: layered surfaces (clearcoat, Charlie/Neubelt sheen, Burley anisotropic GGX + VNDF, Kulla–Conty multiscatter LUT + BindLut, tangent interpolation in TraceScene, four layered demo scenes, and materials mesh surface/texture exports), +28.1 KB (+6.4%)
+# reason: measured metal optical constants (7 metals), exact Born & Wolf conductor Fresnel, Airy thin-film interference LUTs + BindFresnelLut/Uniform::Film, Bsdf::Spectral, four metal/thin-film demo scenes, and render_materials_set_metal_film (measured 484302 bytes), +12.3 KB (+2.6%)
+# reason: measured subsurface scattering (Burley diffusion profile, Henyey-Greenstein phase sampling, volumetric random walk Bsdf::Subsurface, Program::Sss + Uniform::Subsurface live separable blur pass, and 4 SSS demo scenes: marble, candle, backlit, milk) (measured 509364 bytes), +25.1 KB (+5.2%)
+# reason: procedural micro-detail and weathering: 7 new texture presets (marble SIMD, granite, slate, leather, linen, brushed steel, rust), height/AO ORM channels, BindHeightMap + Uniform::Parallax POM, TriMesh::vertex_curvature, ISO 9223 weathering masks, and aging/parallax gallery showcase scenes + render_gallery_new_weathered (measured 564291 bytes), +54.9 KB (+10.8%)
+# reason: volumetric clouds (clouds.rs LCL, Schneider–Vos profiles, Perlin–Worley 3D volume, Wrenninge multiple scattering, shared cloud shadow/march/composite passes, and render_weather_* cloud/view/altitude exports) (measured 579519 bytes), +15.2 KB (+2.7%)
+# reason: outdoor worlds to the horizon (clipmap terrain, toroidal height atlas, transform instancing + octahedral billboard impostors, aerial perspective atmosphere, floating origin, and render_landscape_* demo with 10k rocks + character controller) (measured 650950 bytes), +71.4 KB
+# reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera footage pipeline, catalog materials, MaterialCache procedural textures, Uniform::Triplanar and bevelled primitives (measured 795051 bytes)
+# reason: simbiguity-props procedural prop kit (swept mouldings, lathed furniture, fixtures, clutter, room shell) and flagship period room (4 presets, cloth curtain, 3-seed chair showcase, walkable character controller, render_flagship_* exports) (measured 910364 bytes)
+# reason: de-monomorphized frame::encode<C: Camera> and compact draw_order heapsort in simbiguity-render (measured 903406 bytes), -20.4 KB
+# reason: remove dynamic f64::clamp float formatting from WASM release paths (combined measured 877854 bytes)
+# reason: baked light for still rooms: deterministic lightmap UV unwrapper/packer, .sbbake binary decoder, GPU 2D-array atlas packing + UploadBakedAtlas opcode, live per-light mixing, flagship room bake/dimmer/carry exports, and compact BVH/portal/room sorting (measured 906813 bytes)
+simbiguity_render_wasm.wasm 911000
+# reason: WebAssembly SIMD (simd128) build of render bridge after frame::encode de-monomorphization and draw_order heapsort (measured 890085 bytes), -20.2 KB
+# reason: WebAssembly SIMD (simd128) build after removing dynamic f64::clamp float formatting (combined measured 864534 bytes)
+# reason: WebAssembly SIMD (simd128) build with baked lightmap UV packing, .sbbake decoding, UploadBakedAtlas, flagship room live mixing exports, and compact BVH/portal/room sorting (measured 897241 bytes)
+simbiguity_render_wasm.simd.wasm 900000

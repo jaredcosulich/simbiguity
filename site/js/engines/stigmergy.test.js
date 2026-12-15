@@ -111,7 +111,7 @@ describe("decodeReadouts", () => {
     assert.equal(out.agentCount, 320);
   });
 
-  // Decodes slime-mould readouts for scene code 2
+  // Verifies scene code 2 decodes slime-mould network metrics (food count, agent count, and peak trail concentration) from the shared readout buffer.
   it("decodes slime mould readouts for scene code 2", () => {
     const buf = new Float64Array(16);
     buf[0] = 2;

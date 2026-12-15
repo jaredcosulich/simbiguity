@@ -1,4 +1,7 @@
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./lightning.exports.js";
+
+export { EXPORTS };
 
 export const ENGINE = "lightning";
 export const EXPORT_PREFIX = "lightning_";
@@ -10,29 +13,6 @@ export const SCENE_CODES = Object.freeze({
   eta: 2,
   lichtenberg: 3,
 });
-
-export const EXPORTS = Object.freeze([
-  "lightning_abi_version",
-  "lightning_cell_size",
-  "lightning_envelope_len",
-  "lightning_envelope_ptr",
-  "lightning_height",
-  "lightning_last_error_len",
-  "lightning_last_error_ptr",
-  "lightning_new",
-  "lightning_potentials_ptr",
-  "lightning_readouts_len",
-  "lightning_readouts_ptr",
-  "lightning_run_batch",
-  "lightning_segments_count",
-  "lightning_segments_ptr",
-  "lightning_set_params",
-  "lightning_step",
-  "lightning_strike",
-  "lightning_structures_count",
-  "lightning_structures_ptr",
-  "lightning_width",
-]);
 
 /** Decodes the flat 16-element `Float64Array` summary readouts buffer. */
 export function decodeReadouts(buf) {

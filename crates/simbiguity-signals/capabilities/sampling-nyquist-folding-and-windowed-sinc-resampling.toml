@@ -1,0 +1,14 @@
+[[capability]]
+name = "Sampling, Nyquist folding and windowed-sinc resampling"
+description = "Computes the exact aliased frequency of any tone above Nyquist (a 130 Hz tone sampled at 200 Hz folds to 70 Hz) and resamples uniformly sampled signals with an anti-aliased Hann-windowed sinc kernel."
+demo = "demos/signals/#view=aliasing&tone=130&rate=200"
+model = "Nyquist-Shannon sampling theorem (f_alias = |f - round(f/fs) * fs|) and Hann-windowed sinc interpolation with anti-aliasing low-pass scaling when downsampling."
+assumptions = [
+    "Signals are uniformly sampled and finite.",
+    "Windowed-sinc resampling truncates the ideal sinc kernel to a finite half-width (16 zero crossings), trading a narrow transition band for bounded cost.",
+]
+valid_range = "Any positive finite sampling rate and non-negative finite frequency."
+references = [
+    { title = "Shannon, Communication in the Presence of Noise, Proc. IRE 37(1):10-21 (1949)", url = "https://en.wikipedia.org/wiki/Nyquist%E2%80%93Shannon_sampling_theorem" },
+]
+proves = ["tests::tone_above_nyquist_aliases", "tests::sampling_nyquist_alias_and_resample"]

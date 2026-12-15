@@ -1,36 +1,16 @@
 // rhythms.js — browser API for simbiguity-rhythms-wasm.
 
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./rhythms.exports.js";
 import { decodeFirefliesOutput, firefliesMethods } from "./rhythms-fireflies.js";
 
-export { decodeFirefliesOutput };
+export { decodeFirefliesOutput, EXPORTS };
 
 /** Export prefix of the rhythms bridge. */
 export const ENGINE = "rhythms";
 
 /** Browser ABI version spoken by this module (`rhythms_abi_version`). */
 export const ABI_VERSION = 1;
-
-/** Every export of `simbiguity_rhythms_wasm.wasm`, checked at load time. */
-export const EXPORTS = Object.freeze([
-  "rhythms_abi_version",
-  "rhythms_cortex_eval",
-  "rhythms_fireflies_eval",
-  "rhythms_fireflies_live_init",
-  "rhythms_fireflies_live_step",
-  "rhythms_fireflies_torch_pulse",
-  "rhythms_kuramoto_eval",
-  "rhythms_kuramoto_live_init",
-  "rhythms_kuramoto_live_step",
-  "rhythms_last_error_len",
-  "rhythms_last_error_ptr",
-  "rhythms_out_len",
-  "rhythms_out_ptr",
-  "rhythms_pair_eval",
-  "rhythms_pair_live_init",
-  "rhythms_pair_live_step",
-  "rhythms_wilson_cowan_eval",
-]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 

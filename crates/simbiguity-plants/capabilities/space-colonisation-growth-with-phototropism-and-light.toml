@@ -1,0 +1,16 @@
+[[capability]]
+name = "Space colonisation growth with phototropism and light competition"
+description = "Trees and shrubs grow year by year from a seedling as buds compete for light and space inside a crown envelope, bending shoots toward the sun direction and self-pruning shaded lower branches in a crowded stand."
+demo = "demos/garden/#scene=crowded-stand"
+model = "Space colonisation (Runions, Lane & Prusinkiewicz 2007) coupled with a 3D shadow-voxel light grid (Palubicki et al. 2009), directional phototropism toward the supplied solar direction vector, apical dominance, and shade-driven branch self-pruning."
+assumptions = [
+    "Growth advances in annual flushes driven by a representative growing-season light direction supplied by external code (e.g. simbiguity-sky::solar_position).",
+    "Neighbour shading is approximated on a 3D shadow-voxel grid rather than ray-traced leaf-by-leaf radiative transfer.",
+    "Root hydraulics and soil moisture stress are folded into species growth-rate parameters.",
+]
+valid_range = "0 to 80 years of growth, finite non-zero light direction, finite non-negative neighbour canopies, any 64-bit seed."
+references = [
+    { title = "Runions, Lane & Prusinkiewicz, Modeling Trees with a Space Colonization Algorithm, Eurographics Workshop on Natural Phenomena 2007", url = "https://algorithmicbotany.org/papers/colonization.egwnp2007.html" },
+    { title = "Palubicki et al., Self-organizing tree models for image synthesis, ACM SIGGRAPH 2009", url = "https://doi.org/10.1145/1531326.1531364" },
+]
+proves = ["tests::shoots_lean_toward_light", "tests::crowded_trees_grow_taller_and_narrower", "tests::plant_growth_deterministic"]

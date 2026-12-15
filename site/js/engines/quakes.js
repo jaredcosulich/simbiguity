@@ -1,6 +1,9 @@
 // quakes.js — browser ES module wrapper for simbiguity_quakes_wasm.wasm.
 
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./quakes.exports.js";
+
+export { EXPORTS };
 
 export const ENGINE = "quakes";
 export const EXPORT_PREFIX = "quakes_";
@@ -12,35 +15,6 @@ export const SCENE_CODES = Object.freeze({
   triangulate: 2,
   waves: 3,
 });
-
-export const EXPORTS = Object.freeze([
-  "quakes_abi_version",
-  "quakes_blocks_count",
-  "quakes_blocks_ptr",
-  "quakes_drag_driver",
-  "quakes_fingerprint",
-  "quakes_grid_height",
-  "quakes_grid_width",
-  "quakes_hist_bins",
-  "quakes_hist_ptr",
-  "quakes_history_len",
-  "quakes_history_ptr",
-  "quakes_last_error_len",
-  "quakes_last_error_ptr",
-  "quakes_new",
-  "quakes_readouts_len",
-  "quakes_readouts_ptr",
-  "quakes_rupture_ptr",
-  "quakes_seismogram_ptr",
-  "quakes_seismogram_samples",
-  "quakes_set_params",
-  "quakes_set_station",
-  "quakes_stations_count",
-  "quakes_stations_ptr",
-  "quakes_step",
-  "quakes_stress_ptr",
-  "quakes_trigger_quake",
-]);
 
 /** Resolves a scene name (`block`, `ofc`, `triangulate`, `waves`) to its numeric code. */
 export function sceneCodeFor(scene) {

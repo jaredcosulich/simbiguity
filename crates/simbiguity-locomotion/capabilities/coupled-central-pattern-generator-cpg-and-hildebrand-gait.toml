@@ -1,0 +1,17 @@
+[[capability]]
+name = "Coupled central pattern generator (CPG) and Hildebrand gait coordination"
+description = "In-crate coupled phase oscillators coordinating walk, trot (diagonal pairs), pace (lateral pairs), canter and transverse gallop phase offsets with deterministic snapshots."
+demo = "demos/gaits/#panel=diagrams&t=3.0"
+model = "Phase oscillator network dtheta_i/dt = omega + (K/N) sum_j sin(theta_j - theta_i - 2pi(psi_j - psi_i)) integrated with RK4."
+assumptions = [
+    "Phase-only CPG oscillators with instantaneous inter-limb coupling and no neural conduction delays.",
+    "Deterministic evolution from seeded Rng with bit-exact Snapshot save/restore.",
+]
+valid_range = "2-leg (biped) or 4-leg (quadruped) body plans, non-negative coupling gain K and stride frequency."
+references = [
+    { title = "Hildebrand, Symmetrical gaits of horses, Science 150(3697):701-708 (1965)", url = "https://doi.org/10.1126/science.150.3697.701" },
+]
+proves = [
+    "tests/acceptance::trot_diagonal_pairs_in_phase",
+    "tests/acceptance::snapshot_restore_is_bit_exact",
+]

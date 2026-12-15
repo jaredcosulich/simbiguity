@@ -1,0 +1,19 @@
+[[capability]]
+name = "Nocturnal radiative cooling, dew, hoar frost and radiation fog"
+description = "A grass-and-air surface energy balance cools under clear skies: zero dew forms while the surface stays warmer than the dew point, dew beads before midnight (or hoar frost below 0 °C), and radiation fog lowers visibility below 1 km by dawn."
+demo = "demos/clouds/#panel=night&preset=clear-night"
+model = "Substepped radiative-sensible-soil energy balance with bulk vapour deposition onto cold grass, latent-heat-buffered fog condensation, gravitational droplet settling, and Kunkel (1984) / Koschmieder visibility."
+assumptions = [
+    "Single-column horizontally uniform meadow and shallow nocturnal boundary air layer.",
+    "Clear-sky outgoing longwave radiation scaled by cloud cover (1 − 0.75·N).",
+]
+valid_range = "Surface/air temperatures −60 °C to 50 °C, cloud cover 0–1, wind 0–40 m/s."
+references = [
+    { title = "Kunkel, Parameterization of droplet terminal velocity and extinction coefficient in fog models, J. Climate Appl. Meteor. 23, 34 (1984)", url = "https://doi.org/10.1175/1520-0450(1984)023<0034:PODTVA>2.0.CO;2" },
+]
+proves = [
+    "tests/moist_acceptance::no_dew_above_dew_point",
+    "tests/moist_acceptance::clear_calm_night_dew_by_midnight_fog_by_dawn",
+    "tests/moist_acceptance::freezing_night_deposits_hoar_frost",
+    "tests/moist_acceptance::determinism_and_snapshot_restore",
+]

@@ -1,19 +1,11 @@
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./weather.exports.js";
+
+export { EXPORTS };
 
 export const ENGINE = "weather";
 export const EXPORT_PREFIX = "weather_";
 export const ABI_VERSION = 1;
-
-export const EXPORTS = Object.freeze([
-  "weather_abi_version",
-  "weather_jar_eval",
-  "weather_last_error_len",
-  "weather_last_error_ptr",
-  "weather_night_eval",
-  "weather_out_len",
-  "weather_out_ptr",
-  "weather_parcel_eval",
-]);
 
 export function decodeParcelOutput(buf) {
   const count = buf[12] | 0;

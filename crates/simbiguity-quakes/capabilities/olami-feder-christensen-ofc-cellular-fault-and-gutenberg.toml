@@ -1,0 +1,22 @@
+[[capability]]
+name = "Olami-Feder-Christensen (OFC) cellular fault and Gutenberg-Richter statistics"
+description = "2D OFC cellular spring-block fault that conserves total stress to machine precision at alpha = 0.25 with periodic boundaries and self-organizes to a Gutenberg-Richter power law over two decades at alpha = 0.20 with open boundaries, paired with Hanks-Kanamori moment magnitude and Aki's maximum-likelihood b-value estimator."
+demo = "demos/quakes/#scene=ofc"
+model = "Olami, Feder & Christensen (1992) synchronous cellular stress redistribution with Hanks & Kanamori (1979) Mw = (2/3)(log10 M0 - 9.1) and Aki (1965) MLE b = log10(e)/(mean(M) - M_min)."
+assumptions = [
+    "Quasi-static separation of timescales between tectonic loading and instantaneous coseismic stress redistribution.",
+    "Uniform 2D fault lattice of at least 3 x 3 patches with coupling alpha in [0, 0.25].",
+]
+valid_range = "Grid >= 3 x 3, alpha in [0, 0.25], positive threshold and loading rate, seismic moment M0 > 0."
+references = [
+    { title = "Olami, Feder & Christensen, Self-Organized Criticality in a Continuous, Nonconservative Cellular Automaton Modeling Earthquakes, Phys. Rev. Lett. 68 (1992)", url = "https://doi.org/10.1103/PhysRevLett.68.1244" },
+    { title = "Hanks & Kanamori, A Moment Magnitude Scale, J. Geophys. Res. 84(B5) (1979)", url = "https://doi.org/10.1029/JB084iB05p02348" },
+    { title = "Aki, Maximum likelihood estimate of b in the formula log N = a - bM and its confidence limits, Bull. Earthq. Res. Inst. 43 (1965)", url = "https://repository.dl.itc.u-tokyo.ac.jp/records/33642" },
+]
+proves = [
+    "tests/acceptance::moment_magnitude_of_1e18",
+    "tests/acceptance::ofc_conservative_stress_conserved",
+    "tests/acceptance::aki_b_value_of_gr_sample",
+    "tests/acceptance::ofc_shows_power_law",
+    "tests/acceptance::fault_36x36_ofc_step",
+]

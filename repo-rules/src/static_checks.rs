@@ -20,7 +20,7 @@ pub const REQUIRED_BUILD_SITE_INPUTS: &[&str] = &[
     "**/Cargo.lock",
     "scripts/build-site.sh",
     "scripts/check-budgets.sh",
-    "site/pkg-budget.txt",
+    "site/pkg-budget/**",
     "site/pkg-baseline.txt",
     "site/bench-budget.txt",
     "site/realism-floor.txt",

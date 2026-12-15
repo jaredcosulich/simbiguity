@@ -4,6 +4,9 @@
 //   const scene = epidemics.scene({ scene: "well-mixed", r0: 2.5 });
 
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./epidemics.exports.js";
+
+export { EXPORTS };
 
 /** The export prefix of this bridge. */
 export const ENGINE = "epidemics";
@@ -32,31 +35,6 @@ export const STRATEGIES = Object.freeze({
   targeted: 1,
   ring: 2,
 });
-
-/** Every export of simbiguity_epidemics_wasm.wasm; checked when it loads. */
-export const EXPORTS = Object.freeze([
-  "epidemics_abi_version",
-  "epidemics_cmp_statuses_ptr",
-  "epidemics_edge_count",
-  "epidemics_edges_ptr",
-  "epidemics_ensemble_ptr",
-  "epidemics_ensemble_runs",
-  "epidemics_ensemble_stride",
-  "epidemics_free",
-  "epidemics_history_len",
-  "epidemics_history_ptr",
-  "epidemics_history_stride",
-  "epidemics_last_error_len",
-  "epidemics_last_error_ptr",
-  "epidemics_new",
-  "epidemics_node_count",
-  "epidemics_node_positions_ptr",
-  "epidemics_readouts_len",
-  "epidemics_readouts_ptr",
-  "epidemics_statuses_ptr",
-  "epidemics_step",
-  "epidemics_toggle_person",
-]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 

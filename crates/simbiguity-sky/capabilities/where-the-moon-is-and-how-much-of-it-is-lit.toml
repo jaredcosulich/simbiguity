@@ -1,0 +1,16 @@
+[[capability]]
+name = "Where the Moon is and how much of it is lit"
+description = "The Moon's position, distance, phase and bright-limb angle for any date, time and place, with moonrise and moonset: Meeus's worked example (1992 April 12) comes out at longitude 133.162655°, 368 409.7 km and 67.86% lit, and London's moon matches the US Naval Observatory almanac to 0.02°."
+demo = "demos/sun/#date=fullmoon&hour=22&facing=e"
+model = "Meeus's truncation of the ELP-2000/82 lunar theory (60 periodic terms each for longitude and distance, 60 for latitude), nutation, topocentric parallax for the observer's place, and the phase angle and bright-limb position angle from the Sun–Moon–Earth geometry."
+assumptions = [
+    "UTC is used for Terrestrial Time (about 69 s apart in the 2020s); the Moon moves about 0.01° in that time.",
+    "The truncated theory is good to about 10″ in longitude and 4″ in latitude.",
+    "Moonrise and moonset are when the Moon's upper edge touches the horizon after 34′ of refraction, found to under a second from 15-minute samples.",
+]
+valid_range = "Years 1901–2099 from calendar dates (any Julian day for the series itself); any latitude and longitude."
+references = [
+    { title = "Meeus, Astronomical Algorithms, 2nd ed. (Willmann-Bell, 1998), chapters 47 and 48", url = "https://openlibrary.org/works/OL2009494W" },
+    { title = "US Naval Observatory, Celestial Navigation Data", url = "https://aa.usno.navy.mil/data/celnav" },
+]
+proves = ["moon::tests", "coords::tests"]

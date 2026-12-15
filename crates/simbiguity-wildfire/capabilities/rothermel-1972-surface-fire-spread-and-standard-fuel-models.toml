@@ -1,0 +1,17 @@
+[[capability]]
+name = "Rothermel (1972) surface fire spread and standard fuel models"
+description = "Computes surface fire spread rate, reaction intensity, wind factor φ_w, and slope factor φ_s across all 13 Anderson (1982) and 40 Scott & Burgan (2005) standard fuel models, dropping cleanly to zero at or above dead fuel moisture of extinction."
+demo = "demos/wildfire/#preset=flat-grass"
+model = "Multi-class Rothermel (1972) surface spread with Albini (1976) size-class weighting, Scott & Burgan (2005) dynamic herbaceous curing, and Andrews (2018) wind limits."
+assumptions = [
+    "Quasi-steady surface fire spread through a uniform fuel bed at each grid cell.",
+    "No active crown-fire transition beyond surface Byram intensity and ember spotting.",
+]
+valid_range = "Non-negative fuel moistures, midflame wind speeds, and terrain slopes across all 53 standard burnable fuel models plus non-burnable barriers."
+references = [
+    { title = "Rothermel, A mathematical model for predicting fire spread in wildland fuels, USDA FS Res. Pap. INT-115 (1972)", url = "https://doi.org/10.2737/INT-RP-115" },
+    { title = "Anderson, Aids to determining fuel models for estimating fire behavior, USDA FS GTR-INT-122 (1982)", url = "https://doi.org/10.2737/INT-GTR-122" },
+    { title = "Scott & Burgan, Standard fire behavior fuel models, USDA FS RMRS-GTR-153 (2005)", url = "https://doi.org/10.2737/RMRS-GTR-153" },
+    { title = "Andrews, The Rothermel surface fire spread model and associated developments, USDA FS RMRS-GTR-371 (2018)", url = "https://doi.org/10.2737/RMRS-GTR-371" },
+]
+proves = ["tests/acceptance::fuel_model_1_spread_matches_behaveplus", "tests/acceptance::fire_stops_at_moisture_of_extinction"]

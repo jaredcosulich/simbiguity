@@ -1,0 +1,18 @@
+[[capability]]
+name = "Modified Beer-Lambert fNIRS spectroscopy and cited chromophore spectra"
+description = "Tabulates cited oxy- and deoxyhaemoglobin (Prahl / omlc.org), water and melanin spectra across 650-950 nm (plus 450-650 nm visible extension), resolves the ~800 nm isosbestic crossing, solves multi-wavelength Modified Beer-Lambert equations via LU decomposition, and subtracts scalp contamination using a short-separation channel."
+demo = "demos/turbid/#panel=head&preset=burst"
+model = "Modified Beer-Lambert law ΔOD(λ) = 100 ln(10) [ε_HbO₂(λ) ΔHbO₂ + ε_HbR(λ) ΔHbR] L(λ) solved via dense LU decomposition, paired with Saager-Berger short-separation linear regression."
+assumptions = [
+    "Small absorption perturbations so differential pathlength L(λ) remains constant around baseline.",
+    "Haemoglobin (HbO₂, HbR) accounts for dynamic absorption changes while water and melanin stay constant.",
+    "Linear superposition of chromophore absorption spectra; no fluorescence.",
+]
+valid_range = "Wavelengths in 450-950 nm (primary fNIRS window 650-950 nm) with at least two distinct wavelengths."
+references = [
+    { title = "Prahl, Optical Absorption of Hemoglobin (OMLC)", url = "https://omlc.org/spectra/hemoglobin/" },
+]
+proves = [
+    "chromophores::tests::haemoglobin_isosbestic_point",
+    "spectroscopy::tests::beer_lambert_round_trip",
+]

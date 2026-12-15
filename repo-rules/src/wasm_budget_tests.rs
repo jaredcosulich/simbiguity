@@ -163,11 +163,10 @@ fn ratchet_rejects_excess_headroom() {
         failures += 1;
     }
 
-    // 5. All built artifacts in site/pkg/ must satisfy the ratchet against site/pkg-budget.txt.
+    // 5. All built artifacts in site/pkg/ must satisfy the ratchet against site/pkg-budget/.
     let root = repo_root();
-    let budget_src =
-        fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
-    let entries = parse_budget_entries(&budget_src).expect("parse site/pkg-budget.txt");
+    let entries =
+        load_budget_entries(&default_budget_path(&root)).expect("load site/pkg-budget entries");
     for (artifact, budget) in entries {
         let wasm_path = root.join("site/pkg").join(&artifact);
         if wasm_path.exists() {
@@ -278,13 +277,12 @@ fn release_growth_cap_enforced() {
         failures += 1;
     }
 
-    // 6. Live site/pkg-budget.txt must pass all growth caps against site/pkg-baseline.txt.
+    // 6. Live site/pkg-budget/ must pass all growth caps against site/pkg-baseline.txt.
     let root = repo_root();
-    let budget_src =
-        fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
     let baseline_src =
         fs::read_to_string(root.join("site/pkg-baseline.txt")).expect("read site/pkg-baseline.txt");
-    let budgets = parse_budget_entries(&budget_src).expect("parse site/pkg-budget.txt");
+    let budgets =
+        load_budget_entries(&default_budget_path(&root)).expect("load site/pkg-budget entries");
     let baseline = parse_release_baseline(&baseline_src).expect("parse site/pkg-baseline.txt");
     if !check_release_growth_caps(&budgets, &baseline).is_empty() {
         failures += 1;
@@ -593,12 +591,11 @@ fn check_budgets_script_handles_baseline_cli_and_pass_ordering() {
 #[test]
 fn live_pkg_baseline_matches_all_budgeted_bridges_and_v0_2_0_totals() {
     let root = repo_root();
-    let budget_src =
-        fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
     let baseline_src =
         fs::read_to_string(root.join("site/pkg-baseline.txt")).expect("read site/pkg-baseline.txt");
 
-    let budgets = parse_budget_entries(&budget_src).expect("parse site/pkg-budget.txt");
+    let budgets =
+        load_budget_entries(&default_budget_path(&root)).expect("load site/pkg-budget entries");
     let baseline = parse_release_baseline(&baseline_src).expect("parse site/pkg-baseline.txt");
 
     assert_eq!(baseline.baselines.len(), 60);
@@ -621,4 +618,79 @@ fn live_pkg_baseline_matches_all_budgeted_bridges_and_v0_2_0_totals() {
         check_release_growth_caps(&budgets, &baseline).is_empty(),
         "live site/pkg-budget.txt must pass growth caps against site/pkg-baseline.txt"
     );
+}
+
+/// `split_budget_file`, `default_budget_path`, `load_budget_source`,
+/// `load_budget_entries`, and `migrate_budget_file` split legacy
+/// `site/pkg-budget.txt` into per-bundle `site/pkg-budget/<bundle>.txt` files
+/// preserving reason comments, load from either directory or single file, and
+/// reject empty directories or malformed lines without removing legacy files.
+#[test]
+fn per_bundle_budget_files_split_load_and_migrate() {
+    let root = std::env::temp_dir().join(format!("repo-rules-budget-files-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(root.join("site")).unwrap();
+
+    // Without site/pkg-budget/, default_budget_path falls back to site/pkg-budget.txt.
+    assert_eq!(default_budget_path(&root), root.join("site/pkg-budget.txt"));
+    assert!(load_budget_source(&root.join("site/missing.txt")).is_err());
+    assert!(load_budget_entries(&root.join("site/missing.txt")).is_err());
+
+    let legacy = "\
+# reason: alpha baseline
+simbiguity_alpha_wasm.wasm 50000
+simbiguity_alpha_wasm.simd.wasm 49000
+
+# reason: beta baseline
+simbiguity_beta_wasm.wasm 80000
+";
+    let split = split_budget_file(legacy).expect("split succeeds");
+    assert_eq!(split.len(), 2);
+    assert_eq!(split[0].0, "simbiguity_alpha_wasm");
+    assert!(split[0].1.contains("# reason: alpha baseline"));
+    assert!(split[0].1.contains("simbiguity_alpha_wasm.simd.wasm 49000"));
+    assert_eq!(split[1].0, "simbiguity_beta_wasm");
+
+    assert!(split_budget_file("# only comments\n").is_err());
+    assert!(split_budget_file("bad_line\n").is_err());
+
+    // Migrate writes per-bundle files and removes legacy site/pkg-budget.txt.
+    fs::write(root.join("site/pkg-budget.txt"), legacy).unwrap();
+    assert_eq!(
+        load_budget_entries(&root.join("site/pkg-budget.txt"))
+            .unwrap()
+            .len(),
+        3
+    );
+    assert_eq!(migrate_budget_file(&root).unwrap(), 2);
+    assert!(!root.join("site/pkg-budget.txt").exists());
+    assert_eq!(default_budget_path(&root), root.join("site/pkg-budget"));
+
+    let combined = load_budget_source(&default_budget_path(&root)).unwrap();
+    assert!(combined.contains("simbiguity_alpha_wasm.wasm 50000"));
+    assert!(combined.contains("simbiguity_beta_wasm.wasm 80000"));
+    let entries = load_budget_entries(&default_budget_path(&root)).unwrap();
+    assert_eq!(entries.len(), 3);
+
+    // Second migrate is a no-op returning 0.
+    assert_eq!(migrate_budget_file(&root).unwrap(), 0);
+
+    // Empty budget directory errors cleanly.
+    let empty_dir = root.join("empty-budget");
+    fs::create_dir_all(&empty_dir).unwrap();
+    assert!(load_budget_source(&empty_dir)
+        .unwrap_err()
+        .contains("No budget files"));
+    assert!(load_budget_entries(&empty_dir)
+        .unwrap_err()
+        .contains("No budget files"));
+
+    // Malformed legacy file fails migrate_budget_file without deleting it.
+    let bad_root = root.join("bad-migrate");
+    fs::create_dir_all(bad_root.join("site")).unwrap();
+    fs::write(bad_root.join("site/pkg-budget.txt"), "malformed\n").unwrap();
+    assert!(migrate_budget_file(&bad_root).is_err());
+    assert!(bad_root.join("site/pkg-budget.txt").is_file());
+
+    let _ = fs::remove_dir_all(&root);
 }

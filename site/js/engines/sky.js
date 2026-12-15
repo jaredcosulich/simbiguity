@@ -1,26 +1,15 @@
 // sky.js — browser API for simbiguity-sky-wasm (equilibrium tides & harmonic prediction).
 
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./sky.exports.js";
+
+export { EXPORTS };
 
 /** Export prefix of the sky bridge. */
 export const ENGINE = "sky";
 
 /** Browser ABI version spoken by this module (`sky_abi_version`). */
 export const ABI_VERSION = 1;
-
-/** Every export of `simbiguity_sky_wasm.wasm`, checked at load time. */
-export const EXPORTS = Object.freeze([
-  "sky_abi_version",
-  "sky_last_error_len",
-  "sky_last_error_ptr",
-  "sky_night_sky",
-  "sky_out_len",
-  "sky_out_ptr",
-  "sky_tides_equilibrium",
-  "sky_tides_equilibrium_bulge_ring",
-  "sky_tides_station_constituents",
-  "sky_tides_station_predict",
-]);
 
 /** Bundled NOAA stations by index accepted by `sky_tides_station_*`. */
 export const TIDE_STATIONS = Object.freeze([

@@ -1,0 +1,15 @@
+[[capability]]
+name = "A fixed-timestep clock"
+description = "Real frame times are banked into exact fixed steps with no drift, so every engine advances the same way on every machine."
+model = "An accumulator clock: real elapsed time is banked and spent in whole, fixed-size steps, so the simulation sees the same dt no matter how fast the screen redraws."
+assumptions = [
+    "Time is banked in integer nanoseconds, not floating-point seconds, so it never drifts; a step is rounded to the nearest nanosecond.",
+    "At most a fixed number of steps run per frame (8 by default); beyond that the clock drops time rather than falling into the spiral of death.",
+    "Leftover time shorter than a step waits for the next frame; rendering may interpolate across it.",
+]
+valid_range = "Frame times from zero up to max_steps × dt; longer stalls are clamped."
+references = [
+    { title = "Glenn Fiedler, Fix Your Timestep!", url = "https://gafferongames.com/post/fix_your_timestep/" },
+    { title = "Glenn Fiedler, Deterministic Lockstep", url = "https://gafferongames.com/post/deterministic_lockstep/" },
+]
+proves = ["clock::tests", "lockstep::tests"]

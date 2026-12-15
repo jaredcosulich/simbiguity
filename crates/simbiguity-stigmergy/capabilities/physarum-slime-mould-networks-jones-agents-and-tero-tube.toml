@@ -1,0 +1,19 @@
+[[capability]]
+name = "Physarum slime-mould networks: Jones agents and Tero tube-adaptation maze solver"
+description = "Dual Physarum polycephalum models: Jones (2010) three-sensor motorised agents forming organic transport webs between food oat flakes over the shared TrailField, and Tero et al. (2007) Poiseuille conductance adaptation solved via sparse LU that provably converges to the exact shortest path through a maze."
+demo = "demos/ants/#scene=maze"
+model = "Jones (2010) chemoattractant agent swarm plus Tero, Kobayashi & Nakagaki (2007) Kirchhoff-Poiseuille flow solver with adaptive conductance dD/dt = |Q|^mu - gamma*D."
+assumptions = [
+    "Jones agents operate on a bounded 2D trail field with persistent chemoattractant food emitters.",
+    "Tero tube network assumes a connected undirected graph with positive edge lengths, distinct source and sink nodes, and mu = 1 for exact shortest-path convergence.",
+]
+valid_range = "Connected graph with >= 2 nodes, positive edge lengths, positive flux I_0, and decay gamma > 0."
+references = [
+    { title = "Tero, Kobayashi & Nakagaki, A mathematical model for adaptive transport network in path finding by true slime mold, J. Theor. Biol. 244 (2007)", url = "https://doi.org/10.1016/j.jtbi.2006.07.015" },
+    { title = "Tero et al., Rules for biologically inspired adaptive network design, Science 327 (2010)", url = "https://doi.org/10.1126/science.1177894" },
+    { title = "Jones, Characteristics of pattern formation and evolution in approximations of Physarum transport networks, Artificial Life 16 (2010)", url = "https://doi.org/10.1162/artl.2010.16.2.16202" },
+]
+proves = [
+    "tests/acceptance::tube_network_solves_maze",
+    "tests/acceptance::stigmergy_deterministic",
+]

@@ -1,0 +1,19 @@
+[[capability]]
+name = "Least squares, ridge and logistic regression"
+description = "Closed-form ordinary least squares and ridge regression via LU decomposition, plus deterministic multinomial logistic regression with hand-written gradients and step-by-step Simulation training."
+demo = "demos/learn/#panel=overfit&preset=overfitting"
+model = "Linear regression solves (X^T X + lambda I) w = X^T y via partial-pivoting LU; multinomial logistic regression minimises regularised cross-entropy via deterministic momentum gradient descent."
+assumptions = [
+    "Small dense datasets held in memory; no GPU or sparse solvers.",
+    "Convex losses converge to the global optimum given a stable step size; collinear unregularised designs return LearnError::SingularSystem.",
+]
+valid_range = "Finite inputs, non-negative lambda/l2, positive learning rate, and at least 2 classes for logistic regression."
+references = [
+    { title = "Hastie, Tibshirani & Friedman, The Elements of Statistical Learning (ch. 3-4)", url = "https://hastie.su.domains/ElemStatLearn/" },
+]
+proves = [
+    "linear::tests::least_squares_recovers_a_line",
+    "linear::tests::ridge_shrinks_by_the_formula",
+    "linear::tests::too_many_features_fit_training_perfectly",
+    "linear::tests::too_many_features_fail_held_out",
+]

@@ -1,0 +1,13 @@
+[[capability]]
+name = "rivers.shallow-water.hydraulic-jump"
+description = "Shock-capturing supercritical-to-subcritical hydraulic jump obeying the Belanger conjugate depth ratio."
+model = "Conservative finite-volume HLL flux capturing Rankine-Hugoniot shock jumps without spurious oscillations."
+assumptions = [
+  "Horizontal frictionless channel across the jump transition.",
+  "1D momentum balance across a stationary normal jump (Belanger equation).",
+]
+valid_range = "Upstream Froude number Fr1 > 1 transitioning to subcritical Fr2 < 1."
+references = [
+  { title = "Toro (2001), Shock-Capturing Methods for Free-Surface Shallow Flows, Wiley", url = "https://www.wiley.com/en-us/Shock+Capturing+Methods+for+Free+Surface+Shallow+Flows-p-9780471987666" },
+]
+proves = ["field::tests::hydraulic_jump_depth_ratio"]

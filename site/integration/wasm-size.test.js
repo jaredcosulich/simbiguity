@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
@@ -26,6 +27,7 @@ import {
 } from "../../scripts/wasm-size/analyze.js";
 import {
   computeGrowth,
+  loadBudgetEntries,
   parseBudgetFile,
   selectAuditTargets,
 } from "../../scripts/wasm-size/budget.js";
@@ -339,6 +341,42 @@ describe("wasm-size analyze budget and report helpers", () => {
     );
   });
 
+  // Loads per-bundle budget directories in sorted order, supports single budget files, and rejects empty directories.
+  it("loads budget entries from per-bundle directories and single files", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wasm-size-budget-"));
+    try {
+      const budgetDir = path.join(tmp, "pkg-budget");
+      fs.mkdirSync(budgetDir);
+      fs.writeFileSync(
+        path.join(budgetDir, "simbiguity_beta_wasm.txt"),
+        "# reason: beta\nsimbiguity_beta_wasm.wasm 2000\n",
+      );
+      fs.writeFileSync(
+        path.join(budgetDir, "simbiguity_alpha_wasm.txt"),
+        "# reason: alpha\nsimbiguity_alpha_wasm.wasm 1000\nsimbiguity_alpha_wasm.simd.wasm 950\n",
+      );
+      fs.writeFileSync(path.join(budgetDir, "README.md"), "ignored non-txt file\n");
+
+      assert.deepEqual(loadBudgetEntries(budgetDir), [
+        { file: "simbiguity_alpha_wasm.wasm", budgetBytes: 1000 },
+        { file: "simbiguity_alpha_wasm.simd.wasm", budgetBytes: 950 },
+        { file: "simbiguity_beta_wasm.wasm", budgetBytes: 2000 },
+      ]);
+
+      const singleFile = path.join(tmp, "pkg-budget.txt");
+      fs.writeFileSync(singleFile, "solo.wasm 500\n");
+      assert.deepEqual(loadBudgetEntries(singleFile), [
+        { file: "solo.wasm", budgetBytes: 500 },
+      ]);
+
+      const emptyDir = path.join(tmp, "empty-budget");
+      fs.mkdirSync(emptyDir);
+      assert.throws(() => loadBudgetEntries(emptyDir), /No budget files found/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
   // Formats byte tables, contributor sections, and complete Markdown reports cleanly.
   it("formats size tables contributor sections and complete reports", () => {
     assert.equal(formatBytes(null), "N/A");
@@ -456,11 +494,9 @@ describe("wasm-size analyze budget and report helpers", () => {
 });
 
 describe("wasm size investigation acceptance values", () => {
-  // Proves every file in site/pkg-budget.txt has current size, v0.1.0 baseline, and named contributors in docs/wasm-size-report.md.
+  // Proves every file in site/pkg-budget/ has current size, v0.1.0 baseline, and named contributors in docs/wasm-size-report.md.
   it("every_budgeted_file_is_measured", () => {
-    const budgetEntries = parseBudgetFile(
-      fs.readFileSync(path.join(REPO_ROOT, "site/pkg-budget.txt"), "utf8"),
-    );
+    const budgetEntries = loadBudgetEntries(path.join(REPO_ROOT, "site/pkg-budget"));
     const report = fs.readFileSync(
       path.join(REPO_ROOT, "docs/wasm-size-report.md"),
       "utf8",

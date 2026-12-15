@@ -131,16 +131,34 @@ mod tests {
         ];
 
         let mut uncited = Vec::new();
-        for card_rel in [
-            "crates/simbiguity-render/capabilities.toml",
-            "crates/simbiguity-reference/capabilities.toml",
-        ] {
-            let text = fs::read_to_string(root.join(card_rel))
-                .unwrap_or_else(|e| panic!("failed to read {card_rel}: {e}"));
+        for crate_rel in ["crates/simbiguity-render", "crates/simbiguity-reference"] {
+            let crate_dir = root.join(crate_rel);
+            let mut text = std::string::String::new();
+            let caps_dir = crate_dir.join("capabilities");
+            if caps_dir.is_dir() {
+                let mut files: Vec<_> = fs::read_dir(&caps_dir)
+                    .unwrap_or_else(|e| panic!("failed to read {}: {e}", caps_dir.display()))
+                    .filter_map(|e| e.ok().map(|e| e.path()))
+                    .filter(|p| p.extension().and_then(|x| x.to_str()) == Some("toml"))
+                    .collect();
+                files.sort();
+                for path in files {
+                    let body = fs::read_to_string(&path)
+                        .unwrap_or_else(|e| panic!("failed to read {}: {e}", path.display()));
+                    text.push_str(&body);
+                    text.push('\n');
+                }
+            }
+            let legacy = crate_dir.join("capabilities.toml");
+            if legacy.is_file() {
+                let body = fs::read_to_string(&legacy)
+                    .unwrap_or_else(|e| panic!("failed to read {}: {e}", legacy.display()));
+                text.push_str(&body);
+            }
             for &(dataset, url) in required_datasets {
                 if !text.contains(url) {
                     uncited.push(std::format!(
-                        "{card_rel} missing citation for {dataset} ({url})"
+                        "{crate_rel}/capabilities missing citation for {dataset} ({url})"
                     ));
                 }
             }

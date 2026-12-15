@@ -1,0 +1,18 @@
+[[capability]]
+name = "Lead field, inverse localisation, and Helmholtz silent null-space sources"
+description = "Builds referenced EEG and MEG lead-field matrices, localises shallow tangential dipoles within 10 mm by minimum-norm estimation, and explicitly constructs unit-norm silent sources whose sensor readings vanish below 10⁻⁹ so learners can see Helmholtz's non-uniqueness directly."
+demo = "demos/bioelectric/#view=silent&silentAmp=1"
+model = "Linear lead-field operator v = Lq with explicit EEG reference (single, linked ears, or common average), Tikhonov (weighted) minimum-norm inverse q̂ = WLᵀ(LWLᵀ + λI)⁻¹v, and two-pass Modified Gram–Schmidt projection into ker(L)."
+assumptions = [
+    "Linear superposition of discrete candidate point dipoles inside a spherical head.",
+    "Regularized minimum-norm prior selects the smallest (or depth-weighted) source energy consistent with the data.",
+]
+valid_range = "Any underdetermined source grid (3k > m) for null-space construction; positive finite regularization λ for inversion."
+references = [
+    { title = "Helmholtz (1853) on the bioelectric inverse problem, via Malmivuo & Plonsey, Bioelectromagnetism, ch. 7", url = "https://www.bem.fi/book/" },
+]
+proves = [
+    "tests::null_space_source_is_silent",
+    "tests::min_norm_finds_a_shallow_source",
+    "tests::eeg_references_and_weighted_mne_and_meg_leadfield",
+]

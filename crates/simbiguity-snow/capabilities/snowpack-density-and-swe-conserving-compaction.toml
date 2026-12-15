@@ -1,0 +1,15 @@
+[[capability]]
+name = "Snowpack density and SWE-conserving compaction"
+description = "Fresh snowfall density follows air temperature (Hedstrom & Pomeroy 1998) — 10 cm of 100 kg/m³ snow holds exactly 10 mm of water — and compacts over time under overburden and metamorphism (Anderson 1976) while strictly conserving snow water equivalent."
+demo = "demos/winter/#scene=overnight"
+model = "Fresh snow density ρ_fresh(T) = 67.92 + 51.25·exp(T / 2.59) kg/m³ (Hedstrom & Pomeroy 1998); destructive and overburden densification rate dρ/dt after Anderson (1976) with exact SWE conservation depth = SWE / ρ."
+assumptions = [
+    "Single vertically lumped snowpack layer per surface element.",
+    "Compaction capped at firn/dense snow upper bound (550 kg/m³).",
+]
+valid_range = "Fresh snow densities 50–250 kg/m³, compacted pack up to 550 kg/m³, any positive dt."
+references = [
+    { title = "Hedstrom & Pomeroy, Measurements and modelling of snow interception in the boreal forest, Hydrological Processes 12 (1998)", url = "https://doi.org/10.1002/(SICI)1099-1085(199808/09)12:10/11<1611::AID-HYP684>3.0.CO;2-4" },
+    { title = "Anderson, A Point Energy and Mass Balance Model of a Snow Cover, NOAA Technical Report NWS 19 (1976)", url = "https://repository.library.noaa.gov/view/noaa/6392" },
+]
+proves = ["tests::fresh_snow_ten_cm_is_ten_mm_water", "tests::snow_water_equivalent_conserved_by_compaction"]

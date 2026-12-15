@@ -34,4 +34,4 @@ for crate in $bridges; do
   echo "site/pkg/$simd_file: $(wc -c < "site/pkg/$simd_file") bytes"
 done
 
-scripts/check-budgets.sh site/pkg-budget.txt site/pkg
+scripts/check-budgets.sh site/pkg-budget site/pkg

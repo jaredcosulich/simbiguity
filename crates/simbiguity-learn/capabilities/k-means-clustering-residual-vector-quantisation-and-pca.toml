@@ -1,0 +1,19 @@
+[[capability]]
+name = "K-means++ clustering, residual vector quantisation and PCA"
+description = "Deterministic k-means++ seeding and Lloyd clustering, multi-level residual vector quantisation (RVQ) codebooks whose error falls strictly per level, and PCA via covariance power iteration with deflation."
+demo = "demos/learn/#panel=masked&preset=masked-restore"
+model = "K-means++ seeds proportional to squared distance using simbiguity-core::Rng; RVQ fits successive codebooks to residuals; PCA extracts eigenvectors by deflated power iteration."
+assumptions = [
+    "Euclidean squared-distance distortion in dense memory; k-means reaches a seed-dependent local minimum.",
+    "PCA computes the top-k directions of the sample covariance matrix without full SVD.",
+]
+valid_range = "Non-empty finite matrices with 1 <= k <= n (k-means/RVQ) and 1 <= n_components <= d (PCA)."
+references = [
+    { title = "Zeghidour et al., SoundStream: An End-to-End Neural Audio Codec (2021)", url = "https://arxiv.org/abs/2107.03312" },
+    { title = "Hastie, Tibshirani & Friedman, The Elements of Statistical Learning (ch. 14)", url = "https://hastie.su.domains/ElemStatLearn/" },
+]
+proves = [
+    "cluster::tests::kmeans_finds_separated_clusters",
+    "cluster::tests::rvq_levels_reduce_error",
+    "pca::tests::pca_recovers_dominant_axis",
+]

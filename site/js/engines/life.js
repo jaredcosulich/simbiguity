@@ -11,43 +11,15 @@ import {
   SPATIAL_TOOLS,
 } from "../life-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./life.exports.js";
+
+export { EXPORTS };
 
 /** The export prefix of this bridge. */
 export const ENGINE = "life";
 
 /** The browser API version this module speaks (`life_abi_version`). */
 export const ABI_VERSION = 1;
-
-/** Every export of simbiguity_life_wasm.wasm; checked when it loads. */
-export const EXPORTS = Object.freeze([
-  "life_abi_version",
-  "life_commands_len",
-  "life_commands_ptr",
-  "life_draw",
-  "life_free",
-  "life_labels_len",
-  "life_labels_ptr",
-  "life_last_error_len",
-  "life_last_error_ptr",
-  "life_mesh_count",
-  "life_mesh_indices_len",
-  "life_mesh_indices_ptr",
-  "life_mesh_vertices_len",
-  "life_mesh_vertices_ptr",
-  "life_new",
-  "life_readouts",
-  "life_run_season",
-  "life_set_cross",
-  "life_set_cycles",
-  "life_set_daisyworld",
-  "life_set_garden",
-  "life_set_spatial",
-  "life_spatial_action",
-  "life_spatial_rgba_len",
-  "life_spatial_rgba_ptr",
-  "life_step",
-  "life_text_ptr",
-]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 

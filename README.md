@@ -332,6 +332,13 @@ double as the reference for how your own project can embed the engines.
   band close and spots dissolve back to uniform
   ([`crates/simbiguity-morphogenesis`](crates/simbiguity-morphogenesis);
   bridge: [`crates/simbiguity-morphogenesis-wasm`](crates/simbiguity-morphogenesis-wasm)).
+- [Earthquakes from sticking faults: spring-block models, Gutenberg–Richter & seismic waves](site/demos/quakes/) — drag a tectonic spring-block chain through stick-slip cycles matching `2(Fs−Fd)/(k·v)`,
+  watch a 2D Olami–Feder–Christensen fault self-organize over centuries into a straight
+  Gutenberg–Richter power-law line (`b ≈ 1`), triangulate an earthquake epicentre from
+  three live S−P seismograms (`Vp = 6.0`, `Vs = 3.5 km/s`), and feel Joyner–Boore ground
+  shaking arrive later and weaker farther from the rupture
+  ([`crates/simbiguity-quakes`](crates/simbiguity-quakes);
+  bridge: [`crates/simbiguity-quakes-wasm`](crates/simbiguity-quakes-wasm)).
 <!-- demos:end -->
 
 To run them locally you need the `wasm32-unknown-unknown` target

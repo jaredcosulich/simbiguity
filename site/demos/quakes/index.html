@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Earthquakes from Sticking Faults · simbiguity</title>
+  <style>
+    :root { color-scheme: light; --muted: #5b6170; --accent: #c2410c; }
+    html { background: #f6f5f2; }
+    body { font-family: system-ui, sans-serif; max-width: 1040px; margin: 0.5rem auto; padding: 0 1rem; line-height: 1.38; color: #1b1f27; }
+    h1 { margin: 0 0 0.15rem; font-size: 1.55rem; }
+    .lede { color: var(--muted); margin: 0 0 0.45rem; font-size: 0.92rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.35rem; }
+    button { font: inherit; padding: 0.3rem 0.85rem; border-radius: 999px; border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas); background: Canvas; cursor: pointer; }
+    button:disabled { opacity: 0.55; cursor: default; }
+    .tabs button[aria-selected="true"], button[aria-pressed="true"] { background: #1b1f27; color: #fff; border-color: #1b1f27; }
+    section { background: #fff; border: 1px solid color-mix(in srgb, CanvasText 15%, Canvas); border-radius: 10px; padding: 0.7rem 1rem; margin: 0.55rem 0; }
+    section h2 { margin: 0 0 0.2rem; font-size: 1.12rem; }
+    section > p { margin: 0 0 0.45rem; color: var(--muted); font-size: 0.9rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: 0.9rem; align-items: start; }
+    canvas { display: block; width: 100%; aspect-ratio: 3 / 2; max-height: 445px; border-radius: 8px; background: #0b1220; cursor: crosshair; touch-action: none; }
+    .readouts { display: flex; flex-direction: column; gap: 0.42rem; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+    .readouts b { font-weight: 600; }
+    .readouts .why { font-size: 0.8rem; color: var(--muted); margin: -0.05rem 0 0.25rem; line-height: 1.35; }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.8rem; color: var(--muted); margin-top: 0.45rem; }
+    .legend span { display: inline-flex; align-items: center; gap: 0.3rem; }
+    .swatch { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.7rem; align-items: center; }
+    .controls label { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; color: var(--muted); }
+    .controls input[type="range"] { width: 108px; }
+    .caption { font-size: 0.84rem; color: var(--muted); margin: 0.45rem 0 0; }
+    .status { font-size: 0.85rem; color: var(--muted); min-height: 1.1em; }
+    [data-only][hidden] { display: none; }
+    @media (max-width: 780px) { .stage { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Earthquakes from Sticking Faults</h1>
+  <p class="lede">Spring-block stick-slip (<code>T = 2(F<sub>s</sub>−F<sub>d</sub>)/(k·v)</code>), Olami–Feder–Christensen self-organized criticality (Gutenberg–Richter <code>b ≈ 1</code>), Hanks–Kanamori moment magnitude, S−P epicentre triangulation, and Joyner–Boore ground-shaking attenuation — running live in <code>simbiguity-quakes</code> WebAssembly.</p>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-scene="block" aria-selected="true">Spring-block stick-slip</button>
+    <button role="tab" data-scene="ofc" aria-selected="false">Gutenberg–Richter fault</button>
+    <button role="tab" data-scene="triangulate" aria-selected="false">Three seismographs</button>
+    <button role="tab" data-scene="waves" aria-selected="false">Shaking &amp; attenuation</button>
+  </nav>
+
+  <section>
+    <h2 id="title">Stick-Slip on a Spring-Block Fault</h2>
+    <p id="blurb"></p>
+    <p class="status" id="status"></p>
+    <div class="stage">
+      <div>
+        <canvas id="quakes-canvas" width="780" height="520"></canvas>
+        <div class="legend" id="legend"></div>
+        <p class="caption" id="caption"></p>
+        <div class="controls">
+          <button id="play-btn">Pause</button>
+          <button id="step-btn">+60 steps</button>
+          <button id="reset-btn">Reset</button>
+
+          <button id="mode-single" data-only="block" aria-pressed="true">1 block</button>
+          <button id="mode-chain" data-only="block" aria-pressed="false">12-block chain</button>
+
+          <label data-only="block">Plate speed v
+            <input id="speed" type="range" min="0.00" max="0.80" step="0.02" value="0.28">
+            <span id="speed-val">0.28 m/s</span>
+          </label>
+
+          <label data-only="ofc" hidden>Coupling α
+            <input id="alpha" type="range" min="0.14" max="0.24" step="0.01" value="0.22">
+            <span id="alpha-val">0.22</span>
+          </label>
+
+          <label data-only="triangulate waves" hidden>Magnitude
+            <input id="mag" type="range" min="4.5" max="7.8" step="0.1" value="6.2">
+            <span id="mag-val">Mw 6.2</span>
+          </label>
+
+          <button id="replay-btn" data-only="triangulate waves" hidden>Replay rupture</button>
+        </div>
+      </div>
+
+      <div class="readouts">
+        <span>Step: <b id="r-steps">0</b></span>
+
+        <span data-only="block">Phase: <b id="r-block-phase">Stuck</b></span>
+        <span data-only="block">Spring force: <b id="r-block-force">0 / 2.4 N</b></span>
+        <span data-only="block">Completed slips: <b id="r-block-slips">0</b></span>
+        <span data-only="block"><span id="l-block-theory">Theory 2(Fs−Fd)/(k·v)</span>: <b id="r-block-theory">–</b></span>
+        <span data-only="block"><span id="l-block-measured">Measured stick interval</span>: <b id="r-block-measured">–</b></span>
+        <span data-only="block"><span id="l-block-ratio">Simulated ÷ theory</span>: <b id="r-block-ratio">–</b></span>
+        <span class="why" data-only="block">After each slip, inertia overshoots dynamic friction Fd down to 2Fd − Fs, so the loader must rebuild 2(Fs − Fd) of force before the next quake.</span>
+
+        <span data-only="ofc" hidden>Elapsed fault time: <b id="r-ofc-years">–</b></span>
+        <span data-only="ofc" hidden>Catalogue events: <b id="r-ofc-events">0</b></span>
+        <span data-only="ofc" hidden>Aki MLE b-value: <b id="r-ofc-b">–</b></span>
+        <span data-only="ofc" hidden>Log-linear R²: <b id="r-ofc-r2">–</b></span>
+        <span data-only="ofc" hidden>Largest quake: <b id="r-ofc-maxm">–</b></span>
+        <span class="why" data-only="ofc" hidden>Each unit drop in Mw brings ~10× more earthquakes (Gutenberg–Richter). Open boundaries at α ≈ 0.20 self-organize into a straight line across two decades.</span>
+
+        <span data-only="triangulate" hidden>True epicentre: <b id="r-tri-true">–</b></span>
+        <span data-only="triangulate" hidden>Triangulated: <b id="r-tri-est">–</b></span>
+        <span data-only="triangulate" hidden>RMS circle misfit: <b id="r-tri-rms">–</b></span>
+        <span data-only="triangulate" hidden>STA-A S−P: <b id="r-tri-spa">–</b></span>
+        <span data-only="triangulate" hidden>STA-B S−P: <b id="r-tri-spb">–</b></span>
+        <span data-only="triangulate" hidden>STA-C S−P: <b id="r-tri-spc">–</b></span>
+        <span class="why" data-only="triangulate" hidden>Distance d = (tS − tP) · Vp·Vs / (Vp − Vs). At 100 km with Vp = 6.0 and Vs = 3.5 km/s, S arrives 11.905 s after P.</span>
+
+        <span data-only="waves" hidden>Moment magnitude: <b id="r-wave-mag">Mw 6.2</b></span>
+        <span data-only="waves" hidden>Seismic moment M₀: <b id="r-wave-moment">–</b></span>
+        <span data-only="waves" hidden>10 km PGV: <b id="r-wave-10">–</b></span>
+        <span data-only="waves" hidden>40 km PGV: <b id="r-wave-40">–</b></span>
+        <span data-only="waves" hidden>100 km PGV: <b id="r-wave-100">–</b></span>
+        <span data-only="waves" hidden>200 km PGV: <b id="r-wave-200">–</b></span>
+        <span class="why" data-only="waves" hidden>All four seismograms share one vertical scale: waves arrive later at 100–200 km and decay sharply following Joyner &amp; Boore (1981).</span>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

@@ -321,6 +321,14 @@ pub use simbiguity_wildfire as wildfire;
 #[cfg(feature = "epidemics")]
 pub use simbiguity_epidemics as epidemics;
 
+/// Earthquakes from sticking faults: single spring-block stick-slip,
+/// Olami–Feder–Christensen (OFC) cellular faults, Burridge–Knopoff velocity-
+/// weakening chains, Hanks–Kanamori moment magnitude, Aki *b*-value MLE,
+/// S−P epicentre triangulation, and analytic P/S ground-shaking attenuation
+/// (`simbiguity-quakes`).
+#[cfg(feature = "quakes")]
+pub use simbiguity_quakes as quakes;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -468,6 +476,16 @@ pub mod prelude {
     };
     #[cfg(feature = "puzzle")]
     pub use simbiguity_puzzle::{Goal, Level, UndoStack};
+    #[cfg(feature = "quakes")]
+    pub use simbiguity_quakes::{
+        aki_b_value, arrival_times, epicentre_from_sp, ground_shaking_at, moment_magnitude,
+        peak_ground_velocity, BValueEstimate, BkBoundary, BkConfig, BkInput, BkSnapshot, BkState,
+        BlockPhase, BurridgeKnopoff, EpicentreEstimate, Fault, FaultInput, FaultModel,
+        FaultSnapshot, FaultState, FaultStateKind, GroundMotion, MagnitudeBin, OfcBoundary,
+        OfcConfig, OfcFault, OfcInput, OfcSnapshot, OfcState, PowerLawFit as QuakesPowerLawFit,
+        QuakeEvent, QuakesError, SingleBlock, SingleBlockConfig, SingleBlockInput,
+        SingleBlockSnapshot, SingleBlockState, StationSpObservation, WaveArrivals, WaveModel,
+    };
     #[cfg(feature = "rhythms")]
     pub use simbiguity_rhythms::{
         inverse_state_function, state_function, Coupling, FireflyParams, FrequencyDistribution,

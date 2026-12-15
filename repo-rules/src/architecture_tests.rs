@@ -63,6 +63,7 @@ mod tests {
         ("simbiguity-flocks", Layer::Engine),
         ("simbiguity-terrain", Layer::Engine),
         ("simbiguity-plants", Layer::Engine),
+        ("simbiguity-quakes", Layer::Engine),
         ("simbiguity-snow", Layer::Engine),
         ("simbiguity-life", Layer::Engine),
         ("simbiguity-neurons", Layer::Engine),

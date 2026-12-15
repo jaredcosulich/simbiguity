@@ -141,6 +141,7 @@ fn realtime_budget_crates_discovers_workspace_crates() {
             "simbiguity-morphogenesis".to_string(),
             "simbiguity-optics".to_string(),
             "simbiguity-plants".to_string(),
+            "simbiguity-quakes".to_string(),
             "simbiguity-render".to_string(),
             "simbiguity-render-wasm".to_string(),
             "simbiguity-rhythms".to_string(),

@@ -557,3 +557,11 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `epidemics_abi_version`, `epidemics_last_error_len`, `epidemics_last_error_ptr`, `epidemics_readouts_len`, `epidemics_readouts_ptr` |
 | simulation | `epidemics_free`, `epidemics_new`, `epidemics_step`, `epidemics_toggle_person` |
 | buffers | `epidemics_cmp_statuses_ptr`, `epidemics_edge_count`, `epidemics_edges_ptr`, `epidemics_ensemble_ptr`, `epidemics_ensemble_runs`, `epidemics_ensemble_stride`, `epidemics_history_len`, `epidemics_history_ptr`, `epidemics_history_stride`, `epidemics_node_count`, `epidemics_node_positions_ptr`, `epidemics_statuses_ptr` |
+
+### quakes: `simbiguity_quakes_wasm.wasm`, `engines/quakes.js`
+
+| Group | Exports |
+|---|---|
+| status | `quakes_abi_version`, `quakes_last_error_len`, `quakes_last_error_ptr` |
+| simulation | `quakes_drag_driver`, `quakes_fingerprint`, `quakes_new`, `quakes_set_params`, `quakes_set_station`, `quakes_step`, `quakes_trigger_quake` |
+| buffers | `quakes_blocks_count`, `quakes_blocks_ptr`, `quakes_grid_height`, `quakes_grid_width`, `quakes_hist_bins`, `quakes_hist_ptr`, `quakes_history_len`, `quakes_history_ptr`, `quakes_readouts_len`, `quakes_readouts_ptr`, `quakes_rupture_ptr`, `quakes_seismogram_ptr`, `quakes_seismogram_samples`, `quakes_stations_count`, `quakes_stations_ptr`, `quakes_stress_ptr` |

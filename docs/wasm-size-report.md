@@ -89,6 +89,8 @@
 | `simbiguity_wildfire_wasm.simd.wasm` | N/A | 183,889 | 187,000 | N/A | N/A | 128,948 | 53,546 |
 | `simbiguity_epidemics_wasm.wasm` | N/A | 90,489 | 94,000 | N/A | N/A | 83,921 | 5,222 |
 | `simbiguity_epidemics_wasm.simd.wasm` | N/A | 89,535 | 93,000 | N/A | N/A | 82,977 | 5,222 |
+| `simbiguity_quakes_wasm.wasm` | N/A | 65,817 | 68,500 | N/A | N/A | 59,428 | 5,189 |
+| `simbiguity_quakes_wasm.simd.wasm` | N/A | 65,817 | 68,500 | N/A | N/A | 59,428 | 5,189 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -1045,6 +1047,30 @@
   - `simbiguity_epidemics::network::layout::relax_layout`: 1,650 B
   - `<simbiguity_epidemics::network::sim::NetworkEpidemic as simbiguity_core::simulation::Simulation>::step`: 1,512 B
 - **Unused / bloat flags:** repeated `core::slice::sort::stable` monomorphizations (~31,308 B extra); zero float formatting or render passes
+
+#### `simbiguity_quakes_wasm.wasm`
+- **Sections:** total 65,817 B stripped (59,428 B code, 5,189 B data; 274/274 functions named)
+- **Top crates (code body):** `simbiguity_quakes` (18,893 B), `simbiguity_quakes_wasm` (14,730 B), `dlmalloc` (7,970 B), `core` (6,351 B), `alloc` (5,731 B)
+- **Formatting & panic code:** 6,139 B (`core::fmt` 4,051 B, float fmt 0 B, panic 2,088 B); **duplicated generics:** ~16,139 B extra across 27 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_quakes_wasm::state::BridgeState>::sync_buffers`: 3,921 B
+  - `<std::thread::local::LocalKey<core::cell::RefCell<simbiguity_quakes_wasm::state::BridgeState>>>::with<simbiguity_quakes_wasm::quakes_new::{closure#0}, i32>`: 2,280 B
+  - `<simbiguity_quakes::burridge_knopoff::BurridgeKnopoff as simbiguity_core::simulation::Simulation>::step`: 1,586 B
+  - `simbiguity_quakes::waves::epicentre_from_sp`: 1,528 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (6139 B: fmt=4051, float=0, panic=2088); repeated generic monomorphizations (~16139 B extra)
+
+#### `simbiguity_quakes_wasm.simd.wasm`
+- **Sections:** total 65,817 B stripped (59,428 B code, 5,189 B data; 274/274 functions named)
+- **Top crates (code body):** `simbiguity_quakes` (18,893 B), `simbiguity_quakes_wasm` (14,730 B), `dlmalloc` (7,970 B), `core` (6,351 B), `alloc` (5,731 B)
+- **Formatting & panic code:** 6,139 B (`core::fmt` 4,051 B, float fmt 0 B, panic 2,088 B); **duplicated generics:** ~16,139 B extra across 27 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_quakes_wasm::state::BridgeState>::sync_buffers`: 3,921 B
+  - `<std::thread::local::LocalKey<core::cell::RefCell<simbiguity_quakes_wasm::state::BridgeState>>>::with<simbiguity_quakes_wasm::quakes_new::{closure#0}, i32>`: 2,280 B
+  - `<simbiguity_quakes::burridge_knopoff::BurridgeKnopoff as simbiguity_core::simulation::Simulation>::step`: 1,586 B
+  - `simbiguity_quakes::waves::epicentre_from_sp`: 1,528 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (6139 B: fmt=4051, float=0, panic=2088); repeated generic monomorphizations (~16139 B extra)
 
 ## 2. What shrinks them, and at what cost
 

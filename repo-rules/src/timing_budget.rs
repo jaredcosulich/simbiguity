@@ -213,6 +213,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         kind: TimingKind::RealtimeBudget,
         guards: "2000-villager contact-network epidemic step + 64 point queries within 2 ms advisory real-time budget",
     },
+    InventoryEntry {
+        file: "crates/simbiguity-quakes/tests/acceptance.rs",
+        test: "fault_36x36_ofc_step",
+        kind: TimingKind::RealtimeBudget,
+        guards: "36x36 OFC fault single step + 64 shaking_at point queries raw p99/max <= 2.0 ms advisory real-time budget",
+    },
     // Same-run reference ratio regression guards
     InventoryEntry {
         file: "crates/simbiguity-render/src/probes.rs",

@@ -521,6 +521,24 @@ mod tests {
             .expect("README.md Demos region must match site/demos/*/demo.toml");
     }
 
+    /// `site/demos/manifest.json` matches `site/demos/*/demo.toml`, failing with
+    /// `cargo run -p xtask -- manifest` if any demo manifest changed without
+    /// regenerating the gallery index.
+    #[test]
+    fn demos_manifest_matches_demo_toml() {
+        crate::readme_demos::check_manifest(&repo_root())
+            .expect("site/demos/manifest.json must match site/demos/*/demo.toml");
+    }
+
+    /// Every `site/demos/<slug>/` directory containing an `index.html` must
+    /// also carry a `demo.toml` manifest so no demo vanishes silently from
+    /// `README.md` or `site/demos/manifest.json`.
+    #[test]
+    fn every_demo_directory_has_demo_toml() {
+        crate::readme_demos::check_all_demos_have_toml(&repo_root())
+            .expect("every site/demos/<slug>/ with index.html must have demo.toml");
+    }
+
     /// `CHANGELOG.md`'s `## [Unreleased]` section matches `changelog.d/*.md`,
     /// failing with `cargo run -p xtask -- changelog` if a fragment was added
     /// or edited without regenerating the Unreleased section.

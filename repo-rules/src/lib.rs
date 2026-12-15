@@ -29,6 +29,7 @@ mod changelog_render;
 pub mod json;
 pub mod public_api;
 pub mod readme_demos;
+mod readme_demos_manifest;
 mod readme_demos_parse;
 pub mod realtime_budget_gate;
 pub mod realtime_budget_proof;

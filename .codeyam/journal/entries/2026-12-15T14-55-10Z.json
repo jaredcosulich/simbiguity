@@ -1,0 +1,401 @@
+{
+  "timestamp": "2026-12-15T14:55:10Z",
+  "title": "Generate site/demos/manifest.json from demo.toml and require demo.toml for every demo",
+  "feature": "Generate site/demos/manifest.json from demo.toml and require demo.toml for every demo",
+  "type": "feature",
+  "userRequest": "## Summary\n\nTwo gaps remain in how demos describe themselves on `fast-sim-6`: (1) `site/demos/wildfire/` is missing a `demo.toml`, so `load_demos` silently skips it and Wildfire is absent from `README.md`; and (2) `site/demos/manifest.json` is still a hand-maintained central list that parallel demo plans conflict on, because the post-completion amendment in `1f908cac` was committed into `.codeyam/plans/completed/` and never executed. This plan makes `site/demos/<slug>/demo.toml` the single source of truth for **both** `README.md`'s Demos region and `site/demos/manifest.json`, adds the missing `site/demos/wildfire/demo.toml`, and enforces via `repo-rules` that every demo directory has a `demo.toml` and that both generated artifacts stay in sync.\n\n## Key Decisions\n\n- **Require `demo.toml` for every demo directory.** Any directory under `site/demos/<slug>/` containing an `index.html` must have a `demo.toml`. `load_demos` (or a dedicated completeness check called by `check_readme` and `check_manifest`) returns an error naming the offending directory instead of silently skipping it as `repo-rules/src/readme_demos.rs:49` does today.\n- **Carry gallery manifest fields in `demo.toml` with clean defaults.** Extend `DemoMeta` and `parse_demo_toml` with optional `manifest_title` (defaults to `title`), optional `description` (defaults to `blurb`), `capabilities` (`Vec<String>`, defaults to empty), optional `thumbnail` (defaults to `<slug>/thumb.png`), and optional `manifest_order` (integer preserving gallery card order independently of README order, falling back to `order` then `slug`). That keeps existing `README.md` prose and existing `site/demos/manifest.json` card text intact without forcing them to be identical.\n- **One-pass migration with zero unintended drift.** Populate the manifest fields across all existing `site/demos/*/demo.toml` files (and add `site/demos/wildfire/demo.toml`) so `cargo run -p xtask -- manifest` reproduces the existing `site/demos/manifest.json` entries cleanly and `cargo run -p xtask -- readme` adds Wildfire to `README.md`.\n- **Single-command ergonomics and staleness checks.** Add `xtask manifest` (and keep `xtask readme` working; optionally let `xtask demos` run both) plus a `repo-rules` hygiene test that fails when `site/demos/manifest.json` is stale or any demo directory lacks `demo.toml`, naming the exact regeneration command.\n\n## Implementation\n\n### 1. Extend `DemoMeta`, parser, and completeness check\n\n**File**: `repo-rules/src/readme_demos.rs`\n\nAdd `capabilities: Vec<String>`, `description: Option<String>`, `manifest_title: Option<String>`, `thumbnail: Option<String>`, and `manifest_order: Option<u32>` to `DemoMeta`. Add a directory-completeness check (`check_all_demos_have_toml` or inside `load_demos`) that errors if any `site/demos/<slug>/` directory containing `index.html` is missing `demo.toml`. Add `render_manifest_json(demos: &[DemoMeta]) -> String`, `write_manifest(root: &Path) -> Result<bool, String>`, and `check_manifest(root: &Path) -> Result<(), String>`.\n\n**File**: `repo-rules/src/readme_demos_parse.rs`\n\nParse the new optional keys (`capabilities`, `description`, `manifest_title`, `thumbnail`, `manifest_order`) using the existing zero-dependency TOML subset helpers (`parse_string`, `parse_blurb_value`, `collect_array_value`, `parse_string_array`, `parse_order_value`).\n\n### 2. Wire `xtask` generation and `repo-rules` staleness tests\n\n**File**: `xtask/src/release.rs`\n\nAdd `pub fn manifest(root: &Path) -> Result<(), String>` calling `readme_demos::write_manifest(root)` (mirroring `release::readme`).\n\n**File**: `xtask/src/main.rs`\n\nRegister the `\"manifest\"` subcommand dispatching to `release::manifest(&repo_root())` alongside `\"readme\"` and `\"changelog\"`.\n\n**File**: `repo-rules/src/repo_hygiene_tests.rs`\n\nAdd tests calling `check_manifest(&repo_root())` and asserting every `site/demos/<slug>/index.html` directory has a `demo.toml` (right next to `readme_demos_region_matches_demo_manifests`).\n\n**File**: `repo-rules/src/readme_demos_tests.rs`\n\nAdd unit tests for parsing the new manifest fields, deterministic JSON serialization, staleness detection naming `cargo run -p xtask -- manifest`, and rejecting a demo directory that has `index.html` without `demo.toml`.\n\n### 3. Add `site/demos/wildfire/demo.toml` and migrate existing `demo.toml` files\n\n**New file**: `site/demos/wildfire/demo.toml`\n\nAdd Wildfire's `title`, `blurb`, `crates = [\"simbiguity-wildfire\", \"simbiguity-wildfire-wasm\"]`, `order`, `description`, and `capabilities = [\"wildfire.rothermel.spread\", \"wildfire.mtt.elliptical\", \"wildfire.byram.intensity\"]`.\n\n**File**: `site/demos/manifest.json`\n\nBackfill `capabilities`, `description`, `manifest_title`, `thumbnail`, and `manifest_order` from `site/demos/manifest.json` into each `site/demos/<slug>/demo.toml`, then regenerate both `README.md` (`cargo run -p xtask -- readme`) and `site/demos/manifest.json` (`cargo run -p xtask -- manifest`).\n\n## Reused existing code\n\n- `load_demos`, `check_readme`, `write_readme`, `DemoMeta` from `repo-rules/src/readme_demos.rs` (glossary entries: `load_demos`, `check_readme`)\n- `parse_demo_toml` from `repo-rules/src/readme_demos_parse.rs` (glossary entry: `parse_demo_toml`)\n- `first_difference` from `repo-rules/src/public_api.rs` for actionable staleness diffs\n- `release::readme` from `xtask/src/release.rs`\n- Existing-implementation survey: `site/demos/manifest.json` currently has no generator in `xtask/` and no staleness check in `repo-rules/`; `load_demos` currently skips directories lacking `demo.toml` at `repo-rules/src/readme_demos.rs:42`.\n\n## Reproduction Test\n\n`load_demos` silently skips a demo directory that contains `index.html` without a `demo.toml` (as happens today for `site/demos/wildfire/`), allowing demos to vanish from `README.md` unnoticed.\n\n**Target**: `repo-rules/src/readme_demos_tests.rs` — run with `codeyam-editor editor refresh-tests --test load_demos_rejects_demo_directory_missing_toml`.\n\n```rust\n/// `load_demos` rejects any demo directory containing `index.html` that lacks\n/// a `demo.toml` manifest instead of silently omitting it from generated lists.\n#[test]\nfn load_demos_rejects_demo_directory_missing_toml() {\n    let root = scratch(\"missing-toml\");\n    let orphan = root.join(\"site/demos/wildfire\");\n    fs::create_dir_all(&orphan).unwrap();\n    fs::write(orphan.join(\"index.html\"), \"<!doctype html>\").unwrap();\n\n    let err = load_demos(&root).expect_err(\"demo dir with index.html must require demo.toml\");\n    assert!(\n        err.contains(\"wildfire\") && err.contains(\"demo.toml\"),\n        \"expected error naming missing wildfire/demo.toml, got: {err}\"\n    );\n    let _ = fs::remove_dir_all(&root);\n}\n```\n\nStatus: PROPOSED — confirm red at execution. Expected failure: `load_demos(&root)` currently returns `Ok(vec![])`, so `expect_err` panics.\n\n## Scenarios to Demonstrate\n\n- Running `cargo run -p xtask -- readme` and `cargo run -p xtask -- manifest` produces a clean, idempotent result that includes `wildfire` in both `README.md` and `site/demos/manifest.json`.\n- Editing any `site/demos/<slug>/demo.toml` without regenerating causes the `repo-rules` manifest staleness test to fail, naming `cargo run -p xtask -- manifest`.\n- Creating a `site/demos/foo/index.html` without `demo.toml` causes `load_demos` and `repo-rules` to fail naming `foo/demo.toml`.",
+  "description": "Made site/demos/<slug>/demo.toml the single source of truth for both README.md's Demos list and site/demos/manifest.json, added site/demos/wildfire/demo.toml, backfilled all 68 existing demo.toml manifests, wired `xtask manifest` and `xtask demos`, and enforced manifest completeness and freshness in repo-rules.\n\nScope verdict: Delivered all 5 cycle deliverables — (1) plan-1-dca1-extend-demometa-parser-and, (2) plan-2-dca1-wire-xtask-generation-and-repo, (3) plan-3-dca1-add-site-demos-wildfire-demo-toml, (4) plan-file-dca1-site-demos-wildfire-demo-toml, and (5) plan-test-dca1-load-demos-rejects-demo (all 5 marked delivered, decided by agent under waived review check-in; none deferred).\n\nDisclosure: Extracted render_manifest_json, write_manifest, and check_manifest into repo-rules/src/readme_demos_manifest.rs (re-exported from repo-rules/src/readme_demos.rs) so each source module stays under 300 production lines.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 5 delivered, 0 partly, 0 missing — 66s, 108008 tokens\n  - `plan-1-dca1-extend-demometa-parser-and`: delivered (repo-rules/src/readme_demos.rs:39)\n  - `plan-2-dca1-wire-xtask-generation-and-repo`: delivered (xtask/src/main.rs:117)\n  - `plan-3-dca1-add-site-demos-wildfire-demo-toml`: delivered (site/demos/wildfire/demo.toml:1)\n  - `plan-file-dca1-site-demos-wildfire-demo-toml`: delivered (site/demos/wildfire/demo.toml:1)\n  - `plan-test-dca1-load-demos-rejects-demo`: delivered (repo-rules/src/readme_demos_tests.rs:277)",
+  "modifiedFiles": [
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/generate-site-demos-manifest-json-from-demo-toml-and-require-demo-toml-for-every-demo.md\t.codeyam/plans/completed/generate-site-demos-manifest-json-from-demo-toml-and-require-demo-toml-for-every-demo.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/readme_demos.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/readme_demos_parse.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/readme_demos_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/repo_hygiene_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/acoustics/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/air/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/analogies/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/ants/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/bioelectric/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/breakage/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/caustics/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/chemistry/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/ciphers/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d-parallel/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-lab/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/clouds/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/colour/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/dunes/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/epidemics/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flames/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flocks/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/forest/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/glaciers/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/granular/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hands/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hello-circuit/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hemodynamics/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/imported-model/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/indirect/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/landscape/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lava/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/learn/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lightning/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/material-library/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/mechanisms/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/moisture/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/neurons/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/night/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/obscura/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/patterns/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/perception/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/physics/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/quakes/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rc-charging/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rhythms/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rivers/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sandbox/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sea/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/shadows/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/signals/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/softbodies/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sun/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/thermal/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/tides/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/turbid/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/walk/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/waves/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/wind/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/winter/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/release.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/release_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/generate-site-demos-manifest-json-from-demo-toml-and-require-demo-toml-for-every-demo.json",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/readme_demos_manifest.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/demo.toml",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 7,
+    "dependencyGraph": 200
+  },
+  "testResults": {
+    "total": 2305,
+    "passed": 2269,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 92,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4552,
+        "passed": 4538
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

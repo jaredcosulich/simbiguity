@@ -347,6 +347,12 @@ double as the reference for how your own project can embed the engines.
   shaking arrive later and weaker farther from the rupture
   ([`crates/simbiguity-quakes`](crates/simbiguity-quakes);
   bridge: [`crates/simbiguity-quakes-wasm`](crates/simbiguity-quakes-wasm)).
+- [Wildfire: Rothermel spread with wind, slope & dry fuel](site/demos/wildfire/) — ignite a hillside of grass, chaparral, and timber driven by Rothermel's (1972) surface
+  spread equation, Anderson's (1983) elliptical expansion, Finney's (2002) minimum travel
+  time, and Byram's flame length — compare still-air circles, wind-driven ellipses, uphill
+  runs, and firebreaks holding or breached by wind-borne embers
+  ([`crates/simbiguity-wildfire`](crates/simbiguity-wildfire);
+  bridge: [`crates/simbiguity-wildfire-wasm`](crates/simbiguity-wildfire-wasm)).
 <!-- demos:end -->
 
 To run them locally you need the `wasm32-unknown-unknown` target

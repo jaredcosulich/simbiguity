@@ -363,4 +363,68 @@ mod tests {
         assert!(changelog.contains("- Added Geyser demo."), "{changelog}");
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    /// `release::manifest` and `release::demos` regenerate `site/demos/manifest.json`
+    /// and `README.md` from `site/demos/*/demo.toml` idempotently (including
+    /// `readme = false` demos in `manifest.json` only) and refuse to overwrite
+    /// `manifest.json` when a demo directory containing `index.html` lacks `demo.toml`.
+    #[test]
+    fn manifest_and_demos_regenerate_manifest_json_and_readme_idempotently() {
+        let dir = std::env::temp_dir().join(format!("xtask-demos-manifest-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("site/demos/wildfire")).unwrap();
+        std::fs::create_dir_all(dir.join("site/demos/hidden-lab")).unwrap();
+        std::fs::write(
+            dir.join("README.md"),
+            "# Simbiguity\n\n<!-- demos:start -->\n<!-- demos:end -->\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("site/demos/wildfire/index.html"),
+            "<!doctype html>",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("site/demos/wildfire/demo.toml"),
+            "title = \"Wildfire\"\nblurb = \"Surface spread.\"\norder = 10\ncapabilities = [\"wildfire.rothermel.spread\"]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("site/demos/hidden-lab/index.html"),
+            "<!doctype html>",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("site/demos/hidden-lab/demo.toml"),
+            "title = \"Hidden Lab\"\nblurb = \"Gallery only.\"\nreadme = false\norder = 20\n",
+        )
+        .unwrap();
+
+        crate::release::demos(&dir).expect("demos generates README and manifest");
+        crate::release::manifest(&dir).expect("manifest is idempotent");
+
+        let readme = std::fs::read_to_string(dir.join("README.md")).unwrap();
+        assert!(
+            readme.contains("[Wildfire](site/demos/wildfire/)"),
+            "{readme}"
+        );
+        assert!(!readme.contains("Hidden Lab"), "{readme}");
+
+        let manifest = std::fs::read_to_string(dir.join("site/demos/manifest.json")).unwrap();
+        assert!(manifest.contains("\"slug\": \"wildfire\""), "{manifest}");
+        assert!(manifest.contains("\"slug\": \"hidden-lab\""), "{manifest}");
+
+        // Adding a demo dir with index.html and no demo.toml fails and leaves
+        // the previously generated manifest.json intact.
+        std::fs::create_dir_all(dir.join("site/demos/orphan")).unwrap();
+        std::fs::write(dir.join("site/demos/orphan/index.html"), "<!doctype html>").unwrap();
+        let err = crate::release::manifest(&dir).unwrap_err();
+        assert!(err.contains("orphan/demo.toml"), "{err}");
+        assert_eq!(
+            std::fs::read_to_string(dir.join("site/demos/manifest.json")).unwrap(),
+            manifest
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

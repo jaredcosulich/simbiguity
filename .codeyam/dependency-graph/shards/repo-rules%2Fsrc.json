@@ -2734,6 +2734,8 @@
       "filePath": "repo-rules/src/json.rs",
       "importedBy": [
         "repo-rules/src/json.rs::Parser<'_>::number",
+        "repo-rules/src/readme_demos_tests.rs::render_manifest_json_handles_empty_list_and_json_escapes",
+        "repo-rules/src/readme_demos_tests.rs::render_manifest_json_orders_applies_defaults_and_includes_non_readme_demos",
         "repo-rules/src/realtime_budget_gate_tests.rs::editor_runner_covers_realtime_test_requires_serial_command_and_both_patterns",
         "repo-rules/src/realtime_budget_gate_tests.rs::find_uncovered_realtime_budget_tests_pinpoints_each_missing_gate",
         "repo-rules/src/reference_convergence_gate_tests.rs::convergence_gate_checks_pinpoint_missing_gates_and_pass_when_all_three_cover",
@@ -3033,7 +3035,8 @@
       "importedBy": [
         "repo-rules/src/changelog_render.rs::check_unreleased",
         "repo-rules/src/public_api.rs::differences",
-        "repo-rules/src/readme_demos.rs::check_readme"
+        "repo-rules/src/readme_demos.rs::check_readme",
+        "repo-rules/src/readme_demos_manifest.rs::check_manifest"
       ],
       "imports": [
         "repo-rules/src/public_api.rs::listing"
@@ -3310,17 +3313,28 @@
         "repo-rules/src/readme_demos.rs::load_demos",
         "repo-rules/src/readme_demos.rs::render_demo_list",
         "repo-rules/src/readme_demos.rs::render_readme",
+        "repo-rules/src/readme_demos_manifest.rs::push_manifest_entry",
+        "repo-rules/src/readme_demos_manifest.rs::render_manifest_json",
+        "repo-rules/src/readme_demos_manifest.rs::sort_demos_for_manifest",
         "repo-rules/src/readme_demos_parse.rs::finish_demo_meta",
         "repo-rules/src/readme_demos_parse.rs::parse_demo_toml",
         "repo-rules/src/readme_demos_tests.rs::render_demo_list_skips_hidden_and_indents_continuations",
+        "repo-rules/src/readme_demos_tests.rs::render_manifest_json_handles_empty_list_and_json_escapes",
+        "repo-rules/src/readme_demos_tests.rs::render_manifest_json_orders_applies_defaults_and_includes_non_readme_demos",
         "repo-rules/src/readme_demos_tests.rs::render_readme_rewrites_only_marked_region_and_requires_markers"
       ],
       "imports": [
         "repo-rules/src/readme_demos.rs::DemoMeta::blurb",
+        "repo-rules/src/readme_demos.rs::DemoMeta::capabilities",
         "repo-rules/src/readme_demos.rs::DemoMeta::crates",
+        "repo-rules/src/readme_demos.rs::DemoMeta::default",
+        "repo-rules/src/readme_demos.rs::DemoMeta::description",
+        "repo-rules/src/readme_demos.rs::DemoMeta::manifest_order",
+        "repo-rules/src/readme_demos.rs::DemoMeta::manifest_title",
         "repo-rules/src/readme_demos.rs::DemoMeta::order",
         "repo-rules/src/readme_demos.rs::DemoMeta::readme",
         "repo-rules/src/readme_demos.rs::DemoMeta::slug",
+        "repo-rules/src/readme_demos.rs::DemoMeta::thumbnail",
         "repo-rules/src/readme_demos.rs::DemoMeta::title"
       ],
       "name": "DemoMeta"
@@ -3329,23 +3343,85 @@
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
         "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos.rs::DemoMeta::default",
         "repo-rules/src/readme_demos.rs::render_demo_list"
       ],
       "imports": [],
       "name": "DemoMeta::blurb"
     },
+    "repo-rules/src/readme_demos.rs::DemoMeta::capabilities": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos.rs::DemoMeta::default"
+      ],
+      "imports": [],
+      "name": "DemoMeta::capabilities"
+    },
     "repo-rules/src/readme_demos.rs::DemoMeta::crates": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos.rs::DemoMeta::default"
+      ],
+      "imports": [],
+      "name": "DemoMeta::crates"
+    },
+    "repo-rules/src/readme_demos.rs::DemoMeta::default": {
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
         "repo-rules/src/readme_demos.rs::DemoMeta"
       ],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::DemoMeta::blurb",
+        "repo-rules/src/readme_demos.rs::DemoMeta::capabilities",
+        "repo-rules/src/readme_demos.rs::DemoMeta::crates",
+        "repo-rules/src/readme_demos.rs::DemoMeta::description",
+        "repo-rules/src/readme_demos.rs::DemoMeta::manifest_order",
+        "repo-rules/src/readme_demos.rs::DemoMeta::manifest_title",
+        "repo-rules/src/readme_demos.rs::DemoMeta::order",
+        "repo-rules/src/readme_demos.rs::DemoMeta::readme",
+        "repo-rules/src/readme_demos.rs::DemoMeta::slug",
+        "repo-rules/src/readme_demos.rs::DemoMeta::thumbnail",
+        "repo-rules/src/readme_demos.rs::DemoMeta::title"
+      ],
+      "name": "DemoMeta::default",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "repo-rules/src/readme_demos.rs::DemoMeta::description": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos.rs::DemoMeta::default"
+      ],
       "imports": [],
-      "name": "DemoMeta::crates"
+      "name": "DemoMeta::description"
+    },
+    "repo-rules/src/readme_demos.rs::DemoMeta::manifest_order": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos.rs::DemoMeta::default"
+      ],
+      "imports": [],
+      "name": "DemoMeta::manifest_order"
+    },
+    "repo-rules/src/readme_demos.rs::DemoMeta::manifest_title": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos.rs::DemoMeta::default"
+      ],
+      "imports": [],
+      "name": "DemoMeta::manifest_title"
     },
     "repo-rules/src/readme_demos.rs::DemoMeta::order": {
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
         "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos.rs::DemoMeta::default",
         "repo-rules/src/readme_demos.rs::load_demos"
       ],
       "imports": [],
@@ -3355,6 +3431,7 @@
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
         "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos.rs::DemoMeta::default",
         "repo-rules/src/readme_demos.rs::check_readme",
         "repo-rules/src/readme_demos.rs::render_demo_list",
         "repo-rules/src/readme_demos.rs::render_readme"
@@ -3366,20 +3443,56 @@
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
         "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos.rs::DemoMeta::default",
         "repo-rules/src/readme_demos.rs::load_demos",
-        "repo-rules/src/readme_demos.rs::render_demo_list"
+        "repo-rules/src/readme_demos.rs::render_demo_list",
+        "repo-rules/src/readme_demos.rs::scan_demo_dirs"
       ],
       "imports": [],
       "name": "DemoMeta::slug"
+    },
+    "repo-rules/src/readme_demos.rs::DemoMeta::thumbnail": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos.rs::DemoMeta::default"
+      ],
+      "imports": [],
+      "name": "DemoMeta::thumbnail"
     },
     "repo-rules/src/readme_demos.rs::DemoMeta::title": {
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
         "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos.rs::DemoMeta::default",
         "repo-rules/src/readme_demos.rs::render_demo_list"
       ],
       "imports": [],
       "name": "DemoMeta::title"
+    },
+    "repo-rules/src/readme_demos.rs::__file_root__": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/readme_demos_manifest.rs::check_manifest",
+        "repo-rules/src/readme_demos_manifest.rs::render_manifest_json",
+        "repo-rules/src/readme_demos_manifest.rs::write_manifest"
+      ],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/readme_demos.rs::check_all_demos_have_toml": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_tests.rs::check_all_demos_have_toml_lists_every_missing_manifest_deterministically"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::format_missing_demo_toml",
+        "repo-rules/src/readme_demos.rs::scan_demo_dirs"
+      ],
+      "name": "check_all_demos_have_toml",
+      "namedMethods": [
+        "is_empty"
+      ]
     },
     "repo-rules/src/readme_demos.rs::check_readme": {
       "filePath": "repo-rules/src/readme_demos.rs",
@@ -3396,6 +3509,22 @@
         "first_difference"
       ]
     },
+    "repo-rules/src/readme_demos.rs::dir_slug": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::load_demos",
+        "repo-rules/src/readme_demos.rs::scan_demo_dirs"
+      ],
+      "imports": [],
+      "name": "dir_slug",
+      "namedMethods": [
+        "and_then",
+        "display",
+        "file_name",
+        "ok_or_else",
+        "to_str"
+      ]
+    },
     "repo-rules/src/readme_demos.rs::find_marker_line": {
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
@@ -3407,6 +3536,19 @@
         "len",
         "split_inclusive",
         "trim"
+      ]
+    },
+    "repo-rules/src/readme_demos.rs::format_missing_demo_toml": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::check_all_demos_have_toml",
+        "repo-rules/src/readme_demos.rs::load_demos"
+      ],
+      "imports": [],
+      "name": "format_missing_demo_toml",
+      "namedMethods": [
+        "join",
+        "len"
       ]
     },
     "repo-rules/src/readme_demos.rs::line_end_after": {
@@ -3425,36 +3567,32 @@
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
         "repo-rules/src/readme_demos.rs::read_and_render_readme",
+        "repo-rules/src/readme_demos_manifest.rs::load_and_render_manifest",
         "repo-rules/src/readme_demos_tests.rs::load_demos_errors_when_directory_missing",
+        "repo-rules/src/readme_demos_tests.rs::load_demos_rejects_demo_directory_missing_toml",
         "repo-rules/src/readme_demos_tests.rs::load_demos_sorts_by_order_then_slug"
       ],
       "imports": [
         "repo-rules/src/readme_demos.rs::DemoMeta",
         "repo-rules/src/readme_demos.rs::DemoMeta::order",
         "repo-rules/src/readme_demos.rs::DemoMeta::slug",
+        "repo-rules/src/readme_demos.rs::dir_slug",
+        "repo-rules/src/readme_demos.rs::format_missing_demo_toml",
+        "repo-rules/src/readme_demos.rs::scan_demo_dirs",
         "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
       ],
       "name": "load_demos",
       "namedMethods": [
-        "and_then",
         "cmp",
         "display",
-        "file_name",
-        "is_dir",
-        "is_file",
+        "is_empty",
         "join",
         "map_err",
         "new",
-        "ok_or_else",
-        "path",
         "push",
-        "read_dir",
         "read_to_string",
-        "sort",
         "sort_by",
         "then_with",
-        "to_str",
-        "to_string",
         "unwrap_or"
       ]
     },
@@ -3528,6 +3666,31 @@
         "with_capacity"
       ]
     },
+    "repo-rules/src/readme_demos.rs::scan_demo_dirs": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::check_all_demos_have_toml",
+        "repo-rules/src/readme_demos.rs::load_demos"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::DemoMeta::slug",
+        "repo-rules/src/readme_demos.rs::dir_slug"
+      ],
+      "name": "scan_demo_dirs",
+      "namedMethods": [
+        "display",
+        "is_dir",
+        "is_file",
+        "join",
+        "map_err",
+        "new",
+        "path",
+        "push",
+        "read_dir",
+        "sort",
+        "to_string"
+      ]
+    },
     "repo-rules/src/readme_demos.rs::write_readme": {
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
@@ -3542,10 +3705,341 @@
         "write"
       ]
     },
-    "repo-rules/src/readme_demos_parse.rs::collect_array_value": {
+    "repo-rules/src/readme_demos_manifest.rs::check_manifest": {
+      "filePath": "repo-rules/src/readme_demos_manifest.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::__file_root__",
+        "repo-rules/src/readme_demos_tests.rs::write_manifest_is_idempotent_and_check_manifest_detects_missing_or_stale"
+      ],
+      "imports": [
+        "repo-rules/src/public_api.rs::first_difference",
+        "repo-rules/src/readme_demos_manifest.rs::load_and_render_manifest"
+      ],
+      "name": "check_manifest",
+      "namedMethods": [
+        "first_difference",
+        "map_err",
+        "read_to_string"
+      ]
+    },
+    "repo-rules/src/readme_demos_manifest.rs::load_and_render_manifest": {
+      "filePath": "repo-rules/src/readme_demos_manifest.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_manifest.rs::check_manifest",
+        "repo-rules/src/readme_demos_manifest.rs::write_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::load_demos",
+        "repo-rules/src/readme_demos_manifest.rs::render_manifest_json"
+      ],
+      "name": "load_and_render_manifest",
+      "namedMethods": [
+        "join"
+      ]
+    },
+    "repo-rules/src/readme_demos_manifest.rs::push_json_string": {
+      "filePath": "repo-rules/src/readme_demos_manifest.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_manifest.rs::push_json_string_array",
+        "repo-rules/src/readme_demos_manifest.rs::push_manifest_entry"
+      ],
+      "imports": [],
+      "name": "push_json_string",
+      "namedMethods": [
+        "chars",
+        "push",
+        "push_str"
+      ]
+    },
+    "repo-rules/src/readme_demos_manifest.rs::push_json_string_array": {
+      "filePath": "repo-rules/src/readme_demos_manifest.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_manifest.rs::push_manifest_entry"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos_manifest.rs::push_json_string"
+      ],
+      "name": "push_json_string_array",
+      "namedMethods": [
+        "enumerate",
+        "is_empty",
+        "iter",
+        "len",
+        "push",
+        "push_str"
+      ]
+    },
+    "repo-rules/src/readme_demos_manifest.rs::push_manifest_entry": {
+      "filePath": "repo-rules/src/readme_demos_manifest.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_manifest.rs::render_manifest_json"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos_manifest.rs::push_json_string",
+        "repo-rules/src/readme_demos_manifest.rs::push_json_string_array"
+      ],
+      "name": "push_manifest_entry",
+      "namedMethods": [
+        "as_deref",
+        "push_str",
+        "slug",
+        "unwrap_or"
+      ]
+    },
+    "repo-rules/src/readme_demos_manifest.rs::render_manifest_json": {
+      "filePath": "repo-rules/src/readme_demos_manifest.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::__file_root__",
+        "repo-rules/src/readme_demos_manifest.rs::load_and_render_manifest",
+        "repo-rules/src/readme_demos_tests.rs::render_manifest_json_handles_empty_list_and_json_escapes",
+        "repo-rules/src/readme_demos_tests.rs::render_manifest_json_orders_applies_defaults_and_includes_non_readme_demos"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos_manifest.rs::push_manifest_entry",
+        "repo-rules/src/readme_demos_manifest.rs::sort_demos_for_manifest"
+      ],
+      "name": "render_manifest_json",
+      "namedMethods": [
+        "enumerate",
+        "from",
+        "is_empty",
+        "iter",
+        "len",
+        "push",
+        "push_str",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/readme_demos_manifest.rs::sort_demos_for_manifest": {
+      "filePath": "repo-rules/src/readme_demos_manifest.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_manifest.rs::render_manifest_json"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::DemoMeta"
+      ],
+      "name": "sort_demos_for_manifest",
+      "namedMethods": [
+        "cmp",
+        "collect",
+        "iter",
+        "or",
+        "sort_by",
+        "then_with",
+        "unwrap_or"
+      ]
+    },
+    "repo-rules/src/readme_demos_manifest.rs::write_manifest": {
+      "filePath": "repo-rules/src/readme_demos_manifest.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::__file_root__",
+        "repo-rules/src/readme_demos_tests.rs::write_manifest_is_idempotent_and_check_manifest_detects_missing_or_stale"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos_manifest.rs::load_and_render_manifest"
+      ],
+      "name": "write_manifest",
+      "namedMethods": [
+        "as_deref",
+        "as_str",
+        "display",
+        "map_err",
+        "ok",
+        "read_to_string",
+        "write"
+      ]
+    },
+    "repo-rules/src/readme_demos_parse.rs::ParsedFields": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::apply_field",
+        "repo-rules/src/readme_demos_parse.rs::finish_demo_meta",
+        "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::blurb",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::capabilities",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::crates",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::default",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::description",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::manifest_order",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::manifest_title",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::order",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::readme",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::thumbnail",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::title"
+      ],
+      "name": "ParsedFields"
+    },
+    "repo-rules/src/readme_demos_parse.rs::ParsedFields::blurb": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::default",
+        "repo-rules/src/readme_demos_parse.rs::apply_field",
+        "repo-rules/src/readme_demos_parse.rs::finish_demo_meta"
+      ],
+      "imports": [],
+      "name": "ParsedFields::blurb"
+    },
+    "repo-rules/src/readme_demos_parse.rs::ParsedFields::capabilities": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::default",
+        "repo-rules/src/readme_demos_parse.rs::apply_field",
+        "repo-rules/src/readme_demos_parse.rs::finish_demo_meta"
+      ],
+      "imports": [],
+      "name": "ParsedFields::capabilities"
+    },
+    "repo-rules/src/readme_demos_parse.rs::ParsedFields::crates": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::default",
+        "repo-rules/src/readme_demos_parse.rs::apply_field",
+        "repo-rules/src/readme_demos_parse.rs::finish_demo_meta"
+      ],
+      "imports": [],
+      "name": "ParsedFields::crates"
+    },
+    "repo-rules/src/readme_demos_parse.rs::ParsedFields::default": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields",
+        "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::blurb",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::capabilities",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::crates",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::description",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::manifest_order",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::manifest_title",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::order",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::readme",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::thumbnail",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::title"
+      ],
+      "name": "ParsedFields::default",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "repo-rules/src/readme_demos_parse.rs::ParsedFields::description": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::default",
+        "repo-rules/src/readme_demos_parse.rs::apply_field",
+        "repo-rules/src/readme_demos_parse.rs::finish_demo_meta"
+      ],
+      "imports": [],
+      "name": "ParsedFields::description"
+    },
+    "repo-rules/src/readme_demos_parse.rs::ParsedFields::manifest_order": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::default",
+        "repo-rules/src/readme_demos_parse.rs::apply_field",
+        "repo-rules/src/readme_demos_parse.rs::finish_demo_meta"
+      ],
+      "imports": [],
+      "name": "ParsedFields::manifest_order"
+    },
+    "repo-rules/src/readme_demos_parse.rs::ParsedFields::manifest_title": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::default",
+        "repo-rules/src/readme_demos_parse.rs::apply_field",
+        "repo-rules/src/readme_demos_parse.rs::finish_demo_meta"
+      ],
+      "imports": [],
+      "name": "ParsedFields::manifest_title"
+    },
+    "repo-rules/src/readme_demos_parse.rs::ParsedFields::order": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::default",
+        "repo-rules/src/readme_demos_parse.rs::apply_field",
+        "repo-rules/src/readme_demos_parse.rs::finish_demo_meta"
+      ],
+      "imports": [],
+      "name": "ParsedFields::order"
+    },
+    "repo-rules/src/readme_demos_parse.rs::ParsedFields::readme": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::default",
+        "repo-rules/src/readme_demos_parse.rs::apply_field",
+        "repo-rules/src/readme_demos_parse.rs::finish_demo_meta",
+        "repo-rules/src/readme_demos_parse.rs::parse_readme_flag"
+      ],
+      "imports": [],
+      "name": "ParsedFields::readme"
+    },
+    "repo-rules/src/readme_demos_parse.rs::ParsedFields::thumbnail": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::default",
+        "repo-rules/src/readme_demos_parse.rs::apply_field",
+        "repo-rules/src/readme_demos_parse.rs::finish_demo_meta"
+      ],
+      "imports": [],
+      "name": "ParsedFields::thumbnail"
+    },
+    "repo-rules/src/readme_demos_parse.rs::ParsedFields::title": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::default",
+        "repo-rules/src/readme_demos_parse.rs::apply_field",
+        "repo-rules/src/readme_demos_parse.rs::finish_demo_meta"
+      ],
+      "imports": [],
+      "name": "ParsedFields::title"
+    },
+    "repo-rules/src/readme_demos_parse.rs::apply_field": {
       "filePath": "repo-rules/src/readme_demos_parse.rs",
       "importedBy": [
         "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::blurb",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::capabilities",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::crates",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::description",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::manifest_order",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::manifest_title",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::order",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::readme",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::thumbnail",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::title",
+        "repo-rules/src/readme_demos_parse.rs::collect_array_value",
+        "repo-rules/src/readme_demos_parse.rs::parse_blurb_value",
+        "repo-rules/src/readme_demos_parse.rs::parse_order_value",
+        "repo-rules/src/readme_demos_parse.rs::parse_readme_flag",
+        "repo-rules/src/readme_demos_parse.rs::parse_string",
+        "repo-rules/src/readme_demos_parse.rs::parse_string_array"
+      ],
+      "name": "apply_field",
+      "namedMethods": [
+        "trim"
+      ]
+    },
+    "repo-rules/src/readme_demos_parse.rs::collect_array_value": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::apply_field"
       ],
       "imports": [
         "repo-rules/src/readme_demos_parse.rs::strip_comment"
@@ -3568,7 +4062,18 @@
         "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
       ],
       "imports": [
-        "repo-rules/src/readme_demos.rs::DemoMeta"
+        "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::blurb",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::capabilities",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::crates",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::description",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::manifest_order",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::manifest_title",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::order",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::readme",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::thumbnail",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::title"
       ],
       "name": "finish_demo_meta",
       "namedMethods": [
@@ -3590,7 +4095,7 @@
     "repo-rules/src/readme_demos_parse.rs::parse_blurb_value": {
       "filePath": "repo-rules/src/readme_demos_parse.rs",
       "importedBy": [
-        "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
+        "repo-rules/src/readme_demos_parse.rs::apply_field"
       ],
       "imports": [
         "repo-rules/src/readme_demos_parse.rs::parse_multiline_string",
@@ -3607,30 +4112,28 @@
       "importedBy": [
         "repo-rules/src/readme_demos.rs::load_demos",
         "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_applies_defaults_and_single_line_triple_quotes",
+        "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_handles_manifest_fields_and_invalid_values",
         "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_handles_valid_fields_and_escapes",
         "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_rejects_malformed_inputs"
       ],
       "imports": [
         "repo-rules/src/readme_demos.rs::DemoMeta",
-        "repo-rules/src/readme_demos_parse.rs::collect_array_value",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::default",
+        "repo-rules/src/readme_demos_parse.rs::apply_field",
         "repo-rules/src/readme_demos_parse.rs::finish_demo_meta",
         "repo-rules/src/readme_demos_parse.rs::format_err",
-        "repo-rules/src/readme_demos_parse.rs::parse_blurb_value",
-        "repo-rules/src/readme_demos_parse.rs::parse_order_value",
-        "repo-rules/src/readme_demos_parse.rs::parse_readme_flag",
-        "repo-rules/src/readme_demos_parse.rs::parse_string",
-        "repo-rules/src/readme_demos_parse.rs::parse_string_array",
         "repo-rules/src/readme_demos_parse.rs::strip_comment"
       ],
       "name": "parse_demo_toml",
       "namedMethods": [
         "collect",
+        "default",
         "is_empty",
         "len",
         "lines",
         "map",
         "map_err",
-        "new",
         "split_once",
         "trim",
         "trim_start",
@@ -3662,7 +4165,7 @@
     "repo-rules/src/readme_demos_parse.rs::parse_order_value": {
       "filePath": "repo-rules/src/readme_demos_parse.rs",
       "importedBy": [
-        "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
+        "repo-rules/src/readme_demos_parse.rs::apply_field"
       ],
       "imports": [],
       "name": "parse_order_value",
@@ -3674,16 +4177,18 @@
     "repo-rules/src/readme_demos_parse.rs::parse_readme_flag": {
       "filePath": "repo-rules/src/readme_demos_parse.rs",
       "importedBy": [
-        "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
+        "repo-rules/src/readme_demos_parse.rs::apply_field"
       ],
-      "imports": [],
+      "imports": [
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::readme"
+      ],
       "name": "parse_readme_flag"
     },
     "repo-rules/src/readme_demos_parse.rs::parse_string": {
       "filePath": "repo-rules/src/readme_demos_parse.rs",
       "importedBy": [
-        "repo-rules/src/readme_demos_parse.rs::parse_blurb_value",
-        "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
+        "repo-rules/src/readme_demos_parse.rs::apply_field",
+        "repo-rules/src/readme_demos_parse.rs::parse_blurb_value"
       ],
       "imports": [
         "repo-rules/src/readme_demos_parse.rs::take_string"
@@ -3697,7 +4202,7 @@
     "repo-rules/src/readme_demos_parse.rs::parse_string_array": {
       "filePath": "repo-rules/src/readme_demos_parse.rs",
       "importedBy": [
-        "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
+        "repo-rules/src/readme_demos_parse.rs::apply_field"
       ],
       "imports": [
         "repo-rules/src/readme_demos_parse.rs::take_string"
@@ -3791,6 +4296,24 @@
         "new"
       ]
     },
+    "repo-rules/src/readme_demos_tests.rs::check_all_demos_have_toml_lists_every_missing_manifest_deterministically": {
+      "filePath": "repo-rules/src/readme_demos_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::check_all_demos_have_toml",
+        "repo-rules/src/readme_demos_tests.rs::scratch"
+      ],
+      "name": "check_all_demos_have_toml_lists_every_missing_manifest_deterministically",
+      "namedMethods": [
+        "contains",
+        "create_dir_all",
+        "join",
+        "remove_dir_all",
+        "unwrap",
+        "unwrap_err",
+        "write"
+      ]
+    },
     "repo-rules/src/readme_demos_tests.rs::load_demos_errors_when_directory_missing": {
       "filePath": "repo-rules/src/readme_demos_tests.rs",
       "importedBy": [],
@@ -3803,6 +4326,24 @@
         "contains",
         "from",
         "unwrap_err"
+      ]
+    },
+    "repo-rules/src/readme_demos_tests.rs::load_demos_rejects_demo_directory_missing_toml": {
+      "filePath": "repo-rules/src/readme_demos_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::load_demos",
+        "repo-rules/src/readme_demos_tests.rs::scratch"
+      ],
+      "name": "load_demos_rejects_demo_directory_missing_toml",
+      "namedMethods": [
+        "contains",
+        "create_dir_all",
+        "expect_err",
+        "join",
+        "remove_dir_all",
+        "unwrap",
+        "write"
       ]
     },
     "repo-rules/src/readme_demos_tests.rs::load_demos_sorts_by_order_then_slug": {
@@ -3841,6 +4382,27 @@
         "order",
         "readme",
         "title"
+      ]
+    },
+    "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_handles_manifest_fields_and_invalid_values": {
+      "filePath": "repo-rules/src/readme_demos_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
+      ],
+      "name": "parse_demo_toml_handles_manifest_fields_and_invalid_values",
+      "namedMethods": [
+        "as_deref",
+        "capabilities",
+        "contains",
+        "description",
+        "expect",
+        "is_empty",
+        "manifest_order",
+        "manifest_title",
+        "thumbnail",
+        "unwrap",
+        "unwrap_err"
       ]
     },
     "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_handles_valid_fields_and_escapes": {
@@ -3884,6 +4446,53 @@
         "into"
       ]
     },
+    "repo-rules/src/readme_demos_tests.rs::render_manifest_json_handles_empty_list_and_json_escapes": {
+      "filePath": "repo-rules/src/readme_demos_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/json.rs::parse",
+        "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos_manifest.rs::render_manifest_json"
+      ],
+      "name": "render_manifest_json_handles_empty_list_and_json_escapes",
+      "namedMethods": [
+        "and_then",
+        "as_str",
+        "contains",
+        "expect",
+        "get",
+        "into",
+        "items",
+        "parse"
+      ]
+    },
+    "repo-rules/src/readme_demos_tests.rs::render_manifest_json_orders_applies_defaults_and_includes_non_readme_demos": {
+      "filePath": "repo-rules/src/readme_demos_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/json.rs::parse",
+        "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos_manifest.rs::render_manifest_json"
+      ],
+      "name": "render_manifest_json_orders_applies_defaults_and_includes_non_readme_demos",
+      "namedMethods": [
+        "and_then",
+        "as_str",
+        "collect",
+        "contains",
+        "ends_with",
+        "expect",
+        "get",
+        "into",
+        "is_empty",
+        "items",
+        "iter",
+        "len",
+        "map",
+        "parse",
+        "unwrap"
+      ]
+    },
     "repo-rules/src/readme_demos_tests.rs::render_readme_rewrites_only_marked_region_and_requires_markers": {
       "filePath": "repo-rules/src/readme_demos_tests.rs",
       "importedBy": [],
@@ -3904,7 +4513,10 @@
     "repo-rules/src/readme_demos_tests.rs::scratch": {
       "filePath": "repo-rules/src/readme_demos_tests.rs",
       "importedBy": [
+        "repo-rules/src/readme_demos_tests.rs::check_all_demos_have_toml_lists_every_missing_manifest_deterministically",
+        "repo-rules/src/readme_demos_tests.rs::load_demos_rejects_demo_directory_missing_toml",
         "repo-rules/src/readme_demos_tests.rs::load_demos_sorts_by_order_then_slug",
+        "repo-rules/src/readme_demos_tests.rs::write_manifest_is_idempotent_and_check_manifest_detects_missing_or_stale",
         "repo-rules/src/readme_demos_tests.rs::write_readme_is_idempotent_and_check_readme_detects_staleness"
       ],
       "imports": [
@@ -3920,6 +4532,26 @@
         "process",
         "remove_dir_all",
         "temp_dir"
+      ]
+    },
+    "repo-rules/src/readme_demos_tests.rs::write_manifest_is_idempotent_and_check_manifest_detects_missing_or_stale": {
+      "filePath": "repo-rules/src/readme_demos_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/readme_demos_manifest.rs::check_manifest",
+        "repo-rules/src/readme_demos_manifest.rs::write_manifest",
+        "repo-rules/src/readme_demos_tests.rs::scratch"
+      ],
+      "name": "write_manifest_is_idempotent_and_check_manifest_detects_missing_or_stale",
+      "namedMethods": [
+        "contains",
+        "create_dir_all",
+        "join",
+        "read_to_string",
+        "remove_dir_all",
+        "unwrap",
+        "unwrap_err",
+        "write"
       ]
     },
     "repo-rules/src/readme_demos_tests.rs::write_readme_is_idempotent_and_check_readme_detects_staleness": {
@@ -6981,67 +7613,6 @@
         "write"
       ]
     },
-    "repo-rules/src/timing_budget.rs::InventoryEntry": {
-      "filePath": "repo-rules/src/timing_budget.rs",
-      "importedBy": [],
-      "imports": [],
-      "name": "InventoryEntry"
-    },
-    "repo-rules/src/timing_budget.rs::InventoryEntry::file": {
-      "filePath": "repo-rules/src/timing_budget.rs",
-      "importedBy": [
-        "repo-rules/src/timing_budget.rs::InventoryEntry",
-        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
-        "repo-rules/src/timing_budget.rs::ScannedTimingTest::file",
-        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
-        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
-        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests",
-        "repo-rules/src/timing_budget.rs::scan_averaged_frame_time_tests_in_source",
-        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
-      ],
-      "imports": [
-        "repo-rules/src/timing_budget.rs::ScannedTimingTest::file"
-      ],
-      "name": "InventoryEntry::file"
-    },
-    "repo-rules/src/timing_budget.rs::InventoryEntry::guards": {
-      "filePath": "repo-rules/src/timing_budget.rs",
-      "importedBy": [
-        "repo-rules/src/timing_budget.rs::InventoryEntry",
-        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY"
-      ],
-      "imports": [],
-      "name": "InventoryEntry::guards"
-    },
-    "repo-rules/src/timing_budget.rs::InventoryEntry::kind": {
-      "filePath": "repo-rules/src/timing_budget.rs",
-      "importedBy": [
-        "repo-rules/src/timing_budget.rs::InventoryEntry",
-        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
-        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards"
-      ],
-      "imports": [
-        "repo-rules/src/timing_budget.rs::TimingKind"
-      ],
-      "name": "InventoryEntry::kind"
-    },
-    "repo-rules/src/timing_budget.rs::InventoryEntry::test": {
-      "filePath": "repo-rules/src/timing_budget.rs",
-      "importedBy": [
-        "repo-rules/src/timing_budget.rs::InventoryEntry",
-        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
-        "repo-rules/src/timing_budget.rs::ScannedTimingTest::test",
-        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
-        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
-        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests",
-        "repo-rules/src/timing_budget.rs::for_each_test_fn",
-        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
-      ],
-      "imports": [
-        "repo-rules/src/timing_budget.rs::ScannedTimingTest::test"
-      ],
-      "name": "InventoryEntry::test"
-    },
     "repo-rules/src/timing_budget.rs::ScannedTimingTest": {
       "filePath": "repo-rules/src/timing_budget.rs",
       "importedBy": [
@@ -7118,58 +7689,6 @@
       ],
       "imports": [],
       "name": "ScannedTimingTest::uses_ratio_harness"
-    },
-    "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY": {
-      "filePath": "repo-rules/src/timing_budget.rs",
-      "importedBy": [],
-      "imports": [],
-      "name": "TIMING_TEST_INVENTORY"
-    },
-    "repo-rules/src/timing_budget.rs::TimingKind": {
-      "filePath": "repo-rules/src/timing_budget.rs",
-      "importedBy": [],
-      "imports": [],
-      "name": "TimingKind"
-    },
-    "repo-rules/src/timing_budget.rs::TimingKind::ClockUnitTest": {
-      "filePath": "repo-rules/src/timing_budget.rs",
-      "importedBy": [
-        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
-        "repo-rules/src/timing_budget.rs::TimingKind",
-        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards"
-      ],
-      "imports": [],
-      "name": "TimingKind::ClockUnitTest"
-    },
-    "repo-rules/src/timing_budget.rs::TimingKind::PrintOnly": {
-      "filePath": "repo-rules/src/timing_budget.rs",
-      "importedBy": [
-        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
-        "repo-rules/src/timing_budget.rs::TimingKind",
-        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards"
-      ],
-      "imports": [],
-      "name": "TimingKind::PrintOnly"
-    },
-    "repo-rules/src/timing_budget.rs::TimingKind::RealtimeBudget": {
-      "filePath": "repo-rules/src/timing_budget.rs",
-      "importedBy": [
-        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
-        "repo-rules/src/timing_budget.rs::TimingKind",
-        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards"
-      ],
-      "imports": [],
-      "name": "TimingKind::RealtimeBudget"
-    },
-    "repo-rules/src/timing_budget.rs::TimingKind::SameRunRatio": {
-      "filePath": "repo-rules/src/timing_budget.rs",
-      "importedBy": [
-        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
-        "repo-rules/src/timing_budget.rs::TimingKind",
-        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards"
-      ],
-      "imports": [],
-      "name": "TimingKind::SameRunRatio"
     },
     "repo-rules/src/timing_budget.rs::__file_root__": {
       "filePath": "repo-rules/src/timing_budget.rs",
@@ -8324,7 +8843,21 @@
         "repo-rules/src/wasm_budget_files.rs::migrate_budget_file"
       ],
       "imports": [],
-      "name": "parse_budget_entries"
+      "name": "parse_budget_entries",
+      "namedMethods": [
+        "collect",
+        "is_empty",
+        "len",
+        "lines",
+        "map_err",
+        "new",
+        "parse",
+        "push",
+        "split_whitespace",
+        "starts_with",
+        "to_string",
+        "trim"
+      ]
     },
     "repo-rules/src/wasm_budget.rs::parse_release_baseline": {
       "filePath": "repo-rules/src/wasm_budget.rs",
@@ -9099,6 +9632,8 @@
       "importedBy": [
         "repo-rules/src/json_tests.rs",
         "repo-rules/src/lib.rs",
+        "repo-rules/src/readme_demos_tests.rs",
+        "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/realtime_budget_gate.rs",
         "repo-rules/src/realtime_budget_gate_tests.rs",
         "repo-rules/src/realtime_budget_gate_tests.rs",
@@ -9190,6 +9725,7 @@
         "repo-rules/src/public_api.rs",
         "repo-rules/src/public_api_tests.rs",
         "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_parse.rs",
         "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/realism_floor_tests.rs",
@@ -9250,6 +9786,7 @@
         "repo-rules/src/public_api.rs",
         "repo-rules/src/public_api_tests.rs",
         "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_parse.rs",
         "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/realism_floor_tests.rs",
@@ -9313,7 +9850,8 @@
         "repo-rules/src/public_api_tests.rs",
         "repo-rules/src/public_api_tests.rs",
         "repo-rules/src/public_api_tests.rs",
-        "repo-rules/src/readme_demos.rs"
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos_manifest.rs"
       ],
       "imports": [
         "repo-rules/src/lib.rs",
@@ -9347,6 +9885,8 @@
       ],
       "importedBy": [
         "repo-rules/src/lib.rs",
+        "repo-rules/src/readme_demos_manifest.rs",
+        "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_parse.rs",
         "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/readme_demos_tests.rs",
@@ -9356,11 +9896,36 @@
         "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/readme_demos_tests.rs",
+        "repo-rules/src/readme_demos_tests.rs",
+        "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs"
       ],
       "imports": [
         "repo-rules/src/public_api.rs",
+        "repo-rules/src/readme_demos_manifest.rs",
+        "repo-rules/src/readme_demos_manifest.rs",
+        "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_parse.rs"
+      ]
+    },
+    "repo-rules/src/readme_demos_manifest.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos_tests.rs",
+        "repo-rules/src/readme_demos_tests.rs",
+        "repo-rules/src/readme_demos_tests.rs",
+        "repo-rules/src/repo_hygiene_tests.rs"
+      ],
+      "imports": [
+        "repo-rules/src/public_api.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos.rs"
       ]
     },
     "repo-rules/src/readme_demos_parse.rs": {
@@ -9384,6 +9949,8 @@
         "repo-rules/src/lib.rs"
       ],
       "imports": [
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs",
@@ -9392,6 +9959,10 @@
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos_manifest.rs",
+        "repo-rules/src/readme_demos_manifest.rs",
+        "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_parse.rs"
       ]
     },
@@ -9610,6 +10181,8 @@
         "repo-rules/src/json.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/test_ownership.rs",
         "repo-rules/src/test_ownership.rs"
       ]
@@ -9917,20 +10490,6 @@
         "repo-rules/src/wasm_budget_files.rs",
         "repo-rules/src/wasm_budget_files.rs",
         "repo-rules/src/wasm_budget_tests.rs"
-      ],
-      "namedMethods": [
-        "collect",
-        "is_empty",
-        "len",
-        "lines",
-        "map_err",
-        "new",
-        "parse",
-        "push",
-        "split_whitespace",
-        "starts_with",
-        "to_string",
-        "trim"
       ],
       "testGatedModules": [
         "repo-rules/src/wasm_budget_tests.rs"

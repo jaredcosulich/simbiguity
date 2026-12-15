@@ -33,24 +33,39 @@ use crate::{changelog, public_api, readme_demos};
 /// region of `README.md` from `site/demos/*/demo.toml`.
 pub fn readme(root: &Path) -> Result<(), String> {
     let changed = readme_demos::write_readme(root)?;
-    if changed {
-        eprintln!("readme: updated README.md");
-    } else {
-        eprintln!("readme: README.md is already up to date");
-    }
+    report_regeneration("readme", "README.md", changed);
     Ok(())
+}
+
+/// `manifest`: regenerates `site/demos/manifest.json` from
+/// `site/demos/*/demo.toml`.
+pub fn manifest(root: &Path) -> Result<(), String> {
+    let changed = readme_demos::write_manifest(root)?;
+    report_regeneration("manifest", "site/demos/manifest.json", changed);
+    Ok(())
+}
+
+/// `demos`: regenerates both `README.md`'s Demos region and
+/// `site/demos/manifest.json` from `site/demos/*/demo.toml`.
+pub fn demos(root: &Path) -> Result<(), String> {
+    readme(root)?;
+    manifest(root)
 }
 
 /// `changelog`: regenerates `## [Unreleased]` in `CHANGELOG.md` from
 /// `changelog.d/*.md`.
 pub fn changelog(root: &Path) -> Result<(), String> {
     let changed = changelog::write_unreleased(root)?;
-    if changed {
-        eprintln!("changelog: updated CHANGELOG.md");
-    } else {
-        eprintln!("changelog: CHANGELOG.md is already up to date");
-    }
+    report_regeneration("changelog", "CHANGELOG.md", changed);
     Ok(())
+}
+
+fn report_regeneration(cmd: &str, target: &str, changed: bool) {
+    if changed {
+        eprintln!("{cmd}: updated {target}");
+    } else {
+        eprintln!("{cmd}: {target} is already up to date");
+    }
 }
 
 /// Runs every check, folds any `changelog.d/` fragments into

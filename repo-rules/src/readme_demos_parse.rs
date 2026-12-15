@@ -11,11 +11,7 @@ use crate::readme_demos::DemoMeta;
 /// strings, `"""..."""` multi-line basic strings, string arrays, unsigned
 /// integers, booleans, and `#` comments) so `repo-rules` stays zero-dep.
 pub fn parse_demo_toml(slug: &str, text: &str) -> Result<DemoMeta, String> {
-    let mut title = None;
-    let mut blurb = None;
-    let mut crates = Vec::new();
-    let mut order = None;
-    let mut readme = true;
+    let mut fields = ParsedFields::default();
 
     let lines: Vec<&str> = text.lines().collect();
     let mut i = 0;
@@ -40,48 +36,84 @@ pub fn parse_demo_toml(slug: &str, text: &str) -> Result<DemoMeta, String> {
             .map(|(_, v)| v.trim_start())
             .unwrap_or("");
 
-        match key {
-            "title" => {
-                title = Some(parse_string(rest.trim()).map_err(|m| format_err(slug, line_no, m))?);
-            }
-            "blurb" => {
-                let value = parse_blurb_value(raw_after_eq, rest, &lines, &mut i)
-                    .map_err(|m| format_err(slug, line_no, m))?;
-                blurb = Some(value);
-            }
-            "crates" => {
-                let buf = collect_array_value(rest, &lines, &mut i);
-                crates = parse_string_array(&buf).map_err(|m| format_err(slug, line_no, m))?;
-            }
-            "order" => {
-                order =
-                    Some(parse_order_value(rest.trim()).map_err(|m| format_err(slug, line_no, m))?);
-            }
-            "readme" => {
-                readme =
-                    parse_readme_flag(rest.trim()).map_err(|m| format_err(slug, line_no, m))?;
-            }
-            other => {
-                return Err(format_err(slug, line_no, format!("unknown key `{other}`")));
-            }
-        }
+        apply_field(&mut fields, key, raw_after_eq, rest, &lines, &mut i)
+            .map_err(|m| format_err(slug, line_no, m))?;
     }
 
-    finish_demo_meta(slug, title, blurb, crates, order, readme)
+    finish_demo_meta(slug, fields)
 }
 
-fn finish_demo_meta(
-    slug: &str,
+fn apply_field(
+    fields: &mut ParsedFields,
+    key: &str,
+    raw_after_eq: &str,
+    rest: &str,
+    lines: &[&str],
+    i: &mut usize,
+) -> Result<(), String> {
+    match key {
+        "title" => fields.title = Some(parse_string(rest.trim())?),
+        "blurb" => fields.blurb = Some(parse_blurb_value(raw_after_eq, rest, lines, i)?),
+        "crates" => {
+            let buf = collect_array_value(rest, lines, i);
+            fields.crates = parse_string_array(&buf)?;
+        }
+        "order" => fields.order = Some(parse_order_value("order", rest.trim())?),
+        "readme" => fields.readme = parse_readme_flag(rest.trim())?,
+        "capabilities" => {
+            let buf = collect_array_value(rest, lines, i);
+            fields.capabilities = parse_string_array(&buf)?;
+        }
+        "description" => {
+            fields.description = Some(parse_blurb_value(raw_after_eq, rest, lines, i)?);
+        }
+        "manifest_title" => fields.manifest_title = Some(parse_string(rest.trim())?),
+        "thumbnail" => fields.thumbnail = Some(parse_string(rest.trim())?),
+        "manifest_order" => {
+            fields.manifest_order = Some(parse_order_value("manifest_order", rest.trim())?);
+        }
+        other => return Err(format!("unknown key `{other}`")),
+    }
+    Ok(())
+}
+
+struct ParsedFields {
     title: Option<String>,
     blurb: Option<String>,
     crates: Vec<String>,
     order: Option<u32>,
     readme: bool,
-) -> Result<DemoMeta, String> {
-    let title = title
+    capabilities: Vec<String>,
+    description: Option<String>,
+    manifest_title: Option<String>,
+    thumbnail: Option<String>,
+    manifest_order: Option<u32>,
+}
+
+impl Default for ParsedFields {
+    fn default() -> Self {
+        Self {
+            title: None,
+            blurb: None,
+            crates: Vec::new(),
+            order: None,
+            readme: true,
+            capabilities: Vec::new(),
+            description: None,
+            manifest_title: None,
+            thumbnail: None,
+            manifest_order: None,
+        }
+    }
+}
+
+fn finish_demo_meta(slug: &str, fields: ParsedFields) -> Result<DemoMeta, String> {
+    let title = fields
+        .title
         .filter(|s| !s.trim().is_empty())
         .ok_or_else(|| format!("{slug}/demo.toml: missing non-empty `title`"))?;
-    let blurb = blurb
+    let blurb = fields
+        .blurb
         .filter(|s| !s.trim().is_empty())
         .ok_or_else(|| format!("{slug}/demo.toml: missing non-empty `blurb`"))?;
 
@@ -89,9 +121,14 @@ fn finish_demo_meta(
         slug: slug.to_string(),
         title,
         blurb,
-        crates,
-        order,
-        readme,
+        crates: fields.crates,
+        order: fields.order,
+        readme: fields.readme,
+        capabilities: fields.capabilities,
+        description: fields.description,
+        manifest_title: fields.manifest_title,
+        thumbnail: fields.thumbnail,
+        manifest_order: fields.manifest_order,
     })
 }
 
@@ -120,9 +157,9 @@ fn collect_array_value(rest: &str, lines: &[&str], i: &mut usize) -> String {
     buf
 }
 
-fn parse_order_value(raw: &str) -> Result<u32, String> {
+fn parse_order_value(key: &str, raw: &str) -> Result<u32, String> {
     raw.parse::<u32>()
-        .map_err(|_| format!("expected non-negative integer for `order`, found `{raw}`"))
+        .map_err(|_| format!("expected non-negative integer for `{key}`, found `{raw}`"))
 }
 
 fn parse_readme_flag(raw: &str) -> Result<bool, String> {

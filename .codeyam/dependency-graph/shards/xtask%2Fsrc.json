@@ -6613,6 +6613,7 @@
         "xtask/src/release.rs::changelog",
         "xtask/src/release.rs::changelog_section",
         "xtask/src/release.rs::commit_folded_changelog",
+        "xtask/src/release.rs::manifest",
         "xtask/src/release.rs::prepare_release_changelog",
         "xtask/src/release.rs::readme",
         "xtask/src/release.rs::run",
@@ -6720,6 +6721,8 @@
         "xtask/src/realism_ground_truth.rs::ground_truth_cmd",
         "xtask/src/realism_twinkle.rs::twinkle_cmd",
         "xtask/src/release.rs::changelog",
+        "xtask/src/release.rs::demos",
+        "xtask/src/release.rs::manifest",
         "xtask/src/release.rs::readme",
         "xtask/src/release.rs::run",
         "xtask/src/shader_parity.rs::run",
@@ -6734,8 +6737,10 @@
         "check_bench",
         "check_cmd",
         "collect",
+        "demos",
         "first",
         "ground_truth_cmd",
+        "manifest",
         "map",
         "migrate_all",
         "migrate_budget_file",
@@ -12357,16 +12362,14 @@
       "filePath": "xtask/src/release.rs",
       "importedBy": [
         "xtask/src/main.rs::main",
-        "xtask/src/main.rs::main",
-        "xtask/src/release.rs::changelog_section",
         "xtask/src/release.rs::changelog_section",
         "xtask/src/release.rs::commit_folded_changelog",
         "xtask/src/release.rs::prepare_release_changelog",
-        "xtask/src/release.rs::run",
         "xtask/src/release.rs::run"
       ],
       "imports": [
-        "xtask/src/main.rs::__file_root__"
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/release.rs::report_regeneration"
       ],
       "name": "changelog",
       "namedMethods": [
@@ -12430,6 +12433,7 @@
         "xtask/src/release.rs::run"
       ],
       "imports": [
+        "xtask/src/release.rs::manifest",
         "xtask/src/release.rs::workspace_version"
       ],
       "name": "check_workspace_version",
@@ -12456,6 +12460,18 @@
         "write"
       ]
     },
+    "xtask/src/release.rs::demos": {
+      "filePath": "xtask/src/release.rs",
+      "importedBy": [
+        "xtask/src/main.rs::main",
+        "xtask/src/release.rs::manifest"
+      ],
+      "imports": [
+        "xtask/src/release.rs::manifest",
+        "xtask/src/release.rs::readme"
+      ],
+      "name": "demos"
+    },
     "xtask/src/release.rs::git": {
       "filePath": "xtask/src/release.rs",
       "importedBy": [
@@ -12477,6 +12493,25 @@
         "stderr",
         "success",
         "trim"
+      ]
+    },
+    "xtask/src/release.rs::manifest": {
+      "filePath": "xtask/src/release.rs",
+      "importedBy": [
+        "xtask/src/main.rs::main",
+        "xtask/src/release.rs::check_workspace_version",
+        "xtask/src/release.rs::demos",
+        "xtask/src/release.rs::run",
+        "xtask/src/release.rs::workspace_version"
+      ],
+      "imports": [
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/release.rs::demos",
+        "xtask/src/release.rs::report_regeneration"
+      ],
+      "name": "manifest",
+      "namedMethods": [
+        "write_manifest"
       ]
     },
     "xtask/src/release.rs::parse_args": {
@@ -12549,15 +12584,26 @@
       "filePath": "xtask/src/release.rs",
       "importedBy": [
         "xtask/src/main.rs::main",
-        "xtask/src/main.rs::main"
+        "xtask/src/release.rs::demos"
       ],
       "imports": [
-        "xtask/src/main.rs::__file_root__"
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/release.rs::report_regeneration"
       ],
       "name": "readme",
       "namedMethods": [
         "write_readme"
       ]
+    },
+    "xtask/src/release.rs::report_regeneration": {
+      "filePath": "xtask/src/release.rs",
+      "importedBy": [
+        "xtask/src/release.rs::changelog",
+        "xtask/src/release.rs::manifest",
+        "xtask/src/release.rs::readme"
+      ],
+      "imports": [],
+      "name": "report_regeneration"
     },
     "xtask/src/release.rs::run": {
       "filePath": "xtask/src/release.rs",
@@ -12574,6 +12620,7 @@
         "xtask/src/release.rs::check_workspace_version",
         "xtask/src/release.rs::commit_folded_changelog",
         "xtask/src/release.rs::git",
+        "xtask/src/release.rs::manifest",
         "xtask/src/release.rs::parse_args",
         "xtask/src/release.rs::parse_semver",
         "xtask/src/release.rs::prepare_release_changelog",
@@ -12592,7 +12639,9 @@
       "importedBy": [
         "xtask/src/release.rs::check_workspace_version"
       ],
-      "imports": [],
+      "imports": [
+        "xtask/src/release.rs::manifest"
+      ],
       "name": "workspace_version",
       "namedMethods": [
         "lines",
@@ -21173,6 +21222,8 @@
         "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
@@ -21704,6 +21755,11 @@
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
@@ -21737,6 +21793,9 @@
         "xtask/src/main.rs"
       ],
       "imports": [
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",

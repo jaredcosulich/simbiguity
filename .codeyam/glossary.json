@@ -4000,6 +4000,17 @@
     "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
+    "description": "Dispatches one parsed demo.toml key-value assignment into ParsedFields, validating its type and rejecting unknown keys.",
+    "filePath": "repo-rules/src/readme_demos_parse.rs",
+    "name": "apply_field",
+    "tags": [
+      "repo-rules",
+      "readme",
+      "manifest"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Applies a raw, polished or worn finish to a surface's roughness and friction.",
     "filePath": "crates/simbiguity-materials/src/modifiers.rs",
     "name": "apply_finish",
@@ -10394,6 +10405,17 @@
     "testFile": "repo-rules/src/bridge_exports_tests.rs"
   },
   {
+    "description": "Verifies every site/demos/<slug>/ directory containing index.html also carries a demo.toml manifest.",
+    "filePath": "repo-rules/src/readme_demos.rs",
+    "name": "check_all_demos_have_toml",
+    "tags": [
+      "repo-rules",
+      "readme",
+      "manifest"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Validates a slice of named scalar parameters with check_pos to share validation logic across models.",
     "filePath": "crates/simbiguity-life/src/error.rs",
     "name": "check_all_pos",
@@ -10613,6 +10635,16 @@
       "public-api"
     ],
     "testFile": "xtask/src/release_tests.rs"
+  },
+  {
+    "description": "Checks that site/demos/manifest.json exists and matches the deterministic JSON rendered from site/demos/*/demo.toml.",
+    "filePath": "repo-rules/src/readme_demos_manifest.rs",
+    "name": "check_manifest",
+    "tags": [
+      "repo-rules",
+      "manifest"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
     "description": "Validates that a catalog material id exists in `simbiguity-materials`.",
@@ -18280,6 +18312,17 @@
     "testFile": "site/status/report-view.test.js"
   },
   {
+    "description": "Regenerates both README.md's Demos region and site/demos/manifest.json from site/demos/*/demo.toml.",
+    "filePath": "xtask/src/release.rs",
+    "name": "demos",
+    "tags": [
+      "public-api",
+      "readme",
+      "manifest"
+    ],
+    "testFile": "xtask/src/release_tests.rs"
+  },
+  {
     "description": "Computes Nakaya-Libbrecht growth parameters for plates and stellar dendrites in the -10 C to -22 C basal band.",
     "filePath": "crates/simbiguity-snow/src/crystal/nakaya.rs",
     "name": "dendrite_band",
@@ -18648,6 +18691,17 @@
     "filePath": "crates/simbiguity-turbid/src/diffusion.rs",
     "name": "dipole_fluence",
     "testFile": "crates/simbiguity-turbid/src/diffusion.rs"
+  },
+  {
+    "description": "Extracts the UTF-8 directory slug name from a demo directory path, returning an error on non-UTF-8 names.",
+    "filePath": "repo-rules/src/readme_demos.rs",
+    "name": "dir_slug",
+    "tags": [
+      "repo-rules",
+      "readme",
+      "manifest"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
     "description": "Evaluates next-event estimation direct radiance from analytic delta lights with shadow rays.",
@@ -27837,6 +27891,17 @@
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
+    "description": "Formats a deterministic singular or plural error listing every demo directory missing demo.toml.",
+    "filePath": "repo-rules/src/readme_demos.rs",
+    "name": "format_missing_demo_toml",
+    "tags": [
+      "repo-rules",
+      "readme",
+      "manifest"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Formats live aeolian simulation metrics and Bagnold flux-vs-wind curves into JSON.",
     "filePath": "crates/simbiguity-aeolian-wasm/src/readouts.rs",
     "name": "format_readouts",
@@ -36007,6 +36072,16 @@
     "testFile": "site/js/wind-bridge.test.js"
   },
   {
+    "description": "Loads all demo manifests under a repository root and renders the expected site/demos/manifest.json path and contents.",
+    "filePath": "repo-rules/src/readme_demos_manifest.rs",
+    "name": "load_and_render_manifest",
+    "tags": [
+      "repo-rules",
+      "manifest"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Loads and parses artifact size budgets from a per-bundle directory or single file.",
     "filePath": "repo-rules/src/wasm_budget_files.rs",
     "name": "load_budget_entries",
@@ -37886,6 +37961,16 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Regenerates site/demos/manifest.json from site/demos/*/demo.toml and logs whether the file changed.",
+    "filePath": "xtask/src/release.rs",
+    "name": "manifest",
+    "tags": [
+      "public-api",
+      "manifest"
+    ],
+    "testFile": "xtask/src/release_tests.rs"
   },
   {
     "description": "Reads a key from a Cargo.toml's package table.",
@@ -48174,6 +48259,26 @@
     "testFile": "crates/simbiguity-plot/src/json.rs"
   },
   {
+    "description": "Appends a JSON-escaped quoted string literal to an output buffer while preserving UTF-8 text.",
+    "filePath": "repo-rules/src/readme_demos_manifest.rs",
+    "name": "push_json_string",
+    "tags": [
+      "repo-rules",
+      "manifest"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
+    "description": "Appends either [] or an indented multi-line JSON array of escaped strings to an output buffer.",
+    "filePath": "repo-rules/src/readme_demos_manifest.rs",
+    "name": "push_json_string_array",
+    "tags": [
+      "repo-rules",
+      "manifest"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Appends a JSON boolean key-value field to a life readout object without core::fmt.",
     "filePath": "crates/simbiguity-life-wasm/src/readouts.rs",
     "name": "push_kv_bool",
@@ -48279,6 +48384,16 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
+  },
+  {
+    "description": "Resolves fallback gallery defaults and appends one formatted demo JSON object to the manifest buffer.",
+    "filePath": "repo-rules/src/readme_demos_manifest.rs",
+    "name": "push_manifest_entry",
+    "tags": [
+      "repo-rules",
+      "manifest"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
     "description": "Appends `\"NaN\"`, `\"inf\"`, or `\"-inf\"` when `value` is non-finite and returns `true`.",
@@ -53049,6 +53164,16 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Renders all demos into the deterministic site/demos/manifest.json JSON array sorted by manifest_order, order, and slug.",
+    "filePath": "repo-rules/src/readme_demos_manifest.rs",
+    "name": "render_manifest_json",
+    "tags": [
+      "repo-rules",
+      "manifest"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Converts a simbiguity-materials catalog id, finish, wetness and seed into a full physically based renderer Material (albedo, roughness, IOR, coat, sheen, anisotropy, transmission, SSS, wet clearcoat).",
     "filePath": "crates/simbiguity-render/src/catalog_material.rs",
     "name": "render_material",
@@ -54632,6 +54757,17 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity/examples/drop_table.rs"
+  },
+  {
+    "description": "Prints a consistent updated or already-up-to-date status line for regenerated repository artifacts.",
+    "filePath": "xtask/src/release.rs",
+    "name": "report_regeneration",
+    "tags": [
+      "public-api",
+      "readme",
+      "manifest"
+    ],
+    "testFile": "xtask/src/release_tests.rs"
   },
   {
     "description": "Validates that a numeric parameter is finite and non-negative.",
@@ -56961,6 +57097,17 @@
       "reference-convergence"
     ],
     "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
+  },
+  {
+    "description": "Scans site/demos/ into sorted directories containing demo.toml and sorted paths of index.html directories missing demo.toml.",
+    "filePath": "repo-rules/src/readme_demos.rs",
+    "name": "scan_demo_dirs",
+    "tags": [
+      "repo-rules",
+      "readme",
+      "manifest"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
     "description": "Finds every #[test] in one file's text with its module path, line and comment, plus the child modules it declares.",
@@ -60674,6 +60821,16 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-geometry/src/room.rs"
+  },
+  {
+    "description": "Sorts demo metadata references deterministically by manifest_order falling back to order then slug.",
+    "filePath": "repo-rules/src/readme_demos_manifest.rs",
+    "name": "sort_demos_for_manifest",
+    "tags": [
+      "repo-rules",
+      "manifest"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
     "description": "Sorts grain contact pairs bottom-up by the lower grain's y coordinate, breaking ties by (a, b) for deterministic shock propagation.",
@@ -72536,6 +72693,16 @@
       "pbr-lighting"
     ],
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
+  },
+  {
+    "description": "Regenerates site/demos/manifest.json from site/demos/*/demo.toml and reports whether the file changed.",
+    "filePath": "repo-rules/src/readme_demos_manifest.rs",
+    "name": "write_manifest",
+    "tags": [
+      "repo-rules",
+      "manifest"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
     "description": "Appends serialized PBR material uniform fields (color, surface, coat, sheen, multiscatter, transmissionDiffuse) to a JSON object.",

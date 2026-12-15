@@ -132,6 +132,7 @@ pub(crate) fn build_woodland_scene(is_cline: bool) -> WoodlandSceneAssets {
         transforms: Vec::new(),
         lods: Vec::new(),
         impostor: None,
+        casts_shadow: false,
     });
     let eaten_mat = Material::textured(
         Maps {
@@ -147,6 +148,7 @@ pub(crate) fn build_woodland_scene(is_cline: bool) -> WoodlandSceneAssets {
         transforms: Vec::new(),
         lods: Vec::new(),
         impostor: None,
+        casts_shadow: false,
     });
 
     WoodlandSceneAssets {

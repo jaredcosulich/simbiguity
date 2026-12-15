@@ -172,6 +172,10 @@ pub enum Program {
     /// Moving-object velocity overlay (`site/js/shaders/mesh.vert` + `velocity.frag`):
     /// writes per-pixel screen-space motion vectors for nodes with `prev_transform`.
     Velocity = 28,
+    /// Instanced shadow-map pass (`site/js/shaders/instanced_depth.vert` +
+    /// `depth.frag`): draws shadow-casting [`crate::InstanceSet`]s into sun
+    /// cascades using the [`INSTANCE_TRANSFORM_STRIDE`] layout.
+    InstancedDepth = 29,
 }
 
 impl Program {

@@ -1,0 +1,11 @@
+[[capability]]
+name = "Instanced shadow casters and sunflecks through canopies"
+description = "Instanced mesh sets (`InstanceSet`) can opt in to casting cascaded sun shadows (`casts_shadow = true`), issuing one frustum-culled instanced depth draw per cascade using each set's coarsest LOD mesh (`Program::InstancedDepth`). Gaps in an instanced canopy let pools of sunlight reach the ground and carve volumetric sun shafts in froxel media while non-casting sets remain bit-identical."
+demo = "demos/forest/#preset=storm-gap&year=225"
+model = "Per-cascade frustum culling of instance bounding spheres against each sun shadow cascade frustum, followed by instanced depth rasterisation via the existing 16-float `INSTANCE_TRANSFORM_STRIDE` transform buffer and coarsest `LodLevel` geometry."
+assumptions = [
+    "Default `casts_shadow = false` preserves bit-identical shadow command streams for existing instanced scenes.",
+    "Shadow depth passes draw the coarsest configured LOD mesh (or base mesh when no LODs are supplied) without alpha cutout.",
+]
+valid_range = "Any `Scene` with one or more shadow-casting `InstanceSet`s and a directional, spot, or point light carrying a `Shadow`."
+proves = ["shadow_pass::tests::instance_set_shadow_off_is_bit_identical", "shadow_pass::tests::instance_set_shadow_adds_one_depth_draw_per_cascade"]

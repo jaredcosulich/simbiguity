@@ -10,9 +10,13 @@ use simbiguity_core::{Rng, Snapshot};
 use simbiguity_math::Vec3;
 use simbiguity_plants::{
     forest::{species_index, ForestSnapshot},
-    self_thinning_slope, Forest, PlantError, SpeciesKind,
+    Forest, PlantError, SpeciesKind,
 };
-use simbiguity_plot::json::{push_fixed, push_u64};
+
+use crate::forest_readouts::{
+    compute_forest_fingerprint, write_stand_readouts, write_tree_inspection, LastFelledInfo,
+};
+use crate::forest_scene::ForestScene;
 
 /// Floats per recorded year in [`ForestView::history_ptr`]:
 /// `[year, ba_birch, ba_pine, ba_oak, ba_maple, ba_beech, total_ba, stems, density_ha, mean_mass_kg, floor_light, mean_lai]`.
@@ -72,16 +76,14 @@ pub struct ForestView {
     /// Snapshots cached every 25 years for fast backward scrubbing.
     keyframes: Vec<(u32, ForestSnapshot)>,
     storm_triggered: bool,
-    last_felled_id: u32,
-    last_felled_species: &'static str,
-    last_felled_dbh: f64,
-    last_felled_height: f64,
-    last_felled_age: u32,
+    last_felled: LastFelledInfo,
     instances_buf: Vec<f32>,
     fallen_buf: Vec<f32>,
     light_grid_buf: Vec<f32>,
     history_buf: Vec<f32>,
     text: String,
+    scene_3d: Option<ForestScene>,
+    last_pick: [f64; 2],
 }
 
 impl ForestView {
@@ -98,16 +100,14 @@ impl ForestView {
             forest,
             keyframes: std::vec![(0, snap0)],
             storm_triggered: false,
-            last_felled_id: 0,
-            last_felled_species: "",
-            last_felled_dbh: 0.0,
-            last_felled_height: 0.0,
-            last_felled_age: 0,
+            last_felled: LastFelledInfo::default(),
             instances_buf: Vec::new(),
             fallen_buf: Vec::new(),
             light_grid_buf: Vec::new(),
             history_buf: Vec::new(),
             text: String::new(),
+            scene_3d: None,
+            last_pick: [0.0; 2],
         };
         view.sync_buffers();
         Ok(view)
@@ -143,7 +143,7 @@ impl ForestView {
                 self.storm_triggered = false;
             }
             if target < 220 && self.preset == ForestPreset::StormGap {
-                self.last_felled_id = 0;
+                self.last_felled.id = 0;
             }
         }
         self.advance_to(target);
@@ -207,11 +207,13 @@ impl ForestView {
             return 0;
         };
         if let Some(f) = self.forest.fallen_trees().iter().rev().find(|t| t.id == id) {
-            self.last_felled_id = f.id;
-            self.last_felled_species = f.species.name();
-            self.last_felled_dbh = f.diameter_cm;
-            self.last_felled_height = f.height_m;
-            self.last_felled_age = f.fell_year.saturating_sub(f.birth_year);
+            self.last_felled = LastFelledInfo {
+                id: f.id,
+                species: f.species.name(),
+                dbh_cm: f.diameter_cm,
+                height_m: f.height_m,
+                age: f.fell_year.saturating_sub(f.birth_year),
+            };
         }
         self.sync_buffers();
         id
@@ -220,35 +222,7 @@ impl ForestView {
     /// Expands `tree_id` via [`Forest::to_plant`] and serializes its full 3D
     /// branch/leaf summary into `self.text`.
     pub fn inspect_tree_as_plant(&mut self, tree_id: u32) -> Result<usize, PlantError> {
-        let tree = self
-            .forest
-            .trees()
-            .iter()
-            .copied()
-            .find(|t| t.id == tree_id)
-            .ok_or(PlantError::InvalidParameter("unknown forest tree_id"))?;
-        let plant = self.forest.to_plant(tree_id)?;
-        self.text.clear();
-        self.text.push_str("{\"id\":");
-        push_u64(&mut self.text, u64::from(tree.id));
-        self.text.push_str(",\"species\":\"");
-        self.text.push_str(tree.species.name());
-        self.text.push('"');
-        push_kv_u64(&mut self.text, "birthYear", u64::from(tree.birth_year));
-        push_kv_u64(&mut self.text, "ageYears", u64::from(tree.age_years));
-        push_kv_fixed(&mut self.text, "dbhCm", tree.diameter_cm, 1);
-        push_kv_fixed(&mut self.text, "heightM", tree.height_m, 1);
-        push_kv_fixed(&mut self.text, "light", tree.light, 2);
-        push_kv_u64(
-            &mut self.text,
-            "plantBranches",
-            plant.branches().len() as u64,
-        );
-        push_kv_u64(&mut self.text, "plantLeaves", plant.leaves().len() as u64);
-        push_kv_fixed(&mut self.text, "plantHeightM", plant.height(), 2);
-        push_kv_fixed(&mut self.text, "plantCrownM", plant.crown_width(), 2);
-        self.text.push('}');
-        Ok(self.text.len())
+        write_tree_inspection(&mut self.text, &self.forest, tree_id)
     }
 
     fn sync_buffers(&mut self) {
@@ -296,145 +270,20 @@ impl ForestView {
             self.history_buf.push(rec.mean_floor_light as f32);
             self.history_buf.push(rec.mean_lai as f32);
         }
-    }
-
-    /// Computes live Yoda self-thinning slope across closed-canopy thinning years.
-    fn compute_yoda_slope(&self) -> f64 {
-        let hist = self.forest.history();
-        let mut peak_density = 0.0_f64;
-        let mut samples = Vec::new();
-        for rec in hist {
-            if rec.density_per_ha > peak_density {
-                peak_density = rec.density_per_ha;
-            }
-            if rec.year >= 12
-                && rec.tree_count >= 25
-                && rec.density_per_ha < peak_density * 0.88
-                && rec.mean_lai >= 1.5
-                && rec.mean_mass_kg > 1.0
-            {
-                samples.push((rec.density_per_ha, rec.mean_mass_kg));
-            }
+        if let Some(sc) = self.scene_3d.as_mut() {
+            sc.mark_dirty();
         }
-        self_thinning_slope(&samples)
     }
 
     /// Writes live stand readouts as compact JSON without `core::fmt`.
     pub fn write_readouts(&mut self) -> usize {
-        self.text.clear();
-        let ext = self.forest.extent();
-        let (nx, nz) = self.forest.grid_dims();
-        let trees = self.forest.trees();
-        let mut max_h = 0.0_f64;
-        let mut max_dbh = 0.0_f64;
-        for t in trees {
-            if t.height_m > max_h {
-                max_h = t.height_m;
-            }
-            if t.diameter_cm > max_dbh {
-                max_dbh = t.diameter_cm;
-            }
-        }
-        let ba = self.forest.basal_area_by_species();
-        let total_ba: f64 = ba.iter().map(|(_, v)| *v).sum();
-        let density_ha = if self.forest.area_ha() > 0.0 {
-            trees.len() as f64 / self.forest.area_ha()
-        } else {
-            0.0
-        };
-        let last_rec = self.forest.history().last();
-        let mean_light = last_rec.map_or(1.0, |r| r.mean_floor_light);
-        let mean_lai = last_rec.map_or(0.0, |r| r.mean_lai);
-        let mean_mass = last_rec.map_or(0.0, |r| r.mean_mass_kg);
-        let yoda = self.compute_yoda_slope();
-
-        self.text.push_str("{\"preset\":\"");
-        self.text.push_str(self.preset.slug());
-        self.text.push('"');
-        push_kv_u64(&mut self.text, "seed", self.seed);
-        push_kv_u64(&mut self.text, "year", u64::from(self.forest.year()));
-        push_kv_fixed(&mut self.text, "extentX", ext[0], 1);
-        push_kv_fixed(&mut self.text, "extentZ", ext[1], 1);
-        push_kv_u64(&mut self.text, "gridNx", nx as u64);
-        push_kv_u64(&mut self.text, "gridNz", nz as u64);
-        push_kv_u64(&mut self.text, "treeCount", trees.len() as u64);
-        push_kv_u64(
+        write_stand_readouts(
             &mut self.text,
-            "fallenCount",
-            self.forest.fallen_trees().len() as u64,
-        );
-        push_kv_fixed(&mut self.text, "densityHa", density_ha, 0);
-        push_kv_fixed(&mut self.text, "totalBa", total_ba, 2);
-        push_kv_fixed(
-            &mut self.text,
-            "baBirch",
-            ba[species_index(SpeciesKind::Birch)].1,
-            2,
-        );
-        push_kv_fixed(
-            &mut self.text,
-            "baPine",
-            ba[species_index(SpeciesKind::Pine)].1,
-            2,
-        );
-        push_kv_fixed(
-            &mut self.text,
-            "baOak",
-            ba[species_index(SpeciesKind::Oak)].1,
-            2,
-        );
-        push_kv_fixed(
-            &mut self.text,
-            "baMaple",
-            ba[species_index(SpeciesKind::Maple)].1,
-            2,
-        );
-        push_kv_fixed(
-            &mut self.text,
-            "baBeech",
-            ba[species_index(SpeciesKind::Beech)].1,
-            2,
-        );
-        push_kv_fixed(
-            &mut self.text,
-            "pioneerStemShare",
-            self.forest.pioneer_stem_share(),
-            3,
-        );
-        push_kv_fixed(
-            &mut self.text,
-            "tolerantBaShare",
-            self.forest.shade_tolerant_basal_area_share(),
-            3,
-        );
-        push_kv_fixed(&mut self.text, "meanFloorLight", mean_light, 3);
-        push_kv_fixed(&mut self.text, "meanLai", mean_lai, 2);
-        push_kv_fixed(&mut self.text, "meanMassKg", mean_mass, 1);
-        push_kv_fixed(&mut self.text, "maxHeightM", max_h, 1);
-        push_kv_fixed(&mut self.text, "maxDbhCm", max_dbh, 1);
-        push_kv_fixed(&mut self.text, "yodaSlope", yoda, 2);
-        push_kv_u64(
-            &mut self.text,
-            "lastFelledId",
-            u64::from(self.last_felled_id),
-        );
-        self.text.push_str(",\"lastFelledSpecies\":\"");
-        self.text.push_str(self.last_felled_species);
-        self.text.push('"');
-        push_kv_fixed(&mut self.text, "lastFelledDbhCm", self.last_felled_dbh, 1);
-        push_kv_fixed(
-            &mut self.text,
-            "lastFelledHeightM",
-            self.last_felled_height,
-            1,
-        );
-        push_kv_u64(
-            &mut self.text,
-            "lastFelledAge",
-            u64::from(self.last_felled_age),
-        );
-        self.text.push('}');
-        self.text.len()
+            self.preset,
+            self.seed,
+            &self.forest,
+            self.last_felled,
+        )
     }
 
     /// Pointer to packed living tree instances (`10` floats per tree).
@@ -481,6 +330,88 @@ impl ForestView {
     pub fn text_ptr(&self) -> *const u8 {
         self.text.as_ptr()
     }
+
+    /// Lazily constructs and returns the 3D [`ForestScene`] for this stand.
+    pub fn ensure_scene_3d(&mut self) -> &mut ForestScene {
+        let preset = self.preset;
+        let forest = &self.forest;
+        self.scene_3d
+            .get_or_insert_with(|| ForestScene::new(forest, preset))
+    }
+
+    /// Returns a read-only reference to the 3D scene if it has been constructed.
+    pub fn scene_3d(&self) -> Option<&ForestScene> {
+        self.scene_3d.as_ref()
+    }
+
+    /// Encodes one 3D frame for a viewport of `width × height` pixels and
+    /// returns the command buffer word count.
+    pub fn encode_3d(&mut self, width: u32, height: u32) -> usize {
+        let preset = self.preset;
+        let forest = &self.forest;
+        let sc = self
+            .scene_3d
+            .get_or_insert_with(|| ForestScene::new(forest, preset));
+        sc.encode(forest, width, height)
+    }
+
+    /// Orbits the 3D camera by `(d_yaw, d_pitch)` radians.
+    pub fn orbit_3d(&mut self, d_yaw: f64, d_pitch: f64) {
+        self.ensure_scene_3d().camera.orbit(d_yaw, d_pitch);
+    }
+
+    /// Zooms the 3D camera distance by `factor`.
+    pub fn zoom_3d(&mut self, factor: f64) {
+        self.ensure_scene_3d().camera.zoom(factor);
+    }
+
+    /// Sets the 3D orbit camera pose directly (preset viewpoints).
+    pub fn set_camera_3d(&mut self, yaw: f64, pitch: f64, distance: f64, target_y: f64) {
+        let sc = self.ensure_scene_3d();
+        sc.camera.yaw = yaw;
+        sc.camera.pitch = pitch;
+        sc.camera.distance = distance;
+        sc.camera.target.y = target_y;
+        sc.camera.clamp();
+    }
+
+    /// Sets the view-only seasonal day of year (`1..=366`) and air temperature (°C).
+    pub fn set_season_3d(&mut self, day_of_year: f64, temp_c: f64) -> Result<(), PlantError> {
+        self.ensure_scene_3d().apply_season(day_of_year, temp_c)
+    }
+
+    /// Sets the view-only sun hour UTC (`5..=21`) for sky and shadow shafts.
+    pub fn set_sun_hour_3d(&mut self, hour_utc: f64) -> Result<(), PlantError> {
+        self.ensure_scene_3d().set_sun_hour(hour_utc)
+    }
+
+    /// Ray-picks the 3D forest floor through `(ndc_x, ndc_y)` and stores the
+    /// hit `(x, z)` in `self.last_pick`. Returns `true` on hit.
+    pub fn pick_ground_3d(&mut self, ndc_x: f64, ndc_y: f64) -> bool {
+        let hit = self.ensure_scene_3d().pick(ndc_x, ndc_y);
+        if let Some(xz) = hit {
+            self.last_pick = xz;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// World X coordinate (metres) of the last successful 3D ground pick.
+    pub fn last_pick_x(&self) -> f64 {
+        self.last_pick[0]
+    }
+
+    /// World Z coordinate (metres) of the last successful 3D ground pick.
+    pub fn last_pick_z(&self) -> f64 {
+        self.last_pick[1]
+    }
+
+    /// Deterministic 64-bit FNV-1a fingerprint of the simulation state
+    /// (independent of view-only 3D season/camera state).
+    pub fn fingerprint(&self) -> u64 {
+        compute_forest_fingerprint(&self.forest)
+    }
 }
 
 /// Plants a dense even-aged Scots pine plantation (`900` stems on `40 × 40 m`)
@@ -511,20 +442,4 @@ pub(crate) fn seed_overcrowded_plantation(
         }
     }
     Ok(())
-}
-
-#[inline(never)]
-fn push_kv_fixed(out: &mut String, key: &str, value: f64, decimals: u32) {
-    out.push_str(",\"");
-    out.push_str(key);
-    out.push_str("\":");
-    push_fixed(out, value, decimals);
-}
-
-#[inline(never)]
-fn push_kv_u64(out: &mut String, key: &str, value: u64) {
-    out.push_str(",\"");
-    out.push_str(key);
-    out.push_str("\":");
-    push_u64(out, value);
 }

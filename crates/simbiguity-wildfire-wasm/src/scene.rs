@@ -75,6 +75,7 @@ impl WildfireRender {
             transforms: conifer_instances(ws),
             lods: Vec::new(),
             impostor: None,
+            casts_shadow: false,
         });
 
         // Self-lit additive ember particles lofted downwind from active flames.

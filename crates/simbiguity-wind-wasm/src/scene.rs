@@ -145,6 +145,7 @@ impl WindView {
                 transforms: trunk_instances,
                 lods: Vec::new(),
                 impostor: None,
+                casts_shadow: false,
             });
             scene.add_instance_set(InstanceSet {
                 mesh: canopy_mesh,
@@ -152,6 +153,7 @@ impl WindView {
                 transforms: forest_instances,
                 lods: Vec::new(),
                 impostor: None,
+                casts_shadow: false,
             });
         }
 

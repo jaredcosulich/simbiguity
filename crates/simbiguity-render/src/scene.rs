@@ -1274,6 +1274,10 @@ pub struct InstanceSet {
     pub lods: Vec<LodLevel>,
     /// Optional octahedral billboard impostor for the most distant instances.
     pub impostor: Option<Impostor>,
+    /// Whether this set casts shadows into the sun's shadow maps (enabling
+    /// canopy sunflecks and volumetric sun shafts through gaps). Defaults to
+    /// `false` so existing scenes render bit-identically.
+    pub casts_shadow: bool,
 }
 
 impl InstanceSet {
@@ -2762,6 +2766,7 @@ mod tests {
                 radius: 1.0,
                 below_pixels: 8.0,
             }),
+            casts_shadow: false,
         };
         assert_eq!(set.lod_index_for(60.0), 0);
         assert_eq!(set.lod_index_for(20.0), 1);

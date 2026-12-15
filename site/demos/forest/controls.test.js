@@ -5,6 +5,7 @@ import {
   applyReadoutTexts,
   bindForestControls,
   computeFireRect,
+  formatSeasonLabel,
   setElementText,
   syncControlsUi,
 } from "./controls.js";
@@ -14,6 +15,7 @@ function makeMockElement(dataset = {}) {
   const listeners = {};
   return {
     dataset,
+    style: {},
     textContent: "",
     max: "",
     value: "0",
@@ -46,15 +48,26 @@ describe("computeFireRect", () => {
   });
 });
 
+describe("formatSeasonLabel", () => {
+  // Formats named seasonal presets and custom intermediate days with rounded temperature.
+  it("formats named seasons and custom days with temperature", () => {
+    assert.equal(formatSeasonLabel(288, 6.2), "Autumn · Day 288 (6 °C)");
+    assert.equal(formatSeasonLabel(240, 18.4), "Season · Day 240 (18 °C)");
+  });
+});
+
 describe("setElementText syncControlsUi and applyReadoutTexts", () => {
-  // Updates text nodes, ARIA states, slider bounds, Yoda card visibility, and hover hint.
-  it("syncs dom controls readouts and hover hint cleanly", () => {
+  // Updates text nodes, ARIA states, sliders, cursor, Yoda card visibility, and tool hint.
+  it("syncs dom controls readouts and tool hint cleanly", () => {
     const byId = {
       "scene-title": makeMockElement(),
       "scene-blurb": makeMockElement(),
       "year-slider": makeMockElement(),
       "year-val": makeMockElement(),
+      "season-slider": makeMockElement(),
+      "season-val": makeMockElement(),
       "play-toggle": makeMockElement(),
+      "stand-view": makeMockElement(),
       "r-year": makeMockElement(),
       "r-stems": makeMockElement(),
       "r-ba": makeMockElement(),
@@ -72,29 +85,52 @@ describe("setElementText syncControlsUi and applyReadoutTexts", () => {
       makeMockElement({ preset: "succession" }),
       makeMockElement({ preset: "plantation" }),
     ];
-    const viewBtns = [
-      makeMockElement({ view: "iso" }),
-      makeMockElement({ view: "top" }),
+    const toolBtns = [
+      makeMockElement({ tool: "orbit" }),
+      makeMockElement({ tool: "fell" }),
+    ];
+    const seasonBtns = [
+      makeMockElement({ season: "summer" }),
+      makeMockElement({ season: "autumn" }),
+    ];
+    const camBtns = [
+      makeMockElement({ cam: "canopy" }),
+      makeMockElement({ cam: "floor" }),
     ];
     const yodaCard = makeMockElement();
 
     const origDoc = globalThis.document;
     globalThis.document = {
       getElementById: (id) => byId[id] || null,
-      querySelectorAll: (sel) => (sel === "[data-preset]" ? presetBtns : viewBtns),
+      querySelectorAll: (sel) => {
+        if (sel === "[data-preset]") return presetBtns;
+        if (sel === "[data-tool]") return toolBtns;
+        if (sel === "[data-season]") return seasonBtns;
+        if (sel === "[data-cam]") return camBtns;
+        return [];
+      },
     };
     try {
       setElementText("r-year", "Year 0");
       assert.equal(byId["r-year"].textContent, "Year 0");
       setElementText("missing-id", "ignored");
 
-      syncControlsUi({ preset: "plantation", year: 90, view: "top" }, true, yodaCard);
+      syncControlsUi(
+        { preset: "plantation", year: 90, doy: 288, tempC: 6, tool: "fell", cam: "floor" },
+        true,
+        yodaCard,
+      );
       assert.equal(presetBtns[1].attrs["aria-selected"], "true");
-      assert.equal(viewBtns[1].attrs["aria-pressed"], "true");
+      assert.equal(toolBtns[1].attrs["aria-pressed"], "true");
+      assert.equal(seasonBtns[1].attrs["aria-pressed"], "true");
+      assert.equal(camBtns[1].attrs["aria-pressed"], "true");
       assert.equal(byId["year-slider"].max, "160");
       assert.equal(byId["year-val"].textContent, "90 yr");
+      assert.equal(byId["season-slider"].value, "288");
+      assert.match(byId["season-val"].textContent, /Autumn/);
       assert.equal(byId["play-toggle"].textContent, "Pause");
       assert.equal(yodaCard.hidden, false);
+      assert.equal(byId["stand-view"].style.cursor, "crosshair");
 
       applyReadoutTexts(
         {
@@ -111,6 +147,7 @@ describe("setElementText syncControlsUi and applyReadoutTexts", () => {
           lastFelled: "Click any tree on canvas to fell",
         },
         { id: 7, height: 25.0, dbh: 42.0, light: 0.9 },
+        "fell",
       );
       assert.equal(byId["r-year"].textContent, "Year 90");
       assert.match(byId["scene-hint"].textContent, /#7/);
@@ -121,13 +158,16 @@ describe("setElementText syncControlsUi and applyReadoutTexts", () => {
 });
 
 describe("bindForestControls", () => {
-  // Routes preset, view, slider, button, canvas pointer, resize, and hashchange events to handlers.
+  // Routes preset, tool, season, camera, slider, button, canvas click, resize, and hashchange events to handlers.
   it("dispatches dom and canvas control events to callbacks", () => {
     const events = [];
     const slider = makeMockElement();
     slider.value = "120";
+    const seasonSlider = makeMockElement();
+    seasonSlider.value = "288";
     const byId = {
       "year-slider": slider,
+      "season-slider": seasonSlider,
       "play-toggle": makeMockElement(),
       "step-10": makeMockElement(),
       "step-50": makeMockElement(),
@@ -137,7 +177,9 @@ describe("bindForestControls", () => {
       "inspect-tallest": makeMockElement(),
     };
     const presetBtn = makeMockElement({ preset: "storm-gap" });
-    const viewBtn = makeMockElement({ view: "top" });
+    const toolBtn = makeMockElement({ tool: "storm" });
+    const seasonBtn = makeMockElement({ season: "winter" });
+    const camBtn = makeMockElement({ cam: "floor" });
     const canvas = makeMockElement();
     let resizeCb = null;
     const winListeners = {};
@@ -147,7 +189,13 @@ describe("bindForestControls", () => {
     const origRo = globalThis.ResizeObserver;
     globalThis.document = {
       getElementById: (id) => byId[id] || null,
-      querySelectorAll: (sel) => (sel === "[data-preset]" ? [presetBtn] : [viewBtn]),
+      querySelectorAll: (sel) => {
+        if (sel === "[data-preset]") return [presetBtn];
+        if (sel === "[data-tool]") return [toolBtn];
+        if (sel === "[data-season]") return [seasonBtn];
+        if (sel === "[data-cam]") return [camBtn];
+        return [];
+      },
     };
     globalThis.window = {
       addEventListener(type, fn) { winListeners[type] = fn; },
@@ -158,9 +206,12 @@ describe("bindForestControls", () => {
     };
 
     try {
-      bindForestControls(canvas, {
+      const bound = bindForestControls(canvas, {
         onPreset: (p) => events.push(`preset:${p}`),
-        onView: (v) => events.push(`view:${v}`),
+        onTool: (t) => events.push(`tool:${t}`),
+        onSeasonPreset: (s) => events.push(`season:${s}`),
+        onSeasonScrub: (d) => events.push(`doy:${d}`),
+        onCameraPreset: (c) => events.push(`cam:${c}`),
         onYearScrub: (y) => events.push(`year:${y}`),
         onPlayToggle: () => events.push("play"),
         onStep: (n) => events.push(`step:${n}`),
@@ -168,16 +219,18 @@ describe("bindForestControls", () => {
         onStorm: () => events.push("storm"),
         onFire: () => events.push("fire"),
         onInspectTallest: () => events.push("inspect"),
-        onCanvasHover: (_w, _h, px, py) => events.push(`hover:${px},${py}`),
-        onCanvasLeave: () => events.push("leave"),
         onCanvasClick: (_w, _h, px, py) => events.push(`click:${px},${py}`),
         onResize: () => events.push("resize"),
         onHashChange: () => events.push("hash"),
       });
+      assert.ok(bound.observer);
 
       presetBtn.listeners.click();
-      viewBtn.listeners.click();
+      toolBtn.listeners.click();
+      seasonBtn.listeners.click();
+      camBtn.listeners.click();
       slider.listeners.input();
+      seasonSlider.listeners.input();
       byId["play-toggle"].listeners.click();
       byId["step-10"].listeners.click();
       byId["step-50"].listeners.click();
@@ -185,29 +238,15 @@ describe("bindForestControls", () => {
       byId["trigger-storm"].listeners.click();
       byId["trigger-fire"].listeners.click();
       byId["inspect-tallest"].listeners.click();
-      canvas.listeners.pointermove({ clientX: 50, clientY: 80 });
-      canvas.listeners.pointerleave();
       canvas.listeners.click({ clientX: 60, clientY: 90 });
       resizeCb();
       winListeners.hashchange();
 
-      assert.deepEqual(events, [
-        "preset:storm-gap",
-        "view:top",
-        "year:120",
-        "play",
-        "step:10",
-        "step:50",
-        "reset",
-        "storm",
-        "fire",
-        "inspect",
-        "hover:40,60",
-        "leave",
-        "click:50,70",
-        "resize",
-        "hash",
-      ]);
+      assert.equal(events.length, 16);
+      assert.equal(
+        events.join("|"),
+        "preset:storm-gap|tool:storm|season:winter|cam:floor|year:120|doy:288|play|step:10|step:50|reset|storm|fire|inspect|click:50,70|resize|hash",
+      );
     } finally {
       globalThis.document = origDoc;
       globalThis.window = origWin;

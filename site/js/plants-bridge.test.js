@@ -9,6 +9,8 @@ import {
   GardenScene,
   PROBE_KINDS,
   readChart,
+  readForestMeshes,
+  readForestTextures,
   readLastError,
   readMeshes,
   readReadoutsJson,
@@ -149,6 +151,32 @@ function makeMockWasm() {
     plants_forest_history_len: () => 6,
     plants_forest_readouts: () => jsonBytes.length,
     plants_forest_text_ptr: () => 128,
+    plants_forest_orbit: () => 0,
+    plants_forest_zoom: () => 0,
+    plants_forest_set_camera: () => 0,
+    plants_forest_set_season: () => 0,
+    plants_forest_set_sun_hour: () => 0,
+    plants_forest_pick: (_h, x) => (x >= -1 ? 1 : 0),
+    plants_forest_pick_x: () => 24.5,
+    plants_forest_pick_z: () => 31.25,
+    plants_forest_mesh_version: () => 2,
+    plants_forest_mesh_count: () => 1,
+    plants_forest_mesh_vertices_ptr: () => 512,
+    plants_forest_mesh_vertices_len: () => 6,
+    plants_forest_mesh_indices_ptr: () => 640,
+    plants_forest_mesh_indices_len: () => 3,
+    plants_forest_mesh_surface_ptr: () => 512,
+    plants_forest_mesh_surface_len: () => 4,
+    plants_forest_texture_version: () => 5,
+    plants_forest_texture_count: () => 1,
+    plants_forest_texture_width: () => 2,
+    plants_forest_texture_height: () => 2,
+    plants_forest_texture_srgb: () => 0,
+    plants_forest_texture_pixels_ptr: () => 2048,
+    plants_forest_texture_pixels_len: () => 16,
+    plants_forest_encode: () => 3,
+    plants_forest_commands_ptr: () => 768,
+    plants_forest_fingerprint: () => 123456789n,
   };
 }
 
@@ -279,6 +307,30 @@ describe("ForestStand", () => {
     assert.equal(stand.history().length, 6);
     assert.equal(stand.readouts().speciesName, "Oak");
     assert.equal(stand.inspectTree(42).speciesName, "Oak");
+    assert.equal(stand.orbit(0.1, -0.05), 0);
+    assert.equal(stand.zoom(0.9), 0);
+    assert.equal(stand.setCamera(0.6, 0.4, 70, 12), 0);
+    assert.equal(stand.setSeason(288, 6), 0);
+    assert.equal(stand.setSunHour(16.2), 0);
+    assert.deepEqual(stand.pick(0, 0), { x: 24.5, z: 31.25 });
+    assert.equal(stand.pick(-5, 0), null);
+    assert.equal(stand.meshVersion(), 2);
+    const fMeshes = stand.meshes();
+    assert.equal(fMeshes.length, 1);
+    assert.equal(fMeshes[0].surface.length, 4);
+    assert.equal(stand.textureVersion(), 5);
+    const fTex = stand.textures();
+    assert.equal(fTex.length, 1);
+    assert.equal(fTex[0].srgb, false);
+    assert.equal(fTex[0].pixels.length, 16);
+    const directMeshes = readForestMeshes(w, stand.handle, (c) => c);
+    assert.equal(directMeshes.length, 1);
+    assert.equal(directMeshes[0].vertices.length, 6);
+    const directTex = readForestTextures(w, stand.handle, (c) => c);
+    assert.equal(directTex.length, 1);
+    assert.equal(directTex[0].width, 2);
+    assert.deepEqual([...stand.frame(640, 400)], [11, 22, 33]);
+    assert.equal(stand.fingerprint(), 123456789n);
     stand.free();
     stand.free();
     assert.equal(w.freed, 1);

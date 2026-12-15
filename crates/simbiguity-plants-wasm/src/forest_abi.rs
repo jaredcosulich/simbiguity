@@ -44,7 +44,7 @@ fn with_forest_ptr_f32(h: u32, f: fn(&ForestView) -> *const f32) -> *const f32 {
 }
 
 #[inline(never)]
-fn with_forest_u32(h: u32, f: fn(&ForestView) -> u32) -> u32 {
+pub(crate) fn with_forest_u32(h: u32, f: fn(&ForestView) -> u32) -> u32 {
     let mut out = 0;
     dispatch_forest(h, &mut |v| out = f(v));
     out
@@ -68,7 +68,7 @@ fn dispatch_forest(h: u32, f: &mut dyn FnMut(&mut ForestView)) {
 }
 
 #[inline]
-fn with_forest<T>(h: u32, mut out: T, f: impl FnOnce(&mut ForestView) -> T) -> T {
+pub(crate) fn with_forest<T>(h: u32, mut out: T, f: impl FnOnce(&mut ForestView) -> T) -> T {
     let mut f = Some(f);
     dispatch_forest(h, &mut |view| {
         if let Some(cb) = f.take() {

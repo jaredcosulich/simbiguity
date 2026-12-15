@@ -455,6 +455,7 @@ pub fn build_landscape_scene(
             radius: rock_radius,
             below_pixels: 9.0,
         }),
+        casts_shadow: false,
     });
 
     let lighting = compute_sky_lighting(hour, turbidity);

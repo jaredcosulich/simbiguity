@@ -122,6 +122,7 @@ pub(crate) fn build_full_scene(
         ),
         lods: Vec::new(),
         impostor: None,
+        casts_shadow: false,
     });
 
     // Optional falling leaves & autorotating maple samaras instance sets.
@@ -134,6 +135,7 @@ pub(crate) fn build_full_scene(
             transforms: fall.collect_leaf_instances(),
             lods: Vec::new(),
             impostor: None,
+            casts_shadow: false,
         });
         scene.add_instance_set(InstanceSet {
             mesh: samara_mesh,
@@ -142,6 +144,7 @@ pub(crate) fn build_full_scene(
             transforms: fall.collect_samara_instances(),
             lods: Vec::new(),
             impostor: None,
+            casts_shadow: false,
         });
     }
 

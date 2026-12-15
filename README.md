@@ -219,13 +219,13 @@ double as the reference for how your own project can embed the engines.
   cut-away profile (wilting below −1.5 MPa), and a live 380–780 nm `simbiguity-plot`
   reflectance curve (`simbiguity-plants` via
   [`crates/simbiguity-plants-wasm`](crates/simbiguity-plants-wasm)).
-- [Forests over centuries: gap dynamics & succession](site/demos/forest/) — individual-based
+- [Forests over centuries: gap dynamics & succession](site/demos/forest/) — photoreal 3D stand, sun shafts through gaps, seasonal colour — individual-based
   JABOWA / SORTIE forest gap model (`simbiguity-plants::forest` via
   [`crates/simbiguity-plants-wasm`](crates/simbiguity-plants-wasm)): scrub 500 years as
   pioneer birch and Scots pine flood a clearing, shade-tolerant beech overtake basal area
-  under Beer–Lambert canopy extinction (`I/I₀ = exp(−k·LAI)`) coupled with `ShadowGrid`,
-  storm windthrow gaps reopen and recover, crowded plantations self-thin along Yoda's −3/2
-  power law, and any individual tree expands on demand via `Forest::to_plant(id)`.
+  under Beer–Lambert canopy extinction (`I/I₀ = exp(−k·LAI)`) with instanced sun shadows,
+  froxel sun shafts, PROSPECT seasonal leaf colour, storm windthrow gaps with mossy logs,
+  Yoda's −3/2 self-thinning, and on-demand `Forest::to_plant(id)` expansion.
 - [Winter garden: snow, freezing ponds & six-armed snowflakes](site/demos/winter/) — a cottage, steep shed, fence,
   garden pond, and interactive snowflake crystal studio through winter weather.
   [`crates/simbiguity-snow`](crates/simbiguity-snow) accumulates snow by upward exposure

@@ -10,7 +10,7 @@
 
 use alloc::vec::Vec;
 
-use simbiguity_math::Vec3;
+use simbiguity_math::{Mat4, Vec3};
 
 use crate::brdf::{point_candela, spot_candela};
 use crate::commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform};
@@ -20,6 +20,8 @@ use crate::scene::{LightShape, LightSource, Node, Scene, MAX_LIGHTS};
 use crate::shadow::{
     self, CascadeView, MapKind, ShadowMap, CASCADE_MAP_SIZE, CUBE_SIZE, MAP_SIZE, MAX_SHADOWS,
 };
+#[cfg(feature = "instanced-shadows")]
+use crate::shadow_instances::{append_instanced_caster_bounds, draw_instanced_casters};
 
 /// Default shadow-atlas texel budget: one 2048 × 2048 atlas (4 194 304 texels).
 ///
@@ -519,13 +521,7 @@ impl Shadows {
                     target,
                     layer: slot as u32,
                 });
-                out.push(&Command::Viewport(map.size, map.size));
-                out.push(&Command::Clear([
-                    shadow::FAR,
-                    shadow::FAR,
-                    shadow::FAR,
-                    1.0,
-                ]));
+                clear_shadow_view(map.size, out);
                 let q = map.quadrant_size();
                 let quadrants = [(0, 0), (q, 0), (0, q)];
                 let count = usize::from(map.cascade_count).min(quadrants.len());
@@ -536,11 +532,9 @@ impl Shadows {
                         width: q,
                         height: q,
                     });
-                    out.push(&Command::SetUniformMat4(
-                        Uniform::ViewProj,
-                        mat(&map.view_proj[c]),
-                    ));
-                    draw_casters(scene, opaque, out);
+                    draw_shadow_view(scene, opaque, &map.view_proj[c], out);
+                    #[cfg(feature = "instanced-shadows")]
+                    draw_instanced_casters(scene, &map.view_proj[c], map.light, out);
                 }
             } else {
                 for face in 0..map.faces() {
@@ -555,18 +549,10 @@ impl Shadows {
                             layer: slot as u32,
                         }
                     });
-                    out.push(&Command::Viewport(map.size, map.size));
-                    out.push(&Command::Clear([
-                        shadow::FAR,
-                        shadow::FAR,
-                        shadow::FAR,
-                        1.0,
-                    ]));
-                    out.push(&Command::SetUniformMat4(
-                        Uniform::ViewProj,
-                        mat(&map.view_proj[face]),
-                    ));
-                    draw_casters(scene, opaque, out);
+                    clear_shadow_view(map.size, out);
+                    draw_shadow_view(scene, opaque, &map.view_proj[face], out);
+                    #[cfg(feature = "instanced-shadows")]
+                    draw_instanced_casters(scene, &map.view_proj[face], map.light, out);
                 }
             }
         }
@@ -660,7 +646,8 @@ impl Shadows {
 }
 
 /// Combines the world-space AABBs of every shadow-casting node in `opaque`
-/// using `mesh_aabb` to look up each mesh's local bounding box.
+/// and every shadow-casting [`crate::InstanceSet`] using `mesh_aabb` to look
+/// up each mesh's local bounding box.
 fn combine_caster_bounds(
     scene: &Scene,
     opaque: &[usize],
@@ -673,6 +660,10 @@ fn combine_caster_bounds(
             let b = mesh_aabb(n.mesh.0 as usize).transformed(&n.transform);
             bounds = bounds.including(b.min).including(b.max);
         }
+    }
+    #[cfg(feature = "instanced-shadows")]
+    {
+        bounds = append_instanced_caster_bounds(scene, &mesh_aabb, bounds);
     }
     bounds
 }
@@ -688,8 +679,22 @@ fn caster_bounds_cached(scene: &Scene, opaque: &[usize], mesh_bounds: &[CachedMe
     combine_caster_bounds(scene, opaque, |idx| mesh_bounds[idx].bounds)
 }
 
-/// One depth draw per shadow caster among `opaque`.
-fn draw_casters(scene: &Scene, opaque: &[usize], out: &mut CommandBuffer) {
+/// Sets a square shadow viewport and clears it to far depth.
+#[inline(never)]
+fn clear_shadow_view(size: u32, out: &mut CommandBuffer) {
+    out.push(&Command::Viewport(size, size));
+    out.push(&Command::Clear([
+        shadow::FAR,
+        shadow::FAR,
+        shadow::FAR,
+        1.0,
+    ]));
+}
+
+/// Binds a shadow camera matrix and draws every opaque shadow caster.
+#[inline(never)]
+fn draw_shadow_view(scene: &Scene, opaque: &[usize], vp: &Mat4, out: &mut CommandBuffer) {
+    out.push(&Command::SetUniformMat4(Uniform::ViewProj, mat(vp)));
     for &i in opaque {
         let n = &scene.nodes[i];
         if !casts_shadow(n) {
@@ -1362,5 +1367,122 @@ mod tests {
         assert!(cmds
             .iter()
             .any(|c| matches!(*c, Command::SetUniformVec4(Uniform::ShadowCascadeDir, _))));
+    }
+
+    /// With `casts_shadow = false`, an `InstanceSet` produces a bit-identical
+    /// shadow command stream to a scene with no instanced casters (0 differing words).
+    #[test]
+    fn instance_set_shadow_off_is_bit_identical() {
+        let (base_scene, opaque) = room(&[sun()]);
+        let mut with_set = room(&[sun()]).0;
+        let cube = with_set.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        with_set.add_instance_set(crate::scene::InstanceSet {
+            mesh: cube,
+            material: Material::lit([0.4, 0.7, 0.3]),
+            transforms: alloc::vec![crate::scene::InstanceTransform {
+                translation: Vec3::new(0.0, 3.0, 0.0),
+                rotation: simbiguity_math::Quat::IDENTITY,
+                scale: 1.0,
+                tint: [1.0; 4],
+            }],
+            lods: Vec::new(),
+            impostor: None,
+            casts_shadow: false,
+        });
+
+        let mut base_out = CommandBuffer::new();
+        Shadows::plan(&base_scene, &opaque).encode(&base_scene, &opaque, &mut base_out);
+
+        let mut set_out = CommandBuffer::new();
+        Shadows::plan(&with_set, &opaque).encode(&with_set, &opaque, &mut set_out);
+
+        let diff_words = base_out
+            .words()
+            .iter()
+            .zip(set_out.words().iter())
+            .filter(|(a, b)| a != b)
+            .count()
+            + base_out.words().len().abs_diff(set_out.words().len());
+        assert_eq!(diff_words, 0);
+    }
+
+    /// One shadow-casting `InstanceSet` above a ground plane emits exactly one
+    /// extra instanced depth draw (`Program::InstancedDepth` + coarsest LOD)
+    /// per sun cascade.
+    #[cfg(feature = "instanced-shadows")]
+    #[test]
+    fn instance_set_shadow_adds_one_depth_draw_per_cascade() {
+        let mut s = Scene::new();
+        let floor = s.add_mesh(Mesh::cuboid(Vec3::new(40.0, 0.2, 40.0)));
+        s.add_node(
+            floor,
+            Mat4::translation(Vec3::new(0.0, -0.1, 0.0)),
+            Material::lit([0.5; 3]),
+        );
+        let fine_cube = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let coarse_cube = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        s.add_instance_set(crate::scene::InstanceSet {
+            mesh: fine_cube,
+            material: Material::lit([0.3, 0.6, 0.2]),
+            transforms: alloc::vec![crate::scene::InstanceTransform {
+                translation: Vec3::new(0.0, 3.0, 0.0),
+                rotation: simbiguity_math::Quat::IDENTITY,
+                scale: 1.5,
+                tint: [1.0; 4],
+            }],
+            lods: alloc::vec![crate::scene::LodLevel {
+                mesh: coarse_cube,
+                below_pixels: 24.0,
+            }],
+            impostor: None,
+            casts_shadow: true,
+        });
+        s.lights.push(LightSource::Sun {
+            direction: Vec3::new(0.3, 0.85, 0.4).normalize().unwrap(),
+            lux: 60_000.0,
+            color: [1.0; 3],
+        });
+        s.shadows.push(Shadow {
+            light: 0,
+            size: 0.01,
+        });
+
+        let opaque = alloc::vec![0usize];
+        let mut buf = crate::frame::FrameBuf::new();
+        buf.refresh_mesh_bounds(&s);
+        let cam = crate::camera::FirstPersonCamera {
+            position: Vec3::new(0.0, 4.0, 14.0),
+            yaw: 0.0,
+            pitch: -0.15,
+            near: 0.2,
+            far: 80.0,
+            ..crate::camera::FirstPersonCamera::default()
+        };
+        let view = CascadeView::from_camera(&cam, 16.0 / 10.0);
+        let shadows =
+            Shadows::plan_with_bounds_and_camera(&s, &opaque, &buf.mesh_bounds, Some(&view));
+        assert_eq!(shadows.count, 1);
+        let cascades = shadows.maps[0].cascade_count as usize;
+        assert_eq!(cascades, shadow::CASCADE_COUNT);
+
+        let mut out = CommandBuffer::new();
+        shadows.encode(&s, &opaque, &mut out);
+        let cmds = CommandBuffer::decode(out.words()).unwrap();
+
+        let mut in_instanced_depth = false;
+        let mut bound_mesh = None;
+        let mut instanced_depth_draws = 0usize;
+        for c in &cmds {
+            match *c {
+                Command::SetProgram(p) => in_instanced_depth = p == Program::InstancedDepth,
+                Command::BindMesh(m) => bound_mesh = Some(m),
+                Command::DrawInstancedTransforms { .. } if in_instanced_depth => {
+                    assert_eq!(bound_mesh, Some(coarse_cube.0));
+                    instanced_depth_draws += 1;
+                }
+                _ => {}
+            }
+        }
+        assert_eq!(instanced_depth_draws, cascades);
     }
 }

@@ -2798,6 +2798,7 @@ mod tests {
                 radius: 0.9,
                 below_pixels: 8.0,
             }),
+            casts_shadow: false,
         });
         s.atmosphere = Some(crate::media::Atmosphere::rayleigh_only(
             Vec3::new(0.0, 0.7, -0.7),
@@ -2879,6 +2880,7 @@ mod tests {
                 radius: 0.9,
                 below_pixels: 9.0,
             }),
+            casts_shadow: false,
         });
         let cam = crate::camera::FirstPersonCamera {
             position: Vec3::new(0.0, 20.0, 0.0),
@@ -3162,6 +3164,7 @@ mod tests {
             transforms: vec![],
             lods: vec![],
             impostor: None,
+            casts_shadow: false,
         });
         assert!(!has_outdoor_triplanar(&s));
 
@@ -3173,6 +3176,7 @@ mod tests {
             transforms: vec![],
             lods: vec![],
             impostor: None,
+            casts_shadow: false,
         });
         assert_eq!(has_outdoor_triplanar(&s), cfg!(feature = "outdoor"));
 
@@ -3382,6 +3386,7 @@ mod tests {
             transforms: vec![crate::scene::InstanceTransform::default()],
             lods: vec![],
             impostor: None,
+            casts_shadow: false,
         });
         s.grass = Some(crate::scene::GrassLayer {
             mesh: m,

@@ -1,7 +1,7 @@
-// controls.js — DOM readout sync and input wiring for the Forest Succession demo.
+// controls.js — DOM readout sync and input wiring for the 3D Forest Succession demo.
 
 import { formatHoverHint } from "./readouts.js";
-import { PRESET_DEFAULTS } from "./state.js";
+import { PRESET_DEFAULTS, seasonSlugForDoy } from "./state.js";
 
 /** Computes the default burned-cell disturbance rectangle `[ix0, iz0, ix1, iz1]` for grid dims. */
 export function computeFireRect(gridNx, gridNz) {
@@ -21,7 +21,14 @@ export function setElementText(id, value) {
   if (el) el.textContent = value;
 }
 
-/** Syncs tabs, view toggles, year slider, play label, and Yoda card visibility. */
+/** Formats day-of-year and air temperature for the season dial readout. */
+export function formatSeasonLabel(doy, tempC) {
+  const slug = seasonSlugForDoy(doy);
+  const name = slug === "custom" ? "Season" : slug[0].toUpperCase() + slug.slice(1);
+  return `${name} · Day ${Math.round(doy)} (${Math.round(tempC)} °C)`;
+}
+
+/** Syncs tabs, tool/season/camera toggles, year & season sliders, play label, and Yoda card visibility. */
 export function syncControlsUi(state, playing, yodaCard) {
   const def = PRESET_DEFAULTS[state.preset];
   setElementText("scene-title", def.title);
@@ -30,8 +37,15 @@ export function syncControlsUi(state, playing, yodaCard) {
   document.querySelectorAll("[data-preset]").forEach((btn) => {
     btn.setAttribute("aria-selected", String(btn.dataset.preset === state.preset));
   });
-  document.querySelectorAll("[data-view]").forEach((btn) => {
-    btn.setAttribute("aria-pressed", String(btn.dataset.view === state.view));
+  document.querySelectorAll("[data-tool]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(btn.dataset.tool === state.tool));
+  });
+  const activeSeason = seasonSlugForDoy(state.doy);
+  document.querySelectorAll("[data-season]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(btn.dataset.season === activeSeason));
+  });
+  document.querySelectorAll("[data-cam]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(btn.dataset.cam === state.cam));
   });
 
   const slider = document.getElementById("year-slider");
@@ -40,13 +54,23 @@ export function syncControlsUi(state, playing, yodaCard) {
     slider.value = String(Math.min(def.maxYear, state.year));
   }
   setElementText("year-val", `${state.year} yr`);
+
+  const doySlider = document.getElementById("season-slider");
+  if (doySlider) doySlider.value = String(Math.round(state.doy));
+  setElementText("season-val", formatSeasonLabel(state.doy, state.tempC));
+
   const playBtn = document.getElementById("play-toggle");
   if (playBtn) playBtn.textContent = playing ? "Pause" : "Play centuries";
   if (yodaCard) yodaCard.hidden = state.preset !== "plantation";
+
+  const canvas = document.getElementById("stand-view");
+  if (canvas) {
+    canvas.style.cursor = state.tool === "orbit" ? "grab" : "crosshair";
+  }
 }
 
-/** Applies formatted stand readouts and canvas hover hint to the sidebar DOM. */
-export function applyReadoutTexts(fmt, hoverTree) {
+/** Applies formatted stand readouts and canvas hint to the sidebar DOM. */
+export function applyReadoutTexts(fmt, hoverTree, tool = "orbit") {
   if (fmt) {
     setElementText("r-year", fmt.year);
     setElementText("r-stems", fmt.stems);
@@ -60,22 +84,35 @@ export function applyReadoutTexts(fmt, hoverTree) {
     setElementText("r-yoda", fmt.yoda);
     setElementText("r-felled", fmt.lastFelled);
   }
-  setElementText("scene-hint", formatHoverHint(hoverTree));
+  setElementText("scene-hint", formatHoverHint(hoverTree, tool));
 }
 
-/** Attaches preset, view, timeline, disturbance, inspection, and canvas listeners. */
+/** Attaches preset, tool, season, camera, timeline, disturbance, inspection, and canvas listeners. */
 export function bindForestControls(standCanvas, handlers) {
   document.querySelectorAll("[data-preset]").forEach((btn) => {
     btn.addEventListener("click", () => handlers.onPreset(btn.dataset.preset));
   });
 
-  document.querySelectorAll("[data-view]").forEach((btn) => {
-    btn.addEventListener("click", () => handlers.onView(btn.dataset.view));
+  document.querySelectorAll("[data-tool]").forEach((btn) => {
+    btn.addEventListener("click", () => handlers.onTool(btn.dataset.tool));
+  });
+
+  document.querySelectorAll("[data-season]").forEach((btn) => {
+    btn.addEventListener("click", () => handlers.onSeasonPreset(btn.dataset.season));
+  });
+
+  document.querySelectorAll("[data-cam]").forEach((btn) => {
+    btn.addEventListener("click", () => handlers.onCameraPreset(btn.dataset.cam));
   });
 
   const slider = document.getElementById("year-slider");
   if (slider) {
     slider.addEventListener("input", () => handlers.onYearScrub(Number(slider.value)));
+  }
+
+  const seasonSlider = document.getElementById("season-slider");
+  if (seasonSlider) {
+    seasonSlider.addEventListener("input", () => handlers.onSeasonScrub(Number(seasonSlider.value)));
   }
 
   document.getElementById("play-toggle")?.addEventListener("click", handlers.onPlayToggle);
@@ -86,18 +123,13 @@ export function bindForestControls(standCanvas, handlers) {
   document.getElementById("trigger-fire")?.addEventListener("click", handlers.onFire);
   document.getElementById("inspect-tallest")?.addEventListener("click", handlers.onInspectTallest);
 
-  standCanvas.addEventListener("pointermove", (ev) => {
-    const rect = standCanvas.getBoundingClientRect();
-    handlers.onCanvasHover(rect.width, rect.height, ev.clientX - rect.left, ev.clientY - rect.top);
-  });
-
-  standCanvas.addEventListener("pointerleave", handlers.onCanvasLeave);
-
   standCanvas.addEventListener("click", (ev) => {
     const rect = standCanvas.getBoundingClientRect();
     handlers.onCanvasClick(rect.width, rect.height, ev.clientX - rect.left, ev.clientY - rect.top);
   });
 
-  new ResizeObserver(() => handlers.onResize()).observe(standCanvas);
+  const observer = new ResizeObserver(() => handlers.onResize());
+  observer.observe(standCanvas);
   window.addEventListener("hashchange", handlers.onHashChange);
+  return { observer };
 }

@@ -74,9 +74,10 @@
       width: 100%;
       aspect-ratio: 16 / 10;
       border-radius: 8px;
-      background: #e8efe7;
-      border: 1px solid #d9d5cb;
-      cursor: crosshair;
+      background: #1b241d;
+      border: 1px solid #c9c4b8;
+      cursor: grab;
+      touch-action: none;
     }
     .hint { font-size: 0.82rem; color: var(--muted); margin: 0.42rem 0 0; }
     .scrubber {
@@ -205,11 +206,11 @@
   <p class="crumb"><a href="../../">simbiguity</a> / <a href="../garden/">garden</a> / forest</p>
   <h1>Forests over centuries: gap dynamics &amp; succession</h1>
   <p class="lede">
-    An individual-based <strong>JABOWA / SORTIE</strong> forest gap model (Botkin et&nbsp;al. 1972; Pacala et&nbsp;al. 1996).
-    Every tree has a position, diameter, height and crown; sunlight reaches it through taller canopies by
+    Photoreal 3D stand, sun shafts through gaps, seasonal colour — powered by an individual-based
+    <strong>JABOWA / SORTIE</strong> forest gap model (Botkin et&nbsp;al. 1972; Pacala et&nbsp;al. 1996).
+    Every living tree is an instanced 3D crown casting real cascaded sun shadows onto a floor modulated by
     <strong>Beer–Lambert extinction</strong> (<em>I</em>/<em>I</em><sub>0</sub>&nbsp;=&nbsp;<em>e</em><sup>−<em>k</em>·LAI</sup>)
-    coupled with <code>ShadowGrid</code>. Pioneers flood fresh gaps, shade-tolerant beech overtake them over centuries,
-    and crowded stands self-thin along <strong>Yoda's −3/2 rule</strong>.
+    with froxel sun shafts and PROSPECT seasonal foliage pigments.
   </p>
 
   <nav class="tabs" role="tablist" aria-label="Forest gap-dynamics scenarios">
@@ -229,10 +230,43 @@
 
         <div class="scrubber">
           <div class="scrubber-head">
-            <span>Timeline scrubber</span>
+            <span>Timeline scrubber (500 years)</span>
             <b id="year-val">300 yr</b>
           </div>
           <input id="year-slider" type="range" min="0" max="500" step="1" value="300" aria-label="Forest simulation year">
+        </div>
+
+        <div class="scrubber">
+          <div class="scrubber-head">
+            <span>Season dial (view-only PROSPECT pigments)</span>
+            <b id="season-val">Summer · Day 185 (22 °C)</b>
+          </div>
+          <input id="season-slider" type="range" min="1" max="365" step="1" value="185" aria-label="Day of year for seasonal leaf colour">
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Season</span>
+          <div class="btn-row" role="group" aria-label="Seasonal colour presets">
+            <button data-season="spring" aria-pressed="false">Spring (120)</button>
+            <button data-season="summer" aria-pressed="true">Summer (185)</button>
+            <button data-season="autumn" aria-pressed="false">Autumn (288)</button>
+            <button data-season="winter" aria-pressed="false">Winter (350)</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Tool</span>
+          <div class="btn-row" role="group" aria-label="3D viewport interaction tool">
+            <button data-tool="orbit" aria-pressed="true">Orbit</button>
+            <button data-tool="fell" aria-pressed="false">Fell tree</button>
+            <button data-tool="storm" aria-pressed="false">Drop storm</button>
+          </div>
+          <span class="control-label" style="margin-left:0.35rem;">Camera</span>
+          <div class="btn-row" role="group" aria-label="3D camera viewpoints">
+            <button data-cam="canopy" aria-pressed="true">Canopy</button>
+            <button data-cam="floor" aria-pressed="false">Forest floor</button>
+            <button data-cam="overview" aria-pressed="false">Overview</button>
+          </div>
         </div>
 
         <div class="control-group">
@@ -251,11 +285,6 @@
             <button id="trigger-storm" class="warn-btn">Storm windthrow patch</button>
             <button id="trigger-fire" class="warn-btn">Burned cells (disturb)</button>
             <button id="inspect-tallest">Expand tallest → 3D Plant</button>
-          </div>
-          <span class="control-label" style="margin-left:0.35rem;">View</span>
-          <div class="btn-row" role="group" aria-label="Stand projection">
-            <button data-view="iso" aria-pressed="true">Isometric stand</button>
-            <button data-view="top" aria-pressed="false">Canopy + light map</button>
           </div>
         </div>
 

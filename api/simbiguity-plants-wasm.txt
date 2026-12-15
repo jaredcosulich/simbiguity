@@ -48,6 +48,18 @@ forest.rs: impl ForestView :: pub fn light_grid_len(&self) -> usize
 forest.rs: impl ForestView :: pub fn history_ptr(&self) -> *const f32
 forest.rs: impl ForestView :: pub fn history_len(&self) -> usize
 forest.rs: impl ForestView :: pub fn text_ptr(&self) -> *const u8
+forest.rs: impl ForestView :: pub fn ensure_scene_3d(&mut self) -> &mut ForestScene
+forest.rs: impl ForestView :: pub fn scene_3d(&self) -> Option<&ForestScene>
+forest.rs: impl ForestView :: pub fn encode_3d(&mut self, width: u32, height: u32) -> usize
+forest.rs: impl ForestView :: pub fn orbit_3d(&mut self, d_yaw: f64, d_pitch: f64)
+forest.rs: impl ForestView :: pub fn zoom_3d(&mut self, factor: f64)
+forest.rs: impl ForestView :: pub fn set_camera_3d(&mut self, yaw: f64, pitch: f64, distance: f64, target_y: f64)
+forest.rs: impl ForestView :: pub fn set_season_3d(&mut self, day_of_year: f64, temp_c: f64) -> Result<(), PlantError>
+forest.rs: impl ForestView :: pub fn set_sun_hour_3d(&mut self, hour_utc: f64) -> Result<(), PlantError>
+forest.rs: impl ForestView :: pub fn pick_ground_3d(&mut self, ndc_x: f64, ndc_y: f64) -> bool
+forest.rs: impl ForestView :: pub fn last_pick_x(&self) -> f64
+forest.rs: impl ForestView :: pub fn last_pick_z(&self) -> f64
+forest.rs: impl ForestView :: pub fn fingerprint(&self) -> u64
 forest_abi.rs: pub extern "C" fn plants_forest_new(preset: u32, seed: u32) -> u32
 forest_abi.rs: pub extern "C" fn plants_forest_free(h: u32) -> i32
 forest_abi.rs: pub extern "C" fn plants_forest_step(h: u32, years: u32) -> i32
@@ -67,9 +79,66 @@ forest_abi.rs: pub extern "C" fn plants_forest_history_len(h: u32) -> u32
 forest_abi.rs: pub extern "C" fn plants_forest_readouts(h: u32) -> i32
 forest_abi.rs: pub extern "C" fn plants_forest_text_ptr(h: u32) -> *const u8
 lib.rs: pub use determinism::{plants_det_probe, plants_det_replay, plants_fingerprint}
+forest_abi_3d.rs: pub extern "C" fn plants_forest_encode(h: u32, width: u32, height: u32) -> i32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_commands_ptr(h: u32) -> *const u32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_commands_len(h: u32) -> u32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_orbit(h: u32, d_yaw: f64, d_pitch: f64) -> i32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_zoom(h: u32, factor: f64) -> i32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_set_camera(h: u32, yaw: f64, pitch: f64, distance: f64, target_y: f64) -> i32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_set_season(h: u32, day_of_year: f64, temp_c: f64) -> i32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_set_sun_hour(h: u32, hour_utc: f64) -> i32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_pick(h: u32, ndc_x: f64, ndc_y: f64) -> i32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_pick_x(h: u32) -> f64
+forest_abi_3d.rs: pub extern "C" fn plants_forest_pick_z(h: u32) -> f64
+forest_abi_3d.rs: pub extern "C" fn plants_forest_mesh_version(h: u32) -> u32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_mesh_count(h: u32) -> i32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_mesh_vertices_ptr(h: u32, id: u32) -> *const f32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_mesh_vertices_len(h: u32, id: u32) -> u32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_mesh_indices_ptr(h: u32, id: u32) -> *const u32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_mesh_indices_len(h: u32, id: u32) -> u32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_mesh_surface_ptr(h: u32, id: u32) -> *const f32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_mesh_surface_len(h: u32, id: u32) -> u32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_texture_version(h: u32) -> u32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_texture_count(h: u32) -> i32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_texture_width(h: u32, id: u32) -> u32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_texture_height(h: u32, id: u32) -> u32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_texture_srgb(h: u32, id: u32) -> i32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_texture_pixels_ptr(h: u32, id: u32) -> *const u8
+forest_abi_3d.rs: pub extern "C" fn plants_forest_texture_pixels_len(h: u32, id: u32) -> u32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_fingerprint(h: u32) -> u64
+forest_scene.rs: pub const DEFAULT_FOREST_DOY: f64 = 185.0
+forest_scene.rs: pub const DEFAULT_FOREST_TEMP_C: f64 = 22.0
+forest_scene.rs: pub const DEFAULT_FOREST_SUN_HOUR: f64 = 16.3
+forest_scene.rs: pub const BARE_BRANCH_THRESHOLD: f64 = 0.05
+forest_scene.rs: pub struct ForestScene
+forest_scene.rs: struct ForestScene :: pub scene: Scene
+forest_scene.rs: struct ForestScene :: pub camera: OrbitCamera
+forest_scene.rs: impl ForestScene :: pub fn new(forest: &Forest, preset: ForestPreset) -> Self
+forest_scene.rs: impl ForestScene :: pub fn mark_dirty(&mut self)
+forest_scene.rs: impl ForestScene :: pub fn day_of_year(&self) -> f64
+forest_scene.rs: impl ForestScene :: pub fn temperature_c(&self) -> f64
+forest_scene.rs: impl ForestScene :: pub fn sun_hour(&self) -> f64
+forest_scene.rs: impl ForestScene :: pub fn season_state(&self, kind: SpeciesKind) -> SeasonState
+forest_scene.rs: impl ForestScene :: pub fn species_leaf_optics(&self, kind: SpeciesKind) -> LeafOptics
+forest_scene.rs: impl ForestScene :: pub fn crown_set_index(&self, kind: SpeciesKind) -> usize
+forest_scene.rs: impl ForestScene :: pub fn bare_branch_mesh(&self) -> MeshId
+forest_scene.rs: impl ForestScene :: pub fn floor_light_texture(&self) -> TextureId
+forest_scene.rs: impl ForestScene :: pub fn mesh_version(&self) -> u32
+forest_scene.rs: impl ForestScene :: pub fn texture_version(&self) -> u32
+forest_scene.rs: impl ForestScene :: pub fn commands_ptr(&self) -> *const u32
+forest_scene.rs: impl ForestScene :: pub fn commands_len(&self) -> usize
+forest_scene.rs: impl ForestScene :: pub fn apply_season(&mut self, day_of_year: f64, temp_c: f64) -> Result<(), PlantError>
+forest_scene.rs: impl ForestScene :: pub fn set_sun_hour(&mut self, hour_utc: f64) -> Result<(), PlantError>
+forest_scene.rs: impl ForestScene :: pub fn apply_sun(&mut self)
+forest_scene.rs: impl ForestScene :: pub fn sync_instances(&mut self, forest: &Forest)
+forest_scene.rs: impl ForestScene :: pub fn sync_floor(&mut self, forest: &Forest)
+forest_scene.rs: impl ForestScene :: pub fn pick(&self, ndc_x: f64, ndc_y: f64) -> Option<[f64; 2]>
+forest_scene.rs: impl ForestScene :: pub fn encode(&mut self, forest: &Forest, width: u32, height: u32) -> usize
 lib.rs: pub mod fall
 lib.rs: pub mod forest
 lib.rs: pub mod forest_abi
+lib.rs: pub mod forest_abi_3d
+lib.rs: pub mod forest_scene
 lib.rs: pub mod meshes
 lib.rs: pub mod presets
 lib.rs: pub mod roots_sim
@@ -77,6 +146,7 @@ lib.rs: pub mod status
 lib.rs: pub mod view
 lib.rs: pub use forest::{ForestPreset, ForestView}
 lib.rs: pub use forest_abi::*
+lib.rs: pub use forest_abi_3d::*
 lib.rs: pub use view::{species_from_code, CompetitionMode, GardenView, SceneKind}
 lib.rs: pub const ABI_VERSION: u32 = 1
 lib.rs: pub extern "C" fn plants_abi_version() -> u32

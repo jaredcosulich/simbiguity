@@ -1,7 +1,9 @@
-// demo.js — interactive orchestration for the Forest Succession & Gap Dynamics demo.
+// demo.js — photoreal 3D WebGL2 orchestration for the Forest Succession & Gap Dynamics demo.
 
 import { boot } from "../../js/boot.js";
 import { loadPlants } from "../../js/engines/plants.js";
+import { bindOrbitZoom } from "../../js/orbit-input.js";
+import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import {
   applyReadoutTexts,
   bindForestControls,
@@ -9,27 +11,71 @@ import {
   setElementText,
   syncControlsUi,
 } from "./controls.js";
-import { drawBasalAreaPlot, drawYodaPlot } from "./plots.js";
 import {
   findTallestTreeId,
   formatPlantInspection,
   formatStandReadouts,
 } from "./readouts.js";
-import { canvasPixelToWorld, drawForestStand, pickNearestTree } from "./stand-view.js";
-import { hashFromState, PRESET_DEFAULTS, stateFromHash } from "./state.js";
+import { canvasPixelToNdc } from "./stand-view.js";
+import {
+  CAMERA_PRESETS,
+  PRESET_DEFAULTS,
+  SEASON_PRESETS,
+  stateFromHash,
+  temperatureForDoy,
+} from "./state.js";
+import { createForestController, warmForestPrograms } from "./viewport.js";
 
-/** Builds the UI event handler map bound to the active forest demo controller. */
+const RAD = Math.PI / 180;
+
+/** Builds the UI event handler map bound to the active 3D forest demo controller. */
 function buildControlHandlers(ctrl) {
   return {
     onPreset(next) {
       const def = PRESET_DEFAULTS[next];
       if (!def) return;
-      ctrl.setState({ preset: next, year: def.year, seed: ctrl.state.seed, view: ctrl.state.view });
+      ctrl.setState({
+        ...ctrl.state,
+        preset: next,
+        year: def.year,
+        doy: def.doy,
+        tempC: def.tempC,
+        sunHour: def.sunHour,
+        cam: def.cam,
+      });
       ctrl.updateHash();
       ctrl.rebuild();
     },
-    onView(view) {
-      ctrl.state.view = view;
+    onTool(tool) {
+      ctrl.state.tool = tool;
+      ctrl.updateHash();
+      syncControlsUi(ctrl.state, ctrl.isPlaying(), ctrl.yodaCard);
+      applyReadoutTexts(formatStandReadouts(ctrl.lastReadouts), null, ctrl.state.tool);
+    },
+    onSeasonPreset(slug) {
+      const s = SEASON_PRESETS[slug];
+      if (!s || !ctrl.stand) return;
+      ctrl.state.doy = s.doy;
+      ctrl.state.tempC = s.tempC;
+      ctrl.state.sunHour = s.sunHour;
+      ctrl.stand.setSunHour(s.sunHour);
+      ctrl.stand.setSeason(s.doy, s.tempC);
+      ctrl.updateHash();
+      ctrl.render();
+    },
+    onSeasonScrub(doy) {
+      if (!ctrl.stand) return;
+      ctrl.state.doy = doy;
+      ctrl.state.tempC = temperatureForDoy(doy);
+      ctrl.stand.setSeason(ctrl.state.doy, ctrl.state.tempC);
+      ctrl.updateHash();
+      ctrl.render();
+    },
+    onCameraPreset(camSlug) {
+      const cam = CAMERA_PRESETS[camSlug];
+      if (!cam || !ctrl.stand) return;
+      ctrl.state.cam = camSlug;
+      ctrl.stand.setCamera(cam.yaw, cam.pitch, cam.distance, cam.targetY);
       ctrl.updateHash();
       ctrl.render();
     },
@@ -72,32 +118,20 @@ function buildControlHandlers(ctrl) {
       const bestId = findTallestTreeId(ctrl.lastInstances);
       if (bestId > 0) setElementText("r-plant-inspect", formatPlantInspection(ctrl.stand.inspectTree(bestId)));
     },
-    onCanvasHover(w, h, px, py) {
-      if (!ctrl.lastReadouts) return;
-      const r = ctrl.lastReadouts;
-      const wxz = canvasPixelToWorld(ctrl.state.view, w, h, r.extentX, r.extentZ, px, py);
-      const next = pickNearestTree(ctrl.lastInstances, wxz.x, wxz.z, 5.5);
-      if ((next?.id ?? 0) !== (ctrl.hoverTree?.id ?? 0)) {
-        ctrl.hoverTree = next;
-        ctrl.render();
-      }
-    },
-    onCanvasLeave() {
-      if (!ctrl.hoverTree) return;
-      ctrl.hoverTree = null;
-      ctrl.render();
-    },
     onCanvasClick(w, h, px, py) {
-      if (!ctrl.stand || !ctrl.lastReadouts) return;
+      if (!ctrl.stand || ctrl.state.tool === "orbit") return;
+      const { ndcX, ndcY } = canvasPixelToNdc(w, h, px, py);
+      const hit = ctrl.stand.pick(ndcX, ndcY);
+      if (!hit) return;
       ctrl.stopPlay();
-      const r = ctrl.lastReadouts;
-      const wxz = canvasPixelToWorld(ctrl.state.view, w, h, r.extentX, r.extentZ, px, py);
-      if (ctrl.stand.fellAt(wxz.x, wxz.z) > 0) {
-        ctrl.hoverTree = null;
+      if (ctrl.state.tool === "fell") {
+        if (ctrl.stand.fellAt(hit.x, hit.z) > 0) ctrl.render();
+      } else if (ctrl.state.tool === "storm") {
+        ctrl.stand.storm(hit.x, hit.z, 13.5, 0.95);
         ctrl.render();
       }
     },
-    onResize: () => ctrl.render(),
+    onResize: () => ctrl.onResize(),
     onHashChange() {
       ctrl.setState(stateFromHash(location.hash));
       ctrl.rebuild();
@@ -110,97 +144,29 @@ async function main() {
   const baCanvas = document.getElementById("ba-plot");
   const yodaCanvas = document.getElementById("yoda-plot");
   const yodaCard = document.getElementById("yoda-card");
+  const gl = standCanvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
   const plants = await loadPlants(new URL("../../pkg/simbiguity_plants_wasm.wasm", import.meta.url));
+  const exec = await WebGL2Executor.create(gl);
+  await warmForestPrograms(exec);
 
-  let playing = false;
-  let rafId = 0;
-  let lastFrameMs = 0;
+  const ctrl = createForestController({ plants, exec, standCanvas, baCanvas, yodaCanvas, yodaCard });
 
-  const ctrl = {
-    state: stateFromHash(location.hash),
-    stand: null,
-    lastReadouts: null,
-    lastInstances: new Float32Array(0),
-    hoverTree: null,
-    setState(next) { ctrl.state = next; },
-    updateHash() { history.replaceState(null, "", hashFromState(ctrl.state)); },
-    stopPlay() {
-      playing = false;
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
+  bindOrbitZoom(
+    standCanvas,
+    () => (ctrl.state.tool === "orbit"
+      ? {
+        orbit: (dYawDeg, dPitchDeg) => ctrl.stand?.orbit(dYawDeg * RAD, dPitchDeg * RAD),
+        zoom: (factor) => ctrl.stand?.zoom(factor),
       }
-      syncControlsUi(ctrl.state, playing, yodaCard);
-    },
-    togglePlay() {
-      if (playing) {
-        ctrl.stopPlay();
-        return;
-      }
-      if (ctrl.state.year >= PRESET_DEFAULTS[ctrl.state.preset].maxYear) {
-        ctrl.state.year = 0;
-        ctrl.stand.setYear(0);
-      }
-      playing = true;
-      lastFrameMs = 0;
-      syncControlsUi(ctrl.state, playing, yodaCard);
-      rafId = requestAnimationFrame(tickPlay);
-    },
-    render() {
-      if (!ctrl.stand) return;
-      ctrl.lastReadouts = ctrl.stand.readouts();
-      ctrl.lastInstances = ctrl.stand.instances();
-      const def = PRESET_DEFAULTS[ctrl.state.preset];
-      ctrl.state.year = ctrl.lastReadouts.year;
-      syncControlsUi(ctrl.state, playing, yodaCard);
-
-      drawForestStand(standCanvas, {
-        viewMode: ctrl.state.view,
-        instances: ctrl.lastInstances,
-        fallen: ctrl.stand.fallen(),
-        lightGrid: ctrl.stand.lightGrid(),
-        gridNx: ctrl.lastReadouts.gridNx,
-        gridNz: ctrl.lastReadouts.gridNz,
-        extentX: ctrl.lastReadouts.extentX,
-        extentZ: ctrl.lastReadouts.extentZ,
-        year: ctrl.lastReadouts.year,
-        hoverTree: ctrl.hoverTree,
-      });
-
-      const history = ctrl.stand.history();
-      drawBasalAreaPlot(baCanvas, history, ctrl.lastReadouts.year, def.maxYear);
-      if (ctrl.state.preset === "plantation") drawYodaPlot(yodaCanvas, history, ctrl.lastReadouts.yodaSlope);
-
-      applyReadoutTexts(formatStandReadouts(ctrl.lastReadouts), ctrl.hoverTree);
-      window.__forestReady = true;
-    },
-    rebuild() {
-      ctrl.stopPlay();
-      if (ctrl.stand) ctrl.stand.free();
-      ctrl.hoverTree = null;
-      ctrl.stand = plants.forest(ctrl.state.preset, { seed: ctrl.state.seed });
-      if (ctrl.state.year > 0) ctrl.stand.setYear(ctrl.state.year);
-      setElementText("r-plant-inspect", formatPlantInspection(null));
-      ctrl.render();
-    },
-  };
-
-  function tickPlay(now) {
-    if (!playing || !ctrl.stand) return;
-    if (now - lastFrameMs >= 90) {
-      lastFrameMs = now;
-      if (ctrl.state.year >= PRESET_DEFAULTS[ctrl.state.preset].maxYear) {
-        ctrl.stopPlay();
-        return;
-      }
-      ctrl.stand.step(2);
-      ctrl.render();
-    }
-    rafId = requestAnimationFrame(tickPlay);
-  }
+      : {
+        orbit: () => {},
+        zoom: (factor) => ctrl.stand?.zoom(factor),
+      }),
+    () => ctrl.renderFrameOnly(),
+  );
 
   bindForestControls(standCanvas, buildControlHandlers(ctrl));
-  ctrl.rebuild();
+  await ctrl.rebuild();
 }
 
 boot(main);

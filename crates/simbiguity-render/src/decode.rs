@@ -469,6 +469,7 @@ fn program(v: u32) -> Option<Program> {
         26 => Program::Dof,
         27 => Program::MotionBlur,
         28 => Program::Velocity,
+        29 => Program::InstancedDepth,
         _ => return None,
     })
 }
@@ -982,6 +983,10 @@ mod tests {
         );
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 29]),
+            Ok(alloc::vec![Command::SetProgram(Program::InstancedDepth)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 30]),
             bad
         );
         assert_eq!(

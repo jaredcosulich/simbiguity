@@ -126,6 +126,7 @@ pub(crate) fn setup_dusk_scene(
         transforms: Vec::new(),
         lods: Vec::new(),
         impostor: None,
+        casts_shadow: false,
     });
 
     let pred_node = if with_falcon {
@@ -221,6 +222,7 @@ pub(crate) fn setup_underwater_scene(scene: &mut Scene) -> (Option<NodeId>, Orbi
         transforms: Vec::new(),
         lods: Vec::new(),
         impostor: None,
+        casts_shadow: false,
     });
 
     let shark_mesh = scene.add_mesh(meshes::shark_mesh());
@@ -280,6 +282,7 @@ pub(crate) fn setup_vicsek_scene(scene: &mut Scene) -> OrbitCamera {
         transforms: Vec::new(),
         lods: Vec::new(),
         impostor: None,
+        casts_shadow: false,
     });
 
     OrbitCamera {

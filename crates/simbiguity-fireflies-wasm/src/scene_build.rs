@@ -157,6 +157,7 @@ fn add_foliage_layers(scene: &mut Scene, grass_tufts: usize, seed: u64) {
         transforms: trunk_instances,
         lods: Vec::new(),
         impostor: None,
+        casts_shadow: false,
     });
     scene.add_instance_set(InstanceSet {
         mesh: canopy_hi,
@@ -167,6 +168,7 @@ fn add_foliage_layers(scene: &mut Scene, grass_tufts: usize, seed: u64) {
             below_pixels: 48.0,
         }],
         impostor: None,
+        casts_shadow: false,
     });
 
     let grass_mesh = scene.add_mesh(build_grass_tuft_mesh());

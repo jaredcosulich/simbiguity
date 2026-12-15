@@ -273,6 +273,7 @@ pub(crate) fn init_terrain_and_fence(
         transforms: build_fence_instances(center_x, terrain_kind, lateral_on),
         lods: Vec::new(),
         impostor: None,
+        casts_shadow: false,
     });
     (terrain_mesh, terrain_node, fence_set_idx)
 }

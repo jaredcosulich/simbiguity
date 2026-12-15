@@ -67,10 +67,16 @@ export function findTallestTreeId(instances, stride = 10) {
   return bestId;
 }
 
-/** Formats the canvas hover prompt line for the active tree or idle stand state. */
-export function formatHoverHint(hoverTree) {
-  if (!hoverTree) {
-    return "Click any tree to fell it and open a sunlit canopy gap, or scrub centuries below.";
+/** Formats the canvas prompt line for the active tool mode or hovered tree. */
+export function formatHoverHint(hoverTree, tool = "orbit") {
+  if (hoverTree) {
+    return `Tree #${hoverTree.id} (${hoverTree.height.toFixed(1)} m, DBH ${hoverTree.dbh.toFixed(0)} cm, light ${Math.round(hoverTree.light * 100)}%) — click to fell and open a sunlit gap.`;
   }
-  return `Hovering tree #${hoverTree.id} (${hoverTree.height.toFixed(1)} m, DBH ${hoverTree.dbh.toFixed(0)} cm, light ${Math.round(hoverTree.light * 100)}%) — click to fell and open a gap.`;
+  if (tool === "fell") {
+    return "Fell-tree tool active: click anywhere in the 3D stand to fell the nearest canopy tree and open a sunlit gap.";
+  }
+  if (tool === "storm") {
+    return "Drop-storm tool active: click anywhere in the 3D stand to drop a windthrow storm patch and flood the gap with light.";
+  }
+  return "Drag to orbit, scroll to zoom. Switch to Fell tree or Drop storm to open sunlit gaps, or scrub centuries & seasons below.";
 }

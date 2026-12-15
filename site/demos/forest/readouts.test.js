@@ -122,9 +122,11 @@ describe("findTallestTreeId", () => {
 });
 
 describe("formatHoverHint", () => {
-  // Shows idle guidance when no tree is hovered and tree telemetry when hovering.
-  it("formats idle guidance and hovered tree telemetry", () => {
-    assert.match(formatHoverHint(null), /Click any tree to fell/);
+  // Shows mode-appropriate guidance for orbit, fell, storm, and hovered tree telemetry.
+  it("formats orbit fell storm guidance and hovered tree telemetry", () => {
+    assert.match(formatHoverHint(null, "orbit"), /Drag to orbit/);
+    assert.match(formatHoverHint(null, "fell"), /Fell-tree tool active/);
+    assert.match(formatHoverHint(null, "storm"), /Drop-storm tool active/);
     const msg = formatHoverHint({ id: 42, height: 28.4, dbh: 64.6, light: 0.78 });
     assert.match(msg, /#42/);
     assert.match(msg, /28\.4 m/);

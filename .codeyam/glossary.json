@@ -803,7 +803,7 @@
   },
   {
     "description": "Browser wrapper class over simbiguity-plants-wasm plants_forest_* exports.",
-    "filePath": "site/js/plants-bridge.js",
+    "filePath": "site/js/forest-stand-bridge.js",
     "name": "ForestStand",
     "tags": [
       "plants",
@@ -4002,16 +4002,48 @@
     "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
+    "description": "Appends one outward-wound organic foliage spheroid tuft into a TriMesh.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_meshes.rs",
+    "name": "append_foliage_tuft",
+    "tags": [
+      "plants",
+      "forest",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
     "description": "Encodes normalized 192-sample IES photometric candela tables into the WGPT binary buffer.",
     "filePath": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
     "name": "append_ies_profiles",
     "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
+    "description": "Expands a shadow pass's caster bounding box to cover every shadow-casting InstanceSet transform.",
+    "filePath": "crates/simbiguity-render/src/shadow_instances.rs",
+    "name": "append_instanced_caster_bounds",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
+  },
+  {
     "description": "Encodes analytic light sources (sun, point, spot, rect, sphere, tube) into 80-byte WGPT records.",
     "filePath": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
     "name": "append_lights",
     "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
+    "description": "Appends one tapered tubular woody branch limb between two 3D endpoints into a TriMesh.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_meshes.rs",
+    "name": "append_limb",
+    "tags": [
+      "plants",
+      "forest",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
     "description": "Encodes all nine BSDF material variants into 128-byte WGPT records alongside 64-sample spectral Fresnel LUTs.",
@@ -6537,6 +6569,17 @@
     "filePath": "crates/simbiguity-evolution-wasm/src/textures.rs",
     "name": "bake_floor_texture",
     "testFile": "crates/simbiguity-evolution-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bakes linear Beer-Lambert floor light RGBA8 texels and seasonal moss/litter sRGB albedo texels from Forest::floor_light_grid.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_textures.rs",
+    "name": "bake_floor_textures",
+    "tags": [
+      "plants",
+      "forest",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
     "description": "Renders the periodic 2D circular-arc Foam2d network into an sRGB RGBA8 texture shaded by cell side count.",
@@ -9714,6 +9757,17 @@
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
   },
   {
+    "description": "Builds a bare winter deciduous branch skeleton unit mesh spanning y in [0, 1].",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_meshes.rs",
+    "name": "build_bare_branch_mesh",
+    "tags": [
+      "plants",
+      "forest",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
     "description": "Constructs either a planar beach or sandbar-rip bathymetry grid matching a preset and beach slope.",
     "filePath": "crates/simbiguity-surf-wasm/src/presets.rs",
     "name": "build_bathymetry",
@@ -9904,6 +9958,17 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Builds a multi-cluster broadleaf crown unit mesh spanning y in [0, 1] at detailed or coarse LOD.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_meshes.rs",
+    "name": "build_clustered_crown_mesh",
+    "tags": [
+      "plants",
+      "forest",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
     "description": "Builds a 3-channel [`TraceScene`] batch encoding spectral bands `(b0, b1, b2)` of the ColorChecker chart under `light_bands` and `light_dir`.",
     "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
     "name": "build_colorchecker_band_batch",
@@ -10042,6 +10107,17 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Builds all two-LOD unit crown, bare-branch, trunk, and fallen-log meshes for a 3D forest stand.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_meshes.rs",
+    "name": "build_crown_meshes",
+    "tags": [
+      "plants",
+      "forest",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
     "description": "Builds the four cutaway geological strata walls and bottom cap of the crust block",
@@ -10289,6 +10365,17 @@
     "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs"
   },
   {
+    "description": "Builds a horizontal tapered fallen log unit mesh resting cleanly at y = 0.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_meshes.rs",
+    "name": "build_fallen_log_mesh",
+    "tags": [
+      "plants",
+      "forest",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
     "description": "Generates 24 unique six-fold symmetric falling snowflake 3D crystal meshes and attaches their scene nodes.",
     "filePath": "crates/simbiguity-snow-wasm/src/layout.rs",
     "name": "build_falling_flakes",
@@ -10431,6 +10518,17 @@
     "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
   },
   {
+    "description": "Bakes tileable organic fBm leaf-cluster sRGB albedo and tangent-space normal maps for instanced canopies.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_textures.rs",
+    "name": "build_foliage_textures",
+    "tags": [
+      "plants",
+      "forest",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
     "description": "Builds a species-specific hoof, paw, or shoe mesh whose bottom sole sits at exact y = 0.",
     "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
     "name": "build_foot_mesh",
@@ -10439,6 +10537,17 @@
       "paddock-3d"
     ],
     "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs"
+  },
+  {
+    "description": "Builds a forest floor quad covering the stand extent at y = 0 with unit UVs matching floor_light_grid.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_meshes.rs",
+    "name": "build_forest_floor_mesh",
+    "tags": [
+      "plants",
+      "forest",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
     "description": "Converts an SI FuelModel and FuelMoisture into US customary dead/live FuelClass arrays with Scott & Burgan dynamic herbaceous curing.",
@@ -11076,6 +11185,17 @@
       "demos"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Builds a tiered conical Scots pine crown unit mesh spanning y in [0, 1].",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_meshes.rs",
+    "name": "build_pine_cone_mesh",
+    "tags": [
+      "plants",
+      "forest",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
     "description": "Constructs a three-tier conifer foliage silhouette mesh for storm-valley alpine trees.",
@@ -12263,6 +12383,17 @@
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
+    "description": "Builds a wide woodland horizon ground surround quad centered on the forest stand.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_meshes.rs",
+    "name": "build_surround_mesh",
+    "tags": [
+      "plants",
+      "forest",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
     "description": "Constructs a Mirollo-Strogatz/Ermentrout Swarm from PresetConfig matching the 2D Fireflies engine parameters.",
     "filePath": "crates/simbiguity-fireflies-wasm/src/presets.rs",
     "name": "build_swarm",
@@ -12520,6 +12651,17 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Builds a tapered vertical tree trunk unit mesh spanning y in [0, 1] with root flare.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_meshes.rs",
+    "name": "build_trunk_mesh",
+    "tags": [
+      "plants",
+      "forest",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
     "description": "Builds the Goldschmidt two-flat-discs triangle mesh spanning two coaxial wire rings after catenoid pinch-off.",
@@ -13461,14 +13603,9 @@
     "testFile": "site/demos/moisture/pointer.test.js"
   },
   {
-    "description": "Maps a canvas pixel coordinate to forest stand world ground coordinates in iso or top view.",
+    "description": "Converts canvas-local CSS pixels `(px, py)` into normalised device coordinates `[-1, 1]²`.",
     "filePath": "site/demos/forest/stand-view.js",
-    "name": "canvasPixelToWorld",
-    "tags": [
-      "plants",
-      "forest",
-      "demo"
-    ],
+    "name": "canvasPixelToNdc",
     "testFile": "site/demos/forest/stand-view.test.js"
   },
   {
@@ -19226,17 +19363,6 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
-    "description": "Computes isometric projection scale and origin parameters for the forest stand canvas.",
-    "filePath": "site/demos/forest/stand-view.js",
-    "name": "computeIsoTransform",
-    "tags": [
-      "plants",
-      "forest",
-      "demo"
-    ],
-    "testFile": "site/demos/forest/stand-view.test.js"
-  },
-  {
     "description": "Computes DPI-scaled plot bounds inside the cut-away soil canvas",
     "filePath": "site/demos/garden/soil-panel.js",
     "name": "computePlotRect",
@@ -19271,17 +19397,6 @@
     "filePath": "site/demos/signals/charts.js",
     "name": "computeSymmetricRange",
     "testFile": "site/demos/signals/charts.test.js"
-  },
-  {
-    "description": "Computes top-down orthographic transform parameters for the forest canopy and light map.",
-    "filePath": "site/demos/forest/stand-view.js",
-    "name": "computeTopTransform",
-    "tags": [
-      "plants",
-      "forest",
-      "demo"
-    ],
-    "testFile": "site/demos/forest/stand-view.test.js"
   },
   {
     "description": "Evaluates classification accuracy of a LogisticModel on a labelled dataset.",
@@ -19419,6 +19534,17 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
+  },
+  {
+    "description": "Computes a deterministic 64-bit FNV-1a simulation fingerprint over Forest trees, fallen logs, and floor light grid.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_readouts.rs",
+    "name": "compute_forest_fingerprint",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
     "description": "Precomputes 12 seeded GillespieSir stochastic trajectories and counts early fade-outs versus full outbreaks for the fizzle chart.",
@@ -19836,6 +19962,17 @@
     "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
   },
   {
+    "description": "Computes the live Yoda -3/2 self-thinning log-log slope across closed-canopy thinning years.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_readouts.rs",
+    "name": "compute_yoda_slope",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
     "description": "Evaluates HLL granular fluxes across all z-axis boundary and interior cell faces with berm wall reflection.",
     "filePath": "crates/simbiguity-avalanche/src/flux.rs",
     "name": "compute_z_fluxes",
@@ -20165,6 +20302,17 @@
     "filePath": "crates/simbiguity-render/src/bake/lightmap_filter.rs",
     "name": "coplanar_denoise_lightmap_layer",
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
+    "description": "Copies a contiguous Float32Array slice out of WASM linear memory or returns an empty array.",
+    "filePath": "site/js/forest-stand-bridge.js",
+    "name": "copyF32View",
+    "tags": [
+      "plants",
+      "forest",
+      "browser-api"
+    ],
+    "testFile": "site/js/plants-bridge.test.js"
   },
   {
     "description": "Returns title, physics blurb, caption, and default parameters for a wildfire preset slug, falling back to landscape.",
@@ -20788,6 +20936,12 @@
     "testFile": "site/demos/flagship-room/photo.test.js"
   },
   {
+    "description": "Creates the stateful 3D viewport, timeline playback, and chart sync controller.",
+    "filePath": "site/demos/forest/viewport.js",
+    "name": "createForestController",
+    "testFile": "site/demos/forest/viewport.test.js"
+  },
+  {
     "description": "Allocates uniform/accum/out/readback buffers, optional timestamp query set, and bind group.",
     "filePath": "site/js/webgpu-photo.js",
     "name": "createFrameResources",
@@ -20853,6 +21007,12 @@
       "transmission"
     ],
     "testFile": "site/demos/materials/glass-controls.test.js"
+  },
+  {
+    "description": "Tracks mesh/texture version counters and uploads dirty 3D assets to WebGL2.",
+    "filePath": "site/demos/forest/viewport.js",
+    "name": "createGpuSyncer",
+    "testFile": "site/demos/forest/viewport.test.js"
   },
   {
     "description": "Builds age slider, single-year step, seedling reset, and animated growth handlers for the Garden demo.",
@@ -21597,6 +21757,17 @@
       "forest"
     ],
     "testFile": "crates/simbiguity-plants/src/forest/tests.rs"
+  },
+  {
+    "description": "Maps each SpeciesKind to its instanced 3D crown shape family (cone, narrow ovoid, broad ellipsoid, or rounded dome).",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_assets.rs",
+    "name": "crown_shape_for",
+    "tags": [
+      "plants",
+      "forest",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
     "description": "Computes age- and crowding-adjusted target crown height, base height, and lateral radius for one annual growth flush.",
@@ -23143,6 +23314,17 @@
     "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
   },
   {
+    "description": "Builds the default 3D orbit camera pose framing a forest stand preset.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_assets.rs",
+    "name": "default_forest_camera",
+    "tags": [
+      "plants",
+      "forest",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
     "description": "Returns the default full-moon Julian day over the Smoky Mountains (0.200 lx horizontal illuminance).",
     "filePath": "crates/simbiguity-fireflies-wasm/src/presets.rs",
     "name": "default_night_jd",
@@ -24535,17 +24717,6 @@
     "testFile": "site/demos/glaciers/profile-chart.test.js"
   },
   {
-    "description": "Draws deterministic multi-lobe broadleaf or tiered conical pine tree crowns on the 2D canvas.",
-    "filePath": "site/demos/forest/stand-view.js",
-    "name": "drawCrownLobes",
-    "tags": [
-      "plants",
-      "forest",
-      "demo"
-    ],
-    "testFile": "site/demos/forest/stand-view.test.js"
-  },
-  {
     "description": "Draws the atmospheric sky column with rising thermal arrows, cloud silhouette, LCL/EL markers and summary badge.",
     "filePath": "site/demos/clouds/render-parcel.js",
     "name": "drawCumulusColumn",
@@ -24892,17 +25063,6 @@
     "testFile": "site/demos/gaits/views.test.js"
   },
   {
-    "description": "Renders the interactive forest stand in isometric or top-down canopy plus light-map mode.",
-    "filePath": "site/demos/forest/stand-view.js",
-    "name": "drawForestStand",
-    "tags": [
-      "plants",
-      "forest",
-      "demo"
-    ],
-    "testFile": "site/demos/forest/stand-view.test.js"
-  },
-  {
     "description": "Resizes the WebGL2 canvas, uploads scene meshes/textures, executes the paced 3D frame command buffer, and refreshes the chart and HUD readouts.",
     "filePath": "site/demos/fireflies/demo.js",
     "name": "drawFrame",
@@ -25166,17 +25326,6 @@
       "outdoor"
     ],
     "testFile": "site/js/gl-ops.test.js"
-  },
-  {
-    "description": "Renders the depth-sorted isometric stand with Beer-Lambert lit floor cells, fallen logs, and crowns.",
-    "filePath": "site/demos/forest/stand-view.js",
-    "name": "drawIsoView",
-    "tags": [
-      "plants",
-      "forest",
-      "demo"
-    ],
-    "testFile": "site/demos/forest/stand-view.test.js"
   },
   {
     "description": "Plots headspace relative humidity, vapour pressure, lid saturation threshold and lid mist mass over time.",
@@ -26252,17 +26401,6 @@
     ]
   },
   {
-    "description": "Renders the top-down canopy circles, fallen logs, and forest-floor light map.",
-    "filePath": "site/demos/forest/stand-view.js",
-    "name": "drawTopView",
-    "tags": [
-      "plants",
-      "forest",
-      "demo"
-    ],
-    "testFile": "site/demos/forest/stand-view.test.js"
-  },
-  {
     "description": "Renders an EEG or MEG scalp topography canvas with head outline, electrodes, dipole marker, and colorbar.",
     "filePath": "site/demos/bioelectric/head-renderer.js",
     "name": "drawTopoplot",
@@ -26485,6 +26623,16 @@
       "flames"
     ],
     "testFile": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs"
+  },
+  {
+    "description": "Issues frustum-culled coarsest-LOD instanced depth draws for shadow-casting InstanceSets in the shadow pass.",
+    "filePath": "crates/simbiguity-render/src/shadow_instances.rs",
+    "name": "draw_instanced_casters",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
   },
   {
     "description": "Paints a string's displacement or a pipe's pressure as a trace, with end posts or pipe walls and cap.",
@@ -32958,17 +33106,6 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
-    "description": "Interpolates sunlit meadow vs shaded forest-floor soil RGB colour from relative light I/I0.",
-    "filePath": "site/demos/forest/stand-view.js",
-    "name": "floorColor",
-    "tags": [
-      "plants",
-      "forest",
-      "demo"
-    ],
-    "testFile": "site/demos/forest/stand-view.test.js"
-  },
-  {
     "description": "A floor's screen colour from the catalog's linear albedo, gamma-encoded.",
     "filePath": "crates/simbiguity-audio-wasm/src/render.rs",
     "name": "floor_colour",
@@ -34569,6 +34706,12 @@
       "demo"
     ],
     "testFile": "site/demos/learn/readouts.test.js"
+  },
+  {
+    "description": "Formats day-of-year and air temperature for the season dial readout.",
+    "filePath": "site/demos/forest/controls.js",
+    "name": "formatSeasonLabel",
+    "testFile": "site/demos/forest/controls.test.js"
   },
   {
     "description": "Formats a signed byte delta with explicit plus or minus sign and thousands separators.",
@@ -37557,17 +37700,6 @@
     "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
-    "description": "Deterministic 32-bit integer hash returning a value in [0, 1) for organic crown lobe jitter.",
-    "filePath": "site/demos/forest/stand-view.js",
-    "name": "hash01",
-    "tags": [
-      "plants",
-      "forest",
-      "demo"
-    ],
-    "testFile": "site/demos/forest/stand-view.test.js"
-  },
-  {
     "description": "Deterministic 2D lattice hash in [0, 1] for procedural arctic fjord terrain noise.",
     "filePath": "crates/simbiguity-aurora-wasm/src/fjord.rs",
     "name": "hash2",
@@ -38144,6 +38276,17 @@
       "math"
     ],
     "testFile": "crates/simbiguity-lightning-wasm/src/tests.rs"
+  },
+  {
+    "description": "Maps a 32-bit integer deterministically into [0, 1) for procedural forest variation.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_textures.rs",
+    "name": "hash_unit",
+    "tags": [
+      "plants",
+      "forest",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
     "description": "Molar extinction coefficient `ε_HbO₂` of oxyhaemoglobin in `cm⁻¹ M⁻¹` (base-10, Prahl's compilation) at `wavelength_nm` in `[450, 950]` nm.",
@@ -44604,6 +44747,17 @@
     "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
     "name": "linear_to_srgb_u8",
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
+  },
+  {
+    "description": "Encodes a linear reflectance value in [0, 1] into an 8-bit sRGB texel channel.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_textures.rs",
+    "name": "linear_to_srgb_u8",
+    "tags": [
+      "plants",
+      "forest",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
     "description": "Converts a linear RGB channel value to sRGB transfer encoding and quantizes it to u8.",
@@ -57819,9 +57973,42 @@
     "testFile": "crates/simbiguity-plants-wasm/src/determinism.rs"
   },
   {
+    "description": "Returns the length in u32 words of the last encoded 3D draw-command buffer for forest handle h.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_commands_len",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns a pointer to the encoded 3D u32 draw-command buffer for forest handle h.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_commands_ptr",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
     "description": "C-ABI export disturbing a rectangular range of canopy grid cells in a forest stand.",
     "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
     "name": "plants_forest_disturb_rect",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Encodes one 3D forest stand frame for a width by height viewport and returns command buffer word count.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_encode",
     "tags": [
       "plants",
       "forest",
@@ -57855,6 +58042,17 @@
     "description": "C-ABI export felling the nearest canopy tree around a ground-plane point.",
     "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
     "name": "plants_forest_fell_at",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns a deterministic 64-bit FNV-1a fingerprint of the simulation state independent of view-only 3D settings.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_fingerprint",
     "tags": [
       "plants",
       "forest",
@@ -57951,6 +58149,94 @@
     "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
+    "description": "Returns the number of 3D meshes registered in forest handle h.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_mesh_count",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns the index buffer length in u32s for 3D forest mesh id.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_mesh_indices_len",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns a pointer to the triangle index buffer for 3D forest mesh id.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_mesh_indices_ptr",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns the interleaved UV and tangent surface buffer length in f32s for 3D forest mesh id.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_mesh_surface_len",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns a pointer to the interleaved UV and tangent surface buffer for 3D forest mesh id.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_mesh_surface_ptr",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns the 3D mesh upload version counter for forest handle h.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_mesh_version",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns the interleaved position and normal vertex buffer length in f32s for 3D forest mesh id.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_mesh_vertices_len",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns a pointer to the interleaved position and normal vertex buffer for 3D forest mesh id.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_mesh_vertices_ptr",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
     "description": "C-ABI export creating a deterministic forest gap-dynamics stand for a preset code and seed.",
     "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
     "name": "plants_forest_new",
@@ -57962,9 +58248,86 @@
     "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
+    "description": "Orbits the 3D forest camera by yaw and pitch radian deltas.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_orbit",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Ray-picks the 3D forest floor plane through normalized device coordinates and caches the world hit.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_pick",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns the world X coordinate in metres of the last successful 3D forest floor pick.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_pick_x",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns the world Z coordinate in metres of the last successful 3D forest floor pick.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_pick_z",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
     "description": "C-ABI export serializing live stand metrics into the forest UTF-8 JSON buffer.",
     "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
     "name": "plants_forest_readouts",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Sets the 3D forest orbit camera yaw, pitch, distance, and target height directly.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_set_camera",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Sets view-only day of year and air temperature for PROSPECT seasonal leaf optics and bare winter branches.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_set_season",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Sets view-only UTC sun hour for sky lighting, cascaded sun shadows, and canopy shafts.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_set_sun_hour",
     "tags": [
       "plants",
       "forest",
@@ -58009,6 +58372,94 @@
     "description": "C-ABI export returning the linear-memory pointer to the forest UTF-8 JSON text buffer.",
     "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
     "name": "plants_forest_text_ptr",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns the number of 3D RGBA8 textures registered in forest handle h.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_texture_count",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns the pixel height of 3D forest texture id.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_texture_height",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns the RGBA8 pixel buffer byte length of 3D forest texture id.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_texture_pixels_len",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns a pointer to the RGBA8 pixel buffer of 3D forest texture id.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_texture_pixels_ptr",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns 1 if 3D forest texture id is sRGB, 0 if linear, or negative on invalid id.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_texture_srgb",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns the 3D texture upload version counter for forest handle h.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_texture_version",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Returns the pixel width of 3D forest texture id.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_texture_width",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Zooms the 3D forest orbit camera distance by a positive finite scale factor.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi_3d.rs",
+    "name": "plants_forest_zoom",
     "tags": [
       "plants",
       "forest",
@@ -60225,17 +60676,6 @@
     "testFile": "site/demos/bioelectric/draw-utils.test.js"
   },
   {
-    "description": "Projects 3D stand coordinates (x, y, z) to 2D isometric canvas pixel coordinates.",
-    "filePath": "site/demos/forest/stand-view.js",
-    "name": "projectIso",
-    "tags": [
-      "plants",
-      "forest",
-      "demo"
-    ],
-    "testFile": "site/demos/forest/stand-view.test.js"
-  },
-  {
     "description": "Scalar reference projection of an independent XPBD constraint batch used to verify SIMD bit-identity",
     "filePath": "crates/simbiguity-physics/src/xpbd.rs",
     "name": "project_batch_scalar",
@@ -61152,7 +61592,7 @@
   },
   {
     "description": "Appends a fixed-precision floating-point JSON key-value pair to the forest readout string without core::fmt.",
-    "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_readouts.rs",
     "name": "push_kv_fixed",
     "tags": [
       "plants",
@@ -61198,7 +61638,7 @@
   },
   {
     "description": "Appends an unsigned 64-bit integer JSON key-value pair to the forest readout string without core::fmt.",
-    "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_readouts.rs",
     "name": "push_kv_u64",
     "tags": [
       "plants",
@@ -62786,6 +63226,17 @@
     }
   },
   {
+    "description": "Decodes the plants WASM bridge's last UTF-8 error message from linear memory.",
+    "filePath": "site/js/forest-stand-bridge.js",
+    "name": "readBridgeError",
+    "tags": [
+      "plants",
+      "forest",
+      "browser-api"
+    ],
+    "testFile": "site/js/plants-bridge.test.js"
+  },
+  {
     "description": "Decodes the packed `Float64Array` building readout buffer (`5 * N` values).",
     "filePath": "site/js/quakes-bridge.js",
     "name": "readBuildingSummaries",
@@ -62849,6 +63300,28 @@
     "filePath": "site/js/flagship-bridge-io.js",
     "name": "readFlagshipTextures",
     "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
+    "description": "Reads every 3D mesh buffer (vertices, indices, optional surface) owned by a forest handle from WASM memory.",
+    "filePath": "site/js/forest-stand-bridge.js",
+    "name": "readForestMeshes",
+    "tags": [
+      "plants",
+      "forest",
+      "browser-api"
+    ],
+    "testFile": "site/js/plants-bridge.test.js"
+  },
+  {
+    "description": "Reads every 3D RGBA8 texture owned by a forest handle from WASM memory.",
+    "filePath": "site/js/forest-stand-bridge.js",
+    "name": "readForestTextures",
+    "tags": [
+      "plants",
+      "forest",
+      "browser-api"
+    ],
+    "testFile": "site/js/plants-bridge.test.js"
   },
   {
     "description": "Reads solve diagnostic issues from WASM linear memory into JS kind, part, and message objects",
@@ -64028,6 +64501,28 @@
       "fall"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Registers procedural crown, trunk, bare-branch, and fallen-log meshes plus leaf textures and octahedral impostors on a Scene.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_assets.rs",
+    "name": "register_crown_assets",
+    "tags": [
+      "plants",
+      "forest",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Registers per-species shadow-casting crown InstanceSets, shared trunks, and fallen-log InstanceSets on a Scene.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_assets.rs",
+    "name": "register_instance_sets",
+    "tags": [
+      "plants",
+      "forest",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
     "description": "Returns the four origin-centred vertices of a regular tetrahedron with the given edge length.",
@@ -72516,6 +73011,12 @@
     "testFile": "crates/simbiguity-texture/src/weathering.rs"
   },
   {
+    "description": "Returns the nearest named season key for `doy` (or `\"custom\"`).",
+    "filePath": "site/demos/forest/state.js",
+    "name": "seasonSlugForDoy",
+    "testFile": "site/demos/forest/state.test.js"
+  },
+  {
     "description": "Builds a Gaussian carrying-capacity habitat band centered at the current seasonal grazing latitude.",
     "filePath": "crates/simbiguity-life-wasm/src/spatial_view/presets.rs",
     "name": "seasonal_habitat",
@@ -80939,6 +81440,17 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Populates the fallen-log InstanceSet at ground level with decay-driven moss tinting from Forest::fallen_trees.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_assets.rs",
+    "name": "sync_fallen_logs",
+    "tags": [
+      "plants",
+      "forest",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
     "description": "Updates moonlight direction/lux, EV100 exposure, sky tint, Yale Bright Star dome tiers, and moon disk from NightSky.",
     "filePath": "crates/simbiguity-fireflies-wasm/src/sky.rs",
     "name": "sync_night_sky_to_scene",
@@ -81190,6 +81702,12 @@
       "thin-film"
     ],
     "testFile": "site/demos/materials/metal-controls.test.js"
+  },
+  {
+    "description": "Estimates seasonal air temperature (°C) from day of year for free slider scrubbing.",
+    "filePath": "site/demos/forest/state.js",
+    "name": "temperatureForDoy",
+    "testFile": "site/demos/forest/state.test.js"
   },
   {
     "description": "Maps planetary surface temperature in Celsius to an RGBA atmosphere halo color from freezing blue to scorching red.",
@@ -82042,6 +82560,17 @@
       "wasm-budget"
     ],
     "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
+    "description": "Evaluates periodic smoothstep bilinear value noise on a repeating grid for seamless foliage textures.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_textures.rs",
+    "name": "tile_value_noise",
+    "tags": [
+      "plants",
+      "forest",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
     "description": "Builds the synthetic tilted-edge f32 shadow distance map with blocker depth 1.0 on one half and FAR on the other.",
@@ -83362,17 +83891,6 @@
       "area-lights"
     ],
     "testFile": "crates/simbiguity-render/src/ltc.rs"
-  },
-  {
-    "description": "Inverse-projects a 2D isometric canvas pixel onto the stand ground plane (x, z).",
-    "filePath": "site/demos/forest/stand-view.js",
-    "name": "unprojectIsoGround",
-    "tags": [
-      "plants",
-      "forest",
-      "demo"
-    ],
-    "testFile": "site/demos/forest/stand-view.test.js"
   },
   {
     "description": "Unwraps a double-quoted TOML string literal and unescapes quotes and backslashes.",
@@ -85466,6 +85984,12 @@
       "caves"
     ],
     "testFile": "crates/simbiguity-groundwater/tests/acceptance.rs"
+  },
+  {
+    "description": "Pre-compiles heavy instanced & shadow shader programs across macrotasks.",
+    "filePath": "site/demos/forest/viewport.js",
+    "name": "warmForestPrograms",
+    "testFile": "site/demos/forest/viewport.test.js"
   },
   {
     "description": "Converts a warm-up link's seconds to whole simulation steps.",
@@ -91268,6 +91792,17 @@
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
   },
   {
+    "description": "Serializes live forest stand telemetry as compact JSON without core::fmt.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_readouts.rs",
+    "name": "write_stand_readouts",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
     "description": "Appends subsurfaceCases JSON testing thin_transmittance across skin, wax, and marble profiles.",
     "filePath": "xtask/src/shader_parity_pbr_env.rs",
     "name": "write_subsurface_cases",
@@ -91334,6 +91869,17 @@
       "tonemapping"
     ],
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
+  },
+  {
+    "description": "Expands a single forest tree via Forest::to_plant and serializes its branch and leaf summary as JSON.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_readouts.rs",
+    "name": "write_tree_inspection",
+    "tags": [
+      "plants",
+      "forest",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
     "description": "Appends triplanarCases JSON testing catalog_material::triplanar_weights across 6 surface normals.",
@@ -91510,6 +92056,17 @@
       "flip"
     ],
     "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
+    "description": "Yields execution to the browser event loop via setTimeout(0) between heavy shader compilations.",
+    "filePath": "site/demos/forest/viewport.js",
+    "name": "yieldMacrotask",
+    "tags": [
+      "plants",
+      "forest",
+      "demo"
+    ],
+    "testFile": "site/demos/forest/viewport.test.js"
   },
   {
     "description": "Yields one macrotask turn between heavy WebGL2 rebuild stages to prevent main-thread stalls",

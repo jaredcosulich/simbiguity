@@ -29,8 +29,14 @@ export function readoutTextFor(scene, r, elapsedMs) {
       ? `(${(r.strikeX * 100).toFixed(1)} cm, ${(r.strikeY * 100).toFixed(1)} cm)`
       : `(${r.strikeX.toFixed(1)} m, ${r.strikeY.toFixed(1)} m)`;
   const eta = r.eta.toFixed(1);
-  const fractal = `${r.fractalDimension.toFixed(2)} (R² ${r.fractalR2.toFixed(2)})`;
-  const segments = `${r.segmentCount} (${r.mainChannelSegments} main)`;
+  const use3d = scene !== "lichtenberg" && Number.isFinite(r.fractalDimension3d);
+  const dimVal = use3d ? r.fractalDimension3d : r.fractalDimension;
+  const r2Val = use3d && Number.isFinite(r.fractalR23d) ? r.fractalR23d : r.fractalR2;
+  const fractal = `${dimVal.toFixed(2)} (R² ${r2Val.toFixed(2)})`;
+  const segTotal = use3d && Number.isFinite(r.bolt3dSegments) && r.bolt3dSegments > 0
+    ? r.bolt3dSegments
+    : r.segmentCount;
+  const segments = `${segTotal} (${r.mainChannelSegments} main)`;
   const thunder = `${r.thunderDelayS.toFixed(2)} s`;
   const rumble = `${r.thunderDurationS.toFixed(2)} s`;
   const protectedLabel = r.houseProtected ? "Protected" : "Exposed";

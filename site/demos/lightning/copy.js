@@ -2,9 +2,9 @@ export const SCENE_COPY = Object.freeze({
   storm: {
     title: "Night storm over a village",
     blurb:
-      "A stepped leader grows downward from cloud height through the village's Laplace electric field. Because the grounded 40.5 m church spire concentrates field lines at its tip, bolts preferentially strike the spire instead of the surrounding fields and cottages.",
+      "A 3D stepped leader descends from cumulonimbus thunderclouds through a rain-drenched village's Laplace electric field. High-HDR plasma bloom and transient return-stroke lights flash the cloud undersides and rain-wet rooftops while preferentially striking the 40.5 m church spire.",
     caption:
-      "Click the sky or press New strike to fire another seeded bolt, or Run 20 strikes to verify the spire's attraction share. Thunder delay equals distance / 343 m/s.",
+      "Drag to orbit and scroll to zoom the 3D storm valley. Press New strike (or double-click) for another bolt, or Run 20 strikes to verify spire capture. Thunder delay equals distance / 343 m/s.",
     defaults: {
       eta: 2.0,
       seed: 42,

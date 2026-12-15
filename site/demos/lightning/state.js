@@ -15,6 +15,23 @@ function parseNum(v, fallback, min, max) {
   return Math.max(min, Math.min(max, n));
 }
 
+/** Builds a clean default `LightningDemoState` for `nextScene`. */
+export function sceneDefaultsState(nextScene) {
+  const scene = VALID_SCENES.has(nextScene) ? nextScene : "storm";
+  const d = copyForScene(scene).defaults;
+  return {
+    scene,
+    eta: d.eta,
+    seed: d.seed,
+    rodHeight: d.rodHeight,
+    sphereRadius: d.sphereRadius,
+    showSphere: d.showSphere,
+    listenerDist: d.listenerDist,
+    showField: d.showField,
+    batch: 0,
+  };
+}
+
 /** Parses URL hash parameters into a validated `LightningDemoState`. */
 export function stateFromHash(hash) {
   const raw = String(hash || "").replace(/^#/, "");
@@ -25,7 +42,7 @@ export function stateFromHash(hash) {
 
   return {
     scene,
-    eta: parseNum(params.get("eta"), d.eta, 0, 3.5),
+    eta: parseNum(params.get("eta"), d.eta, 0, 4.0),
     seed: Math.round(parseNum(params.get("seed"), d.seed, 1, 999999)),
     rodHeight: parseNum(params.get("rodHeight"), d.rodHeight, 6, 30),
     sphereRadius: parseNum(params.get("sphereRadius"), d.sphereRadius, 20, 60),

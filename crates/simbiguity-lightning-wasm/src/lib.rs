@@ -12,25 +12,43 @@
 
 extern crate alloc;
 
+mod abi_render;
+pub mod bolt;
+pub mod geometry;
+pub mod lighting;
 mod presets;
+pub mod scene;
 pub mod scenes;
+mod stages;
+#[cfg(test)]
+mod tests;
+mod textures;
+
+pub use abi_render::*;
 
 use alloc::string::String;
 
+use scene::LightningRender;
 use scenes::{LightningScene, SceneKind};
 use simbiguity_core::Simulation;
 use simbiguity_lightning::LightningError;
 
 /// Active lightning scene instance in WASM linear memory.
-static mut SCENE: Option<LightningScene> = None;
+pub(crate) static mut SCENE: Option<LightningScene> = None;
+/// Active 3D photorealistic renderer coupled to [`SCENE`].
+pub(crate) static mut RENDER: Option<LightningRender> = None;
+/// Persisted 3D overlay toggle: show IEC 62305 rolling-sphere envelope.
+pub(crate) static mut SHOW_SPHERE: bool = false;
+/// Persisted 3D overlay toggle: show Laplace electric potential field curtain.
+pub(crate) static mut SHOW_FIELD: bool = false;
 /// Last UTF-8 error message read by JS via `lightning_last_error_*`.
 static mut LAST_ERR: String = String::new();
 
-unsafe fn clear_err() {
+pub(crate) unsafe fn clear_err() {
     LAST_ERR.clear();
 }
 
-fn lightning_error_str(err: &LightningError) -> &'static str {
+pub(crate) fn lightning_error_str(err: &LightningError) -> &'static str {
     match err {
         LightningError::InvalidGridDimensions { .. } => "invalid grid dimensions",
         LightningError::InvalidCellSize { .. } => "invalid cell size",
@@ -49,7 +67,7 @@ fn lightning_error_str(err: &LightningError) -> &'static str {
     }
 }
 
-unsafe fn fail(msg: &'static str) -> u32 {
+pub(crate) unsafe fn fail(msg: &'static str) -> u32 {
     LAST_ERR.clear();
     LAST_ERR.push_str(msg);
     0
@@ -98,8 +116,28 @@ pub unsafe extern "C" fn lightning_new(
         listener_dist,
     ) {
         Ok(scene) => {
-            SCENE = Some(scene);
-            1
+            SHOW_SPHERE = kind == SceneKind::Rod;
+            SHOW_FIELD = kind == SceneKind::Eta;
+            let res = if let Some(render) = RENDER.as_mut() {
+                render.show_sphere = SHOW_SPHERE;
+                render.show_field = SHOW_FIELD;
+                render.rebuild_scene(&scene, true)
+            } else {
+                match LightningRender::build(&scene, SHOW_SPHERE, SHOW_FIELD) {
+                    Ok(render) => {
+                        RENDER = Some(render);
+                        Ok(())
+                    }
+                    Err(e) => Err(e),
+                }
+            };
+            match res {
+                Ok(()) => {
+                    SCENE = Some(scene);
+                    1
+                }
+                Err(e) => fail(lightning_error_str(&e)),
+            }
         }
         Err(e) => fail(lightning_error_str(&e)),
     }
@@ -113,7 +151,14 @@ pub unsafe extern "C" fn lightning_strike(seed: u32) -> u32 {
         return fail("no active lightning scene");
     };
     match scene.strike(u64::from(seed)) {
-        Ok(()) => 1,
+        Ok(()) => {
+            if let Some(render) = RENDER.as_mut() {
+                if let Err(e) = render.rebuild_scene(scene, false) {
+                    return fail(lightning_error_str(&e));
+                }
+            }
+            1
+        }
         Err(e) => fail(lightning_error_str(&e)),
     }
 }
@@ -126,7 +171,14 @@ pub unsafe extern "C" fn lightning_run_batch(count: u32) -> u32 {
         return fail("no active lightning scene");
     };
     match scene.run_batch(count) {
-        Ok(()) => 1,
+        Ok(()) => {
+            if let Some(render) = RENDER.as_mut() {
+                if let Err(e) = render.rebuild_scene(scene, false) {
+                    return fail(lightning_error_str(&e));
+                }
+            }
+            1
+        }
         Err(e) => fail(lightning_error_str(&e)),
     }
 }
@@ -139,7 +191,14 @@ pub unsafe extern "C" fn lightning_step(steps: u32) -> u32 {
         return fail("no active lightning scene");
     };
     match scene.grow_steps(steps) {
-        Ok(()) => 1,
+        Ok(()) => {
+            if let Some(render) = RENDER.as_mut() {
+                if let Err(e) = render.rebuild_scene(scene, false) {
+                    return fail(lightning_error_str(&e));
+                }
+            }
+            1
+        }
         Err(e) => fail(lightning_error_str(&e)),
     }
 }
@@ -157,7 +216,14 @@ pub unsafe extern "C" fn lightning_set_params(
         return fail("no active lightning scene");
     };
     match scene.update_params(eta, rod_height, sphere_radius, listener_dist) {
-        Ok(()) => 1,
+        Ok(()) => {
+            if let Some(render) = RENDER.as_mut() {
+                if let Err(e) = render.rebuild_scene(scene, false) {
+                    return fail(lightning_error_str(&e));
+                }
+            }
+            1
+        }
         Err(e) => fail(lightning_error_str(&e)),
     }
 }
@@ -250,8 +316,31 @@ pub unsafe extern "C" fn lightning_readouts_len() -> usize {
     SCENE.as_ref().map_or(0, |s| s.readouts.len())
 }
 
+/// Deterministic 64-bit FNV-1a fingerprint over the active discharge and 3D bolt state.
+#[no_mangle]
+pub unsafe extern "C" fn lightning_fingerprint() -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut eat = |bytes: &[u8]| {
+        for &b in bytes {
+            h ^= u64::from(b);
+            h = h.wrapping_mul(0x0100_0000_01b3);
+        }
+    };
+    if let Some(scene) = SCENE.as_ref() {
+        for &v in &scene.readouts {
+            eat(&v.to_bits().to_le_bytes());
+        }
+        eat(&(scene.segments_buf.len() as u64).to_le_bytes());
+    }
+    if let Some(render) = RENDER.as_ref() {
+        eat(&(render.bolt_segment_count as u64).to_le_bytes());
+        eat(&render.fractal_dim_3d.to_bits().to_le_bytes());
+    }
+    h
+}
+
 #[cfg(test)]
-mod tests {
+mod abi_base_tests {
     use super::*;
 
     /// Verifies all four WASM scene presets build cleanly, populate buffers, and track rod protection.

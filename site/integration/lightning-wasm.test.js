@@ -62,5 +62,20 @@ describe("lightning_wasm_integration", () => {
     const wrappedSnap = wrapped.snapshot();
     assert.equal(wrappedSnap.width, 97);
     assert.equal(wrappedSnap.segmentCount, woodSnap.segmentCount);
+
+    // 3D WebGL2 renderer exports: camera, flash timing, meshes, textures, cloud volume, and command buffer.
+    api.createScene({ scene: "storm", eta: 2.0, seed: 42, listenerDist: 1029 });
+    assert.notEqual(api.fingerprint(), 0n);
+    assert.ok(api.meshCount() > 0);
+    assert.ok(api.textureCount() > 0);
+    const vol = api.cloudVolume();
+    assert.ok(vol && vol.size > 0 && vol.data.length > 0);
+    api.setViewFlags({ showSphere: true, showField: true });
+    api.orbit(0.15, 0.05);
+    api.zoom(0.95);
+    api.setFlashTime(0.02);
+    api.tick(0.03);
+    const cmds = api.renderFrame(320, 200);
+    assert.ok(cmds.length > 0);
   });
 });

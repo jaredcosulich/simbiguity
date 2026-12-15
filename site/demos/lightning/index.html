@@ -18,7 +18,8 @@
     section h2 { margin: 0 0 0.25rem; font-size: 1.15rem; }
     section > p { margin: 0 0 0.6rem; color: var(--muted); font-size: 0.92rem; }
     .stage { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 1rem; align-items: start; }
-    canvas { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 6px; background: #0c1220; cursor: crosshair; }
+    canvas { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 6px; background: #070b14; cursor: grab; touch-action: none; }
+    canvas:active { cursor: grabbing; }
     .readouts { display: flex; flex-direction: column; gap: 0.35rem; font-variant-numeric: tabular-nums; }
     .readouts b { font-weight: 600; }
     .readouts .why { font-size: 0.8rem; color: var(--muted); margin: -0.15rem 0 0.3rem; }
@@ -35,10 +36,11 @@
 </head>
 <body>
   <h1>Lightning &amp; Branching Discharges</h1>
-  <p class="lede">The Dielectric Breakdown Model (Niemeyer, Pietronero &amp; Wiesmann 1984):
-    Laplace's equation <code>∇²φ = 0</code> solved per step with growth probability
-    <code>∝ |E|<sup>η</sup></code>, rolling-sphere protection zones, and acoustic thunder
-    delay — computed live by <code>simbiguity-lightning</code> in WebAssembly.</p>
+  <p class="lede">3D Dielectric Breakdown Model (Niemeyer, Pietronero &amp; Wiesmann 1984):
+    3D Laplace potential <code>∇²φ = 0</code> with growth probability
+    <code>∝ |E|<sup>η</sup></code>, HDR dual-filter plasma bloom, rain-wet PBR rooftops,
+    volumetric thundercloud flash, rolling-sphere protection, and acoustic thunder
+    delay — computed live by <code>simbiguity-lightning</code> and <code>simbiguity-render</code> in WebAssembly.</p>
 
   <nav class="tabs" role="tablist">
     <button role="tab" data-scene="storm" aria-selected="true">Night storm</button>
@@ -61,7 +63,7 @@
           <button id="toggle-field">Show φ field</button>
           <button id="toggle-sphere" data-only="storm rod">Show rolling sphere</button>
           <label>η
-            <input id="eta" type="range" min="0" max="3.5" step="0.1" value="2.0">
+            <input id="eta" type="range" min="0" max="4.0" step="0.1" value="2.0">
             <span id="eta-val">2.0</span>
           </label>
           <label data-only="rod" hidden>Rod height
@@ -83,7 +85,7 @@
         <span>Strike point: <b id="r-point">–</b></span>
         <span>Branching exponent η: <b id="r-eta">–</b></span>
         <span>Fractal dimension D: <b id="r-fractal">–</b></span>
-        <span class="why">Box-counting D on occupied cells: η = 0 → compact (~1.95), η = 1 → DLA fractal (~1.75), η ≥ 2 → sparse bolt.</span>
+        <span class="why">Box-counting D on occupied 3D/2D cells: low η → dense branching, η = 2 → realistic 3D bolt (~1.75), η = 4 → crisp leader.</span>
         <span>Segments (main): <b id="r-segments">–</b></span>
         <span data-only="storm">Thunder delay: <b id="r-thunder">–</b></span>
         <span data-only="storm">Rumble duration: <b id="r-rumble">–</b></span>

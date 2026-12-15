@@ -1,98 +1,55 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { renderLightningCanvas, worldToCanvas } from "./render.js";
-import { drawLightningSegments } from "./render-bolt.js";
-import { drawRollingSphereOverlay, drawVillageStructures } from "./render-structures.js";
+import { playThunderCue, StormAnimator } from "./animator.js";
+import { resizeCanvas, thunderWaveStatus, Viewport3D, worldToCanvas } from "./render.js";
 
-function makeMockCanvas(width = 640, height = 400) {
-  const counts = {
-    stroke: 0,
-    fill: 0,
-    fillRect: 0,
-    drawImage: 0,
-    fillText: [],
-  };
-  const grad = { addColorStop() {} };
-  const ctx = {
-    canvas: { width, height },
-    fillStyle: "",
-    strokeStyle: "",
-    lineWidth: 1,
-    lineCap: "",
-    lineJoin: "",
-    font: "",
-    imageSmoothingEnabled: false,
-    save() {},
-    restore() {},
-    beginPath() {},
-    closePath() {},
-    moveTo() {},
-    lineTo() {},
-    arc() {},
-    setLineDash() {},
-    fillRect() {
-      counts.fillRect += 1;
-    },
-    fill() {
-      counts.fill += 1;
-    },
-    stroke() {
-      counts.stroke += 1;
-    },
-    drawImage() {
-      counts.drawImage += 1;
-    },
-    createLinearGradient() {
-      return grad;
-    },
-    createRadialGradient() {
-      return grad;
-    },
-    fillText(text) {
-      counts.fillText.push(text);
-    },
-  };
+function makeMockApi() {
+  let meshVer = 1;
+  let texVer = 1;
+  const commands = new Uint32Array([1, 2, 3]);
   return {
-    counts,
-    ctx,
-    canvas: { width, height, getContext: () => ctx },
+    bumpVersions() {
+      meshVer += 1;
+      texVer += 1;
+    },
+    cloudVolume: () => ({ size: 4, data: new Uint8Array(64) }),
+    textureVersion: () => texVer,
+    textureCount: () => 2,
+    textureWidth: () => 8,
+    textureHeight: () => 8,
+    texturePixels: () => new Uint8Array(256),
+    textureSrgb: (i) => i === 0,
+    meshVersion: () => meshVer,
+    meshCount: () => 2,
+    meshVertices: () => new Float32Array(18),
+    meshIndices: () => new Uint32Array([0, 1, 2]),
+    meshSurface: () => new Float32Array(0),
+    renderFrame: () => commands,
   };
 }
 
-function sampleSnapshot(overrides = {}) {
+function makeMockExec() {
+  const calls = { volumes: 0, textures: 0, meshes: 0, executes: 0 };
   return {
-    width: 10,
-    height: 10,
-    cellSize: 10,
-    potentials: new Float64Array(100).fill(0.5),
-    segments: new Float64Array([
-      45, 90, 45, 50, 1.0, 1.0,
-      45, 50, 35, 30, 0.3, 0.0,
-      45, 50, 45, 0, 1.0, 1.0,
-    ]),
-    segmentCount: 3,
-    envelope: new Float64Array(10).fill(15),
-    structures: new Float64Array([
-      1, 42, 48, 40,
-      2, 56, 68, 8.5,
-      5, 80, 86, 16,
-    ]),
-    structureCount: 3,
-    readouts: {
-      contacted: true,
-      strikeX: 45,
-      strikeY: 40,
-      struckStructureId: 1,
-      houseProtected: true,
-      sphereRadius: 45,
+    calls,
+    uploadVolume() {
+      calls.volumes += 1;
     },
-    ...overrides,
+    uploadTexture() {
+      calls.textures += 1;
+    },
+    uploadMesh() {
+      calls.meshes += 1;
+    },
+    execute() {
+      calls.executes += 1;
+    },
   };
 }
 
-describe("Lightning renderer", () => {
-  // worldToCanvas flips Y upward and fits world coordinates symmetrically inside padding
+describe("worldToCanvas", () => {
+  // Maps world coordinates into padded canvas space with upward Y axis
   it("maps world coordinates into canvas space with +Y pointing upward", () => {
     const pad = { left: 20, right: 20, top: 10, bottom: 10 };
     const bot = worldToCanvas(0, 0, 100, 100, 240, 220, pad);
@@ -103,48 +60,172 @@ describe("Lightning renderer", () => {
     assert.equal(top.x, 220);
     assert.equal(top.y, 10);
   });
+});
 
-  // renderLightningCanvas renders storm, rod, eta, and lichtenberg scenes with optional overlays
-  it("renders all four scenes with potential and rolling-sphere overlays", () => {
-    const offCtx = {
-      createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      putImageData() {},
-    };
-    const prevDoc = globalThis.document;
-    globalThis.document = {
-      createElement: () => ({ width: 0, height: 0, getContext: () => offCtx }),
-    };
-    try {
-      for (const scene of ["storm", "rod", "eta", "lichtenberg"]) {
-        const { canvas, counts } = makeMockCanvas();
-        renderLightningCanvas(canvas, sampleSnapshot(), {
-          scene,
-          showField: true,
-          showSphere: scene === "rod",
-        });
-        assert.equal(counts.drawImage, 1, `expected potential overlay in ${scene}`);
-        assert.ok(counts.stroke > 0, `expected bolt strokes in ${scene}`);
-        if (scene === "rod") {
-          assert.ok(
-            counts.fillText.some((t) => t.includes("R = 45 m")),
-            "expected rolling-sphere radius label",
-          );
-        }
-      }
-    } finally {
-      globalThis.document = prevDoc;
-    }
+describe("resizeCanvas", () => {
+  // Resizes canvas backing store with DPR clamping and 960 px max width cap
+  it("clamps backing buffer dimensions to 960 px width and 320x240 floor", () => {
+    const hiRes = { clientWidth: 1000, clientHeight: 625, width: 0, height: 0 };
+    const [w, h] = resizeCanvas(hiRes, 2);
+    assert.equal(w, 960);
+    assert.equal(h, 600);
+
+    const tiny = { clientWidth: 100, clientHeight: 80, width: 0, height: 0 };
+    const [tw, th] = resizeCanvas(tiny, 1);
+    assert.equal(tw, 320);
+    assert.equal(th, 240);
   });
+});
 
-  // Extracted layer helpers draw structures, rolling-sphere arcs, and charred wood segments directly
-  it("invokes drawRollingSphereOverlay, drawVillageStructures, and drawLightningSegments", () => {
-    const { ctx, counts } = makeMockCanvas();
-    const snap = sampleSnapshot();
-    const map = (wx, wy) => worldToCanvas(wx, wy, 90, 90, 640, 400, { left: 10, right: 10, top: 10, bottom: 10 });
-    drawRollingSphereOverlay(ctx, snap, map, 45, "rod");
-    drawVillageStructures(ctx, snap, map, "storm");
-    drawLightningSegments(ctx, snap, map, "lichtenberg");
-    assert.ok(counts.stroke >= 6);
-    assert.ok(counts.fillRect >= 2);
+describe("thunderWaveStatus", () => {
+  // Formats approaching wavefront, rolling thunder overhead, and empty states
+  it("reports advancing wavefront, rolling overhead, and clears after rumble", () => {
+    assert.equal(thunderWaveStatus(-1, 3.0, 0.5), "");
+    assert.equal(thunderWaveStatus(0.5, 0, 0.5), "");
+    const advancing = thunderWaveStatus(1.0, 3.0, 0.6);
+    assert.ok(advancing.includes("343 m"));
+    assert.ok(advancing.includes("2.0 s"));
+    assert.equal(thunderWaveStatus(3.1, 3.0, 0.6), "Thunder rolling overhead");
+    assert.equal(thunderWaveStatus(4.5, 3.0, 0.6), "");
+  });
+});
+
+describe("Viewport3D", () => {
+  // Uploads cloud volume once, caches meshes/textures across versions, and re-uploads on reset
+  it("syncs cloud volume, PBR textures, and meshes on demand and executes commands", () => {
+    const canvas = { clientWidth: 640, clientHeight: 400, width: 0, height: 0 };
+    const api = makeMockApi();
+    const exec = makeMockExec();
+    const vp = new Viewport3D(canvas, api, exec);
+
+    vp.render(1);
+    assert.equal(exec.calls.volumes, 1);
+    assert.equal(exec.calls.textures, 2);
+    assert.equal(exec.calls.meshes, 2);
+    assert.equal(exec.calls.executes, 1);
+
+    // Second frame with unchanged versions skips re-uploads.
+    vp.render(1);
+    assert.equal(exec.calls.volumes, 1);
+    assert.equal(exec.calls.textures, 2);
+    assert.equal(exec.calls.meshes, 2);
+    assert.equal(exec.calls.executes, 2);
+
+    // Version bump or reset triggers fresh uploads without re-uploading cloud volume.
+    api.bumpVersions();
+    vp.render(1);
+    assert.equal(exec.calls.textures, 4);
+    assert.equal(exec.calls.meshes, 4);
+
+    vp.reset();
+    vp.render(1);
+    assert.equal(exec.calls.volumes, 1);
+    assert.equal(exec.calls.textures, 6);
+    assert.equal(exec.calls.meshes, 6);
+  });
+});
+
+describe("playThunderCue", () => {
+  // Schedules low-pass filtered Web Audio thunder rumble at currentTime + delayS and no-ops when unavailable
+  it("schedules filtered thunder audio at delayS and no-ops without AudioContext", () => {
+    assert.equal(playThunderCue(-1, 1.0, () => null), false);
+    assert.equal(playThunderCue(1.5, 1.0, () => null), false);
+
+    let startedAt = null;
+    let stoppedAt = null;
+    const mockCtx = {
+      sampleRate: 8000,
+      currentTime: 2.0,
+      destination: {},
+      resume: () => Promise.resolve(),
+      createBuffer: (_ch, len) => ({ getChannelData: () => new Float32Array(len) }),
+      createBufferSource: () => ({
+        buffer: null,
+        connect() {},
+        start(t) {
+          startedAt = t;
+        },
+        stop(t) {
+          stoppedAt = t;
+        },
+      }),
+      createBiquadFilter: () => ({ type: "", frequency: { value: 0 }, connect() {} }),
+      createGain: () => ({ gain: { value: 0 }, connect() {} }),
+    };
+
+    const ok = playThunderCue(3.0, 1.2, () => mockCtx);
+    assert.equal(ok, true);
+    assert.equal(startedAt, 5.0);
+    assert.ok(Math.abs(stoppedAt - 6.2) < 1e-6);
+  });
+});
+
+describe("StormAnimator", () => {
+  // Drives stepped-leader descent, return-stroke flash, thunder audio cue, and cloud drift ticks when idle
+  it("animates return stroke decay, stops cleanly, and ticks cloud drift when idle", () => {
+    let clock = 1000;
+    const ticks = [];
+    const statuses = [];
+    const frames = new Map();
+    let nextId = 1;
+    const timers = new Map();
+    const anim = new StormAnimator({
+      onTick: (dt) => ticks.push(dt),
+      onStatus: (s) => statuses.push(s),
+      playThunder: () => true,
+      isHidden: () => false,
+      now: () => clock,
+      requestFrame: (cb) => {
+        const id = nextId++;
+        frames.set(id, cb);
+        return id;
+      },
+      cancelFrame: (id) => frames.delete(id),
+      setTimer: (cb) => {
+        const id = nextId++;
+        timers.set(id, cb);
+        return id;
+      },
+      clearTimer: (id) => timers.delete(id),
+    });
+
+    anim.startReturnStroke("storm", { thunderDelayS: 1.0, thunderDurationS: 0.4 });
+    assert.equal(anim.isFlashing(), true);
+    assert.equal(anim.lastLeaderStart, -0.16);
+    assert.equal(anim.lastThunderCue, null);
+    assert.ok(statuses[0].includes("Stepped leader"));
+
+    // Frame during stepped-leader descent before contact.
+    clock = 1060;
+    const leaderCb = frames.values().next().value;
+    frames.clear();
+    leaderCb(clock);
+    assert.equal(anim.lastThunderCue, null);
+
+    // Frame after contact triggers thunder audio cue and wavefront status.
+    clock = 1260;
+    const postCb = frames.values().next().value;
+    frames.clear();
+    postCb(clock);
+    assert.deepEqual(anim.lastThunderCue, { delayS: 1.0, durationS: 0.4 });
+    assert.ok(statuses.at(-1).includes("Thunder wavefront"));
+
+    // Past end of thunder window stops animation.
+    clock = 3700;
+    const endCb = frames.values().next().value;
+    frames.clear();
+    endCb(clock);
+    assert.equal(anim.isFlashing(), false);
+    assert.equal(statuses.at(-1), "");
+
+    // Cloud drift ticks when idle and snapshot exists.
+    anim.startCloudDrift(() => true);
+    clock = 6200;
+    const timerCb = timers.values().next().value;
+    timers.clear();
+    timerCb();
+    assert.equal(ticks.length, 4);
+    anim.dispose();
+    assert.equal(timers.size, 0);
   });
 });

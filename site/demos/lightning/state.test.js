@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { copyForScene } from "./copy.js";
-import { hashFromState, stateFromHash } from "./state.js";
+import { hashFromState, sceneDefaultsState, stateFromHash } from "./state.js";
 
 describe("Lightning state", () => {
   // Empty or unknown hash falls back to storm defaults
@@ -23,7 +23,7 @@ describe("Lightning state", () => {
       "#scene=rod&eta=99&seed=0&rodHeight=50&sphereRadius=5&showSphere=0&showField=1&batch=99",
     );
     assert.equal(st.scene, "rod");
-    assert.equal(st.eta, 3.5);
+    assert.equal(st.eta, 4.0);
     assert.equal(st.seed, 1);
     assert.equal(st.rodHeight, 30);
     assert.equal(st.sphereRadius, 20);
@@ -56,5 +56,16 @@ describe("Lightning state", () => {
       assert.equal(parsed.showField, orig.showField);
       assert.equal(parsed.showSphere, orig.showSphere);
     }
+  });
+
+  // sceneDefaultsState builds default parameters for each valid preset and falls back to storm
+  it("builds default state objects for valid presets and unknown names", () => {
+    const rod = sceneDefaultsState("rod");
+    assert.equal(rod.scene, "rod");
+    assert.equal(rod.showSphere, true);
+    assert.equal(rod.batch, 0);
+
+    const fallback = sceneDefaultsState("invalid");
+    assert.equal(fallback.scene, "storm");
   });
 });

@@ -1,9 +1,24 @@
-// 2D canvas renderer for simbiguity-lightning: night storm, rolling-sphere rod, η sweep, and Lichtenberg wood.
+// 3D WebGL2 viewport and pure HUD helpers for simbiguity-lightning:
+// syncs PBR textures, 3D Perlin-Worley thundercloud volume, and dynamic 3D
+// lightning bolt meshes into WebGL2Executor.
 
-import { drawLightningSegments } from "./render-bolt.js";
-import { drawRollingSphereOverlay, drawVillageStructures } from "./render-structures.js";
+/** Resizes a canvas backing buffer to match CSS layout scaled by clamped DPR. */
+export function resizeCanvas(canvas, dpr = 1) {
+  const cssW = canvas.clientWidth || 640;
+  const cssH = canvas.clientHeight || 480;
+  const scale = Math.min(dpr || 1, 1.5);
+  const maxW = 960;
+  const effScale = cssW * scale > maxW ? maxW / cssW : scale;
+  const w = Math.max(320, Math.round(cssW * effScale));
+  const h = Math.max(240, Math.round(cssH * effScale));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  return [w, h];
+}
 
-/** Maps world coordinates (metres, +Y up) into canvas pixel coordinates. */
+/** Maps world coordinates (metres, +Y up) into 2D overlay pixel coordinates. */
 export function worldToCanvas(wx, wy, worldW, worldH, cw, ch, pad) {
   const innerW = cw - pad.left - pad.right;
   const innerH = ch - pad.top - pad.bottom;
@@ -21,151 +36,93 @@ export function worldToCanvas(wx, wy, worldW, worldH, cw, ch, pad) {
   };
 }
 
-function drawPotentialOverlay(ctx, snap, map, cw, ch, alpha) {
-  const { width, height, cellSize, potentials } = snap;
-  if (!potentials || potentials.length === 0) return;
-  const off = document.createElement("canvas");
-  off.width = width;
-  off.height = height;
-  const octx = off.getContext("2d");
-  const img = octx.createImageData(width, height);
-  const data = img.data;
-
-  for (let y = 0; y < height; y++) {
-    const destY = height - 1 - y;
-    for (let x = 0; x < width; x++) {
-      const phi = Math.max(0, Math.min(1, potentials[y * width + x]));
-      // Deep indigo (φ=0 discharge) → electric cyan → warm amber (φ=1 ground)
-      const r = Math.round(20 + 225 * Math.pow(phi, 1.4));
-      const g = Math.round(35 + 170 * Math.sin(phi * Math.PI * 0.85));
-      const b = Math.round(95 + 150 * (1 - phi));
-      const p = (destY * width + x) * 4;
-      data[p] = r;
-      data[p + 1] = g;
-      data[p + 2] = b;
-      data[p + 3] = Math.round(alpha * 255);
-    }
+/**
+ * Formats an acoustic thunder-wavefront arrival cue from elapsed flash time
+ * and computed acoustic delay / rumble duration. Pure.
+ */
+export function thunderWaveStatus(elapsedS, delayS, durationS) {
+  if (!Number.isFinite(delayS) || delayS <= 0 || !Number.isFinite(elapsedS) || elapsedS < 0) {
+    return "";
   }
-  octx.putImageData(img, 0, 0);
-
-  const topLeft = map(0, (height - 1) * cellSize);
-  const botRight = map((width - 1) * cellSize, 0);
-  ctx.save();
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(off, topLeft.x, topLeft.y, botRight.x - topLeft.x, botRight.y - topLeft.y);
-  ctx.restore();
+  const rem = delayS - elapsedS;
+  if (rem > 0.05) {
+    const distM = Math.round(elapsedS * 343);
+    return `Thunder wavefront advancing (${distM} m) — arrival in ${rem.toFixed(1)} s`;
+  }
+  if (elapsedS <= delayS + Math.max(durationS || 0.5, 0.5)) {
+    return "Thunder rolling overhead";
+  }
+  return "";
 }
 
-function drawWoodBackground(ctx, cw, ch) {
-  const grad = ctx.createLinearGradient(0, 0, cw, ch);
-  grad.addColorStop(0, "#b98a5a");
-  grad.addColorStop(0.5, "#a87948");
-  grad.addColorStop(1, "#926538");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, cw, ch);
-
-  // Subtle horizontal oak wood grain lines
-  ctx.save();
-  ctx.strokeStyle = "rgba(68, 39, 14, 0.14)";
-  ctx.lineWidth = 1.4;
-  for (let i = 0; i < 42; i++) {
-    const yBase = (i / 42) * ch;
-    ctx.beginPath();
-    for (let x = 0; x <= cw; x += 24) {
-      const wave = Math.sin(x * 0.012 + i * 0.7) * 5 + Math.cos(x * 0.005 - i * 0.3) * 3;
-      if (x === 0) ctx.moveTo(x, yBase + wave);
-      else ctx.lineTo(x, yBase + wave);
-    }
-    ctx.stroke();
+/**
+ * WebGL2 3D viewport driver for the photorealistic storm lightning scene.
+ * Uploads static/dynamic meshes, procedural PBR textures, and the 3D storm
+ * cloud noise volume on demand, then replays Rust-encoded HDR draw commands.
+ */
+export class Viewport3D {
+  /**
+   * @param {HTMLCanvasElement} canvas
+   * @param {object} api wrapped lightning WASM bridge
+   * @param {object} exec WebGL2Executor instance
+   */
+  constructor(canvas, api, exec) {
+    this.canvas = canvas;
+    this.api = api;
+    this.exec = exec;
+    this.uploadedMeshVersion = -1;
+    this.uploadedTexVersion = -1;
+    this.uploadedCloudVolume = false;
   }
-  ctx.restore();
-}
 
-function drawNightSky(ctx, cw, ch, flashBoost) {
-  const grad = ctx.createLinearGradient(0, 0, 0, ch);
-  grad.addColorStop(0, flashBoost > 0 ? "#182442" : "#0b1121");
-  grad.addColorStop(0.65, flashBoost > 0 ? "#24355a" : "#152038");
-  grad.addColorStop(1, "#1b2436");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, cw, ch);
-
-  // Storm cloud bank at the top
-  ctx.save();
-  ctx.fillStyle = "rgba(18, 26, 44, 0.92)";
-  for (let i = 0; i < 9; i++) {
-    const cx = (i / 8) * cw;
-    const r = 46 + (i % 3) * 16;
-    ctx.beginPath();
-    ctx.arc(cx, 18 + (i % 2) * 10, r, 0, Math.PI * 2);
-    ctx.fill();
+  /** Forces textures and meshes to re-upload on the next render. */
+  reset() {
+    this.uploadedMeshVersion = -1;
+    this.uploadedTexVersion = -1;
   }
-  ctx.restore();
-}
 
-/** Renders the active lightning snapshot onto a 2D `<canvas>`. */
-export function renderLightningCanvas(canvas, snap, options) {
-  const ctx = canvas.getContext("2d");
-  if (!ctx || !snap) return;
-  const cw = canvas.width;
-  const ch = canvas.height;
-  const scene = options.scene || "storm";
+  /** Synchronizes GPU assets, encodes one HDR 3D frame, and executes draw commands. */
+  render(dpr = 1) {
+    const [w, h] = resizeCanvas(this.canvas, dpr);
 
-  const worldW = (snap.width - 1) * snap.cellSize;
-  const worldH = (snap.height - 1) * snap.cellSize;
-  const pad =
-    scene === "lichtenberg"
-      ? { left: 26, right: 26, top: 22, bottom: 22 }
-      : { left: 16, right: 16, top: 18, bottom: 26 };
-
-  const map = (wx, wy) => worldToCanvas(wx, wy, worldW, worldH, cw, ch, pad);
-
-  if (scene === "lichtenberg") {
-    drawWoodBackground(ctx, cw, ch);
-    if (options.showField) {
-      drawPotentialOverlay(ctx, snap, map, cw, ch, 0.45);
+    if (!this.uploadedCloudVolume && typeof this.api.cloudVolume === "function") {
+      const vol = this.api.cloudVolume();
+      if (vol && vol.size > 0 && vol.data && vol.data.length > 0) {
+        this.exec.uploadVolume(0, vol.size, vol.size, vol.size, vol.data, true);
+        this.uploadedCloudVolume = true;
+      }
     }
-    // Outer copper ring & central nail electrode
-    const center = map(worldW * 0.5, worldH * 0.5);
-    const ringR = worldW * 0.48 * center.scale;
-    ctx.save();
-    ctx.strokeStyle = "rgba(196, 118, 62, 0.85)";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(center.x, center.y, ringR, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
 
-    drawLightningSegments(ctx, snap, map, scene);
+    const texVersion = this.api.textureVersion();
+    if (texVersion !== this.uploadedTexVersion) {
+      const texCount = this.api.textureCount();
+      for (let i = 0; i < texCount; i++) {
+        this.exec.uploadTexture(
+          i,
+          this.api.textureWidth(i),
+          this.api.textureHeight(i),
+          this.api.texturePixels(i),
+          this.api.textureSrgb(i),
+        );
+      }
+      this.uploadedTexVersion = texVersion;
+    }
 
-    ctx.save();
-    ctx.fillStyle = "#d9d4ce";
-    ctx.strokeStyle = "#3a291c";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(center.x, center.y, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  } else {
-    drawNightSky(ctx, cw, ch, snap.readouts.contacted ? 1 : 0);
-    if (options.showField) {
-      drawPotentialOverlay(ctx, snap, map, cw, ch, 0.52);
+    const meshVersion = this.api.meshVersion();
+    if (meshVersion !== this.uploadedMeshVersion) {
+      const meshCount = this.api.meshCount();
+      for (let i = 0; i < meshCount; i++) {
+        this.exec.uploadMesh(
+          i,
+          this.api.meshVertices(i),
+          this.api.meshIndices(i),
+          this.api.meshSurface(i),
+        );
+      }
+      this.uploadedMeshVersion = meshVersion;
     }
-    if (options.showSphere && (scene === "rod" || scene === "storm")) {
-      drawRollingSphereOverlay(ctx, snap, map, snap.readouts.sphereRadius, scene);
-    }
-    if (scene === "storm" || scene === "rod") {
-      drawVillageStructures(ctx, snap, map, scene);
-    } else {
-      const g0 = map(0, 0);
-      ctx.fillStyle = "#121a28";
-      ctx.fillRect(0, g0.y, cw, ch - g0.y);
-      ctx.strokeStyle = "rgba(140, 175, 225, 0.35)";
-      ctx.beginPath();
-      ctx.moveTo(0, g0.y);
-      ctx.lineTo(cw, g0.y);
-      ctx.stroke();
-    }
-    drawLightningSegments(ctx, snap, map, scene);
+
+    const commands = this.api.renderFrame(w, h);
+    this.exec.execute(commands);
   }
 }

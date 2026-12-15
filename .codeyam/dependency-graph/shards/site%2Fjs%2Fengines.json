@@ -387,7 +387,6 @@
       "importedBy": [
         "site/examples/box-drop/load-physics.test.js::__file_root__",
         "site/js/engines/aeolian.test.js::__file_root__",
-        "site/js/engines/aurora.test.js::__file_root__",
         "site/js/engines/bioelectric.test.js::__file_root__",
         "site/js/engines/bridge.js::checkBridge",
         "site/js/engines/bridge.test.js::__file_root__",
@@ -411,7 +410,6 @@
       "importedBy": [
         "site/js/engines/aeolian.js::aeolianFromExports",
         "site/js/engines/audio.js::audioFromExports",
-        "site/js/engines/aurora.js::auroraFromExports",
         "site/js/engines/bioelectric.js::bioelectricFromExports",
         "site/js/engines/bridge.test.js::__file_root__",
         "site/js/engines/chemistry.js::chemistryFromExports",
@@ -505,7 +503,6 @@
       "importedBy": [
         "site/js/engines/aeolian.js::loadAeolian",
         "site/js/engines/audio.js::loadAudio",
-        "site/js/engines/aurora.js::loadAurora",
         "site/js/engines/bioelectric.js::loadBioelectric",
         "site/js/engines/chemistry.js::loadChemistry",
         "site/js/engines/ciphers.js::loadCiphers",
@@ -1708,7 +1705,7 @@
       "filePath": "site/js/engines/lightning.js",
       "importedBy": [
         "site/integration/lightning-wasm.test.js::__file_root__",
-        "site/js/engines/lightning.js::wrapBridge"
+        "site/js/engines/lightning.js::readSnapshot"
       ],
       "imports": [],
       "name": "decodeReadouts"
@@ -1738,6 +1735,16 @@
       ],
       "name": "loadLightning"
     },
+    "site/js/engines/lightning.js::readSnapshot": {
+      "filePath": "site/js/engines/lightning.js",
+      "importedBy": [
+        "site/js/engines/lightning.js::wrapBridge"
+      ],
+      "imports": [
+        "site/js/engines/lightning.js::decodeReadouts"
+      ],
+      "name": "readSnapshot"
+    },
     "site/js/engines/lightning.js::sceneCodeFor": {
       "filePath": "site/js/engines/lightning.js",
       "importedBy": [
@@ -1756,7 +1763,7 @@
         "site/js/engines/lightning.js::loadLightning"
       ],
       "imports": [
-        "site/js/engines/lightning.js::decodeReadouts",
+        "site/js/engines/lightning.js::readSnapshot",
         "site/js/engines/lightning.js::sceneCodeFor"
       ],
       "name": "wrapBridge"
@@ -2287,37 +2294,25 @@
     },
     "site/js/engines/optics-scene.js::encodeBasinCode": {
       "filePath": "site/js/engines/optics-scene.js",
-      "importedBy": [
-        "site/js/engines/optics.js::__file_root__",
-        "site/js/engines/optics.js::wrapBridge"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "encodeBasinCode"
     },
     "site/js/engines/optics-scene.js::renderCausticFrame": {
       "filePath": "site/js/engines/optics-scene.js",
-      "importedBy": [
-        "site/js/engines/optics.js::__file_root__",
-        "site/js/engines/optics.js::wrapBridge"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "renderCausticFrame"
     },
     "site/js/engines/optics-scene.js::uploadCausticMeshes": {
       "filePath": "site/js/engines/optics-scene.js",
-      "importedBy": [
-        "site/js/engines/optics.js::__file_root__",
-        "site/js/engines/optics.js::wrapBridge"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "uploadCausticMeshes"
     },
     "site/js/engines/optics-scene.js::uploadCausticTextures": {
       "filePath": "site/js/engines/optics-scene.js",
-      "importedBy": [
-        "site/js/engines/optics.js::__file_root__",
-        "site/js/engines/optics.js::wrapBridge"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "uploadCausticTextures"
     },
@@ -2362,10 +2357,7 @@
     },
     "site/js/engines/optics.js::decodeSpectralEval": {
       "filePath": "site/js/engines/optics.js",
-      "importedBy": [
-        "site/js/engines/optics.js::wrapBridge",
-        "site/js/engines/optics.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [
         "site/js/engines/optics.js::decodePoolEval"
       ],
@@ -2373,9 +2365,7 @@
     },
     "site/js/engines/optics.js::loadOptics": {
       "filePath": "site/js/engines/optics.js",
-      "importedBy": [
-        "site/demos/caustics/demo.js::boot"
-      ],
+      "importedBy": [],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
         "site/js/engines/optics.exports.js::EXPORTS",
@@ -4055,7 +4045,8 @@
       "imports": [
         "site/js/engines/weather.js::decodeJarOutput",
         "site/js/engines/weather.js::decodeNightOutput",
-        "site/js/engines/weather.js::decodeParcelOutput"
+        "site/js/engines/weather.js::decodeParcelOutput",
+        "site/js/engines/weather.js::wrapCloudScene"
       ],
       "name": "wrapBridge"
     },
@@ -4344,8 +4335,6 @@
         "site/js/engines/aeolian.js",
         "site/js/engines/aeolian.test.js",
         "site/js/engines/audio.js",
-        "site/js/engines/aurora.js",
-        "site/js/engines/aurora.test.js",
         "site/js/engines/bioelectric.js",
         "site/js/engines/bioelectric.test.js",
         "site/js/engines/bridge.test.js",

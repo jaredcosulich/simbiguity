@@ -61,6 +61,9 @@ function makeFakeWeatherExports(payload, failMessage = null) {
     weather_clouds_volume_size: () => 4,
     weather_clouds_volume_ptr: () => 768,
     weather_clouds_volume_len: () => 64,
+    weather_fingerprint: () => 1n,
+    weather_det_probe: () => 1n,
+    weather_det_replay: () => 1n,
   };
   for (const name of EXPORTS) {
     assert.equal(typeof exports[name], "function");

@@ -29,6 +29,8 @@ use simbiguity_physics_view::PhysicsView;
 use simbiguity_render::{encode_frame, FrameBuf};
 pub mod breakage;
 pub mod cloth;
+mod determinism;
+pub use determinism::{physics_det_probe, physics_det_replay, physics_fingerprint};
 pub mod granular;
 pub mod hands;
 pub mod mechanisms;

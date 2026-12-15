@@ -30,10 +30,29 @@ int32_t waves_advance(uint32_t h, uint32_t steps);
 const float* waves_audio_ptr(uint32_t h);
 
 /*
+ * Deterministic probe: builds scenario `scenario` from `seed`, steps it
+ * `steps` times, and returns the 64-bit FNV-1a state fingerprint.
+ */
+uint64_t waves_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Deterministic snapshot-replay check: builds scenario `scenario` from `seed`,
+ * steps it `steps` times, snapshots, steps `k` times, restores, steps `k`
+ * times again, and returns the matching fingerprint (or `0` on mismatch).
+ */
+uint64_t waves_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
  * Sets a string or pipe ringing: plucks a string at `position` (a fraction
  * of its length), or puffs a pulse into a pipe (position is ignored).
  */
 int32_t waves_excite(uint32_t h, double position, double amplitude);
+
+/*
+ * Deterministic 64-bit FNV-1a fingerprint of string, pipe, or tank handle
+ * `h`'s simulation state, or `0` for an invalid handle.
+ */
+uint64_t waves_fingerprint(uint32_t h);
 
 /* Releases a string, pipe or tank. Its handle may be reused. */
 int32_t waves_free(uint32_t h);

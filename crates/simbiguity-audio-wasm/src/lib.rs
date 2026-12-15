@@ -38,6 +38,7 @@
 
 pub mod catalog;
 pub mod contact;
+mod determinism;
 pub mod raster;
 pub mod render;
 pub mod state;
@@ -338,6 +339,49 @@ pub extern "C" fn audio_contact_roll(tilt_deg: f64, seed: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn audio_contact_roll_end() -> f64 {
     with(|s| s.roll_end)
+}
+
+/// Runs a deterministic acoustics probe for `(scenario, seed, steps)` and
+/// returns its 64-bit FNV-1a fingerprint.
+#[no_mangle]
+pub extern "C" fn audio_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Re-runs the deterministic acoustics probe for `steps + k` steps twice and
+/// returns the fingerprint when both runs match bit-for-bit, or `0` on
+/// mismatch.
+#[no_mangle]
+pub extern "C" fn audio_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
+}
+
+/// Returns a 64-bit FNV-1a fingerprint of the last audio output buffer
+/// (samples, heard metrics, or rendered pixels), falling back to a default
+/// determinism probe when no output has been produced yet.
+#[no_mangle]
+pub extern "C" fn audio_fingerprint() -> u64 {
+    with(|s| {
+        let has_samples = !s.samples.is_empty();
+        let has_heard = s.heard.iter().any(|&v| v != 0.0);
+        let has_pixels = !s.canvas.pixels.is_empty();
+        if !has_samples && !has_heard && !has_pixels {
+            return determinism::probe(0, 1, 1);
+        }
+        let mut fp = simbiguity_core::Fingerprint::new();
+        if has_samples {
+            fp.usize(s.samples.len());
+            fp.f32s(&s.samples);
+        }
+        if has_heard {
+            fp.f64s(&s.heard);
+        }
+        if has_pixels {
+            fp.usize(s.canvas.pixels.len());
+            fp.bytes(&s.canvas.pixels);
+        }
+        fp.finish()
+    })
 }
 
 #[cfg(test)]

@@ -30,10 +30,29 @@ uint32_t fluids_abi_version(void);
 int32_t fluids_advance(uint32_t h, uint32_t steps);
 
 /*
+ * Runs determinism scenario `scenario` with `seed` for `steps` fixed steps
+ * and returns its FNV-1a 64-bit state fingerprint.
+ */
+uint64_t fluids_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs determinism scenario `scenario` with `seed` for `steps` steps, then
+ * verifies snapshot/restore replay over `k` additional steps (returning `0`
+ * on mismatch).
+ */
+uint64_t fluids_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
  * The fixed time step of a room, tank or pool, seconds (negative status
  * on a bad handle).
  */
 double fluids_dt(uint32_t h);
+
+/*
+ * Returns the FNV-1a 64-bit state fingerprint of fluid session `h` (room,
+ * tank, or pool), or `0` for an invalid or freed handle.
+ */
+uint64_t fluids_fingerprint(uint32_t h);
 
 /* Frees a room or tank. */
 int32_t fluids_free(uint32_t h);

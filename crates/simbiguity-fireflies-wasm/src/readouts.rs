@@ -3,6 +3,7 @@
 
 use std::string::String;
 
+use simbiguity_core::determinism::Fingerprint;
 use simbiguity_core::Simulation;
 use simbiguity_rhythms::Swarm;
 use simbiguity_sky::night::NightSky;
@@ -87,30 +88,30 @@ pub(crate) fn write_readouts_json(
     out.len()
 }
 
+#[inline(never)]
+fn mix_swarm_slices(fp: &mut Fingerprint, swarm: &Swarm) {
+    fp.f64s(swarm.phases());
+    fp.f64s(swarm.flashes());
+    fp.f64s(swarm.frequencies());
+}
+
+/// Mixes swarm count, time, phases, flashes, and frequencies into `fp`.
+pub(crate) fn mix_swarm_fingerprint(fp: &mut Fingerprint, swarm: &Swarm) {
+    fp.usize(swarm.len());
+    fp.f64(swarm.state().time);
+    mix_swarm_slices(fp, swarm);
+}
+
 /// Deterministic 64-bit FNV-1a fingerprint of the swarm phases, flashes,
 /// frequencies, and night-sky illuminance.
-#[inline]
+#[inline(never)]
 pub(crate) fn swarm_fingerprint(swarm: &Swarm, night: &NightSky) -> u64 {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    let mix = |h: &mut u64, bits: u64| {
-        for b in bits.to_le_bytes() {
-            *h ^= u64::from(b);
-            *h = h.wrapping_mul(0x0000_0100_0000_01b3);
-        }
-    };
-    mix(&mut h, swarm.len() as u64);
-    mix(&mut h, swarm.state().time.to_bits());
-    mix(&mut h, night.horizontal_lux().to_bits());
-    for &p in swarm.phases() {
-        mix(&mut h, p.to_bits());
-    }
-    for &f in swarm.flashes() {
-        mix(&mut h, f.to_bits());
-    }
-    for &w in swarm.frequencies() {
-        mix(&mut h, w.to_bits());
-    }
-    h
+    let mut fp = Fingerprint::new();
+    fp.usize(swarm.len());
+    fp.f64(swarm.state().time);
+    fp.f64(night.horizontal_lux());
+    mix_swarm_slices(&mut fp, swarm);
+    fp.finish()
 }
 
 #[inline(never)]

@@ -19,6 +19,8 @@ use simbiguity_sky::tides::{
 };
 use simbiguity_sky::{night_sky, Place, SkyError, UtcDateTime};
 
+mod determinism;
+
 static mut OUT_BUF: Vec<f64> = Vec::new();
 static mut LAST_ERROR: String = String::new();
 
@@ -425,6 +427,35 @@ pub extern "C" fn sky_night_sky(
         ns.moonlight.color_temperature,
         ns.sun_elevation,
     ])
+}
+
+/// Runs a deterministic tides and night-sky probe for `(scenario, seed,
+/// steps)` and returns its 64-bit FNV-1a fingerprint.
+#[no_mangle]
+pub extern "C" fn sky_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Re-runs the deterministic sky probe for `steps + k` steps twice and returns
+/// the fingerprint when both runs match bit-for-bit, or `0` on mismatch.
+#[no_mangle]
+pub extern "C" fn sky_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
+}
+
+/// Returns a 64-bit FNV-1a fingerprint of the current `OUT_BUF` output buffer,
+/// falling back to a default determinism probe when the buffer is empty.
+#[no_mangle]
+pub extern "C" fn sky_fingerprint() -> u64 {
+    // SAFETY: WASM is single-threaded; reads the bridge output buffer only.
+    let slice: &[f64] = unsafe { OUT_BUF.as_slice() };
+    if slice.is_empty() {
+        return determinism::probe(0, 1, 1);
+    }
+    let mut fp = simbiguity_core::Fingerprint::new();
+    fp.usize(slice.len());
+    fp.f64s(slice);
+    fp.finish()
 }
 
 #[cfg(test)]

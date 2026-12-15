@@ -33,6 +33,25 @@ double* hemodynamics_alloc_f64(uintptr_t len);
  */
 int32_t hemodynamics_balloon_simulate(const double* u_ptr, uintptr_t u_len, double dt_s, double resting_volume_ml, double field_strength_t);
 
+/*
+ * Runs determinism scenario `scenario` with `seed` for `steps` fixed steps
+ * and returns its FNV-1a 64-bit state fingerprint.
+ */
+uint64_t hemodynamics_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs determinism scenario `scenario` with `seed` for `steps` steps, then
+ * verifies snapshot/restore replay over `k` additional steps (returning `0`
+ * on mismatch).
+ */
+uint64_t hemodynamics_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
+ * Returns the FNV-1a 64-bit fingerprint of the current hemodynamics output
+ * and summary metrics buffers, or `0` when no simulation has run yet.
+ */
+uint64_t hemodynamics_fingerprint(void);
+
 /* Frees a buffer previously allocated with [`hemodynamics_alloc_f64`]. */
 void hemodynamics_free_f64(double* ptr, uintptr_t len);
 

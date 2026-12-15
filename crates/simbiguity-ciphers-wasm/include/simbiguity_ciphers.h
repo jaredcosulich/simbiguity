@@ -34,6 +34,19 @@ uint32_t ciphers_decipher_keyword(const uint8_t* text_ptr, uintptr_t text_len, c
 /* Decipher shift */
 void ciphers_decipher_shift(const uint8_t* text_ptr, uintptr_t text_len, uint8_t shift_amount);
 
+/*
+ * Runs a deterministic cipher and cryptanalysis probe for `(scenario, seed,
+ * steps)` and returns its 64-bit FNV-1a fingerprint.
+ */
+uint64_t ciphers_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Re-runs the deterministic cipher probe for `steps + k` steps twice and
+ * returns the fingerprint when both runs match bit-for-bit, or `0` on
+ * mismatch.
+ */
+uint64_t ciphers_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
 /* Encipher keyword */
 uint32_t ciphers_encipher_keyword(const uint8_t* text_ptr, uintptr_t text_len, const uint8_t* key_ptr, uintptr_t key_len);
 
@@ -45,6 +58,13 @@ double ciphers_english_fit(const uint8_t* text_ptr, uintptr_t text_len);
 
 /* Estimate key length */
 uint32_t ciphers_estimate_key_length(const uint8_t* text_ptr, uintptr_t text_len);
+
+/*
+ * Returns a 64-bit FNV-1a fingerprint of the current `OUT_BUF` bytes (and
+ * non-zero `FITS_BUF` column scores), falling back to a default determinism
+ * probe when no output has been produced yet.
+ */
+uint64_t ciphers_fingerprint(void);
 
 /* Fits ptr */
 const double* ciphers_fits_ptr(void);

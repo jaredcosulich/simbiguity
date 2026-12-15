@@ -6,6 +6,8 @@ export const EXPORTS = Object.freeze([
   "glaciers_abi_version",
   "glaciers_advance",
   "glaciers_commands_ptr",
+  "glaciers_det_probe",
+  "glaciers_det_replay",
   "glaciers_encode",
   "glaciers_fingerprint",
   "glaciers_free",

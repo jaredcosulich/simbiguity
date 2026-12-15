@@ -113,6 +113,8 @@ function makeFakeRiversWasm({ ok = 1, errorMessage = "", width = 2, height = 2 }
     },
     rivers_mesh_version: () => version,
     rivers_fingerprint: () => 0x12345678n,
+    rivers_det_probe: () => 1n,
+    rivers_det_replay: () => 1n,
     rivers_mesh_count: () => 2,
     rivers_mesh_vertices_len: () => 6,
     rivers_mesh_vertices_ptr: () => vertOff * 4,

@@ -4,6 +4,9 @@
 /** Every export of simbiguity_sky_wasm.wasm; checked when it loads. */
 export const EXPORTS = Object.freeze([
   "sky_abi_version",
+  "sky_det_probe",
+  "sky_det_replay",
+  "sky_fingerprint",
   "sky_last_error_len",
   "sky_last_error_ptr",
   "sky_night_sky",

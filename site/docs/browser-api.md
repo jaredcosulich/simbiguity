@@ -177,7 +177,9 @@ same handle, given the same calls with the same numbers, produces
 bit-identical results on every machine. That is what puzzle checking, undo,
 replay and simbiguity's own tests rely on. Anything random is seeded
 explicitly through the API; no bridge reads the clock or a global random
-source.
+source. Every bridge also exports `<engine>_fingerprint`,
+`<engine>_det_probe`, and `<engine>_det_replay` for bit-exact native-vs-WASM
+and snapshot-replay checks.
 
 ## Drawing
 
@@ -219,6 +221,7 @@ each other by `repo-rules/src/bridge_api_tests.rs`, so it is always complete.
 | Group | Exports |
 |---|---|
 | status | `physics_abi_version`, `physics_last_error_len`, `physics_last_error_ptr` |
+| determinism | `physics_det_probe`, `physics_det_replay`, `physics_fingerprint` |
 | world | `physics_advance`, `physics_commands_ptr`, `physics_encode`, `physics_free`, `physics_mesh_count`, `physics_mesh_indices_len`, `physics_mesh_indices_ptr`, `physics_mesh_surface_len`, `physics_mesh_surface_ptr`, `physics_mesh_vertices_len`, `physics_mesh_vertices_ptr`, `physics_momentum`, `physics_new_ball_pit`, `physics_new_binary`, `physics_new_box_drop`, `physics_new_chain`, `physics_new_cloth`, `physics_new_cloth_scene`, `physics_new_cradle`, `physics_new_double_pendulum`, `physics_new_driven_oscillator`, `physics_new_figure_eight`, `physics_new_orbit`, `physics_new_pendulum`, `physics_new_projectile`, `physics_new_rolling_ramp`, `physics_new_sliding_block`, `physics_new_spring_mass`, `physics_new_tennis_racket`, `physics_particle_count`, `physics_positions_ptr`, `physics_push`, `physics_results_ptr`, `physics_set_camera`, `physics_set_driven_oscillator_c`, `physics_set_driven_oscillator_omega`, `physics_set_friction`, `physics_set_integrator`, `physics_set_restitution`, `physics_set_time_scale`, `physics_set_wind`, `physics_step_time_ms`, `physics_texture_count`, `physics_texture_height`, `physics_texture_pixels_len`, `physics_texture_pixels_ptr`, `physics_texture_srgb`, `physics_texture_width`, `physics_time` |
 | smooth (frame-pacing demo) | `physics_smooth_commands_ptr`, `physics_smooth_encode`, `physics_smooth_frame`, `physics_smooth_free`, `physics_smooth_idle`, `physics_smooth_mesh_count`, `physics_smooth_mesh_indices_len`, `physics_smooth_mesh_indices_ptr`, `physics_smooth_mesh_vertices_len`, `physics_smooth_mesh_vertices_ptr`, `physics_smooth_new`, `physics_smooth_readout`, `physics_smooth_set` |
 | mech (mechanisms demo: door, drawer, lever, lamp on joints) | `physics_mech_act`, `physics_mech_commands_ptr`, `physics_mech_encode`, `physics_mech_frame`, `physics_mech_free`, `physics_mech_idle`, `physics_mech_mesh_count`, `physics_mech_mesh_indices_len`, `physics_mech_mesh_indices_ptr`, `physics_mech_mesh_vertices_len`, `physics_mech_mesh_vertices_ptr`, `physics_mech_new`, `physics_mech_pause`, `physics_mech_preset`, `physics_mech_readout` |
@@ -232,6 +235,7 @@ each other by `repo-rules/src/bridge_api_tests.rs`, so it is always complete.
 | Group | Exports |
 |---|---|
 | status | `render_abi_version`, `render_last_error_len`, `render_last_error_ptr` |
+| determinism | `render_det_probe`, `render_det_replay`, `render_fingerprint` |
 | memory | `render_mem_alloc`, `render_mem_free` |
 | air | `render_air_advance`, `render_air_commands_ptr`, `render_air_encode`, `render_air_free`, `render_air_mesh_count`, `render_air_mesh_indices_len`, `render_air_mesh_indices_ptr`, `render_air_mesh_vertices_len`, `render_air_mesh_vertices_ptr`, `render_air_new`, `render_air_orbit`, `render_air_readouts`, `render_air_readouts_ptr`, `render_air_zoom` |
 | camera | `render_camera_commands_ptr`, `render_camera_encode`, `render_camera_focus_m`, `render_camera_free`, `render_camera_mesh_count`, `render_camera_mesh_indices_len`, `render_camera_mesh_indices_ptr`, `render_camera_mesh_vertices_len`, `render_camera_mesh_vertices_ptr`, `render_camera_new`, `render_camera_orbit`, `render_camera_readouts`, `render_camera_readouts_ptr`, `render_camera_set_lens`, `render_camera_step`, `render_camera_zoom` |
@@ -253,6 +257,7 @@ each other by `repo-rules/src/bridge_api_tests.rs`, so it is always complete.
 | Group | Exports |
 |---|---|
 | status | `circuits_abi_version`, `circuits_last_error_len`, `circuits_last_error_ptr` |
+| determinism | `circuits_det_probe`, `circuits_det_replay`, `circuits_fingerprint` |
 | memory | `circuits_mem_alloc`, `circuits_mem_free`, `circuits_out_len`, `circuits_out_ptr` |
 | circuit | `circuits_bulb_brightness`, `circuits_bulb_kelvin`, `circuits_bulb_lumens`, `circuits_free`, `circuits_has_solution`, `circuits_new`, `circuits_node`, `circuits_replace_bulb`, `circuits_results_len`, `circuits_results_ptr`, `circuits_set_integrator`, `circuits_set_value`, `circuits_solve`, `circuits_state_of_charge`, `circuits_step`, `circuits_toggle` |
 | parts | `circuits_add_battery`, `circuits_add_bjt`, `circuits_add_bulb`, `circuits_add_capacitor`, `circuits_add_cell`, `circuits_add_diode`, `circuits_add_inductor`, `circuits_add_led`, `circuits_add_opamp`, `circuits_add_resistor`, `circuits_add_signal`, `circuits_add_switch`, `circuits_add_tungsten_bulb`, `circuits_add_vcvs`, `circuits_add_wire` |
@@ -265,6 +270,7 @@ each other by `repo-rules/src/bridge_api_tests.rs`, so it is always complete.
 | Group | Exports |
 |---|---|
 | status | `circuits_view_abi_version`, `circuits_view_last_error_len`, `circuits_view_last_error_ptr` |
+| determinism | `circuits_view_det_probe`, `circuits_view_det_replay`, `circuits_view_fingerprint` |
 | memory | `circuits_view_mem_alloc`, `circuits_view_mem_free`, `circuits_view_out_len`, `circuits_view_out_ptr` |
 | 3D circuit | `circuits_view_add_probe`, `circuits_view_advance`, `circuits_view_commands_ptr`, `circuits_view_encode`, `circuits_view_free`, `circuits_view_new`, `circuits_view_new_from_layout`, `circuits_view_orbit`, `circuits_view_part_count`, `circuits_view_part_kind`, `circuits_view_pick`, `circuits_view_probe_samples_len`, `circuits_view_probe_samples_ptr`, `circuits_view_readouts`, `circuits_view_readouts_ptr`, `circuits_view_replace_bulb`, `circuits_view_seek`, `circuits_view_set_camera`, `circuits_view_set_volts`, `circuits_view_toggle`, `circuits_view_toggle_part`, `circuits_view_zoom` |
 | meshes | `circuits_view_mesh_count`, `circuits_view_mesh_indices_len`, `circuits_view_mesh_indices_ptr`, `circuits_view_mesh_vertices_len`, `circuits_view_mesh_vertices_ptr`, `circuits_view_vertex_stride` |
@@ -276,6 +282,7 @@ each other by `repo-rules/src/bridge_api_tests.rs`, so it is always complete.
 | Group | Exports |
 |---|---|
 | status | `thermal_abi_version`, `thermal_last_error_len`, `thermal_last_error_ptr` |
+| determinism | `thermal_det_probe`, `thermal_det_replay`, `thermal_fingerprint` |
 | scene | `thermal_advance`, `thermal_draw`, `thermal_free`, `thermal_new`, `thermal_readouts`, `thermal_set_heater`, `thermal_text_ptr` |
 | drawing | `thermal_commands_len`, `thermal_commands_ptr`, `thermal_labels_len`, `thermal_labels_ptr`, `thermal_mesh_count`, `thermal_mesh_indices_len`, `thermal_mesh_indices_ptr`, `thermal_mesh_vertices_len`, `thermal_mesh_vertices_ptr` |
 
@@ -284,6 +291,7 @@ each other by `repo-rules/src/bridge_api_tests.rs`, so it is always complete.
 | Group | Exports |
 |---|---|
 | status | `chemistry_abi_version`, `chemistry_last_error_len`, `chemistry_last_error_ptr` |
+| determinism | `chemistry_det_probe`, `chemistry_det_replay`, `chemistry_fingerprint` |
 | scene | `chemistry_advance`, `chemistry_draw`, `chemistry_free`, `chemistry_new`, `chemistry_readouts`, `chemistry_set_lamp`, `chemistry_text_ptr` |
 | flames | `chemistry_flame_new`, `chemistry_set_door`, `chemistry_set_wick` |
 | drawing | `chemistry_commands_len`, `chemistry_commands_ptr`, `chemistry_labels_len`, `chemistry_labels_ptr`, `chemistry_mesh_count`, `chemistry_mesh_indices_len`, `chemistry_mesh_indices_ptr`, `chemistry_mesh_vertices_len`, `chemistry_mesh_vertices_ptr` |
@@ -297,6 +305,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `colour_abi_version`, `colour_last_error_len`, `colour_last_error_ptr` |
+| determinism | `colour_det_probe`, `colour_det_replay`, `colour_fingerprint` |
 | scenes | `colour_blackbody`, `colour_fading`, `colour_metamerism`, `colour_mixing`, `colour_palette`, `colour_text_ptr` |
 
 ### waves: `simbiguity_waves_wasm.wasm`, `engines/waves.js`
@@ -304,6 +313,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `waves_abi_version`, `waves_last_error_len`, `waves_last_error_ptr` |
+| determinism | `waves_det_probe`, `waves_det_replay`, `waves_fingerprint` |
 | instruments | `waves_advance`, `waves_audio_ptr`, `waves_excite`, `waves_free`, `waves_measured_fundamental`, `waves_pipe_new`, `waves_record`, `waves_resonance`, `waves_sample_rate`, `waves_spectrum`, `waves_string_new` |
 | ripple tank | `waves_tank_advance`, `waves_tank_double_slit`, `waves_tank_measured_spacing`, `waves_tank_predicted_spacing`, `waves_tank_reset_intensity`, `waves_tank_settle_time`, `waves_tank_time` |
 | ocean | `waves_ocean_atlas_height`, `waves_ocean_atlas_ptr`, `waves_ocean_atlas_tex_id`, `waves_ocean_atlas_width`, `waves_ocean_buoy_height`, `waves_ocean_buoy_tilt_deg`, `waves_ocean_cmd_ptr`, `waves_ocean_detail_size`, `waves_ocean_dominant_wavelength`, `waves_ocean_encode`, `waves_ocean_foam_coverage`, `waves_ocean_free`, `waves_ocean_height_at`, `waves_ocean_mesh_count`, `waves_ocean_mesh_indices_len`, `waves_ocean_mesh_indices_ptr`, `waves_ocean_mesh_vertices_len`, `waves_ocean_mesh_vertices_ptr`, `waves_ocean_new`, `waves_ocean_normal_map_ptr`, `waves_ocean_normal_tex_id`, `waves_ocean_phase_speed`, `waves_ocean_roughness_map_ptr`, `waves_ocean_roughness_tex_id`, `waves_ocean_set_camera`, `waves_ocean_set_params`, `waves_ocean_set_weather_wind`, `waves_ocean_significant_height`, `waves_ocean_step`, `waves_ocean_velocity_y_at`, `waves_ocean_wind_speed` |
@@ -314,6 +324,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `audio_abi_version`, `audio_last_error_len`, `audio_last_error_ptr` |
+| determinism | `audio_det_probe`, `audio_det_replay`, `audio_fingerprint` |
 | room | `audio_material_count`, `audio_material_id_len`, `audio_material_id_ptr`, `audio_reset`, `audio_set_door`, `audio_set_listener`, `audio_set_room`, `audio_set_source` |
 | sound | `audio_hear`, `audio_heard_ptr`, `audio_impact`, `audio_impulse`, `audio_rt60`, `audio_sample_rate`, `audio_samples_ptr` |
 | contact sounds | `audio_contact_drop`, `audio_contact_latch`, `audio_contact_roll`, `audio_contact_roll_end`, `audio_contact_slide` |
@@ -324,6 +335,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `house_abi_version`, `house_last_error_len`, `house_last_error_ptr` |
+| determinism | `house_det_probe`, `house_det_replay`, `house_fingerprint` |
 | walk-through | `house_door_count`, `house_focus_m`, `house_free`, `house_look`, `house_new`, `house_pose`, `house_readouts`, `house_readouts_ptr`, `house_set_autofocus`, `house_set_door`, `house_set_head_bob`, `house_set_pose`, `house_set_view`, `house_step_exposure`, `house_walk` |
 | drawing | `house_commands_ptr`, `house_encode`, `house_mesh_count`, `house_mesh_indices_len`, `house_mesh_indices_ptr`, `house_mesh_surface_len`, `house_mesh_surface_ptr`, `house_mesh_vertices_len`, `house_mesh_vertices_ptr`, `house_texture_count`, `house_texture_height`, `house_texture_pixels_len`, `house_texture_pixels_ptr`, `house_texture_srgb`, `house_texture_width` |
 
@@ -332,6 +344,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `walk_abi_version`, `walk_last_error_len`, `walk_last_error_ptr` |
+| determinism | `walk_det_probe`, `walk_det_replay`, `walk_fingerprint` |
 | walking | `walk_advance`, `walk_free`, `walk_look`, `walk_new`, `walk_readouts`, `walk_readouts_ptr`, `walk_set_input`, `walk_set_pose`, `walk_step_exposure`, `walk_target_label_len`, `walk_target_label_ptr` |
 | props | `walk_push`, `walk_reset_props`, `walk_set_ramp_wetness` |
 | drawing | `walk_commands_ptr`, `walk_encode`, `walk_mesh_count`, `walk_mesh_indices_len`, `walk_mesh_indices_ptr`, `walk_mesh_surface_len`, `walk_mesh_surface_ptr`, `walk_mesh_vertices_len`, `walk_mesh_vertices_ptr`, `walk_texture_count`, `walk_texture_height`, `walk_texture_pixels_len`, `walk_texture_pixels_ptr`, `walk_texture_srgb`, `walk_texture_width` |
@@ -341,6 +354,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `fluids_abi_version`, `fluids_last_error_len`, `fluids_last_error_ptr` |
+| determinism | `fluids_det_probe`, `fluids_det_replay`, `fluids_fingerprint` |
 | simulation | `fluids_advance`, `fluids_dt`, `fluids_free`, `fluids_last_iterations`, `fluids_readouts`, `fluids_readouts_ptr` |
 | smoke rooms | `fluids_room_commands_ptr`, `fluids_room_encode`, `fluids_room_new`, `fluids_room_new_scaled`, `fluids_room_orbit`, `fluids_room_volume`, `fluids_room_volume_dim`, `fluids_room_volume_ptr`, `fluids_room_zoom` |
 | drawing | `fluids_mesh_count`, `fluids_mesh_indices_len`, `fluids_mesh_indices_ptr`, `fluids_mesh_vertices_len`, `fluids_mesh_vertices_ptr` |
@@ -352,6 +366,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `moisture_abi_version`, `moisture_last_error_len`, `moisture_last_error_ptr` |
+| determinism | `moisture_det_probe`, `moisture_det_replay`, `moisture_fingerprint` |
 | simulation | `moisture_advance`, `moisture_drip`, `moisture_drip_screen`, `moisture_free`, `moisture_new`, `moisture_orbit`, `moisture_readouts`, `moisture_set_air`, `moisture_text_ptr`, `moisture_zoom` |
 | drawing | `moisture_commands_ptr`, `moisture_encode`, `moisture_mesh_count`, `moisture_mesh_indices_len`, `moisture_mesh_indices_ptr`, `moisture_mesh_surface_len`, `moisture_mesh_surface_ptr`, `moisture_mesh_vertices_len`, `moisture_mesh_vertices_ptr`, `moisture_texture_count`, `moisture_texture_height`, `moisture_texture_pixels_len`, `moisture_texture_pixels_ptr`, `moisture_texture_srgb`, `moisture_texture_width` |
 
@@ -360,6 +375,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `flocks_abi_version`, `flocks_last_error_len`, `flocks_last_error_ptr` |
+| determinism | `flocks_det_probe`, `flocks_det_replay`, `flocks_fingerprint` |
 | simulation | `flocks_free`, `flocks_new`, `flocks_orbit`, `flocks_order_parameter`, `flocks_readouts`, `flocks_set_noise`, `flocks_set_predator_active`, `flocks_set_predator_pursue`, `flocks_set_wind`, `flocks_steer_predator`, `flocks_steer_predator_screen`, `flocks_step`, `flocks_text_ptr`, `flocks_transforms_len`, `flocks_transforms_ptr`, `flocks_zoom` |
 | drawing | `flocks_commands_ptr`, `flocks_encode`, `flocks_mesh_count`, `flocks_mesh_indices_len`, `flocks_mesh_indices_ptr`, `flocks_mesh_vertices_len`, `flocks_mesh_vertices_ptr` |
 | plot | `flocks_chart_commands_len`, `flocks_chart_commands_ptr`, `flocks_chart_draw`, `flocks_chart_labels_len`, `flocks_chart_labels_ptr`, `flocks_chart_mesh_count`, `flocks_chart_mesh_indices_len`, `flocks_chart_mesh_indices_ptr`, `flocks_chart_mesh_vertices_len`, `flocks_chart_mesh_vertices_ptr` |
@@ -369,6 +385,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `terrain_abi_version`, `terrain_last_error_len`, `terrain_last_error_ptr` |
+| determinism | `terrain_det_probe`, `terrain_det_replay`, `terrain_fingerprint` |
 | simulation | `terrain_free`, `terrain_hash`, `terrain_new`, `terrain_new_preset`, `terrain_reset`, `terrain_set_uplift`, `terrain_size`, `terrain_step`, `terrain_storm_seconds`, `terrain_storm_step`, `terrain_years` |
 | fields | `terrain_flow_ptr`, `terrain_heights_len`, `terrain_heights_ptr`, `terrain_lake_mask_ptr`, `terrain_layers_ptr`, `terrain_river_mask_ptr`, `terrain_sediment_ptr`, `terrain_water_ptr` |
 | drawing | `terrain_commands_ptr`, `terrain_encode`, `terrain_look`, `terrain_mesh_count`, `terrain_mesh_indices_len`, `terrain_mesh_indices_ptr`, `terrain_mesh_vertices_len`, `terrain_mesh_vertices_ptr`, `terrain_move`, `terrain_readouts`, `terrain_readouts_ptr`, `terrain_set_debug_rings`, `terrain_set_sky`, `terrain_set_view` |
@@ -378,6 +395,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `plants_abi_version`, `plants_last_error_len`, `plants_last_error_ptr` |
+| determinism | `plants_det_probe`, `plants_det_replay`, `plants_fingerprint` |
 | simulation | `plants_fall_drop_single`, `plants_fall_instance_count`, `plants_fall_instances_len`, `plants_fall_instances_ptr`, `plants_fall_set_mode`, `plants_fall_step`, `plants_fall_trajectory_len`, `plants_fall_trajectory_ptr`, `plants_free`, `plants_grow_year`, `plants_new`, `plants_orbit`, `plants_readouts`, `plants_reset_roots`, `plants_rings_bake_end_grain`, `plants_rings_bake_plank`, `plants_rings_compute`, `plants_rings_pixels_ptr`, `plants_set_age`, `plants_set_competition`, `plants_set_drought`, `plants_set_season`, `plants_set_species`, `plants_set_sun_hour`, `plants_set_wind`, `plants_step_roots`, `plants_step_wind`, `plants_text_ptr`, `plants_water_soil`, `plants_zoom` |
 | drawing | `plants_commands_ptr`, `plants_encode`, `plants_mesh_count`, `plants_mesh_indices_len`, `plants_mesh_indices_ptr`, `plants_mesh_version`, `plants_mesh_vertices_len`, `plants_mesh_vertices_ptr`, `plants_root_segments_len`, `plants_root_segments_ptr`, `plants_soil_dims`, `plants_soil_moisture_len`, `plants_soil_moisture_ptr` |
 | plot | `plants_chart_commands_len`, `plants_chart_commands_ptr`, `plants_chart_draw`, `plants_chart_labels_len`, `plants_chart_labels_ptr`, `plants_chart_mesh_count`, `plants_chart_mesh_indices_len`, `plants_chart_mesh_indices_ptr`, `plants_chart_mesh_vertices_len`, `plants_chart_mesh_vertices_ptr` |
@@ -388,6 +406,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `snow_abi_version`, `snow_last_error_len`, `snow_last_error_ptr` |
+| determinism | `snow_det_probe`, `snow_det_replay` |
 | simulation | `snow_advance`, `snow_fingerprint`, `snow_free`, `snow_new`, `snow_orbit`, `snow_readouts`, `snow_set_precip`, `snow_set_temp`, `snow_text_ptr`, `snow_zoom` |
 | drawing | `snow_commands_ptr`, `snow_encode`, `snow_mesh_count`, `snow_mesh_indices_len`, `snow_mesh_indices_ptr`, `snow_mesh_surface_len`, `snow_mesh_surface_ptr`, `snow_mesh_vertices_len`, `snow_mesh_vertices_ptr`, `snow_texture_count`, `snow_texture_height`, `snow_texture_pixels_len`, `snow_texture_pixels_ptr`, `snow_texture_srgb`, `snow_texture_width` |
 | crystal | `snow_crystal_clear_path`, `snow_crystal_fingerprint`, `snow_crystal_free`, `snow_crystal_new`, `snow_crystal_pixels_ptr`, `snow_crystal_push_layer`, `snow_crystal_readouts`, `snow_crystal_render`, `snow_crystal_reset`, `snow_crystal_run_path`, `snow_crystal_set_conditions`, `snow_crystal_step`, `snow_crystal_text_ptr` |
@@ -397,6 +416,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `ciphers_abi_version`, `ciphers_alloc`, `ciphers_free`, `ciphers_out_len`, `ciphers_out_ptr`, `ciphers_fits_ptr` |
+| determinism | `ciphers_det_probe`, `ciphers_det_replay`, `ciphers_fingerprint` |
 | simulation | `ciphers_column_fit`, `ciphers_decipher_keyword`, `ciphers_decipher_shift`, `ciphers_encipher_keyword`, `ciphers_encipher_shift`, `ciphers_english_fit`, `ciphers_estimate_key_length`, `ciphers_index_of_coincidence`, `ciphers_recover_key` |
 
 ### life: `simbiguity_life_wasm.wasm`, `engines/life.js`
@@ -404,6 +424,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `life_abi_version`, `life_last_error_len`, `life_last_error_ptr` |
+| determinism | `life_det_probe`, `life_det_replay`, `life_fingerprint` |
 | simulation | `life_free`, `life_new`, `life_readouts`, `life_run_season`, `life_set_cross`, `life_set_cycles`, `life_set_daisyworld`, `life_set_garden`, `life_set_spatial`, `life_spatial_action`, `life_spatial_rgba_len`, `life_spatial_rgba_ptr`, `life_step`, `life_text_ptr` |
 | plot | `life_commands_len`, `life_commands_ptr`, `life_draw`, `life_labels_len`, `life_labels_ptr`, `life_mesh_count`, `life_mesh_indices_len`, `life_mesh_indices_ptr`, `life_mesh_vertices_len`, `life_mesh_vertices_ptr` |
 
@@ -412,6 +433,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `bioelectric_abi_version`, `bioelectric_last_error_len`, `bioelectric_last_error_ptr`, `bioelectric_out_len`, `bioelectric_out_ptr` |
+| determinism | `bioelectric_det_probe`, `bioelectric_det_replay`, `bioelectric_fingerprint` |
 | simulation | `bioelectric_head_eval`, `bioelectric_heart_eval`, `bioelectric_silent_eval` |
 
 ### hemodynamics: `simbiguity_hemodynamics_wasm.wasm`, `engines/hemodynamics.js`
@@ -419,6 +441,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `hemodynamics_abi_version`, `hemodynamics_alloc_f64`, `hemodynamics_free_f64`, `hemodynamics_last_error_len`, `hemodynamics_last_error_ptr`, `hemodynamics_metrics_ptr`, `hemodynamics_out_len`, `hemodynamics_out_ptr` |
+| determinism | `hemodynamics_det_probe`, `hemodynamics_det_replay`, `hemodynamics_fingerprint` |
 | simulation | `hemodynamics_balloon_simulate`, `hemodynamics_hrf_convolve_block`, `hemodynamics_hrf_convolve_events`, `hemodynamics_hrf_deconvolve`, `hemodynamics_hrf_eval`, `hemodynamics_windkessel_simulate` |
 
 ### signals: `simbiguity_signals_wasm.wasm`, `engines/signals.js`
@@ -426,6 +449,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `signals_abi_version`, `signals_last_error_len`, `signals_last_error_ptr`, `signals_out_len`, `signals_out_ptr` |
+| determinism | `signals_det_probe`, `signals_det_replay`, `signals_fingerprint` |
 | simulation | `signals_alias_eval`, `signals_epochs_eval`, `signals_filter_eval`, `signals_sync_eval` |
 
 ### neurons: `simbiguity_neurons_wasm.wasm`, `engines/neurons.js`
@@ -433,6 +457,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `neurons_abi_version`, `neurons_alloc_f64`, `neurons_free_f64`, `neurons_last_error_len`, `neurons_last_error_ptr`, `neurons_metrics_ptr`, `neurons_out_len`, `neurons_out_ptr` |
+| determinism | `neurons_det_probe`, `neurons_det_replay`, `neurons_fingerprint` |
 | simulation | `neurons_axon_helmholtz`, `neurons_axon_propagate`, `neurons_hh_simulate`, `neurons_lif_fi_curve`, `neurons_network_oscillator` |
 
 ### perception: `simbiguity_perception_wasm.wasm`, `engines/perception.js`
@@ -440,6 +465,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `perception_abi_version`, `perception_alloc_f64`, `perception_free_f64`, `perception_last_error_len`, `perception_last_error_ptr`, `perception_out_len`, `perception_out_ptr` |
+| determinism | `perception_det_probe`, `perception_det_replay`, `perception_fingerprint` |
 | simulation | `perception_donders_from_samples`, `perception_reaction_eval`, `perception_retinotopy_compare`, `perception_retinotopy_forward`, `perception_retinotopy_inverse`, `perception_retinotopy_point`, `perception_sdt_eval`, `perception_sdt_from_rates`, `perception_staircase_replay`, `perception_staircase_run`, `perception_weber_eval` |
 
 ### rhythms: `simbiguity_rhythms_wasm.wasm`, `engines/rhythms.js`
@@ -447,6 +473,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `rhythms_abi_version`, `rhythms_last_error_len`, `rhythms_last_error_ptr`, `rhythms_out_len`, `rhythms_out_ptr` |
+| determinism | `rhythms_det_probe`, `rhythms_det_replay`, `rhythms_fingerprint` |
 | simulation | `rhythms_cortex_eval`, `rhythms_fireflies_eval`, `rhythms_fireflies_live_init`, `rhythms_fireflies_live_step`, `rhythms_fireflies_torch_pulse`, `rhythms_kuramoto_eval`, `rhythms_kuramoto_live_init`, `rhythms_kuramoto_live_step`, `rhythms_pair_eval`, `rhythms_pair_live_init`, `rhythms_pair_live_step`, `rhythms_wilson_cowan_eval` |
 
 ### learn: `simbiguity_learn_wasm.wasm`, `engines/learn.js`
@@ -454,6 +481,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `learn_abi_version`, `learn_last_error_len`, `learn_last_error_ptr`, `learn_metrics_ptr`, `learn_out_len`, `learn_out_ptr` |
+| determinism | `learn_det_probe`, `learn_det_replay`, `learn_fingerprint` |
 | simulation | `learn_masked_restore`, `learn_overfit_sweep`, `learn_probe_compare`, `learn_scaling_law` |
 
 ### turbid: `simbiguity_turbid_wasm.wasm`, `engines/turbid.js`
@@ -461,6 +489,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `turbid_abi_version`, `turbid_last_error_len`, `turbid_last_error_ptr`, `turbid_out_len`, `turbid_out_ptr` |
+| determinism | `turbid_det_probe`, `turbid_det_replay`, `turbid_fingerprint` |
 | simulation | `turbid_hand_eval`, `turbid_head_eval`, `turbid_slab_eval` |
 
 ### wind: `simbiguity_wind_wasm.wasm`, `engines/wind.js`
@@ -468,6 +497,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `wind_abi_version`, `wind_last_error_len`, `wind_last_error_ptr` |
+| determinism | `wind_det_probe`, `wind_det_replay` |
 | simulation | `wind_advance`, `wind_fingerprint`, `wind_free`, `wind_new`, `wind_orbit`, `wind_pack_field_texture`, `wind_packed_field_ptr`, `wind_readouts`, `wind_set_roughness`, `wind_set_wind`, `wind_text_ptr`, `wind_zoom` |
 | drawing | `wind_commands_ptr`, `wind_encode`, `wind_mesh_count`, `wind_mesh_indices_len`, `wind_mesh_indices_ptr`, `wind_mesh_surface_len`, `wind_mesh_surface_ptr`, `wind_mesh_version`, `wind_mesh_vertices_len`, `wind_mesh_vertices_ptr`, `wind_texture_count`, `wind_texture_height`, `wind_texture_pixels_len`, `wind_texture_pixels_ptr`, `wind_texture_srgb`, `wind_texture_width` |
 
@@ -476,6 +506,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `optics_abi_version`, `optics_last_error_len`, `optics_last_error_ptr`, `optics_out_len`, `optics_out_ptr`, `optics_rgba_len`, `optics_rgba_ptr` |
+| determinism | `optics_det_probe`, `optics_det_replay`, `optics_fingerprint` |
 | simulation | `optics_caustics_eval_spectral`, `optics_caustics_orbit`, `optics_caustics_poke_at`, `optics_caustics_set_basin`, `optics_caustics_set_camera`, `optics_caustics_set_dispersion`, `optics_caustics_zoom`, `optics_fresnel_transmittance`, `optics_pool_add_source`, `optics_pool_calm`, `optics_pool_depth_profile`, `optics_pool_drop`, `optics_pool_eval`, `optics_pool_free`, `optics_pool_new`, `optics_pool_set_lens`, `optics_pool_step` |
 | drawing | `optics_caustics_cmd_len`, `optics_caustics_cmd_ptr`, `optics_caustics_mesh_count`, `optics_caustics_mesh_indices_len`, `optics_caustics_mesh_indices_ptr`, `optics_caustics_mesh_surface_len`, `optics_caustics_mesh_surface_ptr`, `optics_caustics_mesh_vertices_len`, `optics_caustics_mesh_vertices_ptr`, `optics_caustics_render_frame`, `optics_caustics_texture_count`, `optics_caustics_texture_height`, `optics_caustics_texture_len`, `optics_caustics_texture_ptr`, `optics_caustics_texture_srgb`, `optics_caustics_texture_width` |
 
@@ -484,6 +515,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `rivers_abi_version`, `rivers_bed_ptr`, `rivers_cell_size`, `rivers_depth_ptr`, `rivers_froude_ptr`, `rivers_height`, `rivers_last_error_len`, `rivers_last_error_ptr`, `rivers_readouts_len`, `rivers_readouts_ptr`, `rivers_vx_ptr`, `rivers_vz_ptr`, `rivers_width` |
+| determinism | `rivers_det_probe`, `rivers_det_replay` |
 | simulation | `rivers_breach_dam`, `rivers_click_terrain`, `rivers_fingerprint`, `rivers_new`, `rivers_orbit`, `rivers_set_camera`, `rivers_set_manning`, `rivers_set_overlay`, `rivers_set_rain`, `rivers_set_weir`, `rivers_step`, `rivers_zoom` |
 | drawing | `rivers_commands_ptr`, `rivers_mesh_count`, `rivers_mesh_indices_len`, `rivers_mesh_indices_ptr`, `rivers_mesh_surface_len`, `rivers_mesh_surface_ptr`, `rivers_mesh_version`, `rivers_mesh_vertices_len`, `rivers_mesh_vertices_ptr`, `rivers_render_frame`, `rivers_texture_count`, `rivers_texture_height`, `rivers_texture_len`, `rivers_texture_ptr`, `rivers_texture_srgb`, `rivers_texture_width` |
 
@@ -492,6 +524,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `weather_abi_version`, `weather_last_error_len`, `weather_last_error_ptr`, `weather_out_len`, `weather_out_ptr` |
+| determinism | `weather_det_probe`, `weather_det_replay`, `weather_fingerprint` |
 | simulation | `weather_jar_eval`, `weather_night_eval`, `weather_parcel_eval` |
 | 3D scene | `weather_clouds_orbit`, `weather_clouds_scene_free`, `weather_clouds_scene_new`, `weather_clouds_set_night`, `weather_clouds_set_parcel`, `weather_clouds_tick`, `weather_clouds_zoom` |
 | drawing | `weather_clouds_commands_ptr`, `weather_clouds_mesh_count`, `weather_clouds_mesh_indices_len`, `weather_clouds_mesh_indices_ptr`, `weather_clouds_mesh_surface_len`, `weather_clouds_mesh_surface_ptr`, `weather_clouds_mesh_vertices_len`, `weather_clouds_mesh_vertices_ptr`, `weather_clouds_render_frame`, `weather_clouds_texture_count`, `weather_clouds_texture_height`, `weather_clouds_texture_pixels_len`, `weather_clouds_texture_pixels_ptr`, `weather_clouds_texture_srgb`, `weather_clouds_texture_width`, `weather_clouds_volume_len`, `weather_clouds_volume_ptr`, `weather_clouds_volume_size` |
@@ -501,6 +534,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `sky_abi_version`, `sky_last_error_len`, `sky_last_error_ptr`, `sky_out_len`, `sky_out_ptr` |
+| determinism | `sky_det_probe`, `sky_det_replay`, `sky_fingerprint` |
 | tides | `sky_tides_equilibrium`, `sky_tides_equilibrium_bulge_ring`, `sky_tides_station_constituents`, `sky_tides_station_predict` |
 | night sky | `sky_night_sky` |
 
@@ -509,6 +543,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `locomotion_abi_version`, `locomotion_last_error_len`, `locomotion_last_error_ptr`, `locomotion_out_len`, `locomotion_out_ptr` |
+| determinism | `locomotion_det_probe`, `locomotion_det_replay`, `locomotion_fingerprint` |
 | simulation | `locomotion_diagrams_eval`, `locomotion_eval`, `locomotion_ground_height`, `locomotion_live_init`, `locomotion_live_step` |
 
 ### lightning: `simbiguity_lightning_wasm.wasm`, `engines/lightning.js`
@@ -516,6 +551,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `lightning_abi_version`, `lightning_bolt_3d_segments`, `lightning_cell_size`, `lightning_cloud_volume_len`, `lightning_cloud_volume_ptr`, `lightning_cloud_volume_size`, `lightning_envelope_len`, `lightning_envelope_ptr`, `lightning_fractal_dim_3d`, `lightning_fractal_r2_3d`, `lightning_height`, `lightning_last_error_len`, `lightning_last_error_ptr`, `lightning_potentials_ptr`, `lightning_readouts_len`, `lightning_readouts_ptr`, `lightning_segments_count`, `lightning_segments_ptr`, `lightning_structures_count`, `lightning_structures_ptr`, `lightning_width` |
+| determinism | `lightning_det_probe`, `lightning_det_replay` |
 | simulation | `lightning_fingerprint`, `lightning_new`, `lightning_orbit_camera`, `lightning_run_batch`, `lightning_set_flash_time`, `lightning_set_params`, `lightning_set_view_flags`, `lightning_step`, `lightning_strike`, `lightning_tick`, `lightning_zoom_camera` |
 | drawing | `lightning_commands_len`, `lightning_commands_ptr`, `lightning_mesh_count`, `lightning_mesh_indices_len`, `lightning_mesh_indices_ptr`, `lightning_mesh_surface_len`, `lightning_mesh_surface_ptr`, `lightning_mesh_version`, `lightning_mesh_vertices_len`, `lightning_mesh_vertices_ptr`, `lightning_render_frame`, `lightning_texture_count`, `lightning_texture_height`, `lightning_texture_pixels_len`, `lightning_texture_pixels_ptr`, `lightning_texture_srgb`, `lightning_texture_version`, `lightning_texture_width` |
 
@@ -524,6 +560,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `aeolian_abi_version`, `aeolian_last_error_len`, `aeolian_last_error_ptr` |
+| determinism | `aeolian_det_probe`, `aeolian_det_replay` |
 | simulation | `aeolian_advance`, `aeolian_fingerprint`, `aeolian_flip_wind`, `aeolian_free`, `aeolian_new`, `aeolian_orbit`, `aeolian_readouts`, `aeolian_set_material`, `aeolian_set_wind`, `aeolian_text_ptr`, `aeolian_zoom` |
 | drawing | `aeolian_commands_ptr`, `aeolian_encode`, `aeolian_mesh_count`, `aeolian_mesh_indices_len`, `aeolian_mesh_indices_ptr`, `aeolian_mesh_surface_len`, `aeolian_mesh_surface_ptr`, `aeolian_mesh_version`, `aeolian_mesh_vertices_len`, `aeolian_mesh_vertices_ptr`, `aeolian_texture_count`, `aeolian_texture_height`, `aeolian_texture_pixels_len`, `aeolian_texture_pixels_ptr`, `aeolian_texture_srgb`, `aeolian_texture_width` |
 
@@ -532,6 +569,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `lava_abi_version`, `lava_last_error_len`, `lava_last_error_ptr` |
+| determinism | `lava_det_probe`, `lava_det_replay` |
 | simulation | `lava_advance`, `lava_fingerprint`, `lava_free`, `lava_new`, `lava_orbit`, `lava_readouts`, `lava_set_kind`, `lava_set_vent`, `lava_text_ptr`, `lava_zoom` |
 | drawing | `lava_commands_ptr`, `lava_encode`, `lava_mesh_count`, `lava_mesh_indices_len`, `lava_mesh_indices_ptr`, `lava_mesh_surface_len`, `lava_mesh_surface_ptr`, `lava_mesh_version`, `lava_mesh_vertices_len`, `lava_mesh_vertices_ptr`, `lava_texture_count`, `lava_texture_height`, `lava_texture_pixels_len`, `lava_texture_pixels_ptr`, `lava_texture_srgb`, `lava_texture_width` |
 
@@ -540,6 +578,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `morphogenesis_abi_version`, `morphogenesis_activator_ptr`, `morphogenesis_dispersion_len`, `morphogenesis_dispersion_ptr`, `morphogenesis_height`, `morphogenesis_last_error_len`, `morphogenesis_last_error_ptr`, `morphogenesis_preset_code`, `morphogenesis_preset_turing_unstable`, `morphogenesis_readouts_len`, `morphogenesis_readouts_ptr`, `morphogenesis_tail_activator_ptr`, `morphogenesis_tail_height`, `morphogenesis_tail_width`, `morphogenesis_width` |
+| determinism | `morphogenesis_det_probe`, `morphogenesis_det_replay`, `morphogenesis_fingerprint` |
 | simulation | `morphogenesis_new`, `morphogenesis_paint_spot`, `morphogenesis_set_diffusion_ratio`, `morphogenesis_set_gray_scott`, `morphogenesis_set_growth`, `morphogenesis_step` |
 
 ### stigmergy: `simbiguity_stigmergy_wasm.wasm`, `engines/stigmergy.js`
@@ -547,6 +586,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `stigmergy_abi_version`, `stigmergy_last_error_len`, `stigmergy_last_error_ptr` |
+| determinism | `stigmergy_det_probe`, `stigmergy_det_replay` |
 | simulation | `stigmergy_fingerprint`, `stigmergy_move_food`, `stigmergy_new`, `stigmergy_paint_obstacle`, `stigmergy_set_params`, `stigmergy_step` |
 | buffers | `stigmergy_agents_count`, `stigmergy_agents_ptr`, `stigmergy_height`, `stigmergy_markers_count`, `stigmergy_markers_ptr`, `stigmergy_obstacles_ptr`, `stigmergy_readouts_len`, `stigmergy_readouts_ptr`, `stigmergy_trail_a_ptr`, `stigmergy_trail_b_len`, `stigmergy_trail_b_ptr`, `stigmergy_tubes_count`, `stigmergy_tubes_ptr`, `stigmergy_width` |
 
@@ -555,6 +595,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `wildfire_abi_version`, `wildfire_arrival_ptr`, `wildfire_burn_ptr`, `wildfire_cell_size`, `wildfire_fingerprint`, `wildfire_flame_ptr`, `wildfire_fuel_ptr`, `wildfire_height`, `wildfire_heights_ptr`, `wildfire_intensity_ptr`, `wildfire_last_error_len`, `wildfire_last_error_ptr`, `wildfire_moisture_ptr`, `wildfire_readouts_len`, `wildfire_readouts_ptr`, `wildfire_width`, `wildfire_wind_x_ptr`, `wildfire_wind_z_ptr` |
+| determinism | `wildfire_det_probe`, `wildfire_det_replay` |
 | simulation | `wildfire_cut_firebreak`, `wildfire_drop_water`, `wildfire_ignite`, `wildfire_new`, `wildfire_set_moisture`, `wildfire_set_wind`, `wildfire_step` |
 | camera & pick | `wildfire_orbit_camera`, `wildfire_pick`, `wildfire_pick_x`, `wildfire_pick_z`, `wildfire_zoom_camera` |
 | render | `wildfire_commands_len`, `wildfire_commands_ptr`, `wildfire_mesh_count`, `wildfire_mesh_indices_len`, `wildfire_mesh_indices_ptr`, `wildfire_mesh_surface_len`, `wildfire_mesh_surface_ptr`, `wildfire_mesh_version`, `wildfire_mesh_vertices_len`, `wildfire_mesh_vertices_ptr`, `wildfire_render_frame`, `wildfire_texture_count`, `wildfire_texture_height`, `wildfire_texture_pixels_len`, `wildfire_texture_pixels_ptr`, `wildfire_texture_srgb`, `wildfire_texture_width` |
@@ -566,6 +607,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `epidemics_abi_version`, `epidemics_last_error_len`, `epidemics_last_error_ptr`, `epidemics_readouts_len`, `epidemics_readouts_ptr` |
+| determinism | `epidemics_det_probe`, `epidemics_det_replay`, `epidemics_fingerprint` |
 | simulation | `epidemics_free`, `epidemics_new`, `epidemics_step`, `epidemics_toggle_person` |
 | buffers | `epidemics_cmp_statuses_ptr`, `epidemics_edge_count`, `epidemics_edges_ptr`, `epidemics_ensemble_ptr`, `epidemics_ensemble_runs`, `epidemics_ensemble_stride`, `epidemics_history_len`, `epidemics_history_ptr`, `epidemics_history_stride`, `epidemics_node_count`, `epidemics_node_positions_ptr`, `epidemics_statuses_ptr` |
 
@@ -574,6 +616,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `quakes_abi_version`, `quakes_last_error_len`, `quakes_last_error_ptr` |
+| determinism | `quakes_det_probe`, `quakes_det_replay` |
 | simulation | `quakes_drag_driver`, `quakes_fingerprint`, `quakes_new`, `quakes_orbit`, `quakes_pick`, `quakes_pick_x`, `quakes_pick_y`, `quakes_set_camera`, `quakes_set_params`, `quakes_set_station`, `quakes_set_time_scale`, `quakes_set_visual_gain`, `quakes_step`, `quakes_trigger_quake`, `quakes_zoom` |
 | buffers | `quakes_blocks_count`, `quakes_blocks_ptr`, `quakes_buildings_len`, `quakes_buildings_ptr`, `quakes_grid_height`, `quakes_grid_width`, `quakes_hist_bins`, `quakes_hist_ptr`, `quakes_history_len`, `quakes_history_ptr`, `quakes_readouts_len`, `quakes_readouts_ptr`, `quakes_rupture_ptr`, `quakes_seismogram_ptr`, `quakes_seismogram_samples`, `quakes_stations_count`, `quakes_stations_ptr`, `quakes_stress_ptr` |
 | drawing | `quakes_commands_len`, `quakes_commands_ptr`, `quakes_encode`, `quakes_mesh_count`, `quakes_mesh_indices_len`, `quakes_mesh_indices_ptr`, `quakes_mesh_surface_len`, `quakes_mesh_surface_ptr`, `quakes_mesh_version`, `quakes_mesh_vertices_len`, `quakes_mesh_vertices_ptr`, `quakes_texture_count`, `quakes_texture_height`, `quakes_texture_pixels_len`, `quakes_texture_pixels_ptr`, `quakes_texture_srgb`, `quakes_texture_version`, `quakes_texture_width` |
@@ -583,6 +626,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `glaciers_abi_version`, `glaciers_last_error_len`, `glaciers_last_error_ptr` |
+| determinism | `glaciers_det_probe`, `glaciers_det_replay` |
 | simulation | `glaciers_advance`, `glaciers_fingerprint`, `glaciers_free`, `glaciers_new`, `glaciers_orbit`, `glaciers_readouts`, `glaciers_set_climate`, `glaciers_set_hide_ice`, `glaciers_text_ptr`, `glaciers_zoom` |
 | drawing | `glaciers_commands_ptr`, `glaciers_encode`, `glaciers_mesh_count`, `glaciers_mesh_indices_len`, `glaciers_mesh_indices_ptr`, `glaciers_mesh_surface_len`, `glaciers_mesh_surface_ptr`, `glaciers_mesh_version`, `glaciers_mesh_vertices_len`, `glaciers_mesh_vertices_ptr`, `glaciers_texture_count`, `glaciers_texture_height`, `glaciers_texture_pixels_len`, `glaciers_texture_pixels_ptr`, `glaciers_texture_srgb`, `glaciers_texture_width` |
 
@@ -591,6 +635,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `aurora_abi_version`, `aurora_last_error_len`, `aurora_last_error_ptr` |
+| determinism | `aurora_det_probe`, `aurora_det_replay` |
 | simulation | `aurora_fingerprint`, `aurora_free`, `aurora_new`, `aurora_orbit`, `aurora_readouts`, `aurora_set_camera`, `aurora_set_params`, `aurora_step`, `aurora_text_ptr`, `aurora_trigger_substorm`, `aurora_zoom` |
 | drawing | `aurora_commands_ptr`, `aurora_encode`, `aurora_mesh_count`, `aurora_mesh_indices_len`, `aurora_mesh_indices_ptr`, `aurora_mesh_surface_len`, `aurora_mesh_surface_ptr`, `aurora_mesh_version`, `aurora_mesh_vertices_len`, `aurora_mesh_vertices_ptr`, `aurora_texture_count`, `aurora_texture_height`, `aurora_texture_pixels_len`, `aurora_texture_pixels_ptr`, `aurora_texture_srgb`, `aurora_texture_width` |
 
@@ -599,6 +644,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `avalanche_abi_version`, `avalanche_last_error_len`, `avalanche_last_error_ptr` |
+| determinism | `avalanche_det_probe`, `avalanche_det_replay` |
 | simulation | `avalanche_click`, `avalanche_fingerprint`, `avalanche_free`, `avalanche_new`, `avalanche_new_custom`, `avalanche_orbit`, `avalanche_place_berm`, `avalanche_readouts`, `avalanche_set_camera`, `avalanche_set_params`, `avalanche_step`, `avalanche_text_ptr`, `avalanche_trigger_slab`, `avalanche_zoom` |
 | drawing | `avalanche_commands_ptr`, `avalanche_encode`, `avalanche_mesh_count`, `avalanche_mesh_indices_len`, `avalanche_mesh_indices_ptr`, `avalanche_mesh_surface_len`, `avalanche_mesh_surface_ptr`, `avalanche_mesh_version`, `avalanche_mesh_vertices_len`, `avalanche_mesh_vertices_ptr`, `avalanche_texture_count`, `avalanche_texture_height`, `avalanche_texture_pixels_len`, `avalanche_texture_pixels_ptr`, `avalanche_texture_srgb`, `avalanche_texture_width` |
 
@@ -607,6 +653,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `surf_abi_version`, `surf_last_error_len`, `surf_last_error_ptr` |
+| determinism | `surf_det_probe`, `surf_det_replay` |
 | simulation | `surf_clear_dye`, `surf_drop_dye_at_pixel`, `surf_drop_dye_default`, `surf_fingerprint`, `surf_free`, `surf_new`, `surf_orbit`, `surf_readouts`, `surf_set_camera`, `surf_set_params`, `surf_step`, `surf_text_ptr`, `surf_zoom` |
 | drawing | `surf_commands_ptr`, `surf_encode`, `surf_mesh_count`, `surf_mesh_indices_len`, `surf_mesh_indices_ptr`, `surf_mesh_surface_len`, `surf_mesh_surface_ptr`, `surf_mesh_version`, `surf_mesh_vertices_len`, `surf_mesh_vertices_ptr`, `surf_texture_count`, `surf_texture_height`, `surf_texture_pixels_len`, `surf_texture_pixels_ptr`, `surf_texture_srgb`, `surf_texture_width` |
 
@@ -615,6 +662,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `fireflies_abi_version`, `fireflies_last_error_len`, `fireflies_last_error_ptr` |
+| determinism | `fireflies_det_probe`, `fireflies_det_replay` |
 | simulation | `fireflies_advance`, `fireflies_fingerprint`, `fireflies_free`, `fireflies_mean_frequency_hz`, `fireflies_moon_lux`, `fireflies_new`, `fireflies_orbit`, `fireflies_order_r`, `fireflies_pick_torch`, `fireflies_readouts`, `fireflies_set_controls`, `fireflies_set_eye_level`, `fireflies_set_night`, `fireflies_text_ptr`, `fireflies_torch_pulse`, `fireflies_zoom` |
 | drawing | `fireflies_commands_len`, `fireflies_commands_ptr`, `fireflies_encode`, `fireflies_mesh_count`, `fireflies_mesh_indices_len`, `fireflies_mesh_indices_ptr`, `fireflies_mesh_surface_len`, `fireflies_mesh_surface_ptr`, `fireflies_mesh_version`, `fireflies_mesh_vertices_len`, `fireflies_mesh_vertices_ptr`, `fireflies_texture_count`, `fireflies_texture_height`, `fireflies_texture_pixels_len`, `fireflies_texture_pixels_ptr`, `fireflies_texture_srgb`, `fireflies_texture_width` |
 

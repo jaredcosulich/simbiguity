@@ -7,6 +7,7 @@
 #![deny(missing_docs)]
 
 mod camera;
+mod determinism;
 pub mod foliage;
 pub mod geometry;
 pub mod glow;
@@ -24,6 +25,7 @@ mod tests;
 use simbiguity_rhythms::RhythmsError;
 use std::boxed::Box;
 
+pub use determinism::{fireflies_det_probe, fireflies_det_replay};
 pub use presets::{
     PresetConfig, PresetKind, FIELD_SIZE, FULL_MOON_JD, NEW_MOON_JD, QUARTER_MOON_JD,
 };
@@ -117,6 +119,17 @@ pub extern "C" fn fireflies_free(handle: usize) {
     }
 }
 
+#[inline(never)]
+fn finish_result(res: Result<(), RhythmsError>) -> i32 {
+    match res {
+        Ok(()) => 0,
+        Err(e) => {
+            status::set_error(error_message(e));
+            -1
+        }
+    }
+}
+
 /// Advances the firefly swarm by `seconds` simulated seconds using 1/120 s substeps.
 #[no_mangle]
 pub extern "C" fn fireflies_advance(handle: usize, seconds: f64) -> i32 {
@@ -124,13 +137,7 @@ pub extern "C" fn fireflies_advance(handle: usize, seconds: f64) -> i32 {
     let Some(view) = ptr_mut(handle) else {
         return -1;
     };
-    match view.advance(seconds) {
-        Ok(()) => 0,
-        Err(e) => {
-            status::set_error(error_message(e));
-            -1
-        }
-    }
+    finish_result(view.advance(seconds))
 }
 
 /// Updates coupling `epsilon`, visibility `radius`, Ermentrout `adapt`,
@@ -157,13 +164,7 @@ pub extern "C" fn fireflies_set_controls(
         torch_period,
         occluder_enabled: wall_on != 0,
     };
-    match view.set_controls(controls) {
-        Ok(()) => 0,
-        Err(e) => {
-            status::set_error(error_message(e));
-            -1
-        }
-    }
+    finish_result(view.set_controls(controls))
 }
 
 /// Fires an immediate manual amber torch pulse across the meadow.
@@ -173,13 +174,7 @@ pub extern "C" fn fireflies_torch_pulse(handle: usize, strength: f64) -> i32 {
     let Some(view) = ptr_mut(handle) else {
         return -1;
     };
-    match view.torch_pulse(strength) {
-        Ok(()) => 0,
-        Err(e) => {
-            status::set_error(error_message(e));
-            -1
-        }
-    }
+    finish_result(view.torch_pulse(strength))
 }
 
 /// Casts a camera ray through pixel `(px, py)` in a `width × height` canvas,
@@ -240,13 +235,7 @@ pub extern "C" fn fireflies_set_night(handle: usize, jd: f64) -> i32 {
     let Some(view) = ptr_mut(handle) else {
         return -1;
     };
-    match view.set_night(jd) {
-        Ok(()) => 0,
-        Err(e) => {
-            status::set_error(error_message(e));
-            -1
-        }
-    }
+    finish_result(view.set_night(jd))
 }
 
 /// Returns the dynamic mesh version counter.

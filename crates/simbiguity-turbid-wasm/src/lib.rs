@@ -11,6 +11,7 @@
 
 extern crate alloc;
 
+mod determinism;
 pub mod eval;
 
 use alloc::string::String;
@@ -150,4 +151,34 @@ pub unsafe extern "C" fn turbid_hand_eval(
         Ok(()) => 1,
         Err(e) => fail(turbid_error_str(&e)),
     }
+}
+
+/// Runs a deterministic turbid-media diffusion and seeded Monte Carlo probe
+/// for `(scenario, seed, steps)` and returns its 64-bit FNV-1a fingerprint.
+#[no_mangle]
+pub extern "C" fn turbid_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Re-runs the deterministic turbid-media probe for `steps + k` steps twice
+/// and returns the fingerprint when both runs match bit-for-bit, or `0` on
+/// mismatch.
+#[no_mangle]
+pub extern "C" fn turbid_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
+}
+
+/// Returns a 64-bit FNV-1a fingerprint of the current `OUT_F64` output buffer,
+/// falling back to a default determinism probe when the buffer is empty.
+#[no_mangle]
+pub extern "C" fn turbid_fingerprint() -> u64 {
+    // SAFETY: WASM is single-threaded; reads the bridge output buffer only.
+    let slice: &[f64] = unsafe { OUT_F64.as_slice() };
+    if slice.is_empty() {
+        return determinism::probe(0, 1, 1);
+    }
+    let mut fp = simbiguity_core::Fingerprint::new();
+    fp.usize(slice.len());
+    fp.f64s(slice);
+    fp.finish()
 }

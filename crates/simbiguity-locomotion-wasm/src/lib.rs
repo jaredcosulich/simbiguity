@@ -6,6 +6,7 @@
 #![allow(static_mut_refs)]
 #![allow(clippy::missing_safety_doc)]
 
+mod determinism;
 mod swim_fly;
 
 pub use swim_fly::{
@@ -456,6 +457,38 @@ pub unsafe extern "C" fn locomotion_diagrams_eval(dt: f64, seed: u64) -> i32 {
         }
     }
     write_out_buf(out)
+}
+
+/// Runs determinism scenario `scenario` with `seed` for `steps` fixed steps
+/// and returns its FNV-1a 64-bit state fingerprint.
+#[no_mangle]
+pub extern "C" fn locomotion_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Runs determinism scenario `scenario` with `seed` for `steps` steps, then
+/// verifies snapshot/restore replay over `k` additional steps (returning `0`
+/// on mismatch).
+#[no_mangle]
+pub extern "C" fn locomotion_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
+}
+
+/// Returns the FNV-1a 64-bit fingerprint of the active live animal (or the
+/// latest output buffer when no live animal is active), or `0` when empty.
+#[no_mangle]
+pub extern "C" fn locomotion_fingerprint() -> u64 {
+    unsafe {
+        if let Some(live) = LIVE_ANIMAL.as_ref() {
+            return determinism::fingerprint_animal(&live.animal);
+        }
+        if OUT_BUF.is_empty() {
+            return 0;
+        }
+        let mut fp = simbiguity_core::Fingerprint::new();
+        fp.usize(OUT_BUF.len()).f64s(&OUT_BUF);
+        fp.finish()
+    }
 }
 
 #[cfg(test)]

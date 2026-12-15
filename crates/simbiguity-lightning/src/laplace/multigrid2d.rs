@@ -309,21 +309,20 @@ pub(super) fn prolongate_add_2d(
 
             // Left edge pair (cx = 0).
             if ff[0] == 0 {
-                fu[0] += 0.0625 * (12.0 * ca[0] + 4.0 * cb[0]);
+                fu[0] += 0.0625 * (9.0 * ca[0] + 3.0 * ca[0] + 3.0 * cb[0] + cb[0]);
             }
             if ff[1] == 0 {
                 fu[1] += 0.0625 * (9.0 * ca[0] + 3.0 * ca[1] + 3.0 * cb[0] + cb[1]);
             }
             for cx in 1..(cw - 1) {
                 let fx = cx * 2;
-                let a_c = ca[cx];
-                let b_c = cb[cx];
-                let base = 9.0 * a_c + 3.0 * b_c;
+                let a_c = 9.0 * ca[cx];
+                let b_c = 3.0 * cb[cx];
                 if ff[fx] == 0 {
-                    fu[fx] += 0.0625 * (base + 3.0 * ca[cx - 1] + cb[cx - 1]);
+                    fu[fx] += 0.0625 * (a_c + 3.0 * ca[cx - 1] + b_c + cb[cx - 1]);
                 }
                 if ff[fx + 1] == 0 {
-                    fu[fx + 1] += 0.0625 * (base + 3.0 * ca[cx + 1] + cb[cx + 1]);
+                    fu[fx + 1] += 0.0625 * (a_c + 3.0 * ca[cx + 1] + b_c + cb[cx + 1]);
                 }
             }
             // Right edge pair (cx = cw - 1).
@@ -334,7 +333,8 @@ pub(super) fn prolongate_add_2d(
                     0.0625 * (9.0 * ca[last] + 3.0 * ca[last - 1] + 3.0 * cb[last] + cb[last - 1]);
             }
             if ff[fx + 1] == 0 {
-                fu[fx + 1] += 0.0625 * (12.0 * ca[last] + 4.0 * cb[last]);
+                fu[fx + 1] +=
+                    0.0625 * (9.0 * ca[last] + 3.0 * ca[last] + 3.0 * cb[last] + cb[last]);
             }
         }
         return;
@@ -502,7 +502,6 @@ pub(super) fn rb_sor_2d_fast(
     }
     #[cfg(target_arch = "wasm32")]
     {
-        let _ = unit_omega;
         for colour in 0..2usize {
             for y in iy0..iy1 {
                 let row = y * w;
@@ -511,7 +510,11 @@ pub(super) fn rb_sor_2d_fast(
                     let i = row + x;
                     if fixed[i] == 0 {
                         let target = 0.25 * (u[i - 1] + u[i + 1] + u[i - w] + u[i + w]);
-                        u[i] += omega * (target - u[i]);
+                        if unit_omega {
+                            u[i] = target;
+                        } else {
+                            u[i] += omega * (target - u[i]);
+                        }
                     }
                     x += 2;
                 }

@@ -827,6 +827,46 @@
       ],
       "name": "surface"
     },
+    "crates/simbiguity-audio-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-audio-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-audio-wasm/src/determinism.rs::replay",
+        "crates/simbiguity-audio-wasm/src/lib.rs::audio_det_probe",
+        "crates/simbiguity-audio-wasm/src/lib.rs::audio_fingerprint"
+      ],
+      "imports": [
+        "crates/simbiguity-audio-wasm/src/state.rs::State",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "clamp",
+        "default",
+        "f64",
+        "f64s",
+        "finish",
+        "from",
+        "hear",
+        "is_ok",
+        "max",
+        "min",
+        "new",
+        "rt60"
+      ]
+    },
+    "crates/simbiguity-audio-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-audio-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-audio-wasm/src/lib.rs::audio_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-audio-wasm/src/determinism.rs::probe"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "saturating_add"
+      ]
+    },
     "crates/simbiguity-audio-wasm/src/lib.rs::G": {
       "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
       "importedBy": [
@@ -919,6 +959,53 @@
       "name": "audio_contact_slide",
       "namedMethods": [
         "book_slide_sound"
+      ]
+    },
+    "crates/simbiguity-audio-wasm/src/lib.rs::audio_det_probe": {
+      "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-audio-wasm/src/determinism.rs::probe"
+      ],
+      "name": "audio_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-audio-wasm/src/lib.rs::audio_det_replay": {
+      "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-audio-wasm/src/determinism.rs::replay"
+      ],
+      "name": "audio_det_replay",
+      "namedMethods": [
+        "replay"
+      ]
+    },
+    "crates/simbiguity-audio-wasm/src/lib.rs::audio_fingerprint": {
+      "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-audio-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-audio-wasm/src/lib.rs::with",
+        "crates/simbiguity-audio-wasm/src/state.rs::State::heard",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint::new"
+      ],
+      "name": "audio_fingerprint",
+      "namedMethods": [
+        "any",
+        "bytes",
+        "f32s",
+        "f64s",
+        "finish",
+        "is_empty",
+        "iter",
+        "len",
+        "new",
+        "probe",
+        "usize"
       ]
     },
     "crates/simbiguity-audio-wasm/src/lib.rs::audio_hear": {
@@ -1247,6 +1334,7 @@
         "crates/simbiguity-audio-wasm/src/lib.rs::audio_contact_roll",
         "crates/simbiguity-audio-wasm/src/lib.rs::audio_contact_roll_end",
         "crates/simbiguity-audio-wasm/src/lib.rs::audio_contact_slide",
+        "crates/simbiguity-audio-wasm/src/lib.rs::audio_fingerprint",
         "crates/simbiguity-audio-wasm/src/lib.rs::audio_hear",
         "crates/simbiguity-audio-wasm/src/lib.rs::audio_heard_ptr",
         "crates/simbiguity-audio-wasm/src/lib.rs::audio_image_height",
@@ -1818,6 +1906,7 @@
     "crates/simbiguity-audio-wasm/src/state.rs::State": {
       "filePath": "crates/simbiguity-audio-wasm/src/state.rs",
       "importedBy": [
+        "crates/simbiguity-audio-wasm/src/determinism.rs::probe",
         "crates/simbiguity-audio-wasm/src/lib.rs::audio_reset",
         "crates/simbiguity-audio-wasm/src/lib.rs::store",
         "crates/simbiguity-audio-wasm/src/lib.rs::with",
@@ -2023,6 +2112,7 @@
     "crates/simbiguity-audio-wasm/src/state.rs::State::heard": {
       "filePath": "crates/simbiguity-audio-wasm/src/state.rs",
       "importedBy": [
+        "crates/simbiguity-audio-wasm/src/lib.rs::audio_fingerprint",
         "crates/simbiguity-audio-wasm/src/lib.rs::audio_heard_ptr",
         "crates/simbiguity-audio-wasm/src/render.rs::draw_plan",
         "crates/simbiguity-audio-wasm/src/state.rs::State",
@@ -2306,10 +2396,27 @@
         "crates/simbiguity-math/src/float.rs"
       ]
     },
+    "crates/simbiguity-audio-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-audio-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-audio-wasm/src/lib.rs",
+        "crates/simbiguity-audio-wasm/src/lib.rs",
+        "crates/simbiguity-audio-wasm/src/lib.rs",
+        "crates/simbiguity-audio-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-audio-wasm/src/state.rs",
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs"
+      ]
+    },
     "crates/simbiguity-audio-wasm/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-audio-wasm/src/catalog.rs",
         "crates/simbiguity-audio-wasm/src/contact.rs",
+        "crates/simbiguity-audio-wasm/src/determinism.rs",
         "crates/simbiguity-audio-wasm/src/raster.rs",
         "crates/simbiguity-audio-wasm/src/render.rs",
         "crates/simbiguity-audio-wasm/src/state.rs",
@@ -2332,6 +2439,10 @@
         "crates/simbiguity-audio-wasm/src/contact.rs",
         "crates/simbiguity-audio-wasm/src/contact.rs",
         "crates/simbiguity-audio-wasm/src/contact.rs",
+        "crates/simbiguity-audio-wasm/src/determinism.rs",
+        "crates/simbiguity-audio-wasm/src/determinism.rs",
+        "crates/simbiguity-audio-wasm/src/determinism.rs",
+        "crates/simbiguity-audio-wasm/src/determinism.rs",
         "crates/simbiguity-audio-wasm/src/raster.rs",
         "crates/simbiguity-audio-wasm/src/render.rs",
         "crates/simbiguity-audio-wasm/src/render.rs",
@@ -2352,7 +2463,8 @@
         "crates/simbiguity-audio/src/impact.rs",
         "crates/simbiguity-audio/src/impact.rs",
         "crates/simbiguity-audio/src/impulse.rs",
-        "crates/simbiguity-audio/src/lib.rs"
+        "crates/simbiguity-audio/src/lib.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs"
       ],
       "namedMethods": [
         "expect_used",
@@ -2398,6 +2510,7 @@
         "crates/simbiguity-audio-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-audio-wasm/src/determinism.rs",
         "crates/simbiguity-audio-wasm/src/lib.rs",
         "crates/simbiguity-audio-wasm/src/lib.rs",
         "crates/simbiguity-audio-wasm/src/lib.rs",

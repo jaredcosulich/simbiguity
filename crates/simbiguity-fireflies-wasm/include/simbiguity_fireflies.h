@@ -33,6 +33,18 @@ uintptr_t fireflies_commands_len(uintptr_t handle);
 const uint32_t* fireflies_commands_ptr(uintptr_t handle);
 
 /*
+ * Builds a fixed seeded firefly meadow swarm, steps it `steps` times at fixed
+ * `dt = 1/120 s`, and returns its canonical FNV-1a 64 fingerprint.
+ */
+uint64_t fireflies_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs to `steps`, snapshots, steps `k`, restores, steps `k` again, and
+ * returns the second fingerprint (or `0` on mismatch).
+ */
+uint64_t fireflies_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
  * Encodes a 3D frame for a canvas of `width × height` pixels and returns the
  * command-buffer length in `u32` words (or `-1` on error).
  */

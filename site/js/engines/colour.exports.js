@@ -5,7 +5,10 @@
 export const EXPORTS = Object.freeze([
   "colour_abi_version",
   "colour_blackbody",
+  "colour_det_probe",
+  "colour_det_replay",
   "colour_fading",
+  "colour_fingerprint",
   "colour_last_error_len",
   "colour_last_error_ptr",
   "colour_metamerism",

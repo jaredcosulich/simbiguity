@@ -5,7 +5,10 @@
 export const EXPORTS = Object.freeze([
   "perception_abi_version",
   "perception_alloc_f64",
+  "perception_det_probe",
+  "perception_det_replay",
   "perception_donders_from_samples",
+  "perception_fingerprint",
   "perception_free_f64",
   "perception_last_error_len",
   "perception_last_error_ptr",

@@ -1,5 +1,96 @@
 {
   "entities": {
+    "crates/simbiguity-locomotion-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-locomotion-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "from",
+        "horse",
+        "human",
+        "set_target_speed",
+        "step"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/determinism.rs::fingerprint_animal": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs::replay",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_fingerprint"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal"
+      ],
+      "name": "fingerprint_animal",
+      "namedMethods": [
+        "f64s",
+        "finish",
+        "from",
+        "new",
+        "state",
+        "u8",
+        "usize"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs::fingerprint_animal",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs::fingerprint_animal",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "step",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-locomotion-wasm/src/lib.rs::Animal": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
       "importedBy": [
@@ -85,6 +176,7 @@
     "crates/simbiguity-locomotion-wasm/src/lib.rs::LIVE_ANIMAL": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_fingerprint",
         "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_live_init",
         "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_live_step"
       ],
@@ -113,6 +205,7 @@
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/lib.rs::LiveAnimal",
         "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_eval",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_fingerprint",
         "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_live_init",
         "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_live_step",
         "crates/simbiguity-locomotion-wasm/src/lib.rs::pack_animal",
@@ -153,6 +246,7 @@
     "crates/simbiguity-locomotion-wasm/src/lib.rs::OUT_BUF": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_fingerprint",
         "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_out_len",
         "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_out_ptr",
         "crates/simbiguity-locomotion-wasm/src/lib.rs::write_out_buf"
@@ -224,6 +318,28 @@
         "crates/simbiguity-math/src/float.rs::sin"
       ],
       "name": "ground_fn"
+    },
+    "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_det_probe": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs::probe"
+      ],
+      "name": "locomotion_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_det_replay": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs::replay"
+      ],
+      "name": "locomotion_det_replay",
+      "namedMethods": [
+        "replay"
+      ]
     },
     "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_diagrams_eval": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
@@ -302,6 +418,29 @@
         "state_snapshot_ref",
         "step",
         "with_capacity"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_fingerprint": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint::new",
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs::fingerprint_animal",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::LIVE_ANIMAL",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::LiveAnimal::animal",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::OUT_BUF"
+      ],
+      "name": "locomotion_fingerprint",
+      "namedMethods": [
+        "as_ref",
+        "f64s",
+        "fingerprint_animal",
+        "finish",
+        "is_empty",
+        "len",
+        "new",
+        "usize"
       ]
     },
     "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_ground_height": {
@@ -1016,8 +1155,28 @@
     }
   },
   "files": {
+    "crates/simbiguity-locomotion-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-locomotion/src/animal.rs"
+      ]
+    },
     "crates/simbiguity-locomotion-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs",
         "crates/simbiguity-locomotion-wasm/src/swim_fly.rs"
       ],
       "importedBy": [
@@ -1026,7 +1185,12 @@
         "crates/simbiguity-locomotion-wasm/src/swim_fly.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs",
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs",
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs",
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs",
+        "crates/simbiguity-locomotion-wasm/src/determinism.rs",
         "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
         "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
         "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",

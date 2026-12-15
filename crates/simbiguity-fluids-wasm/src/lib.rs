@@ -30,6 +30,8 @@
 //! Every export is an ordinary Rust function, so the bridge is unit-tested
 //! natively.
 
+mod determinism;
+pub use determinism::{fluids_det_probe, fluids_det_replay, fluids_fingerprint};
 pub mod pool;
 pub mod room;
 pub mod status;

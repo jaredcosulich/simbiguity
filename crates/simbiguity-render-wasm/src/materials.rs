@@ -507,6 +507,16 @@ pub extern "C" fn render_materials_trace_camera_ptr(h: u32) -> *const f32 {
     with_ptr_fn(h, |v, _| v.trace_camera.as_ptr().cast()).cast()
 }
 
+/// Runs `f` on live materials handle `h`, returning `0` if invalid.
+pub(crate) fn fingerprint_with(h: u32, f: fn(&MaterialsView) -> u64) -> u64 {
+    let mut out = 0u64;
+    with_dyn(h, &mut |v, _| {
+        out = f(v);
+        OK
+    });
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -203,9 +203,20 @@ pub(crate) fn build_preset_field(
     slab_depth_m: f64,
     warmup_s: f64,
 ) -> Result<(AvalancheField, usize), AvalancheError> {
+    let seed = 0xA7A1_0001_u64 + (kind as u64) * 97;
+    build_preset_field_seeded(kind, slab_depth_m, warmup_s, seed)
+}
+
+/// Builds a preset [`AvalancheField`] with an explicit RNG `seed`, optionally
+/// warmed to `warmup_s` seconds, and returns `(field, berm_count)`.
+pub(crate) fn build_preset_field_seeded(
+    kind: PresetKind,
+    slab_depth_m: f64,
+    warmup_s: f64,
+    seed: u64,
+) -> Result<(AvalancheField, usize), AvalancheError> {
     let (bed, snowpack) = build_alpine_terrain(kind);
     let params = kind.default_params();
-    let seed = 0xA7A1_0001_u64 + (kind as u64) * 97;
     let mut field = AvalancheField::new(GRID_N, GRID_N, &bed, CELL_SIZE_M, params, seed)?;
     field.set_boundary(Boundary::Closed);
     field.set_snowpack(&snowpack)?;

@@ -7,6 +7,7 @@
 #![allow(clippy::missing_safety_doc)]
 
 mod axon_network;
+mod determinism;
 mod membrane;
 
 use axon_network::{run_axon_helmholtz, run_axon_propagate, run_network_oscillator};
@@ -272,6 +273,35 @@ pub unsafe extern "C" fn neurons_network_oscillator(
         duration_ms,
         dt_ms,
     ))
+}
+
+/// Deterministic probe: builds scenario `scenario` from `seed`, steps it
+/// `steps` times, and returns the 64-bit FNV-1a state fingerprint.
+#[no_mangle]
+pub extern "C" fn neurons_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Deterministic snapshot-replay check: builds scenario `scenario` from `seed`,
+/// steps it `steps` times, snapshots, steps `k` times, restores, steps `k`
+/// times again, and returns the matching fingerprint (or `0` on mismatch).
+#[no_mangle]
+pub extern "C" fn neurons_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
+}
+
+/// Deterministic 64-bit FNV-1a fingerprint of the current simulation output and
+/// metrics buffers, falling back to `neurons_det_probe(0, 1, 1)` when empty.
+#[no_mangle]
+pub extern "C" fn neurons_fingerprint() -> u64 {
+    unsafe {
+        if OUT_BUF.is_empty() {
+            return determinism::probe(0, 1, 1);
+        }
+        let mut fp = simbiguity_core::Fingerprint::new();
+        fp.usize(OUT_BUF.len()).f64s(&OUT_BUF).f64s(&METRICS_BUF);
+        fp.finish()
+    }
 }
 
 #[cfg(test)]

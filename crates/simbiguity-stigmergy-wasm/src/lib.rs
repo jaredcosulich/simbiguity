@@ -4,6 +4,7 @@
 //! Ant Foraging & Slime-Mould Networks showcase (`site/demos/ants/`).
 #![deny(missing_docs)]
 
+mod determinism;
 mod state;
 
 use core::cell::RefCell;
@@ -360,6 +361,21 @@ pub extern "C" fn stigmergy_readouts_ptr() -> *const f64 {
 #[no_mangle]
 pub extern "C" fn stigmergy_fingerprint() -> u64 {
     STATE.with(|s| s.borrow().fingerprint())
+}
+
+/// Runs the canonical stigmergy determinism scenario for `steps` fixed steps
+/// and returns its 64-bit FNV-1a state fingerprint.
+#[no_mangle]
+pub extern "C" fn stigmergy_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Runs the canonical stigmergy determinism scenario for `steps` steps,
+/// snapshots and restores it across `k` replay steps, and returns the verified
+/// 64-bit FNV-1a fingerprint (or `0` on replay mismatch).
+#[no_mangle]
+pub extern "C" fn stigmergy_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
 }
 
 #[cfg(test)]

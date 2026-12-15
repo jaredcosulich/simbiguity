@@ -24,6 +24,8 @@ use simbiguity_bioelectric::{
 };
 use simbiguity_math::{float, Vec3};
 
+mod determinism;
+pub use determinism::{bioelectric_det_probe, bioelectric_det_replay, bioelectric_fingerprint};
 #[cfg(test)]
 mod error_tests;
 

@@ -8,6 +8,7 @@
 mod bake;
 mod crystal_ffi;
 mod crystal_view;
+mod determinism;
 mod geometry;
 mod layout;
 mod presets;
@@ -304,6 +305,21 @@ pub extern "C" fn snow_text_ptr(handle: usize) -> *const u8 {
 #[no_mangle]
 pub extern "C" fn snow_fingerprint(handle: usize) -> u64 {
     ptr_ref(handle).map_or(0, |v| v.cover.fingerprint())
+}
+
+/// Runs the canonical snow determinism scenario for `steps` fixed steps and
+/// returns its 64-bit FNV-1a state fingerprint.
+#[no_mangle]
+pub extern "C" fn snow_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Runs the canonical snow determinism scenario for `steps` steps, snapshots
+/// and restores it across `k` replay steps, and returns the verified 64-bit
+/// FNV-1a fingerprint (or `0` on replay mismatch).
+#[no_mangle]
+pub extern "C" fn snow_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
 }
 
 impl WinterView {

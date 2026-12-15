@@ -30,10 +30,28 @@ uint32_t colour_abi_version(void);
 int32_t colour_blackbody(double from, double to, uint32_t n);
 
 /*
+ * Evaluates a fixed seeded colour science scene and returns the canonical
+ * 64-bit FNV-1a fingerprint of its JSON output.
+ */
+uint64_t colour_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Verifies deterministic repeatability of the colour probe at `steps + k` and
+ * returns its canonical 64-bit FNV-1a fingerprint (or `0` on mismatch).
+ */
+uint64_t colour_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
  * Vermilion and carmine lake aged by `amount` under light `kelvin`
  * ([`scenes::fading`]).
  */
 int32_t colour_fading(double amount, double kelvin);
+
+/*
+ * Bit-exact 64-bit FNV-1a fingerprint of the last encoded JSON output buffer,
+ * or of the default determinism probe when the buffer is empty.
+ */
+uint64_t colour_fingerprint(void);
 
 /* The last error message's length in bytes. */
 uint32_t colour_last_error_len(void);

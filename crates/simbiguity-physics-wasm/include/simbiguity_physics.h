@@ -106,11 +106,30 @@ int32_t physics_breakage_zoom(uint32_t h, double factor);
 const uint32_t* physics_commands_ptr(uint32_t h);
 
 /*
+ * Deterministic probe: builds scenario `scenario` from `seed`, steps it
+ * `steps` times, and returns the 64-bit FNV-1a state fingerprint.
+ */
+uint64_t physics_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Deterministic snapshot-replay check: builds scenario `scenario` from `seed`,
+ * steps it `steps` times, snapshots, steps `k` times, restores, steps `k`
+ * times again, and returns the matching fingerprint (or `0` on mismatch).
+ */
+uint64_t physics_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
  * Rebuilds the scene and encodes one frame's draw commands for a
  * `width` × `height` pixel canvas. Returns the number of `u32` command
  * words (read them via [`physics_commands_ptr`]).
  */
 int32_t physics_encode(uint32_t h, uint32_t width, uint32_t height);
+
+/*
+ * Deterministic 64-bit FNV-1a fingerprint of session `h`'s physics world
+ * state, or `0` for an invalid handle.
+ */
+uint64_t physics_fingerprint(uint32_t h);
 
 /*
  * Destroys a session and frees its memory; the handle becomes invalid and

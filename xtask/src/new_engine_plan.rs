@@ -86,6 +86,14 @@ fn planned_new_files(
             new_engine_templates_bridge::bridge_lib_rs(spec, version),
         ),
         create_edit(
+            format!("crates/simbiguity-{name}-wasm/src/determinism.rs"),
+            new_engine_templates_bridge::bridge_determinism_rs(spec, version),
+        ),
+        create_edit(
+            format!("crates/simbiguity-{name}-wasm/determinism.toml"),
+            new_engine_templates_bridge::bridge_determinism_toml(spec, version),
+        ),
+        create_edit(
             format!("crates/simbiguity-{name}-wasm/src/tests.rs"),
             new_engine_templates_bridge::bridge_tests_rs(spec, version),
         ),

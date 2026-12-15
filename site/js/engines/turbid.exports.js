@@ -4,6 +4,9 @@
 /** Every export of simbiguity_turbid_wasm.wasm; checked when it loads. */
 export const EXPORTS = Object.freeze([
   "turbid_abi_version",
+  "turbid_det_probe",
+  "turbid_det_replay",
+  "turbid_fingerprint",
   "turbid_hand_eval",
   "turbid_head_eval",
   "turbid_last_error_len",

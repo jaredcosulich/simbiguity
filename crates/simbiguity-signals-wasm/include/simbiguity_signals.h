@@ -38,6 +38,18 @@ uint32_t signals_abi_version(void);
 uint32_t signals_alias_eval(double tone_hz, double rate_hz);
 
 /*
+ * Runs a fixed seeded signal-processing evaluation and returns the canonical
+ * 64-bit FNV-1a fingerprint of its output samples.
+ */
+uint64_t signals_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Verifies deterministic repeatability of the signals probe at `steps + k`
+ * and returns its canonical 64-bit FNV-1a fingerprint (or `0` on mismatch).
+ */
+uint64_t signals_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
  * Evaluates event-locked trial averaging of an evoked bump buried in white
  * noise, returning 1-trial, 10-trial, and N-trial averages plus the empirical
  * `1 / √N` noise-shrinkage curve.
@@ -67,6 +79,12 @@ uint32_t signals_epochs_eval(uint32_t num_trials, double noise_amp, uint32_t see
  * - `n_bins`: filtered Welch PSD (units²/Hz)
  */
 uint32_t signals_filter_eval(double rate_hz, double hum_amp, double noise_amp, uint32_t notch_on, double notch_q, uint32_t bandpass_on, double bp_low_hz, double bp_high_hz, uint32_t zero_phase, uint32_t robust_scale_on);
+
+/*
+ * Bit-exact 64-bit FNV-1a fingerprint of the last `f64` output buffer, or of
+ * the default determinism probe when the buffer is empty.
+ */
+uint64_t signals_fingerprint(void);
 
 /* Byte length of the UTF-8 error message from the last failed call. */
 uintptr_t signals_last_error_len(void);

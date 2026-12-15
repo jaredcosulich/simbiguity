@@ -207,6 +207,95 @@
         "with_capacity"
       ]
     },
+    "crates/simbiguity-aurora-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-aurora-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-aurora-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-aurora-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-aurora-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-aurora-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-aurora-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-aurora-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-aurora-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-aurora-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-aurora/src/curtain.rs::AuroraCurtainSim",
+        "crates/simbiguity-aurora/src/curtain_state.rs::AuroraConfig",
+        "crates/simbiguity-aurora/src/curtain_state.rs::AuroraInput"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "apply",
+        "from",
+        "new",
+        "ok"
+      ]
+    },
+    "crates/simbiguity-aurora-wasm/src/determinism.rs::fingerprint_sim": {
+      "filePath": "crates/simbiguity-aurora-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-aurora-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-aurora-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-aurora/src/curtain.rs::AuroraCurtainSim",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint"
+      ],
+      "name": "fingerprint_sim",
+      "namedMethods": [
+        "f64",
+        "finish",
+        "new",
+        "state"
+      ]
+    },
+    "crates/simbiguity-aurora-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-aurora-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-aurora-wasm/src/lib.rs::aurora_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-aurora-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-aurora-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-aurora-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-aurora-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-aurora-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-aurora-wasm/src/lib.rs::aurora_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-aurora-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-aurora-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-aurora-wasm/src/determinism.rs::fingerprint_sim",
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "replay_check",
+        "step",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-aurora-wasm/src/dipole_mesh.rs::append_tube": {
       "filePath": "crates/simbiguity-aurora-wasm/src/dipole_mesh.rs",
       "importedBy": [
@@ -1313,6 +1402,28 @@
         "commands_ptr",
         "map_or",
         "null"
+      ]
+    },
+    "crates/simbiguity-aurora-wasm/src/lib.rs::aurora_det_probe": {
+      "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-aurora-wasm/src/determinism.rs::probe"
+      ],
+      "name": "aurora_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-aurora-wasm/src/lib.rs::aurora_det_replay": {
+      "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-aurora-wasm/src/determinism.rs::replay"
+      ],
+      "name": "aurora_det_replay",
+      "namedMethods": [
+        "replay"
       ]
     },
     "crates/simbiguity-aurora-wasm/src/lib.rs::aurora_encode": {
@@ -3226,6 +3337,26 @@
         "crates/simbiguity-render/src/scene.rs"
       ]
     },
+    "crates/simbiguity-aurora-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-aurora-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-aurora-wasm/src/lib.rs",
+        "crates/simbiguity-aurora-wasm/src/lib.rs",
+        "crates/simbiguity-aurora-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-aurora/src/curtain.rs",
+        "crates/simbiguity-aurora/src/curtain_state.rs",
+        "crates/simbiguity-aurora/src/curtain_state.rs",
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs"
+      ]
+    },
     "crates/simbiguity-aurora-wasm/src/dipole_mesh.rs": {
       "declaredBy": [
         "crates/simbiguity-aurora-wasm/src/lib.rs"
@@ -3370,6 +3501,7 @@
     "crates/simbiguity-aurora-wasm/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-aurora-wasm/src/curtain_mesh.rs",
+        "crates/simbiguity-aurora-wasm/src/determinism.rs",
         "crates/simbiguity-aurora-wasm/src/dipole_mesh.rs",
         "crates/simbiguity-aurora-wasm/src/dipole_scene.rs",
         "crates/simbiguity-aurora-wasm/src/dipole_view.rs",
@@ -3417,6 +3549,9 @@
       ],
       "imports": [
         "crates/simbiguity-aurora-wasm/src/curtain_mesh.rs",
+        "crates/simbiguity-aurora-wasm/src/determinism.rs",
+        "crates/simbiguity-aurora-wasm/src/determinism.rs",
+        "crates/simbiguity-aurora-wasm/src/determinism.rs",
         "crates/simbiguity-aurora-wasm/src/dipole_mesh.rs",
         "crates/simbiguity-aurora-wasm/src/dipole_scene.rs",
         "crates/simbiguity-aurora-wasm/src/dipole_view.rs",

@@ -153,6 +153,98 @@
         "is_finite"
       ]
     },
+    "crates/simbiguity-rhythms-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-rhythms-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-rhythms-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-rhythms-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-rhythms-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-rhythms-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "and_then",
+        "from",
+        "from_distribution",
+        "ok",
+        "with_noise"
+      ]
+    },
+    "crates/simbiguity-rhythms-wasm/src/determinism.rs::fingerprint_sim": {
+      "filePath": "crates/simbiguity-rhythms-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork"
+      ],
+      "name": "fingerprint_sim",
+      "namedMethods": [
+        "f64",
+        "f64s",
+        "finish",
+        "len",
+        "new",
+        "state",
+        "usize"
+      ]
+    },
+    "crates/simbiguity-rhythms-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-rhythms-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms-wasm/src/lib.rs::rhythms_det_probe",
+        "crates/simbiguity-rhythms-wasm/src/lib.rs::rhythms_fingerprint"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-rhythms-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-rhythms-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms-wasm/src/lib.rs::rhythms_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "step",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-rhythms-wasm/src/fireflies.rs::LIVE_FIREFLIES": {
       "filePath": "crates/simbiguity-rhythms-wasm/src/fireflies.rs",
       "importedBy": [
@@ -645,6 +737,7 @@
     "crates/simbiguity-rhythms-wasm/src/lib.rs::OUT_BUF": {
       "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-rhythms-wasm/src/lib.rs::rhythms_fingerprint",
         "crates/simbiguity-rhythms-wasm/src/lib.rs::rhythms_out_len",
         "crates/simbiguity-rhythms-wasm/src/lib.rs::rhythms_out_ptr",
         "crates/simbiguity-rhythms-wasm/src/lib.rs::write_out_buf"
@@ -723,6 +816,48 @@
         "state",
         "unwrap_or",
         "with_capacity"
+      ]
+    },
+    "crates/simbiguity-rhythms-wasm/src/lib.rs::rhythms_det_probe": {
+      "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs::probe"
+      ],
+      "name": "rhythms_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-rhythms-wasm/src/lib.rs::rhythms_det_replay": {
+      "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs::replay"
+      ],
+      "name": "rhythms_det_replay",
+      "namedMethods": [
+        "replay"
+      ]
+    },
+    "crates/simbiguity-rhythms-wasm/src/lib.rs::rhythms_fingerprint": {
+      "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint::new",
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-rhythms-wasm/src/lib.rs::OUT_BUF"
+      ],
+      "name": "rhythms_fingerprint",
+      "namedMethods": [
+        "f64s",
+        "finish",
+        "is_empty",
+        "len",
+        "new",
+        "probe",
+        "usize"
       ]
     },
     "crates/simbiguity-rhythms-wasm/src/lib.rs::rhythms_kuramoto_eval": {
@@ -1032,6 +1167,26 @@
         "crates/simbiguity-signals/src/spectrum.rs"
       ]
     },
+    "crates/simbiguity-rhythms-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-rhythms-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-rhythms-wasm/src/lib.rs",
+        "crates/simbiguity-rhythms-wasm/src/lib.rs",
+        "crates/simbiguity-rhythms-wasm/src/lib.rs",
+        "crates/simbiguity-rhythms-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-rhythms/src/kuramoto.rs",
+        "crates/simbiguity-rhythms/src/kuramoto.rs"
+      ]
+    },
     "crates/simbiguity-rhythms-wasm/src/fireflies.rs": {
       "declaredBy": [
         "crates/simbiguity-rhythms-wasm/src/lib.rs"
@@ -1064,6 +1219,7 @@
     "crates/simbiguity-rhythms-wasm/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-rhythms-wasm/src/cortex.rs",
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs",
         "crates/simbiguity-rhythms-wasm/src/fireflies.rs"
       ],
       "importedBy": [
@@ -1074,11 +1230,16 @@
         "crates/simbiguity-rhythms-wasm/src/fireflies.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-rhythms-wasm/src/cortex.rs",
         "crates/simbiguity-rhythms-wasm/src/cortex.rs",
         "crates/simbiguity-rhythms-wasm/src/cortex.rs",
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs",
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs",
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs",
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs",
         "crates/simbiguity-rhythms-wasm/src/fireflies.rs",
         "crates/simbiguity-rhythms-wasm/src/fireflies.rs",
         "crates/simbiguity-rhythms-wasm/src/fireflies.rs",

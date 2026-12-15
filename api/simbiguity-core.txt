@@ -16,6 +16,45 @@ clock.rs: impl FixedClock :: pub fn elapsed(&self) -> Seconds
 clock.rs: impl FixedClock :: pub fn reset(&mut self)
 clock.rs: impl FixedClock :: pub fn advance(&mut self, real_dt: Seconds) -> StepCount
 clock.rs: pub fn lerp(previous: f64, current: f64, alpha: f64) -> f64
+determinism/golden.rs: pub struct GoldenCase
+determinism/golden.rs: struct GoldenCase :: pub scenario: u32
+determinism/golden.rs: struct GoldenCase :: pub seed: u32
+determinism/golden.rs: struct GoldenCase :: pub steps: u32
+determinism/golden.rs: struct GoldenCase :: pub k: u32
+determinism/golden.rs: struct GoldenCase :: pub fingerprint: u64
+determinism/golden.rs: struct GoldenCase :: pub what: String
+determinism/golden.rs: pub struct GoldenFile
+determinism/golden.rs: struct GoldenFile :: pub kind: String
+determinism/golden.rs: struct GoldenFile :: pub reason: Option<String>
+determinism/golden.rs: struct GoldenFile :: pub cases: Vec<GoldenCase>
+determinism/golden.rs: pub struct GoldenError
+determinism/golden.rs: struct GoldenError :: pub line: usize
+determinism/golden.rs: struct GoldenError :: pub message: String
+determinism/golden.rs: pub fn parse_golden_file(text: &str) -> Result<GoldenFile, GoldenError>
+determinism/golden.rs: pub fn parse_golden(text: &str) -> Result<Vec<GoldenCase>, GoldenError>
+determinism/golden.rs: pub fn check_golden(text: &str, probe: fn(u32, u32, u32) -> u64, replay: fn(u32, u32, u32, u32) -> u64) -> Result<(), String>
+determinism/mod.rs: pub use golden::{check_golden, parse_golden, parse_golden_file, GoldenCase, GoldenError, GoldenFile}
+determinism/mod.rs: pub const FNV_OFFSET_BASIS: u64 = 0xcbf2_9ce4_8422_2325
+determinism/mod.rs: pub const FNV_PRIME: u64 = 0x0100_0000_01b3
+determinism/mod.rs: pub const CANONICAL_NAN_BITS: u64 = 0x7ff8_0000_0000_0000
+determinism/mod.rs: pub const CANONICAL_F32_NAN_BITS: u32 = 0x7fc0_0000
+determinism/mod.rs: pub struct Fingerprint
+determinism/mod.rs: impl Fingerprint :: pub const fn new() -> Self
+determinism/mod.rs: impl Fingerprint :: pub fn bytes(&mut self, bytes: &[u8]) -> &mut Self
+determinism/mod.rs: impl Fingerprint :: pub fn u8(&mut self, value: u8) -> &mut Self
+determinism/mod.rs: impl Fingerprint :: pub fn u32(&mut self, value: u32) -> &mut Self
+determinism/mod.rs: impl Fingerprint :: pub fn i32(&mut self, value: i32) -> &mut Self
+determinism/mod.rs: impl Fingerprint :: pub fn u64(&mut self, value: u64) -> &mut Self
+determinism/mod.rs: impl Fingerprint :: pub fn usize(&mut self, value: usize) -> &mut Self
+determinism/mod.rs: impl Fingerprint :: pub fn f32(&mut self, value: f32) -> &mut Self
+determinism/mod.rs: impl Fingerprint :: pub fn f32s(&mut self, values: &[f32]) -> &mut Self
+determinism/mod.rs: impl Fingerprint :: pub fn f64(&mut self, value: f64) -> &mut Self
+determinism/mod.rs: impl Fingerprint :: pub fn f64s(&mut self, values: &[f64]) -> &mut Self
+determinism/mod.rs: impl Fingerprint :: pub const fn finish(self) -> u64
+determinism/mod.rs: pub struct ReplayMismatch
+determinism/mod.rs: struct ReplayMismatch :: pub first: u64
+determinism/mod.rs: struct ReplayMismatch :: pub second: u64
+determinism/mod.rs: pub fn replay_check<S: Snapshot>(sim: &mut S, dt: Seconds, k: u32, fp: impl Fn(&S) -> u64) -> Result<u64, ReplayMismatch>
 field/grid.rs: pub struct GridField2<'a>
 field/grid.rs: impl<'a> GridField2<'a> :: pub fn new(width: usize, height: usize, cell_size_m: f64, values: &'a [f64]) -> Result<Self, FieldError>
 field/grid.rs: impl<'a> GridField2<'a> :: pub const fn width(&self) -> usize
@@ -49,6 +88,7 @@ field.rs: pub fn from_vec_fn<F>(f: F) -> FnVectorField<F> where F: Fn(f64, f64) 
 field.rs: pub fn rasterize(field: &impl ScalarField2, width: usize, height: usize, cell_size_m: f64) -> Vec<f64>
 field.rs: pub fn rasterize_vector(field: &impl VectorField2, width: usize, height: usize, cell_size_m: f64) -> (Vec<f64>, Vec<f64>)
 lib.rs: pub mod clock
+lib.rs: pub mod determinism
 lib.rs: pub mod field
 lib.rs: pub mod lockstep
 lib.rs: pub mod rng
@@ -56,6 +96,7 @@ lib.rs: pub mod simulation
 lib.rs: pub mod sort
 lib.rs: pub mod timing
 lib.rs: pub use clock::{lerp, FixedClock, StepCount}
+lib.rs: pub use determinism::Fingerprint
 lib.rs: pub use field::{FieldError, GridField2, ScalarField2, VectorField2, VectorGrid2}
 lib.rs: pub use lockstep::{Lockstep, Steppable}
 lib.rs: pub use rng::Rng

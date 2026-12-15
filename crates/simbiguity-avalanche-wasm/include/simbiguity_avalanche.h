@@ -33,6 +33,18 @@ int32_t avalanche_click(uintptr_t handle, double px, double py, double width, do
 const uint32_t* avalanche_commands_ptr(uintptr_t handle);
 
 /*
+ * Builds a fixed seeded avalanche scenario, steps it `steps` times at fixed
+ * `dt = 0.25 s`, and returns its canonical FNV-1a 64 fingerprint.
+ */
+uint64_t avalanche_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs to `steps`, snapshots, steps `k`, restores, steps `k` again, and
+ * returns the second fingerprint (or `0` on mismatch).
+ */
+uint64_t avalanche_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
  * Encodes one WebGL2 draw-command buffer frame for viewport `width × height`
  * and returns the number of `u32` words (or `-1` on error).
  */

@@ -5,7 +5,10 @@
 export const EXPORTS = Object.freeze([
   "fluids_abi_version",
   "fluids_advance",
+  "fluids_det_probe",
+  "fluids_det_replay",
   "fluids_dt",
+  "fluids_fingerprint",
   "fluids_free",
   "fluids_image_height",
   "fluids_image_ptr",

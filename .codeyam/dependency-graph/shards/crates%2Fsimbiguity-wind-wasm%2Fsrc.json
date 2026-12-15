@@ -1,5 +1,101 @@
 {
   "entities": {
+    "crates/simbiguity-wind-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-wind-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-wind-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-wind-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-wind-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-wind-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-wind-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-wind-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-wind-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-wind-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-wind/src/lib.rs::WindField"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "from",
+        "ok",
+        "set_mean_wind",
+        "with_layers"
+      ]
+    },
+    "crates/simbiguity-wind-wasm/src/determinism.rs::fingerprint_sim": {
+      "filePath": "crates/simbiguity-wind-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-wind-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-wind-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-wind/src/lib.rs::WindField"
+      ],
+      "name": "fingerprint_sim",
+      "namedMethods": [
+        "f64",
+        "finish",
+        "gust_envelope_at",
+        "new",
+        "state",
+        "terrain_height_at",
+        "wind_at",
+        "world_extent"
+      ]
+    },
+    "crates/simbiguity-wind-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-wind-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-wind-wasm/src/lib.rs::wind_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-wind-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-wind-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-wind-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-wind-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-wind-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-wind-wasm/src/lib.rs::wind_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-wind-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-wind-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-wind-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "replay_check",
+        "step",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-wind-wasm/src/geometry.rs::WIND_TEX_SIZE": {
       "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
       "importedBy": [
@@ -409,6 +505,28 @@
         "encode_ptr",
         "map_or",
         "null"
+      ]
+    },
+    "crates/simbiguity-wind-wasm/src/lib.rs::wind_det_probe": {
+      "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-wind-wasm/src/determinism.rs::probe"
+      ],
+      "name": "wind_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-wind-wasm/src/lib.rs::wind_det_replay": {
+      "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-wind-wasm/src/determinism.rs::replay"
+      ],
+      "name": "wind_det_replay",
+      "namedMethods": [
+        "replay"
       ]
     },
     "crates/simbiguity-wind-wasm/src/lib.rs::wind_encode": {
@@ -2225,6 +2343,25 @@
     }
   },
   "files": {
+    "crates/simbiguity-wind-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-wind-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-wind-wasm/src/lib.rs",
+        "crates/simbiguity-wind-wasm/src/lib.rs",
+        "crates/simbiguity-wind-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-wind/src/lib.rs"
+      ]
+    },
     "crates/simbiguity-wind-wasm/src/geometry.rs": {
       "declaredBy": [
         "crates/simbiguity-wind-wasm/src/lib.rs"
@@ -2271,6 +2408,7 @@
     },
     "crates/simbiguity-wind-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-wind-wasm/src/determinism.rs",
         "crates/simbiguity-wind-wasm/src/geometry.rs",
         "crates/simbiguity-wind-wasm/src/presets.rs",
         "crates/simbiguity-wind-wasm/src/readouts.rs",
@@ -2283,6 +2421,9 @@
         "crates/simbiguity-wind-wasm/tests/native_abi.rs"
       ],
       "imports": [
+        "crates/simbiguity-wind-wasm/src/determinism.rs",
+        "crates/simbiguity-wind-wasm/src/determinism.rs",
+        "crates/simbiguity-wind-wasm/src/determinism.rs",
         "crates/simbiguity-wind-wasm/src/geometry.rs",
         "crates/simbiguity-wind-wasm/src/geometry.rs",
         "crates/simbiguity-wind-wasm/src/presets.rs",

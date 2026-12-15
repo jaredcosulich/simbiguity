@@ -22,6 +22,24 @@ extern "C" {
 /* Browser ABI version spoken by this bridge (`1`). */
 uint32_t sky_abi_version(void);
 
+/*
+ * Runs a deterministic tides and night-sky probe for `(scenario, seed,
+ * steps)` and returns its 64-bit FNV-1a fingerprint.
+ */
+uint64_t sky_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Re-runs the deterministic sky probe for `steps + k` steps twice and returns
+ * the fingerprint when both runs match bit-for-bit, or `0` on mismatch.
+ */
+uint64_t sky_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
+ * Returns a 64-bit FNV-1a fingerprint of the current `OUT_BUF` output buffer,
+ * falling back to a default determinism probe when the buffer is empty.
+ */
+uint64_t sky_fingerprint(void);
+
 /* Byte length of the UTF-8 error message from the last failed call. */
 uintptr_t sky_last_error_len(void);
 

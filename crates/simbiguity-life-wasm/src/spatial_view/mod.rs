@@ -299,4 +299,14 @@ impl SpatialView {
             SpatialPreset::Invasion => {}
         }
     }
+
+    /// Mixes this spatial ecology simulation state into `fp`.
+    pub(crate) fn mix_fingerprint(&self, fp: &mut simbiguity_core::Fingerprint) {
+        use simbiguity_core::Simulation;
+        let st = self.sim.state();
+        fp.f64(st.time).u64(st.steps).usize(st.densities.len());
+        for grid in &st.densities {
+            fp.f64s(grid);
+        }
+    }
 }

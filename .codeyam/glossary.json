@@ -3142,6 +3142,18 @@
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
+    "description": "Runs the canonical aeolian determinism scenario for `steps` fixed steps and returns its 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_det_probe",
+    "testFile": "crates/simbiguity-aeolian-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs the canonical aeolian determinism scenario for `steps` steps, snapshots and restores it across `k` replay steps, and returns the verified 64-bit FNV-1a fingerprint (or `0` on replay mismatch).",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_det_replay",
+    "testFile": "crates/simbiguity-aeolian-wasm/src/lib.rs"
+  },
+  {
     "description": "C-ABI export encoding a 3D dune frame into the draw-command buffer.",
     "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
     "name": "aeolian_encode",
@@ -5334,6 +5346,24 @@
     "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
   },
   {
+    "description": "Runs a deterministic acoustics probe for `(scenario, seed, steps)` and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+    "name": "audio_det_probe",
+    "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
+    "description": "Re-runs the deterministic acoustics probe for `steps + k` steps twice and returns the fingerprint when both runs match bit-for-bit, or `0` on mismatch.",
+    "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+    "name": "audio_det_replay",
+    "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a 64-bit FNV-1a fingerprint of the last audio output buffer (samples, heard metrics, or rendered pixels), falling back to a default determinism probe when no output has been produced yet.",
+    "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+    "name": "audio_fingerprint",
+    "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
     "description": "Bridge export: works out what the listener hears of the clock and fills the shared heard array.",
     "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
     "name": "audio_hear",
@@ -5592,6 +5622,18 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Runs the canonical aurora determinism scenario for `steps` fixed steps and returns its 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_det_probe",
+    "testFile": "crates/simbiguity-aurora-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs the canonical aurora determinism scenario for `steps` steps, snapshots and restores it across `k` replay steps, and returns the verified 64-bit FNV-1a fingerprint (or `0` on replay mismatch).",
+    "filePath": "crates/simbiguity-aurora-wasm/src/lib.rs",
+    "name": "aurora_det_replay",
+    "testFile": "crates/simbiguity-aurora-wasm/src/lib.rs"
   },
   {
     "description": "C-ABI export encoding one 3D aurora frame into the draw-command buffer.",
@@ -8160,10 +8202,28 @@
     }
   },
   {
+    "description": "Runs a deterministic bioelectric forward-model probe for `(scenario, seed, steps)` and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/determinism.rs",
+    "name": "bioelectric_det_probe",
+    "testFile": "crates/simbiguity-bioelectric-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Re-runs the deterministic bioelectric probe for `steps + k` steps twice and returns the fingerprint when both runs match bit-for-bit, or `0` on mismatch.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/determinism.rs",
+    "name": "bioelectric_det_replay",
+    "testFile": "crates/simbiguity-bioelectric-wasm/src/determinism.rs"
+  },
+  {
     "description": "Maps a BioelectricError variant to a static error string without linking core::fmt into WASM release builds.",
     "filePath": "crates/simbiguity-bioelectric-wasm/src/lib.rs",
     "name": "bioelectric_error_str",
     "testFile": "site/integration/bioelectric-wasm.test.js"
+  },
+  {
+    "description": "Returns a 64-bit FNV-1a fingerprint of the current `OUT_F64` output buffer, falling back to a default determinism probe when the buffer is empty.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/determinism.rs",
+    "name": "bioelectric_fingerprint",
+    "testFile": "crates/simbiguity-bioelectric-wasm/src/determinism.rs"
   },
   {
     "description": "WASM entry point computing 10-20 EEG scalp potentials and Sarvas MEG radial field grids into the flat output buffer.",
@@ -11144,6 +11204,16 @@
     }
   },
   {
+    "description": "Constructs the seeded deterministic circuits circuit fixture and component list for a scenario.",
+    "filePath": "crates/simbiguity-circuits-wasm/src/determinism.rs",
+    "name": "build_scenario",
+    "tags": [
+      "determinism",
+      "circuits"
+    ],
+    "testFile": "crates/simbiguity-circuits-wasm/src/determinism.rs"
+  },
+  {
     "description": "Builds the circuit board scene and returns it with the animated parts and the particle mesh.",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "build_scene",
@@ -11288,6 +11358,306 @@
       "room"
     ],
     "testFile": "crates/simbiguity-props/tests/acceptance.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic aeolian simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic aurora simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "aurora"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic chemistry simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "chemistry"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic epidemics simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "epidemics"
+    ],
+    "testFile": "crates/simbiguity-epidemics-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic flocks simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "flocks"
+    ],
+    "testFile": "crates/simbiguity-flocks-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic fluids simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic glaciers simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "glaciers"
+    ],
+    "testFile": "crates/simbiguity-glaciers-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic hemodynamics simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "hemodynamics"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic lava simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-lava-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "lava"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic learn simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-learn-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "learn"
+    ],
+    "testFile": "crates/simbiguity-learn-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic life simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-life-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "life"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic lightning simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-lightning-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "lightning"
+    ],
+    "testFile": "crates/simbiguity-lightning-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic locomotion simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic moisture simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-moisture-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "moisture"
+    ],
+    "testFile": "crates/simbiguity-moisture-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic morphogenesis simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "morphogenesis"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic neurons simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic perception simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-perception-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "perception"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic physics simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-physics-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic plants simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-plants-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "plants"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic quakes simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-quakes-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "quakes"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic rhythms simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "rhythms"
+    ],
+    "testFile": "crates/simbiguity-rhythms-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic rivers simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "rivers"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic snow simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-snow-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic stigmergy simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-stigmergy-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "stigmergy"
+    ],
+    "testFile": "crates/simbiguity-stigmergy-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic terrain simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "terrain"
+    ],
+    "testFile": "crates/simbiguity-terrain-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic thermal simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "thermal"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic waves simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-waves-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "waves"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic weather simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-weather-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic wildfire simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "wildfire"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Constructs the seeded deterministic wind simulation fixture for a determinism scenario.",
+    "filePath": "crates/simbiguity-wind-wasm/src/determinism.rs",
+    "name": "build_sim",
+    "tags": [
+      "determinism",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/determinism.rs"
   },
   {
     "description": "Builds a sculpted double-sided single autumn leaf blade TriMesh for instanced fluttering and tumbling.",
@@ -13775,6 +14145,12 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Verifies every `[[case]]` in a `determinism.toml` string against a bridge's `probe` and `replay` functions. For each case it asserts: 1. The golden fingerprint is neither `0` nor [`FNV_OFFSET_BASIS`]. 2. `probe(scenario, seed, steps) == fingerprint`. 3. `replay(scenario, seed, steps, k)` is non-zero and equals `probe(scenario, seed, steps + k)`. On mismatch, the error message names both expected and actual values so an intended physics change can be updated in a reviewed one-line diff.",
+    "filePath": "crates/simbiguity-core/src/determinism/golden.rs",
+    "name": "check_golden",
+    "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
+  },
+  {
     "description": "Checks one `site/realism-floor.txt` entry if `slug` is a ground-truth calibration target, returning `None` for regular 3D demos.",
     "filePath": "xtask/src/realism_ground_truth.rs",
     "name": "check_ground_truth_floor",
@@ -14330,6 +14706,16 @@
     "testFile": "crates/simbiguity-geometry/src/room.rs"
   },
   {
+    "description": "Checks one parsed GoldenCase against a bridge's probe and replay functions, recording any mismatch.",
+    "filePath": "crates/simbiguity-core/src/determinism/golden.rs",
+    "name": "check_single_case",
+    "tags": [
+      "determinism",
+      "core"
+    ],
+    "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
+  },
+  {
     "description": "Appends human-readable failure messages for any metric exceeding one demo's configured floor.",
     "filePath": "xtask/src/realism_demos.rs",
     "name": "check_single_demo_floor",
@@ -14510,12 +14896,30 @@
     "testFile": "crates/simbiguity-chemistry-wasm/src/lib.rs"
   },
   {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` fixed steps and returns its FNV-1a 64-bit state fingerprint.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/lib.rs",
+    "name": "chemistry_det_probe",
+    "testFile": "crates/simbiguity-chemistry-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` steps, then verifies snapshot/restore replay over `k` additional steps (returning `0` on mismatch).",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/lib.rs",
+    "name": "chemistry_det_replay",
+    "testFile": "crates/simbiguity-chemistry-wasm/src/lib.rs"
+  },
+  {
     "description": "Builds the progress or condition chart of a chemistry scene for a canvas size.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/lib.rs",
     "name": "chemistry_draw",
     "tags": [
       "chemistry"
     ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the FNV-1a 64-bit state fingerprint of chemistry scene `h`, or `0` for an invalid or freed handle.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/lib.rs",
+    "name": "chemistry_fingerprint",
     "testFile": "crates/simbiguity-chemistry-wasm/src/lib.rs"
   },
   {
@@ -14882,6 +15286,26 @@
     }
   },
   {
+    "description": "C-ABI export running the deterministic ciphers probe scenario and returning its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_det_probe",
+    "tags": [
+      "determinism",
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers-wasm/src/determinism.rs"
+  },
+  {
+    "description": "C-ABI export running the deterministic ciphers snapshot-replay verification over k steps and returning the digest or 0.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_det_replay",
+    "tags": [
+      "determinism",
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers-wasm/src/determinism.rs"
+  },
+  {
     "description": "WASM export that enciphers UTF-8 text with a Vigenere keyword, returning 1 on success and 0 on invalid key.",
     "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
     "name": "ciphers_encipher_keyword",
@@ -14936,6 +15360,16 @@
       "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "C-ABI export returning the canonical 64-bit FNV-1a fingerprint of the live ciphers state.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_fingerprint",
+    "tags": [
+      "determinism",
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers-wasm/src/determinism.rs"
   },
   {
     "description": "Returns the linear-memory pointer to the 20-element f64 buffer written by ciphers_column_fit.",
@@ -15265,6 +15699,24 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
+  },
+  {
+    "description": "Runs a fixed seeded circuit scenario for `steps` steps and returns its canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-circuits-wasm/src/determinism.rs",
+    "name": "circuits_det_probe",
+    "testFile": "crates/simbiguity-circuits-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a fixed seeded circuit scenario for `steps` steps, snapshots, steps `k` times, restores, steps `k` times again, and returns the second fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-circuits-wasm/src/determinism.rs",
+    "name": "circuits_det_replay",
+    "testFile": "crates/simbiguity-circuits-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Bit-exact 64-bit FNV-1a fingerprint of the circuit handle's current solved results buffer (or `0` for an invalid handle).",
+    "filePath": "crates/simbiguity-circuits-wasm/src/determinism.rs",
+    "name": "circuits_fingerprint",
+    "testFile": "crates/simbiguity-circuits-wasm/src/determinism.rs"
   },
   {
     "description": "Frees a circuit; a dead or unknown handle is ERR_HANDLE, never undefined behaviour.",
@@ -15644,6 +16096,18 @@
     "testFile": "crates/simbiguity-circuits-view-wasm/src/tests.rs"
   },
   {
+    "description": "Runs a fixed seeded 3D circuit view for `steps` animation steps, encodes a `64 × 64` frame, and returns its canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-circuits-view-wasm/src/lib.rs",
+    "name": "circuits_view_det_probe",
+    "testFile": "crates/simbiguity-circuits-view-wasm/src/lib.rs"
+  },
+  {
+    "description": "Verifies deterministic repeatability of the 3D circuit view probe at `steps + k` steps and returns its canonical 64-bit FNV-1a fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-circuits-view-wasm/src/lib.rs",
+    "name": "circuits_view_det_replay",
+    "testFile": "crates/simbiguity-circuits-view-wasm/src/lib.rs"
+  },
+  {
     "description": "Encodes the current 3D frame and returns its length in words.",
     "filePath": "crates/simbiguity-circuits-view-wasm/src/lib.rs",
     "name": "circuits_view_encode",
@@ -15651,6 +16115,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bit-exact 64-bit FNV-1a fingerprint of the 3D circuit view behind handle `h`, or `0` if `h` is not a live handle.",
+    "filePath": "crates/simbiguity-circuits-view-wasm/src/lib.rs",
+    "name": "circuits_view_fingerprint",
+    "testFile": "crates/simbiguity-circuits-view-wasm/src/lib.rs"
   },
   {
     "description": "Frees a 3D view handle.",
@@ -17879,6 +18349,18 @@
     "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
   },
   {
+    "description": "Evaluates a fixed seeded colour science scene and returns the canonical 64-bit FNV-1a fingerprint of its JSON output.",
+    "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+    "name": "colour_det_probe",
+    "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
+  },
+  {
+    "description": "Verifies deterministic repeatability of the colour probe at `steps + k` and returns its canonical 64-bit FNV-1a fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+    "name": "colour_det_replay",
+    "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
+  },
+  {
     "description": "Formats a ColourError into a readable message for the WASM bridge without core::fmt.",
     "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
     "name": "colour_error_message",
@@ -17891,6 +18373,12 @@
     "tags": [
       "colour-science"
     ],
+    "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
+  },
+  {
+    "description": "Bit-exact 64-bit FNV-1a fingerprint of the last encoded JSON output buffer, or of the default determinism probe when the buffer is empty.",
+    "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+    "name": "colour_fingerprint",
     "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
   },
   {
@@ -26702,6 +27190,18 @@
     "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
   },
   {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` fixed steps and returns its FNV-1a 64-bit state fingerprint.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_det_probe",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` steps, then verifies snapshot/restore replay over `k` additional steps (returning `0` on mismatch).",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_det_replay",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
     "description": "Number of undirected contact edges.",
     "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
     "name": "epidemics_edge_count",
@@ -26729,6 +27229,12 @@
     "description": "Number of samples per Gillespie ensemble trajectory.",
     "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
     "name": "epidemics_ensemble_stride",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the FNV-1a 64-bit state fingerprint of epidemic scene `h`, or `0` for an invalid or freed handle.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_fingerprint",
     "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
   },
   {
@@ -29908,6 +30414,16 @@
     "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
+    "description": "Validates top-level invariants (non-empty cases, stateless reason) and builds a GoldenFile.",
+    "filePath": "crates/simbiguity-core/src/determinism/golden.rs",
+    "name": "finalize_golden_file",
+    "tags": [
+      "determinism",
+      "core"
+    ],
+    "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
+  },
+  {
     "description": "Validates required timing-inventory fields and prefixes crate-relative file paths.",
     "filePath": "repo-rules/src/timing_inventory.rs",
     "name": "finalize_raw_entry",
@@ -30197,6 +30713,200 @@
     "testFile": "crates/simbiguity-turbid/src/presets.rs"
   },
   {
+    "description": "Hashes the circuits_view simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-circuits-view-wasm/src/slot.rs",
+    "name": "fingerprint",
+    "tags": [
+      "determinism",
+      "circuits_view"
+    ],
+    "testFile": "crates/simbiguity-circuits-view-wasm/src/tests.rs"
+  },
+  {
+    "description": "Canonical 64-bit FNV-1a fingerprint for handle `h`, or `0` if invalid.",
+    "filePath": "crates/simbiguity-render-wasm/src/determinism.rs",
+    "name": "fingerprint",
+    "testFile": "crates/simbiguity-render-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the locomotion simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/determinism.rs",
+    "name": "fingerprint_animal",
+    "tags": [
+      "determinism",
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the render simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-render-wasm/src/determinism.rs",
+    "name": "fingerprint_camera",
+    "tags": [
+      "determinism",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the weather simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-weather-wasm/src/determinism.rs",
+    "name": "fingerprint_cloud_scene",
+    "tags": [
+      "determinism",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the chemistry simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/determinism.rs",
+    "name": "fingerprint_flame",
+    "tags": [
+      "determinism",
+      "chemistry"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the flocks simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/determinism.rs",
+    "name": "fingerprint_flock",
+    "tags": [
+      "determinism",
+      "flocks"
+    ],
+    "testFile": "crates/simbiguity-flocks-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the fluids simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/determinism.rs",
+    "name": "fingerprint_fluid",
+    "tags": [
+      "determinism",
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the circuits simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-circuits-wasm/src/determinism.rs",
+    "name": "fingerprint_for",
+    "tags": [
+      "determinism",
+      "circuits"
+    ],
+    "testFile": "crates/simbiguity-circuits-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Canonical 64-bit FNV-1a fingerprint of live house view handle `h`, or `0` if `h` is not a live handle.",
+    "filePath": "crates/simbiguity-house-wasm/src/determinism.rs",
+    "name": "fingerprint_handle",
+    "testFile": "crates/simbiguity-house-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Canonical 64-bit FNV-1a fingerprint of live walk view handle `h`, or `0` if `h` is not a live handle.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "fingerprint_handle",
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
+  },
+  {
+    "description": "Hashes the waves simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-waves-wasm/src/determinism.rs",
+    "name": "fingerprint_line",
+    "tags": [
+      "determinism",
+      "waves"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the fluids simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/determinism.rs",
+    "name": "fingerprint_liquid",
+    "tags": [
+      "determinism",
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the life simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-life-wasm/src/determinism.rs",
+    "name": "fingerprint_lv",
+    "tags": [
+      "determinism",
+      "life"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the render simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-render-wasm/src/determinism.rs",
+    "name": "fingerprint_materials",
+    "tags": [
+      "determinism",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the thermal simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/determinism.rs",
+    "name": "fingerprint_network",
+    "tags": [
+      "determinism",
+      "thermal"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the plants simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-plants-wasm/src/determinism.rs",
+    "name": "fingerprint_plant",
+    "tags": [
+      "determinism",
+      "plants"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Computes a 64-bit FNV-1a fingerprint of a pool session's surface state.",
+    "filePath": "crates/simbiguity-optics-wasm/src/determinism.rs",
+    "name": "fingerprint_pool",
+    "testFile": "crates/simbiguity-optics-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the circuits simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-circuits-wasm/src/determinism.rs",
+    "name": "fingerprint_results",
+    "tags": [
+      "determinism",
+      "circuits"
+    ],
+    "testFile": "crates/simbiguity-circuits-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the chemistry simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/determinism.rs",
+    "name": "fingerprint_running",
+    "tags": [
+      "determinism",
+      "chemistry"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the morphogenesis simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs",
+    "name": "fingerprint_scene",
+    "tags": [
+      "determinism",
+      "morphogenesis"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs"
+  },
+  {
     "description": "Computes a deterministic 64-bit FNV-1a fingerprint over wildfire elapsed time and burn states.",
     "filePath": "crates/simbiguity-wildfire-wasm/src/pick.rs",
     "name": "fingerprint_scene",
@@ -30207,10 +30917,292 @@
     "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
   },
   {
+    "description": "Hashes the aeolian simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the aurora simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "aurora"
+    ],
+    "testFile": "crates/simbiguity-aurora-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the epidemics simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "epidemics"
+    ],
+    "testFile": "crates/simbiguity-epidemics-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the glaciers simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "glaciers"
+    ],
+    "testFile": "crates/simbiguity-glaciers-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the hemodynamics simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "hemodynamics"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the lava simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-lava-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "lava"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the learn simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-learn-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "learn"
+    ],
+    "testFile": "crates/simbiguity-learn-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the lightning simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-lightning-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "lightning"
+    ],
+    "testFile": "crates/simbiguity-lightning-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the moisture simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-moisture-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "moisture"
+    ],
+    "testFile": "crates/simbiguity-moisture-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the morphogenesis simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "morphogenesis"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the neurons simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the perception simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-perception-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "perception"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the quakes simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-quakes-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "quakes"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the rhythms simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "rhythms"
+    ],
+    "testFile": "crates/simbiguity-rhythms-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the rivers simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "rivers"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the snow simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-snow-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "snow"
+    ],
+    "testFile": "crates/simbiguity-snow-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the stigmergy simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-stigmergy-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "stigmergy"
+    ],
+    "testFile": "crates/simbiguity-stigmergy-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the terrain simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "terrain"
+    ],
+    "testFile": "crates/simbiguity-terrain-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the waves simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-waves-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "waves"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the weather simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-weather-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the wildfire simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "wildfire"
+    ],
+    "testFile": "crates/simbiguity-wildfire-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the wind simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-wind-wasm/src/determinism.rs",
+    "name": "fingerprint_sim",
+    "tags": [
+      "determinism",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/determinism.rs"
+  },
+  {
     "description": "Computes a bit-exact 64-bit FNV-1a hash over all dynamic depth, discharge, snowpack, and powder-cloud buffers.",
     "filePath": "crates/simbiguity-avalanche/src/field_ops.rs",
     "name": "fingerprint_state",
     "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
+  },
+  {
+    "description": "Hashes the waves simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-waves-wasm/src/determinism.rs",
+    "name": "fingerprint_tank",
+    "tags": [
+      "determinism",
+      "waves"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the flocks simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/determinism.rs",
+    "name": "fingerprint_view",
+    "tags": [
+      "determinism",
+      "flocks"
+    ],
+    "testFile": "crates/simbiguity-flocks-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the life simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-life-wasm/src/determinism.rs",
+    "name": "fingerprint_view",
+    "tags": [
+      "determinism",
+      "life"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs `f` on live camera handle `h`, returning `0` if invalid.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "fingerprint_with",
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Runs `f` on live materials handle `h`, returning `0` if invalid.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "fingerprint_with",
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Hashes the circuits simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-circuits-wasm/src/determinism.rs",
+    "name": "fingerprint_with_view3d",
+    "tags": [
+      "determinism",
+      "circuits"
+    ],
+    "testFile": "crates/simbiguity-circuits-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Hashes the physics simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-physics-wasm/src/determinism.rs",
+    "name": "fingerprint_world",
+    "tags": [
+      "determinism",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/determinism.rs"
   },
   {
     "description": "Fingerprint and handling-smudge roughness-breakup mask (`0..=1`) at `(u, v)` proportional to `handling` (`0..=1`).",
@@ -31182,6 +32174,18 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` fixed steps and returns its FNV-1a 64-bit state fingerprint.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_det_probe",
+    "testFile": "crates/simbiguity-flocks-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` steps, then verifies snapshot/restore replay over `k` additional steps (returning `0` on mismatch).",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_det_replay",
+    "testFile": "crates/simbiguity-flocks-wasm/src/lib.rs"
+  },
+  {
     "description": "Encodes one instanced 3D frame for the flocks scene and returns the command word count.",
     "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
     "name": "flocks_encode",
@@ -31190,6 +32194,12 @@
       "browser-api"
     ],
     "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns the FNV-1a 64-bit state fingerprint of flocks scene `h`, or `0` for an invalid or freed handle.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/lib.rs",
+    "name": "flocks_fingerprint",
+    "testFile": "crates/simbiguity-flocks-wasm/src/lib.rs"
   },
   {
     "description": "Frees a flocks scene handle and releases its slot.",
@@ -31603,6 +32613,18 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` fixed steps and returns its FNV-1a 64-bit state fingerprint.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/determinism.rs",
+    "name": "fluids_det_probe",
+    "testFile": "crates/simbiguity-fluids-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` steps, then verifies snapshot/restore replay over `k` additional steps (returning `0` on mismatch).",
+    "filePath": "crates/simbiguity-fluids-wasm/src/determinism.rs",
+    "name": "fluids_det_replay",
+    "testFile": "crates/simbiguity-fluids-wasm/src/determinism.rs"
+  },
+  {
     "description": "Bridge export: the fixed time step of a room, tank or pool in seconds, or a negative status for a bad handle.",
     "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
     "name": "fluids_dt",
@@ -31610,6 +32632,12 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the FNV-1a 64-bit state fingerprint of fluid session `h` (room, tank, or pool), or `0` for an invalid or freed handle.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/determinism.rs",
+    "name": "fluids_fingerprint",
+    "testFile": "crates/simbiguity-fluids-wasm/src/determinism.rs"
   },
   {
     "description": "Bridge export: frees a room or tank; its handle is refused afterwards.",
@@ -33696,6 +34724,26 @@
     "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
+    "description": "Clones the cached baseline house view for deterministic probe and replay runs.",
+    "filePath": "crates/simbiguity-house-wasm/src/determinism.rs",
+    "name": "fresh_view",
+    "tags": [
+      "determinism",
+      "house"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Clones the cached baseline walk view for deterministic probe and replay runs.",
+    "filePath": "crates/simbiguity-walk-wasm/src/determinism.rs",
+    "name": "fresh_view",
+    "tags": [
+      "determinism",
+      "walk"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/determinism.rs"
+  },
+  {
     "description": "Computes pure-water density at 1 atm via Tanaka et al. (2001, CIPM) peaking at 3.983 C.",
     "filePath": "crates/simbiguity-ice/src/water.rs",
     "name": "fresh_water_density",
@@ -34457,6 +35505,18 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
+  },
+  {
+    "description": "Runs the canonical glaciers determinism scenario for `steps` fixed steps and returns its 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/lib.rs",
+    "name": "glaciers_det_probe",
+    "testFile": "crates/simbiguity-glaciers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs the canonical glaciers determinism scenario for `steps` steps, snapshots and restores it across `k` replay steps, and returns the verified 64-bit FNV-1a fingerprint (or `0` on replay mismatch).",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/lib.rs",
+    "name": "glaciers_det_replay",
+    "testFile": "crates/simbiguity-glaciers-wasm/src/lib.rs"
   },
   {
     "description": "C-ABI export encoding one 3D frame into the command buffer and returning its word count.",
@@ -36738,6 +37798,24 @@
     }
   },
   {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` fixed steps and returns its FNV-1a 64-bit state fingerprint.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "hemodynamics_det_probe",
+    "testFile": "crates/simbiguity-hemodynamics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` steps, then verifies snapshot/restore replay over `k` additional steps (returning `0` on mismatch).",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "hemodynamics_det_replay",
+    "testFile": "crates/simbiguity-hemodynamics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the FNV-1a 64-bit fingerprint of the current hemodynamics output and summary metrics buffers, or `0` when no simulation has run yet.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "hemodynamics_fingerprint",
+    "testFile": "crates/simbiguity-hemodynamics-wasm/src/lib.rs"
+  },
+  {
     "description": "Frees an f64 buffer previously allocated by hemodynamics_alloc_f64.",
     "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
     "name": "hemodynamics_free_f64",
@@ -37302,6 +38380,26 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "C-ABI export running the deterministic house probe scenario and returning its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-house-wasm/src/lib.rs",
+    "name": "house_det_probe",
+    "tags": [
+      "determinism",
+      "house"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/determinism.rs"
+  },
+  {
+    "description": "C-ABI export running the deterministic house snapshot-replay verification over k steps and returning the digest or 0.",
+    "filePath": "crates/simbiguity-house-wasm/src/lib.rs",
+    "name": "house_det_replay",
+    "tags": [
+      "determinism",
+      "house"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/determinism.rs"
+  },
+  {
     "description": "Bridge export: number of doors, one per doorway, eleven in the test house.",
     "filePath": "crates/simbiguity-house-wasm/src/house.rs",
     "name": "house_door_count",
@@ -37318,6 +38416,16 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "C-ABI export returning the canonical 64-bit FNV-1a fingerprint of the live house state.",
+    "filePath": "crates/simbiguity-house-wasm/src/lib.rs",
+    "name": "house_fingerprint",
+    "tags": [
+      "determinism",
+      "house"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/determinism.rs"
   },
   {
     "description": "WASM export returning the house view's current autofocus distance in meters after flushing any deferred center-raycast update.",
@@ -40801,6 +41909,18 @@
     "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
   },
   {
+    "description": "Runs the canonical lava determinism scenario for `steps` fixed steps and returns its 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_det_probe",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs the canonical lava determinism scenario for `steps` steps, snapshots and restores it across `k` replay steps, and returns the verified 64-bit FNV-1a fingerprint (or `0` on replay mismatch).",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_det_replay",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
     "description": "Encodes a 3D frame for a canvas of `width × height` pixels and returns the command-buffer length in `u32` words (or `-1` on error).",
     "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
     "name": "lava_encode",
@@ -41083,10 +42203,28 @@
     }
   },
   {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` fixed steps and returns its FNV-1a 64-bit state fingerprint.",
+    "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+    "name": "learn_det_probe",
+    "testFile": "crates/simbiguity-learn-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` steps, then verifies snapshot/restore replay over `k` additional steps (returning `0` on mismatch).",
+    "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+    "name": "learn_det_replay",
+    "testFile": "crates/simbiguity-learn-wasm/src/lib.rs"
+  },
+  {
     "description": "Maps a LearnError variant to its static error message without linking core::fmt.",
     "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
     "name": "learn_error_str",
     "testFile": "site/integration/learn-wasm.test.js"
+  },
+  {
+    "description": "Returns the FNV-1a 64-bit fingerprint of the current learn output and summary metrics buffers, or `0` when no experiment has run yet.",
+    "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+    "name": "learn_fingerprint",
+    "testFile": "crates/simbiguity-learn-wasm/src/lib.rs"
   },
   {
     "description": "Returns the UTF-8 byte length of the last learn WASM error message.",
@@ -41579,6 +42717,18 @@
     "testFile": "crates/simbiguity-life-wasm/src/lib.rs"
   },
   {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` fixed steps and returns its FNV-1a 64-bit state fingerprint.",
+    "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+    "name": "life_det_probe",
+    "testFile": "crates/simbiguity-life-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` steps, then verifies snapshot/restore replay over `k` additional steps (returning `0` on mismatch).",
+    "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+    "name": "life_det_replay",
+    "testFile": "crates/simbiguity-life-wasm/src/lib.rs"
+  },
+  {
     "description": "Builds `simbiguity-plot` chart `chart` (`0` = primary time series / convergence, `1` = phase-plane loop / expected-vs-observed bars) for a `width × height` canvas.",
     "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
     "name": "life_draw",
@@ -41594,6 +42744,12 @@
       "ffi"
     ],
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns the FNV-1a 64-bit state fingerprint of life scene `h`, or `0` for an invalid or freed handle.",
+    "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+    "name": "life_fingerprint",
+    "testFile": "crates/simbiguity-life-wasm/src/lib.rs"
   },
   {
     "description": "Frees life scene `h`.",
@@ -42047,6 +43203,18 @@
       "abi"
     ],
     "testFile": "crates/simbiguity-lightning-wasm/src/tests.rs"
+  },
+  {
+    "description": "Runs the canonical lightning determinism scenario for `steps` fixed steps and returns its 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
+    "name": "lightning_det_probe",
+    "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs the canonical lightning determinism scenario for `steps` steps, snapshots and restores it across `k` replay steps, and returns the verified 64-bit FNV-1a fingerprint (or `0` on replay mismatch).",
+    "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
+    "name": "lightning_det_replay",
+    "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
   },
   {
     "description": "Returns the length of the rolling-sphere protection envelope buffer.",
@@ -43829,6 +44997,18 @@
     "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
   },
   {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` fixed steps and returns its FNV-1a 64-bit state fingerprint.",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "locomotion_det_probe",
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` steps, then verifies snapshot/restore replay over `k` additional steps (returning `0` on mismatch).",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "locomotion_det_replay",
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
     "description": "Evaluates walk, trot, pace, and gallop Hildebrand footfall diagrams into OUT_BUF",
     "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
     "name": "locomotion_diagrams_eval",
@@ -43844,6 +45024,12 @@
     "tags": [
       "locomotion"
     ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the FNV-1a 64-bit fingerprint of the active live animal (or the latest output buffer when no live animal is active), or `0` when empty.",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "locomotion_fingerprint",
     "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
   },
   {
@@ -47541,10 +48727,40 @@
     "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
   },
   {
+    "description": "Mixes a morphogenesis Pattern grid dimensions, elapsed time, scale, and u/v fields into a Fingerprint.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs",
+    "name": "mix_pattern",
+    "tags": [
+      "determinism",
+      "morphogenesis"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs"
+  },
+  {
     "description": "SplitMix64 hash mixer producing deterministic seeds for baked lightmap texels and probes.",
     "filePath": "crates/simbiguity-render/src/bake.rs",
     "name": "mix_seed",
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
+    "description": "Determinism helper `mix_sheet` in `simbiguity-moisture-wasm`.",
+    "filePath": "crates/simbiguity-moisture-wasm/src/determinism.rs",
+    "name": "mix_sheet",
+    "tags": [
+      "determinism",
+      "moisture"
+    ],
+    "testFile": "crates/simbiguity-moisture-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Mixes encoded render command-buffer u32 words into a Fingerprint.",
+    "filePath": "crates/simbiguity-render-wasm/src/determinism.rs",
+    "name": "mix_words",
+    "tags": [
+      "determinism",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/determinism.rs"
   },
   {
     "description": "Ultramarine and lead-tin yellow mixed in `steps + 1` proportions from all blue to all yellow: the paint (Kubelka–Munk) beside what the same proportions of *light* would give (an average of the two colours).",
@@ -47732,6 +48948,18 @@
     "testFile": "crates/simbiguity-wildfire/tests/acceptance.rs"
   },
   {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` fixed steps and returns its FNV-1a 64-bit state fingerprint.",
+    "filePath": "crates/simbiguity-moisture-wasm/src/lib.rs",
+    "name": "moisture_det_probe",
+    "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` steps, then verifies snapshot/restore replay over `k` additional steps (returning `0` on mismatch).",
+    "filePath": "crates/simbiguity-moisture-wasm/src/lib.rs",
+    "name": "moisture_det_replay",
+    "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+  },
+  {
     "description": "Bridge export dripping water, tea, coffee or ink at normalized UV coordinates on a sheet.",
     "filePath": "crates/simbiguity-moisture-wasm/src/lib.rs",
     "name": "moisture_drip",
@@ -47759,6 +48987,12 @@
       "moisture",
       "browser-api"
     ],
+    "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the FNV-1a 64-bit state fingerprint of moisture scene `h`, or `0` for an invalid or freed handle.",
+    "filePath": "crates/simbiguity-moisture-wasm/src/lib.rs",
+    "name": "moisture_fingerprint",
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
@@ -48222,6 +49456,18 @@
     ]
   },
   {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` fixed steps and returns its FNV-1a 64-bit state fingerprint.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs",
+    "name": "morphogenesis_det_probe",
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs determinism scenario `scenario` with `seed` for `steps` steps, then verifies snapshot/restore replay over `k` additional steps (returning `0` on mismatch).",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs",
+    "name": "morphogenesis_det_replay",
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs"
+  },
+  {
     "description": "Returns the number of (k, Re(lambda)) pairs in the dispersion curve buffer.",
     "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
     "name": "morphogenesis_dispersion_len",
@@ -48248,6 +49494,12 @@
     "tests": [
       "tests::wasm_bridge_lifecycle_and_controls"
     ]
+  },
+  {
+    "description": "Returns the FNV-1a 64-bit state fingerprint of the active morphogenesis body and tail patterns, or `0` when no scene is loaded.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs",
+    "name": "morphogenesis_fingerprint",
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs"
   },
   {
     "description": "Returns the body grid height in rows for the active morphogenesis scene.",
@@ -48903,6 +50155,24 @@
       "neurons",
       "wasm"
     ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "Deterministic probe: builds scenario `scenario` from `seed`, steps it `steps` times, and returns the 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "neurons_det_probe",
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "Deterministic snapshot-replay check: builds scenario `scenario` from `seed`, steps it `steps` times, snapshots, steps `k` times, restores, steps `k` times again, and returns the matching fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "neurons_det_replay",
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "Deterministic 64-bit FNV-1a fingerprint of the current simulation output and metrics buffers, falling back to `neurons_det_probe(0, 1, 1)` when empty.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "neurons_fingerprint",
     "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
   },
   {
@@ -49927,6 +51197,18 @@
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
   },
   {
+    "description": "Runs a deterministic pool-caustics probe for `(scenario, seed, steps)` and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-optics-wasm/src/determinism.rs",
+    "name": "optics_det_probe",
+    "testFile": "crates/simbiguity-optics-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Re-runs the deterministic pool-caustics probe for `steps + k` steps twice and returns the fingerprint when both runs match bit-for-bit, or `0` on mismatch.",
+    "filePath": "crates/simbiguity-optics-wasm/src/determinism.rs",
+    "name": "optics_det_replay",
+    "testFile": "crates/simbiguity-optics-wasm/src/determinism.rs"
+  },
+  {
     "description": "Maps an OpticsError variant into a static error string for the WASM bridge.",
     "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
     "name": "optics_err_msg",
@@ -49936,6 +51218,12 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-optics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a 64-bit FNV-1a fingerprint of the pool state for `handle`, or `0` if `handle` is invalid or has been freed.",
+    "filePath": "crates/simbiguity-optics-wasm/src/determinism.rs",
+    "name": "optics_fingerprint",
+    "testFile": "crates/simbiguity-optics-wasm/src/determinism.rs"
   },
   {
     "description": "WASM export computing unpolarised Fresnel transmittance across a smooth dielectric interface.",
@@ -51425,6 +52713,16 @@
     "testFile": "xtask/src/budget_restore.rs"
   },
   {
+    "description": "Parses one key-value field inside a `[[case]]` table of a determinism.toml file.",
+    "filePath": "crates/simbiguity-core/src/determinism/golden.rs",
+    "name": "parse_case_entry",
+    "tags": [
+      "determinism",
+      "core"
+    ],
+    "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
+  },
+  {
     "description": "Parses bright-star catalogue text, skipping comments and blank lines and naming the line number of the first unreadable line.",
     "filePath": "crates/simbiguity-sky/src/stars.rs",
     "name": "parse_catalog",
@@ -51612,6 +52910,18 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Parses the `[[case]]` entries from a `determinism.toml` golden file.",
+    "filePath": "crates/simbiguity-core/src/determinism/golden.rs",
+    "name": "parse_golden",
+    "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
+  },
+  {
+    "description": "Parses a full `determinism.toml` file (top-level `kind` / `reason` plus `[[case]]` tables).",
+    "filePath": "crates/simbiguity-core/src/determinism/golden.rs",
+    "name": "parse_golden_file",
+    "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
   },
   {
     "description": "Extracts the set of declared C function prototype names from a generated header.",
@@ -51837,6 +53147,16 @@
     "testFile": "xtask/src/publish_tests.rs"
   },
   {
+    "description": "Parses a double-quoted string with basic escapes from a determinism.toml value.",
+    "filePath": "crates/simbiguity-core/src/determinism/golden.rs",
+    "name": "parse_quoted_string",
+    "tags": [
+      "determinism",
+      "core"
+    ],
+    "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
+  },
+  {
     "description": "Parse min_ratio speedup floor entries from a benchmark budget file",
     "filePath": "xtask/src/bench.rs",
     "name": "parse_ratio_budget",
@@ -52025,6 +53345,16 @@
     "testFile": "repo-rules/src/timing_budget_tests.rs"
   },
   {
+    "description": "Parses a top-level `kind` or `reason` key-value entry in a determinism.toml file.",
+    "filePath": "crates/simbiguity-core/src/determinism/golden.rs",
+    "name": "parse_top_level_entry",
+    "tags": [
+      "determinism",
+      "core"
+    ],
+    "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
+  },
+  {
     "description": "Parses an unsigned 16-bit integer (such as a publication year) from a manifest token.",
     "filePath": "repo-rules/src/validation_store_parse.rs",
     "name": "parse_u16",
@@ -52033,6 +53363,26 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/validation_store_tests.rs"
+  },
+  {
+    "description": "Parses an unsigned 32-bit integer (allowing underscore separators) for a determinism.toml case field.",
+    "filePath": "crates/simbiguity-core/src/determinism/golden.rs",
+    "name": "parse_u32_field",
+    "tags": [
+      "determinism",
+      "core"
+    ],
+    "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
+  },
+  {
+    "description": "Parses a quoted decimal u64 fingerprint string from a determinism.toml case field.",
+    "filePath": "crates/simbiguity-core/src/determinism/golden.rs",
+    "name": "parse_u64_string_field",
+    "tags": [
+      "determinism",
+      "core"
+    ],
+    "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
   },
   {
     "description": "Parses a non-negative integer ceiling from a realism floor file.",
@@ -52558,6 +53908,18 @@
     "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
   },
   {
+    "description": "Deterministic probe: builds scenario `scenario` from `seed`, steps it `steps` times, and returns the 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+    "name": "perception_det_probe",
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "Deterministic snapshot-replay check: builds scenario `scenario` from `seed`, steps it `steps` times, snapshots, steps `k` times, restores, steps `k` times again, and returns the matching fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+    "name": "perception_det_replay",
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
     "description": "WASM export computing Donders subtraction and standard error from visitor-recorded simple and choice RT arrays.",
     "filePath": "crates/simbiguity-perception-wasm/src/staircase_reaction.rs",
     "name": "perception_donders_from_samples",
@@ -52565,6 +53927,12 @@
       "perception",
       "browser-api"
     ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "Deterministic 64-bit FNV-1a fingerprint of the current perception output buffer, falling back to `perception_det_probe(0, 1, 1)` when empty.",
+    "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+    "name": "perception_fingerprint",
     "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
   },
   {
@@ -53068,6 +54436,18 @@
     }
   },
   {
+    "description": "Deterministic probe: builds scenario `scenario` from `seed`, steps it `steps` times, and returns the 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-physics-wasm/src/determinism.rs",
+    "name": "physics_det_probe",
+    "testFile": "crates/simbiguity-physics-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Deterministic snapshot-replay check: builds scenario `scenario` from `seed`, steps it `steps` times, snapshots, steps `k` times, restores, steps `k` times again, and returns the matching fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-physics-wasm/src/determinism.rs",
+    "name": "physics_det_replay",
+    "testFile": "crates/simbiguity-physics-wasm/src/determinism.rs"
+  },
+  {
     "description": "Helper for phys_encode",
     "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
     "name": "physics_encode",
@@ -53084,6 +54464,12 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Deterministic 64-bit FNV-1a fingerprint of session `h`'s physics world state, or `0` for an invalid handle.",
+    "filePath": "crates/simbiguity-physics-wasm/src/determinism.rs",
+    "name": "physics_fingerprint",
+    "testFile": "crates/simbiguity-physics-wasm/src/determinism.rs"
   },
   {
     "description": "Helper for phys_free",
@@ -54867,6 +56253,18 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Deterministic probe: builds scenario `scenario` from `seed`, steps it `steps` times, and returns the 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-plants-wasm/src/determinism.rs",
+    "name": "plants_det_probe",
+    "testFile": "crates/simbiguity-plants-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Deterministic snapshot-replay check: builds scenario `scenario` from `seed`, steps it `steps` times, snapshots, steps `k` times, restores, steps `k` times again, and returns the matching fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-plants-wasm/src/determinism.rs",
+    "name": "plants_det_replay",
+    "testFile": "crates/simbiguity-plants-wasm/src/determinism.rs"
+  },
+  {
     "description": "WASM export encoding one 3D WebGL2 draw-command buffer frame.",
     "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
     "name": "plants_encode",
@@ -54963,6 +56361,12 @@
       "fall"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Deterministic 64-bit FNV-1a fingerprint of garden handle `h`'s focal plant state, or `0` for an invalid handle.",
+    "filePath": "crates/simbiguity-plants-wasm/src/determinism.rs",
+    "name": "plants_fingerprint",
+    "testFile": "crates/simbiguity-plants-wasm/src/determinism.rs"
   },
   {
     "description": "C-ABI export disturbing a rectangular range of canopy grid cells in a forest stand.",
@@ -56890,6 +58294,300 @@
     "testFile": "crates/simbiguity-snow/tests/crystal_acceptance.rs"
   },
   {
+    "description": "Steps the aeolian dune field `steps` times and returns its 64-bit fingerprint.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-aeolian-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a small, self-contained acoustic walk through the two-room scene and hashes the resulting heard metrics and Sabine/Eyring RT60 bands.",
+    "filePath": "crates/simbiguity-audio-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-audio-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the aurora curtain simulation `steps` times and returns its 64-bit fingerprint.",
+    "filePath": "crates/simbiguity-aurora-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-aurora-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Evaluates deterministic ECG limb leads and spherical-head EEG/MEG forward models and hashes the resulting potentials and magnetic fields.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-bioelectric-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded chemistry determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "chemistry"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Enciphers and analyses a fixed English sample with shift and Vigenere keyword ciphers over `steps` rounds and hashes all ciphertext bytes and frequency/IC metrics.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-ciphers-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Builds a seeded 3D hello circuit, advances animation and camera orbit for `steps` steps, encodes a `64 × 64` frame, and hashes the readouts and draw commands.",
+    "filePath": "crates/simbiguity-circuits-view-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-circuits-view-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded circuits determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-circuits-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "circuits"
+    ],
+    "testFile": "crates/simbiguity-circuits-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Evaluates a seeded spectral colour scene and hashes its JSON output with [`Fingerprint`].",
+    "filePath": "crates/simbiguity-colour-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-colour-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded epidemics determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "epidemics"
+    ],
+    "testFile": "crates/simbiguity-epidemics-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded flocks determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "flocks"
+    ],
+    "testFile": "crates/simbiguity-flocks-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded fluids determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the glacier simulation `steps` times and returns its 64-bit fingerprint.",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-glaciers-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded hemodynamics determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "hemodynamics"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Walks and turns the player inside the ten-room house for `steps` steps, encodes a `64 × 64` portal-culled frame, and hashes the encoded words, readouts, and player pose.",
+    "filePath": "crates/simbiguity-house-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-house-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the lava flow simulation `steps` times and returns its 64-bit fingerprint.",
+    "filePath": "crates/simbiguity-lava-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-lava-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded learn determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-learn-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "learn"
+    ],
+    "testFile": "crates/simbiguity-learn-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded life determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-life-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "life"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the lightning discharge `steps` times and returns its 64-bit fingerprint.",
+    "filePath": "crates/simbiguity-lightning-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-lightning-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded locomotion determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded moisture determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-moisture-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "moisture"
+    ],
+    "testFile": "crates/simbiguity-moisture-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded morphogenesis determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "morphogenesis"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded neurons determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a compact 16×16 ripple-pool or water-lens caustic evaluation and hashes the heightfield, Fresnel transmittance, and floor irradiance map.",
+    "filePath": "crates/simbiguity-optics-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-optics-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded perception determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-perception-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "perception"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded physics determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-physics-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded plants determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-plants-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "plants"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the fault simulation `steps` times and returns its 64-bit fingerprint.",
+    "filePath": "crates/simbiguity-quakes-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-quakes-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Encodes a deterministic `64 × 64` materials scene frame after `steps` camera orbit increments and hashes the readouts, draw commands, and primary mesh vertices.",
+    "filePath": "crates/simbiguity-render-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-render-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded rhythms determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "rhythms"
+    ],
+    "testFile": "crates/simbiguity-rhythms-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the shallow-water river field `steps` times and returns its 64-bit fingerprint.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-rivers-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded signal-processing evaluation and hashes all resulting `f64` samples with [`Fingerprint`].",
+    "filePath": "crates/simbiguity-signals-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-signals-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Evaluates hourly harmonic tide predictions, equilibrium tidal components, and Krisciunas-Schaefer night-sky illumination and hashes all outputs.",
+    "filePath": "crates/simbiguity-sky-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-sky-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the snow cover simulation `steps` times and returns its 64-bit fingerprint.",
+    "filePath": "crates/simbiguity-snow-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-snow-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the ant colony simulation `steps` times and returns its 64-bit fingerprint.",
+    "filePath": "crates/simbiguity-stigmergy-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-stigmergy-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded terrain determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "terrain"
+    ],
+    "testFile": "crates/simbiguity-terrain-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded thermal determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "thermal"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/determinism.rs"
+  },
+  {
     "description": "Labels a node as a temperature worth plotting.",
     "filePath": "crates/simbiguity-thermal/src/scenes.rs",
     "name": "probe",
@@ -56897,6 +58595,50 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal/src/scenes.rs"
+  },
+  {
+    "description": "Evaluates analytical diffusion reflectance and a compact seeded MCML photon batch on a semi-infinite turbid slab and hashes the resulting reflectance and transport statistics.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-turbid-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the walkable room and rigid-body props for `steps` fixed 60 Hz steps, encodes a `64 × 64` frame, and hashes the encoded words, readouts, and body positions.",
+    "filePath": "crates/simbiguity-walk-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-walk-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded waves determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-waves-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "waves"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded weather determinism scenario for N steps and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-weather-wasm/src/determinism.rs",
+    "name": "probe",
+    "tags": [
+      "determinism",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the wildfire simulation `steps` times and returns its 64-bit fingerprint.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-wildfire-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the wind field simulation `steps` times and returns its 64-bit fingerprint.",
+    "filePath": "crates/simbiguity-wind-wasm/src/determinism.rs",
+    "name": "probe",
+    "testFile": "crates/simbiguity-wind-wasm/src/determinism.rs"
   },
   {
     "description": "Arranges the bridge's probe readouts into [colour, name, temperature] rows.",
@@ -58387,6 +60129,26 @@
       "3d"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export running the deterministic quakes probe scenario and returning its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-quakes-wasm/src/lib.rs",
+    "name": "quakes_det_probe",
+    "tags": [
+      "determinism",
+      "quakes"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/src/determinism.rs"
+  },
+  {
+    "description": "C-ABI export running the deterministic quakes snapshot-replay verification over k steps and returning the digest or 0.",
+    "filePath": "crates/simbiguity-quakes-wasm/src/lib.rs",
+    "name": "quakes_det_replay",
+    "tags": [
+      "determinism",
+      "quakes"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/src/determinism.rs"
   },
   {
     "description": "WASM C-ABI export interactively dragging the spring-block tectonic loader bar.",
@@ -62400,6 +64162,26 @@
     "testFile": "repo-rules/src/render_budget_gate_tests.rs"
   },
   {
+    "description": "C-ABI export running the deterministic render probe scenario and returning its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-render-wasm/src/lib.rs",
+    "name": "render_det_probe",
+    "tags": [
+      "determinism",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/determinism.rs"
+  },
+  {
+    "description": "C-ABI export running the deterministic render snapshot-replay verification over k steps and returning the digest or 0.",
+    "filePath": "crates/simbiguity-render-wasm/src/lib.rs",
+    "name": "render_det_replay",
+    "tags": [
+      "determinism",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/determinism.rs"
+  },
+  {
     "description": "Renders a generated site/js/engines/<engine>.exports.js module from sorted Rust exports.",
     "filePath": "repo-rules/src/bridge_exports.rs",
     "name": "render_exports_js",
@@ -62408,6 +64190,16 @@
       "bridge-exports"
     ],
     "testFile": "repo-rules/src/bridge_exports_tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the canonical 64-bit FNV-1a fingerprint of the live render state.",
+    "filePath": "crates/simbiguity-render-wasm/src/lib.rs",
+    "name": "render_fingerprint",
+    "tags": [
+      "determinism",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/determinism.rs"
   },
   {
     "description": "Pointer to the encoded draw-command words.",
@@ -64965,6 +66757,350 @@
     "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
+    "description": "Steps the aeolian dune field `steps` times, verifies `Snapshot` replay across `k` steps, and returns the post-replay fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-aeolian-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs `probe` twice at `steps + k` and returns the digest when both runs match bit-for-bit, or `0` on mismatch.",
+    "filePath": "crates/simbiguity-audio-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-audio-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the aurora curtain simulation `steps` times, verifies `Snapshot` replay across `k` steps, and returns the post-replay fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-aurora-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-aurora-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs `probe` twice at `steps + k` and returns the digest when both runs match bit-for-bit, or `0` on mismatch.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-bioelectric-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded chemistry determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "chemistry"
+    ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs `probe` twice at `steps + k` and returns the digest when both runs match bit-for-bit, or `0` on mismatch.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-ciphers-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs [`probe`] twice at `steps + k` and returns the fingerprint when both runs agree bit-for-bit, or `0` on mismatch.",
+    "filePath": "crates/simbiguity-circuits-view-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-circuits-view-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded circuits determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-circuits-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "circuits"
+    ],
+    "testFile": "crates/simbiguity-circuits-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs [`probe`] twice at `steps + k` and returns the fingerprint when both runs agree bit-for-bit, or `0` on mismatch.",
+    "filePath": "crates/simbiguity-colour-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-colour-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded epidemics determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "epidemics"
+    ],
+    "testFile": "crates/simbiguity-epidemics-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded flocks determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-flocks-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "flocks"
+    ],
+    "testFile": "crates/simbiguity-flocks-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded fluids determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the glacier simulation `steps` times, verifies `Snapshot` replay across `k` steps, and returns the post-replay fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-glaciers-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded hemodynamics determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "hemodynamics"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs [`probe`] twice at `steps + k` and returns the fingerprint when both runs agree bit-for-bit, or `0` on mismatch.",
+    "filePath": "crates/simbiguity-house-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-house-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the lava flow simulation `steps` times, verifies `Snapshot` replay across `k` steps, and returns the post-replay fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-lava-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-lava-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded learn determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-learn-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "learn"
+    ],
+    "testFile": "crates/simbiguity-learn-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded life determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-life-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "life"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the lightning discharge `steps` times, verifies `Snapshot` replay across `k` steps, and returns the post-replay fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-lightning-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-lightning-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded locomotion determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded moisture determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-moisture-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "moisture"
+    ],
+    "testFile": "crates/simbiguity-moisture-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded morphogenesis determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "morphogenesis"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded neurons determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs `probe` twice at `steps + k` and returns the digest when both runs match bit-for-bit, or `0` on mismatch.",
+    "filePath": "crates/simbiguity-optics-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-optics-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded perception determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-perception-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "perception"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded physics determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-physics-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded plants determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-plants-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "plants"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the fault simulation `steps` times, verifies `Snapshot` replay across `k` steps, and returns the post-replay fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-quakes-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-quakes-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs [`probe`] twice at `steps + k` and returns the fingerprint when both runs agree bit-for-bit, or `0` on mismatch.",
+    "filePath": "crates/simbiguity-render-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-render-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded rhythms determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "rhythms"
+    ],
+    "testFile": "crates/simbiguity-rhythms-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the shallow-water river field `steps` times, verifies `Snapshot` replay across `k` steps, and returns the post-replay fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-rivers-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-rivers-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs [`probe`] twice at `steps + k` and returns the fingerprint when both runs agree bit-for-bit, or `0` on mismatch.",
+    "filePath": "crates/simbiguity-signals-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-signals-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs `probe` twice at `steps + k` and returns the digest when both runs match bit-for-bit, or `0` on mismatch.",
+    "filePath": "crates/simbiguity-sky-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-sky-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the snow cover simulation `steps` times, verifies `Snapshot` replay across `k` steps, and returns the post-replay fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-snow-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-snow-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the ant colony simulation `steps` times, verifies `Snapshot` replay across `k` steps, and returns the post-replay fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-stigmergy-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-stigmergy-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded terrain determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "terrain"
+    ],
+    "testFile": "crates/simbiguity-terrain-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded thermal determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "thermal"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs `probe` twice at `steps + k` and returns the digest when both runs match bit-for-bit, or `0` on mismatch.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-turbid-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs [`probe`] twice at `steps + k` and returns the fingerprint when both runs agree bit-for-bit, or `0` on mismatch.",
+    "filePath": "crates/simbiguity-walk-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-walk-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded waves determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-waves-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "waves"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Runs a seeded weather determinism scenario, verifies snapshot/restore replay over k steps, and returns the digest or 0 on mismatch.",
+    "filePath": "crates/simbiguity-weather-wasm/src/determinism.rs",
+    "name": "replay",
+    "tags": [
+      "determinism",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the wildfire simulation `steps` times, verifies `Snapshot` replay across `k` steps, and returns the post-replay fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-wildfire-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Steps the wind field simulation `steps` times, verifies `Snapshot` replay across `k` steps, and returns the post-replay fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-wind-wasm/src/determinism.rs",
+    "name": "replay",
+    "testFile": "crates/simbiguity-wind-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Snapshots `sim`, steps `k` times by `dt` to get a first fingerprint, restores the snapshot, steps `k` times again, and verifies the two fingerprints match bit-for-bit. Returns `Ok(fingerprint)` when both runs match, or `Err(ReplayMismatch)` if any state (such as RNG state) was omitted from the snapshot.",
+    "filePath": "crates/simbiguity-core/src/determinism/mod.rs",
+    "name": "replay_check",
+    "testFile": "crates/simbiguity-core/src/determinism/mod.rs"
+  },
+  {
     "description": "Deterministically replays Manchester moth evolution from 1848 to a target year for the timeline slider.",
     "filePath": "crates/simbiguity-evolution-wasm/src/scene_presets.rs",
     "name": "replay_historical_year",
@@ -65477,6 +67613,24 @@
     "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
   },
   {
+    "description": "Deterministic probe: builds scenario `scenario` from `seed`, steps it `steps` times, and returns the 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "rhythms_det_probe",
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Deterministic snapshot-replay check: builds scenario `scenario` from `seed`, steps it `steps` times, snapshots, steps `k` times, restores, steps `k` times again, and returns the matching fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "rhythms_det_replay",
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Deterministic 64-bit FNV-1a fingerprint of the current rhythms output buffer, falling back to `rhythms_det_probe(0, 1, 1)` when empty.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "rhythms_fingerprint",
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
     "description": "WASM C-ABI export evaluating a firefly swarm from t = 0 to duration and packing the resulting snapshot and history.",
     "filePath": "crates/simbiguity-rhythms-wasm/src/fireflies.rs",
     "name": "rhythms_fireflies_eval",
@@ -65778,6 +67932,18 @@
       "rivers",
       "wasm"
     ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs the canonical rivers determinism scenario for `steps` fixed steps and returns its 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_det_probe",
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs the canonical rivers determinism scenario for `steps` steps, snapshots and restores it across `k` replay steps, and returns the verified 64-bit FNV-1a fingerprint (or `0` on replay mismatch).",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_det_replay",
     "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
   {
@@ -70518,6 +72684,18 @@
     }
   },
   {
+    "description": "Runs a fixed seeded signal-processing evaluation and returns the canonical 64-bit FNV-1a fingerprint of its output samples.",
+    "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "name": "signals_det_probe",
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
+    "description": "Verifies deterministic repeatability of the signals probe at `steps + k` and returns its canonical 64-bit FNV-1a fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "name": "signals_det_replay",
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
     "description": "Evaluates event-locked trial averaging of an evoked bump buried in white noise, returning 1-trial, 10-trial, and N-trial averages plus the empirical `1 / √N` noise-shrinkage curve. Output layout in `OUT_F64`: - `[0..10]`: `[epoch_len, baseline_len, num_trials, noise_amp, single_rms, ten_rms, avg_rms, theoretical_rms, single_snr, avg_snr]` - `epoch_len`: true evoked waveform (`-0.2 s .. +0.6 s` at 200 Hz) - `epoch_len`: single baseline-corrected trial - `epoch_len`: 10-trial average - `epoch_len`: N-trial average - `8 * 3`: `[k, measured_noise_rms, theoretical_noise_rms]` for `k ∈ [1, 2, 5, 10, 20, 50, 100, 200]`",
     "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
     "name": "signals_epochs_eval",
@@ -70536,6 +72714,12 @@
       "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Bit-exact 64-bit FNV-1a fingerprint of the last `f64` output buffer, or of the default determinism probe when the buffer is empty.",
+    "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "name": "signals_fingerprint",
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
   },
   {
     "description": "Byte length of the UTF-8 error message from the last failed call.",
@@ -70876,6 +73060,24 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Runs a deterministic tides and night-sky probe for `(scenario, seed, steps)` and returns its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "sky_det_probe",
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
+  },
+  {
+    "description": "Re-runs the deterministic sky probe for `steps + k` steps twice and returns the fingerprint when both runs match bit-for-bit, or `0` on mismatch.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "sky_det_replay",
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a 64-bit FNV-1a fingerprint of the current `OUT_BUF` output buffer, falling back to a default determinism probe when the buffer is empty.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "sky_fingerprint",
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
   },
   {
     "description": "Returns byte length of the last sky WASM error message.",
@@ -71561,6 +73763,18 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Runs the canonical snow determinism scenario for `steps` fixed steps and returns its 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_det_probe",
+    "testFile": "crates/simbiguity-snow-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs the canonical snow determinism scenario for `steps` steps, snapshots and restores it across `k` replay steps, and returns the verified 64-bit FNV-1a fingerprint (or `0` on replay mismatch).",
+    "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+    "name": "snow_det_replay",
+    "testFile": "crates/simbiguity-snow-wasm/src/lib.rs"
   },
   {
     "description": "WASM export encoding one WebGL2 draw-command frame for the winter garden scene.",
@@ -73808,6 +76022,16 @@
     "testFile": "site/demos/epidemics/network-view.test.js"
   },
   {
+    "description": "Determinism helper `status_code` in `simbiguity-epidemics-wasm`.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+    "name": "status_code",
+    "tags": [
+      "determinism",
+      "epidemics"
+    ],
+    "testFile": "crates/simbiguity-epidemics-wasm/src/determinism.rs"
+  },
+  {
     "description": "Steady-state filament current and its analytic slope dI/dV, the tangent Newton-Raphson needs in a DC solve.",
     "filePath": "crates/simbiguity-circuits/src/filament.rs",
     "name": "steady_current_and_slope",
@@ -74220,6 +76444,18 @@
       "stigmergy",
       "wasm"
     ],
+    "testFile": "crates/simbiguity-stigmergy-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs the canonical stigmergy determinism scenario for `steps` fixed steps and returns its 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-stigmergy-wasm/src/lib.rs",
+    "name": "stigmergy_det_probe",
+    "testFile": "crates/simbiguity-stigmergy-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs the canonical stigmergy determinism scenario for `steps` steps, snapshots and restores it across `k` replay steps, and returns the verified 64-bit FNV-1a fingerprint (or `0` on replay mismatch).",
+    "filePath": "crates/simbiguity-stigmergy-wasm/src/lib.rs",
+    "name": "stigmergy_det_replay",
     "testFile": "crates/simbiguity-stigmergy-wasm/src/lib.rs"
   },
   {
@@ -74680,6 +76916,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Strips unquoted TOML `#` line comments from a determinism.toml line while preserving `#` inside quoted strings.",
+    "filePath": "crates/simbiguity-core/src/determinism/golden.rs",
+    "name": "strip_comment",
+    "tags": [
+      "determinism",
+      "core"
+    ],
+    "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
   },
   {
     "description": "Drops a # comment from a manifest line unless the # is inside a string.",
@@ -76960,9 +79206,27 @@
     "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
   },
   {
+    "description": "Deterministic probe: builds scenario `scenario` from `seed`, steps it `steps` times, and returns the 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_det_probe",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Deterministic snapshot-replay check: builds scenario `scenario` from `seed`, steps it `steps` times, snapshots, steps `k` times, restores, steps `k` times again, and returns the matching fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_det_replay",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
     "description": "Encodes one clipmap 3D frame into the command buffer and returns its word count.",
     "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
     "name": "terrain_encode",
+    "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Deterministic 64-bit FNV-1a fingerprint of terrain handle `handle`'s heightfield simulation state, or `0` for an invalid handle.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+    "name": "terrain_fingerprint",
     "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
   },
   {
@@ -77329,6 +79593,18 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
   },
   {
+    "description": "Deterministic probe: builds scenario `scenario` from `seed`, steps it `steps` times, and returns the 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "thermal_det_probe",
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Deterministic snapshot-replay check: builds scenario `scenario` from `seed`, steps it `steps` times, snapshots, steps `k` times, restores, steps `k` times again, and returns the matching fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "thermal_det_replay",
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
     "description": "Thermal diffusivity k / (rho c) of a material in square metres per second.",
     "filePath": "crates/simbiguity-materials/src/derived.rs",
     "name": "thermal_diffusivity",
@@ -77344,6 +79620,12 @@
     "tags": [
       "heat"
     ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Deterministic 64-bit FNV-1a fingerprint of scene `h`'s thermal network state, or `0` for an invalid handle.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "thermal_fingerprint",
     "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
   },
   {
@@ -78547,10 +80829,40 @@
     "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
   },
   {
+    "description": "C-ABI export running the deterministic turbid probe scenario and returning its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
+    "name": "turbid_det_probe",
+    "tags": [
+      "determinism",
+      "turbid"
+    ],
+    "testFile": "crates/simbiguity-turbid-wasm/src/determinism.rs"
+  },
+  {
+    "description": "C-ABI export running the deterministic turbid snapshot-replay verification over k steps and returning the digest or 0.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
+    "name": "turbid_det_replay",
+    "tags": [
+      "determinism",
+      "turbid"
+    ],
+    "testFile": "crates/simbiguity-turbid-wasm/src/determinism.rs"
+  },
+  {
     "description": "Maps a TurbidError variant to a static error message without linking core::fmt.",
     "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
     "name": "turbid_error_str",
     "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the canonical 64-bit FNV-1a fingerprint of the live turbid state.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
+    "name": "turbid_fingerprint",
+    "tags": [
+      "determinism",
+      "turbid"
+    ],
+    "testFile": "crates/simbiguity-turbid-wasm/src/determinism.rs"
   },
   {
     "description": "WASM export that evaluates candlelight transillumination through a finger and side-by-side Milk, Marble, Skin, and Candle Wax subsurface halos.",
@@ -80697,6 +83009,18 @@
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
+    "description": "Runs a fixed seeded walk room simulation for `steps` fixed 60 Hz steps, encodes a `64 × 64` frame, and returns its canonical 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-walk-wasm/src/lib.rs",
+    "name": "walk_det_probe",
+    "testFile": "crates/simbiguity-walk-wasm/src/lib.rs"
+  },
+  {
+    "description": "Verifies deterministic repeatability of the walk probe at `steps + k` steps and returns its canonical 64-bit FNV-1a fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-walk-wasm/src/lib.rs",
+    "name": "walk_det_replay",
+    "testFile": "crates/simbiguity-walk-wasm/src/lib.rs"
+  },
+  {
     "description": "Bridge export: encodes one first-person frame at a size; returns its length in words.",
     "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
     "name": "walk_encode",
@@ -80704,6 +83028,12 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bit-exact 64-bit FNV-1a fingerprint of the walk view behind handle `h`, or `0` if `h` is not a live handle.",
+    "filePath": "crates/simbiguity-walk-wasm/src/lib.rs",
+    "name": "walk_fingerprint",
+    "testFile": "crates/simbiguity-walk-wasm/src/lib.rs"
   },
   {
     "description": "Bridge export: frees a walk handle so its slot can be reused.",
@@ -81330,6 +83660,18 @@
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
   },
   {
+    "description": "Deterministic probe: builds scenario `scenario` from `seed`, steps it `steps` times, and returns the 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-waves-wasm/src/determinism.rs",
+    "name": "waves_det_probe",
+    "testFile": "crates/simbiguity-waves-wasm/src/determinism.rs"
+  },
+  {
+    "description": "Deterministic snapshot-replay check: builds scenario `scenario` from `seed`, steps it `steps` times, snapshots, steps `k` times, restores, steps `k` times again, and returns the matching fingerprint (or `0` on mismatch).",
+    "filePath": "crates/simbiguity-waves-wasm/src/determinism.rs",
+    "name": "waves_det_replay",
+    "testFile": "crates/simbiguity-waves-wasm/src/determinism.rs"
+  },
+  {
     "description": "Plucks a string at a fraction of its length, or puffs a pressure pulse into a pipe.",
     "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
     "name": "waves_excite",
@@ -81337,6 +83679,12 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "Deterministic 64-bit FNV-1a fingerprint of string, pipe, or tank handle `h`'s simulation state, or `0` for an invalid handle.",
+    "filePath": "crates/simbiguity-waves-wasm/src/determinism.rs",
+    "name": "waves_fingerprint",
+    "testFile": "crates/simbiguity-waves-wasm/src/determinism.rs"
   },
   {
     "description": "Releases a string, pipe or tank session so its handle can be reused.",
@@ -82069,6 +84417,26 @@
     "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
   },
   {
+    "description": "C-ABI export running the deterministic weather probe scenario and returning its 64-bit FNV-1a fingerprint.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_det_probe",
+    "tags": [
+      "determinism",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/determinism.rs"
+  },
+  {
+    "description": "C-ABI export running the deterministic weather snapshot-replay verification over k steps and returning the digest or 0.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_det_replay",
+    "tags": [
+      "determinism",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/determinism.rs"
+  },
+  {
     "description": "Maps a WeatherError variant to a static human-readable error message without dynamic formatting.",
     "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
     "name": "weather_error_str",
@@ -82077,6 +84445,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
+  },
+  {
+    "description": "C-ABI export returning the canonical 64-bit FNV-1a fingerprint of the live weather state.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_fingerprint",
+    "tags": [
+      "determinism",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/determinism.rs"
   },
   {
     "description": "WASM export evaluating sealed-jar evaporation to saturation and cold-lid misting.",
@@ -82427,6 +84805,18 @@
       "justification": "C ABI WASM export delegating to WildfireScene::cut_firebreak (tested in scenes.rs)",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Runs the canonical wildfire determinism scenario for `steps` fixed steps and returns its 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/lib.rs",
+    "name": "wildfire_det_probe",
+    "testFile": "crates/simbiguity-wildfire-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs the canonical wildfire determinism scenario for `steps` steps, snapshots and restores it across `k` replay steps, and returns the verified 64-bit FNV-1a fingerprint (or `0` on replay mismatch).",
+    "filePath": "crates/simbiguity-wildfire-wasm/src/lib.rs",
+    "name": "wildfire_det_replay",
+    "testFile": "crates/simbiguity-wildfire-wasm/src/lib.rs"
   },
   {
     "description": "WASM export dropping water/retardant in a circle to raise dead fuel moisture.",
@@ -83069,6 +85459,18 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Runs the canonical wind determinism scenario for `steps` fixed steps and returns its 64-bit FNV-1a state fingerprint.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_det_probe",
+    "testFile": "crates/simbiguity-wind-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs the canonical wind determinism scenario for `steps` steps, snapshots and restores it across `k` replay steps, and returns the verified 64-bit FNV-1a fingerprint (or `0` on replay mismatch).",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_det_replay",
+    "testFile": "crates/simbiguity-wind-wasm/src/lib.rs"
   },
   {
     "description": "Converts meteorological wind-from bearing degrees into a unit downwind horizontal vector.",
@@ -84904,6 +87306,12 @@
       "ffi"
     ],
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Runs `f` with a shared reference to live house view handle `h`.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "with_view_ref",
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
     "description": "Fallible Result wrapper around with_view_i32 translating LifeError into ERR_PARAM and last-error text.",

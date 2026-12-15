@@ -9,6 +9,8 @@ use simbiguity_math::Vec3;
 use simbiguity_render::{Mesh, Texture};
 use simbiguity_rhythms::LineOccluder;
 
+use crate::geometry::{push_f32s, push_u32s};
+
 #[inline]
 pub(crate) fn clamp_f64(x: f64, lo: f64, hi: f64) -> f64 {
     if x < lo {
@@ -25,6 +27,7 @@ pub(crate) fn clamp_f64(x: f64, lo: f64, hi: f64) -> f64 {
 /// Flattens smoothly to `y = 0.0` along the central wall corridor (`|x| <= 1.2`)
 /// so the dry-stone wall rests flush at `y = 0.0` and matches `LineOccluder`
 /// bounds exactly.
+#[inline(never)]
 pub fn meadow_height(x: f64, z: f64) -> f64 {
     let raw = 0.22 * sin(x * 0.075 + 0.4) * cos(z * 0.068 - 0.3)
         + 0.14 * cos((x - z) * 0.045)
@@ -35,6 +38,7 @@ pub fn meadow_height(x: f64, z: f64) -> f64 {
 }
 
 /// Returns whether `(x, z)` lies along the gently curving mown footpath.
+#[inline(never)]
 pub fn is_on_mown_path(x: f64, z: f64) -> bool {
     let path_center_x = 5.5 + 3.2 * sin(z * 0.09);
     (x - path_center_x).abs() < 1.35
@@ -66,17 +70,23 @@ pub fn build_terrain_mesh(half_span: f64) -> Mesh {
             let norm = tz.cross(tx).normalize().unwrap_or(Vec3::Y);
             let tang = tx.normalize().unwrap_or(Vec3::X);
 
-            vertices.extend_from_slice(&[
-                p.x as f32,
-                p.y as f32,
-                p.z as f32,
-                norm.x as f32,
-                norm.y as f32,
-                norm.z as f32,
-            ]);
+            push_f32s(
+                &mut vertices,
+                &[
+                    p.x as f32,
+                    p.y as f32,
+                    p.z as f32,
+                    norm.x as f32,
+                    norm.y as f32,
+                    norm.z as f32,
+                ],
+            );
             let u = ix as f32 / (N - 1) as f32;
             let v = iz as f32 / (N - 1) as f32;
-            surface.extend_from_slice(&[u, v, tang.x as f32, tang.y as f32, tang.z as f32, 1.0]);
+            push_f32s(
+                &mut surface,
+                &[u, v, tang.x as f32, tang.y as f32, tang.z as f32, 1.0],
+            );
         }
     }
 
@@ -86,7 +96,7 @@ pub fn build_terrain_mesh(half_span: f64) -> Mesh {
             let b = a + 1;
             let c = a + N as u32;
             let d = c + 1;
-            indices.extend_from_slice(&[a, c, b, b, c, d]);
+            push_u32s(&mut indices, &[a, c, b, b, c, d]);
         }
     }
 
@@ -128,10 +138,7 @@ pub fn build_terrain_texture(half_span: f64) -> Texture {
             b *= 1.0 - 0.45 * edge_t;
 
             let idx = ((iy * SIZE + ix) * 4) as usize;
-            pixels[idx] = to_srgb_u8(r);
-            pixels[idx + 1] = to_srgb_u8(g);
-            pixels[idx + 2] = to_srgb_u8(b);
-            pixels[idx + 3] = 255;
+            write_srgb_rgba(&mut pixels, idx, r, g, b);
         }
     }
     Texture {
@@ -170,10 +177,7 @@ pub fn build_stone_wall_texture() -> Texture {
                 (base * 0.96, base * 0.99 + moss, base * 0.92)
             };
             let idx = ((iy * SIZE + ix) * 4) as usize;
-            pixels[idx] = to_srgb_u8(r);
-            pixels[idx + 1] = to_srgb_u8(g);
-            pixels[idx + 2] = to_srgb_u8(b);
-            pixels[idx + 3] = 255;
+            write_srgb_rgba(&mut pixels, idx, r, g, b);
         }
     }
     Texture {
@@ -187,77 +191,78 @@ pub fn build_stone_wall_texture() -> Texture {
 /// Builds a box mesh whose local AABB equals `[occluder.min, occluder.max]`
 /// when placed at `Mat4::IDENTITY`.
 pub fn build_stone_wall_mesh(occluder: &LineOccluder) -> Mesh {
-    let (x0, y0, z0) = (
-        occluder.min.x as f32,
-        occluder.min.y as f32,
-        occluder.min.z as f32,
-    );
-    let (x1, y1, z1) = (
-        occluder.max.x as f32,
-        occluder.max.y as f32,
-        occluder.max.z as f32,
-    );
-    let (sx, sy, sz) = ((x1 - x0) * 0.5, (y1 - y0) * 0.5, (z1 - z0) * 0.35);
+    let xs = [occluder.min.x as f32, occluder.max.x as f32];
+    let ys = [occluder.min.y as f32, occluder.max.y as f32];
+    let zs = [occluder.min.z as f32, occluder.max.z as f32];
+    let scales = [
+        (xs[1] - xs[0]) * 0.5,
+        (ys[1] - ys[0]) * 0.5,
+        (zs[1] - zs[0]) * 0.35,
+    ];
+
+    // Each corner index packs bits (x=bit0, y=bit1, z=bit2).
+    type WallFace = ([u8; 4], [i8; 3], [i8; 3], [u8; 2]);
+    const FACES: [WallFace; 6] = [
+        ([5, 1, 3, 7], [1, 0, 0], [0, 0, -1], [2, 1]),
+        ([0, 4, 6, 2], [-1, 0, 0], [0, 0, 1], [2, 1]),
+        ([6, 7, 3, 2], [0, 1, 0], [1, 0, 0], [0, 2]),
+        ([0, 1, 5, 4], [0, -1, 0], [1, 0, 0], [0, 2]),
+        ([4, 5, 7, 6], [0, 0, 1], [1, 0, 0], [0, 1]),
+        ([1, 0, 2, 3], [0, 0, -1], [-1, 0, 0], [0, 1]),
+    ];
 
     let mut vertices = Vec::with_capacity(24 * 6);
     let mut surface = Vec::with_capacity(24 * 6);
     let mut indices = Vec::with_capacity(36);
 
-    type QuadFace = ([[f32; 3]; 4], [f32; 3], [f32; 3], [f32; 2]);
-    let faces: [QuadFace; 6] = [
-        (
-            [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]],
-            [1.0, 0.0, 0.0],
-            [0.0, 0.0, -1.0],
-            [sz, sy],
-        ),
-        (
-            [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]],
-            [-1.0, 0.0, 0.0],
-            [0.0, 0.0, 1.0],
-            [sz, sy],
-        ),
-        (
-            [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]],
-            [0.0, 1.0, 0.0],
-            [1.0, 0.0, 0.0],
-            [sx, sz],
-        ),
-        (
-            [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]],
-            [0.0, -1.0, 0.0],
-            [1.0, 0.0, 0.0],
-            [sx, sz],
-        ),
-        (
-            [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]],
-            [0.0, 0.0, 1.0],
-            [1.0, 0.0, 0.0],
-            [sx, sy],
-        ),
-        (
-            [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]],
-            [0.0, 0.0, -1.0],
-            [-1.0, 0.0, 0.0],
-            [sx, sy],
-        ),
-    ];
-
-    for (corners, norm, tang, [us, vs]) in faces {
+    for (corners, n, t, [ui, vi]) in FACES {
         let base = (vertices.len() / 6) as u32;
+        let (us, vs) = (scales[ui as usize], scales[vi as usize]);
         let uvs = [[0.0, 0.0], [us, 0.0], [us, vs], [0.0, vs]];
-        for i in 0..4 {
-            let p = corners[i];
-            vertices.extend_from_slice(&[p[0], p[1], p[2], norm[0], norm[1], norm[2]]);
-            surface.extend_from_slice(&[uvs[i][0], uvs[i][1], tang[0], tang[1], tang[2], 1.0]);
+        for (i, &c) in corners.iter().enumerate() {
+            push_f32s(
+                &mut vertices,
+                &[
+                    xs[(c & 1) as usize],
+                    ys[((c >> 1) & 1) as usize],
+                    zs[((c >> 2) & 1) as usize],
+                    f32::from(n[0]),
+                    f32::from(n[1]),
+                    f32::from(n[2]),
+                ],
+            );
+            push_f32s(
+                &mut surface,
+                &[
+                    uvs[i][0],
+                    uvs[i][1],
+                    f32::from(t[0]),
+                    f32::from(t[1]),
+                    f32::from(t[2]),
+                    1.0,
+                ],
+            );
         }
-        indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+        push_u32s(
+            &mut indices,
+            &[base, base + 1, base + 2, base, base + 2, base + 3],
+        );
     }
 
     Mesh {
         vertices,
         surface,
         indices,
+    }
+}
+
+#[inline(never)]
+fn write_srgb_rgba(pixels: &mut [u8], idx: usize, r: f64, g: f64, b: f64) {
+    if let Some(px) = pixels.get_mut(idx..idx + 4) {
+        px[0] = to_srgb_u8(r);
+        px[1] = to_srgb_u8(g);
+        px[2] = to_srgb_u8(b);
+        px[3] = 255;
     }
 }
 

@@ -61,6 +61,8 @@ function fakeWindExports() {
     wind_zoom: (h, f) => { calls.push(["zoom", h, f]); return 0; },
     wind_mesh_version: () => version,
     wind_fingerprint: () => 77n,
+    wind_det_probe: () => 1n,
+    wind_det_replay: () => 1n,
     wind_mesh_count: () => 1,
     wind_mesh_vertices_ptr: () => 1024,
     wind_mesh_vertices_len: () => 6,

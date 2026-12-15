@@ -1,5 +1,102 @@
 {
   "entities": {
+    "crates/simbiguity-glaciers-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-glaciers-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-glaciers/src/sia.rs::SECONDS_PER_YEAR"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-glaciers-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-glaciers-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-glaciers-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-glaciers-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "apply",
+        "from",
+        "min",
+        "new",
+        "ok",
+        "set_climate",
+        "set_seed",
+        "set_thickness"
+      ]
+    },
+    "crates/simbiguity-glaciers-wasm/src/determinism.rs::fingerprint_sim": {
+      "filePath": "crates/simbiguity-glaciers-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier"
+      ],
+      "name": "fingerprint_sim",
+      "namedMethods": [
+        "abrasion_rate",
+        "basal_sliding",
+        "elapsed_seconds",
+        "f64",
+        "f64s",
+        "finish",
+        "new",
+        "thickness"
+      ]
+    },
+    "crates/simbiguity-glaciers-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-glaciers-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/lib.rs::glaciers_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-glaciers-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-glaciers-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/lib.rs::glaciers_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "replay_check",
+        "step",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-glaciers-wasm/src/geometry.rs::build_glacier_mesh": {
       "filePath": "crates/simbiguity-glaciers-wasm/src/geometry.rs",
       "importedBy": [
@@ -82,6 +179,28 @@
         "commands_ptr",
         "map_or",
         "null"
+      ]
+    },
+    "crates/simbiguity-glaciers-wasm/src/lib.rs::glaciers_det_probe": {
+      "filePath": "crates/simbiguity-glaciers-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::probe"
+      ],
+      "name": "glaciers_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-glaciers-wasm/src/lib.rs::glaciers_det_replay": {
+      "filePath": "crates/simbiguity-glaciers-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::replay"
+      ],
+      "name": "glaciers_det_replay",
+      "namedMethods": [
+        "replay"
       ]
     },
     "crates/simbiguity-glaciers-wasm/src/lib.rs::glaciers_encode": {
@@ -2020,6 +2139,26 @@
     }
   },
   "files": {
+    "crates/simbiguity-glaciers-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-glaciers-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/lib.rs",
+        "crates/simbiguity-glaciers-wasm/src/lib.rs",
+        "crates/simbiguity-glaciers-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-glaciers/src/glacier.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/state.rs"
+      ]
+    },
     "crates/simbiguity-glaciers-wasm/src/geometry.rs": {
       "declaredBy": [
         "crates/simbiguity-glaciers-wasm/src/lib.rs"
@@ -2039,6 +2178,7 @@
     },
     "crates/simbiguity-glaciers-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs",
         "crates/simbiguity-glaciers-wasm/src/geometry.rs",
         "crates/simbiguity-glaciers-wasm/src/presets.rs",
         "crates/simbiguity-glaciers-wasm/src/readouts.rs",
@@ -2076,6 +2216,9 @@
         "crates/simbiguity-glaciers-wasm/src/tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs",
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs",
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs",
         "crates/simbiguity-glaciers-wasm/src/geometry.rs",
         "crates/simbiguity-glaciers-wasm/src/presets.rs",
         "crates/simbiguity-glaciers-wasm/src/presets.rs",

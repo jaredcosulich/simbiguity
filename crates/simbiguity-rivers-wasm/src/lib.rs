@@ -11,6 +11,7 @@
 
 extern crate alloc;
 
+mod determinism;
 pub mod geometry;
 pub mod scene;
 pub mod scenes;
@@ -338,6 +339,21 @@ pub unsafe extern "C" fn rivers_mesh_version() -> u32 {
 #[no_mangle]
 pub unsafe extern "C" fn rivers_fingerprint() -> u64 {
     VIEW.as_ref().map_or(0, RiversView::fingerprint)
+}
+
+/// Runs the canonical rivers determinism scenario for `steps` fixed steps and
+/// returns its 64-bit FNV-1a state fingerprint.
+#[no_mangle]
+pub extern "C" fn rivers_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Runs the canonical rivers determinism scenario for `steps` steps, snapshots
+/// and restores it across `k` replay steps, and returns the verified 64-bit
+/// FNV-1a fingerprint (or `0` on replay mismatch).
+#[no_mangle]
+pub extern "C" fn rivers_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
 }
 
 /// Number of 3D meshes owned by the active river scene.

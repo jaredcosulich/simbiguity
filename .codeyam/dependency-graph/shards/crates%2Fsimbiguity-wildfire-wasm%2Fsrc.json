@@ -1,5 +1,105 @@
 {
   "entities": {
+    "crates/simbiguity-wildfire-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-wildfire-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-wildfire-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-wildfire-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-wildfire-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-wildfire-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-wildfire/src/sim.rs::Wildfire",
+        "crates/simbiguity-wildfire/src/types.rs::TerrainGrid"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "flat",
+        "from",
+        "ignite_cell",
+        "ok",
+        "set_dead_moisture",
+        "set_wind",
+        "tilted_x",
+        "uniform"
+      ]
+    },
+    "crates/simbiguity-wildfire-wasm/src/determinism.rs::fingerprint_sim": {
+      "filePath": "crates/simbiguity-wildfire-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-wildfire/src/mtt.rs::CellBurnState",
+        "crates/simbiguity-wildfire/src/sim.rs::Wildfire"
+      ],
+      "name": "fingerprint_sim",
+      "namedMethods": [
+        "arrival_times",
+        "burn_states",
+        "f64",
+        "f64s",
+        "finish",
+        "flame_length_map",
+        "intensity_map",
+        "new",
+        "state",
+        "u8",
+        "usize"
+      ]
+    },
+    "crates/simbiguity-wildfire-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-wildfire-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire-wasm/src/lib.rs::wildfire_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-wildfire-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-wildfire-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire-wasm/src/lib.rs::wildfire_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "replay_check",
+        "step",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-wildfire-wasm/src/geometry.rs::HORIZ_SCALE": {
       "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
       "importedBy": [
@@ -483,6 +583,28 @@
         "as_mut",
         "cut_firebreak",
         "sync"
+      ]
+    },
+    "crates/simbiguity-wildfire-wasm/src/lib.rs::wildfire_det_probe": {
+      "filePath": "crates/simbiguity-wildfire-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs::probe"
+      ],
+      "name": "wildfire_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-wildfire-wasm/src/lib.rs::wildfire_det_replay": {
+      "filePath": "crates/simbiguity-wildfire-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs::replay"
+      ],
+      "name": "wildfire_det_replay",
+      "namedMethods": [
+        "replay"
       ]
     },
     "crates/simbiguity-wildfire-wasm/src/lib.rs::wildfire_drop_water": {
@@ -2945,6 +3067,26 @@
     }
   },
   "files": {
+    "crates/simbiguity-wildfire-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-wildfire-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-wildfire-wasm/src/lib.rs",
+        "crates/simbiguity-wildfire-wasm/src/lib.rs",
+        "crates/simbiguity-wildfire-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-wildfire/src/mtt.rs",
+        "crates/simbiguity-wildfire/src/sim.rs",
+        "crates/simbiguity-wildfire/src/types.rs"
+      ]
+    },
     "crates/simbiguity-wildfire-wasm/src/geometry.rs": {
       "declaredBy": [
         "crates/simbiguity-wildfire-wasm/src/lib.rs"
@@ -2995,6 +3137,7 @@
     },
     "crates/simbiguity-wildfire-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs",
         "crates/simbiguity-wildfire-wasm/src/lighting.rs",
         "crates/simbiguity-wildfire-wasm/src/pick.rs",
@@ -3011,6 +3154,9 @@
         "crates/simbiguity-wildfire-wasm/src/render_abi.rs"
       ],
       "imports": [
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs",
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs",
+        "crates/simbiguity-wildfire-wasm/src/determinism.rs",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs",
         "crates/simbiguity-wildfire-wasm/src/lighting.rs",
         "crates/simbiguity-wildfire-wasm/src/pick.rs",

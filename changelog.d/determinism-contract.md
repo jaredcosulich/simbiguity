@@ -1,0 +1,4 @@
+---
+section: added
+---
+- **Unified determinism contract across all 43 browser bridges (`simbiguity-core::determinism`, `crates/*-wasm/determinism.toml`, `site/integration/determinism.test.js`, `repo-rules`):** added canonical byte-wise FNV-1a 64-bit `Fingerprint` (canonicalised NaNs, distinct `-0.0`), `replay_check`, `parse_golden` / `parse_golden_file`, and `check_golden` in `simbiguity-core`; uniform `<engine>_fingerprint`, `<engine>_det_probe`, and `<engine>_det_replay` exports plus per-bridge `determinism.toml` goldens and native `determinism_golden_matches` tests across all 43 bridges (migrating `simbiguity-circuits-wasm` from `golden-hashes.json` with `hello` unchanged and a real `view3d` command-buffer golden, and deleting the stale golden generators); a single Node 22 discovery test verifying both `.wasm` and `.simd.wasm` builds against every bridge golden; and the `every_bridge_has_a_determinism_contract` repo rule.

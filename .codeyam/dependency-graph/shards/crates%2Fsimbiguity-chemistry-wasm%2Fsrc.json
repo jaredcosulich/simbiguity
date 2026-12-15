@@ -125,6 +125,124 @@
       "inherentMethod": true,
       "name": "StepClock::run"
     },
+    "crates/simbiguity-chemistry-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-chemistry-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-chemistry-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-chemistry-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-chemistry-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-chemistry-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-chemistry/src/flames.rs::Flame",
+        "crates/simbiguity-chemistry/src/flames.rs::FlameInput",
+        "crates/simbiguity-chemistry/src/fuels.rs::PARAFFIN_DENSITY",
+        "crates/simbiguity-chemistry/src/fuels.rs::PARAFFIN_WAX"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "apply",
+        "candle",
+        "from",
+        "ok"
+      ]
+    },
+    "crates/simbiguity-chemistry-wasm/src/determinism.rs::fingerprint_flame": {
+      "filePath": "crates/simbiguity-chemistry-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::fingerprint_running",
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-chemistry/src/flames.rs::Flame",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint"
+      ],
+      "name": "fingerprint_flame",
+      "namedMethods": [
+        "f64",
+        "finish",
+        "from",
+        "new",
+        "state",
+        "u8"
+      ]
+    },
+    "crates/simbiguity-chemistry-wasm/src/determinism.rs::fingerprint_running": {
+      "filePath": "crates/simbiguity-chemistry-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_fingerprint"
+      ],
+      "imports": [
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::fingerprint_flame",
+        "crates/simbiguity-chemistry-wasm/src/running.rs::Running",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint"
+      ],
+      "name": "fingerprint_running",
+      "namedMethods": [
+        "condition",
+        "f64",
+        "f64s",
+        "finish",
+        "len",
+        "new",
+        "scene",
+        "state",
+        "u32",
+        "u64",
+        "usize"
+      ]
+    },
+    "crates/simbiguity-chemistry-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-chemistry-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::fingerprint_flame"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-chemistry-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-chemistry-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::fingerprint_flame",
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "step",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-chemistry-wasm/src/flame_kind.rs::FlameChart": {
       "filePath": "crates/simbiguity-chemistry-wasm/src/flame_kind.rs",
       "importedBy": [
@@ -1870,6 +1988,28 @@
         "commands"
       ]
     },
+    "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_det_probe": {
+      "filePath": "crates/simbiguity-chemistry-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::probe"
+      ],
+      "name": "chemistry_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_det_replay": {
+      "filePath": "crates/simbiguity-chemistry-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::replay"
+      ],
+      "name": "chemistry_det_replay",
+      "namedMethods": [
+        "replay"
+      ]
+    },
     "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_draw": {
       "filePath": "crates/simbiguity-chemistry-wasm/src/lib.rs",
       "importedBy": [],
@@ -1882,6 +2022,19 @@
       "name": "chemistry_draw",
       "namedMethods": [
         "draw"
+      ]
+    },
+    "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_fingerprint": {
+      "filePath": "crates/simbiguity-chemistry-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::fingerprint_running",
+        "crates/simbiguity-chemistry-wasm/src/slot.rs::with_view",
+        "crates/simbiguity-chemistry-wasm/src/status.rs::OK"
+      ],
+      "name": "chemistry_fingerprint",
+      "namedMethods": [
+        "fingerprint_running"
       ]
     },
     "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_flame_new": {
@@ -2251,6 +2404,7 @@
     "crates/simbiguity-chemistry-wasm/src/running.rs::Running": {
       "filePath": "crates/simbiguity-chemistry-wasm/src/running.rs",
       "importedBy": [
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs::fingerprint_running",
         "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_flame_new",
         "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_new",
         "crates/simbiguity-chemistry-wasm/src/running.rs::Running::advance",
@@ -2569,6 +2723,7 @@
         "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_advance",
         "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_commands_len",
         "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_draw",
+        "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_fingerprint",
         "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_labels_len",
         "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_mesh_count",
         "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_mesh_indices_len",
@@ -2625,6 +2780,7 @@
       "filePath": "crates/simbiguity-chemistry-wasm/src/status.rs",
       "importedBy": [
         "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_draw",
+        "crates/simbiguity-chemistry-wasm/src/lib.rs::chemistry_fingerprint",
         "crates/simbiguity-chemistry-wasm/src/lib.rs::only",
         "crates/simbiguity-chemistry-wasm/src/slot.rs::remove",
         "crates/simbiguity-chemistry-wasm/src/slot.rs::view_ptr"
@@ -3349,6 +3505,29 @@
         "crates/simbiguity-chemistry/src/error.rs"
       ]
     },
+    "crates/simbiguity-chemistry-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-chemistry-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-chemistry-wasm/src/lib.rs",
+        "crates/simbiguity-chemistry-wasm/src/lib.rs",
+        "crates/simbiguity-chemistry-wasm/src/lib.rs",
+        "crates/simbiguity-chemistry-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-chemistry-wasm/src/running.rs",
+        "crates/simbiguity-chemistry/src/flames.rs",
+        "crates/simbiguity-chemistry/src/flames.rs",
+        "crates/simbiguity-chemistry/src/fuels.rs",
+        "crates/simbiguity-chemistry/src/fuels.rs",
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs"
+      ]
+    },
     "crates/simbiguity-chemistry-wasm/src/flame_kind.rs": {
       "declaredBy": [
         "crates/simbiguity-chemistry-wasm/src/lib.rs"
@@ -3498,6 +3677,7 @@
     "crates/simbiguity-chemistry-wasm/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-chemistry-wasm/src/clock.rs",
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_kind.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
@@ -3512,6 +3692,10 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-chemistry-wasm/src/clock.rs",
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs",
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs",
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs",
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_kind.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_kind.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_kind.rs",
@@ -3585,6 +3769,7 @@
         "crates/simbiguity-chemistry-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-chemistry-wasm/src/determinism.rs",
         "crates/simbiguity-chemistry-wasm/src/lib.rs",
         "crates/simbiguity-chemistry-wasm/src/lib.rs",
         "crates/simbiguity-chemistry-wasm/src/slot.rs"

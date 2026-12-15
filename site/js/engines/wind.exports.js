@@ -6,6 +6,8 @@ export const EXPORTS = Object.freeze([
   "wind_abi_version",
   "wind_advance",
   "wind_commands_ptr",
+  "wind_det_probe",
+  "wind_det_replay",
   "wind_encode",
   "wind_fingerprint",
   "wind_free",

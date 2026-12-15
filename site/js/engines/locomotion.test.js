@@ -114,6 +114,9 @@ function makeFakeLocomotionExports() {
       outLen = vals.length;
       return outLen;
     },
+    locomotion_fingerprint: () => 1n,
+    locomotion_det_probe: () => 1n,
+    locomotion_det_replay: () => 1n,
   };
 }
 

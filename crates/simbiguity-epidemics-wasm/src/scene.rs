@@ -301,4 +301,19 @@ impl EpidemicScene {
     pub fn gamma(&self) -> f64 {
         self.gamma
     }
+
+    /// Computes a deterministic FNV-1a 64-bit fingerprint of this scene's state.
+    pub(crate) fn fingerprint(&self) -> u64 {
+        let mut fp = simbiguity_core::Fingerprint::new();
+        let os = self.ode.state();
+        fp.usize(self.statuses.len())
+            .bytes(&self.statuses)
+            .bytes(&self.cmp_statuses)
+            .f64s(&self.readouts)
+            .f64(os.time)
+            .f64(os.susceptible)
+            .f64(os.infected)
+            .f64(os.recovered);
+        fp.finish()
+    }
 }

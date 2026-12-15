@@ -50,6 +50,26 @@ double audio_contact_roll_end(void);
 int32_t audio_contact_slide(double speed, uint32_t seed);
 
 /*
+ * Runs a deterministic acoustics probe for `(scenario, seed, steps)` and
+ * returns its 64-bit FNV-1a fingerprint.
+ */
+uint64_t audio_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Re-runs the deterministic acoustics probe for `steps + k` steps twice and
+ * returns the fingerprint when both runs match bit-for-bit, or `0` on
+ * mismatch.
+ */
+uint64_t audio_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
+ * Returns a 64-bit FNV-1a fingerprint of the last audio output buffer
+ * (samples, heard metrics, or rendered pixels), falling back to a default
+ * determinism probe when no output has been produced yet.
+ */
+uint64_t audio_fingerprint(void);
+
+/*
  * Works out what the listener hears of the clock; read it at
  * `audio_heard_ptr` (layout in [`heard`]).
  */

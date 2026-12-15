@@ -1,5 +1,104 @@
 {
   "entities": {
+    "crates/simbiguity-lava-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-lava-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-lava-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-lava-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-lava-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-lava-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-lava-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-lava-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
+        "crates/simbiguity-lava/src/params.rs::LavaKind",
+        "crates/simbiguity-lava/src/state.rs::Boundary"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "from",
+        "new",
+        "ok",
+        "params",
+        "range",
+        "set_vent",
+        "with_boundary",
+        "with_seed"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/determinism.rs::fingerprint_sim": {
+      "filePath": "crates/simbiguity-lava-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-lava-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow"
+      ],
+      "name": "fingerprint_sim",
+      "namedMethods": [
+        "crust",
+        "f64",
+        "f64s",
+        "finish",
+        "new",
+        "state",
+        "temperature",
+        "thickness",
+        "time"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-lava-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/lib.rs::lava_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-lava-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-lava-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-lava-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/lib.rs::lava_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-lava-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-lava-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-lava-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "replay_check",
+        "step",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-lava-wasm/src/geometry.rs::__file_root__": {
       "filePath": "crates/simbiguity-lava-wasm/src/geometry.rs",
       "importedBy": [],
@@ -163,6 +262,28 @@
         "commands_ptr",
         "map_or",
         "null"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/lib.rs::lava_det_probe": {
+      "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/determinism.rs::probe"
+      ],
+      "name": "lava_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/lib.rs::lava_det_replay": {
+      "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/determinism.rs::replay"
+      ],
+      "name": "lava_det_replay",
+      "namedMethods": [
+        "replay"
       ]
     },
     "crates/simbiguity-lava-wasm/src/lib.rs::lava_encode": {
@@ -2276,6 +2397,27 @@
     }
   },
   "files": {
+    "crates/simbiguity-lava-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-lava-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/lib.rs",
+        "crates/simbiguity-lava-wasm/src/lib.rs",
+        "crates/simbiguity-lava-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-lava/src/lib.rs",
+        "crates/simbiguity-lava/src/params.rs",
+        "crates/simbiguity-lava/src/state.rs"
+      ]
+    },
     "crates/simbiguity-lava-wasm/src/geometry.rs": {
       "declaredBy": [
         "crates/simbiguity-lava-wasm/src/lib.rs"
@@ -2300,6 +2442,7 @@
     },
     "crates/simbiguity-lava-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-lava-wasm/src/determinism.rs",
         "crates/simbiguity-lava-wasm/src/geometry.rs",
         "crates/simbiguity-lava-wasm/src/presets.rs",
         "crates/simbiguity-lava-wasm/src/readouts.rs",
@@ -2340,6 +2483,9 @@
         "crates/simbiguity-lava-wasm/src/tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-lava-wasm/src/determinism.rs",
+        "crates/simbiguity-lava-wasm/src/determinism.rs",
+        "crates/simbiguity-lava-wasm/src/determinism.rs",
         "crates/simbiguity-lava-wasm/src/geometry.rs",
         "crates/simbiguity-lava-wasm/src/presets.rs",
         "crates/simbiguity-lava-wasm/src/presets.rs",

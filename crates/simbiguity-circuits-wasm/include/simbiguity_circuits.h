@@ -125,6 +125,25 @@ double circuits_bulb_kelvin(uint32_t h, uint32_t id);
 double circuits_bulb_lumens(uint32_t h, uint32_t id);
 
 /*
+ * Runs a fixed seeded circuit scenario for `steps` steps and returns its
+ * canonical 64-bit FNV-1a fingerprint.
+ */
+uint64_t circuits_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs a fixed seeded circuit scenario for `steps` steps, snapshots, steps
+ * `k` times, restores, steps `k` times again, and returns the second
+ * fingerprint (or `0` on mismatch).
+ */
+uint64_t circuits_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
+ * Bit-exact 64-bit FNV-1a fingerprint of the circuit handle's current solved
+ * results buffer (or `0` for an invalid handle).
+ */
+uint64_t circuits_fingerprint(uint32_t h);
+
+/*
  * Frees a circuit. Its handle is dead afterwards; freeing it again is
  * [`status::ERR_HANDLE`], not undefined behaviour.
  */

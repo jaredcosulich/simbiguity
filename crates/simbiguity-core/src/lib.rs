@@ -30,6 +30,7 @@ extern crate alloc;
 extern crate std;
 
 pub mod clock;
+pub mod determinism;
 pub mod field;
 pub mod lockstep;
 pub mod rng;
@@ -39,6 +40,7 @@ pub mod sort;
 pub mod timing;
 
 pub use clock::{lerp, FixedClock, StepCount};
+pub use determinism::Fingerprint;
 pub use field::{FieldError, GridField2, ScalarField2, VectorField2, VectorGrid2};
 pub use lockstep::{Lockstep, Steppable};
 pub use rng::Rng;

@@ -45,6 +45,19 @@ uintptr_t quakes_commands_len(void);
 const uint32_t* quakes_commands_ptr(void);
 
 /*
+ * Runs the canonical quakes determinism scenario for `steps` fixed steps and
+ * returns its 64-bit FNV-1a state fingerprint.
+ */
+uint64_t quakes_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs the canonical quakes determinism scenario for `steps` steps, snapshots
+ * and restores it across `k` replay steps, and returns the verified 64-bit
+ * FNV-1a fingerprint (or `0` on replay mismatch).
+ */
+uint64_t quakes_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
  * Interactively drags the tectonic loader bar in scene 0 (relative if `is_absolute == 0`,
  * absolute position if `is_absolute != 0`).
  */

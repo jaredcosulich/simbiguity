@@ -138,6 +138,99 @@
         "with_capacity"
       ]
     },
+    "crates/simbiguity-neurons-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-neurons-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-neurons-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-neurons-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-neurons-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-neurons-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-neurons-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-neurons-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-neurons/src/hh.rs::HhInput",
+        "crates/simbiguity-neurons/src/hh.rs::HhParams",
+        "crates/simbiguity-neurons/src/hh.rs::HodgkinHuxley"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "apply",
+        "at_temperature",
+        "from",
+        "ok",
+        "squid_1952",
+        "try_new",
+        "with_noise"
+      ]
+    },
+    "crates/simbiguity-neurons-wasm/src/determinism.rs::fingerprint_sim": {
+      "filePath": "crates/simbiguity-neurons-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-neurons-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-neurons/src/hh.rs::HodgkinHuxley"
+      ],
+      "name": "fingerprint_sim",
+      "namedMethods": [
+        "f64",
+        "finish",
+        "new",
+        "state",
+        "u64"
+      ]
+    },
+    "crates/simbiguity-neurons-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-neurons-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons-wasm/src/lib.rs::neurons_det_probe",
+        "crates/simbiguity-neurons-wasm/src/lib.rs::neurons_fingerprint"
+      ],
+      "imports": [
+        "crates/simbiguity-neurons-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-neurons-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-neurons-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-neurons-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-neurons-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons-wasm/src/lib.rs::neurons_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-neurons-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-neurons-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-neurons-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "step",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-neurons-wasm/src/lib.rs::LAST_ERROR": {
       "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
       "importedBy": [
@@ -155,6 +248,7 @@
       "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-neurons-wasm/src/lib.rs::commit_result",
+        "crates/simbiguity-neurons-wasm/src/lib.rs::neurons_fingerprint",
         "crates/simbiguity-neurons-wasm/src/lib.rs::neurons_metrics_ptr"
       ],
       "imports": [],
@@ -164,6 +258,7 @@
       "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-neurons-wasm/src/lib.rs::commit_result",
+        "crates/simbiguity-neurons-wasm/src/lib.rs::neurons_fingerprint",
         "crates/simbiguity-neurons-wasm/src/lib.rs::neurons_out_len",
         "crates/simbiguity-neurons-wasm/src/lib.rs::neurons_out_ptr"
       ],
@@ -207,6 +302,49 @@
         "crates/simbiguity-neurons-wasm/src/lib.rs::commit_result"
       ],
       "name": "neurons_axon_propagate"
+    },
+    "crates/simbiguity-neurons-wasm/src/lib.rs::neurons_det_probe": {
+      "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-neurons-wasm/src/determinism.rs::probe"
+      ],
+      "name": "neurons_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-neurons-wasm/src/lib.rs::neurons_det_replay": {
+      "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-neurons-wasm/src/determinism.rs::replay"
+      ],
+      "name": "neurons_det_replay",
+      "namedMethods": [
+        "replay"
+      ]
+    },
+    "crates/simbiguity-neurons-wasm/src/lib.rs::neurons_fingerprint": {
+      "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint::new",
+        "crates/simbiguity-neurons-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-neurons-wasm/src/lib.rs::METRICS_BUF",
+        "crates/simbiguity-neurons-wasm/src/lib.rs::OUT_BUF"
+      ],
+      "name": "neurons_fingerprint",
+      "namedMethods": [
+        "f64s",
+        "finish",
+        "is_empty",
+        "len",
+        "new",
+        "probe",
+        "usize"
+      ]
     },
     "crates/simbiguity-neurons-wasm/src/lib.rs::neurons_hh_simulate": {
       "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
@@ -421,17 +559,44 @@
         "crates/simbiguity-neurons/src/synapse.rs"
       ]
     },
+    "crates/simbiguity-neurons-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-neurons-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-neurons-wasm/src/lib.rs",
+        "crates/simbiguity-neurons-wasm/src/lib.rs",
+        "crates/simbiguity-neurons-wasm/src/lib.rs",
+        "crates/simbiguity-neurons-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-neurons/src/hh.rs",
+        "crates/simbiguity-neurons/src/hh.rs",
+        "crates/simbiguity-neurons/src/hh.rs"
+      ]
+    },
     "crates/simbiguity-neurons-wasm/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-neurons-wasm/src/axon_network.rs",
+        "crates/simbiguity-neurons-wasm/src/determinism.rs",
         "crates/simbiguity-neurons-wasm/src/membrane.rs"
       ],
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs",
         "crates/simbiguity-neurons-wasm/src/axon_network.rs",
         "crates/simbiguity-neurons-wasm/src/axon_network.rs",
         "crates/simbiguity-neurons-wasm/src/axon_network.rs",
         "crates/simbiguity-neurons-wasm/src/axon_network.rs",
+        "crates/simbiguity-neurons-wasm/src/determinism.rs",
+        "crates/simbiguity-neurons-wasm/src/determinism.rs",
+        "crates/simbiguity-neurons-wasm/src/determinism.rs",
+        "crates/simbiguity-neurons-wasm/src/determinism.rs",
         "crates/simbiguity-neurons-wasm/src/membrane.rs",
         "crates/simbiguity-neurons-wasm/src/membrane.rs",
         "crates/simbiguity-neurons-wasm/src/membrane.rs",

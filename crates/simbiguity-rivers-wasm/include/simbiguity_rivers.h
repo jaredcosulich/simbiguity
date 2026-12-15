@@ -49,6 +49,19 @@ const uint32_t* rivers_commands_ptr(void);
 /* Pointer to the row-major water depth buffer (`width * height` `f64`s). */
 const double* rivers_depth_ptr(void);
 
+/*
+ * Runs the canonical rivers determinism scenario for `steps` fixed steps and
+ * returns its 64-bit FNV-1a state fingerprint.
+ */
+uint64_t rivers_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs the canonical rivers determinism scenario for `steps` steps, snapshots
+ * and restores it across `k` replay steps, and returns the verified 64-bit
+ * FNV-1a fingerprint (or `0` on replay mismatch).
+ */
+uint64_t rivers_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
 /* Bit-exact 64-bit FNV-1a state fingerprint for native-vs-WASM determinism. */
 uint64_t rivers_fingerprint(void);
 

@@ -62,16 +62,16 @@ impl SceneKind {
 
 /// Complete browser view for one `simbiguity-life` demo tab.
 pub struct LifeView {
-    kind: SceneKind,
-    seed: u64,
-    lv: LotkaVolterra,
+    pub(crate) kind: SceneKind,
+    pub(crate) seed: u64,
+    pub(crate) lv: LotkaVolterra,
     lv_initial_invariant: f64,
-    garden: Garden,
+    pub(crate) garden: Garden,
     garden_start: (f64, f64, f64),
     garden_peak_aphids: f64,
-    daisy: DaisyworldView,
-    spatial: Option<SpatialView>,
-    cross_report: CrossReport,
+    pub(crate) daisy: DaisyworldView,
+    pub(crate) spatial: Option<SpatialView>,
+    pub(crate) cross_report: CrossReport,
     series_a: Series,
     series_b: Series,
     series_c: Series,

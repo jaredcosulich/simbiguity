@@ -57,6 +57,13 @@ counter-clockwise, so `(b − a) × (c − a)` points the way its normal does.
   RNG (`simbiguity-core`), never from a global or the clock. Same seed,
   same steps: bit-identical results (puzzle checks, undo, replay and tests
   depend on it).
+- **Determinism contract.** Every browser bridge crate exports
+  `<engine>_fingerprint`, `<engine>_det_probe(scenario, seed, steps) -> u64`,
+  and `<engine>_det_replay(scenario, seed, steps, k) -> u64`, backed by
+  `simbiguity_core::determinism::Fingerprint` (canonical byte-wise FNV-1a 64
+  with canonicalised NaNs and distinct `-0.0`) and a per-bridge
+  `determinism.toml` golden verified natively and in Node against both
+  scalar and SIMD WebAssembly builds.
 
 ## Adding a new engine
 
@@ -96,7 +103,7 @@ cargo xtask new-engine <name> [--title "<Title>"] [--blurb "<one line>"] [--dry-
 | Areas and volumes are in m² and m³        | `unit_cube_has_area_six`, `unit_cube_encloses_one_cubic_metre`, `room_shell_area_per_material` |
 | Distances along a ray are metres          | `ray_hits_unit_cube_four_and_a_half_metres_away` in `crates/simbiguity-geometry/src/bvh.rs` |
 | The renderer draws the shared shapes      | `render_meshes_unchanged_by_the_move` in `crates/simbiguity-render/src/mesh.rs` |
-| Determinism                               | each engine's replay tests, and `bvh_matches_brute_force`            |
+| Determinism                               | `every_bridge_has_a_determinism_contract`, per-bridge `determinism_golden_matches`, and `site/integration/determinism.test.js` |
 | New-engine scaffold obeys repo rules      | `new_engine_scaffold_passes_repo_rules_in_temp_tree` in `xtask/src/new_engine_tests.rs` |
 
 The shared types themselves (`TriMesh`, `Aabb`, `Ray`, `Transform`, `Bvh`)

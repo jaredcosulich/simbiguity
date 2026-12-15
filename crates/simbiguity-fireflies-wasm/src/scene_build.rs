@@ -76,8 +76,46 @@ fn configure_look_and_lighting(scene: &mut Scene, night: &NightSky) {
     scene.medium.far = 65.0;
 }
 
+fn add_textured_node(
+    scene: &mut Scene,
+    mesh: MeshId,
+    xform: Mat4,
+    albedo: simbiguity_render::TextureId,
+    roughness: f32,
+) -> NodeId {
+    let mat = Material::textured(
+        Maps {
+            albedo: Some(albedo),
+            ..Maps::NONE
+        },
+        roughness,
+        0.0,
+    );
+    scene.add_node(mesh, xform, mat)
+}
+
+fn push_unlit_instances(
+    scene: &mut Scene,
+    mesh: MeshId,
+    color: [f32; 3],
+    emissive: f32,
+    scale: f64,
+) -> usize {
+    let mut mat = Material::unlit(color);
+    if emissive > 0.0 {
+        mat = mat.with_emissive(emissive);
+    }
+    let idx = scene.instances.len();
+    scene.instances.push(Instances {
+        mesh,
+        material: mat,
+        scale,
+        offsets: Vec::new(),
+    });
+    idx
+}
+
 /// Adds static terrain, AABB-matched dry-stone wall, and wooden torch stake nodes.
-#[inline]
 fn add_static_meadow_nodes(
     scene: &mut Scene,
     wall_occluder: &LineOccluder,
@@ -86,39 +124,21 @@ fn add_static_meadow_nodes(
 ) -> (NodeId, MeshId, NodeId) {
     let terrain_tex = scene.add_texture(build_terrain_texture(TERRAIN_HALF_SPAN));
     let terrain_mesh = scene.add_mesh(build_terrain_mesh(TERRAIN_HALF_SPAN));
-    let terrain_mat = Material::textured(
-        Maps {
-            albedo: Some(terrain_tex),
-            ..Maps::NONE
-        },
-        0.92,
-        0.0,
-    );
-    scene.add_node(terrain_mesh, Mat4::IDENTITY, terrain_mat);
+    add_textured_node(scene, terrain_mesh, Mat4::IDENTITY, terrain_tex, 0.92);
 
     let wall_tex = scene.add_texture(build_stone_wall_texture());
     let wall_mesh = scene.add_mesh(build_stone_wall_mesh(wall_occluder));
-    let wall_mat = Material::textured(
-        Maps {
-            albedo: Some(wall_tex),
-            ..Maps::NONE
-        },
-        0.90,
-        0.0,
-    );
-    let wall_node = scene.add_node(wall_mesh, Mat4::IDENTITY, wall_mat);
+    let wall_node = add_textured_node(scene, wall_mesh, Mat4::IDENTITY, wall_tex, 0.90);
     scene.nodes[wall_node.0].visible = cfg.occluder_enabled;
 
     let stake_mesh = scene.add_mesh(build_torch_stake_mesh());
-    let stake_mat = Material::textured(
-        Maps {
-            albedo: Some(wall_tex),
-            ..Maps::NONE
-        },
+    let torch_stake_node = add_textured_node(
+        scene,
+        stake_mesh,
+        Mat4::translation(stake_base),
+        wall_tex,
         0.88,
-        0.0,
     );
-    let torch_stake_node = scene.add_node(stake_mesh, Mat4::translation(stake_base), stake_mat);
     scene.nodes[torch_stake_node.0].visible = cfg.torch_enabled;
 
     (wall_node, wall_mesh, torch_stake_node)
@@ -168,7 +188,6 @@ fn add_foliage_layers(scene: &mut Scene, grass_tufts: usize, seed: u64) {
 }
 
 /// Adds the 8 firefly brightness bins, 3 star tiers, moon disk, and torch flame `Instances`.
-#[inline]
 fn add_emissive_instances(
     scene: &mut Scene,
     firefly_color: [f32; 3],
@@ -177,24 +196,16 @@ fn add_emissive_instances(
 
     let mut firefly_bin_indices = [0usize; NUM_BRIGHTNESS_BINS];
     for (k, slot) in firefly_bin_indices.iter_mut().enumerate() {
-        let emissive = BIN_CENTERS[k] * PEAK_EMISSIVE;
-        let mat = if k == 0 {
-            Material::unlit([0.04, 0.05, 0.03])
+        let (col, em, scale) = if k == 0 {
+            ([0.04, 0.05, 0.03], 0.0, 0.018)
         } else {
-            Material::unlit(firefly_color).with_emissive(emissive)
+            (
+                firefly_color,
+                BIN_CENTERS[k] * PEAK_EMISSIVE,
+                0.044 + 0.008 * (k as f64),
+            )
         };
-        let scale = if k == 0 {
-            0.018
-        } else {
-            0.044 + 0.008 * (k as f64)
-        };
-        *slot = scene.instances.len();
-        scene.instances.push(Instances {
-            mesh: orb_mesh,
-            material: mat,
-            scale,
-            offsets: Vec::new(),
-        });
+        *slot = push_unlit_instances(scene, orb_mesh, col, em, scale);
     }
 
     let star_configs: [([f32; 3], f32, f64); 3] = [
@@ -204,30 +215,11 @@ fn add_emissive_instances(
     ];
     let mut star_bin_indices = [0usize; 3];
     for (i, (col, em, sc)) in star_configs.into_iter().enumerate() {
-        star_bin_indices[i] = scene.instances.len();
-        scene.instances.push(Instances {
-            mesh: orb_mesh,
-            material: Material::unlit(col).with_emissive(em),
-            scale: sc,
-            offsets: Vec::new(),
-        });
+        star_bin_indices[i] = push_unlit_instances(scene, orb_mesh, col, em, sc);
     }
 
-    let moon_instance_idx = scene.instances.len();
-    scene.instances.push(Instances {
-        mesh: orb_mesh,
-        material: Material::unlit(MOON_COLOR).with_emissive(8.0),
-        scale: 1.9,
-        offsets: Vec::new(),
-    });
-
-    let torch_flame_idx = scene.instances.len();
-    scene.instances.push(Instances {
-        mesh: orb_mesh,
-        material: Material::unlit(TORCH_COLOR).with_emissive(16.0),
-        scale: 0.11,
-        offsets: Vec::new(),
-    });
+    let moon_instance_idx = push_unlit_instances(scene, orb_mesh, MOON_COLOR, 8.0, 1.9);
+    let torch_flame_idx = push_unlit_instances(scene, orb_mesh, TORCH_COLOR, 16.0, 0.11);
 
     (
         firefly_bin_indices,

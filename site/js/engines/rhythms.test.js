@@ -171,6 +171,9 @@ describe("rhythmsFromExports", () => {
         writeOut([0.04, 0.2, 0.0, 0.98, 0.1, 0.5, 60.0, 1, 0, 1, 0, 0.2, 0.5, 0.98, 1, 0.04, 0.2, 0.5, 0.98]),
       rhythms_fireflies_torch_pulse: () =>
         writeOut([0.06, 0.6, 0.0, 0.95, 0.0, 1.0, 60.0, 1, 0, 1, 0, 0.0, 1.0, 0.95, 1, 0.06, 0.6, 1.0, 0.95]),
+      rhythms_fingerprint: () => 1n,
+      rhythms_det_probe: () => 1n,
+      rhythms_det_replay: () => 1n,
     };
 
     const api = rhythmsFromExports(exports);

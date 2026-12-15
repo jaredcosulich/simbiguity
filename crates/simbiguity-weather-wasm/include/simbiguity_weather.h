@@ -98,6 +98,25 @@ uint32_t weather_clouds_volume_size(uintptr_t handle);
 int32_t weather_clouds_zoom(uintptr_t handle, double factor);
 
 /*
+ * Deterministic probe: builds scenario `scenario` from `seed`, steps it
+ * `steps` times, and returns the 64-bit FNV-1a state fingerprint.
+ */
+uint64_t weather_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Deterministic snapshot-replay check: builds scenario `scenario` from `seed`,
+ * steps it `steps` times, snapshots, steps `k` times, restores, steps `k`
+ * times again, and returns the matching fingerprint (or `0` on mismatch).
+ */
+uint64_t weather_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
+ * Deterministic 64-bit FNV-1a fingerprint of 3D cloud scene `handle`'s
+ * current atmospheric and camera state, or `0` for an invalid handle.
+ */
+uint64_t weather_fingerprint(uintptr_t handle);
+
+/*
  * Evaluates the sealed-jar water cycle: evaporation by Magnus vapour pressure,
  * approach to saturation, and condensation onto a cooler lid.
  *

@@ -4,6 +4,9 @@
 /** Every export of simbiguity_learn_wasm.wasm; checked when it loads. */
 export const EXPORTS = Object.freeze([
   "learn_abi_version",
+  "learn_det_probe",
+  "learn_det_replay",
+  "learn_fingerprint",
   "learn_last_error_len",
   "learn_last_error_ptr",
   "learn_masked_restore",

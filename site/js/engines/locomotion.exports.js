@@ -4,8 +4,11 @@
 /** Every export of simbiguity_locomotion_wasm.wasm; checked when it loads. */
 export const EXPORTS = Object.freeze([
   "locomotion_abi_version",
+  "locomotion_det_probe",
+  "locomotion_det_replay",
   "locomotion_diagrams_eval",
   "locomotion_eval",
+  "locomotion_fingerprint",
   "locomotion_fly_eval",
   "locomotion_fly_live_init",
   "locomotion_fly_live_step",

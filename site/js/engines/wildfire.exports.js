@@ -10,6 +10,8 @@ export const EXPORTS = Object.freeze([
   "wildfire_commands_len",
   "wildfire_commands_ptr",
   "wildfire_cut_firebreak",
+  "wildfire_det_probe",
+  "wildfire_det_replay",
   "wildfire_drop_water",
   "wildfire_fingerprint",
   "wildfire_flame_ptr",

@@ -5,8 +5,11 @@
 export const EXPORTS = Object.freeze([
   "house_abi_version",
   "house_commands_ptr",
+  "house_det_probe",
+  "house_det_replay",
   "house_door_count",
   "house_encode",
+  "house_fingerprint",
   "house_focus_m",
   "house_free",
   "house_last_error_len",

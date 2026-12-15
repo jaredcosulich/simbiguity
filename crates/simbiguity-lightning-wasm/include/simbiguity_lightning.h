@@ -43,6 +43,19 @@ uintptr_t lightning_commands_len(void);
 /* Pointer to the encoded WebGL2 command buffer words. */
 const uint32_t* lightning_commands_ptr(void);
 
+/*
+ * Runs the canonical lightning determinism scenario for `steps` fixed steps
+ * and returns its 64-bit FNV-1a state fingerprint.
+ */
+uint64_t lightning_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs the canonical lightning determinism scenario for `steps` steps,
+ * snapshots and restores it across `k` replay steps, and returns the verified
+ * 64-bit FNV-1a fingerprint (or `0` on replay mismatch).
+ */
+uint64_t lightning_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
 /* Number of column entries in the rolling-sphere envelope array. */
 uintptr_t lightning_envelope_len(void);
 

@@ -9,6 +9,8 @@ use core::slice;
 use core::str;
 use simbiguity_ciphers::{analysis, frequency, keyword, shift};
 
+mod determinism;
+
 // C-compatible ABI version, verified by JS `loadBridge`
 /// ABI version
 #[no_mangle]
@@ -176,4 +178,42 @@ pub unsafe extern "C" fn ciphers_column_fit(
         }
         Err(_) => 0,
     }
+}
+
+/// Runs a deterministic cipher and cryptanalysis probe for `(scenario, seed,
+/// steps)` and returns its 64-bit FNV-1a fingerprint.
+#[no_mangle]
+pub extern "C" fn ciphers_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Re-runs the deterministic cipher probe for `steps + k` steps twice and
+/// returns the fingerprint when both runs match bit-for-bit, or `0` on
+/// mismatch.
+#[no_mangle]
+pub extern "C" fn ciphers_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
+}
+
+/// Returns a 64-bit FNV-1a fingerprint of the current `OUT_BUF` bytes (and
+/// non-zero `FITS_BUF` column scores), falling back to a default determinism
+/// probe when no output has been produced yet.
+#[no_mangle]
+pub extern "C" fn ciphers_fingerprint() -> u64 {
+    // SAFETY: WASM is single-threaded; reads the bridge output buffers only.
+    let out: &[u8] = unsafe { OUT_BUF.as_slice() };
+    let fits: &[f64; 20] = unsafe { &FITS_BUF };
+    let has_fits = fits.iter().any(|&v| v != 0.0);
+    if out.is_empty() && !has_fits {
+        return determinism::probe(0, 1, 1);
+    }
+    let mut fp = simbiguity_core::Fingerprint::new();
+    if !out.is_empty() {
+        fp.usize(out.len());
+        fp.bytes(out);
+    }
+    if has_fits {
+        fp.f64s(fits);
+    }
+    fp.finish()
 }

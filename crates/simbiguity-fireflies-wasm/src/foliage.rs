@@ -8,7 +8,7 @@ use simbiguity_math::float::{cos, sin, sin_cos};
 use simbiguity_math::{Quat, Vec3};
 use simbiguity_render::{InstanceTransform, Mesh};
 
-use crate::geometry::{build_cone_mesh, build_cylinder_mesh};
+use crate::geometry::{build_cone_mesh, build_cylinder_mesh, push_f32s, push_u32s};
 use crate::terrain::{clamp_f64, is_on_mown_path, meadow_height};
 
 /// Number of instanced grass tufts across the meadow (~40,000 blades total).
@@ -46,10 +46,16 @@ pub fn build_grass_tuft_mesh() -> Mesh {
         };
         let mut push = |p: Vec3, n: Vec3, uv: [f32; 2]| -> u32 {
             let id = (vertices.len() / 6) as u32;
-            vertices.extend_from_slice(&[
-                p.x as f32, p.y as f32, p.z as f32, n.x as f32, n.y as f32, n.z as f32,
-            ]);
-            surface.extend_from_slice(&[uv[0], uv[1], cy as f32, 0.0, -sy as f32, 1.0]);
+            push_f32s(
+                &mut vertices,
+                &[
+                    p.x as f32, p.y as f32, p.z as f32, n.x as f32, n.y as f32, n.z as f32,
+                ],
+            );
+            push_f32s(
+                &mut surface,
+                &[uv[0], uv[1], cy as f32, 0.0, -sy as f32, 1.0],
+            );
             id
         };
 
@@ -60,7 +66,7 @@ pub fn build_grass_tuft_mesh() -> Mesh {
         let b0r = push(xform(w0, 0.0, 0.0), xnorm(0.0, 0.35, 0.94), [1.0, 0.0]);
         let tip = push(xform(0.0, y2, lean), xnorm(0.0, 0.72, 0.69), [0.5, 1.0]);
 
-        indices.extend_from_slice(&[b0l, b0r, tip]);
+        push_u32s(&mut indices, &[b0l, b0r, tip]);
     }
 
     Mesh {

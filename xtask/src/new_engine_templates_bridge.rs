@@ -3,10 +3,16 @@
 use crate::new_engine::EngineSpec;
 use crate::new_engine_templates::render;
 
+/// Golden FNV-1a 64 fingerprint for the starter 1D drift-plus-jitter model
+/// (`seed = 42`, `steps = 20`, `dt = 0.05 s`, default `velocity_m_s = 2.0`, `sigma = 0.3`).
+pub const STARTER_GOLDEN_FINGERPRINT: &str = "14230667154047692346";
+
 /// Sorted list of C-ABI exports emitted by the starter bridge template.
 pub fn bridge_export_names(name: &str) -> Vec<String> {
     let mut exports = vec![
         format!("{name}_abi_version"),
+        format!("{name}_det_probe"),
+        format!("{name}_det_replay"),
         format!("{name}_fingerprint"),
         format!("{name}_free"),
         format!("{name}_last_error_len"),
@@ -35,6 +41,17 @@ pub fn bridge_tests_rs(spec: &EngineSpec, version: &str) -> String {
     render(BRIDGE_TESTS_RS, spec, version)
 }
 
+/// Renders `crates/simbiguity-<name>-wasm/src/determinism.rs`.
+pub fn bridge_determinism_rs(spec: &EngineSpec, version: &str) -> String {
+    render(BRIDGE_DETERMINISM_RS, spec, version)
+}
+
+/// Renders `crates/simbiguity-<name>-wasm/determinism.toml`.
+pub fn bridge_determinism_toml(spec: &EngineSpec, version: &str) -> String {
+    render(BRIDGE_DETERMINISM_TOML, spec, version)
+        .replace("{{starter_golden}}", STARTER_GOLDEN_FINGERPRINT)
+}
+
 const BRIDGE_CARGO_TOML: &str = r#"[package]
 name = "simbiguity-{{name}}-wasm"
 description = "WASM bindings for simbiguity-{{name}}: {{title}} browser ABI."
@@ -61,8 +78,11 @@ const BRIDGE_LIB_RS: &str = r#"//! WebAssembly browser bridge for [`simbiguity_{
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod determinism;
+
 use std::cell::RefCell;
 
+pub use determinism::{{{name}}_det_probe, {{name}}_det_replay};
 use simbiguity_core::{Seconds, Simulation};
 use simbiguity_{{name}}::{{Name}}Sim;
 
@@ -277,4 +297,80 @@ fn same_seed_gives_same_fingerprint() {
     {{name}}_free(a);
     {{name}}_free(b);
 }
+"#;
+
+const BRIDGE_DETERMINISM_RS: &str = r#"//! Unified determinism contract for `simbiguity-{{name}}-wasm`.
+
+use simbiguity_core::determinism::{replay_check, Fingerprint};
+use simbiguity_core::{Seconds, Simulation};
+use simbiguity_{{name}}::{{Name}}Sim;
+
+const DET_DT_S: f64 = 0.05;
+
+fn fingerprint_sim(sim: &{{Name}}Sim) -> u64 {
+    let s = sim.state();
+    let mut fp = Fingerprint::new();
+    fp.f64(s.position_m)
+        .f64(s.time_s)
+        .u64(s.steps)
+        .u64(sim.fingerprint());
+    fp.finish()
+}
+
+fn probe(_scenario: u32, seed: u32, steps: u32) -> u64 {
+    let mut sim = {{Name}}Sim::new(u64::from(seed));
+    for _ in 0..steps {
+        sim.step(Seconds(DET_DT_S));
+    }
+    fingerprint_sim(&sim)
+}
+
+fn replay(_scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    let mut sim = {{Name}}Sim::new(u64::from(seed));
+    for _ in 0..steps {
+        sim.step(Seconds(DET_DT_S));
+    }
+    replay_check(&mut sim, Seconds(DET_DT_S), k, fingerprint_sim).unwrap_or(0)
+}
+
+/// Builds a fixed seeded starter simulation, steps it `steps` times at fixed
+/// `dt = 0.05 s`, and returns its canonical FNV-1a 64 fingerprint.
+#[no_mangle]
+pub extern "C" fn {{name}}_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    probe(scenario, seed, steps)
+}
+
+/// Runs to `steps`, snapshots, steps `k`, restores, steps `k` again, and
+/// returns the second fingerprint (or `0` on mismatch).
+#[no_mangle]
+pub extern "C" fn {{name}}_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    replay(scenario, seed, steps, k)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Native starter probe and snapshot-replay fingerprints match `determinism.toml`.
+    #[test]
+    fn determinism_golden_matches() {
+        simbiguity_core::determinism::check_golden(
+            include_str!("../determinism.toml"),
+            probe,
+            replay,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    }
+}
+"#;
+
+const BRIDGE_DETERMINISM_TOML: &str = r#"kind = "stateful"
+
+[[case]]
+scenario = 0
+seed = 42
+steps = 20
+k = 10
+fingerprint = "{{starter_golden}}"
+what = "starter 1D drift-plus-jitter particle 20 steps at dt=0.05s"
 "#;

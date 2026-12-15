@@ -92,6 +92,9 @@ function fakeTerrainExports() {
     terrain_readouts: () => 16,
     terrain_readouts_ptr: () => 384,
     terrain_free: (h) => { calls.push(["free", h]); return 0; },
+    terrain_fingerprint: () => 1n,
+    terrain_det_probe: () => 1n,
+    terrain_det_replay: () => 1n,
   };
   return { w, calls };
 }
@@ -101,7 +104,7 @@ describe("TerrainWorld", () => {
   it("constructs from exports and copies meshes, fields, frames and readouts", () => {
     const { w, calls } = fakeTerrainExports();
     assert.equal(ENGINE, "terrain");
-    assert.equal(EXPORTS.length, 36);
+    assert.equal(EXPORTS.length, 39);
     const api = terrainFromExports(w);
     const world = api.world({ preset: "mesa", seed: 77, size: 64 });
     assert.equal(world.handle, 3);

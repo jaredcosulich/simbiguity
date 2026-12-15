@@ -27,6 +27,7 @@
 //! Every export is an ordinary Rust function, so the bridge is unit-tested
 //! natively.
 
+mod determinism;
 pub mod json;
 pub mod scenes;
 
@@ -136,6 +137,37 @@ pub extern "C" fn colour_fading(amount: f64, kelvin: f64) -> i32 {
 #[no_mangle]
 pub extern "C" fn colour_palette(kelvin: f64) -> i32 {
     reply(scenes::palette(kelvin))
+}
+
+/// Bit-exact 64-bit FNV-1a fingerprint of the last encoded JSON output buffer,
+/// or of the default determinism probe when the buffer is empty.
+#[no_mangle]
+pub extern "C" fn colour_fingerprint() -> u64 {
+    TEXT.with(|t| {
+        let text = t.borrow();
+        if text.is_empty() {
+            determinism::probe(0, 1, 1)
+        } else {
+            let mut fp = simbiguity_core::Fingerprint::new();
+            fp.usize(text.len());
+            fp.bytes(text.as_bytes());
+            fp.finish()
+        }
+    })
+}
+
+/// Evaluates a fixed seeded colour science scene and returns the canonical
+/// 64-bit FNV-1a fingerprint of its JSON output.
+#[no_mangle]
+pub extern "C" fn colour_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Verifies deterministic repeatability of the colour probe at `steps + k` and
+/// returns its canonical 64-bit FNV-1a fingerprint (or `0` on mismatch).
+#[no_mangle]
+pub extern "C" fn colour_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
 }
 
 /// The text buffer as a Rust string (for native tests).

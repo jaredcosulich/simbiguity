@@ -57,6 +57,19 @@ const float* plants_chart_mesh_vertices_ptr(uint32_t h, uint32_t id);
 const uint32_t* plants_commands_ptr(uint32_t h);
 
 /*
+ * Deterministic probe: builds scenario `scenario` from `seed`, steps it
+ * `steps` times, and returns the 64-bit FNV-1a state fingerprint.
+ */
+uint64_t plants_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Deterministic snapshot-replay check: builds scenario `scenario` from `seed`,
+ * steps it `steps` times, snapshots, steps `k` times, restores, steps `k`
+ * times again, and returns the matching fingerprint (or `0` on mismatch).
+ */
+uint64_t plants_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
  * Encodes one 3D frame of garden scene `h` at `width × height` pixels; returns
  * command word count, or a negative status code on error.
  */
@@ -88,6 +101,12 @@ uint32_t plants_fall_trajectory_len(uint32_t h);
 
 /* Pointer to the single-drop trajectory buffer (`[x, y, angle_rad, series_id]` per sample). */
 const float* plants_fall_trajectory_ptr(uint32_t h);
+
+/*
+ * Deterministic 64-bit FNV-1a fingerprint of garden handle `h`'s focal plant
+ * state, or `0` for an invalid handle.
+ */
+uint64_t plants_fingerprint(uint32_t h);
 
 /*
  * Disturbs all canopy/disturbance grid cells in `[ix0..=ix1] × [iz0..=iz1]`.

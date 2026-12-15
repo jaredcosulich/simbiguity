@@ -1,5 +1,49 @@
 {
   "entities": {
+    "crates/simbiguity-sky-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-sky-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/determinism.rs::replay",
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_det_probe",
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_fingerprint"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-sky/src/night.rs::night_sky",
+        "crates/simbiguity-sky/src/sun.rs::Place",
+        "crates/simbiguity-sky/src/sun.rs::UtcDateTime",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd",
+        "crates/simbiguity-sky/src/tides.rs::pensacola_station",
+        "crates/simbiguity-sky/src/tides.rs::predict_jd",
+        "crates/simbiguity-sky/src/tides.rs::san_francisco_station"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "and_then",
+        "f64",
+        "finish",
+        "from",
+        "horizontal_lux",
+        "julian_day",
+        "min",
+        "new",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-sky-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-sky-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-sky-wasm/src/determinism.rs::probe"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "saturating_add"
+      ]
+    },
     "crates/simbiguity-sky-wasm/src/lib.rs::LAST_ERROR": {
       "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
       "importedBy": [
@@ -17,6 +61,7 @@
     "crates/simbiguity-sky-wasm/src/lib.rs::OUT_BUF": {
       "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_fingerprint",
         "crates/simbiguity-sky-wasm/src/lib.rs::sky_out_len",
         "crates/simbiguity-sky-wasm/src/lib.rs::sky_out_ptr",
         "crates/simbiguity-sky-wasm/src/lib.rs::write_out_buf"
@@ -65,6 +110,49 @@
       "namedMethods": [
         "clear",
         "push_str"
+      ]
+    },
+    "crates/simbiguity-sky-wasm/src/lib.rs::sky_det_probe": {
+      "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-sky-wasm/src/determinism.rs::probe"
+      ],
+      "name": "sky_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-sky-wasm/src/lib.rs::sky_det_replay": {
+      "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-sky-wasm/src/determinism.rs::replay"
+      ],
+      "name": "sky_det_replay",
+      "namedMethods": [
+        "replay"
+      ]
+    },
+    "crates/simbiguity-sky-wasm/src/lib.rs::sky_fingerprint": {
+      "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint::new",
+        "crates/simbiguity-sky-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-sky-wasm/src/lib.rs::OUT_BUF"
+      ],
+      "name": "sky_fingerprint",
+      "namedMethods": [
+        "as_slice",
+        "f64s",
+        "finish",
+        "is_empty",
+        "len",
+        "new",
+        "probe",
+        "usize"
       ]
     },
     "crates/simbiguity-sky-wasm/src/lib.rs::sky_last_error_len": {
@@ -292,9 +380,40 @@
     }
   },
   "files": {
+    "crates/simbiguity-sky-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-sky/src/night.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs"
+      ]
+    },
     "crates/simbiguity-sky-wasm/src/lib.rs": {
+      "declaresModules": [
+        "crates/simbiguity-sky-wasm/src/determinism.rs"
+      ],
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-sky-wasm/src/determinism.rs",
+        "crates/simbiguity-sky-wasm/src/determinism.rs",
+        "crates/simbiguity-sky-wasm/src/determinism.rs",
+        "crates/simbiguity-sky-wasm/src/determinism.rs",
         "crates/simbiguity-sky/src/coords.rs",
         "crates/simbiguity-sky/src/coords.rs",
         "crates/simbiguity-sky/src/coords.rs",

@@ -11,6 +11,8 @@ export const EXPORTS = Object.freeze([
   "lightning_cloud_volume_size",
   "lightning_commands_len",
   "lightning_commands_ptr",
+  "lightning_det_probe",
+  "lightning_det_replay",
   "lightning_envelope_len",
   "lightning_envelope_ptr",
   "lightning_fingerprint",

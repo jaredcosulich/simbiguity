@@ -44,6 +44,10 @@ caustics_scene.rs: impl CausticsScene :: pub fn mesh_count(&self) -> usize
 caustics_scene.rs: impl CausticsScene :: pub fn mesh(&self, idx: usize) -> Option<&Mesh>
 caustics_scene.rs: impl CausticsScene :: pub fn texture_count(&self) -> usize
 caustics_scene.rs: impl CausticsScene :: pub fn texture(&self, idx: usize) -> Option<&Texture>
+determinism.rs: pub extern "C" fn optics_det_probe(scenario: u32, seed: u32, steps: u32) -> u64
+determinism.rs: pub extern "C" fn optics_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64
+determinism.rs: pub extern "C" fn optics_fingerprint(handle: u32) -> u64
+lib.rs: pub use determinism::{optics_det_probe, optics_det_replay, optics_fingerprint}
 lib.rs: pub use caustics_abi::*
 lib.rs: pub extern "C" fn optics_abi_version() -> u32
 lib.rs: pub unsafe extern "C" fn optics_last_error_ptr() -> *const u8

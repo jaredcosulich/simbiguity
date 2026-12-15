@@ -5,6 +5,8 @@
 export const EXPORTS = Object.freeze([
   "aurora_abi_version",
   "aurora_commands_ptr",
+  "aurora_det_probe",
+  "aurora_det_replay",
   "aurora_encode",
   "aurora_fingerprint",
   "aurora_free",

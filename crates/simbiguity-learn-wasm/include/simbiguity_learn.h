@@ -22,6 +22,25 @@ extern "C" {
 /* Browser ABI version spoken by this bridge (`1`). */
 uint32_t learn_abi_version(void);
 
+/*
+ * Runs determinism scenario `scenario` with `seed` for `steps` fixed steps
+ * and returns its FNV-1a 64-bit state fingerprint.
+ */
+uint64_t learn_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs determinism scenario `scenario` with `seed` for `steps` steps, then
+ * verifies snapshot/restore replay over `k` additional steps (returning `0`
+ * on mismatch).
+ */
+uint64_t learn_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
+ * Returns the FNV-1a 64-bit fingerprint of the current learn output and
+ * summary metrics buffers, or `0` when no experiment has run yet.
+ */
+uint64_t learn_fingerprint(void);
+
 /* Byte length of the UTF-8 error message from the last failed call. */
 uintptr_t learn_last_error_len(void);
 

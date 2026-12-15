@@ -5,6 +5,7 @@
 //! native-vs-WASM bit-exact determinism verification (`aeolian_fingerprint`).
 #![deny(missing_docs)]
 
+mod determinism;
 mod geometry;
 mod presets;
 mod readouts;
@@ -326,4 +327,19 @@ pub extern "C" fn aeolian_text_ptr(handle: usize) -> *const u8 {
 #[no_mangle]
 pub extern "C" fn aeolian_fingerprint(handle: usize) -> u64 {
     ptr_ref(handle).map_or(0, |v| v.fingerprint())
+}
+
+/// Runs the canonical aeolian determinism scenario for `steps` fixed steps and
+/// returns its 64-bit FNV-1a state fingerprint.
+#[no_mangle]
+pub extern "C" fn aeolian_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Runs the canonical aeolian determinism scenario for `steps` steps, snapshots
+/// and restores it across `k` replay steps, and returns the verified 64-bit
+/// FNV-1a fingerprint (or `0` on replay mismatch).
+#[no_mangle]
+pub extern "C" fn aeolian_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
 }

@@ -746,6 +746,102 @@
         "with_capacity"
       ]
     },
+    "crates/simbiguity-lightning-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-lightning-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-lightning-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-lightning-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-lightning-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/dbm/config.rs::GridConfig",
+        "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "cloud_to_ground_2d",
+        "from",
+        "new",
+        "ok",
+        "radial_2d",
+        "set_steps_per_second"
+      ]
+    },
+    "crates/simbiguity-lightning-wasm/src/determinism.rs::fingerprint_sim": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-lightning-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge"
+      ],
+      "name": "fingerprint_sim",
+      "namedMethods": [
+        "f64",
+        "f64s",
+        "finish",
+        "from",
+        "new",
+        "potentials",
+        "segments",
+        "state",
+        "u8",
+        "usize"
+      ]
+    },
+    "crates/simbiguity-lightning-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-lightning-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-lightning-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-lightning-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-lightning-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-lightning-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-lightning-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "replay_check",
+        "step",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-lightning-wasm/src/geometry.rs::append_transformed": {
       "filePath": "crates/simbiguity-lightning-wasm/src/geometry.rs",
       "importedBy": [
@@ -1199,6 +1295,28 @@
         "as_ref",
         "map_or",
         "state"
+      ]
+    },
+    "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_det_probe": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lightning-wasm/src/determinism.rs::probe"
+      ],
+      "name": "lightning_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_det_replay": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lightning-wasm/src/determinism.rs::replay"
+      ],
+      "name": "lightning_det_replay",
+      "namedMethods": [
+        "replay"
       ]
     },
     "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_envelope_len": {
@@ -4085,6 +4203,25 @@
         "too_many_arguments"
       ]
     },
+    "crates/simbiguity-lightning-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-lightning-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/lib.rs",
+        "crates/simbiguity-lightning-wasm/src/lib.rs",
+        "crates/simbiguity-lightning-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-lightning/src/dbm/config.rs",
+        "crates/simbiguity-lightning/src/dbm/mod.rs"
+      ]
+    },
     "crates/simbiguity-lightning-wasm/src/geometry.rs": {
       "declaredBy": [
         "crates/simbiguity-lightning-wasm/src/lib.rs"
@@ -4125,6 +4262,7 @@
       "declaresModules": [
         "crates/simbiguity-lightning-wasm/src/abi_render.rs",
         "crates/simbiguity-lightning-wasm/src/bolt.rs",
+        "crates/simbiguity-lightning-wasm/src/determinism.rs",
         "crates/simbiguity-lightning-wasm/src/geometry.rs",
         "crates/simbiguity-lightning-wasm/src/lighting.rs",
         "crates/simbiguity-lightning-wasm/src/presets.rs",
@@ -4150,6 +4288,9 @@
         "crates/simbiguity-lightning-wasm/src/abi_render.rs",
         "crates/simbiguity-lightning-wasm/src/abi_render.rs",
         "crates/simbiguity-lightning-wasm/src/bolt.rs",
+        "crates/simbiguity-lightning-wasm/src/determinism.rs",
+        "crates/simbiguity-lightning-wasm/src/determinism.rs",
+        "crates/simbiguity-lightning-wasm/src/determinism.rs",
         "crates/simbiguity-lightning-wasm/src/geometry.rs",
         "crates/simbiguity-lightning-wasm/src/lighting.rs",
         "crates/simbiguity-lightning-wasm/src/presets.rs",

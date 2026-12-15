@@ -1,5 +1,102 @@
 {
   "entities": {
+    "crates/simbiguity-aeolian-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-aeolian-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-aeolian-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-aeolian-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-aeolian-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-aeolian-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/field.rs::DuneField",
+        "crates/simbiguity-aeolian/src/transport.rs::GrainMaterial",
+        "crates/simbiguity-math/src/vec.rs::Vec2"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "fine_sand",
+        "fresh_snow",
+        "from",
+        "max",
+        "new",
+        "ok",
+        "sand",
+        "set_uniform_friction_velocity",
+        "set_wind_direction",
+        "with_seed"
+      ]
+    },
+    "crates/simbiguity-aeolian-wasm/src/determinism.rs::fingerprint_sim": {
+      "filePath": "crates/simbiguity-aeolian-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/field.rs::DuneField",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint"
+      ],
+      "name": "fingerprint_sim",
+      "namedMethods": [
+        "f64",
+        "f64s",
+        "finish",
+        "new",
+        "sand_depths",
+        "state"
+      ]
+    },
+    "crates/simbiguity-aeolian-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-aeolian-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian-wasm/src/lib.rs::aeolian_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-aeolian-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-aeolian-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian-wasm/src/lib.rs::aeolian_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs::fingerprint_sim",
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "replay_check",
+        "step",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-aeolian-wasm/src/geometry.rs::DUNE_TEX_SIZE": {
       "filePath": "crates/simbiguity-aeolian-wasm/src/geometry.rs",
       "importedBy": [
@@ -230,6 +327,28 @@
         "commands_ptr",
         "map_or",
         "null"
+      ]
+    },
+    "crates/simbiguity-aeolian-wasm/src/lib.rs::aeolian_det_probe": {
+      "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs::probe"
+      ],
+      "name": "aeolian_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-aeolian-wasm/src/lib.rs::aeolian_det_replay": {
+      "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs::replay"
+      ],
+      "name": "aeolian_det_replay",
+      "namedMethods": [
+        "replay"
       ]
     },
     "crates/simbiguity-aeolian-wasm/src/lib.rs::aeolian_encode": {
@@ -2226,6 +2345,26 @@
     }
   },
   "files": {
+    "crates/simbiguity-aeolian-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-aeolian-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-aeolian-wasm/src/lib.rs",
+        "crates/simbiguity-aeolian-wasm/src/lib.rs",
+        "crates/simbiguity-aeolian-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/field.rs",
+        "crates/simbiguity-aeolian/src/transport.rs",
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
     "crates/simbiguity-aeolian-wasm/src/geometry.rs": {
       "declaredBy": [
         "crates/simbiguity-aeolian-wasm/src/lib.rs"
@@ -2259,6 +2398,7 @@
     },
     "crates/simbiguity-aeolian-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs",
         "crates/simbiguity-aeolian-wasm/src/geometry.rs",
         "crates/simbiguity-aeolian-wasm/src/presets.rs",
         "crates/simbiguity-aeolian-wasm/src/readouts.rs",
@@ -2270,6 +2410,9 @@
         "crates/simbiguity-aeolian-wasm/src/tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs",
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs",
+        "crates/simbiguity-aeolian-wasm/src/determinism.rs",
         "crates/simbiguity-aeolian-wasm/src/geometry.rs",
         "crates/simbiguity-aeolian-wasm/src/geometry.rs",
         "crates/simbiguity-aeolian-wasm/src/presets.rs",

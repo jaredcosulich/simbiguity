@@ -6,6 +6,8 @@ export const EXPORTS = Object.freeze([
   "aeolian_abi_version",
   "aeolian_advance",
   "aeolian_commands_ptr",
+  "aeolian_det_probe",
+  "aeolian_det_replay",
   "aeolian_encode",
   "aeolian_fingerprint",
   "aeolian_flip_wind",

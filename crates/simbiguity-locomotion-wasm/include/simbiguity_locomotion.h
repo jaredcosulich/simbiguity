@@ -23,6 +23,19 @@ extern "C" {
 uint32_t locomotion_abi_version(void);
 
 /*
+ * Runs determinism scenario `scenario` with `seed` for `steps` fixed steps
+ * and returns its FNV-1a 64-bit state fingerprint.
+ */
+uint64_t locomotion_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs determinism scenario `scenario` with `seed` for `steps` steps, then
+ * verifies snapshot/restore replay over `k` additional steps (returning `0`
+ * on mismatch).
+ */
+uint64_t locomotion_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
  * Evaluates Walk, Trot, Pace and Gallop side by side on a horse preset for
  * Hildebrand footfall diagrams, packing all four panels into `OUT_BUF`.
  *
@@ -35,6 +48,12 @@ int32_t locomotion_diagrams_eval(double dt, uint64_t seed);
  * at step `dt`, returning pose, IK leg coordinates and footfall history in `OUT_BUF`.
  */
 int32_t locomotion_eval(uint32_t species, double target_speed, int32_t gait_override, uint32_t terrain_kind, double duration, double dt, uint64_t seed);
+
+/*
+ * Returns the FNV-1a 64-bit fingerprint of the active live animal (or the
+ * latest output buffer when no live animal is active), or `0` when empty.
+ */
+uint64_t locomotion_fingerprint(void);
 
 /*
  * Evaluates a flapping bird (`0` = pigeon, `1` = gull, `2` = hummingbird).

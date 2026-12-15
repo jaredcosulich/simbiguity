@@ -108,6 +108,25 @@ uint32_t optics_caustics_texture_width(uint32_t handle, uint32_t i);
 /* Zooms the 3D orbit camera by multiplicative `factor`. */
 int32_t optics_caustics_zoom(uint32_t handle, double factor);
 
+/*
+ * Runs a deterministic pool-caustics probe for `(scenario, seed, steps)` and
+ * returns its 64-bit FNV-1a fingerprint.
+ */
+uint64_t optics_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Re-runs the deterministic pool-caustics probe for `steps + k` steps twice
+ * and returns the fingerprint when both runs match bit-for-bit, or `0` on
+ * mismatch.
+ */
+uint64_t optics_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
+ * Returns a 64-bit FNV-1a fingerprint of the pool state for `handle`, or `0`
+ * if `handle` is invalid or has been freed.
+ */
+uint64_t optics_fingerprint(uint32_t handle);
+
 /* Unpolarised Fresnel transmittance `T = 1 − R` across a smooth interface. */
 double optics_fresnel_transmittance(double cos_i, double n1, double n2);
 

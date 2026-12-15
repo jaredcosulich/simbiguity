@@ -46,7 +46,7 @@ pub(crate) const FLASH_EPSILON: f64 = 1e-6;
 /// A deterministic swarm of Mirollo–Strogatz pulse-coupled fireflies with
 /// spatial visibility, line-of-sight occluders, and Ermentrout frequency
 /// adaptation.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, PartialEq)]
 pub struct Swarm {
     pub(crate) state: SwarmState,
     rng: Rng,
@@ -412,10 +412,7 @@ impl Simulation for Swarm {
     type Input = SwarmInput;
 
     fn step(&mut self, dt: Seconds) {
-        let h = dt.get();
-        if h.is_finite() && h > 0.0 {
-            self.step_core(h, false, |_, _| false);
-        }
+        let _ = self.try_step(dt);
     }
 
     fn apply(&mut self, input: Self::Input) {
@@ -480,6 +477,27 @@ impl Simulation for Swarm {
 
     fn state(&self) -> &Self::State {
         &self.state
+    }
+}
+
+impl Clone for Swarm {
+    fn clone(&self) -> Self {
+        let state = self.state.clone();
+        let n = state.positions.len();
+        let spatial = SpatialIndex::build(&state.positions, state.params.visibility_radius);
+        Self {
+            state,
+            rng: self.rng.clone(),
+            refractory: self.refractory.clone(),
+            spatial,
+            fired_flag: vec![false; n],
+            all_fired: Vec::with_capacity(n),
+            wave_firers: Vec::with_capacity(n),
+            next_wave: Vec::with_capacity(n),
+            pending_pulses: vec![0u32; n],
+            touched: Vec::with_capacity(n),
+            trigger_phase: vec![0.0; n],
+        }
     }
 }
 

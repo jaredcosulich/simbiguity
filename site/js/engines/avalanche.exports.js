@@ -6,6 +6,8 @@ export const EXPORTS = Object.freeze([
   "avalanche_abi_version",
   "avalanche_click",
   "avalanche_commands_ptr",
+  "avalanche_det_probe",
+  "avalanche_det_replay",
   "avalanche_encode",
   "avalanche_fingerprint",
   "avalanche_free",

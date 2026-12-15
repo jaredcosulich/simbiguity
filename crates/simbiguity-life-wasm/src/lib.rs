@@ -22,6 +22,7 @@ mod charts;
 mod cross;
 pub mod daisyworld_readouts;
 mod daisyworld_view;
+mod determinism;
 pub mod readouts;
 mod spatial_view;
 pub mod status;
@@ -356,4 +357,35 @@ pub extern "C" fn life_readouts(h: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn life_text_ptr(h: u32) -> *const u8 {
     with_view_ptr_u8(h, &mut |v| v.text_ptr())
+}
+
+/// Runs determinism scenario `scenario` with `seed` for `steps` fixed steps
+/// and returns its FNV-1a 64-bit state fingerprint.
+#[no_mangle]
+pub extern "C" fn life_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Runs determinism scenario `scenario` with `seed` for `steps` steps, then
+/// verifies snapshot/restore replay over `k` additional steps (returning `0`
+/// on mismatch).
+#[no_mangle]
+pub extern "C" fn life_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
+}
+
+/// Returns the FNV-1a 64-bit state fingerprint of life scene `h`, or `0` for
+/// an invalid or freed handle.
+#[no_mangle]
+pub extern "C" fn life_fingerprint(h: u32) -> u64 {
+    if h == 0 {
+        return 0;
+    }
+    SLOTS.with(|slots| {
+        let slots = slots.borrow();
+        slots
+            .get((h - 1) as usize)
+            .and_then(Option::as_ref)
+            .map_or(0, determinism::fingerprint_view)
+    })
 }

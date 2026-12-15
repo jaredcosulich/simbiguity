@@ -19,6 +19,7 @@
 //! `site/js/engines/terrain.js` and `site/docs/browser-api.md`.
 
 mod clipmap_field;
+mod determinism;
 mod sky;
 pub mod status;
 pub mod view;
@@ -362,6 +363,37 @@ pub extern "C" fn terrain_readouts(handle: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn terrain_readouts_ptr(handle: u32) -> *const f64 {
     with_view(handle, core::ptr::null(), |v| v.readouts.as_ptr())
+}
+
+/// Deterministic probe: builds scenario `scenario` from `seed`, steps it
+/// `steps` times, and returns the 64-bit FNV-1a state fingerprint.
+#[no_mangle]
+pub extern "C" fn terrain_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Deterministic snapshot-replay check: builds scenario `scenario` from `seed`,
+/// steps it `steps` times, snapshots, steps `k` times, restores, steps `k`
+/// times again, and returns the matching fingerprint (or `0` on mismatch).
+#[no_mangle]
+pub extern "C" fn terrain_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
+}
+
+/// Deterministic 64-bit FNV-1a fingerprint of terrain handle `handle`'s
+/// heightfield simulation state, or `0` for an invalid handle.
+#[no_mangle]
+pub extern "C" fn terrain_fingerprint(handle: u32) -> u64 {
+    if handle == 0 {
+        return 0;
+    }
+    SLOTS.with(|slots| {
+        let slots = slots.borrow();
+        match slots.get((handle - 1) as usize).and_then(Option::as_ref) {
+            Some(view) => determinism::fingerprint_sim(&view.sim),
+            None => 0,
+        }
+    })
 }
 
 #[cfg(test)]

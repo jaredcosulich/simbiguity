@@ -33,6 +33,19 @@ int32_t moisture_advance(uint32_t h, double seconds);
 const uint32_t* moisture_commands_ptr(uint32_t h);
 
 /*
+ * Runs determinism scenario `scenario` with `seed` for `steps` fixed steps
+ * and returns its FNV-1a 64-bit state fingerprint.
+ */
+uint64_t moisture_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs determinism scenario `scenario` with `seed` for `steps` steps, then
+ * verifies snapshot/restore replay over `k` additional steps (returning `0`
+ * on mismatch).
+ */
+uint64_t moisture_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
  * Drips liquid `liquid_code` (`0` water, `1` tea, `2` coffee, `3` ink) onto
  * normalised sheet coordinates `(u, v)` (`0..=1`).
  */
@@ -50,6 +63,12 @@ int32_t moisture_drip_screen(uint32_t h, double px, double py, double width, dou
  * word count (or `< 0` on error).
  */
 int32_t moisture_encode(uint32_t h, uint32_t width, uint32_t height);
+
+/*
+ * Returns the FNV-1a 64-bit state fingerprint of moisture scene `h`, or `0`
+ * for an invalid or freed handle.
+ */
+uint64_t moisture_fingerprint(uint32_t h);
 
 /* Frees moisture scene `h`. */
 int32_t moisture_free(uint32_t h);

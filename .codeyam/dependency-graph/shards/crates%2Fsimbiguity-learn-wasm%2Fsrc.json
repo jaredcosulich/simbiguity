@@ -1,5 +1,97 @@
 {
   "entities": {
+    "crates/simbiguity-learn-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-learn-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-learn-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-learn-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-learn-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-learn-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-learn-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-learn-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-learn-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-learn-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-learn/src/mlp.rs::MlpConfig",
+        "crates/simbiguity-learn/src/mlp.rs::MlpTrainer",
+        "crates/simbiguity-math/src/mat.rs::DenseMatrix"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "from",
+        "from_row_major",
+        "new",
+        "ok"
+      ]
+    },
+    "crates/simbiguity-learn-wasm/src/determinism.rs::fingerprint_sim": {
+      "filePath": "crates/simbiguity-learn-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-learn-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-learn-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-learn/src/mlp.rs::MlpTrainer"
+      ],
+      "name": "fingerprint_sim",
+      "namedMethods": [
+        "f64",
+        "f64s",
+        "finish",
+        "new",
+        "row",
+        "rows",
+        "state",
+        "usize"
+      ]
+    },
+    "crates/simbiguity-learn-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-learn-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-learn-wasm/src/lib.rs::learn_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-learn-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-learn-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-learn-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-learn-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-learn-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-learn-wasm/src/lib.rs::learn_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-learn-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-learn-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-learn-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "step",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-learn-wasm/src/error_tests.rs::learn_errors_read_as_plain_sentences_and_pass_parameter_detail_through": {
       "filePath": "crates/simbiguity-learn-wasm/src/error_tests.rs",
       "importedBy": [],
@@ -60,6 +152,7 @@
       "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-learn-wasm/src/lib.rs::commit_result",
+        "crates/simbiguity-learn-wasm/src/lib.rs::learn_fingerprint",
         "crates/simbiguity-learn-wasm/src/lib.rs::learn_metrics_ptr"
       ],
       "imports": [],
@@ -69,6 +162,7 @@
       "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-learn-wasm/src/lib.rs::commit_result",
+        "crates/simbiguity-learn-wasm/src/lib.rs::learn_fingerprint",
         "crates/simbiguity-learn-wasm/src/lib.rs::learn_out_len",
         "crates/simbiguity-learn-wasm/src/lib.rs::learn_out_ptr"
       ],
@@ -93,6 +187,28 @@
       ],
       "name": "commit_result"
     },
+    "crates/simbiguity-learn-wasm/src/lib.rs::learn_det_probe": {
+      "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-learn-wasm/src/determinism.rs::probe"
+      ],
+      "name": "learn_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-learn-wasm/src/lib.rs::learn_det_replay": {
+      "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-learn-wasm/src/determinism.rs::replay"
+      ],
+      "name": "learn_det_replay",
+      "namedMethods": [
+        "replay"
+      ]
+    },
     "crates/simbiguity-learn-wasm/src/lib.rs::learn_error_str": {
       "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
       "importedBy": [
@@ -103,6 +219,25 @@
         "crates/simbiguity-learn/src/error.rs::LearnError"
       ],
       "name": "learn_error_str"
+    },
+    "crates/simbiguity-learn-wasm/src/lib.rs::learn_fingerprint": {
+      "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint::new",
+        "crates/simbiguity-learn-wasm/src/lib.rs::METRICS_BUF",
+        "crates/simbiguity-learn-wasm/src/lib.rs::OUT_BUF"
+      ],
+      "name": "learn_fingerprint",
+      "namedMethods": [
+        "f64s",
+        "finish",
+        "is_empty",
+        "len",
+        "new",
+        "usize"
+      ]
     },
     "crates/simbiguity-learn-wasm/src/lib.rs::learn_last_error_len": {
       "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
@@ -430,6 +565,26 @@
     }
   },
   "files": {
+    "crates/simbiguity-learn-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-learn-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-learn-wasm/src/lib.rs",
+        "crates/simbiguity-learn-wasm/src/lib.rs",
+        "crates/simbiguity-learn-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-learn/src/mlp.rs",
+        "crates/simbiguity-learn/src/mlp.rs",
+        "crates/simbiguity-math/src/mat.rs"
+      ]
+    },
     "crates/simbiguity-learn-wasm/src/error_tests.rs": {
       "declaredBy": [
         "crates/simbiguity-learn-wasm/src/lib.rs"
@@ -491,6 +646,7 @@
     },
     "crates/simbiguity-learn-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-learn-wasm/src/determinism.rs",
         "crates/simbiguity-learn-wasm/src/error_tests.rs",
         "crates/simbiguity-learn-wasm/src/experiments.rs",
         "crates/simbiguity-learn-wasm/src/masked_scaling.rs",
@@ -500,6 +656,10 @@
         "crates/simbiguity-learn-wasm/src/error_tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-learn-wasm/src/determinism.rs",
+        "crates/simbiguity-learn-wasm/src/determinism.rs",
+        "crates/simbiguity-learn-wasm/src/determinism.rs",
         "crates/simbiguity-learn-wasm/src/error_tests.rs",
         "crates/simbiguity-learn-wasm/src/experiments.rs",
         "crates/simbiguity-learn-wasm/src/experiments.rs",

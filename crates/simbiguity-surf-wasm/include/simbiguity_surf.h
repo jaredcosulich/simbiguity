@@ -30,6 +30,18 @@ int32_t surf_clear_dye(uintptr_t handle);
 const uint32_t* surf_commands_ptr(uintptr_t handle);
 
 /*
+ * Builds a fixed seeded coastal surf scenario, steps it `steps` times at
+ * fixed `dt = 0.2 s`, and returns its canonical FNV-1a 64 fingerprint.
+ */
+uint64_t surf_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs to `steps`, snapshots, steps `k`, restores, steps `k` again, and
+ * returns the second fingerprint (or `0` on mismatch).
+ */
+uint64_t surf_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
  * Injects fluorescent dye via 3D ray-pick through canvas pixel `(px, py)` on a
  * `width × height` viewport. Returns `1` on hit, `0` on miss, `-1` on error.
  */

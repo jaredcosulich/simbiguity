@@ -124,6 +124,26 @@ int32_t render_camera_step(uint32_t h, double dt);
 /* Zooms the camera by `factor` (below 1 moves closer). */
 int32_t render_camera_zoom(uint32_t h, double factor);
 
+/*
+ * Runs a fixed seeded 3D render scene for `steps` orbit steps, encodes a
+ * `64 × 64` command buffer, and returns its canonical 64-bit FNV-1a
+ * fingerprint.
+ */
+uint64_t render_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Verifies deterministic repeatability of the render probe at `steps + k`
+ * steps and returns its canonical 64-bit FNV-1a fingerprint (or `0` on
+ * mismatch).
+ */
+uint64_t render_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
+ * Bit-exact 64-bit FNV-1a fingerprint of the render view behind handle `h`,
+ * or `0` if `h` is not a live handle.
+ */
+uint64_t render_fingerprint(uint32_t h);
+
 /* Pointer to the encoded draw-command words. */
 const uint32_t* render_flagship_commands_ptr(uint32_t handle);
 

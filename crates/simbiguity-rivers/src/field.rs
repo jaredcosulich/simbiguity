@@ -927,8 +927,7 @@ impl RiverField {
             let srp1 = srw1.max(v_zero);
             let d0 = srp0 - sln0;
             let d1 = srp1 - sln1;
-            let inv_01 = v_one / (d0 * d1);
-            (sln0, srp0, d1 * inv_01, sln1, srp1, d0 * inv_01)
+            (sln0, srp0, v_one / d0, sln1, srp1, v_one / d1)
         } else {
             let sl0 = F64x2::select(
                 wl0,
@@ -960,14 +959,13 @@ impl RiverField {
             let p1 = d1.gt(v_zero);
             let s0 = F64x2::select(p0, d0, v_one);
             let s1 = F64x2::select(p1, d1, v_one);
-            let inv_01 = v_one / (s0 * s1);
             (
                 sln0,
                 srp0,
-                F64x2::select(p0, s1 * inv_01, v_zero),
+                F64x2::select(p0, v_one / s0, v_zero),
                 sln1,
                 srp1,
-                F64x2::select(p1, s0 * inv_01, v_zero),
+                F64x2::select(p1, v_one / s1, v_zero),
             )
         };
 
@@ -1217,9 +1215,8 @@ impl RiverField {
                 let h2_1 = sh1 * sh1;
                 let den0 = h2_0 + dtgn0 * q0 * ih0;
                 let den1 = h2_1 + dtgn1 * q1 * ih1;
-                let inv_01 = v_one / (den0 * den1);
-                let id0 = den1 * inv_01;
-                let id1 = den0 * inv_01;
+                let id0 = v_one / den0;
+                let id1 = v_one / den1;
                 let hi0 = sh0 * id0;
                 let hi1 = sh1 * id1;
                 let f0 = h2_0 * id0;

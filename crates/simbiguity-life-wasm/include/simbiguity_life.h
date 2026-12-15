@@ -30,10 +30,29 @@ uint32_t life_commands_len(uint32_t h);
 const uint32_t* life_commands_ptr(uint32_t h);
 
 /*
+ * Runs determinism scenario `scenario` with `seed` for `steps` fixed steps
+ * and returns its FNV-1a 64-bit state fingerprint.
+ */
+uint64_t life_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs determinism scenario `scenario` with `seed` for `steps` steps, then
+ * verifies snapshot/restore replay over `k` additional steps (returning `0`
+ * on mismatch).
+ */
+uint64_t life_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
  * Builds `simbiguity-plot` chart `chart` (`0` = primary time series / convergence,
  * `1` = phase-plane loop / expected-vs-observed bars) for a `width × height` canvas.
  */
 int32_t life_draw(uint32_t h, uint32_t chart, double width, double height);
+
+/*
+ * Returns the FNV-1a 64-bit state fingerprint of life scene `h`, or `0` for
+ * an invalid or freed handle.
+ */
+uint64_t life_fingerprint(uint32_t h);
 
 /* Frees life scene `h`. */
 int32_t life_free(uint32_t h);

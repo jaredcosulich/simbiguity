@@ -37,6 +37,7 @@ pub fn meadow_ev100(horizontal_lux: f64) -> f64 {
 
 /// Converts astronomical horizontal coordinates `(altitude_deg, azimuth_deg)`
 /// (azimuth clockwise from North = −Z, East = +X) into a unit 3D world direction.
+#[inline(never)]
 pub fn horizontal_to_dir(altitude_deg: f64, azimuth_deg: f64) -> Vec3 {
     let (sa, ca) = sin_cos(altitude_deg.to_radians());
     let (saz, caz) = sin_cos(azimuth_deg.to_radians());

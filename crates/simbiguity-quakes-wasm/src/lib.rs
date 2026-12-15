@@ -6,6 +6,7 @@
 //! cutaway, wavefront, and resonating-town encoding via `simbiguity-render`.
 #![deny(missing_docs)]
 
+mod determinism;
 mod ffi_3d;
 pub mod scene3d;
 mod scenes;
@@ -344,4 +345,19 @@ pub extern "C" fn quakes_seismogram_samples() -> usize {
 #[no_mangle]
 pub extern "C" fn quakes_fingerprint() -> u64 {
     STATE.with(|s| s.borrow().fingerprint())
+}
+
+/// Runs the canonical quakes determinism scenario for `steps` fixed steps and
+/// returns its 64-bit FNV-1a state fingerprint.
+#[no_mangle]
+pub extern "C" fn quakes_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Runs the canonical quakes determinism scenario for `steps` steps, snapshots
+/// and restores it across `k` replay steps, and returns the verified 64-bit
+/// FNV-1a fingerprint (or `0` on replay mismatch).
+#[no_mangle]
+pub extern "C" fn quakes_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
 }

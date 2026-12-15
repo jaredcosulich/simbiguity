@@ -40,6 +40,19 @@ const uint32_t* wildfire_commands_ptr(void);
 /* Cuts a cleared mineral-earth firebreak strip from `(x0_m, z0_m)` to `(x1_m, z1_m)`. */
 uint32_t wildfire_cut_firebreak(double x0_m, double z0_m, double x1_m, double z1_m, double half_width_m);
 
+/*
+ * Runs the canonical wildfire determinism scenario for `steps` fixed steps
+ * and returns its 64-bit FNV-1a state fingerprint.
+ */
+uint64_t wildfire_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs the canonical wildfire determinism scenario for `steps` steps,
+ * snapshots and restores it across `k` replay steps, and returns the verified
+ * 64-bit FNV-1a fingerprint (or `0` on replay mismatch).
+ */
+uint64_t wildfire_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
 /* Drops water/retardant at `(x_m, z_m)` with radius `radius_m`, raising dead fuel moisture. */
 uint32_t wildfire_drop_water(double x_m, double z_m, double radius_m, double moisture_boost);
 

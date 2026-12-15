@@ -172,6 +172,9 @@ describe("skyFromExports", () => {
       sky_tides_station_predict: () =>
         write([2.0, 1.56, 0.16, 42.3, -71.0, 0, 0.3, 0.15, 6, 3.0, 12, 0.1, 1, 0, 2.0, 0, 0]),
       sky_tides_station_constituents: () => write([1, 0, 12.4206, 1.367, 108.9]),
+      sky_fingerprint: () => 1n,
+      sky_det_probe: () => 1n,
+      sky_det_replay: () => 1n,
     };
 
     const api = skyFromExports(fakeExports);

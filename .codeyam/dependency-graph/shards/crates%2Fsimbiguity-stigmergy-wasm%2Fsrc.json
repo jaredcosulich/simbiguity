@@ -1,5 +1,106 @@
 {
   "entities": {
+    "crates/simbiguity-stigmergy-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-stigmergy-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-stigmergy-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-stigmergy-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-stigmergy-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-stigmergy-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-stigmergy/src/ants.rs::Colony",
+        "crates/simbiguity-stigmergy/src/ants/types.rs::ColonyConfig",
+        "crates/simbiguity-stigmergy/src/ants/types.rs::ColonyInput",
+        "crates/simbiguity-stigmergy/src/ants/types.rs::FoodSource",
+        "crates/simbiguity-stigmergy/src/ants/types.rs::Nest"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "apply",
+        "default",
+        "from",
+        "new",
+        "ok"
+      ]
+    },
+    "crates/simbiguity-stigmergy-wasm/src/determinism.rs::fingerprint_sim": {
+      "filePath": "crates/simbiguity-stigmergy-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-stigmergy/src/ants.rs::Colony",
+        "crates/simbiguity-stigmergy/src/ants/types.rs::CHANNEL_FOOD",
+        "crates/simbiguity-stigmergy/src/ants/types.rs::CHANNEL_HOME"
+      ],
+      "name": "fingerprint_sim",
+      "namedMethods": [
+        "ants",
+        "channel_slice",
+        "f64",
+        "f64s",
+        "finish",
+        "from",
+        "new",
+        "state",
+        "trail",
+        "u64",
+        "u8"
+      ]
+    },
+    "crates/simbiguity-stigmergy-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-stigmergy-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-stigmergy-wasm/src/lib.rs::stigmergy_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-stigmergy-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-stigmergy-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-stigmergy-wasm/src/lib.rs::stigmergy_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "replay_check",
+        "step",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-stigmergy-wasm/src/lib.rs::ABI_VERSION": {
       "filePath": "crates/simbiguity-stigmergy-wasm/src/lib.rs",
       "importedBy": [
@@ -85,6 +186,28 @@
         "crates/simbiguity-stigmergy-wasm/src/lib.rs::ABI_VERSION"
       ],
       "name": "stigmergy_abi_version"
+    },
+    "crates/simbiguity-stigmergy-wasm/src/lib.rs::stigmergy_det_probe": {
+      "filePath": "crates/simbiguity-stigmergy-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs::probe"
+      ],
+      "name": "stigmergy_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-stigmergy-wasm/src/lib.rs::stigmergy_det_replay": {
+      "filePath": "crates/simbiguity-stigmergy-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs::replay"
+      ],
+      "name": "stigmergy_det_replay",
+      "namedMethods": [
+        "replay"
+      ]
     },
     "crates/simbiguity-stigmergy-wasm/src/lib.rs::stigmergy_move_food": {
       "filePath": "crates/simbiguity-stigmergy-wasm/src/lib.rs",
@@ -858,14 +981,42 @@
     }
   },
   "files": {
+    "crates/simbiguity-stigmergy-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-stigmergy-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-stigmergy-wasm/src/lib.rs",
+        "crates/simbiguity-stigmergy-wasm/src/lib.rs",
+        "crates/simbiguity-stigmergy-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-stigmergy/src/ants.rs",
+        "crates/simbiguity-stigmergy/src/ants/types.rs",
+        "crates/simbiguity-stigmergy/src/ants/types.rs",
+        "crates/simbiguity-stigmergy/src/ants/types.rs",
+        "crates/simbiguity-stigmergy/src/ants/types.rs",
+        "crates/simbiguity-stigmergy/src/ants/types.rs",
+        "crates/simbiguity-stigmergy/src/ants/types.rs"
+      ]
+    },
     "crates/simbiguity-stigmergy-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs",
         "crates/simbiguity-stigmergy-wasm/src/state.rs"
       ],
       "importedBy": [],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs",
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs",
+        "crates/simbiguity-stigmergy-wasm/src/determinism.rs",
         "crates/simbiguity-stigmergy-wasm/src/state.rs",
         "crates/simbiguity-stigmergy-wasm/src/state.rs",
         "crates/simbiguity-stigmergy-wasm/src/state.rs",

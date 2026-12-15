@@ -6,6 +6,7 @@
 //! (`avalanche_fingerprint`).
 #![deny(missing_docs)]
 
+mod determinism;
 mod geometry;
 mod lighting;
 mod pick;
@@ -21,6 +22,7 @@ mod textures;
 use std::boxed::Box;
 use std::format;
 
+pub use determinism::{avalanche_det_probe, avalanche_det_replay};
 pub use presets::PresetKind;
 pub use scene::AvalancheView;
 pub use status::ABI_VERSION;

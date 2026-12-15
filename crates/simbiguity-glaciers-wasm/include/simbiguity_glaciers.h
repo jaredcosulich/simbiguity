@@ -29,6 +29,19 @@ int32_t glaciers_advance(uintptr_t handle, double years);
 /* Pointer to the encoded frame command buffer words. */
 const uint32_t* glaciers_commands_ptr(uintptr_t handle);
 
+/*
+ * Runs the canonical glaciers determinism scenario for `steps` fixed steps and
+ * returns its 64-bit FNV-1a state fingerprint.
+ */
+uint64_t glaciers_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs the canonical glaciers determinism scenario for `steps` steps, snapshots
+ * and restores it across `k` replay steps, and returns the verified 64-bit
+ * FNV-1a fingerprint (or `0` on replay mismatch).
+ */
+uint64_t glaciers_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
 /* Encodes one frame into the command buffer and returns its word count. */
 int32_t glaciers_encode(uintptr_t handle, uint32_t width, uint32_t height);
 

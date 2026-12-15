@@ -12,6 +12,7 @@
 extern crate alloc;
 
 pub mod cloud_scene;
+mod determinism;
 pub mod eval;
 
 use alloc::boxed::Box;
@@ -427,4 +428,29 @@ pub unsafe extern "C" fn weather_clouds_volume_ptr(handle: usize) -> *const u8 {
 #[no_mangle]
 pub unsafe extern "C" fn weather_clouds_volume_len(handle: usize) -> usize {
     scene_ref(handle).map_or(0, |v| v.cloud_volume.data.len())
+}
+
+/// Deterministic probe: builds scenario `scenario` from `seed`, steps it
+/// `steps` times, and returns the 64-bit FNV-1a state fingerprint.
+#[no_mangle]
+pub extern "C" fn weather_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Deterministic snapshot-replay check: builds scenario `scenario` from `seed`,
+/// steps it `steps` times, snapshots, steps `k` times, restores, steps `k`
+/// times again, and returns the matching fingerprint (or `0` on mismatch).
+#[no_mangle]
+pub extern "C" fn weather_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
+}
+
+/// Deterministic 64-bit FNV-1a fingerprint of 3D cloud scene `handle`'s
+/// current atmospheric and camera state, or `0` for an invalid handle.
+#[no_mangle]
+pub unsafe extern "C" fn weather_fingerprint(handle: usize) -> u64 {
+    let Some(view) = scene_ref(handle) else {
+        return 0;
+    };
+    determinism::fingerprint_cloud_scene(view)
 }

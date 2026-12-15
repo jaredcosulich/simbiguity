@@ -26,8 +26,27 @@ uint32_t terrain_abi_version(void);
 /* Pointer to the encoded command buffer's `u32` words. */
 const uint32_t* terrain_commands_ptr(uint32_t handle);
 
+/*
+ * Deterministic probe: builds scenario `scenario` from `seed`, steps it
+ * `steps` times, and returns the 64-bit FNV-1a state fingerprint.
+ */
+uint64_t terrain_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Deterministic snapshot-replay check: builds scenario `scenario` from `seed`,
+ * steps it `steps` times, snapshots, steps `k` times, restores, steps `k`
+ * times again, and returns the matching fingerprint (or `0` on mismatch).
+ */
+uint64_t terrain_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
 /* Encodes one clipmap 3D frame into the command buffer and returns its word count. */
 int32_t terrain_encode(uint32_t handle, uint32_t width, uint32_t height);
+
+/*
+ * Deterministic 64-bit FNV-1a fingerprint of terrain handle `handle`'s
+ * heightfield simulation state, or `0` for an invalid handle.
+ */
+uint64_t terrain_fingerprint(uint32_t handle);
 
 /* Pointer to per-cell normalized log-flow accumulation (`f32`, `0..=1`). */
 const float* terrain_flow_ptr(uint32_t handle);

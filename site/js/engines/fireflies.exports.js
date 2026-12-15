@@ -7,6 +7,8 @@ export const EXPORTS = Object.freeze([
   "fireflies_advance",
   "fireflies_commands_len",
   "fireflies_commands_ptr",
+  "fireflies_det_probe",
+  "fireflies_det_replay",
   "fireflies_encode",
   "fireflies_fingerprint",
   "fireflies_free",

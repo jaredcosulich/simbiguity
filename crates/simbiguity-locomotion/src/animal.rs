@@ -169,6 +169,10 @@ impl Animal {
 
     /// Advances the animal by `dt` over arbitrary terrain `ground_at(x, z) -> height`.
     pub fn step(&mut self, dt: Seconds, mut ground_at: impl FnMut(f64, f64) -> f64) {
+        self.step_dyn(dt, &mut ground_at);
+    }
+
+    fn step_dyn(&mut self, dt: Seconds, mut ground_at: &mut dyn FnMut(f64, f64) -> f64) {
         let dt_s = dt.get();
         if !dt_s.is_finite() || dt_s <= 0.0 {
             return;

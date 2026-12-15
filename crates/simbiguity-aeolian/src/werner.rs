@@ -1175,12 +1175,59 @@ pub(crate) fn step_slab_transport_flat_x_uniform(
 
     landed_buf.fill(0.0);
     removed_buf.fill(0.0);
+    let use_periodic_pos_x_cdf =
+        pos_x && periodic && nx >= 2 && nz >= 5 && nx > MAX_BOUNCES * hop_cells && wx.abs() > 1e-12;
+    let mut cdf_bed = [0u32; 7];
+    if use_periodic_pos_x_cdf {
+        let q = (1.0 - p_bed.clamp(0.0, 1.0)).clamp(0.0, 1.0);
+        let mut surv = 1.0_f64;
+        for slot in &mut cdf_bed {
+            surv *= q;
+            *slot = ((1.0 - surv) * (u32::MAX as f64)) as u32;
+        }
+    }
     for iz in 0..nz {
         let row = iz * nx;
         let sand_row = &sand[row..(row + nx)];
         let shadow_row = &in_shadow[row..(row + nx)];
         let rem_row = &mut removed_buf[row..(row + nx)];
         let land_row = &mut landed_buf[row..(row + nx)];
+
+        if use_periodic_pos_x_cdf
+            && !shadow_row.iter().any(|&s| s != 0)
+            && !sand_row.iter().any(|&h| h <= 1e-9)
+        {
+            let mut prev_h = sand_row[nx - 1];
+            let [c0, c1, c2, c3, c4, c5, c6] = cdf_bed;
+            for ix in 0..nx {
+                let h_loose = sand_row[ix];
+                let hu = prev_h;
+                prev_h = h_loose;
+                let slope = ((h_loose - hu) * inv_cell).clamp(-0.25, 0.25);
+                let slab = (base_slab * (1.0 + 0.6 * slope)).min(h_loose);
+                if slab <= 1e-15 {
+                    continue;
+                }
+                let u = fast_rng.next_u32();
+                let bounces = 1usize
+                    + usize::from(u > c0)
+                    + usize::from(u > c1)
+                    + usize::from(u > c2)
+                    + usize::from(u > c3)
+                    + usize::from(u > c4)
+                    + usize::from(u > c5)
+                    + usize::from(u > c6);
+                let mut lx = ix + bounces * hop_cells;
+                if lx >= nx {
+                    lx -= nx;
+                }
+                rem_row[ix] = slab;
+                land_row[lx] += slab;
+                any_moved = true;
+            }
+            active_count += nx;
+            continue;
+        }
 
         for ix in 0..nx {
             if shadow_row[ix] != 0 {
@@ -1282,7 +1329,9 @@ pub(crate) fn step_slab_transport_flat_x_uniform(
     let mut max_h = 0.0f64;
 
     if periodic {
-        for iz in 0..nz {
+        // Match the native L1-streaming fused row order (`1..nz`, then `0`) so
+        // `vol_sum` accumulates bit-identically on native and wasm32.
+        for iz in (1..nz).chain(core::iter::once(0)) {
             let row = iz * nx;
             let prev_row = if iz > 0 { row - nx } else { (nz - 1) * nx };
             let next_row = if iz + 1 < nz { row + nx } else { 0 };

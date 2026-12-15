@@ -19,6 +19,8 @@ export const EXPORTS = Object.freeze([
   "snow_crystal_set_conditions",
   "snow_crystal_step",
   "snow_crystal_text_ptr",
+  "snow_det_probe",
+  "snow_det_replay",
   "snow_encode",
   "snow_fingerprint",
   "snow_free",

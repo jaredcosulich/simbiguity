@@ -6,6 +6,8 @@ export const EXPORTS = Object.freeze([
   "surf_abi_version",
   "surf_clear_dye",
   "surf_commands_ptr",
+  "surf_det_probe",
+  "surf_det_replay",
   "surf_drop_dye_at_pixel",
   "surf_drop_dye_default",
   "surf_encode",

@@ -5,6 +5,9 @@
 export const EXPORTS = Object.freeze([
   "rhythms_abi_version",
   "rhythms_cortex_eval",
+  "rhythms_det_probe",
+  "rhythms_det_replay",
+  "rhythms_fingerprint",
   "rhythms_fireflies_eval",
   "rhythms_fireflies_live_init",
   "rhythms_fireflies_live_step",

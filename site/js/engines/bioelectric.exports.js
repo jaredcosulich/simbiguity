@@ -4,6 +4,9 @@
 /** Every export of simbiguity_bioelectric_wasm.wasm; checked when it loads. */
 export const EXPORTS = Object.freeze([
   "bioelectric_abi_version",
+  "bioelectric_det_probe",
+  "bioelectric_det_replay",
+  "bioelectric_fingerprint",
   "bioelectric_head_eval",
   "bioelectric_heart_eval",
   "bioelectric_last_error_len",

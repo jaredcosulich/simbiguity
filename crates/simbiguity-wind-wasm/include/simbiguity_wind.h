@@ -33,6 +33,19 @@ int32_t wind_advance(uintptr_t handle, double seconds);
 const uint32_t* wind_commands_ptr(uintptr_t handle);
 
 /*
+ * Runs the canonical wind determinism scenario for `steps` fixed steps and
+ * returns its 64-bit FNV-1a state fingerprint.
+ */
+uint64_t wind_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs the canonical wind determinism scenario for `steps` steps, snapshots
+ * and restores it across `k` replay steps, and returns the verified 64-bit
+ * FNV-1a fingerprint (or `0` on replay mismatch).
+ */
+uint64_t wind_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
  * Encodes one frame of draw commands for `width × height` pixels and returns
  * the number of `u32` words written (or `-1` on error).
  */

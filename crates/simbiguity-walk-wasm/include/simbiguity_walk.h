@@ -32,8 +32,27 @@ int32_t walk_advance(uint32_t h, double seconds);
 /* Address of the last encoded frame's words. */
 const uint32_t* walk_commands_ptr(uint32_t h);
 
+/*
+ * Runs a fixed seeded walk room simulation for `steps` fixed 60 Hz steps,
+ * encodes a `64 × 64` frame, and returns its canonical 64-bit FNV-1a
+ * fingerprint.
+ */
+uint64_t walk_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Verifies deterministic repeatability of the walk probe at `steps + k` steps
+ * and returns its canonical 64-bit FNV-1a fingerprint (or `0` on mismatch).
+ */
+uint64_t walk_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
 /* Encodes a frame; returns its length in words (see [`walk_commands_ptr`]). */
 int32_t walk_encode(uint32_t h, uint32_t width, uint32_t height);
+
+/*
+ * Bit-exact 64-bit FNV-1a fingerprint of the walk view behind handle `h`, or
+ * `0` if `h` is not a live handle.
+ */
+uint64_t walk_fingerprint(uint32_t h);
 
 /* Frees a walk. */
 int32_t walk_free(uint32_t h);

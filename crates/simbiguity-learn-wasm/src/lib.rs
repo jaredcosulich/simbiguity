@@ -6,6 +6,7 @@
 #![allow(static_mut_refs)]
 #![allow(clippy::missing_safety_doc)]
 
+mod determinism;
 #[cfg(test)]
 mod error_tests;
 mod experiments;
@@ -141,4 +142,33 @@ pub unsafe extern "C" fn learn_masked_restore(
 #[no_mangle]
 pub unsafe extern "C" fn learn_scaling_law(noise: f64, seed: u32) -> i32 {
     commit_result(run_scaling_law(noise, u64::from(seed)))
+}
+
+/// Runs determinism scenario `scenario` with `seed` for `steps` fixed steps
+/// and returns its FNV-1a 64-bit state fingerprint.
+#[no_mangle]
+pub extern "C" fn learn_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Runs determinism scenario `scenario` with `seed` for `steps` steps, then
+/// verifies snapshot/restore replay over `k` additional steps (returning `0`
+/// on mismatch).
+#[no_mangle]
+pub extern "C" fn learn_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
+}
+
+/// Returns the FNV-1a 64-bit fingerprint of the current learn output and
+/// summary metrics buffers, or `0` when no experiment has run yet.
+#[no_mangle]
+pub extern "C" fn learn_fingerprint() -> u64 {
+    unsafe {
+        if OUT_BUF.is_empty() {
+            return 0;
+        }
+        let mut fp = simbiguity_core::Fingerprint::new();
+        fp.usize(OUT_BUF.len()).f64s(&OUT_BUF).f64s(&METRICS_BUF);
+        fp.finish()
+    }
 }

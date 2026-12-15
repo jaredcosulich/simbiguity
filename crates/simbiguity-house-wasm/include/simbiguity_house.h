@@ -26,11 +26,30 @@ uint32_t house_abi_version(void);
 /* Address of the frame [`house_encode`] wrote. */
 const uint32_t* house_commands_ptr(uint32_t h);
 
+/*
+ * Runs a fixed seeded house walk for `steps` steps, encodes a portal-culled
+ * `64 × 64` frame, and returns its canonical 64-bit FNV-1a fingerprint.
+ */
+uint64_t house_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Verifies deterministic repeatability of the house probe at `steps + k`
+ * steps and returns its canonical 64-bit FNV-1a fingerprint (or `0` on
+ * mismatch).
+ */
+uint64_t house_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
 /* Number of doors (one per doorway). */
 int32_t house_door_count(uint32_t h);
 
 /* Culls and encodes the current frame; returns its length in words. */
 int32_t house_encode(uint32_t h, uint32_t width, uint32_t height);
+
+/*
+ * Bit-exact 64-bit FNV-1a fingerprint of the house view behind handle `h`, or
+ * `0` if `h` is not a live handle.
+ */
+uint64_t house_fingerprint(uint32_t h);
 
 /* Returns the current camera focus distance in metres (or `NaN` on invalid handle). */
 double house_focus_m(uint32_t h);

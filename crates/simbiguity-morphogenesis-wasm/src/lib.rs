@@ -13,6 +13,11 @@
 
 extern crate alloc;
 
+mod determinism;
+pub use determinism::{
+    morphogenesis_det_probe, morphogenesis_det_replay, morphogenesis_fingerprint,
+};
+
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;

@@ -12,6 +12,7 @@ use simbiguity_rhythms::{
 };
 
 mod cortex;
+mod determinism;
 mod fireflies;
 pub use cortex::{rhythms_cortex_eval, rhythms_wilson_cowan_eval};
 pub use fireflies::{
@@ -358,6 +359,35 @@ pub unsafe extern "C" fn rhythms_pair_live_step(
         live.history.drain(0..excess);
     }
     pack_pair(&live.pair, &live.history)
+}
+
+/// Deterministic probe: builds scenario `scenario` from `seed`, steps it
+/// `steps` times, and returns the 64-bit FNV-1a state fingerprint.
+#[no_mangle]
+pub extern "C" fn rhythms_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Deterministic snapshot-replay check: builds scenario `scenario` from `seed`,
+/// steps it `steps` times, snapshots, steps `k` times, restores, steps `k`
+/// times again, and returns the matching fingerprint (or `0` on mismatch).
+#[no_mangle]
+pub extern "C" fn rhythms_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
+}
+
+/// Deterministic 64-bit FNV-1a fingerprint of the current rhythms output
+/// buffer, falling back to `rhythms_det_probe(0, 1, 1)` when empty.
+#[no_mangle]
+pub extern "C" fn rhythms_fingerprint() -> u64 {
+    unsafe {
+        if OUT_BUF.is_empty() {
+            return determinism::probe(0, 1, 1);
+        }
+        let mut fp = simbiguity_core::Fingerprint::new();
+        fp.usize(OUT_BUF.len()).f64s(&OUT_BUF);
+        fp.finish()
+    }
 }
 
 #[cfg(test)]

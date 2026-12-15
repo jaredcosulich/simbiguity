@@ -1077,9 +1077,8 @@ fn refract_row(
             let neg_ty1 = (-ty_l2_1).max(v.eps);
             let d0 = den_prod0 * neg_ty0;
             let d1 = den_prod1 * neg_ty1;
-            let inv_01 = v.one / (d0 * d1);
-            let inv_both0 = d1 * inv_01;
-            let inv_both1 = d0 * inv_01;
+            let inv_both0 = v.one / d0;
+            let inv_both1 = v.one / d1;
 
             let inv_den0 = neg_ty0 * inv_both0;
             let inv_den1 = neg_ty1 * inv_both1;
@@ -1117,8 +1116,10 @@ fn refract_row(
                 out_dx[i + 3] = dxa1[1];
                 out_dz[i + 3] = dza1[1];
                 out_e[i + 3] = ea1[1];
-                v_inc_sum += proj0 + proj1;
-                v_tr_sum += e0 + e1;
+                v_inc_sum += proj0;
+                v_inc_sum += proj1;
+                v_tr_sum += e0;
+                v_tr_sum += e1;
             } else {
                 store_pair_slow(
                     i,

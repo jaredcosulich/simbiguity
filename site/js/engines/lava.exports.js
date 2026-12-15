@@ -6,6 +6,8 @@ export const EXPORTS = Object.freeze([
   "lava_abi_version",
   "lava_advance",
   "lava_commands_ptr",
+  "lava_det_probe",
+  "lava_det_replay",
   "lava_encode",
   "lava_fingerprint",
   "lava_free",

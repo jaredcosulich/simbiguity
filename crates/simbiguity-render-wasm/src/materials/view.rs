@@ -45,7 +45,7 @@ pub struct MaterialsView {
     /// Interactive thin-film / temper oxide thickness (`0..=400 nm`) for [`PRESET_TEMPER`].
     pub film_thickness_nm: f64,
     buf: FrameBuf,
-    pub(super) out: CommandBuffer,
+    pub(crate) out: CommandBuffer,
     photo: Option<PhotoRenderer>,
     pub(super) trace_pack: Vec<u8>,
     pub(super) trace_camera: [f32; GPU_CAMERA_UNIFORM_FLOATS],

@@ -29,11 +29,34 @@
 //! - Calls that can fail return `i32 < 0` with a message at
 //!   `walk_last_error_ptr()/walk_last_error_len()`.
 
+mod determinism;
 pub mod props;
 pub mod status;
 pub mod view;
 pub mod walk;
 pub mod walk_level;
+
+/// Bit-exact 64-bit FNV-1a fingerprint of the walk view behind handle `h`, or
+/// `0` if `h` is not a live handle.
+#[no_mangle]
+pub extern "C" fn walk_fingerprint(h: u32) -> u64 {
+    walk::fingerprint_handle(h)
+}
+
+/// Runs a fixed seeded walk room simulation for `steps` fixed 60 Hz steps,
+/// encodes a `64 × 64` frame, and returns its canonical 64-bit FNV-1a
+/// fingerprint.
+#[no_mangle]
+pub extern "C" fn walk_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Verifies deterministic repeatability of the walk probe at `steps + k` steps
+/// and returns its canonical 64-bit FNV-1a fingerprint (or `0` on mismatch).
+#[no_mangle]
+pub extern "C" fn walk_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
+}
 
 #[cfg(test)]
 mod props_tests;

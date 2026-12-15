@@ -14,6 +14,7 @@ extern crate alloc;
 
 mod abi_render;
 pub mod bolt;
+mod determinism;
 pub mod geometry;
 pub mod lighting;
 mod presets;
@@ -337,6 +338,21 @@ pub unsafe extern "C" fn lightning_fingerprint() -> u64 {
         eat(&render.fractal_dim_3d.to_bits().to_le_bytes());
     }
     h
+}
+
+/// Runs the canonical lightning determinism scenario for `steps` fixed steps
+/// and returns its 64-bit FNV-1a state fingerprint.
+#[no_mangle]
+pub extern "C" fn lightning_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Runs the canonical lightning determinism scenario for `steps` steps,
+/// snapshots and restores it across `k` replay steps, and returns the verified
+/// 64-bit FNV-1a fingerprint (or `0` on replay mismatch).
+#[no_mangle]
+pub extern "C" fn lightning_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
 }
 
 #[cfg(test)]

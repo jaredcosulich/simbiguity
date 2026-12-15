@@ -23,6 +23,25 @@ extern "C" {
 uint32_t turbid_abi_version(void);
 
 /*
+ * Runs a deterministic turbid-media diffusion and seeded Monte Carlo probe
+ * for `(scenario, seed, steps)` and returns its 64-bit FNV-1a fingerprint.
+ */
+uint64_t turbid_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Re-runs the deterministic turbid-media probe for `steps + k` steps twice
+ * and returns the fingerprint when both runs match bit-for-bit, or `0` on
+ * mismatch.
+ */
+uint64_t turbid_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
+ * Returns a 64-bit FNV-1a fingerprint of the current `OUT_F64` output buffer,
+ * falling back to a default determinism probe when the buffer is empty.
+ */
+uint64_t turbid_fingerprint(void);
+
+/*
  * Evaluates the candlelight-through-a-finger panel and Milk / Marble / Skin /
  * Candle Wax subsurface scattering glow comparison.
  *

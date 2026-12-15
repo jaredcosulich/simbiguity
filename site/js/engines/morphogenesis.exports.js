@@ -5,8 +5,11 @@
 export const EXPORTS = Object.freeze([
   "morphogenesis_abi_version",
   "morphogenesis_activator_ptr",
+  "morphogenesis_det_probe",
+  "morphogenesis_det_replay",
   "morphogenesis_dispersion_len",
   "morphogenesis_dispersion_ptr",
+  "morphogenesis_fingerprint",
   "morphogenesis_height",
   "morphogenesis_last_error_len",
   "morphogenesis_last_error_ptr",

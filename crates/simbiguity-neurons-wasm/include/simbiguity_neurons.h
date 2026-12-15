@@ -51,6 +51,25 @@ int32_t neurons_axon_helmholtz(uint32_t myelinated, double diameter_um, double r
  */
 int32_t neurons_axon_propagate(uint32_t myelinated, double diameter_um, double r_i_ohm_cm, double temp_c, uint32_t stim_end, double duration_ms, double dt_ms);
 
+/*
+ * Deterministic probe: builds scenario `scenario` from `seed`, steps it
+ * `steps` times, and returns the 64-bit FNV-1a state fingerprint.
+ */
+uint64_t neurons_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Deterministic snapshot-replay check: builds scenario `scenario` from `seed`,
+ * steps it `steps` times, snapshots, steps `k` times, restores, steps `k`
+ * times again, and returns the matching fingerprint (or `0` on mismatch).
+ */
+uint64_t neurons_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
+ * Deterministic 64-bit FNV-1a fingerprint of the current simulation output and
+ * metrics buffers, falling back to `neurons_det_probe(0, 1, 1)` when empty.
+ */
+uint64_t neurons_fingerprint(void);
+
 /* Frees a buffer previously allocated with [`neurons_alloc_f64`]. */
 void neurons_free_f64(double* ptr, uintptr_t len);
 

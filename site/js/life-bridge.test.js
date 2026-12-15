@@ -70,6 +70,9 @@ function makeMockWasm() {
     life_labels_len: () => labelBytes.length,
     life_readouts: () => jsonBytes.length,
     life_text_ptr: () => 128,
+    life_fingerprint: () => 1n,
+    life_det_probe: () => 1n,
+    life_det_replay: () => 1n,
   };
 }
 
@@ -101,7 +104,7 @@ describe("LifeScene and lifeFromExports", () => {
 
     const api = lifeFromExports(w);
     assert.equal(ENGINE, "life");
-    assert.equal(EXPORTS.length, 27);
+    assert.equal(EXPORTS.length, 30);
     assert.equal(api.SCENES.garden, SCENES.garden);
     assert.equal(api.SCENES.daisyworld, SCENES.daisyworld);
     assert.equal(api.SCENES.spatial, SCENES.spatial);

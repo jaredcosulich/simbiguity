@@ -23,6 +23,25 @@ extern "C" {
 uint32_t bioelectric_abi_version(void);
 
 /*
+ * Runs a deterministic bioelectric forward-model probe for `(scenario, seed,
+ * steps)` and returns its 64-bit FNV-1a fingerprint.
+ */
+uint64_t bioelectric_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Re-runs the deterministic bioelectric probe for `steps + k` steps twice and
+ * returns the fingerprint when both runs match bit-for-bit, or `0` on
+ * mismatch.
+ */
+uint64_t bioelectric_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
+ * Returns a 64-bit FNV-1a fingerprint of the current `OUT_F64` output buffer,
+ * falling back to a default determinism probe when the buffer is empty.
+ */
+uint64_t bioelectric_fingerprint(void);
+
+/*
  * Evaluates EEG scalp potential (in µV) and MEG radial magnetic field (in fT)
  * for a current dipole `(pos_x, pos_y, pos_z)` (m) with moment
  * `(mom_x, mom_y, mom_z)` (A·m).

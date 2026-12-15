@@ -5,6 +5,7 @@
 //! native-vs-WASM bit-exact determinism checks (`surf_fingerprint`).
 #![deny(missing_docs)]
 
+mod determinism;
 mod geometry;
 mod lighting;
 mod markers;
@@ -18,6 +19,7 @@ mod textures;
 use std::boxed::Box;
 use std::format;
 
+pub use determinism::{surf_det_probe, surf_det_replay};
 pub use presets::PresetKind;
 pub use scene::SurfView;
 pub use status::ABI_VERSION;

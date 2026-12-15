@@ -158,6 +158,20 @@ impl DaisyworldView {
         write_daisyworld_json(out, &self.world, &self.sweep, self.lifeless);
     }
 
+    /// Mixes this Daisyworld's live simulation state into `fp`.
+    pub(crate) fn mix_fingerprint(&self, fp: &mut simbiguity_core::Fingerprint) {
+        use simbiguity_core::Simulation;
+        let st = self.world.state();
+        fp.u8(u8::from(self.lifeless))
+            .f64(st.time)
+            .u64(st.steps)
+            .f64(st.luminosity)
+            .usize(st.species.len());
+        for sp in &st.species {
+            fp.f64(sp.albedo).f64(sp.coverage);
+        }
+    }
+
     fn update_markers(&mut self, luminosity: f64) {
         self.marker_temp = Series::new(4);
         self.marker_temp.push(luminosity, -25.0);

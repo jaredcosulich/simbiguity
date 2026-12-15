@@ -1,5 +1,114 @@
 {
   "entities": {
+    "crates/simbiguity-epidemics-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-epidemics-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-epidemics-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/mod.rs::PersonId",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "erdos_renyi",
+        "from",
+        "from_r0",
+        "max",
+        "mean_degree",
+        "new",
+        "ok",
+        "with_rng",
+        "with_stream"
+      ]
+    },
+    "crates/simbiguity-epidemics-wasm/src/determinism.rs::fingerprint_sim": {
+      "filePath": "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::status_code",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic"
+      ],
+      "name": "fingerprint_sim",
+      "namedMethods": [
+        "f64",
+        "finish",
+        "from",
+        "new",
+        "state",
+        "u32",
+        "u8"
+      ]
+    },
+    "crates/simbiguity-epidemics-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/lib.rs::epidemics_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-epidemics-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/lib.rs::epidemics_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "step",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-epidemics-wasm/src/determinism.rs::status_code": {
+      "filePath": "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/mod.rs::HealthStatus"
+      ],
+      "name": "status_code"
+    },
     "crates/simbiguity-epidemics-wasm/src/lib.rs::ABI_VERSION": {
       "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
       "importedBy": [
@@ -30,6 +139,28 @@
       "name": "epidemics_cmp_statuses_ptr",
       "namedMethods": [
         "cmp_statuses_ptr"
+      ]
+    },
+    "crates/simbiguity-epidemics-wasm/src/lib.rs::epidemics_det_probe": {
+      "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::probe"
+      ],
+      "name": "epidemics_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-epidemics-wasm/src/lib.rs::epidemics_det_replay": {
+      "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::replay"
+      ],
+      "name": "epidemics_det_replay",
+      "namedMethods": [
+        "replay"
       ]
     },
     "crates/simbiguity-epidemics-wasm/src/lib.rs::epidemics_edge_count": {
@@ -361,6 +492,7 @@
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ensemble_fizzles",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ensemble_outbreaks",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ensemble_ptr",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::fingerprint",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::history",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::history_len",
@@ -423,6 +555,7 @@
       "importedBy": [
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::cmp_statuses_ptr",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::fingerprint",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::sync_buffers"
@@ -549,6 +682,33 @@
       "name": "EpidemicScene::ensemble_ptr",
       "namedMethods": [
         "as_ptr"
+      ]
+    },
+    "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::fingerprint": {
+      "filePath": "crates/simbiguity-epidemics-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint::new",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::cmp_statuses",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ode",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::readouts",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::statuses"
+      ],
+      "inherentMethod": true,
+      "name": "EpidemicScene::fingerprint",
+      "namedMethods": [
+        "bytes",
+        "f64",
+        "f64s",
+        "finish",
+        "len",
+        "new",
+        "state",
+        "usize"
       ]
     },
     "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma": {
@@ -680,6 +840,7 @@
       "filePath": "crates/simbiguity-epidemics-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::fingerprint",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::toggle_person"
       ],
@@ -796,6 +957,7 @@
       "filePath": "crates/simbiguity-epidemics-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::fingerprint",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::push_history",
@@ -874,6 +1036,7 @@
       "filePath": "crates/simbiguity-epidemics-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::fingerprint",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::readouts_ptr",
@@ -916,6 +1079,7 @@
       "filePath": "crates/simbiguity-epidemics-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::fingerprint",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
         "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::node_count",
@@ -1658,8 +1822,32 @@
     }
   },
   "files": {
+    "crates/simbiguity-epidemics-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-epidemics-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/lib.rs",
+        "crates/simbiguity-epidemics-wasm/src/lib.rs",
+        "crates/simbiguity-epidemics-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-epidemics/src/network/graph.rs",
+        "crates/simbiguity-epidemics/src/network/mod.rs",
+        "crates/simbiguity-epidemics/src/network/mod.rs",
+        "crates/simbiguity-epidemics/src/network/sim.rs",
+        "crates/simbiguity-epidemics/src/network/types.rs"
+      ]
+    },
     "crates/simbiguity-epidemics-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs",
         "crates/simbiguity-epidemics-wasm/src/scene.rs",
         "crates/simbiguity-epidemics-wasm/src/setup.rs",
         "crates/simbiguity-epidemics-wasm/src/status.rs",
@@ -1690,6 +1878,9 @@
         "crates/simbiguity-epidemics-wasm/src/tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs",
         "crates/simbiguity-epidemics-wasm/src/scene.rs",
         "crates/simbiguity-epidemics-wasm/src/scene.rs",
         "crates/simbiguity-epidemics-wasm/src/scene.rs",
@@ -1708,11 +1899,18 @@
         "crates/simbiguity-epidemics/src/error.rs"
       ],
       "namedMethods": [
+        "and_then",
+        "as_ref",
+        "borrow",
         "expect_used",
+        "fingerprint",
+        "get",
+        "map_or",
         "new",
         "panic",
         "unreachable",
-        "unwrap_used"
+        "unwrap_used",
+        "with"
       ],
       "testGatedModules": [
         "crates/simbiguity-epidemics-wasm/src/tests.rs"
@@ -1729,6 +1927,7 @@
         "crates/simbiguity-epidemics-wasm/src/lib.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs",
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",

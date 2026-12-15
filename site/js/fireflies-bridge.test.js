@@ -56,6 +56,8 @@ function fakeFirefliesExports() {
   const w = {
     memory,
     fireflies_abi_version: () => 1,
+    fireflies_det_probe: () => 0n,
+    fireflies_det_replay: () => 0n,
     fireflies_last_error_ptr: () => 0,
     fireflies_last_error_len: () => errorLen,
     fireflies_new: (code, seed) => {

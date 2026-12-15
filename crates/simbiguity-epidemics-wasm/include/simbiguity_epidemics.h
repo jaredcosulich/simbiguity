@@ -26,6 +26,19 @@ uint32_t epidemics_abi_version(void);
 /* Pointer to encoded comparison village statuses (`node_count` bytes). */
 const uint8_t* epidemics_cmp_statuses_ptr(uint32_t h);
 
+/*
+ * Runs determinism scenario `scenario` with `seed` for `steps` fixed steps
+ * and returns its FNV-1a 64-bit state fingerprint.
+ */
+uint64_t epidemics_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs determinism scenario `scenario` with `seed` for `steps` steps, then
+ * verifies snapshot/restore replay over `k` additional steps (returning `0`
+ * on mismatch).
+ */
+uint64_t epidemics_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
 /* Number of undirected contact edges. */
 uint32_t epidemics_edge_count(uint32_t h);
 
@@ -40,6 +53,12 @@ uint32_t epidemics_ensemble_runs(void);
 
 /* Number of samples per Gillespie ensemble trajectory. */
 uint32_t epidemics_ensemble_stride(void);
+
+/*
+ * Returns the FNV-1a 64-bit state fingerprint of epidemic scene `h`, or `0`
+ * for an invalid or freed handle.
+ */
+uint64_t epidemics_fingerprint(uint32_t h);
 
 /* Releases a previously created epidemic scene handle. */
 int32_t epidemics_free(uint32_t h);

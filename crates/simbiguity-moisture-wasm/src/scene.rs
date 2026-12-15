@@ -322,6 +322,17 @@ impl MoistureView {
         self.text.as_ptr()
     }
 
+    /// Computes a deterministic FNV-1a 64-bit fingerprint across all sheets
+    /// in this moisture scene.
+    pub(crate) fn fingerprint(&self) -> u64 {
+        let mut fp = simbiguity_core::Fingerprint::new();
+        fp.u32(self.kind as u32).usize(self.panels.len());
+        for panel in &self.panels {
+            crate::determinism::mix_sheet(&mut fp, &panel.sheet);
+        }
+        fp.finish()
+    }
+
     fn rebake_textures(&mut self) {
         rebake_panels(&mut self.scene, &self.panels, self.kind == SceneKind::Glass);
     }

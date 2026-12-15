@@ -10,6 +10,8 @@ export const EXPORTS = Object.freeze([
   "rivers_click_terrain",
   "rivers_commands_ptr",
   "rivers_depth_ptr",
+  "rivers_det_probe",
+  "rivers_det_replay",
   "rivers_fingerprint",
   "rivers_froude_ptr",
   "rivers_height",

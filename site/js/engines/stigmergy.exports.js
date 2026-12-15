@@ -6,6 +6,8 @@ export const EXPORTS = Object.freeze([
   "stigmergy_abi_version",
   "stigmergy_agents_count",
   "stigmergy_agents_ptr",
+  "stigmergy_det_probe",
+  "stigmergy_det_replay",
   "stigmergy_fingerprint",
   "stigmergy_height",
   "stigmergy_last_error_len",

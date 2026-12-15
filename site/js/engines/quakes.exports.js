@@ -10,6 +10,8 @@ export const EXPORTS = Object.freeze([
   "quakes_buildings_ptr",
   "quakes_commands_len",
   "quakes_commands_ptr",
+  "quakes_det_probe",
+  "quakes_det_replay",
   "quakes_drag_driver",
   "quakes_encode",
   "quakes_fingerprint",

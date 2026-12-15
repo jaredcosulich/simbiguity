@@ -1,5 +1,47 @@
 {
   "entities": {
+    "crates/simbiguity-circuits-view-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-circuits-view-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-view-wasm/src/determinism.rs::replay",
+        "crates/simbiguity-circuits-view-wasm/src/lib.rs::circuits_view_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-view-wasm/src/readouts.rs::pack_readouts",
+        "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "advance",
+        "encode",
+        "f64s",
+        "finish",
+        "from",
+        "len",
+        "min",
+        "new",
+        "orbit",
+        "readouts",
+        "time",
+        "to_radians",
+        "u32",
+        "usize"
+      ]
+    },
+    "crates/simbiguity-circuits-view-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-circuits-view-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-view-wasm/src/lib.rs::circuits_view_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-view-wasm/src/determinism.rs::probe"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "saturating_add"
+      ]
+    },
     "crates/simbiguity-circuits-view-wasm/src/lib.rs::MAX_LAYOUT_WORDS": {
       "filePath": "crates/simbiguity-circuits-view-wasm/src/lib.rs",
       "importedBy": [
@@ -55,6 +97,28 @@
         "null"
       ]
     },
+    "crates/simbiguity-circuits-view-wasm/src/lib.rs::circuits_view_det_probe": {
+      "filePath": "crates/simbiguity-circuits-view-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-view-wasm/src/determinism.rs::probe"
+      ],
+      "name": "circuits_view_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-circuits-view-wasm/src/lib.rs::circuits_view_det_replay": {
+      "filePath": "crates/simbiguity-circuits-view-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-view-wasm/src/determinism.rs::replay"
+      ],
+      "name": "circuits_view_det_replay",
+      "namedMethods": [
+        "replay"
+      ]
+    },
     "crates/simbiguity-circuits-view-wasm/src/lib.rs::circuits_view_encode": {
       "filePath": "crates/simbiguity-circuits-view-wasm/src/lib.rs",
       "importedBy": [],
@@ -65,6 +129,17 @@
       "namedMethods": [
         "encode",
         "len"
+      ]
+    },
+    "crates/simbiguity-circuits-view-wasm/src/lib.rs::circuits_view_fingerprint": {
+      "filePath": "crates/simbiguity-circuits-view-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-view-wasm/src/slot.rs::fingerprint"
+      ],
+      "name": "circuits_view_fingerprint",
+      "namedMethods": [
+        "fingerprint"
       ]
     },
     "crates/simbiguity-circuits-view-wasm/src/lib.rs::circuits_view_free": {
@@ -903,7 +978,9 @@
     "crates/simbiguity-circuits-view-wasm/src/readouts.rs::pack_readouts": {
       "filePath": "crates/simbiguity-circuits-view-wasm/src/readouts.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-view-wasm/src/lib.rs::circuits_view_readouts"
+        "crates/simbiguity-circuits-view-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-circuits-view-wasm/src/lib.rs::circuits_view_readouts",
+        "crates/simbiguity-circuits-view-wasm/src/slot.rs::fingerprint"
       ],
       "imports": [
         "crates/simbiguity-circuits-view-wasm/src/readouts.rs::READOUT_COUNT",
@@ -1244,6 +1321,7 @@
       "filePath": "crates/simbiguity-circuits-view-wasm/src/slot.rs",
       "importedBy": [
         "crates/simbiguity-circuits-view-wasm/src/slot.rs::Slot",
+        "crates/simbiguity-circuits-view-wasm/src/slot.rs::fingerprint",
         "crates/simbiguity-circuits-view-wasm/src/slot.rs::insert"
       ],
       "imports": [
@@ -1264,6 +1342,7 @@
       "filePath": "crates/simbiguity-circuits-view-wasm/src/slot.rs",
       "importedBy": [
         "crates/simbiguity-circuits-view-wasm/src/slot.rs::Slot",
+        "crates/simbiguity-circuits-view-wasm/src/slot.rs::fingerprint",
         "crates/simbiguity-circuits-view-wasm/src/slot.rs::insert",
         "crates/simbiguity-circuits-view-wasm/src/slot.rs::no_view",
         "crates/simbiguity-circuits-view-wasm/src/slot.rs::with_mesh"
@@ -1272,6 +1351,40 @@
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView"
       ],
       "name": "Slot::view"
+    },
+    "crates/simbiguity-circuits-view-wasm/src/slot.rs::fingerprint": {
+      "filePath": "crates/simbiguity-circuits-view-wasm/src/slot.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-view-wasm/src/lib.rs::circuits_view_fingerprint"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-view-wasm/src/readouts.rs::pack_readouts",
+        "crates/simbiguity-circuits-view-wasm/src/slot.rs::Slot::readouts",
+        "crates/simbiguity-circuits-view-wasm/src/slot.rs::Slot::view",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint::new"
+      ],
+      "name": "fingerprint",
+      "namedMethods": [
+        "and_then",
+        "as_ref",
+        "borrow",
+        "checked_sub",
+        "circuit",
+        "commands",
+        "f64s",
+        "finish",
+        "get",
+        "len",
+        "new",
+        "pack_readouts",
+        "parts",
+        "readouts",
+        "time",
+        "u32",
+        "usize",
+        "with"
+      ]
     },
     "crates/simbiguity-circuits-view-wasm/src/slot.rs::fmt_u32": {
       "filePath": "crates/simbiguity-circuits-view-wasm/src/slot.rs",
@@ -1882,8 +1995,25 @@
     }
   },
   "files": {
+    "crates/simbiguity-circuits-view-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-circuits-view-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-circuits-view-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-view-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-view-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-view-wasm/src/readouts.rs",
+        "crates/simbiguity-circuits-view/src/lib.rs",
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs"
+      ]
+    },
     "crates/simbiguity-circuits-view-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-circuits-view-wasm/src/determinism.rs",
         "crates/simbiguity-circuits-view-wasm/src/memory.rs",
         "crates/simbiguity-circuits-view-wasm/src/meshes.rs",
         "crates/simbiguity-circuits-view-wasm/src/part_codes.rs",
@@ -1899,6 +2029,9 @@
         "crates/simbiguity-circuits-view-wasm/src/tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-circuits-view-wasm/src/determinism.rs",
+        "crates/simbiguity-circuits-view-wasm/src/determinism.rs",
+        "crates/simbiguity-circuits-view-wasm/src/determinism.rs",
         "crates/simbiguity-circuits-view-wasm/src/memory.rs",
         "crates/simbiguity-circuits-view-wasm/src/memory.rs",
         "crates/simbiguity-circuits-view-wasm/src/memory.rs",
@@ -1920,6 +2053,7 @@
         "crates/simbiguity-circuits-view-wasm/src/readouts.rs",
         "crates/simbiguity-circuits-view-wasm/src/readouts.rs",
         "crates/simbiguity-circuits-view-wasm/src/sandbox.rs",
+        "crates/simbiguity-circuits-view-wasm/src/slot.rs",
         "crates/simbiguity-circuits-view-wasm/src/slot.rs",
         "crates/simbiguity-circuits-view-wasm/src/slot.rs",
         "crates/simbiguity-circuits-view-wasm/src/slot.rs",
@@ -2104,9 +2238,11 @@
         "crates/simbiguity-circuits-view-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-circuits-view-wasm/src/determinism.rs",
         "crates/simbiguity-circuits-view-wasm/src/lib.rs",
         "crates/simbiguity-circuits-view-wasm/src/lib.rs",
         "crates/simbiguity-circuits-view-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-view-wasm/src/slot.rs",
         "crates/simbiguity-circuits-view-wasm/src/slot.rs"
       ],
       "imports": [
@@ -2174,6 +2310,7 @@
         "crates/simbiguity-circuits-view-wasm/src/lib.rs",
         "crates/simbiguity-circuits-view-wasm/src/lib.rs",
         "crates/simbiguity-circuits-view-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-view-wasm/src/lib.rs",
         "crates/simbiguity-circuits-view-wasm/src/meshes.rs",
         "crates/simbiguity-circuits-view-wasm/src/meshes.rs",
         "crates/simbiguity-circuits-view-wasm/src/probes.rs",
@@ -2186,11 +2323,13 @@
       ],
       "imports": [
         "crates/simbiguity-circuits-view-wasm/src/readouts.rs",
+        "crates/simbiguity-circuits-view-wasm/src/readouts.rs",
         "crates/simbiguity-circuits-view-wasm/src/status.rs",
         "crates/simbiguity-circuits-view-wasm/src/status.rs",
         "crates/simbiguity-circuits-view-wasm/src/status.rs",
         "crates/simbiguity-circuits-view-wasm/src/status.rs",
-        "crates/simbiguity-circuits-view/src/lib.rs"
+        "crates/simbiguity-circuits-view/src/lib.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs"
       ],
       "namedMethods": [
         "new"

@@ -64,6 +64,8 @@ mod changelog_tests;
 #[cfg(test)]
 mod check_budgets_tests;
 #[cfg(test)]
+mod determinism_tests;
+#[cfg(test)]
 mod pkg_budget_tests;
 #[cfg(test)]
 mod public_api_tests;

@@ -752,6 +752,109 @@
         "push_str"
       ]
     },
+    "crates/simbiguity-snow-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-snow-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-snow-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-snow-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-snow-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-snow-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-snow-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-snow-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-snow-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-snow-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-snow/src/element.rs::SnowElement",
+        "crates/simbiguity-snow/src/element.rs::WeatherInputs",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover",
+        "crates/simbiguity-snow/src/lib.rs::SnowInput"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "apply",
+        "from",
+        "len",
+        "new",
+        "ok",
+        "push",
+        "range",
+        "with_area",
+        "with_capacity",
+        "with_pond_element",
+        "with_snow"
+      ]
+    },
+    "crates/simbiguity-snow-wasm/src/determinism.rs::fingerprint_sim": {
+      "filePath": "crates/simbiguity-snow-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-snow-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-snow-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover"
+      ],
+      "name": "fingerprint_sim",
+      "namedMethods": [
+        "f64",
+        "finish",
+        "new",
+        "state"
+      ]
+    },
+    "crates/simbiguity-snow-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-snow-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-snow-wasm/src/lib.rs::snow_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-snow-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-snow-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-snow-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-snow-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-snow-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-snow-wasm/src/lib.rs::snow_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-snow-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-snow-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-snow-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "replay_check",
+        "step",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-snow-wasm/src/geometry.rs::crystal_flake_mesh": {
       "filePath": "crates/simbiguity-snow-wasm/src/geometry.rs",
       "importedBy": [
@@ -1511,6 +1614,28 @@
         "encode_ptr",
         "map_or",
         "null"
+      ]
+    },
+    "crates/simbiguity-snow-wasm/src/lib.rs::snow_det_probe": {
+      "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-snow-wasm/src/determinism.rs::probe"
+      ],
+      "name": "snow_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-snow-wasm/src/lib.rs::snow_det_replay": {
+      "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-snow-wasm/src/determinism.rs::replay"
+      ],
+      "name": "snow_det_replay",
+      "namedMethods": [
+        "replay"
       ]
     },
     "crates/simbiguity-snow-wasm/src/lib.rs::snow_encode": {
@@ -3694,6 +3819,29 @@
         "crates/simbiguity-snow/src/error.rs"
       ]
     },
+    "crates/simbiguity-snow-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-snow-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-snow-wasm/src/lib.rs",
+        "crates/simbiguity-snow-wasm/src/lib.rs",
+        "crates/simbiguity-snow-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-snow/src/element.rs",
+        "crates/simbiguity-snow/src/element.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs"
+      ]
+    },
     "crates/simbiguity-snow-wasm/src/geometry.rs": {
       "declaredBy": [
         "crates/simbiguity-snow-wasm/src/lib.rs"
@@ -3754,6 +3902,7 @@
         "crates/simbiguity-snow-wasm/src/bake.rs",
         "crates/simbiguity-snow-wasm/src/crystal_ffi.rs",
         "crates/simbiguity-snow-wasm/src/crystal_view.rs",
+        "crates/simbiguity-snow-wasm/src/determinism.rs",
         "crates/simbiguity-snow-wasm/src/geometry.rs",
         "crates/simbiguity-snow-wasm/src/layout.rs",
         "crates/simbiguity-snow-wasm/src/presets.rs",
@@ -3811,6 +3960,9 @@
         "crates/simbiguity-snow-wasm/src/crystal_ffi.rs",
         "crates/simbiguity-snow-wasm/src/crystal_view.rs",
         "crates/simbiguity-snow-wasm/src/crystal_view.rs",
+        "crates/simbiguity-snow-wasm/src/determinism.rs",
+        "crates/simbiguity-snow-wasm/src/determinism.rs",
+        "crates/simbiguity-snow-wasm/src/determinism.rs",
         "crates/simbiguity-snow-wasm/src/geometry.rs",
         "crates/simbiguity-snow-wasm/src/layout.rs",
         "crates/simbiguity-snow-wasm/src/presets.rs",

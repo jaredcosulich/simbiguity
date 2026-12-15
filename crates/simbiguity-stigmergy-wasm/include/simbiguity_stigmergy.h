@@ -29,6 +29,19 @@ uint32_t stigmergy_agents_count(void);
 /* Pointer to packed agent buffer (`[x, z, heading, carrying]` per agent). */
 const double* stigmergy_agents_ptr(void);
 
+/*
+ * Runs the canonical stigmergy determinism scenario for `steps` fixed steps
+ * and returns its 64-bit FNV-1a state fingerprint.
+ */
+uint64_t stigmergy_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs the canonical stigmergy determinism scenario for `steps` steps,
+ * snapshots and restores it across `k` replay steps, and returns the verified
+ * 64-bit FNV-1a fingerprint (or `0` on replay mismatch).
+ */
+uint64_t stigmergy_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
 /* Deterministic 64-bit FNV-1a fingerprint of the active scene state. */
 uint64_t stigmergy_fingerprint(void);
 

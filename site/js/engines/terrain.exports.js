@@ -5,7 +5,10 @@
 export const EXPORTS = Object.freeze([
   "terrain_abi_version",
   "terrain_commands_ptr",
+  "terrain_det_probe",
+  "terrain_det_replay",
   "terrain_encode",
+  "terrain_fingerprint",
   "terrain_flow_ptr",
   "terrain_free",
   "terrain_hash",

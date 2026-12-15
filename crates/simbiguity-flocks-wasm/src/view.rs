@@ -28,7 +28,7 @@ use crate::scenes::{
     angle_to_rgb, setup_dusk_scene, setup_underwater_scene, setup_vicsek_scene, VICSEK_ARENA_HALF,
 };
 
-enum Engine {
+pub(crate) enum Engine {
     Boids(Box<Flock>),
     Vicsek(Box<VicsekSim>),
 }
@@ -36,7 +36,7 @@ enum Engine {
 /// Complete browser view for one collective-motion scene.
 pub struct FlocksView {
     kind: SceneKind,
-    engine: Engine,
+    pub(crate) engine: Engine,
     weather: WeatherSim,
     wind_scale: f64,
     /// 3D render scene using `InstanceSet` transform instancing.
@@ -51,8 +51,8 @@ pub struct FlocksView {
     scene_dirty: bool,
     phi_series: Series,
     guide_series: Series,
-    elapsed_s: f64,
-    step_count: u64,
+    pub(crate) elapsed_s: f64,
+    pub(crate) step_count: u64,
     /// Chart draw outputs built by `simbiguity-plot`.
     pub chart_meshes: Vec<Mesh>,
     /// Encoded chart draw-command words.

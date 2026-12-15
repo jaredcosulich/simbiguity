@@ -18,6 +18,8 @@
 //! Every export is named `plants_<rest>` and paired with
 //! `site/js/engines/plants.js` and `site/docs/browser-api.md`.
 
+mod determinism;
+pub use determinism::{plants_det_probe, plants_det_replay, plants_fingerprint};
 pub mod fall;
 mod fall_probe;
 pub mod forest;

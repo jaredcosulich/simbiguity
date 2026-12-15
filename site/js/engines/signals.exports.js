@@ -5,8 +5,11 @@
 export const EXPORTS = Object.freeze([
   "signals_abi_version",
   "signals_alias_eval",
+  "signals_det_probe",
+  "signals_det_replay",
   "signals_epochs_eval",
   "signals_filter_eval",
+  "signals_fingerprint",
   "signals_last_error_len",
   "signals_last_error_ptr",
   "signals_out_len",

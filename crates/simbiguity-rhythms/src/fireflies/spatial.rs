@@ -104,6 +104,23 @@ impl SpatialIndex {
 
     pub(crate) fn for_each_candidate_cell(
         &self,
+        cell: (i32, i32, i32),
+        #[allow(unused_mut)] mut f: impl FnMut(usize, Vec3),
+    ) {
+        #[cfg(target_arch = "wasm32")]
+        self.for_each_candidate_cell_dyn(cell, &mut f);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.for_each_candidate_cell_inner(cell, f);
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    #[inline(never)]
+    fn for_each_candidate_cell_dyn(&self, cell: (i32, i32, i32), f: &mut dyn FnMut(usize, Vec3)) {
+        self.for_each_candidate_cell_inner(cell, |idx, pos| f(idx, pos));
+    }
+
+    fn for_each_candidate_cell_inner(
+        &self,
         (cx, cy, cz): (i32, i32, i32),
         mut f: impl FnMut(usize, Vec3),
     ) {
@@ -112,32 +129,17 @@ impl SpatialIndex {
         let sorted_cells = &self.sorted_cells;
         let sorted_positions = &self.sorted_positions;
         let mask = self.bucket_mask;
-        if self.flat_y {
-            for dx in -1..=1 {
+        let (dy_lo, dy_hi, base_y) = if self.flat_y { (0, 0, 0) } else { (-1, 1, cy) };
+        for dx in -1..=1 {
+            for dy in dy_lo..=dy_hi {
                 for dz in -1..=1 {
-                    let key = (cx + dx, 0, cz + dz);
+                    let key = (cx + dx, base_y + dy, cz + dz);
                     let b = hash_cell(key) & mask;
                     let start = offsets[b];
                     let end = offsets[b + 1];
                     for slot in start..end {
                         if sorted_cells[slot] == key {
                             f(items[slot], sorted_positions[slot]);
-                        }
-                    }
-                }
-            }
-        } else {
-            for dx in -1..=1 {
-                for dy in -1..=1 {
-                    for dz in -1..=1 {
-                        let key = (cx + dx, cy + dy, cz + dz);
-                        let b = hash_cell(key) & mask;
-                        let start = offsets[b];
-                        let end = offsets[b + 1];
-                        for slot in start..end {
-                            if sorted_cells[slot] == key {
-                                f(items[slot], sorted_positions[slot]);
-                            }
                         }
                     }
                 }

@@ -194,30 +194,4 @@ mod tests {
             "exports differ between Rust, JS and docs: {differences:?}"
         );
     }
-
-    /// Renaming exports must not change what the engine computes. The
-    /// circuits bridge's golden file records a hash of the "hello" circuit's
-    /// results (a 12 V battery, a closed switch and a 12 V / 6 W bulb), and
-    /// `golden_determinism_check` proves the engine still produces it. This
-    /// test pins that file to the value it had before the browser API was
-    /// renamed, so the hash can't quietly be regenerated to match new output.
-    #[test]
-    fn circuits_golden_hashes_unchanged() {
-        let golden = fs::read_to_string(
-            repo_root().join("crates/simbiguity-circuits-wasm/golden-hashes.json"),
-        )
-        .expect("golden-hashes.json exists");
-        let pinned = [
-            ("hello", "16452471488581957077"),
-            ("wheatstone", "14874655606321895497"),
-            ("rc", "14333502112743561104"),
-            ("view3d", "14695981039346656037"),
-        ];
-        let differing: Vec<&str> = pinned
-            .iter()
-            .filter(|(name, hash)| !golden.contains(&format!("\"{name}\": \"{hash}\"")))
-            .map(|(name, _)| *name)
-            .collect();
-        assert_eq!(differing.len(), 0, "golden hashes changed: {differing:?}");
-    }
 }

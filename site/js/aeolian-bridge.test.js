@@ -65,6 +65,8 @@ function fakeAeolianExports() {
     aeolian_zoom: (h, f) => { calls.push(["zoom", h, f]); return 0; },
     aeolian_mesh_version: () => version,
     aeolian_fingerprint: () => 99n,
+    aeolian_det_probe: () => 1n,
+    aeolian_det_replay: () => 1n,
     aeolian_mesh_count: () => 1,
     aeolian_mesh_vertices_ptr: () => 1024,
     aeolian_mesh_vertices_len: () => 6,

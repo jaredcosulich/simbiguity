@@ -36,11 +36,30 @@ int32_t chemistry_commands_len(uint32_t h);
 const uint32_t* chemistry_commands_ptr(uint32_t h);
 
 /*
+ * Runs determinism scenario `scenario` with `seed` for `steps` fixed steps
+ * and returns its FNV-1a 64-bit state fingerprint.
+ */
+uint64_t chemistry_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs determinism scenario `scenario` with `seed` for `steps` steps, then
+ * verifies snapshot/restore replay over `k` additional steps (returning `0`
+ * on mismatch).
+ */
+uint64_t chemistry_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
  * Builds chart `chart` for a `width` × `height` canvas: `0` progress or
  * `1` condition for reactions; `0` light, `1` second number or `2`
  * picture for flames.
  */
 int32_t chemistry_draw(uint32_t h, uint32_t chart, double width, double height);
+
+/*
+ * Returns the FNV-1a 64-bit state fingerprint of chemistry scene `h`, or `0`
+ * for an invalid or freed handle.
+ */
+uint64_t chemistry_fingerprint(uint32_t h);
 
 /*
  * Builds flame scene `kind` (`0` a candle through an evening, `1` a candle

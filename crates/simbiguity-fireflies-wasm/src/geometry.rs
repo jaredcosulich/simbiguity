@@ -16,6 +16,16 @@ pub use crate::terrain::{
     is_on_mown_path, meadow_height,
 };
 
+#[inline(never)]
+pub(crate) fn push_f32s(buf: &mut Vec<f32>, vals: &[f32]) {
+    buf.extend_from_slice(vals);
+}
+
+#[inline(never)]
+pub(crate) fn push_u32s(buf: &mut Vec<u32>, vals: &[u32]) {
+    buf.extend_from_slice(vals);
+}
+
 /// Builds a compact unit sphere mesh (radius `1.0`) for fireflies, stars, moon, and torch flame.
 pub fn build_orb_mesh(rings: usize, segments: usize) -> Mesh {
     let mut vertices = Vec::with_capacity((rings + 1) * (segments + 1) * 6);
@@ -29,7 +39,7 @@ pub fn build_orb_mesh(rings: usize, segments: usize) -> Mesh {
             let x = (sp * ct) as f32;
             let y = cp as f32;
             let z = (sp * st) as f32;
-            vertices.extend_from_slice(&[x, y, z, x, y, z]);
+            push_f32s(&mut vertices, &[x, y, z, x, y, z]);
         }
     }
     let stride = (segments + 1) as u32;
@@ -39,7 +49,7 @@ pub fn build_orb_mesh(rings: usize, segments: usize) -> Mesh {
             let b = a + 1;
             let c = a + stride;
             let d = c + 1;
-            indices.extend_from_slice(&[a, c, b, b, c, d]);
+            push_u32s(&mut indices, &[a, c, b, b, c, d]);
         }
     }
     Mesh {
@@ -62,17 +72,17 @@ pub(crate) fn build_cylinder_mesh(radius: f64, height: f64, segments: usize) -> 
         let nx = ca as f32;
         let nz = sa as f32;
         let u = s as f32 / segments as f32;
-        vertices.extend_from_slice(&[x, 0.0, z, nx, 0.0, nz]);
-        surface.extend_from_slice(&[u, 0.0, (-sa) as f32, 0.0, ca as f32, 1.0]);
-        vertices.extend_from_slice(&[x, height as f32, z, nx, 0.0, nz]);
-        surface.extend_from_slice(&[u, 1.0, (-sa) as f32, 0.0, ca as f32, 1.0]);
+        push_f32s(&mut vertices, &[x, 0.0, z, nx, 0.0, nz]);
+        push_f32s(&mut surface, &[u, 0.0, (-sa) as f32, 0.0, ca as f32, 1.0]);
+        push_f32s(&mut vertices, &[x, height as f32, z, nx, 0.0, nz]);
+        push_f32s(&mut surface, &[u, 1.0, (-sa) as f32, 0.0, ca as f32, 1.0]);
     }
     for s in 0..segments as u32 {
         let b0 = s * 2;
         let t0 = b0 + 1;
         let b1 = b0 + 2;
         let t1 = b0 + 3;
-        indices.extend_from_slice(&[b0, t0, b1, b1, t0, t1]);
+        push_u32s(&mut indices, &[b0, t0, b1, b1, t0, t1]);
     }
     Mesh {
         vertices,
@@ -88,8 +98,11 @@ pub(crate) fn build_cone_mesh(radius: f64, height: f64, base_y: f64, segments: u
     let mut indices = Vec::with_capacity(segments * 3);
 
     let apex_id = 0u32;
-    vertices.extend_from_slice(&[0.0, (base_y + height) as f32, 0.0, 0.0, 1.0, 0.0]);
-    surface.extend_from_slice(&[0.5, 1.0, 1.0, 0.0, 0.0, 1.0]);
+    push_f32s(
+        &mut vertices,
+        &[0.0, (base_y + height) as f32, 0.0, 0.0, 1.0, 0.0],
+    );
+    push_f32s(&mut surface, &[0.5, 1.0, 1.0, 0.0, 0.0, 1.0]);
 
     let slope_len = (radius * radius + height * height).sqrt().max(1e-6);
     let ny = (radius / slope_len) as f32;
@@ -100,21 +113,27 @@ pub(crate) fn build_cone_mesh(radius: f64, height: f64, base_y: f64, segments: u
         let (sa, ca) = sin_cos(a);
         let x = (radius * ca) as f32;
         let z = (radius * sa) as f32;
-        vertices.extend_from_slice(&[x, base_y as f32, z, (ca as f32) * nr, ny, (sa as f32) * nr]);
-        surface.extend_from_slice(&[
-            s as f32 / segments as f32,
-            0.0,
-            (-sa) as f32,
-            0.0,
-            ca as f32,
-            1.0,
-        ]);
+        push_f32s(
+            &mut vertices,
+            &[x, base_y as f32, z, (ca as f32) * nr, ny, (sa as f32) * nr],
+        );
+        push_f32s(
+            &mut surface,
+            &[
+                s as f32 / segments as f32,
+                0.0,
+                (-sa) as f32,
+                0.0,
+                ca as f32,
+                1.0,
+            ],
+        );
     }
 
     for s in 0..segments as u32 {
         let b0 = 1 + s;
         let b1 = 2 + s;
-        indices.extend_from_slice(&[apex_id, b1, b0]);
+        push_u32s(&mut indices, &[apex_id, b1, b0]);
     }
 
     Mesh {

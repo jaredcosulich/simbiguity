@@ -26,11 +26,30 @@ uint32_t perception_abi_version(void);
 double* perception_alloc_f64(uintptr_t len);
 
 /*
+ * Deterministic probe: builds scenario `scenario` from `seed`, steps it
+ * `steps` times, and returns the 64-bit FNV-1a state fingerprint.
+ */
+uint64_t perception_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Deterministic snapshot-replay check: builds scenario `scenario` from `seed`,
+ * steps it `steps` times, snapshots, steps `k` times, restores, steps `k`
+ * times again, and returns the matching fingerprint (or `0` on mismatch).
+ */
+uint64_t perception_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
  * Runs Donders subtraction on visitor-recorded simple and choice reaction times (in seconds).
  *
  * Writes `[simple_mean_s, choice_mean_s, decision_time_s, std_error_s]` to `OUT_BUF`.
  */
 int32_t perception_donders_from_samples(const double* simple_ptr, uintptr_t simple_len, const double* choice_ptr, uintptr_t choice_len);
+
+/*
+ * Deterministic 64-bit FNV-1a fingerprint of the current perception output
+ * buffer, falling back to `perception_det_probe(0, 1, 1)` when empty.
+ */
+uint64_t perception_fingerprint(void);
 
 /* Frees a buffer previously allocated with [`perception_alloc_f64`]. */
 void perception_free_f64(double* ptr, uintptr_t len);

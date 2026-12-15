@@ -23,7 +23,8 @@ mod tests {
     use crate::new_engine_plan::{apply, format_dry_run, plan, PlannedEdit};
     use crate::new_engine_templates::{engine_error_rs, engine_lib_rs, render};
     use crate::new_engine_templates_bridge::{
-        bridge_cargo_toml, bridge_export_names, bridge_lib_rs, bridge_tests_rs,
+        bridge_cargo_toml, bridge_determinism_rs, bridge_determinism_toml, bridge_export_names,
+        bridge_lib_rs, bridge_tests_rs, STARTER_GOLDEN_FINGERPRINT,
     };
     use crate::new_engine_templates_demo::{site_demo_index_html, site_demo_js, site_demo_toml};
     use crate::new_engine_templates_meta::{
@@ -352,6 +353,8 @@ pub mod prelude {
             engine_quickstart_rs(&spec, "0.3.0"),
             bridge_cargo_toml(&spec, "0.3.0"),
             bridge_lib_rs(&spec, "0.3.0"),
+            bridge_determinism_rs(&spec, "0.3.0"),
+            bridge_determinism_toml(&spec, "0.3.0"),
             bridge_tests_rs(&spec, "0.3.0"),
             site_engine_js(&spec),
             site_engine_test_js(&spec),
@@ -372,6 +375,7 @@ pub mod prelude {
                 "{{keywords}}",
                 "{{order}}",
                 "{{manifest_order}}",
+                "{{starter_golden}}",
             ] {
                 assert!(
                     !text.contains(placeholder),
@@ -440,6 +444,30 @@ pub mod prelude {
         let tests_src = engine_tests_rs(&spec, "0.3.0");
         assert!(tests_src.contains("fn starter_snapshot_replays_bit_identically()"));
         assert!(tests_src.contains("assert_eq!(first ^ second, 0);"));
+    }
+
+    /// Verifies that `STARTER_GOLDEN_FINGERPRINT` matches the canonical FNV-1a 64
+    /// fingerprint of the starter 1D drift-plus-jitter particle (`seed = 42`,
+    /// `steps = 20`, `dt = 0.05 s`, `v = 2.0`, `σ = 0.3`).
+    #[test]
+    fn starter_determinism_golden_constant_matches() {
+        let mut x = 0.0_f64;
+        let mut t = 0.0_f64;
+        let mut steps = 0_u64;
+        let v = 2.0_f64;
+        let sigma = 0.3_f64;
+        let dt = 0.05_f64;
+        let mut rng = Rng::new(42);
+        for _ in 0..20 {
+            x += v * dt + sigma * float::sqrt(dt) * rng.normal();
+            t += dt;
+            steps += 1;
+        }
+        let mut inner = simbiguity_core::Fingerprint::new();
+        inner.f64(x).f64(t).u64(steps).f64(v).f64(sigma);
+        let mut fp = simbiguity_core::Fingerprint::new();
+        fp.f64(x).f64(t).u64(steps).u64(inner.finish());
+        assert_eq!(STARTER_GOLDEN_FINGERPRINT, fp.finish().to_string());
     }
 
     /// `apply` rolls back previously created and updated files cleanly when a later

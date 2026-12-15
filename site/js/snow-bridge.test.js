@@ -49,6 +49,8 @@ function fakeSnowExports() {
     snow_orbit: (h, dy, dp) => { calls.push(["orbit", h, dy, dp]); return 0; },
     snow_zoom: (h, f) => { calls.push(["zoom", h, f]); return 0; },
     snow_fingerprint: () => 42n,
+    snow_det_probe: () => 1n,
+    snow_det_replay: () => 1n,
     snow_mesh_count: () => 1,
     snow_mesh_vertices_ptr: () => 1024,
     snow_mesh_vertices_len: () => 6,

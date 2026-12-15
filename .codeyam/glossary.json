@@ -4583,6 +4583,12 @@
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
   },
   {
+    "description": "Attaches the detected reference workload expression from each test's source file to its matching [`SurveyRow`].",
+    "filePath": "xtask/src/timing_survey.rs",
+    "name": "attach_reference_labels",
+    "testFile": "xtask/src/timing_survey.rs"
+  },
+  {
     "description": "Converts a transmissive material's glTF-style attenuation color and reference distance into Beer-Lambert absorption coefficients sigma_a per RGB channel.",
     "filePath": "crates/simbiguity-materials/src/derived.rs",
     "name": "attenuation_coefficients",
@@ -7780,6 +7786,12 @@
       "colonisation"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Builds the `cargo test` argument list for running all `SameRunRatio` tests in parallel with `--nocapture` under the workspace's default test profile.",
+    "filePath": "xtask/src/timing_survey.rs",
+    "name": "build_cargo_test_args",
+    "testFile": "xtask/src/timing_survey.rs"
   },
   {
     "description": "Builds the solid finest-level clipmap grid mesh with integer grid coordinates.",
@@ -18000,6 +18012,12 @@
     "testFile": "crates/simbiguity-geometry/src/shapes.rs"
   },
   {
+    "description": "Collapses duplicate rows for the same test (e.g. a 10-run stress test) into one row per test sorted by test name, retaining the highest `median_ratio` observed so worst-case headroom is never hidden.",
+    "filePath": "xtask/src/timing_survey.rs",
+    "name": "dedupe_survey_rows",
+    "testFile": "xtask/src/timing_survey.rs"
+  },
+  {
     "description": "Returns the default outdoor camera altitude in metres for a weather viewpoint (5 m on ground, 35 percent into layer in cloud view).",
     "filePath": "site/demos/weather/state.js",
     "name": "defaultAltitudeForView",
@@ -18575,6 +18593,12 @@
       "wasm-size"
     ],
     "testFile": "site/integration/wasm-size.test.js"
+  },
+  {
+    "description": "Inspects `source` for `fn <test_name>(` and identifies the reference workload expression used in its ratio measurement.",
+    "filePath": "xtask/src/timing_survey.rs",
+    "name": "detect_reference_expr",
+    "testFile": "xtask/src/timing_survey.rs"
   },
   {
     "description": "Deterministic unit separation vector when two grain centres coincide.",
@@ -23345,6 +23369,12 @@
     "testFile": "site/demos/epidemics/chart-view.test.js"
   },
   {
+    "description": "Finds the argument inside `<callee>(...)` in `body`, resolving `REF_ITERS` if that constant is declared in the same function body.",
+    "filePath": "xtask/src/timing_survey.rs",
+    "name": "extract_call_arg",
+    "testFile": "xtask/src/timing_survey.rs"
+  },
+  {
     "description": "Segments a placed triangle mesh into deterministic non-overlapping 2D lightmap charts.",
     "filePath": "crates/simbiguity-geometry/src/lightmap_uv.rs",
     "name": "extract_charts",
@@ -23420,6 +23450,12 @@
       "material-calibration"
     ],
     "testFile": "xtask/src/fit_material_fetch.rs"
+  },
+  {
+    "description": "Extracts the constant RHS of `const REF_ITERS: u32 = <val>;` from a test function body, if present.",
+    "filePath": "xtask/src/timing_survey.rs",
+    "name": "extract_ref_iters_const",
+    "testFile": "xtask/src/timing_survey.rs"
   },
   {
     "description": "Collects non-empty trimmed command strings from a named array section such as staticChecks or testRunners in editor.json.",
@@ -27902,6 +27938,12 @@
     "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
+    "description": "Formats a machine-parseable diagnostic row for `xtask timing-survey` when `SIMBIGUITY_PRINT_TIMING` is set.",
+    "filePath": "crates/simbiguity-core/src/timing.rs",
+    "name": "format_ratio_survey_line",
+    "testFile": "crates/simbiguity-core/src/timing.rs"
+  },
+  {
     "description": "Formats live aeolian simulation metrics and Bagnold flux-vs-wind curves into JSON.",
     "filePath": "crates/simbiguity-aeolian-wasm/src/readouts.rs",
     "name": "format_readouts",
@@ -27969,6 +28011,12 @@
       "shadows"
     ],
     "testFile": "xtask/src/shader_parity_tests.rs"
+  },
+  {
+    "description": "Formats survey rows as a Markdown table tagged with `arch`.",
+    "filePath": "xtask/src/timing_survey.rs",
+    "name": "format_survey_table",
+    "testFile": "xtask/src/timing_survey.rs"
   },
   {
     "description": "Forward Modified Beer–Lambert model: predicts natural-log optical density changes `ΔOD(λ_i)` at each wavelength given effective photon pathlengths `L_i = ρ · DPF_i` (metres) and haemoglobin changes (`mol/L`).",
@@ -41977,6 +42025,12 @@
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
   },
   {
+    "description": "Maps a repo-relative inventory file path (`crates/<pkg>/...` or `xtask/...`) to its Cargo package name.",
+    "filePath": "xtask/src/timing_survey.rs",
+    "name": "package_for_inventory_file",
+    "testFile": "xtask/src/timing_survey.rs"
+  },
+  {
     "description": "Extracts the quoted package name field from the [package] table of a Cargo.toml manifest.",
     "filePath": "repo-rules/src/realtime_budget_gate.rs",
     "name": "package_name_from_manifest",
@@ -43022,6 +43076,18 @@
       "readme"
     ],
     "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
+    "description": "Parses a single `TIMING_RATIO_SURVEY\\t...` line emitted by `simbiguity_core::timing::check_ratio_budget`.",
+    "filePath": "xtask/src/timing_survey.rs",
+    "name": "parse_survey_line",
+    "testFile": "xtask/src/timing_survey.rs"
+  },
+  {
+    "description": "Extracts all `TIMING_RATIO_SURVEY` rows from combined command output.",
+    "filePath": "xtask/src/timing_survey.rs",
+    "name": "parse_survey_output",
+    "testFile": "xtask/src/timing_survey.rs"
   },
   {
     "description": "Parses a per-crate timing-inventory.toml file into typed InventoryEntry records.",
@@ -56120,6 +56186,12 @@
     "testFile": "xtask/tests/cli.rs"
   },
   {
+    "description": "Runs all inventoried `SameRunRatio` tests with `SIMBIGUITY_PRINT_TIMING=1` and prints a Markdown summary table for the host architecture.",
+    "filePath": "xtask/src/timing_survey.rs",
+    "name": "run",
+    "testFile": "xtask/src/timing_survey.rs"
+  },
+  {
     "description": "Dispatches xtask webgpu-prototype subcommands (export-scene, compare-flip, measure-report).",
     "filePath": "xtask/src/webgpu_prototype.rs",
     "name": "run",
@@ -56560,6 +56632,12 @@
       "samara"
     ],
     "testFile": "crates/simbiguity-plants/src/fall/tests.rs"
+  },
+  {
+    "description": "Filters workspace timing inventory entries down to `SameRunRatio` tests.",
+    "filePath": "xtask/src/timing_survey.rs",
+    "name": "same_run_ratio_entries",
+    "testFile": "xtask/src/timing_survey.rs"
   },
   {
     "description": "Performs bilinear sampling on the tapering tail cylinder concentration grid with periodic circumference wrapping.",

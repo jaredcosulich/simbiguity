@@ -28073,7 +28073,7 @@
       "file": "xtask/tests/cli.rs",
       "format": "cargo",
       "key": "shader_parity_ref_subcommand_outputs_json_and_reports_errors",
-      "line": 45,
+      "line": 46,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "cargo"
     },
@@ -29071,7 +29071,7 @@
       "file": "xtask/tests/cli.rs",
       "format": "cargo",
       "key": "site_report_error_fails_the_command",
-      "line": 34,
+      "line": 35,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -56731,8 +56731,17 @@
       "file": "crates/simbiguity-core/src/timing.rs",
       "format": "cargo",
       "key": "timing::tests::flaky_timing_failures_in_10_loaded_runs",
-      "line": 648,
+      "line": 667,
       "registeredAt": "2026-12-11T18:22:16.771396129+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`format_ratio_survey_line` emits a tab-delimited tagged record carrying label, round count, median ratio, subject/reference durations, and budget so `xtask timing-survey` can parse it reliably across architectures.",
+      "file": "crates/simbiguity-core/src/timing.rs",
+      "format": "cargo",
+      "key": "timing::tests::format_ratio_survey_line_emits_tagged_tab_delimited_fields",
+      "line": 856,
+      "registeredAt": "2026-12-15T14:45:53.403581249+00:00",
       "runner": "cargo"
     },
     {
@@ -56740,7 +56749,7 @@
       "file": "crates/simbiguity-core/src/timing.rs",
       "format": "cargo",
       "key": "timing::tests::frame_pacing_check_budget_enforces_raw_max_and_p99_and_rejects_malformed",
-      "line": 768,
+      "line": 787,
       "registeredAt": "2026-12-12T07:51:00.911817382+00:00",
       "runner": "cargo"
     },
@@ -56749,7 +56758,7 @@
       "file": "crates/simbiguity-core/src/timing.rs",
       "format": "cargo",
       "key": "timing::tests::frame_pacing_record_times_each_frame_and_clamps_zero",
-      "line": 810,
+      "line": 829,
       "registeredAt": "2026-12-12T07:51:00.911817382+00:00",
       "runner": "cargo"
     },
@@ -56758,7 +56767,7 @@
       "file": "crates/simbiguity-core/src/timing.rs",
       "format": "cargo",
       "key": "timing::tests::frame_pacing_stats_from_samples_catches_single_hitch_and_handles_empty",
-      "line": 739,
+      "line": 758,
       "registeredAt": "2026-12-12T07:51:00.911817382+00:00",
       "runner": "cargo"
     },
@@ -56788,7 +56797,7 @@
       "file": "crates/simbiguity-core/src/timing.rs",
       "format": "cargo",
       "key": "timing::tests::quantile_computes_nearest_rank_and_handles_edge_cases",
-      "line": 709,
+      "line": 728,
       "registeredAt": "2026-12-12T07:51:00.911817382+00:00",
       "runner": "cargo"
     },
@@ -56934,6 +56943,78 @@
       "format": "cargo",
       "key": "timing_budget_tests::timing_tests_inventoried",
       "registeredAt": "2026-12-11T18:15:16Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`build_cargo_test_args` deduplicates and sorts `-p` package flags, places all test filter names after `--` with `--nocapture`, and returns empty args when given no entries.",
+      "file": "xtask/src/timing_survey.rs",
+      "format": "cargo",
+      "key": "timing_survey::tests::build_cargo_test_args_deduplicates_packages_and_places_filters_after_dash_dash",
+      "line": 328,
+      "registeredAt": "2026-12-15T14:45:53.403581249+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`dedupe_survey_rows` sorts rows by test name and keeps the highest observed `median_ratio` when a test emits multiple measurements.",
+      "file": "xtask/src/timing_survey.rs",
+      "format": "cargo",
+      "key": "timing_survey::tests::dedupe_survey_rows_keeps_worst_ratio_per_test",
+      "line": 398,
+      "registeredAt": "2026-12-15T14:45:53.403581249+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`detect_reference_expr` identifies throughput loops, scalar reference loops (resolving `const REF_ITERS`), self-referenced baselines, and falls back to `(self)` when unrecognized.",
+      "file": "xtask/src/timing_survey.rs",
+      "format": "cargo",
+      "key": "timing_survey::tests::detect_reference_expr_resolves_reference_workloads",
+      "line": 439,
+      "registeredAt": "2026-12-15T14:45:53.403581249+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`format_survey_table` emits a Markdown table with the host architecture header and one formatted row per measurement.",
+      "file": "xtask/src/timing_survey.rs",
+      "format": "cargo",
+      "key": "timing_survey::tests::format_survey_table_renders_markdown_with_arch_column",
+      "line": 482,
+      "registeredAt": "2026-12-15T14:45:53.403581249+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`package_for_inventory_file` maps `crates/<pkg>/...` and `xtask/...` paths (with forward or backslashes) to their Cargo package name and rejects unrelated or malformed paths.",
+      "file": "xtask/src/timing_survey.rs",
+      "format": "cargo",
+      "key": "timing_survey::tests::package_for_inventory_file_resolves_crates_and_xtask",
+      "line": 287,
+      "registeredAt": "2026-12-15T14:45:53.403581249+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_survey_line` and `parse_survey_output` parse valid tagged rows while ignoring noise lines, truncated rows, extra columns, and non-finite numbers.",
+      "file": "xtask/src/timing_survey.rs",
+      "format": "cargo",
+      "key": "timing_survey::tests::parse_survey_output_extracts_valid_rows_and_ignores_noise",
+      "line": 371,
+      "registeredAt": "2026-12-15T14:45:53.403581249+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`run` returns a clear error when a workspace has no `SameRunRatio` inventory entries or contains a malformed `timing-inventory.toml`, without leaving temporary files behind.",
+      "file": "xtask/src/timing_survey.rs",
+      "format": "cargo",
+      "key": "timing_survey::tests::run_reports_missing_entries_and_invalid_inventory",
+      "line": 503,
+      "registeredAt": "2026-12-15T14:45:53.403581249+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`same_run_ratio_entries` keeps only `TimingKind::SameRunRatio` items and drops `RealtimeBudget`, `PrintOnly`, and `ClockUnitTest` entries.",
+      "file": "xtask/src/timing_survey.rs",
+      "format": "cargo",
+      "key": "timing_survey::tests::same_run_ratio_entries_filters_other_kinds",
+      "line": 307,
+      "registeredAt": "2026-12-15T14:45:53.403581249+00:00",
       "runner": "cargo"
     },
     {
@@ -57756,7 +57837,7 @@
       "file": "xtask/tests/cli.rs",
       "format": "cargo",
       "key": "unknown_subcommand_prints_usage",
-      "line": 25,
+      "line": 26,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },

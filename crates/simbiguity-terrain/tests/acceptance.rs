@@ -273,10 +273,10 @@ fn landscape_deterministic() {
 
 /// Advisory performance regression guard: stepping a 512×512 terrain grid
 /// retains relief, advances geological time, and stays within a
-/// machine-independent same-run ratio against the reference work loop
-/// (replacing the previous fixed 5.0 s / 1000-step release budget; 1 step
-/// measures ~2.7× of `reference_work_loop(10_000_000)`, capped at 6.5× for
-/// headroom under parallel load).
+/// machine-independent same-run ratio against the throughput SIMD reference
+/// work loop (replacing the previous fixed 5.0 s / 1000-step release budget;
+/// 1 step measures ~1.6× of `throughput_reference_work_loop(5_000_000)`,
+/// capped at 4.0× for cross-architecture and parallel-load headroom).
 #[test]
 fn erode_512_by_1000_steps_time() {
     let mut sim = LandscapeSim::preset(LandscapePreset::Plateau, 512, 42).unwrap();
@@ -284,8 +284,8 @@ fn erode_512_by_1000_steps_time() {
     sim.step_years(1_000.0);
     const ROUNDS: usize = 5;
     const STEPS_PER_ROUND: usize = 1;
-    const REF_ITERS: u32 = 10_000_000;
-    const MAX_RATIO: f64 = 6.5;
+    const REF_ITERS: u32 = 5_000_000;
+    const MAX_RATIO: f64 = 4.0;
     let measurement = simbiguity_core::timing::measure_interleaved_ratio(
         ROUNDS,
         || {
@@ -294,7 +294,7 @@ fn erode_512_by_1000_steps_time() {
             }
         },
         || {
-            let _ = simbiguity_core::timing::reference_work_loop(REF_ITERS);
+            let _ = simbiguity_core::timing::throughput_reference_work_loop(REF_ITERS);
         },
     );
     let total_steps = ROUNDS * STEPS_PER_ROUND;

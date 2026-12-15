@@ -6613,7 +6613,6 @@
         "xtask/src/release.rs::changelog",
         "xtask/src/release.rs::changelog_section",
         "xtask/src/release.rs::commit_folded_changelog",
-        "xtask/src/release.rs::manifest",
         "xtask/src/release.rs::prepare_release_changelog",
         "xtask/src/release.rs::readme",
         "xtask/src/release.rs::run",
@@ -6721,11 +6720,10 @@
         "xtask/src/realism_ground_truth.rs::ground_truth_cmd",
         "xtask/src/realism_twinkle.rs::twinkle_cmd",
         "xtask/src/release.rs::changelog",
-        "xtask/src/release.rs::demos",
-        "xtask/src/release.rs::manifest",
         "xtask/src/release.rs::readme",
         "xtask/src/release.rs::run",
         "xtask/src/shader_parity.rs::run",
+        "xtask/src/timing_survey.rs::run",
         "xtask/src/webgpu_prototype.rs::run"
       ],
       "name": "main",
@@ -6737,10 +6735,8 @@
         "check_bench",
         "check_cmd",
         "collect",
-        "demos",
         "first",
         "ground_truth_cmd",
-        "manifest",
         "map",
         "migrate_all",
         "migrate_budget_file",
@@ -12368,8 +12364,7 @@
         "xtask/src/release.rs::run"
       ],
       "imports": [
-        "xtask/src/main.rs::__file_root__",
-        "xtask/src/release.rs::report_regeneration"
+        "xtask/src/main.rs::__file_root__"
       ],
       "name": "changelog",
       "namedMethods": [
@@ -12433,7 +12428,6 @@
         "xtask/src/release.rs::run"
       ],
       "imports": [
-        "xtask/src/release.rs::manifest",
         "xtask/src/release.rs::workspace_version"
       ],
       "name": "check_workspace_version",
@@ -12583,12 +12577,10 @@
     "xtask/src/release.rs::readme": {
       "filePath": "xtask/src/release.rs",
       "importedBy": [
-        "xtask/src/main.rs::main",
-        "xtask/src/release.rs::demos"
+        "xtask/src/main.rs::main"
       ],
       "imports": [
-        "xtask/src/main.rs::__file_root__",
-        "xtask/src/release.rs::report_regeneration"
+        "xtask/src/main.rs::__file_root__"
       ],
       "name": "readme",
       "namedMethods": [
@@ -12620,7 +12612,6 @@
         "xtask/src/release.rs::check_workspace_version",
         "xtask/src/release.rs::commit_folded_changelog",
         "xtask/src/release.rs::git",
-        "xtask/src/release.rs::manifest",
         "xtask/src/release.rs::parse_args",
         "xtask/src/release.rs::parse_semver",
         "xtask/src/release.rs::prepare_release_changelog",
@@ -12639,9 +12630,7 @@
       "importedBy": [
         "xtask/src/release.rs::check_workspace_version"
       ],
-      "imports": [
-        "xtask/src/release.rs::manifest"
-      ],
+      "imports": [],
       "name": "workspace_version",
       "namedMethods": [
         "lines",
@@ -17496,6 +17485,362 @@
         "quadrant_size"
       ]
     },
+    "xtask/src/timing_survey.rs::SURVEY_PREFIX": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::parse_survey_line"
+      ],
+      "imports": [],
+      "name": "SURVEY_PREFIX"
+    },
+    "xtask/src/timing_survey.rs::SurveyRow": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::attach_reference_labels",
+        "xtask/src/timing_survey.rs::dedupe_survey_rows",
+        "xtask/src/timing_survey.rs::format_survey_table",
+        "xtask/src/timing_survey.rs::parse_survey_line",
+        "xtask/src/timing_survey.rs::parse_survey_output"
+      ],
+      "imports": [
+        "xtask/src/timing_survey.rs::SurveyRow::budget",
+        "xtask/src/timing_survey.rs::SurveyRow::median_ratio",
+        "xtask/src/timing_survey.rs::SurveyRow::median_reference_ms",
+        "xtask/src/timing_survey.rs::SurveyRow::median_subject_ms",
+        "xtask/src/timing_survey.rs::SurveyRow::reference",
+        "xtask/src/timing_survey.rs::SurveyRow::rounds",
+        "xtask/src/timing_survey.rs::SurveyRow::test"
+      ],
+      "name": "SurveyRow"
+    },
+    "xtask/src/timing_survey.rs::SurveyRow::budget": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::SurveyRow",
+        "xtask/src/timing_survey.rs::format_survey_table",
+        "xtask/src/timing_survey.rs::parse_survey_line"
+      ],
+      "imports": [],
+      "name": "SurveyRow::budget"
+    },
+    "xtask/src/timing_survey.rs::SurveyRow::median_ratio": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::SurveyRow",
+        "xtask/src/timing_survey.rs::dedupe_survey_rows",
+        "xtask/src/timing_survey.rs::format_survey_table",
+        "xtask/src/timing_survey.rs::parse_survey_line"
+      ],
+      "imports": [],
+      "name": "SurveyRow::median_ratio"
+    },
+    "xtask/src/timing_survey.rs::SurveyRow::median_reference_ms": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::SurveyRow",
+        "xtask/src/timing_survey.rs::format_survey_table",
+        "xtask/src/timing_survey.rs::parse_survey_line"
+      ],
+      "imports": [],
+      "name": "SurveyRow::median_reference_ms"
+    },
+    "xtask/src/timing_survey.rs::SurveyRow::median_subject_ms": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::SurveyRow",
+        "xtask/src/timing_survey.rs::format_survey_table",
+        "xtask/src/timing_survey.rs::parse_survey_line"
+      ],
+      "imports": [],
+      "name": "SurveyRow::median_subject_ms"
+    },
+    "xtask/src/timing_survey.rs::SurveyRow::reference": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::SurveyRow",
+        "xtask/src/timing_survey.rs::attach_reference_labels",
+        "xtask/src/timing_survey.rs::format_survey_table",
+        "xtask/src/timing_survey.rs::parse_survey_line"
+      ],
+      "imports": [],
+      "name": "SurveyRow::reference"
+    },
+    "xtask/src/timing_survey.rs::SurveyRow::rounds": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::SurveyRow",
+        "xtask/src/timing_survey.rs::format_survey_table",
+        "xtask/src/timing_survey.rs::parse_survey_line"
+      ],
+      "imports": [],
+      "name": "SurveyRow::rounds"
+    },
+    "xtask/src/timing_survey.rs::SurveyRow::test": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::SurveyRow",
+        "xtask/src/timing_survey.rs::attach_reference_labels",
+        "xtask/src/timing_survey.rs::build_cargo_test_args",
+        "xtask/src/timing_survey.rs::dedupe_survey_rows",
+        "xtask/src/timing_survey.rs::detect_reference_expr",
+        "xtask/src/timing_survey.rs::format_survey_table",
+        "xtask/src/timing_survey.rs::parse_survey_line",
+        "xtask/src/timing_survey.rs::run"
+      ],
+      "imports": [],
+      "name": "SurveyRow::test"
+    },
+    "xtask/src/timing_survey.rs::attach_reference_labels": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::run"
+      ],
+      "imports": [
+        "xtask/src/timing_survey.rs::SurveyRow",
+        "xtask/src/timing_survey.rs::SurveyRow::reference",
+        "xtask/src/timing_survey.rs::SurveyRow::test",
+        "xtask/src/timing_survey.rs::detect_reference_expr"
+      ],
+      "name": "attach_reference_labels",
+      "namedMethods": [
+        "as_str",
+        "entry",
+        "find",
+        "iter",
+        "iter_mut",
+        "join",
+        "new",
+        "or_insert_with",
+        "read_to_string",
+        "unwrap_or_default"
+      ]
+    },
+    "xtask/src/timing_survey.rs::build_cargo_test_args": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::run"
+      ],
+      "imports": [
+        "xtask/src/timing_survey.rs::SurveyRow::test",
+        "xtask/src/timing_survey.rs::package_for_inventory_file"
+      ],
+      "name": "build_cargo_test_args",
+      "namedMethods": [
+        "as_str",
+        "collect",
+        "filter_map",
+        "is_empty",
+        "iter",
+        "map",
+        "new",
+        "push",
+        "to_string"
+      ]
+    },
+    "xtask/src/timing_survey.rs::dedupe_survey_rows": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::run"
+      ],
+      "imports": [
+        "xtask/src/timing_survey.rs::SurveyRow",
+        "xtask/src/timing_survey.rs::SurveyRow::median_ratio",
+        "xtask/src/timing_survey.rs::SurveyRow::test"
+      ],
+      "name": "dedupe_survey_rows",
+      "namedMethods": [
+        "clone",
+        "collect",
+        "get",
+        "insert",
+        "into_values",
+        "new"
+      ]
+    },
+    "xtask/src/timing_survey.rs::detect_reference_expr": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::attach_reference_labels"
+      ],
+      "imports": [
+        "xtask/src/timing_survey.rs::SurveyRow::test",
+        "xtask/src/timing_survey.rs::extract_call_arg"
+      ],
+      "name": "detect_reference_expr",
+      "namedMethods": [
+        "contains",
+        "find",
+        "len",
+        "to_string"
+      ]
+    },
+    "xtask/src/timing_survey.rs::extract_call_arg": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::detect_reference_expr"
+      ],
+      "imports": [
+        "xtask/src/timing_survey.rs::extract_ref_iters_const"
+      ],
+      "name": "extract_call_arg",
+      "namedMethods": [
+        "find",
+        "len",
+        "to_string",
+        "trim"
+      ]
+    },
+    "xtask/src/timing_survey.rs::extract_ref_iters_const": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::extract_call_arg"
+      ],
+      "imports": [],
+      "name": "extract_ref_iters_const",
+      "namedMethods": [
+        "is_empty",
+        "lines",
+        "split_once",
+        "strip_prefix",
+        "to_string",
+        "trim",
+        "trim_end_matches"
+      ]
+    },
+    "xtask/src/timing_survey.rs::format_survey_table": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::run"
+      ],
+      "imports": [
+        "xtask/src/timing_survey.rs::SurveyRow",
+        "xtask/src/timing_survey.rs::SurveyRow::budget",
+        "xtask/src/timing_survey.rs::SurveyRow::median_ratio",
+        "xtask/src/timing_survey.rs::SurveyRow::median_reference_ms",
+        "xtask/src/timing_survey.rs::SurveyRow::median_subject_ms",
+        "xtask/src/timing_survey.rs::SurveyRow::reference",
+        "xtask/src/timing_survey.rs::SurveyRow::rounds",
+        "xtask/src/timing_survey.rs::SurveyRow::test"
+      ],
+      "name": "format_survey_table",
+      "namedMethods": [
+        "budget",
+        "median_ratio",
+        "median_reference_ms",
+        "median_subject_ms",
+        "push_str",
+        "reference",
+        "rounds",
+        "test"
+      ]
+    },
+    "xtask/src/timing_survey.rs::package_for_inventory_file": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::build_cargo_test_args"
+      ],
+      "imports": [],
+      "name": "package_for_inventory_file",
+      "namedMethods": [
+        "is_empty",
+        "replace",
+        "split_once",
+        "starts_with",
+        "strip_prefix",
+        "to_string"
+      ]
+    },
+    "xtask/src/timing_survey.rs::parse_survey_line": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::parse_survey_output"
+      ],
+      "imports": [
+        "xtask/src/timing_survey.rs::SURVEY_PREFIX",
+        "xtask/src/timing_survey.rs::SurveyRow",
+        "xtask/src/timing_survey.rs::SurveyRow::budget",
+        "xtask/src/timing_survey.rs::SurveyRow::median_ratio",
+        "xtask/src/timing_survey.rs::SurveyRow::median_reference_ms",
+        "xtask/src/timing_survey.rs::SurveyRow::median_subject_ms",
+        "xtask/src/timing_survey.rs::SurveyRow::reference",
+        "xtask/src/timing_survey.rs::SurveyRow::rounds",
+        "xtask/src/timing_survey.rs::SurveyRow::test"
+      ],
+      "name": "parse_survey_line",
+      "namedMethods": [
+        "is_empty",
+        "is_finite",
+        "is_some",
+        "next",
+        "ok",
+        "parse",
+        "split",
+        "strip_prefix",
+        "to_string",
+        "trim"
+      ]
+    },
+    "xtask/src/timing_survey.rs::parse_survey_output": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::run"
+      ],
+      "imports": [
+        "xtask/src/timing_survey.rs::SurveyRow",
+        "xtask/src/timing_survey.rs::parse_survey_line"
+      ],
+      "name": "parse_survey_output",
+      "namedMethods": [
+        "collect",
+        "filter_map",
+        "lines"
+      ]
+    },
+    "xtask/src/timing_survey.rs::run": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/main.rs::main"
+      ],
+      "imports": [
+        "xtask/src/timing_survey.rs::SurveyRow::test",
+        "xtask/src/timing_survey.rs::attach_reference_labels",
+        "xtask/src/timing_survey.rs::build_cargo_test_args",
+        "xtask/src/timing_survey.rs::dedupe_survey_rows",
+        "xtask/src/timing_survey.rs::format_survey_table",
+        "xtask/src/timing_survey.rs::parse_survey_output",
+        "xtask/src/timing_survey.rs::same_run_ratio_entries"
+      ],
+      "name": "run",
+      "namedMethods": [
+        "args",
+        "consts",
+        "current_dir",
+        "env",
+        "from_utf8_lossy",
+        "is_empty",
+        "map_err",
+        "new",
+        "output",
+        "status",
+        "success",
+        "to_string",
+        "unwrap_or_else",
+        "var"
+      ]
+    },
+    "xtask/src/timing_survey.rs::same_run_ratio_entries": {
+      "filePath": "xtask/src/timing_survey.rs",
+      "importedBy": [
+        "xtask/src/timing_survey.rs::run"
+      ],
+      "imports": [],
+      "name": "same_run_ratio_entries",
+      "namedMethods": [
+        "collect",
+        "filter",
+        "iter"
+      ]
+    },
     "xtask/src/walk_path.rs::FRAMES": {
       "filePath": "xtask/src/walk_path.rs",
       "importedBy": [
@@ -21126,6 +21471,7 @@
         "xtask/src/shader_parity_pbr_baked.rs",
         "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/simd_tests.rs",
+        "xtask/src/timing_survey.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/wasm_size_reduction.rs",
         "xtask/src/webgpu_bvh.rs",
@@ -21222,8 +21568,6 @@
         "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
-        "xtask/src/release.rs",
-        "xtask/src/release.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
@@ -21240,6 +21584,8 @@
         "xtask/src/shader_parity_pbr_baked.rs",
         "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/simd_tests.rs",
+        "xtask/src/timing_survey.rs",
+        "xtask/src/timing_survey.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/wasm_size_reduction.rs",
         "xtask/src/webgpu_bvh.rs",
@@ -21755,11 +22101,6 @@
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
@@ -21793,9 +22134,6 @@
         "xtask/src/main.rs"
       ],
       "imports": [
-        "xtask/src/release.rs",
-        "xtask/src/release.rs",
-        "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
@@ -22331,6 +22669,16 @@
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs"
       ]
+    },
+    "xtask/src/timing_survey.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
+      ],
+      "imports": []
     },
     "xtask/src/walk_path.rs": {
       "declaredBy": [

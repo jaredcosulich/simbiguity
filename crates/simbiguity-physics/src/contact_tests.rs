@@ -259,7 +259,7 @@ fn existing_rigid_tests_still_pass() {
 /// One hundred boxes resting on a floor fall asleep, and a step of a world
 /// where everything sleeps does no contact work at all: no manifolds, no
 /// points, no awake bodies: the solver sees nothing is awake and returns
-/// after one pass over the bodies. That is why it is cheap: 100 sleeping
+/// after one pass over the bodies. That is why it is cheap: 3 000 sleeping
 /// steps are timed interleaved against a deterministic reference work loop in
 /// the same run (replacing the previous fixed 0.05 ms/step wall-clock limit)
 /// so the regression guard holds on any machine. Under `cargo llvm-cov`
@@ -278,12 +278,12 @@ fn hundred_sleeping_bodies_step_time() {
     let stats = w.contacts.stats;
     assert_eq!(stats.sleeping, 100);
     assert_eq!((stats.awake, stats.manifolds, stats.points), (0, 0, 0));
-    const REF_ITERS: u32 = 200_000;
-    const MAX_RATIO: f64 = 10.0;
+    const REF_ITERS: u32 = 600_000;
+    const MAX_RATIO: f64 = 3.5;
     let measurement = simbiguity_core::timing::measure_interleaved_ratio(
         7,
         || {
-            run(&mut w, 100);
+            run(&mut w, 3_000);
         },
         || {
             let _ = simbiguity_core::timing::reference_work_loop(REF_ITERS);

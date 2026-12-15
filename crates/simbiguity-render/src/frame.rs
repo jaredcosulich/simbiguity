@@ -2929,8 +2929,8 @@ mod tests {
         // stays within a same-run ratio against the reference work loop.
         let cap_out = out.capacity();
         const SAMPLES: u32 = 8;
-        const REF_ITERS: u32 = 1_000_000;
-        const MAX_RATIO: f64 = 12.0;
+        const REF_ITERS: u32 = 1_200_000;
+        const MAX_RATIO: f64 = 4.0;
         let measurement = simbiguity_core::timing::measure_interleaved_ratio(
             5,
             || {

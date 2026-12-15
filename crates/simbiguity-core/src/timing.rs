@@ -25,15 +25,15 @@
 //!
 //! | Test | Reference | Rounds | x86_64 median | Budget |
 //! |------|-----------|--------|---------------|--------|
-//! | `marble_512_generation_time` | `throughput_reference_work_loop(2_000_000)` | 5 | ~1.85× (1390 ms / 750 ms) | 2.75× |
-//! | `murmuration_5000_birds_step_cost` | `reference_work_loop(10_000_000)` | 5 | ~1.58× (44 ms / 28 ms; ~1.6× Mac) | 4.0× |
-//! | `erode_512_by_1000_steps_time` | `reference_work_loop(10_000_000)` | 5 | ~2.15× (60 ms / 28 ms; ~2.7× Mac) | 6.5× |
-//! | `rubber_ball_1000_tets_frame_cost` | `reference_work_loop(2_000_000)` | 5 | ~2.53× (14 ms / 5.6 ms) | 25.0× |
-//! | `ten_thousand_instances_encode_cost` | `reference_work_loop(1_000_000)` | 5 | ~1.77× (5.0 ms / 2.8 ms) | 12.0× |
-//! | `hundred_sleeping_bodies_step_time` | `reference_work_loop(200_000)` | 7 | ~0.15× (0.08 ms / 0.57 ms) | 10.0× |
-//! | `dof_and_blur_cost_1080p` | `reference_work_loop(500_000)` | 7 | ~0.11× (0.15 ms / 1.41 ms) | 10.0× |
-//! | `probe_update_cost` | `baseline_probe_update` (self) | 7 | ~1.01× (26 ms / 26 ms) | 1.5× |
-//! | `ocean_256_step_cost` | `reference_fft2d_batch(6)` (self) | 5 | ~1.90× (24 ms / 13 ms; ~1.9× ref) | 4.0× |
+//! | `marble_512_generation_time` | `throughput_reference_work_loop(2_000_000)` | 5 | ~1.83× (1380 ms / 752 ms) | 2.75× |
+//! | `murmuration_5000_birds_step_cost` | `reference_work_loop(10_000_000)` | 5 | ~1.60× (45 ms / 28 ms; ~1.6× Mac) | 4.0× |
+//! | `erode_512_by_1000_steps_time` | `throughput_reference_work_loop(5_000_000)` | 5 | ~1.52× (63 ms / 42 ms) | 4.0× |
+//! | `rubber_ball_1000_tets_frame_cost` | `reference_work_loop(3_000_000)` | 5 | ~1.67× (14 ms / 8.4 ms) | 5.0× |
+//! | `ten_thousand_instances_encode_cost` | `reference_work_loop(1_200_000)` | 5 | ~1.47× (5.0 ms / 3.4 ms) | 4.0× |
+//! | `hundred_sleeping_bodies_step_time` | `reference_work_loop(600_000)` | 7 | ~1.46× (2.45 ms / 1.71 ms) | 3.5× |
+//! | `dof_and_blur_cost_1080p` | `reference_work_loop(500_000)` | 7 | ~1.24× (1.74 ms / 1.41 ms) | 3.5× |
+//! | `probe_update_cost` | `baseline_probe_update` (self) | 7 | ~1.02× (26 ms / 26 ms) | 1.5× |
+//! | `ocean_256_step_cost` | `reference_fft2d_batch(6)` (self) | 5 | ~1.95× (24 ms / 12 ms; ~1.9× ref) | 4.0× |
 
 use simbiguity_math::F64x2;
 use std::format;
@@ -141,6 +141,19 @@ pub fn measure_interleaved_ratio(
     }
 }
 
+/// Formats a machine-parseable diagnostic row for `xtask timing-survey` when
+/// `SIMBIGUITY_PRINT_TIMING` is set.
+fn format_ratio_survey_line(measurement: &RatioMeasurement, max_ratio: f64, label: &str) -> String {
+    format!(
+        "TIMING_RATIO_SURVEY\t{label}\t{}\t{:.4}\t{:.3}\t{:.3}\t{:.2}",
+        measurement.ratios.len(),
+        measurement.median_ratio,
+        measurement.median_subject_ms,
+        measurement.median_reference_ms,
+        max_ratio
+    )
+}
+
 /// Validates a [`RatioMeasurement`] and enforces `median_ratio <= max_ratio`
 /// when `enforce` is `true`.
 ///
@@ -177,6 +190,12 @@ pub fn check_ratio_budget(
             "{label}: expected finite non-negative median_reference_ms, got {}",
             measurement.median_reference_ms
         ));
+    }
+    if std::env::var_os("SIMBIGUITY_PRINT_TIMING").is_some() {
+        std::eprintln!(
+            "{}",
+            format_ratio_survey_line(measurement, max_ratio, label)
+        );
     }
     if enforce && measurement.median_ratio > max_ratio {
         return Err(format!(
@@ -828,5 +847,38 @@ mod tests {
         assert!(stats.p99_ms <= stats.max_ms);
         assert!(stats.max_index < 5);
         assert!(stats.check_budget(10_000.0, false, "five_frames").is_ok());
+    }
+
+    /// `format_ratio_survey_line` emits a tab-delimited tagged record carrying
+    /// label, round count, median ratio, subject/reference durations, and budget
+    /// so `xtask timing-survey` can parse it reliably across architectures.
+    #[test]
+    fn format_ratio_survey_line_emits_tagged_tab_delimited_fields() {
+        let m = RatioMeasurement {
+            ratios: std::vec![1.4, 1.5, 1.6, 1.7, 1.8],
+            median_ratio: 1.6,
+            min_ratio: 1.4,
+            max_ratio: 1.8,
+            median_subject_ms: 48.25,
+            median_reference_ms: 30.125,
+        };
+        let line = format_ratio_survey_line(&m, 4.0, "erode_512_by_1000_steps_time");
+        assert_eq!(
+            line,
+            "TIMING_RATIO_SURVEY\terode_512_by_1000_steps_time\t5\t1.6000\t48.250\t30.125\t4.00"
+        );
+
+        let fields: Vec<&str> = line.split('\t').collect();
+        assert_eq!(fields.len(), 7);
+        assert_eq!(fields[0], "TIMING_RATIO_SURVEY");
+        assert_eq!(fields[1], "erode_512_by_1000_steps_time");
+        assert_eq!(fields[2], "5");
+
+        let short = sample_measurement(&[0.5, 0.75, 1.0]);
+        let short_line = format_ratio_survey_line(&short, 2.75, "marble_512_generation_time");
+        assert_eq!(
+            short_line,
+            "TIMING_RATIO_SURVEY\tmarble_512_generation_time\t3\t0.7500\t2.000\t1.000\t2.75"
+        );
     }
 }

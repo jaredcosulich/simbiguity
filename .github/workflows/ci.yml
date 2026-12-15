@@ -43,3 +43,14 @@ jobs:
         run: sh scripts/check-realtime-budgets.sh
       - name: Reference convergence (serial)
         run: sh scripts/check-reference-convergence.sh
+
+  timing-ratio-arm64:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run timing survey
+        env:
+          SIMBIGUITY_PRINT_TIMING: "1"
+        run: cargo run -p xtask -- timing-survey

@@ -15,8 +15,9 @@ fn xtask(args: &[&str]) -> std::process::Output {
 fn no_subcommand_prints_usage() {
     let out = xtask(&[]);
     assert!(!out.status.success());
-    assert!(String::from_utf8_lossy(&out.stderr)
-        .contains("usage: cargo run -p xtask -- [site-report|bench]"));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("usage: cargo run -p xtask -- [site-report|bench]"));
+    assert!(stderr.contains("timing-survey"));
 }
 
 /// Invoking `xtask` with an unknown subcommand exits non-zero and prints the

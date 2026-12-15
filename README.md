@@ -380,6 +380,14 @@ double as the reference for how your own project can embed the engines.
 - [Evolution & Peppered Moth](site/demos/evolution/) — Population genetics in a 3D woodland: Hardy-Weinberg equilibrium, exact Wright-Fisher genetic drift, Kimura fixation, mutation-selection balance, spatial clines, and the peppered moth (*Biston betularia*) darkening on soot-blackened bark
   ([`crates/simbiguity-evolution`](crates/simbiguity-evolution);
   bridge: [`crates/simbiguity-evolution-wasm`](crates/simbiguity-evolution-wasm)).
+- [Freezing lakes and sea ice: 4 °C turnover, brine, safe loads, ridges & leads](site/demos/frozen-lake/) — watch a freshwater lake turn over at its 3.98 °C density maximum (Tanaka 2001) into
+  inverse stratification under clear glassy black ice with trapped bubble strings and cracks,
+  blanket the ice with insulating snow until negative freeboard floods into white snow-ice,
+  slide ice thickness past Gold's safe-load limits (`P = A h²`) for a walker, snowmobile,
+  and car, and switch to a 35 psu polar sea freezing at −1.92 °C (UNESCO 1983) with
+  sinking brine plumes, wind-piled pressure ridges, and steaming open leads
+  ([`crates/simbiguity-ice`](crates/simbiguity-ice);
+  bridge: [`crates/simbiguity-ice-wasm`](crates/simbiguity-ice-wasm)).
 <!-- demos:end -->
 
 To run them locally you need the `wasm32-unknown-unknown` target

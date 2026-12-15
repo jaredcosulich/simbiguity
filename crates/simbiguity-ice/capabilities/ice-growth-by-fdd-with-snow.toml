@@ -1,0 +1,23 @@
+[[capability]]
+name = "Ice growth by freezing degree-days with snow insulation and flooding"
+description = "Closed-form Stefan square-root growth (k = 2.2 W/(m·K), ρ = 917 kg/m³, L_f = 334 kJ/kg), Anderson (1961) lake-ice and Lebedev (1938) sea-ice empirical FDD fits, snow ice-equivalent thermal resistance, Archimedes freeboard, and snow-load flooding into opaque white snow-ice."
+demo = "demos/frozen-lake/#preset=snow-flood"
+model = "Exact Stefan conduction integral through ice + snow-ice + snow layers with Leppäranta (1983) negative-freeboard flooding."
+assumptions = [
+    "Snow depth, density, and conductivity are supplied by the caller (e.g. from simbiguity-snow without crate coupling).",
+    "Flooded snow pores fill with water and refreeze into white snow-ice of density 880 kg/m³.",
+]
+valid_range = "Non-negative freezing degree-days, positive ice and snow thermal conductivities and densities."
+references = [
+    { title = "Ashton, River and Lake Ice Engineering (Water Resources Publications, 1986)", url = "https://www.worldcat.org/oclc/14130089" },
+    { title = "Anderson, Growth rate of sea ice, J. Glaciol. 3 (1961)", url = "https://doi.org/10.3189/S0022143000017573" },
+    { title = "Leppäranta, A growth model for black ice, snow ice and snow thickness in subarctic basins, Nordic Hydrology 14 (1983)", url = "https://doi.org/10.2166/nh.1983.0006" },
+]
+proves = [
+    "tests/acceptance::stefan_thickness_100_freezing_degree_days",
+    "tests/acceptance::column_solver_matches_stefan",
+    "tests/acceptance::anderson_1961_lake_ice",
+    "tests/acceptance::lebedev_sea_ice_1000_fdd",
+    "tests/acceptance::snow_equivalent_ice_thickness",
+    "tests/acceptance::snow_flooding_threshold",
+]

@@ -29,11 +29,32 @@ uintptr_t quakes_blocks_count(void);
 /* Pointer to packed spring-block descriptors (`[pos, vel, force, threshold, slipping]` × N). */
 const double* quakes_blocks_ptr(void);
 
+/* Number of `f64` values in the packed buildings readout buffer (`5 * N`). */
+uintptr_t quakes_buildings_len(void);
+
+/*
+ * Pointer to packed building readouts
+ * (`[storeys, T_n, roof_drift_m, drift_ratio, peak_drift_ratio]` × N).
+ */
+const double* quakes_buildings_ptr(void);
+
+/* Length in `u32` words of the encoded 3D draw-command buffer. */
+uintptr_t quakes_commands_len(void);
+
+/* Pointer to the encoded `u32` 3D draw-command buffer. */
+const uint32_t* quakes_commands_ptr(void);
+
 /*
  * Interactively drags the tectonic loader bar in scene 0 (relative if `is_absolute == 0`,
  * absolute position if `is_absolute != 0`).
  */
 int32_t quakes_drag_driver(double value, uint32_t is_absolute);
+
+/*
+ * Encodes a 3D frame for a canvas of `width × height` pixels and returns the
+ * command-buffer length in `u32` words (or `-1` on error).
+ */
+int32_t quakes_encode(uint32_t width, uint32_t height);
 
 /* Deterministic 64-bit FNV-1a fingerprint over the current exported state. */
 uint64_t quakes_fingerprint(void);
@@ -62,11 +83,51 @@ uintptr_t quakes_last_error_len(void);
 /* Pointer to the last UTF-8 error message. */
 const uint8_t* quakes_last_error_ptr(void);
 
+/* Number of 3D meshes in the scene. */
+int32_t quakes_mesh_count(void);
+
+/* Length in `u32`s of mesh `id`'s index buffer. */
+uintptr_t quakes_mesh_indices_len(uint32_t id);
+
+/* Pointer to mesh `id`'s `u32` triangle indices. */
+const uint32_t* quakes_mesh_indices_ptr(uint32_t id);
+
+/* Length in `f32`s of mesh `id`'s surface buffer. */
+uintptr_t quakes_mesh_surface_len(uint32_t id);
+
+/* Pointer to mesh `id`'s surface UV+tangent `f32` buffer. */
+const float* quakes_mesh_surface_ptr(uint32_t id);
+
+/* Current dynamic 3D mesh version counter. */
+uint32_t quakes_mesh_version(void);
+
+/* Length in `f32`s of mesh `id`'s vertex buffer. */
+uintptr_t quakes_mesh_vertices_len(uint32_t id);
+
+/* Pointer to mesh `id`'s interleaved position+normal `f32` vertex buffer. */
+const float* quakes_mesh_vertices_ptr(uint32_t id);
+
 /*
- * Creates a new quakes scene (`0 = block`, `1 = ofc`, `2 = triangulate`, `3 = waves`).
- * Returns `0` on success or `-1` on error.
+ * Creates a new quakes scene (`0 = block`, `1 = ofc`, `2 = triangulate`,
+ * `3 = waves`, `4 = town`). Returns `0` on success or `-1` on error.
  */
 int32_t quakes_new(uint32_t scene_code, double param_a, double param_b, uint32_t seed);
+
+/* Orbits the 3D camera by `(d_yaw, d_pitch)` radians. */
+int32_t quakes_orbit(double d_yaw, double d_pitch);
+
+/*
+ * Casts a pick ray through normalised device coordinates `(ndc_x, ndc_y)` onto
+ * the 3D terrain surface. Returns `1` on hit (storing `(x_km, y_km)` for
+ * [`quakes_pick_x`] and [`quakes_pick_y`]), `0` on miss, or `-1` on error.
+ */
+int32_t quakes_pick(double ndc_x, double ndc_y);
+
+/* Last picked terrain X coordinate in km from [`quakes_pick`]. */
+double quakes_pick_x(void);
+
+/* Last picked terrain Y coordinate in km from [`quakes_pick`]. */
+double quakes_pick_y(void);
 
 /* Length of the `f64` readouts buffer (`24`). */
 uintptr_t quakes_readouts_len(void);
@@ -83,11 +144,20 @@ const float* quakes_seismogram_ptr(void);
 /* Number of samples per station in the seismogram buffer (`240`). */
 uintptr_t quakes_seismogram_samples(void);
 
+/* Sets the 3D orbit camera target, angles, and distance explicitly. */
+int32_t quakes_set_camera(double target_x, double target_y, double target_z, double yaw, double pitch, double distance);
+
 /* Updates scene-specific parameters live without resetting the scene. */
 int32_t quakes_set_params(double param_a, double param_b, double param_c);
 
 /* Moves seismic station `index` (`0..3`) in the triangulation scene to `(x_km, y_km)`. */
 int32_t quakes_set_station(uint32_t index, double x_km, double y_km);
+
+/* Sets the slow-motion time scale multiplier (`0.05..=1.0`). */
+int32_t quakes_set_time_scale(double scale);
+
+/* Sets the visual exaggeration gain for terrain heave and building sway (`1.0..=40.0`). */
+int32_t quakes_set_visual_gain(double gain);
 
 /* Number of seismic stations (`stations_buf.len() / 10`). */
 uintptr_t quakes_stations_count(void);
@@ -101,11 +171,35 @@ int32_t quakes_step(uint32_t steps, double dt);
 /* Pointer to normalised OFC stress grid (`f32`, length `width * height`). */
 const float* quakes_stress_ptr(void);
 
+/* Number of 3D textures in the scene. */
+int32_t quakes_texture_count(void);
+
+/* Height of 3D texture `id` in pixels. */
+uint32_t quakes_texture_height(uint32_t id);
+
+/* Byte length of texture `id`'s RGBA8 pixel buffer. */
+uintptr_t quakes_texture_pixels_len(uint32_t id);
+
+/* Pointer to texture `id`'s RGBA8 pixel bytes. */
+const uint8_t* quakes_texture_pixels_ptr(uint32_t id);
+
+/* Returns `1` if texture `id` is sRGB, `0` if linear, or `-1` if out of range. */
+int32_t quakes_texture_srgb(uint32_t id);
+
+/* Current dynamic 3D texture version counter. */
+uint32_t quakes_texture_version(void);
+
+/* Width of 3D texture `id` in pixels. */
+uint32_t quakes_texture_width(uint32_t id);
+
 /*
- * Triggers a new earthquake at `(x_km, y_km)` with `magnitude` (scenes 2 & 3) or
+ * Triggers a new earthquake at `(x_km, y_km)` with `magnitude` (scenes 2, 3, 4) or
  * injects extra shear stress at grid cell `(x_km, y_km)` in the OFC fault (scene 1).
  */
 int32_t quakes_trigger_quake(double x_km, double y_km, double magnitude);
+
+/* Zooms the 3D camera by multiplying distance by `factor`. */
+int32_t quakes_zoom(double factor);
 
 #ifdef __cplusplus
 }

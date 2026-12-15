@@ -103,6 +103,8 @@
 | `simbiguity_fireflies_wasm.simd.wasm` | N/A | 237,432 | 239,000 | N/A | N/A | 185,635 | 49,328 |
 | `simbiguity_evolution_wasm.wasm` | N/A | 265,931 | 271,500 | N/A | N/A | 235,000 | 28,000 |
 | `simbiguity_evolution_wasm.simd.wasm` | N/A | 262,712 | 268,000 | N/A | N/A | 232,000 | 28,000 |
+| `simbiguity_ice_wasm.wasm` | N/A | 241,703 | 245,000 | N/A | N/A | 216,000 | 23,000 |
+| `simbiguity_ice_wasm.simd.wasm` | N/A | 239,751 | 245,000 | N/A | N/A | 214,000 | 23,000 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -1215,6 +1217,28 @@
   - `simbiguity_evolution::binomial::sample_binomial`
   - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
 - **Unused / bloat flags:** links `simbiguity-render` `outdoor` instancing for 400 peppered moths, `simbiguity-plants` birch/oak skeletons, `simbiguity-texture` lichen-to-soot bark noise, and core float formatting for JSON readouts
+
+#### `simbiguity_ice_wasm.wasm`
+- **Sections:** total 241,703 B stripped (~216,000 B code, ~23,000 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_ice`, `simbiguity_ice_wasm`, `simbiguity_texture`, `simbiguity_snow`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_ice_wasm::textures::bake_ice_surface_textures`
+  - `<simbiguity_ice::column::IceColumn>::step_sub`
+  - `<simbiguity_ice::pack::IcePack>::advect_and_ridge_substep`
+  - `simbiguity_ice_wasm::readouts::format_readouts`
+- **Unused / bloat flags:** links shared 3D HDR/transmission/snow/subsurface/DensityVolume render passes, Perlin crack/bubble noise baking, and float formatting for JSON readouts
+
+#### `simbiguity_ice_wasm.simd.wasm`
+- **Sections:** total 239,751 B stripped (~214,000 B code, ~23,000 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_ice`, `simbiguity_ice_wasm`, `simbiguity_texture`, `simbiguity_snow`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_ice_wasm::textures::bake_ice_surface_textures`
+  - `<simbiguity_ice::column::IceColumn>::step_sub`
+  - `<simbiguity_ice::pack::IcePack>::advect_and_ridge_substep`
+  - `simbiguity_ice_wasm::readouts::format_readouts`
+- **Unused / bloat flags:** links shared 3D HDR/transmission/snow/subsurface/DensityVolume render passes, Perlin crack/bubble noise baking, and float formatting for JSON readouts
 
 ## 2. What shrinks them, and at what cost
 

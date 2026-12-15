@@ -78,6 +78,14 @@ pub use simbiguity_aurora as aurora;
 #[cfg(feature = "avalanche")]
 pub use simbiguity_avalanche as avalanche;
 
+/// Floating lake and sea ice covers: freshwater 4 °C density maximum and autumn
+/// turnover, UNESCO EOS-80 seawater freezing and brine rejection, Stefan /
+/// Anderson / Lebedev ice growth with snow insulation and flooding, Gold's
+/// safe-load rule, and 2D pack-ice drift, pressure ridges, and leads
+/// ([`simbiguity_ice`]).
+#[cfg(feature = "ice")]
+pub use simbiguity_ice as ice;
+
 /// The sun and sky: solar position from date, time and place, sunlight
 /// through the atmosphere, and clear-sky colour ([`simbiguity_sky`]).
 #[cfg(feature = "sky")]
@@ -475,6 +483,17 @@ pub mod prelude {
     pub use simbiguity_hemodynamics::{
         Balloon, BalloonInput, BalloonParams, BalloonState, CardiacWave, HemodynamicsError, Hrf,
         Windkessel, WindkesselInput, WindkesselParams, WindkesselState,
+    };
+    #[cfg(feature = "ice")]
+    pub use simbiguity_ice::{
+        anderson_1961_thickness_cm, brine_volume_ppt, bulk_ice_salinity_psu,
+        effective_thickness_cm, free_drift_velocity, free_drift_wind_factor, freeboard_m,
+        freezing_point, fresh_water_density, gold_safe_load_kg, is_brine_permeable,
+        lebedev_thickness_cm, load_class_for_ice, max_density_freezing_crossover_psu,
+        seawater_density, snow_equivalent_ice_m, snow_flooding_threshold_m,
+        stefan_thickness_from_fdd, temperature_of_max_density, ColumnConfig, ColumnForcing,
+        ColumnInput, ColumnState, IceColumn, IceError, IcePack, LoadClass, PackForcing, PackInput,
+        PackParams, PackState,
     };
     #[cfg(feature = "lava")]
     pub use simbiguity_lava::{

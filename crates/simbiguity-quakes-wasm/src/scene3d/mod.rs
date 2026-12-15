@@ -174,9 +174,7 @@ fn add_triangulate_props(
         hut_nodes.push(hn);
 
         let cm = scene.add_mesh(Mesh::default());
-        let cmat = Material::pbr(col, 0.4, 0.0)
-            .with_alpha(0.65)
-            .with_emissive(1.8);
+        let cmat = Material::emissive(col, 0.4, 1.8).with_alpha(0.65);
         let cn = scene.add_node(cm, Mat4::IDENTITY, cmat);
         scene.nodes[cn.0].visible = false;
         sp_circle_meshes.push((cm, cn));
@@ -284,12 +282,8 @@ impl QuakesView3d {
 
         let building_meshes = add_town_buildings(&mut scene, &hf, &tex);
 
-        let p_mat = Material::pbr([0.20, 0.82, 1.0], 0.30, 0.0)
-            .with_alpha(0.84)
-            .with_emissive(3.4);
-        let s_mat = Material::pbr([1.0, 0.48, 0.12], 0.30, 0.0)
-            .with_alpha(0.90)
-            .with_emissive(4.0);
+        let p_mat = Material::emissive([0.20, 0.82, 1.0], 0.30, 3.4).with_alpha(0.84);
+        let s_mat = Material::emissive([1.0, 0.48, 0.12], 0.30, 4.0).with_alpha(0.90);
         let p_ring_mesh = scene.add_mesh(Mesh::default());
         let p_ring_node = scene.add_node(p_ring_mesh, Mat4::IDENTITY, p_mat);
         scene.nodes[p_ring_node.0].visible = false;
@@ -304,7 +298,7 @@ impl QuakesView3d {
         scene.nodes[s_arc_node.0].visible = false;
 
         let hypo_mesh = scene.add_mesh(Mesh::sphere(0.65, 16, 12));
-        let hypo_mat = Material::pbr([1.0, 0.35, 0.10], 0.3, 0.0).with_emissive(4.5);
+        let hypo_mat = Material::emissive([1.0, 0.35, 0.10], 0.3, 4.5);
         let hypo_node = scene.add_node(
             hypo_mesh,
             Mat4::translation(Vec3::new(-10.0, -8.5, CUT_Z + 0.15)),

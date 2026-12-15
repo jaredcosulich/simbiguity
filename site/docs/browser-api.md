@@ -574,8 +574,9 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `quakes_abi_version`, `quakes_last_error_len`, `quakes_last_error_ptr` |
-| simulation | `quakes_drag_driver`, `quakes_fingerprint`, `quakes_new`, `quakes_set_params`, `quakes_set_station`, `quakes_step`, `quakes_trigger_quake` |
-| buffers | `quakes_blocks_count`, `quakes_blocks_ptr`, `quakes_grid_height`, `quakes_grid_width`, `quakes_hist_bins`, `quakes_hist_ptr`, `quakes_history_len`, `quakes_history_ptr`, `quakes_readouts_len`, `quakes_readouts_ptr`, `quakes_rupture_ptr`, `quakes_seismogram_ptr`, `quakes_seismogram_samples`, `quakes_stations_count`, `quakes_stations_ptr`, `quakes_stress_ptr` |
+| simulation | `quakes_drag_driver`, `quakes_fingerprint`, `quakes_new`, `quakes_orbit`, `quakes_pick`, `quakes_pick_x`, `quakes_pick_y`, `quakes_set_camera`, `quakes_set_params`, `quakes_set_station`, `quakes_set_time_scale`, `quakes_set_visual_gain`, `quakes_step`, `quakes_trigger_quake`, `quakes_zoom` |
+| buffers | `quakes_blocks_count`, `quakes_blocks_ptr`, `quakes_buildings_len`, `quakes_buildings_ptr`, `quakes_grid_height`, `quakes_grid_width`, `quakes_hist_bins`, `quakes_hist_ptr`, `quakes_history_len`, `quakes_history_ptr`, `quakes_readouts_len`, `quakes_readouts_ptr`, `quakes_rupture_ptr`, `quakes_seismogram_ptr`, `quakes_seismogram_samples`, `quakes_stations_count`, `quakes_stations_ptr`, `quakes_stress_ptr` |
+| drawing | `quakes_commands_len`, `quakes_commands_ptr`, `quakes_encode`, `quakes_mesh_count`, `quakes_mesh_indices_len`, `quakes_mesh_indices_ptr`, `quakes_mesh_surface_len`, `quakes_mesh_surface_ptr`, `quakes_mesh_version`, `quakes_mesh_vertices_len`, `quakes_mesh_vertices_ptr`, `quakes_texture_count`, `quakes_texture_height`, `quakes_texture_pixels_len`, `quakes_texture_pixels_ptr`, `quakes_texture_srgb`, `quakes_texture_version`, `quakes_texture_width` |
 
 ### glaciers: `simbiguity_glaciers_wasm.wasm`, `engines/glaciers.js`
 
@@ -624,3 +625,11 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `evolution_abi_version`, `evolution_last_error_len`, `evolution_last_error_ptr` |
 | simulation | `evolution_advance`, `evolution_fingerprint`, `evolution_free`, `evolution_new`, `evolution_readouts`, `evolution_series_len`, `evolution_series_ptr`, `evolution_set_dominance`, `evolution_set_migration`, `evolution_set_population`, `evolution_set_predation`, `evolution_set_soot`, `evolution_set_year`, `evolution_text_ptr` |
 | render & camera | `evolution_commands_ptr`, `evolution_encode`, `evolution_mesh_count`, `evolution_mesh_indices_len`, `evolution_mesh_indices_ptr`, `evolution_mesh_surface_len`, `evolution_mesh_surface_ptr`, `evolution_mesh_version`, `evolution_mesh_vertices_len`, `evolution_mesh_vertices_ptr`, `evolution_orbit`, `evolution_texture_count`, `evolution_texture_height`, `evolution_texture_pixels_len`, `evolution_texture_pixels_ptr`, `evolution_texture_srgb`, `evolution_texture_width`, `evolution_zoom` |
+
+### ice: `simbiguity_ice_wasm.wasm`, `engines/ice.js`
+
+| Group | Exports |
+|---|---|
+| status | `ice_abi_version`, `ice_last_error_len`, `ice_last_error_ptr` |
+| simulation | `ice_advance`, `ice_fingerprint`, `ice_free`, `ice_new`, `ice_orbit`, `ice_profile_len`, `ice_profile_ptr`, `ice_readouts`, `ice_set_load`, `ice_set_salinity`, `ice_set_snow_depth`, `ice_set_thickness`, `ice_set_weather`, `ice_text_ptr`, `ice_zoom` |
+| drawing | `ice_commands_ptr`, `ice_encode`, `ice_mesh_count`, `ice_mesh_indices_len`, `ice_mesh_indices_ptr`, `ice_mesh_surface_len`, `ice_mesh_surface_ptr`, `ice_mesh_version`, `ice_mesh_vertices_len`, `ice_mesh_vertices_ptr`, `ice_texture_count`, `ice_texture_height`, `ice_texture_pixels_len`, `ice_texture_pixels_ptr`, `ice_texture_srgb`, `ice_texture_width` |

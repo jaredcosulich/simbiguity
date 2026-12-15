@@ -1,0 +1,28 @@
+[package]
+name = "simbiguity-ice"
+description = "Floating lake and sea ice covers: freshwater 4 °C density maximum and autumn turnover, UNESCO EOS-80 seawater freezing and brine rejection, Stefan/Anderson/Lebedev ice growth with snow insulation and flooding, Gold's safe-load rule, and 2D wind-driven ice drift with pressure ridges and leads."
+readme = "README.md"
+keywords = ["simulation", "ice", "sea-ice", "limnology", "no-std"]
+categories = ["simulation", "science", "no-std"]
+include = ["src/**", "examples/**", "Cargo.toml", "README.md"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[package.metadata.docs.rs]
+features = ["std"]
+
+[features]
+default = ["std"]
+std = ["simbiguity-math/std", "simbiguity-core/std"]
+
+[dependencies]
+simbiguity-math = { path = "../simbiguity-math", version = "0.3.0", default-features = false }
+simbiguity-core = { path = "../simbiguity-core", version = "0.3.0", default-features = false }
+
+[[example]]
+name = "ice_quickstart"
+test = true

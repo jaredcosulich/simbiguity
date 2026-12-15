@@ -1,0 +1,21 @@
+[[capability]]
+name = "2D sea-ice free drift, pressure ridges, and open leads"
+description = "Two-category area/thickness 2D wind-driven ice pack with Nansen free-drift stress balance U_i/U_a = √(ρ_a C_a / (ρ_w C_w)) turned by an Ekman angle, conservative upwind volume transport, Thorndike/Hibler ridging that conserves ice volume to machine precision, and diverging wind opening refreezing leads."
+demo = "demos/frozen-lake/#preset=polar-sea"
+model = "Quadratic air/water drag free drift with Ekman turning, finite-volume upwind advection, and factor-5 ridge area redistribution."
+assumptions = [
+    "Free-drift velocity with coastal no-normal-flux walls; viscous-plastic internal stress rheology is deferred.",
+    "CFL-substepped explicit upwind fluxes ensure exact volume conservation and non-negativity.",
+]
+valid_range = "Grid dimensions >= 2×2, positive cell size and drag/density parameters, Ekman angle −90..+90°."
+references = [
+    { title = "Thorndike et al., The thickness distribution of sea ice, J. Geophys. Res. 80 (1975)", url = "https://doi.org/10.1029/JC080i033p04501" },
+    { title = "Hibler, A dynamic thermodynamic sea ice model, J. Phys. Oceanogr. 9 (1979)", url = "https://doi.org/10.1175/1520-0485(1979)009<0815:ADTSIM>2.0.CO;2" },
+]
+proves = [
+    "tests/acceptance::free_drift_wind_factor",
+    "tests/acceptance::ridging_conserves_ice_volume",
+    "tests/acceptance::divergence_opens_leads",
+    "tests/acceptance::ice_deterministic_replay",
+    "tests/acceptance::ice_pack_256x256_step",
+]

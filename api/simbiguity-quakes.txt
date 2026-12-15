@@ -42,6 +42,24 @@ block.rs: impl SingleBlock :: pub fn config(&self) -> SingleBlockConfig
 block.rs: impl SingleBlock :: pub fn theoretical_stick_period(&self) -> f64
 block.rs: impl SingleBlock :: pub fn theoretical_slip_duration(&self) -> f64
 block.rs: impl SingleBlock :: pub fn events(&self) -> &[QuakeEvent]
+building_row.rs: pub struct BuildingRowState
+building_row.rs: struct BuildingRowState :: pub time_s: f64
+building_row.rs: struct BuildingRowState :: pub steps: u64
+building_row.rs: struct BuildingRowState :: pub buildings: Vec<Building>
+building_row.rs: pub enum BuildingRowInput
+building_row.rs: BuildingRowInput :: SetUniformAcceleration(Vec2)
+building_row.rs: BuildingRowInput :: SetGroundVelocity
+building_row.rs: BuildingRowInput :: Reset
+building_row.rs: pub struct BuildingRowSnapshot
+building_row.rs: pub struct BuildingRow
+building_row.rs: impl BuildingRow :: pub fn new(buildings: Vec<Building>) -> Self
+building_row.rs: impl BuildingRow :: pub fn valley_town(epicentre_xy_km: Vec2) -> Result<Self, QuakesError>
+building_row.rs: impl BuildingRow :: pub fn buildings(&self) -> &[Building]
+building_row.rs: impl BuildingRow :: pub fn buildings_mut(&mut self) -> &mut [Building]
+building_row.rs: impl BuildingRow :: pub fn time_s(&self) -> f64
+building_row.rs: impl BuildingRow :: pub fn reset(&mut self)
+building_row.rs: impl BuildingRow :: pub fn step_with_fault(&mut self, dt: Seconds, fault: &Fault)
+building_row.rs: impl BuildingRow :: pub fn step_with_events(&mut self, dt: Seconds, events: &[QuakeEvent], time_s: f64, wave_model: WaveModel)
 burridge_knopoff.rs: pub enum BkBoundary
 burridge_knopoff.rs: BkBoundary :: Free
 burridge_knopoff.rs: BkBoundary :: Fixed
@@ -219,6 +237,7 @@ ofc_types.rs: OfcInput :: SetLoadingRate(f64)
 ofc_types.rs: OfcInput :: AddCellStress
 ofc_types.rs: OfcInput :: TriggerNextEvent
 ofc_types.rs: OfcInput :: ClearCatalog
+structures.rs: pub use crate::building_row::{BuildingRow, BuildingRowInput, BuildingRowSnapshot, BuildingRowState}
 structures.rs: pub const STOREY_HEIGHT_M: f64 = 3.0
 structures.rs: pub const DEFAULT_DAMPING_RATIO: f64 = 0.05
 structures.rs: pub const PERIOD_PER_STOREY_S: f64 = 0.1
@@ -254,24 +273,6 @@ structures.rs: impl Building :: pub fn roof_drift_m(&self) -> f64
 structures.rs: impl Building :: pub fn drift_ratio(&self) -> f64
 structures.rs: impl Building :: pub fn step_accel(&mut self, dt: f64, accel_m_s2: Vec2)
 structures.rs: impl Building :: pub fn reset(&mut self)
-structures.rs: pub struct BuildingRowState
-structures.rs: struct BuildingRowState :: pub time_s: f64
-structures.rs: struct BuildingRowState :: pub steps: u64
-structures.rs: struct BuildingRowState :: pub buildings: Vec<Building>
-structures.rs: pub enum BuildingRowInput
-structures.rs: BuildingRowInput :: SetUniformAcceleration(Vec2)
-structures.rs: BuildingRowInput :: SetGroundVelocity
-structures.rs: BuildingRowInput :: Reset
-structures.rs: pub struct BuildingRowSnapshot
-structures.rs: pub struct BuildingRow
-structures.rs: impl BuildingRow :: pub fn new(buildings: Vec<Building>) -> Self
-structures.rs: impl BuildingRow :: pub fn valley_town(epicentre_xy_km: Vec2) -> Result<Self, QuakesError>
-structures.rs: impl BuildingRow :: pub fn buildings(&self) -> &[Building]
-structures.rs: impl BuildingRow :: pub fn buildings_mut(&mut self) -> &mut [Building]
-structures.rs: impl BuildingRow :: pub fn time_s(&self) -> f64
-structures.rs: impl BuildingRow :: pub fn reset(&mut self)
-structures.rs: impl BuildingRow :: pub fn step_with_fault(&mut self, dt: Seconds, fault: &Fault)
-structures.rs: impl BuildingRow :: pub fn step_with_events(&mut self, dt: Seconds, events: &[QuakeEvent], time_s: f64, wave_model: WaveModel)
 structures.rs: pub fn response_spectrum(periods_s: &[f64], damping_ratio: f64, ground_accel_m_s2: &[f64], dt_s: f64) -> Result<Vec<f64>, QuakesError>
 waves.rs: pub struct WaveModel
 waves.rs: struct WaveModel :: pub vp_km_s: f64

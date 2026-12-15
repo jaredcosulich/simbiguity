@@ -13,6 +13,7 @@ aperture.rs: impl Pinhole :: pub fn diffraction_blur(&self, screen_distance: f64
 aperture.rs: impl Pinhole :: pub fn blur(&self, screen_distance: f64, object_distance: f64, wavelength: f64) -> Result<f64, OpticsError>
 aperture.rs: pub fn rayleigh_optimum(screen_distance: f64, wavelength: f64) -> Result<f64, OpticsError>
 caustics.rs: pub const WATER_REFRACTIVE_INDEX: f64 = 1.333
+caustics.rs: pub use crate::spectral::{caustic_irradiance_grid_rgb, caustic_irradiance_rgb, water_dispersion_indices, SpectralCausticMap, WATER_DISPERSION_RGB}
 caustics.rs: pub struct CausticMap
 caustics.rs: struct CausticMap :: pub width: usize
 caustics.rs: struct CausticMap :: pub height: usize
@@ -65,7 +66,7 @@ lib.rs: pub mod obscura
 lib.rs: pub mod ray_matrix
 lib.rs: pub mod trace
 lib.rs: pub use aperture::{f_number, image_illuminance, rayleigh_optimum, Pinhole, GREEN}
-lib.rs: pub use caustics::{caustic_irradiance, caustic_irradiance_grid, fresnel_transmittance, water_lens_focal_depth, water_lens_heights, CausticMap, WATER_REFRACTIVE_INDEX}
+lib.rs: pub use caustics::{caustic_irradiance, caustic_irradiance_grid, caustic_irradiance_grid_rgb, caustic_irradiance_rgb, fresnel_transmittance, water_dispersion_indices, water_lens_focal_depth, water_lens_heights, CausticMap, SpectralCausticMap, WATER_DISPERSION_RGB, WATER_REFRACTIVE_INDEX}
 lib.rs: pub use error::OpticsError
 lib.rs: pub use lens::{lensmaker, Image, ThinLens}
 lib.rs: pub use mirror::{reflect, ConeMirror, CylinderMirror, PlaneMirror, SphericalMirror}
@@ -131,6 +132,24 @@ ray_matrix.rs: impl RayMatrix :: pub fn system(elements: &[RayMatrix]) -> RayMat
 ray_matrix.rs: impl RayMatrix :: pub fn apply(&self, ray: Ray) -> Ray
 ray_matrix.rs: impl RayMatrix :: pub fn focal_length(&self) -> Result<f64, OpticsError>
 ray_matrix.rs: impl RayMatrix :: pub fn back_focal_distance(&self) -> Result<f64, OpticsError>
+spectral.rs: pub const WATER_DISPERSION_RGB: [f64; 3] = [1.331, 1.335, 1.340]
+spectral.rs: pub fn water_dispersion_indices(exaggeration: f64) -> Result<[f64; 3], OpticsError>
+spectral.rs: pub struct SpectralCausticMap
+spectral.rs: struct SpectralCausticMap :: pub width: usize
+spectral.rs: struct SpectralCausticMap :: pub height: usize
+spectral.rs: struct SpectralCausticMap :: pub cell_size: f64
+spectral.rs: struct SpectralCausticMap :: pub refractive_indices: [f64; 3]
+spectral.rs: struct SpectralCausticMap :: pub channels: [Vec<f64>; 3]
+spectral.rs: struct SpectralCausticMap :: pub flat_irradiance: [f64; 3]
+spectral.rs: struct SpectralCausticMap :: pub incident_power: [f64; 3]
+spectral.rs: struct SpectralCausticMap :: pub transmitted_power: [f64; 3]
+spectral.rs: impl SpectralCausticMap :: pub fn irradiance_at(&self, i: usize, j: usize) -> [f64; 3]
+spectral.rs: impl SpectralCausticMap :: pub fn ratio_rgb(&self, i: usize, j: usize) -> [f64; 3]
+spectral.rs: impl SpectralCausticMap :: pub fn mean_ratio_rgb(&self) -> [f64; 3]
+spectral.rs: impl SpectralCausticMap :: pub fn peak_ratio_rgb(&self) -> [f64; 3]
+spectral.rs: impl SpectralCausticMap :: pub fn total_floor_power_rgb(&self) -> [f64; 3]
+spectral.rs: pub fn caustic_irradiance_rgb(heights: &[f64], cell_size: f64, sun_dir: Vec3, depth: f64, n_rgb: [f64; 3]) -> Result<SpectralCausticMap, OpticsError>
+spectral.rs: pub fn caustic_irradiance_grid_rgb(heights: &[f64], width: usize, height: usize, cell_size: f64, sun_dir: Vec3, depth: f64, n_rgb: [f64; 3]) -> Result<SpectralCausticMap, OpticsError>
 trace.rs: pub struct Surface
 trace.rs: struct Surface :: pub z: f64
 trace.rs: struct Surface :: pub radius: f64

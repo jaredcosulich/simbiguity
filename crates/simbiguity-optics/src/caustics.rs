@@ -31,6 +31,11 @@ use crate::error::{positive, OpticsError};
 /// Refractive index of fresh water at 20 °C for visible light.
 pub const WATER_REFRACTIVE_INDEX: f64 = 1.333;
 
+pub use crate::spectral::{
+    caustic_irradiance_grid_rgb, caustic_irradiance_rgb, water_dispersion_indices,
+    SpectralCausticMap, WATER_DISPERSION_RGB,
+};
+
 /// Irradiance map on a horizontal floor lit by sunlight refracted through a
 /// water surface.
 #[derive(Debug, Clone, PartialEq)]
@@ -260,6 +265,30 @@ pub fn caustic_irradiance_grid(
         return Err(OpticsError::InvalidParameter("sun direction"));
     }
 
+    let mut scratch = vec![0.0_f64; width * 8];
+    caustic_channel_with_scratch(
+        heights,
+        width,
+        height,
+        cell,
+        sun,
+        depth,
+        n_water,
+        &mut scratch,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn caustic_channel_with_scratch(
+    heights: &[f64],
+    width: usize,
+    height: usize,
+    cell: f64,
+    sun: Vec3,
+    depth: f64,
+    n_water: f64,
+    scratch: &mut [f64],
+) -> Result<CausticMap, OpticsError> {
     let count = heights.len();
     let inv_cell = 1.0 / cell;
     let half_inv_cell = 0.5 * inv_cell;
@@ -267,7 +296,6 @@ pub fn caustic_irradiance_grid(
     let eta2 = eta * eta;
 
     let mut irradiance = vec![0.0_f64; count];
-    let mut scratch = vec![0.0_f64; width * 8];
     let (row0_dx, rest) = scratch.split_at_mut(width);
     let (row0_dz, rest) = rest.split_at_mut(width);
     let (mut cur_dx, rest) = rest.split_at_mut(width);

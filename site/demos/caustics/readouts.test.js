@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 import {
   computeEnergyRelativeError,
   formatControlLabels,
+  formatDispersionLabel,
   formatEnergyError,
   formatReadouts,
 } from "./readouts.js";
@@ -88,5 +89,40 @@ describe("formatReadouts", () => {
     );
     assert.equal(lensRo.focusDepth, "1.20 m");
     assert.equal(lensRo.energyError, "1.0e-10");
+  });
+
+  // Verifies spectral readouts format RGB refractive indices and chromatic focus shift
+  test("formats RGB refractive indices and chromatic focal separation", () => {
+    const specRo = formatReadouts(
+      {
+        transmittance: 0.9796,
+        meanRatio: 1.0,
+        peakRatio: 3.1,
+        transmittedPower: 3.5,
+        totalFloorPower: 3.5,
+        lensFocalDepth: 1.0,
+        nRed: 1.331,
+        nGreen: 1.335,
+        nBlue: 1.34,
+        maxChannelEnergyError: 1e-14,
+        focalSeparation: 0.02,
+      },
+      0.25,
+      1.333,
+    );
+    assert.equal(specRo.nRgb, "1.331 / 1.335 / 1.340");
+    assert.equal(specRo.focalSeparation, "2.0 cm");
+    assert.equal(specRo.energyError, "< 1e-12");
+  });
+});
+
+describe("formatDispersionLabel", () => {
+  // Verifies dispersion slider labels distinguish achromatic, physical, intermediate, and prism scales
+  test("formats dispersion multiplier labels across the full slider range", () => {
+    assert.equal(formatDispersionLabel(0.0), "0.0× (achromatic)");
+    assert.equal(formatDispersionLabel(1.0), "1.0× (physical)");
+    assert.equal(formatDispersionLabel(1.8), "1.8×");
+    assert.equal(formatDispersionLabel(3.0), "3.0× (prism)");
+    assert.equal(formatDispersionLabel(Number.NaN), "1.0× (physical)");
   });
 });

@@ -6613,6 +6613,7 @@
         "xtask/src/release.rs::changelog",
         "xtask/src/release.rs::changelog_section",
         "xtask/src/release.rs::commit_folded_changelog",
+        "xtask/src/release.rs::manifest",
         "xtask/src/release.rs::prepare_release_changelog",
         "xtask/src/release.rs::readme",
         "xtask/src/release.rs::run",
@@ -6720,9 +6721,12 @@
         "xtask/src/realism_ground_truth.rs::ground_truth_cmd",
         "xtask/src/realism_twinkle.rs::twinkle_cmd",
         "xtask/src/release.rs::changelog",
+        "xtask/src/release.rs::demos",
+        "xtask/src/release.rs::manifest",
         "xtask/src/release.rs::readme",
         "xtask/src/release.rs::run",
         "xtask/src/shader_parity.rs::run",
+        "xtask/src/timing_survey.rs::run",
         "xtask/src/webgpu_prototype.rs::run"
       ],
       "name": "main",
@@ -6734,8 +6738,10 @@
         "check_bench",
         "check_cmd",
         "collect",
+        "demos",
         "first",
         "ground_truth_cmd",
+        "manifest",
         "map",
         "migrate_all",
         "migrate_budget_file",
@@ -12363,7 +12369,8 @@
         "xtask/src/release.rs::run"
       ],
       "imports": [
-        "xtask/src/main.rs::__file_root__"
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/release.rs::report_regeneration"
       ],
       "name": "changelog",
       "namedMethods": [
@@ -12427,6 +12434,7 @@
         "xtask/src/release.rs::run"
       ],
       "imports": [
+        "xtask/src/release.rs::manifest",
         "xtask/src/release.rs::workspace_version"
       ],
       "name": "check_workspace_version",
@@ -12456,6 +12464,7 @@
     "xtask/src/release.rs::demos": {
       "filePath": "xtask/src/release.rs",
       "importedBy": [
+        "xtask/src/main.rs::main",
         "xtask/src/main.rs::main",
         "xtask/src/release.rs::manifest"
       ],
@@ -12492,9 +12501,13 @@
       "filePath": "xtask/src/release.rs",
       "importedBy": [
         "xtask/src/main.rs::main",
+        "xtask/src/main.rs::main",
+        "xtask/src/release.rs::check_workspace_version",
         "xtask/src/release.rs::check_workspace_version",
         "xtask/src/release.rs::demos",
         "xtask/src/release.rs::run",
+        "xtask/src/release.rs::run",
+        "xtask/src/release.rs::workspace_version",
         "xtask/src/release.rs::workspace_version"
       ],
       "imports": [
@@ -12576,10 +12589,12 @@
     "xtask/src/release.rs::readme": {
       "filePath": "xtask/src/release.rs",
       "importedBy": [
-        "xtask/src/main.rs::main"
+        "xtask/src/main.rs::main",
+        "xtask/src/release.rs::demos"
       ],
       "imports": [
-        "xtask/src/main.rs::__file_root__"
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/release.rs::report_regeneration"
       ],
       "name": "readme",
       "namedMethods": [
@@ -12611,6 +12626,7 @@
         "xtask/src/release.rs::check_workspace_version",
         "xtask/src/release.rs::commit_folded_changelog",
         "xtask/src/release.rs::git",
+        "xtask/src/release.rs::manifest",
         "xtask/src/release.rs::parse_args",
         "xtask/src/release.rs::parse_semver",
         "xtask/src/release.rs::prepare_release_changelog",
@@ -12629,7 +12645,9 @@
       "importedBy": [
         "xtask/src/release.rs::check_workspace_version"
       ],
-      "imports": [],
+      "imports": [
+        "xtask/src/release.rs::manifest"
+      ],
       "name": "workspace_version",
       "namedMethods": [
         "lines",
@@ -21470,6 +21488,7 @@
         "xtask/src/shader_parity_pbr_baked.rs",
         "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/simd_tests.rs",
+        "xtask/src/timing_survey.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/wasm_size_reduction.rs",
         "xtask/src/webgpu_bvh.rs",
@@ -21566,6 +21585,8 @@
         "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
@@ -21582,6 +21603,8 @@
         "xtask/src/shader_parity_pbr_baked.rs",
         "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/simd_tests.rs",
+        "xtask/src/timing_survey.rs",
+        "xtask/src/timing_survey.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/wasm_size_reduction.rs",
         "xtask/src/webgpu_bvh.rs",
@@ -22097,6 +22120,11 @@
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
@@ -22130,6 +22158,9 @@
         "xtask/src/main.rs"
       ],
       "imports": [
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",

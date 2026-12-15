@@ -58,12 +58,15 @@ pub mod lens;
 pub mod mirror;
 pub mod obscura;
 pub mod ray_matrix;
+mod spectral;
 pub mod trace;
 
 pub use aperture::{f_number, image_illuminance, rayleigh_optimum, Pinhole, GREEN};
 pub use caustics::{
-    caustic_irradiance, caustic_irradiance_grid, fresnel_transmittance, water_lens_focal_depth,
-    water_lens_heights, CausticMap, WATER_REFRACTIVE_INDEX,
+    caustic_irradiance, caustic_irradiance_grid, caustic_irradiance_grid_rgb,
+    caustic_irradiance_rgb, fresnel_transmittance, water_dispersion_indices,
+    water_lens_focal_depth, water_lens_heights, CausticMap, SpectralCausticMap,
+    WATER_DISPERSION_RGB, WATER_REFRACTIVE_INDEX,
 };
 pub use error::OpticsError;
 pub use lens::{lensmaker, Image, ThinLens};

@@ -10,8 +10,18 @@ export const MIN_SUN_ALT = 20;
 export const MAX_SUN_ALT = 90;
 export const MIN_LENS_RADIUS = 0.15;
 export const MAX_LENS_RADIUS = 0.45;
+export const MIN_DISPERSION = 0.0;
+export const MAX_DISPERSION = 3.0;
 
 export const VALID_PRESETS = Object.freeze(["still", "ripples", "drop", "lens"]);
+export const VALID_BASINS = Object.freeze(["pool", "creek"]);
+export const VALID_MODES = Object.freeze(["poke", "orbit"]);
+
+export const DEFAULT_CAMERA = Object.freeze({
+  yaw: 0.58,
+  pitch: 0.72,
+  dist: 2.68,
+});
 
 export const PRESET_SUMMARIES = Object.freeze({
   still:
@@ -30,29 +40,51 @@ export function clampNumber(value, min, max, fallback) {
 
 export function createInitialState() {
   return {
+    basin: "pool",
     preset: "ripples",
     depth: 1.0,
     sunAltDeg: 75,
     sunAzDeg: 28,
+    dispersion: 1.0,
     lensRadius: 0.25,
     playing: true,
+    mode: "poke",
+    yaw: DEFAULT_CAMERA.yaw,
+    pitch: DEFAULT_CAMERA.pitch,
+    dist: DEFAULT_CAMERA.dist,
   };
 }
 
 export function parseHash(hashStr = "") {
   const params = new URLSearchParams(String(hashStr).replace(/^#/, ""));
+  const rawBasin = params.get("basin");
+  const basin = VALID_BASINS.includes(rawBasin) ? rawBasin : "pool";
   const rawPreset = params.get("preset");
   const preset = VALID_PRESETS.includes(rawPreset) ? rawPreset : "ripples";
+  const rawMode = params.get("mode");
+  const mode = VALID_MODES.includes(rawMode) ? rawMode : "poke";
   const depth = parseFloat(params.get("depth"));
   const sun = parseFloat(params.get("sun"));
+  const az = parseFloat(params.get("az"));
+  const dispersion = parseFloat(params.get("dispersion"));
   const radius = parseFloat(params.get("radius"));
+  const yaw = parseFloat(params.get("yaw"));
+  const pitch = parseFloat(params.get("pitch"));
+  const dist = parseFloat(params.get("dist"));
   const steps = parseInt(params.get("steps"), 10);
   const playParam = params.get("play");
   return {
+    basin,
     preset,
+    mode,
     depth: clampNumber(depth, MIN_DEPTH, MAX_DEPTH, 1.0),
     sun: clampNumber(sun, MIN_SUN_ALT, MAX_SUN_ALT, preset === "lens" ? 90 : 75),
+    az: clampNumber(az, -180, 180, 28),
+    dispersion: clampNumber(dispersion, MIN_DISPERSION, MAX_DISPERSION, 1.0),
     radius: clampNumber(radius, MIN_LENS_RADIUS, MAX_LENS_RADIUS, 0.25),
+    yaw: Number.isFinite(yaw) ? yaw : DEFAULT_CAMERA.yaw,
+    pitch: clampNumber(pitch, 0.14, 1.48, DEFAULT_CAMERA.pitch),
+    dist: clampNumber(dist, 1.35, 7.5, DEFAULT_CAMERA.dist),
     steps: Number.isFinite(steps) && steps >= 0 ? steps : null,
     play: playParam === "0" ? false : playParam === "1" ? true : null,
   };
@@ -60,9 +92,15 @@ export function parseHash(hashStr = "") {
 
 export function serializeHash(state) {
   const params = new URLSearchParams();
+  if (state.basin && VALID_BASINS.includes(state.basin) && state.basin !== "pool") {
+    params.set("basin", state.basin);
+  }
   params.set("preset", VALID_PRESETS.includes(state.preset) ? state.preset : "ripples");
   params.set("depth", clampNumber(state.depth, MIN_DEPTH, MAX_DEPTH, 1.0).toFixed(2));
   params.set("sun", String(Math.round(clampNumber(state.sunAltDeg, MIN_SUN_ALT, MAX_SUN_ALT, 75))));
+  if (Number.isFinite(state.dispersion) && Math.abs(state.dispersion - 1.0) > 0.01) {
+    params.set("dispersion", clampNumber(state.dispersion, MIN_DISPERSION, MAX_DISPERSION, 1.0).toFixed(1));
+  }
   if (state.preset === "lens") {
     params.set("radius", clampNumber(state.lensRadius, MIN_LENS_RADIUS, MAX_LENS_RADIUS, 0.25).toFixed(2));
   }

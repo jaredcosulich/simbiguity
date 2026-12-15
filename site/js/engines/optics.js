@@ -1,7 +1,19 @@
 import { bridgeFromExports, loadBridge } from "./bridge.js";
 import { EXPORTS } from "./optics.exports.js";
+import {
+  encodeBasinCode,
+  renderCausticFrame,
+  uploadCausticMeshes,
+  uploadCausticTextures,
+} from "./optics-scene.js";
 
-export { EXPORTS };
+export {
+  EXPORTS,
+  encodeBasinCode,
+  renderCausticFrame,
+  uploadCausticMeshes,
+  uploadCausticTextures,
+};
 
 export const ENGINE = "optics";
 export const ABI_VERSION = 1;
@@ -20,6 +32,21 @@ export function decodePoolEval(buf) {
     time: buf[9],
     lensFocalDepth: buf[10],
     surfaceMaxAbs: buf[11],
+  };
+}
+
+export function decodeSpectralEval(buf) {
+  const base = decodePoolEval(buf);
+  return {
+    ...base,
+    nRed: buf[12],
+    nGreen: buf[13],
+    nBlue: buf[14],
+    peakRed: buf[15],
+    peakGreen: buf[16],
+    peakBlue: buf[17],
+    maxChannelEnergyError: buf[18],
+    focalSeparation: buf[19],
   };
 }
 
@@ -104,6 +131,59 @@ function wrapBridge(bridge) {
         ),
       );
       return decodeDepthProfile(bridge.f64(wasm.optics_out_ptr(), wasm.optics_out_len()));
+    }
+
+    setBasin(basin = "pool") {
+      bridge.check(wasm.optics_caustics_set_basin(this.handle, encodeBasinCode(basin)));
+    }
+
+    setDispersion(scale = 1.0) {
+      bridge.check(wasm.optics_caustics_set_dispersion(this.handle, scale));
+    }
+
+    setCamera({ yaw = 0.62, pitch = 0.64, distance = 3.15 } = {}) {
+      bridge.check(wasm.optics_caustics_set_camera(this.handle, yaw, pitch, distance));
+    }
+
+    orbit(dYawDeg, dPitchDeg) {
+      bridge.check(wasm.optics_caustics_orbit(this.handle, dYawDeg, dPitchDeg));
+    }
+
+    zoom(factor) {
+      bridge.check(wasm.optics_caustics_zoom(this.handle, factor));
+    }
+
+    pokeAt(px, py, width, height, radius = 0.13, amplitude = 0.022) {
+      const res = wasm.optics_caustics_poke_at(
+        this.handle,
+        px,
+        py,
+        width,
+        height,
+        radius,
+        amplitude,
+      );
+      if (res < 0) throw new Error(bridge.lastError());
+      return res > 0;
+    }
+
+    evalSpectral({ sunAltDeg = 75, sunAzDeg = 28, depth = 1.0, dispersion = 1.0 } = {}) {
+      bridge.check(
+        wasm.optics_caustics_eval_spectral(this.handle, sunAltDeg, sunAzDeg, depth, dispersion),
+      );
+      return decodeSpectralEval(bridge.f64(wasm.optics_out_ptr(), wasm.optics_out_len()));
+    }
+
+    uploadMeshes(exec) {
+      uploadCausticMeshes(wasm, bridge, this.handle, exec);
+    }
+
+    uploadTextures(exec, dynamicOnly = false) {
+      uploadCausticTextures(wasm, bridge, this.handle, exec, dynamicOnly);
+    }
+
+    renderFrame(width, height) {
+      return renderCausticFrame(wasm, bridge, this.handle, width, height);
     }
   }
 

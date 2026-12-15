@@ -3714,6 +3714,51 @@
       "runner": "realtime-budget"
     },
     {
+      "description": "Exercises all 3D caustics C-ABI exports: basin, dispersion, camera, ray-pick poke, spectral evaluation, mesh/texture accessors, and frame encoding.",
+      "file": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+      "format": "cargo",
+      "key": "caustics_abi::tests::optics_caustics_abi_round_trips_3d_scene_and_spectral_metrics",
+      "line": 378,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Closed water volume mesh has valid triangle indices and updates wave heights in-place.",
+      "file": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
+      "format": "cargo",
+      "key": "caustics_geometry::tests::water_volume_mesh_is_valid_and_updates_heights",
+      "line": 453,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Beer-Lambert water absorption attenuates red significantly faster than blue.",
+      "file": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
+      "format": "cargo",
+      "key": "caustics_lighting::tests::beer_lambert_attenuates_red_stronger_than_blue",
+      "line": 293,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "CausticsScene constructs both basins, picks center water rays, and encodes 3D frames.",
+      "file": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
+      "format": "cargo",
+      "key": "caustics_scene::tests::caustics_scene_toggles_basins_picks_water_and_encodes",
+      "line": 486,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Procedural pool and creek textures have expected dimensions, color-space flags, and bounded channels.",
+      "file": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
+      "format": "cargo",
+      "key": "caustics_textures::tests::procedural_textures_and_color_helpers_stay_in_bounds",
+      "line": 286,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The cost of continuous collision in a room of 200 bodies is paid only by the bodies that need it: in a second of 20 keys falling among 180 resting boxes, never more than the 20 keys (plus nothing else) are swept in any step. (Wall-clock cost is machine-dependent and is reported by the `drop_table` example instead.)",
       "file": "crates/simbiguity-physics/src/ccd_scene_tests.rs",
       "format": "cargo",
@@ -29769,12 +29814,30 @@
       "runner": "cargo"
     },
     {
+      "description": "Equal refractive indices `[n, n, n]` reproduce scalar `caustic_irradiance` identically across all three RGB channels.",
+      "file": "crates/simbiguity-optics/src/spectral.rs",
+      "format": "cargo",
+      "key": "spectral::tests::achromatic_spectral_matches_scalar_caustics",
+      "line": 373,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Eight bands are an approximation: banded daylight lands within 5 % of neutral in every channel, which is why [`rgb`] white-balances against it rather than trusting it to be exactly white.",
       "file": "crates/simbiguity-render/src/spectral.rs",
       "format": "cargo",
       "key": "spectral::tests::banded_daylight_is_nearly_neutral",
       "line": 307,
       "registeredAt": "2026-12-07T04:45:05.446308247+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Blue sunlight (`n_B = 1.340`) refracts more strongly than red (`n_R = 1.331`), focusing shallower below a `R = 0.25 m` spherical water bump both analytically (`f(n_R) - f(n_B) ≈ 0.020 m`) and in the simulated RGB caustic depth sweep.",
+      "file": "crates/simbiguity-optics/src/spectral.rs",
+      "format": "cargo",
+      "key": "spectral::tests::blue_focuses_shallower_than_red_in_water",
+      "line": 321,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "cargo"
     },
     {
@@ -29820,6 +29883,33 @@
       "key": "spectral::tests::scene_spectral_albedo",
       "line": 317,
       "registeredAt": "2026-12-07T04:45:05.446308247+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`SpectralCausticMap` accessors and `caustic_irradiance_grid_rgb` handle rectangular grids, OOB queries, zero-flat fallback, and invalid arguments.",
+      "file": "crates/simbiguity-optics/src/spectral.rs",
+      "format": "cargo",
+      "key": "spectral::tests::spectral_caustic_map_accessors_and_error_validation",
+      "line": 422,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Total floor power equals Fresnel-transmitted power for R, G, and B channels independently on a wavy water surface under oblique sunlight.",
+      "file": "crates/simbiguity-optics/src/spectral.rs",
+      "format": "cargo",
+      "key": "spectral::tests::spectral_caustics_conserves_power_per_channel",
+      "line": 283,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`water_dispersion_indices` maps `0.0` to achromatic green, `1.0` to `WATER_DISPERSION_RGB`, scales linearly for `> 1`, and rejects invalid inputs.",
+      "file": "crates/simbiguity-optics/src/spectral.rs",
+      "format": "cargo",
+      "key": "spectral::tests::water_dispersion_indices_scales_and_rejects_invalid",
+      "line": 395,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "cargo"
     },
     {
@@ -32071,6 +32161,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies poking a static lens or still pool switches to playing drop mode while ripples stay intact",
+      "file": "site/demos/caustics/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › activates dynamic drop mode on static presets and preserves dynamic presets",
+      "line": 39,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Mode 2 adds light to light, the way glows and sparks brighten what is behind them.",
       "file": "site/js/gl-ops.test.js",
       "format": "junit-xml",
@@ -32896,6 +32995,15 @@
       "key": "test › builds shader variants and rejects missing anchors or unknown mutation names",
       "line": 120,
       "registeredAt": "2026-12-12T10:18:56.033725099+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies six interior wave sources stay inside the pool span with positive frequency and amplitude",
+      "file": "site/demos/caustics/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › builds six interior wave sources scaled to pool span",
+      "line": 25,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "node"
     },
     {
@@ -33920,7 +34028,7 @@
       "file": "site/demos/caustics/readouts.test.js",
       "format": "junit-xml",
       "key": "test › computes relative difference and guards zero transmitted power",
-      "line": 14,
+      "line": 15,
       "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
@@ -34649,7 +34757,7 @@
       "file": "site/js/engines/optics.test.js",
       "format": "junit-xml",
       "key": "test › decodes all twelve f64 pool metrics in order",
-      "line": 29,
+      "line": 34,
       "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
@@ -34705,6 +34813,15 @@
       "key": "test › decodes back front and disabled culling modes",
       "line": 184,
       "registeredAt": "2026-12-08T16:12:24.974676784+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies decodeSpectralEval decodes all 20 spectral metrics including RGB indices and focal shift",
+      "file": "site/js/engines/optics.test.js",
+      "format": "junit-xml",
+      "key": "test › decodes base and spectral metrics from 20 f64 floats",
+      "line": 144,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "node"
     },
     {
@@ -34919,7 +35036,7 @@
       "file": "site/js/engines/optics.test.js",
       "format": "junit-xml",
       "key": "test › decodes paired depth and peakRatio floats and handles empty input",
-      "line": 51,
+      "line": 56,
       "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
@@ -35542,6 +35659,15 @@
       "key": "test › degrades to an inline unavailable note when bench data is null or undefined",
       "line": 145,
       "registeredAt": "2026-12-07T20:40:57.049061511+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies 3D scene methods delegate basin, dispersion, camera, poke, spectral eval, and uploads",
+      "file": "site/js/engines/optics.test.js",
+      "format": "junit-xml",
+      "key": "test › delegates 3D scene controls, mesh and texture uploads, and frame encoding",
+      "line": 197,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "node"
     },
     {
@@ -37696,6 +37822,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies spectral readouts format RGB refractive indices and chromatic focus shift",
+      "file": "site/demos/caustics/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats RGB refractive indices and chromatic focal separation",
+      "line": 95,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Formats Reiter and Gravner-Griffeath telemetry into readout text pairs.",
       "file": "site/demos/winter/crystal-studio.test.js",
       "format": "junit-xml",
@@ -37907,7 +38042,7 @@
       "file": "site/demos/caustics/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats bridge metrics and falls back to analytic focal depth when non-lens",
-      "line": 58,
+      "line": 59,
       "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
@@ -37979,7 +38114,7 @@
       "file": "site/demos/caustics/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats control values and button flags for ripples and lens presets",
-      "line": 34,
+      "line": 35,
       "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
@@ -38035,6 +38170,15 @@
       "key": "test › formats dendrochronology readouts for drought and drought-free states",
       "line": 100,
       "registeredAt": "2026-12-14T20:25:14.567751874+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies dispersion slider labels distinguish achromatic, physical, intermediate, and prism scales",
+      "file": "site/demos/caustics/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats dispersion multiplier labels across the full slider range",
+      "line": 121,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "node"
     },
     {
@@ -38618,7 +38762,7 @@
       "file": "site/demos/caustics/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats sub-1e-12 errors as machine zero and larger values exponentially",
-      "line": 24,
+      "line": 25,
       "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
@@ -41237,7 +41381,7 @@
       "file": "site/demos/caustics/state.test.js",
       "format": "junit-xml",
       "key": "test › maps client coordinates into pool metres with 5 percent edge margins",
-      "line": 103,
+      "line": 125,
       "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
@@ -41518,6 +41662,15 @@
       "key": "test › maps pointer events into world coordinates for click and drag",
       "line": 213,
       "registeredAt": "2026-12-14T23:02:37.181265799+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies basin preset names and numeric tags map to 0 for pool and 1 for creek",
+      "file": "site/js/engines/optics.test.js",
+      "format": "junit-xml",
+      "key": "test › maps pool and creek names and numeric codes consistently",
+      "line": 164,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "node"
     },
     {
@@ -41896,6 +42049,15 @@
       "key": "test › measures interior parity and pass diffs accurately",
       "line": 289,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies URL hash parameters merge into demo state while returning parsed init overrides",
+      "file": "site/demos/caustics/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › merges basin, dispersion, camera, and preset hash fields",
+      "line": 55,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "node"
     },
     {
@@ -47128,6 +47290,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies basin caption switches cleanly between sunlit ceramic pool and pebble creek copy",
+      "file": "site/demos/caustics/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › returns pool and creek descriptions",
+      "line": 16,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Returns a fresh mutable copy of the requested scene preset or defaults to well-mixed.",
       "file": "site/demos/epidemics/state.test.js",
       "format": "junit-xml",
@@ -48338,7 +48509,7 @@
       "file": "site/demos/caustics/state.test.js",
       "format": "junit-xml",
       "key": "test › scales proportionally and caps at pool span limit",
-      "line": 95,
+      "line": 117,
       "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
@@ -48520,6 +48691,15 @@
       "key": "test › serializes state and includes radius only for lens preset",
       "line": 77,
       "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies serializeHash round-trips ripples, creek basin, dispersion, and lens states through parseHash",
+      "file": "site/demos/caustics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › serializes state and includes radius, basin, and dispersion when non-default",
+      "line": 85,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "node"
     },
     {
@@ -49850,7 +50030,7 @@
       "file": "site/js/engines/optics.test.js",
       "format": "junit-xml",
       "key": "test › surfaces bridge last error when pool creation fails",
-      "line": 124,
+      "line": 129,
       "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
@@ -50221,6 +50401,15 @@
       "key": "test › syncs scene metadata tabs speed and pause button text",
       "line": 54,
       "registeredAt": "2026-12-09T12:08:14.898226717+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies DOM control sync holds Loading until first frame and updates aria-selected and labels",
+      "file": "site/demos/caustics/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › syncs slider values, aria attributes, and Loading placeholder",
+      "line": 124,
+      "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "node"
     },
     {
@@ -51146,7 +51335,7 @@
       "file": "site/demos/caustics/state.test.js",
       "format": "junit-xml",
       "key": "test › updates preset and playing flag for static, dynamic, and fixed-step modes",
-      "line": 120,
+      "line": 142,
       "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
@@ -51848,7 +52037,7 @@
       "file": "site/js/engines/optics.test.js",
       "format": "junit-xml",
       "key": "test › wraps CausticPool methods and splits surface and floor RGBA views",
-      "line": 64,
+      "line": 69,
       "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },

@@ -21,8 +21,17 @@
 
 extern crate alloc;
 
+mod caustics_abi;
+mod caustics_geometry;
+mod caustics_lighting;
+mod caustics_scene;
+mod caustics_textures;
+
+pub use caustics_abi::*;
+
 use alloc::string::String;
 use alloc::vec::Vec;
+use caustics_scene::CausticsScene;
 use simbiguity_core::Simulation;
 use simbiguity_math::{float, Vec3};
 use simbiguity_optics::{
@@ -37,34 +46,48 @@ const POOL_WAVE_SPEED: f64 = 0.35;
 /// Courant number below the 9-point stencil CFL limit (√3/2 ≈ 0.866).
 const POOL_COURANT: f64 = 0.60;
 
-struct PoolSession {
-    tank: Tank,
-    cell_size: f64,
+pub(crate) struct PoolSession {
+    pub(crate) tank: Tank,
+    pub(crate) cell_size: f64,
     /// When `Some`, overrides the ripple tank surface with a static water-lens
     /// spherical cap of curvature radius `lens_radius`.
-    lens_heights: Option<Vec<f64>>,
-    lens_radius: f64,
+    pub(crate) lens_heights: Option<Vec<f64>>,
+    pub(crate) lens_radius: f64,
+    /// Lazily initialized 3D `simbiguity-render` pool & creek scene.
+    pub(crate) scene_3d: Option<CausticsScene>,
 }
 
 impl PoolSession {
-    fn heights(&self) -> &[f64] {
+    pub(crate) fn heights(&self) -> &[f64] {
         match &self.lens_heights {
             Some(h) => h.as_slice(),
             None => self.tank.field(),
         }
     }
+
+    pub(crate) fn scene_mut(&mut self) -> &mut CausticsScene {
+        let nx = self.tank.nx();
+        let ny = self.tank.ny();
+        let span = (nx - 1) as f64 * self.cell_size;
+        self.scene_3d
+            .get_or_insert_with(|| CausticsScene::new(nx, ny, span))
+    }
+
+    pub(crate) fn scene_ref(&self) -> Option<&CausticsScene> {
+        self.scene_3d.as_ref()
+    }
 }
 
-static mut POOLS: Vec<Option<PoolSession>> = Vec::new();
-static mut OUT_F64: Vec<f64> = Vec::new();
+pub(crate) static mut POOLS: Vec<Option<PoolSession>> = Vec::new();
+pub(crate) static mut OUT_F64: Vec<f64> = Vec::new();
 static mut OUT_RGBA: Vec<u8> = Vec::new();
 static mut LAST_ERR: String = String::new();
 
-unsafe fn clear_err() {
+pub(crate) unsafe fn clear_err() {
     LAST_ERR.clear();
 }
 
-unsafe fn fail_i32(code: i32, msg: &str) -> i32 {
+pub(crate) unsafe fn fail_i32(code: i32, msg: &str) -> i32 {
     LAST_ERR.clear();
     LAST_ERR.push_str(msg);
     code
@@ -76,7 +99,7 @@ unsafe fn fail_u32(msg: &str) -> u32 {
     0
 }
 
-fn optics_err_msg(err: OpticsError) -> &'static str {
+pub(crate) fn optics_err_msg(err: OpticsError) -> &'static str {
     match err {
         OpticsError::InvalidParameter(what) => what,
         OpticsError::ImageAtInfinity => "image at infinity",
@@ -85,7 +108,7 @@ fn optics_err_msg(err: OpticsError) -> &'static str {
     }
 }
 
-fn wave_err_msg(err: WaveError) -> &'static str {
+pub(crate) fn wave_err_msg(err: WaveError) -> &'static str {
     match err {
         WaveError::InvalidParameter(what) => what,
         WaveError::CflViolated { .. } => "CFL limit exceeded",
@@ -94,7 +117,7 @@ fn wave_err_msg(err: WaveError) -> &'static str {
     }
 }
 
-fn sun_vector(alt_deg: f64, az_deg: f64) -> Option<Vec3> {
+pub(crate) fn sun_vector(alt_deg: f64, az_deg: f64) -> Option<Vec3> {
     if !alt_deg.is_finite() || !az_deg.is_finite() {
         return None;
     }
@@ -302,6 +325,7 @@ pub unsafe extern "C" fn optics_pool_new(nx: u32, ny: u32, cell_size: f64) -> u3
         cell_size,
         lens_heights: None,
         lens_radius: 0.25,
+        scene_3d: None,
     };
     POOLS.push(Some(session));
     POOLS.len() as u32
@@ -321,7 +345,7 @@ pub unsafe extern "C" fn optics_pool_free(handle: u32) -> i32 {
     }
 }
 
-unsafe fn with_pool(handle: u32, f: impl FnOnce(&mut PoolSession) -> i32) -> i32 {
+pub(crate) unsafe fn with_pool(handle: u32, f: impl FnOnce(&mut PoolSession) -> i32) -> i32 {
     let idx = (handle as usize).wrapping_sub(1);
     match POOLS.get_mut(idx) {
         Some(Some(pool)) => f(pool),
@@ -518,6 +542,9 @@ pub unsafe extern "C" fn optics_pool_depth_profile(
 }
 
 #[cfg(test)]
+pub(crate) static ABI_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -536,6 +563,7 @@ mod tests {
     /// and clean error handling on invalid handles and arguments.
     #[test]
     fn optics_wasm_bridge_round_trips_pool_eval_and_depth_profile() {
+        let _guard = ABI_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         assert_eq!(optics_abi_version(), 1);
         let t0 = optics_fresnel_transmittance(1.0, 1.0, 1.333);
         assert!((t0 - 0.9796).abs() <= 1e-3);

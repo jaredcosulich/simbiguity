@@ -69,18 +69,40 @@ describe("parseHash", () => {
     assert.equal(drop.sun, 20);
     assert.equal(drop.steps, 34);
     assert.equal(drop.play, true);
+
+    const creek = parseHash("#basin=creek&dispersion=4.5&mode=orbit&pitch=0.01&dist=99&az=45");
+    assert.equal(creek.basin, "creek");
+    assert.equal(creek.dispersion, 3.0);
+    assert.equal(creek.mode, "orbit");
+    assert.equal(creek.pitch, 0.14);
+    assert.equal(creek.dist, 7.5);
+    assert.equal(creek.az, 45);
   });
 });
 
 describe("serializeHash", () => {
-  // Verifies serializeHash round-trips ripples and lens states through parseHash
-  test("serializes state and includes radius only for lens preset", () => {
+  // Verifies serializeHash round-trips ripples, creek basin, dispersion, and lens states through parseHash
+  test("serializes state and includes radius, basin, and dispersion when non-default", () => {
     const ripplesHash = serializeHash({ preset: "ripples", depth: 1.25, sunAltDeg: 62, lensRadius: 0.25 });
     assert.equal(ripplesHash.includes("radius="), false);
     const parsedRipples = parseHash(ripplesHash);
     assert.equal(parsedRipples.preset, "ripples");
     assert.equal(parsedRipples.depth, 1.25);
     assert.equal(parsedRipples.sun, 62);
+
+    const creekHash = serializeHash({
+      basin: "creek",
+      preset: "ripples",
+      depth: 0.75,
+      sunAltDeg: 28,
+      dispersion: 2.2,
+      lensRadius: 0.25,
+    });
+    assert.equal(creekHash.includes("basin=creek"), true);
+    assert.equal(creekHash.includes("dispersion=2.2"), true);
+    const parsedCreek = parseHash(creekHash);
+    assert.equal(parsedCreek.basin, "creek");
+    assert.equal(parsedCreek.dispersion, 2.2);
 
     const lensHash = serializeHash({ preset: "lens", depth: 1.0, sunAltDeg: 90, lensRadius: 0.30 });
     assert.equal(lensHash.includes("radius=0.30"), true);

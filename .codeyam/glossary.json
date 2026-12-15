@@ -3753,6 +3753,22 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
   },
   {
+    "description": "Applies URL hash configuration to the 3D caustics pool basin, dispersion, orbit camera, and active surface preset.",
+    "filePath": "site/demos/caustics/demo.js",
+    "name": "applyHashState",
+    "scenarios": [
+      "caustics-still-pool",
+      "caustics-gentle-ripples",
+      "caustics-single-drop-ring",
+      "caustics-water-lens-focus-at-1m",
+      "caustics-water-lens-blurred-at-2m-depth"
+    ],
+    "tags": [
+      "caustics",
+      "demo"
+    ]
+  },
+  {
     "description": "Applies optional URL-parsed walk and look offsets to the Flagship WASM view before first frame capture.",
     "filePath": "site/demos/flagship-room/demo.js",
     "name": "applyInitialCameraPose",
@@ -4338,6 +4354,12 @@
       "spatial"
     ],
     "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
+  },
+  {
+    "description": "Applies sunlit outdoor `Daylight`, `SkyIbl`, exposure, and sky clear color to `scene` for `(sun_alt_deg, sun_az_deg)`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
+    "name": "apply_sunlit_lighting",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs"
   },
   {
     "description": "Applies one conservative finite-volume diffusion and upwind habitat-gradient advection substep across all species.",
@@ -5249,6 +5271,12 @@
     "testFile": "crates/simbiguity-texture/src/maps.rs"
   },
   {
+    "description": "Bakes the live dispersive RGB floor caustic texture with Beer–Lambert absorption and solar altitude tint onto `tex`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
+    "name": "bake_floor_caustics_texture",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs"
+  },
+  {
     "description": "Bakes the upsampled alpine rock, blue glacial ice, ELA contour, moraine arcs, and scoured bed texture.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/textures.rs",
     "name": "bake_glacier_texture",
@@ -5386,6 +5414,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bakes the submerged wall texture (`nx × 64`): dry cobalt waterline mosaic band above `y = 0`, submerged tile / earthy bank with dancing caustics below.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
+    "name": "bake_wall_caustics_texture",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs"
   },
   {
     "description": "Bakes weathered brass with fingerprints on handled stems and dark oxide / verdigris tarnish concentrated in concave crevices.",
@@ -5632,6 +5666,16 @@
     "testFile": "crates/simbiguity-epidemics/src/compartments/mod.rs"
   },
   {
+    "description": "Returns the 3D viewport caption describing the active ceramic pool or pebble creek basin preset.",
+    "filePath": "site/demos/caustics/controls.js",
+    "name": "basinCaptionFor",
+    "tags": [
+      "caustics",
+      "demo"
+    ],
+    "testFile": "site/demos/caustics/controls.test.js"
+  },
+  {
     "description": "Labels a reaction's numbers as measured or fitted for the readouts.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/readouts.rs",
     "name": "basis",
@@ -5730,6 +5774,12 @@
       "forest"
     ],
     "testFile": "crates/simbiguity-plants/src/forest/tests.rs"
+  },
+  {
+    "description": "Computes Beer–Lambert RGB transmittance `exp(-σ_a * depth * path_scale)`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
+    "name": "beer_lambert_rgb",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs"
   },
   {
     "description": "Computes Beer-Lambert depth-tinted turquoise-to-deep-blue water color blended with aerated whitewater foam.",
@@ -6029,6 +6079,16 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Wires click and input event listeners on basin tabs, wave preset tabs, pointer mode tabs, sliders, and action buttons.",
+    "filePath": "site/demos/caustics/controls.js",
+    "name": "bindControlEvents",
+    "tags": [
+      "caustics",
+      "demo"
+    ],
+    "testFile": "site/demos/caustics/controls.test.js"
   },
   {
     "description": "Turns each room or air button click into a state change for the light-in-the-air demo.",
@@ -8031,6 +8091,18 @@
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
+    "description": "Populates the 32 submerged 3D river cobbles and mossy creek bank boulders (initially hidden until [`crate::caustics_scene::BasinKind::Creek`] is active).",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
+    "name": "build_creek_environment",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs"
+  },
+  {
+    "description": "Precomputes linear RGB riverbed gravel & smooth pebble albedo (`nx × ny`).",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
+    "name": "build_creek_floor_albedo",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
+  },
+  {
     "description": "Constructs a Mendelian CrossReport with Punnett square, exact ratios, seeded or historical counts, and chi-squared.",
     "filePath": "crates/simbiguity-life-wasm/src/cross.rs",
     "name": "build_cross_report",
@@ -8599,6 +8671,12 @@
     "testFile": "xtask/src/fit_material_specs.rs"
   },
   {
+    "description": "Builds a tangent-space normal map for organic river pebbles.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
+    "name": "build_pebble_normal_texture",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
+  },
+  {
     "description": "Builds a seeded 256-entry Fisher-Yates permutation table for tileable 3D Perlin cloud noise.",
     "filePath": "crates/simbiguity-render/src/clouds.rs",
     "name": "build_perm",
@@ -8647,6 +8725,18 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Builds travertine coping slabs, sunlit courtyard patio strips, and the brushed-chrome pool ladder, returning `(coping_nodes, ladder_nodes, apron_long, apron_side)`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
+    "name": "build_pool_architecture",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs"
+  },
+  {
+    "description": "Precomputes linear RGB ceramic pool-tile albedo (`nx × ny`).",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
+    "name": "build_pool_floor_albedo",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
   },
   {
     "description": "Constructs the 64x64 SpatialPopulations simulation, synchronized 0D PointBaseline, and warmup schedule for a SpatialPreset.",
@@ -8800,6 +8890,12 @@
       "rings"
     ],
     "testFile": "crates/simbiguity-texture/src/wood_rings.rs"
+  },
+  {
+    "description": "Builds a mossy rocky creek-bank texture.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
+    "name": "build_riverbank_texture",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
   },
   {
     "description": "Builds the lightning-rod and pitched-roof house rolling-sphere protection preset.",
@@ -9236,6 +9332,18 @@
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
+    "description": "Builds a tangent-space normal map for ceramic tiles with recessed grout seams.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
+    "name": "build_tile_normal_texture",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
+  },
+  {
+    "description": "Builds a warm travertine / limestone coping texture.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
+    "name": "build_travertine_texture",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
+  },
+  {
     "description": "Builds a three-tier conifer canopy mesh for the Forest Edge wind preset.",
     "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
     "name": "build_tree_canopy_mesh",
@@ -9349,6 +9457,12 @@
     "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
   },
   {
+    "description": "Builds a closed thin optical water sheet (`0.075 m` thickness): an animated `res × res` top wave surface plus a shallow bottom back-face so `transmission.frag` refracts submerged tiles locally beneath each wave crest without ray-marching outside the pool rim onto the coping deck.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
+    "name": "build_water_volume_mesh",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs"
+  },
+  {
     "description": "Constructs scene 3 with four stations at 10, 40, 100, and 200 km.",
     "filePath": "crates/simbiguity-quakes-wasm/src/scenes.rs",
     "name": "build_waves_scene",
@@ -9421,6 +9535,18 @@
       "joints"
     ],
     "testFile": "crates/simbiguity-physics-view/src/mechanisms/room.rs"
+  },
+  {
+    "description": "Builds a vertical XY quad centred on the origin facing +Z with UVs `[0, 1]²`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
+    "name": "build_xy_quad",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs"
+  },
+  {
+    "description": "Builds a horizontal XZ quad centred on the origin facing +Y with UVs `[0, 1]²`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
+    "name": "build_xz_quad",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs"
   },
   {
     "description": "The point light a circuit bulb adds to the scene: lumens from absorbed watts, none when blown or unpowered.",
@@ -10204,6 +10330,16 @@
     "testFile": "crates/simbiguity-quakes/tests/acceptance.rs"
   },
   {
+    "description": "Computes one wavelength channel's pool-floor caustic irradiance map using a caller-owned row scratch buffer shared across spectral channels.",
+    "filePath": "crates/simbiguity-optics/src/caustics.rs",
+    "name": "caustic_channel_with_scratch",
+    "tags": [
+      "caustics",
+      "optics"
+    ],
+    "testFile": "crates/simbiguity-optics/src/caustics.rs"
+  },
+  {
     "description": "Computes an energy-conserving pool-floor caustic irradiance map for a square N by N water height field.",
     "filePath": "crates/simbiguity-optics/src/caustics.rs",
     "name": "caustic_irradiance",
@@ -10222,6 +10358,18 @@
       "optics"
     ],
     "testFile": "crates/simbiguity-optics/src/caustics.rs"
+  },
+  {
+    "description": "Computes a dispersive RGB pool-floor caustic map for a rectangular `width × height` water height field (row-major, `j * width + i`). See [`caustic_irradiance_rgb`] for conventions and invariants. # Errors [`OpticsError::InvalidParameter`] for invalid dimensions, non-finite heights, non-positive spacing/depth, any `n_rgb[c] < 1`, or invalid sun direction.",
+    "filePath": "crates/simbiguity-optics/src/spectral.rs",
+    "name": "caustic_irradiance_grid_rgb",
+    "testFile": "crates/simbiguity-optics/src/spectral.rs"
+  },
+  {
+    "description": "Computes a dispersive RGB pool-floor caustic map for a **square** `N × N` water height field (`heights.len() == N * N`, `N >= 2`) using refractive indices `n_rgb = [n_R, n_G, n_B]` (typically [`WATER_DISPERSION_RGB`]). Each channel independently conserves total transmitted power to machine precision; with equal indices `[n, n, n]` every channel reproduces [`crate::caustic_irradiance`] identically. # Errors [`OpticsError::InvalidParameter`] if `heights` is not a square grid of at least `2 × 2` finite values, `cell_size ≤ 0`, `depth ≤ 0`, any channel in `n_rgb` is non-finite or `< 1`, or `sun_dir` is zero or at/below the horizon.",
+    "filePath": "crates/simbiguity-optics/src/spectral.rs",
+    "name": "caustic_irradiance_rgb",
+    "testFile": "crates/simbiguity-optics/src/spectral.rs"
   },
   {
     "description": "The cube root of a positive number.",
@@ -18060,6 +18208,17 @@
     "testFile": "site/js/engines/turbid.test.js"
   },
   {
+    "description": "Decodes the 20-element f64 WASM output buffer from optics_caustics_eval_spectral into named pool and spectral dispersion metrics.",
+    "filePath": "site/js/engines/optics.js",
+    "name": "decodeSpectralEval",
+    "tags": [
+      "caustics",
+      "optics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/optics.test.js"
+  },
+  {
     "description": "Decodes the flat f64 buffer from perception_staircase_replay including NaN-to-null threshold mapping.",
     "filePath": "site/js/engines/perception.js",
     "name": "decodeStaircaseReplayOutput",
@@ -19525,6 +19684,22 @@
     ],
     "tags": [
       "hello-circuit"
+    ]
+  },
+  {
+    "description": "Uploads scene meshes and dynamic caustic textures to WebGL2Executor, encodes a 3D frame, and paces GPU presentation without re-evaluating optics.",
+    "filePath": "site/demos/caustics/demo.js",
+    "name": "draw3dOnly",
+    "scenarios": [
+      "caustics-still-pool",
+      "caustics-gentle-ripples",
+      "caustics-single-drop-ring",
+      "caustics-water-lens-focus-at-1m",
+      "caustics-water-lens-blurred-at-2m-depth"
+    ],
+    "tags": [
+      "caustics",
+      "demo"
     ]
   },
   {
@@ -21983,19 +22158,6 @@
     "testFile": "crates/simbiguity-glaciers/src/tests.rs"
   },
   {
-    "description": "Launches a ripple impulse in the WASM CausticPool at the pointer location on either pool canvas.",
-    "filePath": "site/demos/caustics/demo.js",
-    "name": "dropAtPointer",
-    "scenarios": [
-      "caustics-single-drop-ring",
-      "caustics-gentle-ripples"
-    ],
-    "tags": [
-      "caustics",
-      "demo"
-    ]
-  },
-  {
     "description": "Scene: a floor, a fixed thin sheet and an item released above it with a seeded random tilt, spin and offset.",
     "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
     "name": "drop_scene",
@@ -22415,6 +22577,17 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-render/src/frame.rs"
+  },
+  {
+    "description": "Encodes a basin preset name or numeric tag into the WASM C-ABI integer code (0 for pool, 1 for creek).",
+    "filePath": "site/js/engines/optics-scene.js",
+    "name": "encodeBasinCode",
+    "tags": [
+      "caustics",
+      "optics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/optics.test.js"
   },
   {
     "description": "Encodes a JS hemisphere string ('left' or 'right') into the perception WASM ABI integer code.",
@@ -27373,6 +27546,16 @@
     "testFile": "site/demos/garden/state.test.js"
   },
   {
+    "description": "Formats the chromatic dispersion exaggeration multiplier slider value with physical, achromatic, or prism annotations.",
+    "filePath": "site/demos/caustics/readouts.js",
+    "name": "formatDispersionLabel",
+    "tags": [
+      "caustics",
+      "demo"
+    ],
+    "testFile": "site/demos/caustics/readouts.test.js"
+  },
+  {
     "description": "Formats simulated seconds into readable seconds, minutes or hours strings.",
     "filePath": "site/demos/moisture/state.js",
     "name": "formatDuration",
@@ -30668,6 +30851,12 @@
       "reference-renderer"
     ],
     "testFile": "site/demos/materials/state.test.js"
+  },
+  {
+    "description": "Deterministic 2D integer hash mapped to `[0, 1]`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
+    "name": "hash_2d",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
   },
   {
     "description": "Hashes integer 2D lattice coordinates and a 64-bit seed deterministically to a float in 0..1.",
@@ -35727,6 +35916,12 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Converts a linear light component `[0, 1]` to an 8-bit sRGB channel byte.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
+    "name": "linear_to_srgb_u8",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
+  },
+  {
     "description": "Helper for linearize_bjt",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "linearize_bjt",
@@ -39043,6 +39238,22 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Computes scaled WebGL2 backing pixel dimensions for the 3D caustics canvas using device pixel ratio and FramePacer scale.",
+    "filePath": "site/demos/caustics/demo.js",
+    "name": "measureCanvas",
+    "scenarios": [
+      "caustics-still-pool",
+      "caustics-gentle-ripples",
+      "caustics-single-drop-ring",
+      "caustics-water-lens-focus-at-1m",
+      "caustics-water-lens-blurred-at-2m-depth"
+    ],
+    "tags": [
+      "caustics",
+      "demo"
+    ]
+  },
+  {
     "description": "Compares GPU-readback shadow visibility against a Rust-emitted reference grid across the interior pixel margin.",
     "filePath": "scripts/shader-parity/shadow-filter.js",
     "name": "measureInteriorParity",
@@ -39255,6 +39466,16 @@
       "snow"
     ],
     "testFile": "crates/simbiguity-snow/src/tests.rs"
+  },
+  {
+    "description": "Merges parsed URL hash query parameters into the active caustics demo state and returns the updated state plus preset overrides.",
+    "filePath": "site/demos/caustics/controls.js",
+    "name": "mergeHashState",
+    "tags": [
+      "caustics",
+      "demo"
+    ],
+    "testFile": "site/demos/caustics/controls.test.js"
   },
   {
     "description": "Merges a weather control change into page state, clearing manual altitude override when switching viewpoints.",
@@ -41139,6 +41360,12 @@
     "testFile": "crates/simbiguity-sky/src/tides.rs"
   },
   {
+    "description": "Simple deterministic LCG returning `[0, 1)`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
+    "name": "next_rng",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs"
+  },
+  {
     "description": "Computes the next float strictly above a base elevation by at least eps for pit-free Priority-Flood gradients.",
     "filePath": "crates/simbiguity-terrain/src/priority_flood.rs",
     "name": "next_strictly_higher",
@@ -41767,6 +41994,144 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-optics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Word length of the latest encoded 3D draw-command buffer.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_cmd_len",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Pointer to the latest encoded 3D draw-command buffer words.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_cmd_ptr",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Evaluates dispersive RGB spectral caustics, updates the 3D pool/creek scene's caustic textures, water heightfield mesh, and sunlight, and writes 20 spectral metrics to `OUT_F64`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_eval_spectral",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Number of 3D meshes in the caustics scene.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_mesh_count",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Number of `u32` indices in mesh `i`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_mesh_indices_len",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Pointer to `u32` triangle indices of mesh `i`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_mesh_indices_ptr",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Number of `f32` floats in mesh `i`'s surface stream.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_mesh_surface_len",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Pointer to UV + tangent `f32` surface stream of mesh `i`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_mesh_surface_ptr",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Number of `f32` floats in mesh `i`'s vertex buffer.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_mesh_vertices_len",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Pointer to interleaved position + normal `f32` vertices of mesh `i`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_mesh_vertices_ptr",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Orbits the 3D camera by `(d_yaw_deg, d_pitch_deg)` degrees.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_orbit",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Casts a camera ray through pixel `(px, py)` on a `width × height` viewport onto the 3D water surface and injects a circular ripple impulse on hit. Returns `1` on hit, `0` if the ray missed the water surface, or `< 0` on error.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_poke_at",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Encodes one 3D `simbiguity-render` frame for the pool/creek scene at `width × height` pixels into its command buffer; returns the word count.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_render_frame",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Switches the 3D basin preset (`0 = sunlit ceramic pool`, `1 = pebble creek`).",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_set_basin",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Sets the 3D orbit camera coordinates (`yaw`, `pitch` in radians, `distance` in metres).",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_set_camera",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Sets the chromatic dispersion exaggeration multiplier (`0.0..=3.0`, where `1.0` matches physical water dispersion).",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_set_dispersion",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Number of 2D RGBA8 textures in the 3D caustics scene.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_texture_count",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Height in texels of texture `i`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_texture_height",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Byte length of RGBA8 texels of texture `i`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_texture_len",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Pointer to RGBA8 texel bytes of texture `i`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_texture_ptr",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Returns `1` if texture `i` is sRGB-encoded colour, `0` if linear data.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_texture_srgb",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Width in texels of texture `i`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_texture_width",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Zooms the 3D orbit camera by multiplicative `factor`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_zoom",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
   },
   {
     "description": "Maps an OpticsError variant into a static error string for the WASM bridge.",
@@ -47154,6 +47519,22 @@
     "testFile": "site/demos/garden/soil-panel.test.js"
   },
   {
+    "description": "Maps a pointer event on the 3D canvas into backing pixels, ray-picks the water surface in WASM to inject a ripple, and refreshes the scene.",
+    "filePath": "site/demos/caustics/demo.js",
+    "name": "pokeAtEvent",
+    "scenarios": [
+      "caustics-still-pool",
+      "caustics-gentle-ripples",
+      "caustics-single-drop-ring",
+      "caustics-water-lens-focus-at-1m",
+      "caustics-water-lens-blurred-at-2m-depth"
+    ],
+    "tags": [
+      "caustics",
+      "demo"
+    ]
+  },
+  {
     "description": "Evaluates a polynomial in t by Horner's rule, one multiply and add per coefficient.",
     "filePath": "crates/simbiguity-sky/src/moon.rs",
     "name": "poly",
@@ -47787,6 +48168,16 @@
       "batteries"
     ],
     "testFile": "site/demos/rc-charging/torch.test.js"
+  },
+  {
+    "description": "Returns the six interior wave-source coordinates, frequencies, and amplitudes for the gentle ripples preset scaled to the pool span.",
+    "filePath": "site/demos/caustics/controls.js",
+    "name": "presetRippleSources",
+    "tags": [
+      "caustics",
+      "demo"
+    ],
+    "testFile": "site/demos/caustics/controls.test.js"
   },
   {
     "description": "Simulated seconds per tick for a preset: sped up for the torch, real time otherwise.",
@@ -51448,6 +51839,17 @@
       "shadows"
     ],
     "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Encodes one 3D caustics scene frame in WASM and returns a Uint32Array view over the resulting draw-command buffer.",
+    "filePath": "site/js/engines/optics-scene.js",
+    "name": "renderCausticFrame",
+    "tags": [
+      "caustics",
+      "optics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/optics.test.js"
   },
   {
     "description": "Builds a collapsible side-by-side Live, Reference, and FLIP heatmap comparison block for one demo.",
@@ -55478,6 +55880,16 @@
       "demo"
     ],
     "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
+    "description": "Transitions static still or water-lens presets into active dynamic drop playback when the user pokes the water surface.",
+    "filePath": "site/demos/caustics/controls.js",
+    "name": "resolvePokeTransition",
+    "tags": [
+      "caustics",
+      "demo"
+    ],
+    "testFile": "site/demos/caustics/controls.test.js"
   },
   {
     "description": "Merges tab defaults, animal coat preset overrides, and explicit query parameters into a scene config.",
@@ -60595,6 +61007,12 @@
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
+    "description": "Smooth bilinear value noise over `(x, y)`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
+    "name": "smooth_noise",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
+  },
+  {
     "description": "Fast fused `F64x2` damped Jacobi on uniform all-fluid 3D interiors: `out = (1 - ω) x + (ω / 6) (b + x_{i±1} + x_{j±1} + x_{k±1})`.",
     "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
     "name": "smooth_uniform_3d",
@@ -64263,6 +64681,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
   },
   {
+    "description": "Warm-to-neutral solar RGB tint factor for solar altitude `alt_deg` (degrees).",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
+    "name": "sun_rgb_for_altitude",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
+  },
+  {
     "description": "Builds the closed window room the sun demo lights, returning it and the sky slab node outside the window.",
     "filePath": "crates/simbiguity-render-wasm/src/sun_scene.rs",
     "name": "sun_room",
@@ -64982,6 +65406,16 @@
       "snow"
     ],
     "testFile": "site/demos/winter/controls.test.js"
+  },
+  {
+    "description": "Synchronizes slider values, formatted readout labels, aria-selected tab states, cursor class, and loading summary text with demo state.",
+    "filePath": "site/demos/caustics/controls.js",
+    "name": "syncControlsDom",
+    "tags": [
+      "caustics",
+      "demo"
+    ],
+    "testFile": "site/demos/caustics/controls.test.js"
   },
   {
     "description": "Synchronizes slider positions and displayed parameter values from the latest WASM simulation snapshot.",
@@ -67892,6 +68326,12 @@
     "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
   },
   {
+    "description": "Modulates submerged 3D river cobble materials by local caustic irradiance and Beer–Lambert depth attenuation.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
+    "name": "update_creek_cobble_caustics",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs"
+  },
+  {
     "description": "Update the conjugate-gradient search direction p = z + beta * p using F64x2",
     "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
     "name": "update_direction",
@@ -67970,6 +68410,12 @@
     }
   },
   {
+    "description": "Updates the animated `res × res` water top surface heights and normals in-place.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
+    "name": "update_water_volume_mesh",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs"
+  },
+  {
     "description": "Uploads or updates a baked-light TEXTURE_2D_ARRAY atlas command and binds it to the active texture unit.",
     "filePath": "site/js/gl-bindings.js",
     "name": "uploadBakedArrayAtlas",
@@ -67980,6 +68426,28 @@
     "filePath": "site/js/gl-setup.js",
     "name": "uploadBakedArrayTexture",
     "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
+    "description": "Reads all 3D caustics scene vertex, index, and surface buffers from WASM memory and uploads them to WebGL2Executor.",
+    "filePath": "site/js/engines/optics-scene.js",
+    "name": "uploadCausticMeshes",
+    "tags": [
+      "caustics",
+      "optics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/optics.test.js"
+  },
+  {
+    "description": "Reads dynamic or full RGBA8 3D caustics textures and sRGB flags from WASM memory and uploads them to WebGL2Executor.",
+    "filePath": "site/js/engines/optics-scene.js",
+    "name": "uploadCausticTextures",
+    "tags": [
+      "caustics",
+      "optics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/optics.test.js"
   },
   {
     "description": "Uploads static valley meshes, albedo textures, and the 3D Perlin-Worley cloud noise volume to WebGL2Executor.",
@@ -69357,6 +69825,12 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/render.rs"
+  },
+  {
+    "description": "Returns RGB refractive indices `[n_R, n_G, n_B]` for fresh water with dispersion scaled by `exaggeration` around the green primary (`n_G = 1.335`): `0.0` gives achromatic water (`[1.335, 1.335, 1.335]`), `1.0` matches physical [`WATER_DISPERSION_RGB`], and values up to `3.0` exaggerate the prismatic fringes for visual clarity. # Errors [`OpticsError::InvalidParameter`] if `exaggeration` is non-finite, negative, or produces any refractive index below `1.0`.",
+    "filePath": "crates/simbiguity-optics/src/spectral.rs",
+    "name": "water_dispersion_indices",
+    "testFile": "crates/simbiguity-optics/src/spectral.rs"
   },
   {
     "description": "Distributes transpiration demand across wet root-zone cells respecting per-cell extractable water caps",
@@ -72598,6 +73072,17 @@
     "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
   },
   {
+    "description": "Looks up a pool handle's initialized 3D CausticsScene by immutable reference and runs a closure or returns a default fallback.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "with_scene_ref",
+    "tags": [
+      "caustics",
+      "optics",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
     "description": "Looks up a live EpidemicScene handle, executes a fallible operation, and translates EpidemicsError into ERR_PARAM status codes.",
     "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
     "name": "with_scene_res",
@@ -74764,6 +75249,22 @@
       "demo"
     ],
     "testFile": "site/demos/garden/renderer.test.js"
+  },
+  {
+    "description": "Yields to the browser macrotask queue between heavy WebGL2 setup and caustic frame chunks so the main thread stays responsive.",
+    "filePath": "site/demos/caustics/demo.js",
+    "name": "yieldTask",
+    "scenarios": [
+      "caustics-still-pool",
+      "caustics-gentle-ripples",
+      "caustics-single-drop-ring",
+      "caustics-water-lens-focus-at-1m",
+      "caustics-water-lens-blurred-at-2m-depth"
+    ],
+    "tags": [
+      "caustics",
+      "demo"
+    ]
   },
   {
     "description": "Yields a macrotask between WebGL2 uploads so the browser stays responsive.",

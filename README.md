@@ -349,11 +349,11 @@ double as the reference for how your own project can embed the engines.
   and reflected across a calm nocturnal arctic fjord
   ([`crates/simbiguity-aurora`](crates/simbiguity-aurora);
   bridge: [`crates/simbiguity-aurora-wasm`](crates/simbiguity-aurora-wasm)).
-- [Earthquakes from sticking faults: spring-block models, Gutenberg–Richter & seismic waves](site/demos/quakes/) — drag a tectonic spring-block chain through stick-slip cycles matching `2(Fs−Fd)/(k·v)`,
-  watch a 2D Olami–Feder–Christensen fault self-organize over centuries into a straight
-  Gutenberg–Richter power-law line (`b ≈ 1`), triangulate an earthquake epicentre from
-  three live S−P seismograms (`Vp = 6.0`, `Vs = 3.5 km/s`), and feel Joyner–Boore ground
-  shaking arrive later and weaker farther from the rupture
+- [Photorealistic 3D earthquakes: fault cutaway, P/S wavefronts & resonating buildings](site/demos/quakes/) — orbit a photoreal 3D cutaway crust block beneath a sunlit valley town where 2-, 6- and
+  20-storey buildings sway as Newmark-β SDOF oscillators (`T_n ≈ 0.1·N s`) so mid-rise rows
+  resonate hardest under the 1.6 Hz S-wave carrier, watch slipping OFC fault patches flash
+  and radiate P/S wavefronts (`Vp = 6.0`, `Vs = 3.5 km/s`), triangulate epicentres from
+  three hillside seismographs, and compare Joyner–Boore attenuation across distance
   ([`crates/simbiguity-quakes`](crates/simbiguity-quakes);
   bridge: [`crates/simbiguity-quakes-wasm`](crates/simbiguity-quakes-wasm)).
 - [Breaking ocean surf, rip currents & coastal swash](site/demos/surf/) — watch incoming ocean swell shoal over a 3D sloping beach under exact gravity-wave

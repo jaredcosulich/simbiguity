@@ -23,6 +23,10 @@
 //!   causal shaking waveforms for games and seismograms.
 //! - [`Fault`]: unified [`simbiguity_core::Simulation`] + [`simbiguity_core::Snapshot`]
 //!   facade exposing `step(dt)`, `events()`, and `shaking_at(pos, t)`.
+//! - [`SdofOscillator`], [`Building`], [`BuildingRow`], [`response_spectrum`]:
+//!   Newmark average-acceleration SDOF structural dynamics showing height-dependent
+//!   building resonance (`T_n ≈ 0.1 · N` s), where mid-rise buildings tuned near
+//!   the S-wave carrier (`1.6 Hz`, `T ≈ 0.625 s`) amplify roof drift hardest.
 //!
 //! # Quickstart
 //!
@@ -49,12 +53,14 @@ extern crate alloc;
 extern crate std;
 
 pub mod block;
+mod building_row;
 pub mod burridge_knopoff;
 pub mod error;
 pub mod fault;
 pub mod magnitude;
 pub mod ofc;
 mod ofc_types;
+pub mod structures;
 pub mod waves;
 
 pub use block::{
@@ -73,6 +79,11 @@ pub use magnitude::{
     MagnitudeBin, PowerLawFit, QuakeEvent,
 };
 pub use ofc::{OfcBoundary, OfcConfig, OfcFault, OfcInput, OfcSnapshot, OfcState};
+pub use structures::{
+    response_spectrum, Building, BuildingRow, BuildingRowInput, BuildingRowSnapshot,
+    BuildingRowState, SdofOscillator, DEFAULT_DAMPING_RATIO, MAX_STOREYS, PERIOD_PER_STOREY_S,
+    STOREY_HEIGHT_M,
+};
 pub use waves::{
     arrival_times, arrival_times_for_distance, epicentre_from_sp, ground_shaking_at,
     peak_ground_velocity, peak_ground_velocity_with_depth, EpicentreEstimate, GroundMotion,

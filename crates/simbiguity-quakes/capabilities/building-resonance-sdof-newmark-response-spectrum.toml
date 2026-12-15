@@ -1,0 +1,24 @@
+[[capability]]
+name = "Building resonance: Newmark-beta SDOF oscillators and elastic response spectra"
+description = "Deterministic, #![no_std] single-degree-of-freedom structural dynamics (Newmark average-acceleration, gamma=1/2, beta=1/4), multi-storey building rows driven by seismic ground velocity differentiation, and elastic pseudo-acceleration response spectra showing height-dependent resonance."
+demo = "demos/quakes/#scene=town"
+model = "Damped SDOF oscillator m*u'' + c*u' + k*u = -m*a_g(t) with T_n = 0.1*N s, zeta = 5%, integrated by Newmark average acceleration."
+assumptions = [
+    "Linear elastic first-mode lateral shear response with storey height 3.0 m.",
+    "Viscous damping ratio zeta in [0, 1) and storey count in 1..=200.",
+    "Base acceleration obtained by fixed-step backward difference of Fault::shaking_at horizontal velocity.",
+]
+valid_range = "Storeys 1..=200, damping_ratio in [0, 1), positive finite natural periods and time steps."
+references = [
+    { title = "A. K. Chopra, Dynamics of Structures: Theory and Applications to Earthquake Engineering (5th ed., Pearson, 2017)" },
+    { title = "N. M. Newmark, A method of computation for structural dynamics, J. Eng. Mech. Div. ASCE 85(EM3) (1959)" },
+]
+proves = [
+    "tests/acceptance::sdof_free_vibration_period_matches_two_pi_root_m_over_k",
+    "tests/acceptance::sdof_undamped_newmark_conserves_energy",
+    "tests/acceptance::sdof_resonant_amplification_is_one_over_two_zeta",
+    "tests/acceptance::building_period_rule_of_thumb",
+    "tests/acceptance::mid_rise_sways_most_under_s_wave",
+    "tests/acceptance::response_spectrum_peaks_near_s_carrier_period",
+    "tests/acceptance::building_row_deterministic_snapshot",
+]

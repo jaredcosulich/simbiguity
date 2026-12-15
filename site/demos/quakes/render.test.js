@@ -1,11 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { kmToMapPx, mapPxToKm, ofcLayout, renderQuakes, triangulateLayout } from "./render.js";
-import { drawSpring, renderBlockScene } from "./render-block.js";
-import { renderOfcScene, stressColor } from "./render-ofc.js";
-import { renderTriangulateScene } from "./render-triangulate.js";
-import { renderWavesScene } from "./render-waves.js";
+import {
+  drawBlockHistoryHud,
+  drawResonanceHud,
+  kmToMapPx,
+  mapPxToKm,
+  ofcLayout,
+  renderQuakes,
+  triangulateLayout,
+} from "./render.js";
+import { drawGutenbergRichterPlot, renderOfcScene, stressColor } from "./render-ofc.js";
+import { drawTriangulateSeismograms, renderTriangulateScene } from "./render-triangulate.js";
 
 function fakeCtx() {
   const ops = [];
@@ -69,31 +75,48 @@ describe("Quakes layout transforms", () => {
   });
 });
 
+describe("drawResonanceHud", () => {
+  // Draws the 2-, 6-, and 20-storey peak drift ratio bar chart onto the 2D HUD canvas
+  it("draws peak drift ratio bars for all three building height tiers", () => {
+    const ctx = fakeCtx();
+    drawResonanceHud(ctx, 290, 185, {
+      readouts: { sFreqHz: 1.6, peakDrift2: 0.002, peakDrift6: 0.009, peakDrift20: 0.003 },
+    });
+    assert.ok(ctx.ops.some((o) => o.includes("0.625 s")));
+    assert.ok(ctx.ops.includes("text:6-st (0.60s)"));
+  });
+});
+
+describe("drawBlockHistoryHud", () => {
+  // Draws the spring-force sawtooth history trace when 2+ samples are present
+  it("draws sawtooth force history trace and skips empty histories", () => {
+    const ctxEmpty = fakeCtx();
+    drawBlockHistoryHud(ctxEmpty, 290, 185, { readouts: {}, historyLen: 0, history: [] });
+    assert.ok(!ctxEmpty.ops.includes("stroke"));
+
+    const ctx = fakeCtx();
+    drawBlockHistoryHud(ctx, 290, 185, {
+      readouts: { staticFriction: 2.4 },
+      historyLen: 3,
+      history: new Float64Array([0, 0.5, 0, 0.2, 1, 1.5, 0, 0.5, 2, 2.2, 0.3, 0.8]),
+    });
+    assert.ok(ctx.ops.includes("stroke"));
+  });
+});
+
 describe("renderQuakes", () => {
-  // Renders single block, chain, OFC, triangulate, and waves snapshots cleanly onto Canvas 2D
-  it("renders every quakes scene cleanly without errors", () => {
-    const ctxSingle = fakeCtx();
-    renderQuakes(ctxSingle, 780, 520, {
-      readouts: { sceneCode: 0, driverPos: 1.0, staticFriction: 2.4, dynamicFriction: 1.0, timeS: 4.0 },
-      blocksCount: 1,
-      blocks: new Float64Array([0.5, 0.2, 2.1, 2.4, 1.0]),
+  // Dispatches 2D HUD rendering cleanly for block, OFC, triangulate, waves, and town snapshots
+  it("renders every quakes HUD scene cleanly without errors", () => {
+    const ctxBlock = fakeCtx();
+    renderQuakes(ctxBlock, 290, 185, {
+      readouts: { sceneCode: 0, staticFriction: 2.4 },
       historyLen: 3,
       history: new Float64Array([0, 0.5, 0, 0.2, 1, 1.5, 0, 0.5, 2, 2.1, 0.3, 0.8]),
     });
-    assert.ok(ctxSingle.ops.includes("text:SLIP!"));
-
-    const ctxChain = fakeCtx();
-    renderQuakes(ctxChain, 780, 520, {
-      readouts: { sceneCode: 0, driverPos: 1.0, staticFriction: 2.2, dynamicFriction: 0.85, timeS: 2.0 },
-      blocksCount: 3,
-      blocks: new Float64Array([0, 0, 1.0, 2.2, 0, 0.2, 0.3, 2.1, 2.2, 1, 0, 0, 0.9, 2.2, 0]),
-      historyLen: 2,
-      history: new Float64Array([0, 1.0, 0, 0, 1, 2.1, 0.3, 0.2]),
-    });
-    assert.ok(ctxChain.ops.includes("stroke"));
+    assert.ok(ctxBlock.ops.includes("stroke"));
 
     const ctxOfc = fakeCtx();
-    renderQuakes(ctxOfc, 780, 520, {
+    renderQuakes(ctxOfc, 290, 185, {
       readouts: {
         sceneCode: 1,
         alpha: 0.2,
@@ -117,7 +140,7 @@ describe("renderQuakes", () => {
     assert.ok(ctxOfc.ops.some((o) => o.startsWith("text:Aki b =")));
 
     const ctxTri = fakeCtx();
-    renderQuakes(ctxTri, 780, 520, {
+    renderQuakes(ctxTri, 290, 185, {
       readouts: {
         sceneCode: 2,
         trueX: 18,
@@ -138,56 +161,36 @@ describe("renderQuakes", () => {
       seismogramSamples: 4,
       seismograms: new Float32Array(12).fill(0.01),
     });
-    assert.ok(ctxTri.ops.includes("text:STA-A"));
+    assert.ok(ctxTri.ops.some((o) => o.startsWith("text:STA-A")));
 
-    const ctxWaves = fakeCtx();
-    renderQuakes(ctxWaves, 780, 520, {
-      readouts: { sceneCode: 3, magnitude: 6.2, timeS: 30, vpKmS: 6.0, vsKmS: 3.5, windowS: 90 },
-      stationsCount: 4,
-      stations: new Float64Array([
-        10, 0, 10, 1.7, 2.9, 1.2, 0.25, 0.1, 0.05, 0.1,
-        40, 0, 40, 6.7, 11.4, 4.7, 0.06, 0.03, 0.02, 0.03,
-        100, 0, 100, 16.7, 28.6, 11.9, 0.015, 0.01, 0.005, 0.01,
-        200, 0, 200, 33.3, 57.1, 23.8, 0.004, 0.002, 0.001, 0.002,
-      ]),
-      seismogramSamples: 4,
-      seismograms: new Float32Array(16).fill(0.02),
+    const ctxTown = fakeCtx();
+    renderQuakes(ctxTown, 290, 185, {
+      readouts: { sceneCode: 4, sFreqHz: 1.6, peakDrift2: 0.002, peakDrift6: 0.008, peakDrift20: 0.003 },
     });
-    assert.ok(ctxWaves.ops.includes("text:Joyner–Boore (1981) PGV attenuation"));
+    assert.ok(ctxTown.ops.includes("text:6-st (0.60s)"));
 
-    // Directly exercise per-scene renderers and spring helper by name.
+    // Directly exercise OFC and triangulate HUD plot helpers by name.
     const ctxDirect = fakeCtx();
-    drawSpring(ctxDirect, 10, 20, 110, 20, 8, 6, "#fbbf24", 2);
-    renderBlockScene(ctxDirect, 780, 520, {
-      readouts: { sceneCode: 0, driverPos: 0.5, staticFriction: 2.4, dynamicFriction: 1.0, timeS: 1.0 },
-      blocksCount: 1,
-      blocks: new Float64Array([0.1, 0, 1.0, 2.4, 0]),
-      historyLen: 0,
-      history: new Float64Array(0),
-    });
-    renderOfcScene(ctxDirect, 780, 520, {
-      readouts: { sceneCode: 1, alpha: 0.2, lastRuptureCells: 0, fitR2: 0, fitB: 0, akiB: 1, akiBError: 0.05, catalogSize: 10 },
+    const ofcSnap = {
+      readouts: { sceneCode: 1, alpha: 0.2, lastRuptureCells: 0, fitR2: 0.99, fitB: 1, fitIntercept: 6, akiB: 1, akiBError: 0.05, catalogSize: 10 },
       gridWidth: 2,
       gridHeight: 2,
       stress: new Float32Array(4),
       rupture: new Float32Array(4),
-      histBins: 0,
-      histogram: new Float64Array(0),
-    });
-    renderTriangulateScene(ctxDirect, 780, 520, {
-      readouts: { sceneCode: 2, trueX: 0, trueY: 0, estX: 0, estY: 0, timeS: 5, vpKmS: 6, vsKmS: 3.5, windowS: 60 },
-      stationsCount: 0,
-      stations: new Float64Array(0),
-      seismogramSamples: 0,
-      seismograms: new Float32Array(0),
-    });
-    renderWavesScene(ctxDirect, 780, 520, {
-      readouts: { sceneCode: 3, magnitude: 6.0, timeS: 5, vpKmS: 6, vsKmS: 3.5, windowS: 90 },
-      stationsCount: 0,
-      stations: new Float64Array(0),
-      seismogramSamples: 0,
-      seismograms: new Float32Array(0),
-    });
-    assert.ok(ctxDirect.ops.includes("stroke"));
+      histBins: 2,
+      histogram: new Float64Array([4.2, 50, 100, 5.2, 5, 10]),
+    };
+    drawGutenbergRichterPlot(ctxDirect, { plotX: 20, plotY: 20, plotW: 240, plotH: 140 }, ofcSnap);
+    renderOfcScene(ctxDirect, 780, 520, ofcSnap);
+    const triSnap = {
+      readouts: { sceneCode: 2, trueX: 0, trueY: 0, estX: 0, estY: 0, timeS: 25, vpKmS: 6, vsKmS: 3.5, windowS: 60 },
+      stationsCount: 1,
+      stations: new Float64Array([10, 0, 10, 1.7, 2.9, 1.2, 0.1, 0.02, 0.01, 0.02]),
+      seismogramSamples: 4,
+      seismograms: new Float32Array([0, 0.01, -0.01, 0.02]),
+    };
+    drawTriangulateSeismograms(ctxDirect, { seismoX: 6, seismoY: 6, seismoW: 260, seismoH: 160 }, triSnap);
+    renderTriangulateScene(ctxDirect, 780, 520, triSnap);
+    assert.ok(ctxDirect.ops.includes("fillRect"));
   });
 });

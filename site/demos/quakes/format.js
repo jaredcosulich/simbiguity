@@ -1,4 +1,4 @@
-// Formatting helpers for the Earthquakes demo readouts and sliders.
+// Formatting helpers for the 3D Earthquakes demo readouts and sliders.
 
 export function fmtNum(value, digits = 2) {
   if (!Number.isFinite(value)) return "–";
@@ -16,6 +16,11 @@ export function fmtPgv(metersPerSec) {
   if (cmPerSec >= 10) return `${cmPerSec.toFixed(1)} cm/s`;
   if (cmPerSec >= 1) return `${cmPerSec.toFixed(2)} cm/s`;
   return `${cmPerSec.toFixed(3)} cm/s`;
+}
+
+export function fmtDriftPct(ratio) {
+  if (!Number.isFinite(ratio) || ratio < 0) return "–";
+  return `${(ratio * 100).toFixed(3)}%`;
 }
 
 export function fmtMoment(momentNm) {
@@ -43,11 +48,13 @@ export function formatSliderValues(state) {
       ? "+1,000 quakes"
       : state.scene === "block"
         ? "+60 steps"
-        : "+5 s";
+        : "+2 s";
   return {
-    speedLabel: `${Number(state.speed).toFixed(2)} m/s`,
-    alphaLabel: Number(state.alpha).toFixed(2),
-    magLabel: `Mw ${Number(state.magnitude).toFixed(1)}`,
+    speedLabel: `${Number(state.speed ?? 0.28).toFixed(2)} m/s`,
+    alphaLabel: Number(state.alpha ?? 0.22).toFixed(2),
+    magLabel: `Mw ${Number(state.magnitude ?? 6.0).toFixed(1)}`,
+    slowLabel: `${Number(state.timeScale ?? 0.4).toFixed(2)}×`,
+    gainLabel: `×${Math.round(Number(state.visualGain ?? 12))}`,
     stepLabel,
     playLabel: state.play ? "Pause" : "Play",
   };
@@ -110,6 +117,18 @@ export function readoutTextFor(snap) {
       values["wave-100"] = `${fmtPgv(s[26])} (S−P ${s[25].toFixed(1)} s)`;
       values["wave-200"] = `${fmtPgv(s[36])} (S−P ${s[35].toFixed(1)} s)`;
     }
+  } else if (r.sceneCode === 4) {
+    const sPeriod = r.sFreqHz > 0 ? 1 / r.sFreqHz : 0.625;
+    values["town-time"] = `${fmtNum(r.timeS, 2)} s (Mw ${fmtNum(r.magnitude, 1)})`;
+    values["town-speriod"] = `${sPeriod.toFixed(3)} s (${fmtNum(r.sFreqHz || 1.6, 1)} Hz)`;
+    values["town-b2"] = `T = 0.20 s · peak ${fmtDriftPct(r.peakDrift2)}`;
+    values["town-b6"] = `T = 0.60 s · peak ${fmtDriftPct(r.peakDrift6)}`;
+    values["town-b20"] = `T = 2.00 s · peak ${fmtDriftPct(r.peakDrift20)}`;
+    const ratio6 =
+      Math.max(r.peakDrift2 || 0, r.peakDrift20 || 0) > 1e-9
+        ? (r.peakDrift6 || 0) / Math.max(r.peakDrift2 || 0, r.peakDrift20 || 0)
+        : 0;
+    values["town-ratio"] = ratio6 > 0 ? `${ratio6.toFixed(2)}× mid-rise amplification` : "awaiting S-wave";
   }
 
   return { values, labels };

@@ -1231,6 +1231,711 @@
       ],
       "name": "state"
     },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes-wasm/src/scene3d/mod.rs::QuakesView3d",
+        "crates/simbiguity-quakes-wasm/src/scene3d/mod.rs::QuakesView3d::mesh_version",
+        "crates/simbiguity-quakes-wasm/src/scene3d/mod.rs::add_town_buildings",
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs::QuakesView3d",
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs::QuakesView3d::sync_buildings",
+        "crates/simbiguity-quakes-wasm/src/scenes.rs::build_town_scene",
+        "crates/simbiguity-quakes-wasm/src/scenes.rs::build_waves_scene",
+        "crates/simbiguity-quakes-wasm/src/state.rs::ActiveScene",
+        "crates/simbiguity-quakes-wasm/src/state.rs::ActiveScene::Town",
+        "crates/simbiguity-quakes-wasm/src/state.rs::ActiveScene::Waves",
+        "crates/simbiguity-quakes-wasm/src/sync_3d.rs::pack_buildings",
+        "crates/simbiguity-quakes-wasm/tests/bridge.rs::quakes_town_frame_pacing",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowSnapshot",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowSnapshot::inner",
+        "crates/simbiguity-quakes/src/lib.rs::__file_root__",
+        "crates/simbiguity-quakes/src/structures.rs::__file_root__",
+        "crates/simbiguity-quakes/tests/acceptance.rs::building_row_100_step",
+        "crates/simbiguity-quakes/tests/acceptance.rs::building_row_deterministic_snapshot",
+        "crates/simbiguity-quakes/tests/acceptance.rs::mid_rise_sways_most_under_s_wave"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::apply",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings_mut",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::has_pending_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::pending_ground_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::prev_ground_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::restore",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::snapshot",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_events",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_fault",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::uniform_accel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::valley_town",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput::Reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput::SetGroundVelocity",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput::SetUniformAcceleration",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowSnapshot",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowSnapshot::inner",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::steps",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::Input",
+        "crates/simbiguity-quakes/src/building_row.rs::Snapshot",
+        "crates/simbiguity-quakes/src/building_row.rs::State",
+        "crates/simbiguity-quakes/src/building_row.rs::state",
+        "crates/simbiguity-quakes/src/error.rs::QuakesError",
+        "crates/simbiguity-quakes/src/fault.rs::Fault",
+        "crates/simbiguity-quakes/src/magnitude.rs::QuakeEvent",
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/waves.rs::WaveModel",
+        "crates/simbiguity-quakes/src/waves.rs::ground_shaking_at"
+      ],
+      "name": "BuildingRow"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::apply": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::has_pending_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::pending_ground_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::uniform_accel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput::Reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput::SetGroundVelocity",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput::SetUniformAcceleration",
+        "crates/simbiguity-quakes/src/building_row.rs::Input"
+      ],
+      "name": "BuildingRow::apply",
+      "namedMethods": [
+        "is_finite",
+        "len",
+        "reset"
+      ]
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings_mut",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_events",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_fault",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::valley_town",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::buildings"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::state",
+        "crates/simbiguity-quakes/src/structures.rs::Building"
+      ],
+      "inherentMethod": true,
+      "name": "BuildingRow::buildings"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings_mut": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::state",
+        "crates/simbiguity-quakes/src/structures.rs::Building"
+      ],
+      "inherentMethod": true,
+      "name": "BuildingRow::buildings_mut"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::has_pending_vel": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::apply",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step"
+      ],
+      "imports": [],
+      "name": "BuildingRow::has_pending_vel"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_events",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_fault",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::valley_town"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::has_pending_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::pending_ground_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::prev_ground_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::uniform_accel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::steps",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::state",
+        "crates/simbiguity-quakes/src/structures.rs::Building"
+      ],
+      "inherentMethod": true,
+      "name": "BuildingRow::new",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::pending_ground_vel": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::apply",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2"
+      ],
+      "name": "BuildingRow::pending_ground_vel"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::prev_ground_vel": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_events",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_fault"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2"
+      ],
+      "name": "BuildingRow::prev_ground_vel"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::reset": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::apply",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::has_pending_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::pending_ground_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::prev_ground_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::uniform_accel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::steps",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "BuildingRow::reset",
+      "namedMethods": [
+        "fill",
+        "reset"
+      ]
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::restore": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::snapshot",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowSnapshot::inner",
+        "crates/simbiguity-quakes/src/building_row.rs::Snapshot"
+      ],
+      "name": "BuildingRow::restore",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::snapshot": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::restore"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowSnapshot",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowSnapshot::inner",
+        "crates/simbiguity-quakes/src/building_row.rs::Snapshot"
+      ],
+      "name": "BuildingRow::snapshot",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings_mut",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_events",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_fault",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::apply",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings_mut",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::has_pending_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::pending_ground_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::prev_ground_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_events",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_fault",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::uniform_accel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::valley_town",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput::Reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput::SetGroundVelocity",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput::SetUniformAcceleration",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::steps",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::Input",
+        "crates/simbiguity-quakes/src/building_row.rs::State",
+        "crates/simbiguity-quakes/src/building_row.rs::state",
+        "crates/simbiguity-quakes/src/error.rs::QuakesError",
+        "crates/simbiguity-quakes/src/fault.rs::Fault",
+        "crates/simbiguity-quakes/src/magnitude.rs::QuakeEvent",
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/waves.rs::WaveModel",
+        "crates/simbiguity-quakes/src/waves.rs::ground_shaking_at"
+      ],
+      "name": "BuildingRow::state"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::has_pending_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::pending_ground_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::prev_ground_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::uniform_accel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::steps",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::state"
+      ],
+      "name": "BuildingRow::step",
+      "namedMethods": [
+        "enumerate",
+        "is_finite",
+        "iter_mut",
+        "new",
+        "step_accel"
+      ]
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_events": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::prev_ground_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::steps",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::state",
+        "crates/simbiguity-quakes/src/magnitude.rs::QuakeEvent",
+        "crates/simbiguity-quakes/src/waves.rs::WaveModel",
+        "crates/simbiguity-quakes/src/waves.rs::ground_shaking_at"
+      ],
+      "inherentMethod": true,
+      "name": "BuildingRow::step_with_events",
+      "namedMethods": [
+        "enumerate",
+        "is_finite",
+        "iter_mut",
+        "new",
+        "step_accel"
+      ]
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_fault": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::prev_ground_vel",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::steps",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::state",
+        "crates/simbiguity-quakes/src/fault.rs::Fault"
+      ],
+      "inherentMethod": true,
+      "name": "BuildingRow::step_with_fault",
+      "namedMethods": [
+        "enumerate",
+        "is_finite",
+        "iter_mut",
+        "new",
+        "shaking_at",
+        "step_accel"
+      ]
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::time_s": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_events",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_fault",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::time_s"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "BuildingRow::time_s"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::uniform_accel": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::apply",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2"
+      ],
+      "name": "BuildingRow::uniform_accel"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::valley_town": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::buildings",
+        "crates/simbiguity-quakes/src/error.rs::QuakesError",
+        "crates/simbiguity-quakes/src/structures.rs::Building"
+      ],
+      "inherentMethod": true,
+      "name": "BuildingRow::valley_town",
+      "namedMethods": [
+        "new",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::apply",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::Input",
+        "crates/simbiguity-quakes/src/lib.rs::__file_root__",
+        "crates/simbiguity-quakes/src/structures.rs::__file_root__",
+        "crates/simbiguity-quakes/tests/acceptance.rs::building_row_deterministic_snapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput::Reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput::SetGroundVelocity",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput::SetUniformAcceleration"
+      ],
+      "name": "BuildingRowInput"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput::Reset": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::apply",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput"
+      ],
+      "imports": [],
+      "name": "BuildingRowInput::Reset"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput::SetGroundVelocity": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::apply",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2"
+      ],
+      "name": "BuildingRowInput::SetGroundVelocity"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput::SetUniformAcceleration": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::apply",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2"
+      ],
+      "name": "BuildingRowInput::SetUniformAcceleration"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRowSnapshot": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::snapshot",
+        "crates/simbiguity-quakes/src/building_row.rs::Snapshot",
+        "crates/simbiguity-quakes/src/lib.rs::__file_root__",
+        "crates/simbiguity-quakes/src/structures.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowSnapshot::inner"
+      ],
+      "name": "BuildingRowSnapshot"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRowSnapshot::inner": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::restore",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::snapshot",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowSnapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow"
+      ],
+      "name": "BuildingRowSnapshot::inner"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::State",
+        "crates/simbiguity-quakes/src/lib.rs::__file_root__",
+        "crates/simbiguity-quakes/src/structures.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::steps",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::time_s",
+        "crates/simbiguity-quakes/src/structures.rs::Building"
+      ],
+      "name": "BuildingRowState"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::buildings": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings_mut",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_events",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_fault",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::valley_town",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings",
+        "crates/simbiguity-quakes/src/structures.rs::Building"
+      ],
+      "name": "BuildingRowState::buildings"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::steps": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_events",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_fault",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState"
+      ],
+      "imports": [],
+      "name": "BuildingRowState::steps"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::time_s": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_events",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_fault",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::time_s",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::time_s"
+      ],
+      "name": "BuildingRowState::time_s"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::Input": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::apply",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput"
+      ],
+      "name": "Input"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::Snapshot": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::restore",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::snapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowSnapshot"
+      ],
+      "name": "Snapshot"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::State": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::state"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState"
+      ],
+      "name": "State"
+    },
+    "crates/simbiguity-quakes/src/building_row.rs::state": {
+      "filePath": "crates/simbiguity-quakes/src/building_row.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings_mut",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::reset",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_events",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_fault",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::time_s"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::State"
+      ],
+      "name": "state"
+    },
     "crates/simbiguity-quakes/src/burridge_knopoff.rs::ActiveCascade": {
       "filePath": "crates/simbiguity-quakes/src/burridge_knopoff.rs",
       "importedBy": [
@@ -2436,6 +3141,9 @@
         "crates/simbiguity-quakes/src/block.rs::SingleBlock::new",
         "crates/simbiguity-quakes/src/block.rs::SingleBlockConfig",
         "crates/simbiguity-quakes/src/block.rs::SingleBlockConfig::validate",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::valley_town",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs::BkConfig",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs::BkConfig::validate",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs::BurridgeKnopoff",
@@ -2468,6 +3176,13 @@
         "crates/simbiguity-quakes/src/ofc.rs::OfcFault::new",
         "crates/simbiguity-quakes/src/ofc_types.rs::OfcConfig",
         "crates/simbiguity-quakes/src/ofc_types.rs::OfcConfig::validate",
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::new",
+        "crates/simbiguity-quakes/src/structures.rs::Building::with_damping",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::from_mass_stiffness",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::new",
+        "crates/simbiguity-quakes/src/structures.rs::response_spectrum",
         "crates/simbiguity-quakes/src/waves.rs::WaveModel",
         "crates/simbiguity-quakes/src/waves.rs::WaveModel::new",
         "crates/simbiguity-quakes/src/waves.rs::WaveModel::validate",
@@ -2476,15 +3191,20 @@
         "crates/simbiguity-quakes/src/waves.rs::epicentre_from_sp",
         "crates/simbiguity-quakes/src/waves.rs::peak_ground_velocity",
         "crates/simbiguity-quakes/src/waves.rs::peak_ground_velocity_with_depth",
+        "crates/simbiguity-quakes/tests/acceptance.rs::building_period_rule_of_thumb",
         "crates/simbiguity-quakes/tests/acceptance.rs::moment_magnitude_of_1e18",
+        "crates/simbiguity-quakes/tests/acceptance.rs::response_spectrum_peaks_near_s_carrier_period",
         "crates/simbiguity-quakes/tests/acceptance.rs::s_minus_p_time_at_100_km",
+        "crates/simbiguity-quakes/tests/acceptance.rs::sdof_free_vibration_period_matches_two_pi_root_m_over_k",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-quakes/src/error.rs::QuakesError::DegenerateGeometry",
         "crates/simbiguity-quakes/src/error.rs::QuakesError::InsufficientData",
+        "crates/simbiguity-quakes/src/error.rs::QuakesError::InvalidDamping",
         "crates/simbiguity-quakes/src/error.rs::QuakesError::InvalidFrictionOrder",
         "crates/simbiguity-quakes/src/error.rs::QuakesError::InvalidGrid",
+        "crates/simbiguity-quakes/src/error.rs::QuakesError::InvalidStoreys",
         "crates/simbiguity-quakes/src/error.rs::QuakesError::InvalidWaveSpeeds",
         "crates/simbiguity-quakes/src/error.rs::QuakesError::NegativeParameter",
         "crates/simbiguity-quakes/src/error.rs::QuakesError::NonFiniteParameter",
@@ -2515,6 +3235,15 @@
       "imports": [],
       "name": "QuakesError::InsufficientData"
     },
+    "crates/simbiguity-quakes/src/error.rs::QuakesError::InvalidDamping": {
+      "filePath": "crates/simbiguity-quakes/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/error.rs::QuakesError",
+        "crates/simbiguity-quakes/src/error.rs::QuakesError::fmt"
+      ],
+      "imports": [],
+      "name": "QuakesError::InvalidDamping"
+    },
     "crates/simbiguity-quakes/src/error.rs::QuakesError::InvalidFrictionOrder": {
       "filePath": "crates/simbiguity-quakes/src/error.rs",
       "importedBy": [
@@ -2532,6 +3261,15 @@
       ],
       "imports": [],
       "name": "QuakesError::InvalidGrid"
+    },
+    "crates/simbiguity-quakes/src/error.rs::QuakesError::InvalidStoreys": {
+      "filePath": "crates/simbiguity-quakes/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/error.rs::QuakesError",
+        "crates/simbiguity-quakes/src/error.rs::QuakesError::fmt"
+      ],
+      "imports": [],
+      "name": "QuakesError::InvalidStoreys"
     },
     "crates/simbiguity-quakes/src/error.rs::QuakesError::InvalidWaveSpeeds": {
       "filePath": "crates/simbiguity-quakes/src/error.rs",
@@ -2593,8 +3331,10 @@
         "crates/simbiguity-quakes/src/error.rs::QuakesError",
         "crates/simbiguity-quakes/src/error.rs::QuakesError::DegenerateGeometry",
         "crates/simbiguity-quakes/src/error.rs::QuakesError::InsufficientData",
+        "crates/simbiguity-quakes/src/error.rs::QuakesError::InvalidDamping",
         "crates/simbiguity-quakes/src/error.rs::QuakesError::InvalidFrictionOrder",
         "crates/simbiguity-quakes/src/error.rs::QuakesError::InvalidGrid",
+        "crates/simbiguity-quakes/src/error.rs::QuakesError::InvalidStoreys",
         "crates/simbiguity-quakes/src/error.rs::QuakesError::InvalidWaveSpeeds",
         "crates/simbiguity-quakes/src/error.rs::QuakesError::NegativeParameter",
         "crates/simbiguity-quakes/src/error.rs::QuakesError::NonFiniteParameter",
@@ -2640,6 +3380,10 @@
         "crates/simbiguity-quakes/src/magnitude.rs::seismic_moment",
         "crates/simbiguity-quakes/src/ofc_types.rs::OfcConfig",
         "crates/simbiguity-quakes/src/ofc_types.rs::OfcConfig::validate",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::from_mass_stiffness",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::new",
+        "crates/simbiguity-quakes/src/structures.rs::response_spectrum",
         "crates/simbiguity-quakes/src/waves.rs::WaveModel",
         "crates/simbiguity-quakes/src/waves.rs::WaveModel::new",
         "crates/simbiguity-quakes/src/waves.rs::WaveModel::validate",
@@ -2676,11 +3420,15 @@
     "crates/simbiguity-quakes/src/fault.rs::Fault": {
       "filePath": "crates/simbiguity-quakes/src/fault.rs",
       "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_fault",
         "crates/simbiguity-quakes/src/fault.rs::Fault::model",
         "crates/simbiguity-quakes/src/fault.rs::Fault::wave_model",
         "crates/simbiguity-quakes/src/fault.rs::FaultSnapshot",
         "crates/simbiguity-quakes/src/fault.rs::FaultSnapshot::inner",
         "crates/simbiguity-quakes/src/lib.rs::__file_root__",
+        "crates/simbiguity-quakes/tests/acceptance.rs::building_row_deterministic_snapshot",
         "crates/simbiguity-quakes/tests/acceptance.rs::fault_36x36_ofc_step",
         "crates/simbiguity-quakes/tests/acceptance.rs::triangulation_attenuation_chain_and_determinism",
         "crates/simbiguity/src/lib.rs::__file_root__"
@@ -3181,6 +3929,7 @@
         "crates/simbiguity-quakes/src/fault.rs::Fault::apply",
         "crates/simbiguity-quakes/src/fault.rs::Input",
         "crates/simbiguity-quakes/src/lib.rs::__file_root__",
+        "crates/simbiguity-quakes/tests/acceptance.rs::building_row_deterministic_snapshot",
         "crates/simbiguity-quakes/tests/acceptance.rs::fault_36x36_ofc_step",
         "crates/simbiguity-quakes/tests/acceptance.rs::triangulation_attenuation_chain_and_determinism",
         "crates/simbiguity/src/lib.rs::__file_root__"
@@ -3748,6 +4497,10 @@
         "crates/simbiguity-quakes/src/block.rs::SingleBlockInput",
         "crates/simbiguity-quakes/src/block.rs::SingleBlockSnapshot",
         "crates/simbiguity-quakes/src/block.rs::SingleBlockState",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowSnapshot",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs::BkBoundary",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs::BkConfig",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs::BkInput",
@@ -3780,6 +4533,13 @@
         "crates/simbiguity-quakes/src/ofc_types.rs::OfcConfig",
         "crates/simbiguity-quakes/src/ofc_types.rs::OfcInput",
         "crates/simbiguity-quakes/src/ofc_types.rs::OfcState",
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::DEFAULT_DAMPING_RATIO",
+        "crates/simbiguity-quakes/src/structures.rs::MAX_STOREYS",
+        "crates/simbiguity-quakes/src/structures.rs::PERIOD_PER_STOREY_S",
+        "crates/simbiguity-quakes/src/structures.rs::STOREY_HEIGHT_M",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::response_spectrum",
         "crates/simbiguity-quakes/src/waves.rs::EpicentreEstimate",
         "crates/simbiguity-quakes/src/waves.rs::GroundMotion",
         "crates/simbiguity-quakes/src/waves.rs::StationSpObservation",
@@ -3969,18 +4729,30 @@
     "crates/simbiguity-quakes/src/magnitude.rs::QuakeEvent": {
       "filePath": "crates/simbiguity-quakes/src/magnitude.rs",
       "importedBy": [
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs::QuakesView3d",
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs::QuakesView3d::sync_waves",
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs::QuakesView3d::update_dust_medium",
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs::QuakesView3d::update_terrain_heave",
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs::QuakesView3d::update_wave_rings",
         "crates/simbiguity-quakes-wasm/src/state.rs::ActiveScene",
+        "crates/simbiguity-quakes-wasm/src/state.rs::ActiveScene::Town",
         "crates/simbiguity-quakes-wasm/src/state.rs::ActiveScene::Triangulate",
         "crates/simbiguity-quakes-wasm/src/state.rs::ActiveScene::Waves",
         "crates/simbiguity-quakes-wasm/src/state.rs::make_wave_event",
         "crates/simbiguity-quakes-wasm/src/sync.rs::append_station_and_seismogram",
         "crates/simbiguity-quakes-wasm/src/sync.rs::sync_triangulate",
         "crates/simbiguity-quakes-wasm/src/sync.rs::sync_waves",
+        "crates/simbiguity-quakes-wasm/src/sync_3d.rs::sync_view3d_ofc",
+        "crates/simbiguity-quakes-wasm/src/sync_3d.rs::sync_view3d_triangulate",
+        "crates/simbiguity-quakes-wasm/tests/bridge.rs::quakes_town_frame_pacing",
         "crates/simbiguity-quakes/src/block.rs::SingleBlock",
         "crates/simbiguity-quakes/src/block.rs::SingleBlock::events",
         "crates/simbiguity-quakes/src/block.rs::SingleBlock::record_completed_slip",
         "crates/simbiguity-quakes/src/block.rs::SingleBlockState",
         "crates/simbiguity-quakes/src/block.rs::SingleBlockState::events",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_events",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs::BkState",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs::BkState::events",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs::BurridgeKnopoff",
@@ -3997,6 +4769,9 @@
         "crates/simbiguity-quakes/src/ofc_types.rs::OfcState",
         "crates/simbiguity-quakes/src/ofc_types.rs::OfcState::events",
         "crates/simbiguity-quakes/src/waves.rs::ground_shaking_at",
+        "crates/simbiguity-quakes/tests/acceptance.rs::building_row_100_step",
+        "crates/simbiguity-quakes/tests/acceptance.rs::mid_rise_sways_most_under_s_wave",
+        "crates/simbiguity-quakes/tests/acceptance.rs::response_spectrum_peaks_near_s_carrier_period",
         "crates/simbiguity-quakes/tests/acceptance.rs::triangulation_attenuation_chain_and_determinism",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
@@ -4111,9 +4886,7 @@
         "crates/simbiguity-quakes-wasm/src/sync.rs::sync_ofc",
         "crates/simbiguity-quakes/src/lib.rs::__file_root__",
         "crates/simbiguity-quakes/src/magnitude.rs::aki_b_value",
-        "crates/simbiguity-quakes/tests/acceptance.rs::aki_b_value_of_gr_sample",
-        "crates/simbiguity-quakes/tests/validation.rs::comcat_catalogue_b_value",
-        "crates/simbiguity-quakes/tests/validation.rs::ofc_b_matches_real_catalogue"
+        "crates/simbiguity-quakes/tests/acceptance.rs::aki_b_value_of_gr_sample"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::sqrt",
@@ -4215,7 +4988,6 @@
         "crates/simbiguity-quakes/src/ofc.rs::OfcFault",
         "crates/simbiguity-quakes/src/ofc.rs::OfcFault::relax_active_queue",
         "crates/simbiguity-quakes/tests/acceptance.rs::moment_magnitude_of_1e18",
-        "crates/simbiguity-quakes/tests/validation.rs::usgs_moment_magnitudes",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -4281,8 +5053,12 @@
       "filePath": "crates/simbiguity-quakes/src/magnitude.rs",
       "importedBy": [
         "crates/simbiguity-quakes-wasm/src/state.rs::make_wave_event",
+        "crates/simbiguity-quakes-wasm/tests/bridge.rs::quakes_town_frame_pacing",
         "crates/simbiguity-quakes/src/lib.rs::__file_root__",
+        "crates/simbiguity-quakes/tests/acceptance.rs::building_row_100_step",
+        "crates/simbiguity-quakes/tests/acceptance.rs::mid_rise_sways_most_under_s_wave",
         "crates/simbiguity-quakes/tests/acceptance.rs::moment_magnitude_of_1e18",
+        "crates/simbiguity-quakes/tests/acceptance.rs::response_spectrum_peaks_near_s_carrier_period",
         "crates/simbiguity-quakes/tests/acceptance.rs::triangulation_attenuation_chain_and_determinism"
       ],
       "imports": [
@@ -4322,6 +5098,8 @@
         "crates/simbiguity-quakes-wasm/src/state.rs::ActiveScene",
         "crates/simbiguity-quakes-wasm/src/state.rs::ActiveScene::Ofc",
         "crates/simbiguity-quakes-wasm/src/sync.rs::sync_ofc",
+        "crates/simbiguity-quakes-wasm/src/sync_3d.rs::sync_view3d_ofc",
+        "crates/simbiguity-quakes-wasm/tests/bridge.rs::fault_texture_matches_ofc_stress",
         "crates/simbiguity-quakes/src/fault.rs::Fault",
         "crates/simbiguity-quakes/src/fault.rs::Fault::model",
         "crates/simbiguity-quakes/src/fault.rs::Fault::ofc",
@@ -4335,7 +5113,6 @@
         "crates/simbiguity-quakes/tests/acceptance.rs::ofc_conservative_stress_conserved",
         "crates/simbiguity-quakes/tests/acceptance.rs::ofc_shows_power_law",
         "crates/simbiguity-quakes/tests/acceptance.rs::triangulation_attenuation_chain_and_determinism",
-        "crates/simbiguity-quakes/tests/validation.rs::ofc_b_matches_real_catalogue",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -4918,7 +5695,6 @@
         "crates/simbiguity-quakes/tests/acceptance.rs::fault_36x36_ofc_step",
         "crates/simbiguity-quakes/tests/acceptance.rs::ofc_conservative_stress_conserved",
         "crates/simbiguity-quakes/tests/acceptance.rs::ofc_shows_power_law",
-        "crates/simbiguity-quakes/tests/validation.rs::ofc_b_matches_real_catalogue",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -4949,6 +5725,7 @@
       "filePath": "crates/simbiguity-quakes/src/ofc_types.rs",
       "importedBy": [
         "crates/simbiguity-quakes-wasm/src/scenes.rs::build_ofc_scene",
+        "crates/simbiguity-quakes-wasm/tests/bridge.rs::fault_texture_matches_ofc_stress",
         "crates/simbiguity-quakes/src/fault.rs::Fault",
         "crates/simbiguity-quakes/src/fault.rs::Fault::model",
         "crates/simbiguity-quakes/src/fault.rs::Fault::ofc",
@@ -4959,11 +5736,11 @@
         "crates/simbiguity-quakes/src/ofc.rs::OfcFault::from_stresses",
         "crates/simbiguity-quakes/src/ofc.rs::OfcFault::new",
         "crates/simbiguity-quakes/src/ofc.rs::config",
+        "crates/simbiguity-quakes/tests/acceptance.rs::building_row_deterministic_snapshot",
         "crates/simbiguity-quakes/tests/acceptance.rs::fault_36x36_ofc_step",
         "crates/simbiguity-quakes/tests/acceptance.rs::ofc_conservative_stress_conserved",
         "crates/simbiguity-quakes/tests/acceptance.rs::ofc_shows_power_law",
         "crates/simbiguity-quakes/tests/acceptance.rs::triangulation_attenuation_chain_and_determinism",
-        "crates/simbiguity-quakes/tests/validation.rs::ofc_b_matches_real_catalogue",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -5170,6 +5947,7 @@
         "crates/simbiguity-quakes/src/ofc.rs::Input",
         "crates/simbiguity-quakes/src/ofc.rs::OfcFault",
         "crates/simbiguity-quakes/src/ofc.rs::OfcFault::apply",
+        "crates/simbiguity-quakes/tests/acceptance.rs::building_row_deterministic_snapshot",
         "crates/simbiguity-quakes/tests/acceptance.rs::fault_36x36_ofc_step",
         "crates/simbiguity-quakes/tests/acceptance.rs::ofc_conservative_stress_conserved",
         "crates/simbiguity-quakes/tests/acceptance.rs::triangulation_attenuation_chain_and_determinism",
@@ -5227,6 +6005,8 @@
     "crates/simbiguity-quakes/src/ofc_types.rs::OfcState": {
       "filePath": "crates/simbiguity-quakes/src/ofc_types.rs",
       "importedBy": [
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs::QuakesView3d",
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs::QuakesView3d::sync_fault",
         "crates/simbiguity-quakes/src/fault.rs::FaultStateKind",
         "crates/simbiguity-quakes/src/fault.rs::FaultStateKind::Ofc",
         "crates/simbiguity-quakes/src/lib.rs::__file_root__",
@@ -5329,6 +6109,701 @@
         "crates/simbiguity-quakes/src/ofc_types.rs::OfcConfig::width"
       ],
       "name": "OfcState::width"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::Building": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::buildings_mut",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::new",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::valley_town",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState::buildings",
+        "crates/simbiguity-quakes/src/lib.rs::__file_root__",
+        "crates/simbiguity-quakes/tests/acceptance.rs::building_period_rule_of_thumb",
+        "crates/simbiguity-quakes/tests/acceptance.rs::mid_rise_sways_most_under_s_wave"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-quakes/src/error.rs::QuakesError",
+        "crates/simbiguity-quakes/src/structures.rs::Building::drift_ratio",
+        "crates/simbiguity-quakes/src/structures.rs::Building::height_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::natural_period_s",
+        "crates/simbiguity-quakes/src/structures.rs::Building::new",
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc",
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc_y",
+        "crates/simbiguity-quakes/src/structures.rs::Building::peak_drift_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::peak_drift_ratio",
+        "crates/simbiguity-quakes/src/structures.rs::Building::position_km",
+        "crates/simbiguity-quakes/src/structures.rs::Building::reset",
+        "crates/simbiguity-quakes/src/structures.rs::Building::roof_drift_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::roof_drift_vec_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::step_accel",
+        "crates/simbiguity-quakes/src/structures.rs::Building::storeys",
+        "crates/simbiguity-quakes/src/structures.rs::Building::with_damping",
+        "crates/simbiguity-quakes/src/structures.rs::DEFAULT_DAMPING_RATIO",
+        "crates/simbiguity-quakes/src/structures.rs::MAX_STOREYS",
+        "crates/simbiguity-quakes/src/structures.rs::PERIOD_PER_STOREY_S",
+        "crates/simbiguity-quakes/src/structures.rs::STOREY_HEIGHT_M",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::damping_ratio",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::new",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::period_s",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::reset",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::step_newmark",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::u",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::v"
+      ],
+      "name": "Building"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::Building::drift_ratio": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-quakes/src/structures.rs::Building::height_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc",
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc_y",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::u"
+      ],
+      "inherentMethod": true,
+      "name": "Building::drift_ratio",
+      "namedMethods": [
+        "height_m",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-quakes/src/structures.rs::Building::height_m": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::drift_ratio",
+        "crates/simbiguity-quakes/src/structures.rs::Building::step_accel"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/structures.rs::Building::storeys",
+        "crates/simbiguity-quakes/src/structures.rs::STOREY_HEIGHT_M"
+      ],
+      "inherentMethod": true,
+      "name": "Building::height_m",
+      "namedMethods": [
+        "from"
+      ]
+    },
+    "crates/simbiguity-quakes/src/structures.rs::Building::natural_period_s": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::period_s"
+      ],
+      "inherentMethod": true,
+      "name": "Building::natural_period_s"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::Building::new": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::roof_drift_vec_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::with_damping",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::from_mass_stiffness",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::new",
+        "crates/simbiguity-quakes/src/structures.rs::response_spectrum"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-quakes/src/error.rs::QuakesError",
+        "crates/simbiguity-quakes/src/structures.rs::Building::position_km",
+        "crates/simbiguity-quakes/src/structures.rs::Building::storeys",
+        "crates/simbiguity-quakes/src/structures.rs::Building::with_damping",
+        "crates/simbiguity-quakes/src/structures.rs::DEFAULT_DAMPING_RATIO",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::new"
+      ],
+      "inherentMethod": true,
+      "name": "Building::new",
+      "namedMethods": [
+        "with_damping"
+      ]
+    },
+    "crates/simbiguity-quakes/src/structures.rs::Building::osc": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::drift_ratio",
+        "crates/simbiguity-quakes/src/structures.rs::Building::natural_period_s",
+        "crates/simbiguity-quakes/src/structures.rs::Building::reset",
+        "crates/simbiguity-quakes/src/structures.rs::Building::roof_drift_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::roof_drift_vec_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::step_accel",
+        "crates/simbiguity-quakes/src/structures.rs::Building::with_damping",
+        "crates/simbiguity-quakes/src/structures.rs::response_spectrum"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator"
+      ],
+      "name": "Building::osc"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::Building::osc_y": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::drift_ratio",
+        "crates/simbiguity-quakes/src/structures.rs::Building::reset",
+        "crates/simbiguity-quakes/src/structures.rs::Building::roof_drift_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::roof_drift_vec_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::step_accel",
+        "crates/simbiguity-quakes/src/structures.rs::Building::with_damping"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator"
+      ],
+      "name": "Building::osc_y"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::Building::peak_drift_m": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::reset",
+        "crates/simbiguity-quakes/src/structures.rs::Building::step_accel",
+        "crates/simbiguity-quakes/src/structures.rs::Building::with_damping"
+      ],
+      "imports": [],
+      "name": "Building::peak_drift_m"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::Building::peak_drift_ratio": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::reset",
+        "crates/simbiguity-quakes/src/structures.rs::Building::step_accel",
+        "crates/simbiguity-quakes/src/structures.rs::Building::with_damping"
+      ],
+      "imports": [],
+      "name": "Building::peak_drift_ratio"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::Building::position_km": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::new",
+        "crates/simbiguity-quakes/src/structures.rs::Building::with_damping"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "Building::position_km"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::Building::reset": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::reset"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc",
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc_y",
+        "crates/simbiguity-quakes/src/structures.rs::Building::peak_drift_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::peak_drift_ratio",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::reset"
+      ],
+      "inherentMethod": true,
+      "name": "Building::reset",
+      "namedMethods": [
+        "reset"
+      ]
+    },
+    "crates/simbiguity-quakes/src/structures.rs::Building::roof_drift_m": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc",
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc_y",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::u",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::v"
+      ],
+      "inherentMethod": true,
+      "name": "Building::roof_drift_m",
+      "namedMethods": [
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-quakes/src/structures.rs::Building::roof_drift_vec_m": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-quakes/src/structures.rs::Building::new",
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc",
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc_y",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::new",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::u"
+      ],
+      "inherentMethod": true,
+      "name": "Building::roof_drift_vec_m",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-quakes/src/structures.rs::Building::step_accel": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-quakes/src/structures.rs::Building::height_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc",
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc_y",
+        "crates/simbiguity-quakes/src/structures.rs::Building::peak_drift_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::peak_drift_ratio",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::step_newmark",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::u"
+      ],
+      "inherentMethod": true,
+      "name": "Building::step_accel",
+      "namedMethods": [
+        "height_m",
+        "sqrt",
+        "step_newmark"
+      ]
+    },
+    "crates/simbiguity-quakes/src/structures.rs::Building::storeys": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::height_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::new",
+        "crates/simbiguity-quakes/src/structures.rs::Building::with_damping"
+      ],
+      "imports": [],
+      "name": "Building::storeys"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::Building::with_damping": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::new"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-quakes/src/error.rs::QuakesError",
+        "crates/simbiguity-quakes/src/structures.rs::Building::new",
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc",
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc_y",
+        "crates/simbiguity-quakes/src/structures.rs::Building::peak_drift_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::peak_drift_ratio",
+        "crates/simbiguity-quakes/src/structures.rs::Building::position_km",
+        "crates/simbiguity-quakes/src/structures.rs::Building::storeys",
+        "crates/simbiguity-quakes/src/structures.rs::MAX_STOREYS",
+        "crates/simbiguity-quakes/src/structures.rs::PERIOD_PER_STOREY_S",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::damping_ratio",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::new",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::period_s"
+      ],
+      "inherentMethod": true,
+      "name": "Building::with_damping",
+      "namedMethods": [
+        "from",
+        "is_finite",
+        "new"
+      ]
+    },
+    "crates/simbiguity-quakes/src/structures.rs::DEFAULT_DAMPING_RATIO": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/lib.rs::__file_root__",
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::new"
+      ],
+      "imports": [],
+      "name": "DEFAULT_DAMPING_RATIO"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::MAX_STOREYS": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/lib.rs::__file_root__",
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::with_damping"
+      ],
+      "imports": [],
+      "name": "MAX_STOREYS"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::PERIOD_PER_STOREY_S": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/lib.rs::__file_root__",
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::with_damping"
+      ],
+      "imports": [],
+      "name": "PERIOD_PER_STOREY_S"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::STOREY_HEIGHT_M": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/lib.rs::__file_root__",
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::height_m"
+      ],
+      "imports": [],
+      "name": "STOREY_HEIGHT_M"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::SdofOscillator": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/lib.rs::__file_root__",
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc",
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc_y",
+        "crates/simbiguity-quakes/src/structures.rs::Building::with_damping",
+        "crates/simbiguity-quakes/src/structures.rs::response_spectrum",
+        "crates/simbiguity-quakes/tests/acceptance.rs::sdof_free_vibration_period_matches_two_pi_root_m_over_k",
+        "crates/simbiguity-quakes/tests/acceptance.rs::sdof_resonant_amplification_is_one_over_two_zeta",
+        "crates/simbiguity-quakes/tests/acceptance.rs::sdof_undamped_newmark_conserves_energy"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-quakes/src/error.rs::QuakesError",
+        "crates/simbiguity-quakes/src/error.rs::require_positive",
+        "crates/simbiguity-quakes/src/structures.rs::Building::new",
+        "crates/simbiguity-quakes/src/structures.rs::Building::reset",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::a",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::damping_per_mass",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::damping_ratio",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::energy_per_mass",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::from_mass_stiffness",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::new",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::omega_n",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::period_s",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::reset",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::step_newmark",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::stiffness_per_mass",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::u",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::v",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::with_initial_state"
+      ],
+      "name": "SdofOscillator"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::a": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::new",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::reset",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::step_newmark",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::with_initial_state"
+      ],
+      "imports": [],
+      "name": "SdofOscillator::a"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::damping_per_mass": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::step_newmark",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::with_initial_state"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::damping_ratio",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::omega_n"
+      ],
+      "inherentMethod": true,
+      "name": "SdofOscillator::damping_per_mass",
+      "namedMethods": [
+        "omega_n"
+      ]
+    },
+    "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::damping_ratio": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::with_damping",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::damping_per_mass",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::from_mass_stiffness",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::new",
+        "crates/simbiguity-quakes/src/structures.rs::response_spectrum"
+      ],
+      "imports": [],
+      "name": "SdofOscillator::damping_ratio"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::energy_per_mass": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::stiffness_per_mass",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::u",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::v"
+      ],
+      "inherentMethod": true,
+      "name": "SdofOscillator::energy_per_mass",
+      "namedMethods": [
+        "stiffness_per_mass"
+      ]
+    },
+    "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::from_mass_stiffness": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-quakes/src/error.rs::QuakesError",
+        "crates/simbiguity-quakes/src/error.rs::require_positive",
+        "crates/simbiguity-quakes/src/structures.rs::Building::new",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::damping_ratio",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::new",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::period_s"
+      ],
+      "inherentMethod": true,
+      "name": "SdofOscillator::from_mass_stiffness",
+      "namedMethods": [
+        "new",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::new": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::new",
+        "crates/simbiguity-quakes/src/structures.rs::Building::roof_drift_vec_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::with_damping",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::from_mass_stiffness",
+        "crates/simbiguity-quakes/src/structures.rs::response_spectrum"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/error.rs::QuakesError",
+        "crates/simbiguity-quakes/src/error.rs::require_positive",
+        "crates/simbiguity-quakes/src/structures.rs::Building::new",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::a",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::damping_ratio",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::period_s",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::u",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::v"
+      ],
+      "inherentMethod": true,
+      "name": "SdofOscillator::new",
+      "namedMethods": [
+        "contains",
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::omega_n": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::damping_per_mass",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::stiffness_per_mass"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::period_s"
+      ],
+      "inherentMethod": true,
+      "name": "SdofOscillator::omega_n"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::period_s": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::natural_period_s",
+        "crates/simbiguity-quakes/src/structures.rs::Building::with_damping",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::from_mass_stiffness",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::new",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::omega_n"
+      ],
+      "imports": [],
+      "name": "SdofOscillator::period_s"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::reset": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::reset",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/structures.rs::Building::reset",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::a",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::u",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::v"
+      ],
+      "inherentMethod": true,
+      "name": "SdofOscillator::reset"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::step_newmark": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::step_accel",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::response_spectrum"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::a",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::damping_per_mass",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::stiffness_per_mass",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::u",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::v"
+      ],
+      "inherentMethod": true,
+      "name": "SdofOscillator::step_newmark",
+      "namedMethods": [
+        "damping_per_mass",
+        "is_finite",
+        "stiffness_per_mass"
+      ]
+    },
+    "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::stiffness_per_mass": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::energy_per_mass",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::step_newmark",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::with_initial_state",
+        "crates/simbiguity-quakes/src/structures.rs::response_spectrum"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::omega_n"
+      ],
+      "inherentMethod": true,
+      "name": "SdofOscillator::stiffness_per_mass",
+      "namedMethods": [
+        "omega_n"
+      ]
+    },
+    "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::u": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::drift_ratio",
+        "crates/simbiguity-quakes/src/structures.rs::Building::roof_drift_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::roof_drift_vec_m",
+        "crates/simbiguity-quakes/src/structures.rs::Building::step_accel",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::energy_per_mass",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::new",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::reset",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::step_newmark",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::with_initial_state",
+        "crates/simbiguity-quakes/src/structures.rs::response_spectrum"
+      ],
+      "imports": [],
+      "name": "SdofOscillator::u"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::v": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::Building",
+        "crates/simbiguity-quakes/src/structures.rs::Building::roof_drift_m",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::energy_per_mass",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::new",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::reset",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::step_newmark",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::with_initial_state"
+      ],
+      "imports": [],
+      "name": "SdofOscillator::v"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::with_initial_state": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator"
+      ],
+      "imports": [
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::a",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::damping_per_mass",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::stiffness_per_mass",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::u",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::v"
+      ],
+      "inherentMethod": true,
+      "name": "SdofOscillator::with_initial_state",
+      "namedMethods": [
+        "damping_per_mass",
+        "stiffness_per_mass"
+      ]
+    },
+    "crates/simbiguity-quakes/src/structures.rs::__file_root__": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowInput",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowSnapshot",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRowState"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-quakes/src/structures.rs::response_spectrum": {
+      "filePath": "crates/simbiguity-quakes/src/structures.rs",
+      "importedBy": [
+        "crates/simbiguity-quakes/src/lib.rs::__file_root__",
+        "crates/simbiguity-quakes/tests/acceptance.rs::response_spectrum_peaks_near_s_carrier_period"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-quakes/src/error.rs::QuakesError",
+        "crates/simbiguity-quakes/src/error.rs::require_positive",
+        "crates/simbiguity-quakes/src/structures.rs::Building::new",
+        "crates/simbiguity-quakes/src/structures.rs::Building::osc",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::damping_ratio",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::new",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::step_newmark",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::stiffness_per_mass",
+        "crates/simbiguity-quakes/src/structures.rs::SdofOscillator::u"
+      ],
+      "name": "response_spectrum",
+      "namedMethods": [
+        "abs",
+        "contains",
+        "is_finite",
+        "len",
+        "new",
+        "push",
+        "step_newmark",
+        "stiffness_per_mass",
+        "with_capacity"
+      ]
     },
     "crates/simbiguity-quakes/src/waves.rs::CRUSTAL_DEFAULT": {
       "filePath": "crates/simbiguity-quakes/src/waves.rs",
@@ -5610,16 +7085,30 @@
     "crates/simbiguity-quakes/src/waves.rs::WaveModel": {
       "filePath": "crates/simbiguity-quakes/src/waves.rs",
       "importedBy": [
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs::QuakesView3d",
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs::QuakesView3d::sync_waves",
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs::QuakesView3d::update_dust_medium",
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs::QuakesView3d::update_terrain_heave",
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs::QuakesView3d::update_wave_rings",
+        "crates/simbiguity-quakes-wasm/src/scenes.rs::build_town_scene",
         "crates/simbiguity-quakes-wasm/src/scenes.rs::build_triangulate_scene",
         "crates/simbiguity-quakes-wasm/src/scenes.rs::build_waves_scene",
         "crates/simbiguity-quakes-wasm/src/scenes.rs::set_scene_params",
         "crates/simbiguity-quakes-wasm/src/state.rs::ActiveScene",
+        "crates/simbiguity-quakes-wasm/src/state.rs::ActiveScene::Town",
         "crates/simbiguity-quakes-wasm/src/state.rs::ActiveScene::Triangulate",
         "crates/simbiguity-quakes-wasm/src/state.rs::ActiveScene::Waves",
         "crates/simbiguity-quakes-wasm/src/sync.rs::append_station_and_seismogram",
         "crates/simbiguity-quakes-wasm/src/sync.rs::sync_triangulate",
         "crates/simbiguity-quakes-wasm/src/sync.rs::sync_waves",
+        "crates/simbiguity-quakes-wasm/src/sync_3d.rs::sync_view3d_ofc",
+        "crates/simbiguity-quakes-wasm/src/sync_3d.rs::sync_view3d_triangulate",
+        "crates/simbiguity-quakes-wasm/tests/bridge.rs::quakes_town_frame_pacing",
+        "crates/simbiguity-quakes-wasm/tests/bridge.rs::s_ring_reaches_20_km_station_after_p_ring",
         "crates/simbiguity-quakes/examples/quakes_quickstart.rs::run",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_events",
         "crates/simbiguity-quakes/src/fault.rs::Fault",
         "crates/simbiguity-quakes/src/fault.rs::Fault::burridge_knopoff",
         "crates/simbiguity-quakes/src/fault.rs::Fault::from_model",
@@ -5643,6 +7132,9 @@
         "crates/simbiguity-quakes/src/waves.rs::epicentre_from_sp",
         "crates/simbiguity-quakes/src/waves.rs::ground_shaking_at",
         "crates/simbiguity-quakes/src/waves.rs::peak_ground_velocity",
+        "crates/simbiguity-quakes/tests/acceptance.rs::building_row_100_step",
+        "crates/simbiguity-quakes/tests/acceptance.rs::mid_rise_sways_most_under_s_wave",
+        "crates/simbiguity-quakes/tests/acceptance.rs::response_spectrum_peaks_near_s_carrier_period",
         "crates/simbiguity-quakes/tests/acceptance.rs::s_minus_p_time_at_100_km",
         "crates/simbiguity-quakes/tests/acceptance.rs::triangulation_attenuation_chain_and_determinism",
         "crates/simbiguity/src/lib.rs::__file_root__"
@@ -5924,10 +7416,17 @@
     "crates/simbiguity-quakes/src/waves.rs::ground_shaking_at": {
       "filePath": "crates/simbiguity-quakes/src/waves.rs",
       "importedBy": [
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs::QuakesView3d",
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs::QuakesView3d::update_dust_medium",
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs::QuakesView3d::update_terrain_heave",
         "crates/simbiguity-quakes-wasm/src/sync.rs::append_station_and_seismogram",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::state",
+        "crates/simbiguity-quakes/src/building_row.rs::BuildingRow::step_with_events",
         "crates/simbiguity-quakes/src/fault.rs::Fault",
         "crates/simbiguity-quakes/src/fault.rs::Fault::shaking_at",
         "crates/simbiguity-quakes/src/lib.rs::__file_root__",
+        "crates/simbiguity-quakes/tests/acceptance.rs::response_spectrum_peaks_near_s_carrier_period",
         "crates/simbiguity-quakes/tests/acceptance.rs::triangulation_attenuation_chain_and_determinism",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
@@ -6064,6 +7563,43 @@
         "crates/simbiguity-quakes/src/magnitude.rs"
       ]
     },
+    "crates/simbiguity-quakes/src/building_row.rs": {
+      "declaredBy": [
+        "crates/simbiguity-quakes/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-quakes-wasm/src/scene3d/mod.rs",
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs",
+        "crates/simbiguity-quakes-wasm/src/scenes.rs",
+        "crates/simbiguity-quakes-wasm/src/state.rs",
+        "crates/simbiguity-quakes-wasm/src/sync_3d.rs",
+        "crates/simbiguity-quakes-wasm/tests/bridge.rs",
+        "crates/simbiguity-quakes/src/lib.rs",
+        "crates/simbiguity-quakes/src/lib.rs",
+        "crates/simbiguity-quakes/src/lib.rs",
+        "crates/simbiguity-quakes/src/lib.rs",
+        "crates/simbiguity-quakes/src/lib.rs",
+        "crates/simbiguity-quakes/src/structures.rs",
+        "crates/simbiguity-quakes/src/structures.rs",
+        "crates/simbiguity-quakes/src/structures.rs",
+        "crates/simbiguity-quakes/src/structures.rs",
+        "crates/simbiguity-quakes/tests/acceptance.rs",
+        "crates/simbiguity-quakes/tests/acceptance.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-quakes/src/error.rs",
+        "crates/simbiguity-quakes/src/fault.rs",
+        "crates/simbiguity-quakes/src/magnitude.rs",
+        "crates/simbiguity-quakes/src/structures.rs",
+        "crates/simbiguity-quakes/src/waves.rs",
+        "crates/simbiguity-quakes/src/waves.rs"
+      ]
+    },
     "crates/simbiguity-quakes/src/burridge_knopoff.rs": {
       "declaredBy": [
         "crates/simbiguity-quakes/src/lib.rs"
@@ -6122,6 +7658,7 @@
         "crates/simbiguity-quakes/src/block.rs",
         "crates/simbiguity-quakes/src/block.rs",
         "crates/simbiguity-quakes/src/block.rs",
+        "crates/simbiguity-quakes/src/building_row.rs",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs",
@@ -6136,6 +7673,8 @@
         "crates/simbiguity-quakes/src/ofc_types.rs",
         "crates/simbiguity-quakes/src/ofc_types.rs",
         "crates/simbiguity-quakes/src/ofc_types.rs",
+        "crates/simbiguity-quakes/src/structures.rs",
+        "crates/simbiguity-quakes/src/structures.rs",
         "crates/simbiguity-quakes/src/waves.rs",
         "crates/simbiguity-quakes/src/waves.rs",
         "crates/simbiguity-quakes/src/waves.rs",
@@ -6149,6 +7688,7 @@
         "crates/simbiguity-quakes/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs",
         "crates/simbiguity-quakes/src/lib.rs",
         "crates/simbiguity-quakes/src/lib.rs",
         "crates/simbiguity-quakes/src/lib.rs",
@@ -6198,12 +7738,14 @@
     "crates/simbiguity-quakes/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-quakes/src/block.rs",
+        "crates/simbiguity-quakes/src/building_row.rs",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs",
         "crates/simbiguity-quakes/src/error.rs",
         "crates/simbiguity-quakes/src/fault.rs",
         "crates/simbiguity-quakes/src/magnitude.rs",
         "crates/simbiguity-quakes/src/ofc.rs",
         "crates/simbiguity-quakes/src/ofc_types.rs",
+        "crates/simbiguity-quakes/src/structures.rs",
         "crates/simbiguity-quakes/src/waves.rs"
       ],
       "importedBy": [
@@ -6217,6 +7759,11 @@
         "crates/simbiguity-quakes/src/block.rs",
         "crates/simbiguity-quakes/src/block.rs",
         "crates/simbiguity-quakes/src/block.rs",
+        "crates/simbiguity-quakes/src/building_row.rs",
+        "crates/simbiguity-quakes/src/building_row.rs",
+        "crates/simbiguity-quakes/src/building_row.rs",
+        "crates/simbiguity-quakes/src/building_row.rs",
+        "crates/simbiguity-quakes/src/building_row.rs",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs",
@@ -6255,6 +7802,14 @@
         "crates/simbiguity-quakes/src/ofc_types.rs",
         "crates/simbiguity-quakes/src/ofc_types.rs",
         "crates/simbiguity-quakes/src/ofc_types.rs",
+        "crates/simbiguity-quakes/src/structures.rs",
+        "crates/simbiguity-quakes/src/structures.rs",
+        "crates/simbiguity-quakes/src/structures.rs",
+        "crates/simbiguity-quakes/src/structures.rs",
+        "crates/simbiguity-quakes/src/structures.rs",
+        "crates/simbiguity-quakes/src/structures.rs",
+        "crates/simbiguity-quakes/src/structures.rs",
+        "crates/simbiguity-quakes/src/structures.rs",
         "crates/simbiguity-quakes/src/waves.rs",
         "crates/simbiguity-quakes/src/waves.rs",
         "crates/simbiguity-quakes/src/waves.rs",
@@ -6274,15 +7829,20 @@
         "crates/simbiguity-quakes/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs",
         "crates/simbiguity-quakes-wasm/src/state.rs",
         "crates/simbiguity-quakes-wasm/src/state.rs",
         "crates/simbiguity-quakes-wasm/src/sync.rs",
         "crates/simbiguity-quakes-wasm/src/sync.rs",
         "crates/simbiguity-quakes-wasm/src/sync.rs",
         "crates/simbiguity-quakes-wasm/src/sync.rs",
+        "crates/simbiguity-quakes-wasm/src/sync_3d.rs",
+        "crates/simbiguity-quakes-wasm/tests/bridge.rs",
+        "crates/simbiguity-quakes-wasm/tests/bridge.rs",
         "crates/simbiguity-quakes/examples/quakes_quickstart.rs",
         "crates/simbiguity-quakes/src/block.rs",
         "crates/simbiguity-quakes/src/block.rs",
+        "crates/simbiguity-quakes/src/building_row.rs",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs",
         "crates/simbiguity-quakes/src/burridge_knopoff.rs",
         "crates/simbiguity-quakes/src/fault.rs",
@@ -6315,8 +7875,6 @@
         "crates/simbiguity-quakes/tests/acceptance.rs",
         "crates/simbiguity-quakes/tests/acceptance.rs",
         "crates/simbiguity-quakes/tests/acceptance.rs",
-        "crates/simbiguity-quakes/tests/validation.rs",
-        "crates/simbiguity-quakes/tests/validation.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
@@ -6341,12 +7899,13 @@
         "crates/simbiguity-quakes-wasm/src/scenes.rs",
         "crates/simbiguity-quakes-wasm/src/state.rs",
         "crates/simbiguity-quakes-wasm/src/sync.rs",
+        "crates/simbiguity-quakes-wasm/src/sync_3d.rs",
+        "crates/simbiguity-quakes-wasm/tests/bridge.rs",
         "crates/simbiguity-quakes/src/fault.rs",
         "crates/simbiguity-quakes/src/lib.rs",
         "crates/simbiguity-quakes/src/lib.rs",
         "crates/simbiguity-quakes/src/lib.rs",
         "crates/simbiguity-quakes/tests/acceptance.rs",
-        "crates/simbiguity-quakes/tests/validation.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs"
       ],
@@ -6371,9 +7930,11 @@
         "crates/simbiguity-quakes/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs",
         "crates/simbiguity-quakes-wasm/src/scenes.rs",
         "crates/simbiguity-quakes-wasm/src/scenes.rs",
         "crates/simbiguity-quakes-wasm/src/scenes.rs",
+        "crates/simbiguity-quakes-wasm/tests/bridge.rs",
         "crates/simbiguity-quakes/src/fault.rs",
         "crates/simbiguity-quakes/src/fault.rs",
         "crates/simbiguity-quakes/src/fault.rs",
@@ -6389,8 +7950,6 @@
         "crates/simbiguity-quakes/tests/acceptance.rs",
         "crates/simbiguity-quakes/tests/acceptance.rs",
         "crates/simbiguity-quakes/tests/acceptance.rs",
-        "crates/simbiguity-quakes/tests/validation.rs",
-        "crates/simbiguity-quakes/tests/validation.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
@@ -6403,11 +7962,43 @@
         "crates/simbiguity-quakes/src/magnitude.rs"
       ]
     },
+    "crates/simbiguity-quakes/src/structures.rs": {
+      "declaredBy": [
+        "crates/simbiguity-quakes/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-quakes/src/building_row.rs",
+        "crates/simbiguity-quakes/src/lib.rs",
+        "crates/simbiguity-quakes/src/lib.rs",
+        "crates/simbiguity-quakes/src/lib.rs",
+        "crates/simbiguity-quakes/src/lib.rs",
+        "crates/simbiguity-quakes/src/lib.rs",
+        "crates/simbiguity-quakes/src/lib.rs",
+        "crates/simbiguity-quakes/src/lib.rs",
+        "crates/simbiguity-quakes/src/lib.rs",
+        "crates/simbiguity-quakes/tests/acceptance.rs",
+        "crates/simbiguity-quakes/tests/acceptance.rs",
+        "crates/simbiguity-quakes/tests/acceptance.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-quakes/src/building_row.rs",
+        "crates/simbiguity-quakes/src/building_row.rs",
+        "crates/simbiguity-quakes/src/building_row.rs",
+        "crates/simbiguity-quakes/src/building_row.rs",
+        "crates/simbiguity-quakes/src/error.rs",
+        "crates/simbiguity-quakes/src/error.rs"
+      ]
+    },
     "crates/simbiguity-quakes/src/waves.rs": {
       "declaredBy": [
         "crates/simbiguity-quakes/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs",
+        "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs",
         "crates/simbiguity-quakes-wasm/src/scenes.rs",
         "crates/simbiguity-quakes-wasm/src/state.rs",
         "crates/simbiguity-quakes-wasm/src/sync.rs",
@@ -6417,8 +8008,12 @@
         "crates/simbiguity-quakes-wasm/src/sync.rs",
         "crates/simbiguity-quakes-wasm/src/sync.rs",
         "crates/simbiguity-quakes-wasm/src/sync.rs",
+        "crates/simbiguity-quakes-wasm/src/sync_3d.rs",
+        "crates/simbiguity-quakes-wasm/tests/bridge.rs",
         "crates/simbiguity-quakes/examples/quakes_quickstart.rs",
         "crates/simbiguity-quakes/examples/quakes_quickstart.rs",
+        "crates/simbiguity-quakes/src/building_row.rs",
+        "crates/simbiguity-quakes/src/building_row.rs",
         "crates/simbiguity-quakes/src/fault.rs",
         "crates/simbiguity-quakes/src/fault.rs",
         "crates/simbiguity-quakes/src/fault.rs",

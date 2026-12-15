@@ -1,12 +1,17 @@
 //! WebAssembly browser bridge for [`simbiguity_quakes`].
 //!
 //! Exports a flat C-ABI (`quakes_*`) over linear memory for the interactive
-//! Earthquakes from Sticking Faults showcase (`site/demos/quakes/`).
+//! 3D Earthquakes from Sticking Faults & Building Resonance showcase
+//! (`site/demos/quakes/`), preserving every 2D HUD export while adding 3D PBR
+//! cutaway, wavefront, and resonating-town encoding via `simbiguity-render`.
 #![deny(missing_docs)]
 
+mod ffi_3d;
+pub mod scene3d;
 mod scenes;
 mod state;
 mod sync;
+mod sync_3d;
 
 use core::cell::RefCell;
 
@@ -14,6 +19,19 @@ use simbiguity_core::Simulation;
 use simbiguity_math::{float::clamp_f64, Vec2};
 use simbiguity_quakes::{BkInput, SingleBlockInput};
 
+pub use crate::ffi_3d::{
+    quakes_buildings_len, quakes_buildings_ptr, quakes_commands_len, quakes_commands_ptr,
+    quakes_encode, quakes_mesh_count, quakes_mesh_indices_len, quakes_mesh_indices_ptr,
+    quakes_mesh_surface_len, quakes_mesh_surface_ptr, quakes_mesh_version,
+    quakes_mesh_vertices_len, quakes_mesh_vertices_ptr, quakes_orbit, quakes_pick, quakes_pick_x,
+    quakes_pick_y, quakes_set_camera, quakes_texture_count, quakes_texture_height,
+    quakes_texture_pixels_len, quakes_texture_pixels_ptr, quakes_texture_srgb,
+    quakes_texture_version, quakes_texture_width, quakes_zoom,
+};
+pub use crate::scene3d::{
+    quantize_stress_u16, surface_ring_radius_km, valley_elevation, valley_heightfield,
+    QuakesView3d, BENCH_TERRAIN_GRID, DEFAULT_TERRAIN_GRID,
+};
 use crate::scenes::{build_scene, set_scene_params, step_scene, trigger_scene_quake};
 use crate::state::{ActiveScene, BridgeState, SEISMOGRAM_SAMPLES};
 
@@ -22,6 +40,10 @@ pub const ABI_VERSION: u32 = 1;
 
 thread_local! {
     static STATE: RefCell<BridgeState> = RefCell::new(BridgeState::new());
+}
+
+pub(crate) fn with_state<R>(f: impl FnOnce(&mut BridgeState) -> R) -> R {
+    STATE.with(|cell| f(&mut cell.borrow_mut()))
 }
 
 /// Returns the browser ABI version spoken by this bridge (`1`).
@@ -42,8 +64,8 @@ pub extern "C" fn quakes_last_error_len() -> usize {
     STATE.with(|s| s.borrow().last_error.len())
 }
 
-/// Creates a new quakes scene (`0 = block`, `1 = ofc`, `2 = triangulate`, `3 = waves`).
-/// Returns `0` on success or `-1` on error.
+/// Creates a new quakes scene (`0 = block`, `1 = ofc`, `2 = triangulate`,
+/// `3 = waves`, `4 = town`). Returns `0` on success or `-1` on error.
 #[no_mangle]
 pub extern "C" fn quakes_new(scene_code: u32, param_a: f64, param_b: f64, seed: u32) -> i32 {
     STATE.with(|cell| {
@@ -52,6 +74,9 @@ pub extern "C" fn quakes_new(scene_code: u32, param_a: f64, param_b: f64, seed: 
         match build_scene(scene_code, param_a, param_b, u64::from(seed)) {
             Ok(scene) => {
                 st.scene = Some(scene);
+                if let Some(v3) = st.view3d.as_mut() {
+                    v3.configure_for_scene(scene_code);
+                }
                 st.sync_buffers();
                 0
             }
@@ -69,6 +94,7 @@ pub extern "C" fn quakes_step(steps: u32, dt: f64) -> i32 {
     STATE.with(|cell| {
         let mut st = cell.borrow_mut();
         st.last_error = "";
+        let time_scale = st.time_scale;
         let Some(scene) = st.scene.as_mut() else {
             st.last_error = "no active quakes scene";
             return -1;
@@ -79,7 +105,7 @@ pub extern "C" fn quakes_step(steps: u32, dt: f64) -> i32 {
         } else {
             1.0 / 30.0
         };
-        step_scene(scene, n, step_dt);
+        step_scene(scene, n, step_dt, time_scale);
         st.sync_buffers();
         0
     })
@@ -134,7 +160,7 @@ pub extern "C" fn quakes_drag_driver(value: f64, is_absolute: u32) -> i32 {
     })
 }
 
-/// Triggers a new earthquake at `(x_km, y_km)` with `magnitude` (scenes 2 & 3) or
+/// Triggers a new earthquake at `(x_km, y_km)` with `magnitude` (scenes 2, 3, 4) or
 /// injects extra shear stress at grid cell `(x_km, y_km)` in the OFC fault (scene 1).
 #[no_mangle]
 pub extern "C" fn quakes_trigger_quake(x_km: f64, y_km: f64, magnitude: f64) -> i32 {
@@ -178,6 +204,41 @@ pub extern "C" fn quakes_set_station(index: u32, x_km: f64, y_km: f64) -> i32 {
             return -1;
         }
         stations[idx] = Vec2::new(clamp_f64(x_km, -95.0, 95.0), clamp_f64(y_km, -95.0, 95.0));
+        st.sync_buffers();
+        0
+    })
+}
+
+/// Sets the slow-motion time scale multiplier (`0.05..=1.0`).
+#[no_mangle]
+pub extern "C" fn quakes_set_time_scale(scale: f64) -> i32 {
+    STATE.with(|cell| {
+        let mut st = cell.borrow_mut();
+        st.last_error = "";
+        if !scale.is_finite() || scale <= 0.0 {
+            st.last_error = "time_scale must be finite and positive";
+            return -1;
+        }
+        st.time_scale = clamp_f64(scale, 0.05, 1.0);
+        0
+    })
+}
+
+/// Sets the visual exaggeration gain for terrain heave and building sway (`1.0..=40.0`).
+#[no_mangle]
+pub extern "C" fn quakes_set_visual_gain(gain: f64) -> i32 {
+    STATE.with(|cell| {
+        let mut st = cell.borrow_mut();
+        st.last_error = "";
+        if !gain.is_finite() || gain <= 0.0 {
+            st.last_error = "visual_gain must be finite and positive";
+            return -1;
+        }
+        let clamped = clamp_f64(gain, 1.0, 40.0);
+        st.visual_gain = clamped;
+        if let Some(v3) = st.view3d.as_mut() {
+            v3.visual_gain = clamped;
+        }
         st.sync_buffers();
         0
     })

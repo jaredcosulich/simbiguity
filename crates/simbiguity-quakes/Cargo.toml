@@ -26,3 +26,8 @@ simbiguity-core = { path = "../simbiguity-core", version = "0.3.0", default-feat
 [[example]]
 name = "quakes_quickstart"
 test = true
+
+# `cargo llvm-cov` compiles with `--cfg coverage`; declaring it lets a test
+# leave out wall-clock budgets that an instrumented build cannot meet.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }

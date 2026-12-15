@@ -169,7 +169,7 @@ function drawTriangulateMap(ctx, layout, snap) {
   );
 }
 
-function drawTriangulateSeismograms(ctx, layout, snap) {
+export function drawTriangulateSeismograms(ctx, layout, snap) {
   const r = snap.readouts;
   const stCount = snap.stationsCount;
   const st = snap.stations;

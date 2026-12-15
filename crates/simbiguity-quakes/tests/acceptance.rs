@@ -14,16 +14,20 @@
 //! 7. `fault_36x36_ofc_step`: game-scale `36×36` OFC fault step + 64 `shaking_at`
 //!    queries within a `2.0 ms` real-time frame budget (`#[ignore = "realtime_budget"]`).
 
-use simbiguity_core::timing::FramePacingStats;
+use simbiguity_core::timing::{
+    check_ratio_budget, measure_interleaved_ratio, reference_work_loop, FramePacingStats,
+};
 use simbiguity_core::{FixedClock, Lockstep, Rng, Seconds, Simulation, Snapshot};
 use simbiguity_math::{Vec2, Vec3};
 use simbiguity_quakes::{
     aki_b_value, aki_b_value_estimate, arrival_times, arrival_times_for_distance,
     epicentre_from_sp, ground_shaking_at, log_linear_fit, magnitude_histogram, moment_magnitude,
-    peak_ground_velocity, peak_ground_velocity_with_depth, sample_gutenberg_richter,
-    seismic_moment, seismic_moment_from_magnitude, velocity_weakening_friction, BkConfig, BkInput,
+    peak_ground_velocity, peak_ground_velocity_with_depth, response_spectrum,
+    sample_gutenberg_richter, seismic_moment, seismic_moment_from_magnitude,
+    velocity_weakening_friction, BkConfig, BkInput, Building, BuildingRow, BuildingRowInput,
     BurridgeKnopoff, Fault, FaultInput, OfcBoundary, OfcConfig, OfcFault, OfcInput, QuakeEvent,
-    QuakesError, SingleBlock, SingleBlockConfig, SingleBlockInput, StationSpObservation, WaveModel,
+    QuakesError, SdofOscillator, SingleBlock, SingleBlockConfig, SingleBlockInput,
+    StationSpObservation, WaveModel,
 };
 
 /// Hanks & Kanamori (1979) moment magnitude `Mw = (2/3)(log10 M0 - 9.1)` returns
@@ -458,4 +462,327 @@ fn fault_36x36_ofc_step() {
     stats
         .check_budget(BUDGET_MS, true, "fault_36x36_ofc_step")
         .unwrap_or_else(|e| panic!("{e}"));
+}
+
+/// Undamped SDOF free vibration with `m = 1 kg, k = 4π² N/m` oscillates at
+/// `T = 2π√(m/k) = 1.0 ± 1e-3 s`, measured from interpolated zero crossings.
+#[test]
+fn sdof_free_vibration_period_matches_two_pi_root_m_over_k() {
+    let k = 4.0 * core::f64::consts::PI * core::f64::consts::PI;
+    let mut osc = SdofOscillator::from_mass_stiffness(1.0, k, 0.0)
+        .expect("valid undamped SDOF oscillator")
+        .with_initial_state(1.0, 0.0);
+    assert!((osc.stiffness_per_mass() - k).abs() <= 1e-10);
+    assert_eq!(osc.damping_per_mass(), 0.0);
+
+    // Reject invalid parameters cleanly.
+    assert!(matches!(
+        SdofOscillator::new(0.0, 0.05),
+        Err(QuakesError::NonPositiveParameter { .. })
+    ));
+    assert!(matches!(
+        SdofOscillator::new(1.0, -0.01),
+        Err(QuakesError::InvalidDamping)
+    ));
+    assert!(matches!(
+        SdofOscillator::new(1.0, 1.0),
+        Err(QuakesError::InvalidDamping)
+    ));
+
+    let dt = 0.002;
+    let mut crossings = Vec::new();
+    let mut prev_u = osc.u;
+    let mut t = 0.0;
+    for _ in 0..3_000 {
+        osc.step_newmark(dt, 0.0);
+        let next_t = t + dt;
+        if prev_u <= 0.0 && osc.u > 0.0 {
+            let frac = -prev_u / (osc.u - prev_u);
+            crossings.push(t + frac * dt);
+        }
+        prev_u = osc.u;
+        t = next_t;
+    }
+    assert!(crossings.len() >= 5);
+    let measured_period =
+        (crossings[crossings.len() - 1] - crossings[0]) / (crossings.len() - 1) as f64;
+    assert!(
+        (measured_period - 1.0).abs() <= 1e-3,
+        "expected T = 1.0 ± 1e-3 s, got {measured_period:.6} s"
+    );
+}
+
+/// Undamped Newmark average-acceleration (`γ = 1/2, β = 1/4`) conserves
+/// mechanical energy over 1000 full periods at `dt = T/50` to within `±1e-9`.
+#[test]
+fn sdof_undamped_newmark_conserves_energy() {
+    let mut osc = SdofOscillator::new(1.0, 0.0)
+        .expect("undamped SDOF")
+        .with_initial_state(0.75, 0.25);
+    let e0 = osc.energy_per_mass();
+    let dt = 1.0 / 50.0;
+    let mut max_rel_err = 0.0_f64;
+    for _ in 0..50_000 {
+        osc.step_newmark(dt, 0.0);
+        let rel = ((osc.energy_per_mass() - e0) / e0).abs();
+        if rel > max_rel_err {
+            max_rel_err = rel;
+        }
+    }
+    assert!(
+        max_rel_err <= 1e-9,
+        "expected relative energy drift <= 1e-9 over 1000 periods, got {max_rel_err:.3e}"
+    );
+}
+
+/// Under harmonic base acceleration at `ω = ω_n` with `ζ = 0.05`, the steady-state
+/// dynamic amplification factor `ω_n² · |u|_peak / a_0` converges to `1 / (2ζ) = 10.0 ± 0.3`.
+#[test]
+fn sdof_resonant_amplification_is_one_over_two_zeta() {
+    let zeta = 0.05;
+    let period = 1.0;
+    let mut osc = SdofOscillator::new(period, zeta).expect("damped SDOF");
+    let omega_n = osc.omega_n();
+    let a0 = 1.0;
+    let dt = 0.002;
+    let total_steps = 30_000; // 60 periods so transient exp(-zeta*omega*t) < 1e-8
+    let mut steady_peak = 0.0_f64;
+    for step in 1..=total_steps {
+        let t = step as f64 * dt;
+        let ag = a0 * (omega_n * t).sin();
+        osc.step_newmark(dt, ag);
+        if step > 25_000 {
+            steady_peak = steady_peak.max(osc.u.abs());
+        }
+    }
+    let daf = (omega_n * omega_n * steady_peak) / a0;
+    assert!(
+        (daf - 10.0).abs() <= 0.3,
+        "expected resonant DAF = 10.0 ± 0.3, got {daf:.4}"
+    );
+}
+
+/// Code rule of thumb: a 6-storey building has natural period `T_n = 0.1 * 6 = 0.6 ± 1e-12 s`
+/// and rejects invalid storey counts (`0` or `> 200`).
+#[test]
+fn building_period_rule_of_thumb() {
+    let b6 = Building::new(6, Vec3::new(15.0, 0.0, 0.0)).expect("6-storey building");
+    assert!((b6.natural_period_s() - 0.6).abs() <= 1e-12);
+    assert!((b6.height_m() - 18.0).abs() <= 1e-12);
+
+    let mut b_custom =
+        Building::with_damping(4, Vec3::new(10.0, 0.0, 0.0), 0.08).expect("custom damping");
+    b_custom.step_accel(0.01, Vec2::new(2.0, -1.0));
+    let drift_vec = b_custom.roof_drift_vec_m();
+    assert!(drift_vec.x.abs() > 0.0 && drift_vec.y.abs() > 0.0);
+    assert!(b_custom.drift_ratio() > 0.0);
+
+    assert!(matches!(
+        Building::new(0, Vec3::ZERO),
+        Err(QuakesError::InvalidStoreys)
+    ));
+    assert!(matches!(
+        Building::new(201, Vec3::ZERO),
+        Err(QuakesError::InvalidStoreys)
+    ));
+    assert!(matches!(
+        Building::new(6, Vec3::new(f64::NAN, 0.0, 0.0)),
+        Err(QuakesError::NonFiniteParameter { .. })
+    ));
+}
+
+/// At 15 km from an M6.0 earthquake (`WaveModel::CRUSTAL_DEFAULT`, S-wave
+/// carrier `1.6 Hz ⇒ T = 0.625 s`), the 6-storey mid-rise (`T_6 = 0.60 s`)
+/// develops a peak drift ratio at least `1.5×` larger than both the 2-storey
+/// house (`T_2 = 0.20 s`) and 20-storey tower (`T_20 = 2.0 s`).
+#[test]
+fn mid_rise_sways_most_under_s_wave() {
+    let model = WaveModel::CRUSTAL_DEFAULT;
+    let ev = QuakeEvent {
+        id: 1,
+        time_s: 0.0,
+        epicentre_km: Vec3::new(0.0, 0.0, -10.0),
+        seismic_moment_nm: seismic_moment_from_magnitude(6.0).expect("M6 moment"),
+        magnitude: 6.0,
+        rupture_cells: 1,
+        total_slip_m: 1.0,
+    };
+    let pos = Vec3::new(15.0, 0.0, 0.0);
+    let mut row = BuildingRow::new(vec![
+        Building::new(2, pos).unwrap(),
+        Building::new(6, pos).unwrap(),
+        Building::new(20, pos).unwrap(),
+    ]);
+
+    let dt = 0.005;
+    let events = [ev];
+    for step in 1..=3_200 {
+        let t = step as f64 * dt;
+        row.step_with_events(Seconds(dt), &events, t, model);
+    }
+
+    let b = row.buildings();
+    let d2 = b[0].peak_drift_ratio;
+    let d6 = b[1].peak_drift_ratio;
+    let d20 = b[2].peak_drift_ratio;
+    let ratio = d6 / d2.max(d20);
+    assert!(
+        ratio >= 1.5,
+        "expected 6-storey peak drift ratio >= 1.5x max(2-st, 20-st), got {ratio:.3}x (d2={d2:.5}, d6={d6:.5}, d20={d20:.5})"
+    );
+}
+
+/// Elastic pseudo-acceleration response spectrum `S_a(T)` of the synthetic M6.0
+/// ground acceleration record at 15 km peaks near the S-wave carrier period
+/// `T = 1 / 1.6 Hz = 0.625 ± 0.15 s`.
+#[test]
+fn response_spectrum_peaks_near_s_carrier_period() {
+    let model = WaveModel::CRUSTAL_DEFAULT;
+    let ev = QuakeEvent {
+        id: 1,
+        time_s: 0.0,
+        epicentre_km: Vec3::new(0.0, 0.0, -10.0),
+        seismic_moment_nm: seismic_moment_from_magnitude(6.0).expect("M6 moment"),
+        magnitude: 6.0,
+        rupture_cells: 1,
+        total_slip_m: 1.0,
+    };
+    let pos = Vec3::new(15.0, 0.0, 0.0);
+    let dt = 0.005;
+    let n = 3_200;
+    let mut accel = Vec::with_capacity(n);
+    let mut prev_v = 0.0;
+    for step in 1..=n {
+        let t = step as f64 * dt;
+        let gm = ground_shaking_at(&ev, pos, t, model);
+        let cur_v = gm.velocity_m_s.y; // transverse S-wave component
+        accel.push((cur_v - prev_v) / dt);
+        prev_v = cur_v;
+    }
+
+    let periods: Vec<f64> = (1..=60).map(|i| 0.10 + i as f64 * 0.04).collect();
+    let sa = response_spectrum(&periods, 0.05, &accel, dt).expect("response spectrum");
+    assert_eq!(sa.len(), periods.len());
+
+    let (peak_idx, _) = sa
+        .iter()
+        .enumerate()
+        .max_by(|(_, a), (_, b)| a.total_cmp(b))
+        .expect("non-empty spectrum");
+    let peak_period = periods[peak_idx];
+    assert!(
+        (peak_period - 0.625).abs() <= 0.15,
+        "expected S_a(T) peak near 0.625 ± 0.15 s, got {peak_period:.3} s"
+    );
+
+    // Reject invalid spectrum parameters.
+    assert!(matches!(
+        response_spectrum(&periods, 1.0, &accel, dt),
+        Err(QuakesError::InvalidDamping)
+    ));
+    assert!(matches!(
+        response_spectrum(&periods, 0.05, &[f64::NAN], dt),
+        Err(QuakesError::NonFiniteParameter { .. })
+    ));
+}
+
+/// Saving and restoring a [`BuildingRow`] snapshot replays bit-identically,
+/// and stepping with `Fault` + `BuildingRowInput` is deterministic.
+#[test]
+fn building_row_deterministic_snapshot() {
+    let mut row_a = BuildingRow::valley_town(Vec2::new(-10.0, 0.0)).expect("valley town");
+    let mut row_b = row_a.clone();
+    assert_eq!(row_a.buildings().len(), 30);
+
+    let mut fault = Fault::ofc(OfcConfig::default(), 42).expect("ofc fault");
+    fault.apply(FaultInput::Ofc(OfcInput::TriggerNextEvent));
+    for _ in 0..20 {
+        row_a.step_with_fault(Seconds(0.02), &fault);
+        row_b.step_with_fault(Seconds(0.02), &fault);
+    }
+    assert_eq!(row_a.state(), row_b.state());
+
+    let snap = row_a.snapshot();
+    row_a.apply(BuildingRowInput::SetUniformAcceleration(Vec2::new(
+        1.5, -0.8,
+    )));
+    row_b.apply(BuildingRowInput::SetUniformAcceleration(Vec2::new(
+        1.5, -0.8,
+    )));
+    for _ in 0..30 {
+        row_a.step(Seconds(0.02));
+        row_b.step(Seconds(0.02));
+    }
+    assert_eq!(row_a.state(), row_b.state());
+
+    // Restore snapshot and replay the exact same inputs -> bit-identical state.
+    row_a.restore(&snap);
+    row_a.apply(BuildingRowInput::SetUniformAcceleration(Vec2::new(
+        1.5, -0.8,
+    )));
+    for _ in 0..30 {
+        row_a.step(Seconds(0.02));
+    }
+    assert_eq!(row_a.state(), row_b.state());
+    assert!(row_a.time_s() > 0.0);
+
+    // Exercise SetGroundVelocity and Reset inputs.
+    row_a.apply(BuildingRowInput::SetGroundVelocity {
+        index: 0,
+        velocity_m_s: Vec2::new(0.4, 0.1),
+    });
+    row_a.step(Seconds(0.02));
+    assert!(row_a.buildings()[0].roof_drift_m().abs() > 0.0);
+    row_a.apply(BuildingRowInput::Reset);
+    assert_eq!(row_a.buildings()[0].roof_drift_m(), 0.0);
+    row_a.buildings_mut()[0].step_accel(0.01, Vec2::new(1.0, 0.0));
+    assert!(row_a.buildings()[0].roof_drift_m().abs() > 0.0);
+}
+
+/// Same-run interleaved-ratio regression guard for 100 steps of the 30-building
+/// valley town (`BuildingRow::step_with_events`) against a fixed reference loop
+/// (`<= 1.5x`).
+#[test]
+fn building_row_100_step() {
+    let model = WaveModel::CRUSTAL_DEFAULT;
+    let ev = QuakeEvent {
+        id: 1,
+        time_s: 0.0,
+        epicentre_km: Vec3::new(-10.0, 0.0, -10.0),
+        seismic_moment_nm: seismic_moment_from_magnitude(6.5).expect("M6.5 moment"),
+        magnitude: 6.5,
+        rupture_cells: 1,
+        total_slip_m: 1.0,
+    };
+    let events = [ev];
+    let mut row = BuildingRow::valley_town(Vec2::new(-10.0, 0.0)).expect("valley town");
+
+    // Warm up caches.
+    for s in 1..=20 {
+        row.step_with_events(Seconds(0.02), &events, s as f64 * 0.02, model);
+    }
+
+    const REF_ITERS: u32 = 300_000;
+    const MAX_RATIO: f64 = 1.5;
+    let measurement = measure_interleaved_ratio(
+        7,
+        || {
+            row.reset();
+            for s in 1..=100 {
+                row.step_with_events(Seconds(0.02), &events, 4.0 + s as f64 * 0.02, model);
+            }
+            std::hint::black_box(row.buildings()[4].peak_drift_ratio);
+        },
+        || {
+            let _ = reference_work_loop(REF_ITERS);
+        },
+    );
+    if let Err(msg) = check_ratio_budget(
+        &measurement,
+        MAX_RATIO,
+        cfg!(not(coverage)),
+        "building_row_100_step",
+    ) {
+        panic!("{msg}");
+    }
 }

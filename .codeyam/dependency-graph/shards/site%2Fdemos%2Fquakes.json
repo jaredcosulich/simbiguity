@@ -26,6 +26,7 @@
         "site/demos/quakes/index.html::__file_root__"
       ],
       "imports": [
+        "site/demos/quakes/components/viewport-3d.js::Viewport3d",
         "site/js/boot.js::boot"
       ],
       "name": "__file_root__"
@@ -34,35 +35,24 @@
       "filePath": "site/demos/quakes/demo.js",
       "importedBy": [],
       "imports": [
-        "site/demos/quakes/components/canvas-stage.js::CanvasStage",
         "site/demos/quakes/components/controls.js::Controls",
         "site/demos/quakes/components/readouts-panel.js::ReadoutsPanel",
         "site/demos/quakes/components/scene-copy.js::SceneCopy",
         "site/demos/quakes/components/tabs.js::Tabs",
-        "site/demos/quakes/demo.js::stepAnimationFrame",
-        "site/demos/quakes/demo.js::stepInitialScene",
+        "site/demos/quakes/components/viewport-3d.js::Viewport3d",
         "site/demos/quakes/format.js::readoutTextFor",
+        "site/demos/quakes/render.js::renderQuakes",
+        "site/demos/quakes/scene-controller.js::applyCameraPreset",
+        "site/demos/quakes/scene-controller.js::createControlHandlers",
+        "site/demos/quakes/scene-controller.js::handleTerrainPick",
+        "site/demos/quakes/scene-controller.js::stepAnimationFrame",
+        "site/demos/quakes/scene-controller.js::stepInitialScene",
         "site/demos/quakes/state.js::hashFromState",
         "site/demos/quakes/state.js::stateFromHash",
-        "site/js/engines/quakes.js::loadQuakes"
+        "site/js/engines/quakes.js::loadQuakes",
+        "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "name": "main"
-    },
-    "site/demos/quakes/demo.js::stepAnimationFrame": {
-      "filePath": "site/demos/quakes/demo.js",
-      "importedBy": [
-        "site/demos/quakes/demo.js::main"
-      ],
-      "imports": [],
-      "name": "stepAnimationFrame"
-    },
-    "site/demos/quakes/demo.js::stepInitialScene": {
-      "filePath": "site/demos/quakes/demo.js",
-      "importedBy": [
-        "site/demos/quakes/demo.js::main"
-      ],
-      "imports": [],
-      "name": "stepInitialScene"
     },
     "site/demos/quakes/format.js::fmtCoords": {
       "filePath": "site/demos/quakes/format.js",
@@ -72,6 +62,15 @@
       ],
       "imports": [],
       "name": "fmtCoords"
+    },
+    "site/demos/quakes/format.js::fmtDriftPct": {
+      "filePath": "site/demos/quakes/format.js",
+      "importedBy": [
+        "site/demos/quakes/format.js::readoutTextFor",
+        "site/demos/quakes/format.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "fmtDriftPct"
     },
     "site/demos/quakes/format.js::fmtMoment": {
       "filePath": "site/demos/quakes/format.js",
@@ -135,6 +134,7 @@
       ],
       "imports": [
         "site/demos/quakes/format.js::fmtCoords",
+        "site/demos/quakes/format.js::fmtDriftPct",
         "site/demos/quakes/format.js::fmtMoment",
         "site/demos/quakes/format.js::fmtNum",
         "site/demos/quakes/format.js::fmtPgv",
@@ -149,6 +149,7 @@
       "imports": [
         "site/demos/quakes/copy.js::copyForScene",
         "site/demos/quakes/format.js::fmtCoords",
+        "site/demos/quakes/format.js::fmtDriftPct",
         "site/demos/quakes/format.js::fmtMoment",
         "site/demos/quakes/format.js::fmtNum",
         "site/demos/quakes/format.js::fmtPgv",
@@ -167,27 +168,12 @@
       ],
       "name": "__file_root__"
     },
-    "site/demos/quakes/render-block.js::drawSpring": {
-      "filePath": "site/demos/quakes/render-block.js",
-      "importedBy": [
-        "site/demos/quakes/render.test.js::__file_root__"
-      ],
-      "imports": [],
-      "name": "drawSpring"
-    },
-    "site/demos/quakes/render-block.js::renderBlockScene": {
-      "filePath": "site/demos/quakes/render-block.js",
-      "importedBy": [
-        "site/demos/quakes/render.js::renderQuakes",
-        "site/demos/quakes/render.test.js::__file_root__"
-      ],
-      "imports": [],
-      "name": "renderBlockScene"
-    },
     "site/demos/quakes/render-ofc.js::drawGutenbergRichterPlot": {
       "filePath": "site/demos/quakes/render-ofc.js",
       "importedBy": [
-        "site/demos/quakes/render-ofc.js::renderOfcScene"
+        "site/demos/quakes/render-ofc.js::renderOfcScene",
+        "site/demos/quakes/render.js::renderQuakes",
+        "site/demos/quakes/render.test.js::__file_root__"
       ],
       "imports": [],
       "name": "drawGutenbergRichterPlot"
@@ -214,7 +200,6 @@
     "site/demos/quakes/render-ofc.js::renderOfcScene": {
       "filePath": "site/demos/quakes/render-ofc.js",
       "importedBy": [
-        "site/demos/quakes/render.js::renderQuakes",
         "site/demos/quakes/render.test.js::__file_root__"
       ],
       "imports": [
@@ -246,7 +231,9 @@
     "site/demos/quakes/render-triangulate.js::drawTriangulateSeismograms": {
       "filePath": "site/demos/quakes/render-triangulate.js",
       "importedBy": [
-        "site/demos/quakes/render-triangulate.js::renderTriangulateScene"
+        "site/demos/quakes/render-triangulate.js::renderTriangulateScene",
+        "site/demos/quakes/render.js::renderQuakes",
+        "site/demos/quakes/render.test.js::__file_root__"
       ],
       "imports": [],
       "name": "drawTriangulateSeismograms"
@@ -271,7 +258,6 @@
     "site/demos/quakes/render-triangulate.js::renderTriangulateScene": {
       "filePath": "site/demos/quakes/render-triangulate.js",
       "importedBy": [
-        "site/demos/quakes/render.js::renderQuakes",
         "site/demos/quakes/render.test.js::__file_root__"
       ],
       "imports": [
@@ -290,30 +276,9 @@
       "imports": [],
       "name": "triangulateLayout"
     },
-    "site/demos/quakes/render-waves.js::drawWavesCrossSection": {
-      "filePath": "site/demos/quakes/render-waves.js",
-      "importedBy": [
-        "site/demos/quakes/render-waves.js::renderWavesScene"
-      ],
-      "imports": [],
-      "name": "drawWavesCrossSection"
-    },
-    "site/demos/quakes/render-waves.js::renderWavesScene": {
-      "filePath": "site/demos/quakes/render-waves.js",
-      "importedBy": [
-        "site/demos/quakes/render.js::renderQuakes",
-        "site/demos/quakes/render.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/demos/quakes/render-waves.js::drawWavesCrossSection"
-      ],
-      "name": "renderWavesScene"
-    },
     "site/demos/quakes/render.js::__file_root__": {
       "filePath": "site/demos/quakes/render.js",
       "importedBy": [
-        "site/demos/quakes/components/canvas-stage.js::CanvasStage",
-        "site/demos/quakes/components/components.test.js::__file_root__",
         "site/demos/quakes/render.test.js::__file_root__"
       ],
       "imports": [
@@ -324,17 +289,35 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/quakes/render.js::drawBlockHistoryHud": {
+      "filePath": "site/demos/quakes/render.js",
+      "importedBy": [
+        "site/demos/quakes/render.js::renderQuakes",
+        "site/demos/quakes/render.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "drawBlockHistoryHud"
+    },
+    "site/demos/quakes/render.js::drawResonanceHud": {
+      "filePath": "site/demos/quakes/render.js",
+      "importedBy": [
+        "site/demos/quakes/render.js::renderQuakes",
+        "site/demos/quakes/render.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "drawResonanceHud"
+    },
     "site/demos/quakes/render.js::renderQuakes": {
       "filePath": "site/demos/quakes/render.js",
       "importedBy": [
-        "site/demos/quakes/components/canvas-stage.js::CanvasStage",
+        "site/demos/quakes/demo.js::main",
         "site/demos/quakes/render.test.js::__file_root__"
       ],
       "imports": [
-        "site/demos/quakes/render-block.js::renderBlockScene",
-        "site/demos/quakes/render-ofc.js::renderOfcScene",
-        "site/demos/quakes/render-triangulate.js::renderTriangulateScene",
-        "site/demos/quakes/render-waves.js::renderWavesScene"
+        "site/demos/quakes/render-ofc.js::drawGutenbergRichterPlot",
+        "site/demos/quakes/render-triangulate.js::drawTriangulateSeismograms",
+        "site/demos/quakes/render.js::drawBlockHistoryHud",
+        "site/demos/quakes/render.js::drawResonanceHud"
       ],
       "name": "renderQuakes"
     },
@@ -342,14 +325,75 @@
       "filePath": "site/demos/quakes/render.test.js",
       "importedBy": [],
       "imports": [
-        "site/demos/quakes/render-block.js::drawSpring",
-        "site/demos/quakes/render-block.js::renderBlockScene",
+        "site/demos/quakes/render-ofc.js::drawGutenbergRichterPlot",
         "site/demos/quakes/render-ofc.js::renderOfcScene",
         "site/demos/quakes/render-ofc.js::stressColor",
+        "site/demos/quakes/render-triangulate.js::drawTriangulateSeismograms",
         "site/demos/quakes/render-triangulate.js::renderTriangulateScene",
-        "site/demos/quakes/render-waves.js::renderWavesScene",
         "site/demos/quakes/render.js::__file_root__",
+        "site/demos/quakes/render.js::drawBlockHistoryHud",
+        "site/demos/quakes/render.js::drawResonanceHud",
         "site/demos/quakes/render.js::renderQuakes"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/quakes/scene-controller.js::applyCameraPreset": {
+      "filePath": "site/demos/quakes/scene-controller.js",
+      "importedBy": [
+        "site/demos/quakes/demo.js::main",
+        "site/demos/quakes/scene-controller.js::createControlHandlers",
+        "site/demos/quakes/scene-controller.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "applyCameraPreset"
+    },
+    "site/demos/quakes/scene-controller.js::createControlHandlers": {
+      "filePath": "site/demos/quakes/scene-controller.js",
+      "importedBy": [
+        "site/demos/quakes/demo.js::main",
+        "site/demos/quakes/scene-controller.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/quakes/scene-controller.js::applyCameraPreset"
+      ],
+      "name": "createControlHandlers"
+    },
+    "site/demos/quakes/scene-controller.js::handleTerrainPick": {
+      "filePath": "site/demos/quakes/scene-controller.js",
+      "importedBy": [
+        "site/demos/quakes/demo.js::main",
+        "site/demos/quakes/scene-controller.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "handleTerrainPick"
+    },
+    "site/demos/quakes/scene-controller.js::stepAnimationFrame": {
+      "filePath": "site/demos/quakes/scene-controller.js",
+      "importedBy": [
+        "site/demos/quakes/demo.js::main",
+        "site/demos/quakes/scene-controller.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "stepAnimationFrame"
+    },
+    "site/demos/quakes/scene-controller.js::stepInitialScene": {
+      "filePath": "site/demos/quakes/scene-controller.js",
+      "importedBy": [
+        "site/demos/quakes/demo.js::main",
+        "site/demos/quakes/scene-controller.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "stepInitialScene"
+    },
+    "site/demos/quakes/scene-controller.test.js::__file_root__": {
+      "filePath": "site/demos/quakes/scene-controller.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/quakes/scene-controller.js::applyCameraPreset",
+        "site/demos/quakes/scene-controller.js::createControlHandlers",
+        "site/demos/quakes/scene-controller.js::handleTerrainPick",
+        "site/demos/quakes/scene-controller.js::stepAnimationFrame",
+        "site/demos/quakes/scene-controller.js::stepInitialScene"
       ],
       "name": "__file_root__"
     },
@@ -430,15 +474,18 @@
         "site/demos/quakes/index.html"
       ],
       "imports": [
-        "site/demos/quakes/components/canvas-stage.js",
         "site/demos/quakes/components/controls.js",
         "site/demos/quakes/components/readouts-panel.js",
         "site/demos/quakes/components/scene-copy.js",
         "site/demos/quakes/components/tabs.js",
+        "site/demos/quakes/components/viewport-3d.js",
         "site/demos/quakes/format.js",
+        "site/demos/quakes/render.js",
+        "site/demos/quakes/scene-controller.js",
         "site/demos/quakes/state.js",
         "site/js/boot.js",
-        "site/js/engines/quakes.js"
+        "site/js/engines/quakes.js",
+        "site/js/webgl2-executor.js"
       ]
     },
     "site/demos/quakes/format.js": {
@@ -462,13 +509,6 @@
         "site/demos/quakes/demo.js"
       ]
     },
-    "site/demos/quakes/render-block.js": {
-      "importedBy": [
-        "site/demos/quakes/render.js",
-        "site/demos/quakes/render.test.js"
-      ],
-      "imports": []
-    },
     "site/demos/quakes/render-ofc.js": {
       "importedBy": [
         "site/demos/quakes/render.js",
@@ -483,34 +523,35 @@
       ],
       "imports": []
     },
-    "site/demos/quakes/render-waves.js": {
-      "importedBy": [
-        "site/demos/quakes/render.js",
-        "site/demos/quakes/render.test.js"
-      ],
-      "imports": []
-    },
     "site/demos/quakes/render.js": {
       "importedBy": [
-        "site/demos/quakes/components/canvas-stage.js",
-        "site/demos/quakes/components/components.test.js",
+        "site/demos/quakes/demo.js",
         "site/demos/quakes/render.test.js"
       ],
       "imports": [
-        "site/demos/quakes/render-block.js",
         "site/demos/quakes/render-ofc.js",
-        "site/demos/quakes/render-triangulate.js",
-        "site/demos/quakes/render-waves.js"
+        "site/demos/quakes/render-triangulate.js"
       ]
     },
     "site/demos/quakes/render.test.js": {
       "importedBy": [],
       "imports": [
-        "site/demos/quakes/render-block.js",
         "site/demos/quakes/render-ofc.js",
         "site/demos/quakes/render-triangulate.js",
-        "site/demos/quakes/render-waves.js",
         "site/demos/quakes/render.js"
+      ]
+    },
+    "site/demos/quakes/scene-controller.js": {
+      "importedBy": [
+        "site/demos/quakes/demo.js",
+        "site/demos/quakes/scene-controller.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/quakes/scene-controller.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/quakes/scene-controller.js"
       ]
     },
     "site/demos/quakes/state.js": {

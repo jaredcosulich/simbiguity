@@ -1,13 +1,17 @@
-// URL hash parsing and serialization for the Earthquakes from Sticking Faults demo.
+// URL hash parsing and serialization for the Earthquakes 3D demo.
 
-export const SCENES = Object.freeze(["block", "ofc", "triangulate", "waves"]);
+export const SCENES = Object.freeze(["town", "ofc", "triangulate", "block", "waves"]);
 
 export const DEFAULT_STATE = Object.freeze({
-  scene: "block",
+  scene: "town",
   blocks: 1,
   speed: 0.28,
   alpha: 0.22,
-  magnitude: 6.2,
+  magnitude: 6.0,
+  timeScale: 0.40,
+  visualGain: 12,
+  cameraView: "near",
+  tool: "trigger",
   seed: 42,
   steps: 0,
   epiX: 18,
@@ -30,10 +34,14 @@ export function stateFromHash(hash) {
 
   const blocks = Math.round(parseFinite(params.get("blocks"), DEFAULT_STATE.blocks, 1, 16));
   const defaultSpeed = blocks > 1 ? 0.18 : DEFAULT_STATE.speed;
-  const defaultMag = scene === "triangulate" ? 6.0 : DEFAULT_STATE.magnitude;
+  const defaultMag = scene === "waves" ? 6.5 : DEFAULT_STATE.magnitude;
   const steps = Math.round(parseFinite(params.get("steps"), 0, 0, 2000));
   const playParam = params.get("play");
   const play = playParam === null ? steps === 0 : playParam !== "0" && playParam !== "false";
+  const rawCam = params.get("cam");
+  const cameraView = rawCam === "far" ? "far" : "near";
+  const rawTool = params.get("tool");
+  const tool = rawTool === "station" ? "station" : "trigger";
 
   return {
     scene,
@@ -41,6 +49,10 @@ export function stateFromHash(hash) {
     speed: parseFinite(params.get("speed"), defaultSpeed, 0.0, 1.0),
     alpha: parseFinite(params.get("alpha"), DEFAULT_STATE.alpha, 0.12, 0.24),
     magnitude: parseFinite(params.get("mag"), defaultMag, 4.0, 8.0),
+    timeScale: parseFinite(params.get("slow"), DEFAULT_STATE.timeScale, 0.05, 1.0),
+    visualGain: Math.round(parseFinite(params.get("gain"), DEFAULT_STATE.visualGain, 1, 30)),
+    cameraView,
+    tool,
     seed: Math.round(parseFinite(params.get("seed"), DEFAULT_STATE.seed, 1, 99999)),
     steps,
     epiX: parseFinite(params.get("ex"), DEFAULT_STATE.epiX, -85, 85),
@@ -61,8 +73,15 @@ export function hashFromState(state) {
     params.set("mag", state.magnitude.toFixed(1));
     params.set("ex", String(Math.round(state.epiX)));
     params.set("ey", String(Math.round(state.epiY)));
-  } else if (state.scene === "waves") {
+  } else if (state.scene === "waves" || state.scene === "town") {
     params.set("mag", state.magnitude.toFixed(1));
+    if (state.cameraView === "far") params.set("cam", "far");
+  }
+  if (state.timeScale !== DEFAULT_STATE.timeScale && Number.isFinite(state.timeScale)) {
+    params.set("slow", state.timeScale.toFixed(2));
+  }
+  if (state.visualGain !== DEFAULT_STATE.visualGain && Number.isFinite(state.visualGain)) {
+    params.set("gain", String(Math.round(state.visualGain)));
   }
   if (state.seed !== DEFAULT_STATE.seed) {
     params.set("seed", String(state.seed));

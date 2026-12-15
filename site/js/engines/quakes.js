@@ -1,6 +1,7 @@
 // quakes.js — browser ES module wrapper for simbiguity_quakes_wasm.wasm.
 
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { QuakesBridge } from "../quakes-bridge.js";
 import { EXPORTS } from "./quakes.exports.js";
 
 export { EXPORTS };
@@ -14,11 +15,12 @@ export const SCENE_CODES = Object.freeze({
   ofc: 1,
   triangulate: 2,
   waves: 3,
+  town: 4,
 });
 
-/** Resolves a scene name (`block`, `ofc`, `triangulate`, `waves`) to its numeric code. */
+/** Resolves a scene name (`block`, `ofc`, `triangulate`, `waves`, `town`) to its numeric code. */
 export function sceneCodeFor(scene) {
-  if (typeof scene === "number" && Number.isInteger(scene) && scene >= 0 && scene <= 3) {
+  if (typeof scene === "number" && Number.isInteger(scene) && scene >= 0 && scene <= 4) {
     return scene;
   }
   const code = SCENE_CODES[scene];
@@ -115,19 +117,30 @@ export function decodeReadouts(buf) {
     };
   }
   return {
-    sceneCode: 3,
+    sceneCode: code,
     steps: Math.round(buf[1] ?? 0),
     timeS: buf[2] ?? 0,
-    magnitude: buf[3] ?? 6.2,
+    magnitude: buf[3] ?? 6.0,
     vpKmS: buf[4] ?? 6.0,
     vsKmS: buf[5] ?? 3.5,
-    windowS: buf[6] ?? 90.0,
+    windowS: buf[6] ?? (code === 4 ? 45.0 : 90.0),
     momentNm: buf[7] ?? 0,
+    epiX: buf[8] ?? -10.0,
+    epiY: buf[9] ?? 0.0,
+    depthKm: buf[10] ?? 10.0,
+    sFreqHz: buf[11] ?? 1.6,
+    peakDrift2: buf[12] ?? 0,
+    peakDrift6: buf[13] ?? 0,
+    peakDrift20: buf[14] ?? 0,
+    curDrift2: buf[15] ?? 0,
+    curDrift6: buf[16] ?? 0,
+    curDrift20: buf[17] ?? 0,
   };
 }
 
 function wrapBridge(bridge) {
   const wasm = bridge.exports;
+  const view = new QuakesBridge(wasm);
 
   const snapshot = () => {
     const rLen = wasm.quakes_readouts_len() >>> 0;
@@ -174,6 +187,8 @@ function wrapBridge(bridge) {
         ? bridge.f32(wasm.quakes_seismogram_ptr(), totalSamples).slice()
         : new Float32Array(0);
 
+    const buildings = typeof wasm.quakes_buildings_len === "function" ? view.buildings() : [];
+
     return {
       readouts,
       blocksCount,
@@ -190,13 +205,15 @@ function wrapBridge(bridge) {
       stations,
       seismogramSamples,
       seismograms,
+      buildings,
       fingerprint: wasm.quakes_fingerprint(),
     };
   };
 
   return {
     bridge,
-    createScene({ scene = "block", paramA = 1, paramB = 0.28, seed = 42 } = {}) {
+    view,
+    createScene({ scene = "town", paramA = 6.0, paramB = 10.0, seed = 42 } = {}) {
       bridge.check(wasm.quakes_new(sceneCodeFor(scene), paramA, paramB, seed >>> 0));
       return snapshot();
     },
@@ -219,6 +236,39 @@ function wrapBridge(bridge) {
     setStation(index, xKm, yKm) {
       bridge.check(wasm.quakes_set_station(index >>> 0, xKm, yKm));
       return snapshot();
+    },
+    setTimeScale(scale) {
+      view.setTimeScale(scale);
+    },
+    setVisualGain(gain) {
+      view.setVisualGain(gain);
+    },
+    orbit(dYaw, dPitch) {
+      view.orbit(dYaw, dPitch);
+    },
+    zoom(factor) {
+      view.zoom(factor);
+    },
+    setCamera(tx, ty, tz, yaw, pitch, distance) {
+      view.setCamera(tx, ty, tz, yaw, pitch, distance);
+    },
+    pick(ndcX, ndcY) {
+      return view.pick(ndcX, ndcY);
+    },
+    meshVersion() {
+      return view.meshVersion();
+    },
+    textureVersion() {
+      return view.textureVersion();
+    },
+    meshes() {
+      return view.meshes();
+    },
+    textures() {
+      return view.textures();
+    },
+    frame(width, height) {
+      return view.frame(width, height);
     },
     snapshot,
   };

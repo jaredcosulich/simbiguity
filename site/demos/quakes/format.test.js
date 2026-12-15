@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { copyForScene } from "./copy.js";
 import {
   fmtCoords,
+  fmtDriftPct,
   fmtMoment,
   fmtNum,
   fmtPgv,
@@ -14,21 +15,21 @@ import {
 } from "./format.js";
 
 describe("copyForScene", () => {
-  // Returns complete title, blurb, caption, and legend swatches for all four scenes
-  it("returns copy metadata for all scenes and falls back to block", () => {
-    for (const scene of ["block", "ofc", "triangulate", "waves"]) {
+  // Returns complete title, blurb, caption, and legend swatches for all five scenes
+  it("returns copy metadata for all scenes and falls back to town", () => {
+    for (const scene of ["town", "block", "ofc", "triangulate", "waves"]) {
       const copy = copyForScene(scene);
       assert.ok(copy.title.length > 0);
       assert.ok(copy.blurb.length > 0);
       assert.ok(copy.caption.length > 0);
       assert.ok(Array.isArray(copy.legend) && copy.legend.length >= 3);
     }
-    assert.equal(copyForScene("missing").title, copyForScene("block").title);
+    assert.equal(copyForScene("missing").title, copyForScene("town").title);
   });
 });
 
 describe("Quakes scalar formatters", () => {
-  // Formats numbers, seconds, PGV, seismic moment, coordinates, and years with safe fallbacks
+  // Formats numbers, seconds, PGV, drift ratios, seismic moment, coordinates, and years safely
   it("formats physical units and returns dash on invalid values", () => {
     assert.equal(fmtNum(1.234, 2), "1.23");
     assert.equal(fmtNum(Number.NaN), "–");
@@ -38,6 +39,8 @@ describe("Quakes scalar formatters", () => {
     assert.equal(fmtPgv(0.025), "2.50 cm/s");
     assert.equal(fmtPgv(0.004), "0.400 cm/s");
     assert.equal(fmtPgv(-1), "–");
+    assert.equal(fmtDriftPct(0.0125), "1.250%");
+    assert.equal(fmtDriftPct(-0.1), "–");
     assert.equal(fmtMoment(1e18), "1.00×10^18 N·m");
     assert.equal(fmtMoment(0), "–");
     assert.equal(fmtCoords(18.0, -12.0), "(18.0, -12.0) km");
@@ -55,6 +58,8 @@ describe("formatSliderValues", () => {
       speed: 0.28,
       alpha: 0.22,
       magnitude: 6.2,
+      timeScale: 0.4,
+      visualGain: 12,
       play: true,
     });
     assert.equal(blk.speedLabel, "0.28 m/s");
@@ -72,21 +77,23 @@ describe("formatSliderValues", () => {
     assert.equal(ofc.stepLabel, "+1,000 quakes");
     assert.equal(ofc.playLabel, "Play");
 
-    const waves = formatSliderValues({
-      scene: "waves",
-      speed: 0.28,
-      alpha: 0.2,
+    const town = formatSliderValues({
+      scene: "town",
       magnitude: 7.1,
+      timeScale: 0.5,
+      visualGain: 16,
       play: true,
     });
-    assert.equal(waves.magLabel, "Mw 7.1");
-    assert.equal(waves.stepLabel, "+5 s");
+    assert.equal(town.magLabel, "Mw 7.1");
+    assert.equal(town.slowLabel, "0.50×");
+    assert.equal(town.gainLabel, "×16");
+    assert.equal(town.stepLabel, "+2 s");
   });
 });
 
 describe("readoutTextFor", () => {
-  // Formats single-block, chain, OFC, triangulate, and waves readouts from snapshots
-  it("formats readout maps across all four scenes", () => {
+  // Formats single-block, chain, OFC, triangulate, waves, and town readouts from snapshots
+  it("formats readout maps across all five scenes", () => {
     const empty = readoutTextFor(null);
     assert.deepEqual(empty, { values: {}, labels: {} });
 
@@ -169,5 +176,20 @@ describe("readoutTextFor", () => {
     });
     assert.equal(waves.values["wave-mag"], "Mw 6.2");
     assert.ok(waves.values["wave-10"].includes("25.0 cm/s"));
+
+    const town = readoutTextFor({
+      readouts: {
+        sceneCode: 4,
+        steps: 46,
+        timeS: 5.52,
+        magnitude: 6.0,
+        sFreqHz: 1.6,
+        peakDrift2: 0.002,
+        peakDrift6: 0.009,
+        peakDrift20: 0.003,
+      },
+    });
+    assert.ok(town.values["town-speriod"].includes("0.625 s"));
+    assert.ok(town.values["town-ratio"].includes("3.00×"));
   });
 });

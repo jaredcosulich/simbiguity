@@ -1,4 +1,5 @@
-//! Per-scene buffer synchronisation from [`ActiveScene`] into [`BridgeState`].
+//! Per-scene buffer synchronisation from [`ActiveScene`] into [`BridgeState`]
+//! and [`crate::scene3d::QuakesView3d`].
 
 use simbiguity_core::Simulation;
 use simbiguity_math::{Vec2, Vec3};
@@ -9,9 +10,10 @@ use simbiguity_quakes::{
 };
 
 use crate::state::{ActiveScene, BridgeState, GR_BIN_COUNT, READOUTS_LEN, SEISMOGRAM_SAMPLES};
+use crate::sync_3d::{pack_buildings, sync_view3d_ofc, sync_view3d_triangulate};
 
 impl BridgeState {
-    /// Rebuilds all flat typed output buffers from the active scene.
+    /// Rebuilds all flat typed output buffers and updates the 3D view if present.
     pub fn sync_buffers(&mut self) {
         self.readouts = [0.0; READOUTS_LEN];
         self.blocks.clear();
@@ -19,6 +21,7 @@ impl BridgeState {
         self.gr_hist.clear();
         self.stations_buf.clear();
         self.seismogram_buf.clear();
+        self.buildings_buf.clear();
         self.grid_width = 0;
         self.grid_height = 0;
         self.stress_f32.clear();
@@ -41,6 +44,10 @@ impl BridgeState {
                 } else if let Some(bk) = chain {
                     sync_chain_blocks(bk, *steps, &mut self.blocks, &mut self.readouts);
                 }
+                if let Some(v3) = self.view3d.as_mut() {
+                    v3.visual_gain = self.visual_gain;
+                    v3.sync_blocks(&self.blocks, self.readouts[4]);
+                }
             }
             ActiveScene::Ofc {
                 fault,
@@ -62,6 +69,9 @@ impl BridgeState {
                     &mut self.gr_hist,
                     &mut self.readouts,
                 );
+                if let Some(v3) = self.view3d.as_mut() {
+                    sync_view3d_ofc(v3, self.visual_gain, fault, *steps, flash);
+                }
             }
             ActiveScene::Triangulate {
                 wave_model,
@@ -82,15 +92,37 @@ impl BridgeState {
                     &mut self.seismogram_buf,
                     &mut self.readouts,
                 );
+                if let Some(v3) = self.view3d.as_mut() {
+                    sync_view3d_triangulate(
+                        v3,
+                        self.visual_gain,
+                        wave_model,
+                        event,
+                        stations,
+                        &self.stations_buf,
+                        *time_s,
+                    );
+                }
             }
             ActiveScene::Waves {
                 wave_model,
                 event,
                 stations,
+                buildings,
+                time_s,
+                window_s,
+                steps,
+            }
+            | ActiveScene::Town {
+                wave_model,
+                event,
+                stations,
+                buildings,
                 time_s,
                 window_s,
                 steps,
             } => {
+                let is_town = matches!(scene, ActiveScene::Town { .. });
                 sync_waves(
                     *wave_model,
                     event,
@@ -98,10 +130,23 @@ impl BridgeState {
                     *time_s,
                     *window_s,
                     *steps,
+                    if is_town { 4.0 } else { 3.0 },
                     &mut self.stations_buf,
                     &mut self.seismogram_buf,
                     &mut self.readouts,
                 );
+                if is_town {
+                    self.readouts[8] = event.epicentre_km.x;
+                    self.readouts[9] = event.epicentre_km.y;
+                    self.readouts[10] = event.epicentre_km.z.abs();
+                    self.readouts[11] = wave_model.s_freq_hz;
+                }
+                pack_buildings(buildings, &mut self.buildings_buf, &mut self.readouts);
+                if let Some(v3) = self.view3d.as_mut() {
+                    v3.visual_gain = self.visual_gain;
+                    v3.sync_waves(core::slice::from_ref(event), *time_s, wave_model);
+                    v3.sync_buildings(buildings);
+                }
             }
         }
     }
@@ -387,18 +432,14 @@ fn sync_waves(
     time_s: f64,
     window_s: f64,
     steps: u64,
+    scene_code: f64,
     stations_buf: &mut Vec<f64>,
     seismogram_buf: &mut Vec<f32>,
     readouts: &mut [f64; READOUTS_LEN],
 ) {
     for &st_pos in stations {
         let st3 = Vec3::new(st_pos.x, st_pos.y, 0.0);
-        let arr = arrival_times(
-            Vec3::new(event.epicentre_km.x, event.epicentre_km.y, 0.0),
-            st3,
-            wave_model,
-        )
-        .unwrap_or(WaveArrivals {
+        let arr = arrival_times(event.epicentre_km, st3, wave_model).unwrap_or(WaveArrivals {
             distance_km: st_pos.x,
             p_arrival_s: 0.0,
             s_arrival_s: 0.0,
@@ -416,7 +457,7 @@ fn sync_waves(
         );
     }
 
-    readouts[0] = 3.0;
+    readouts[0] = scene_code;
     readouts[1] = steps as f64;
     readouts[2] = time_s;
     readouts[3] = event.magnitude;

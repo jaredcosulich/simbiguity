@@ -45,5 +45,16 @@ describe("quakes_wasm", () => {
     assert.ok(waves.stations[6] > waves.stations[16]);
     assert.ok(waves.stations[16] > waves.stations[26]);
     assert.ok(waves.stations[26] > waves.stations[36]);
+
+    // 5. 3D Valley Town scene encodes PBR frames and steps 30 resonating buildings.
+    engine.createScene({ scene: "town", paramA: 6.0, paramB: 10.0, seed: 42 });
+    const town = engine.step(46, 0.12);
+    assert.equal(town.readouts.sceneCode, 4);
+    assert.equal(town.buildings.length, 30);
+    const cmds = engine.frame(840, 560);
+    assert.ok(cmds.length >= 100);
+    assert.ok(engine.meshes().length > 30);
+    assert.ok(engine.textures().length >= 6);
+    assert.ok(engine.pick(0, 0) !== null);
   });
 });

@@ -72,6 +72,8 @@ describe("sceneCodeFor", () => {
     assert.equal(sceneCodeFor("ofc"), 1);
     assert.equal(sceneCodeFor("triangulate"), 2);
     assert.equal(sceneCodeFor("waves"), 3);
+    assert.equal(sceneCodeFor("town"), 4);
+    assert.equal(sceneCodeFor(4), 4);
     assert.equal(sceneCodeFor(1), 1);
     assert.throws(() => sceneCodeFor("unknown"), /unknown quakes scene/);
     assert.throws(() => sceneCodeFor(7), /unknown quakes scene/);
@@ -145,6 +147,19 @@ describe("decodeReadouts", () => {
     assert.equal(waves.sceneCode, 3);
     assert.equal(waves.magnitude, 6.5);
     assert.equal(waves.momentNm, 7.08e18);
+
+    const townBuf = new Float64Array(24);
+    townBuf[0] = 4;
+    townBuf[2] = 5.5;
+    townBuf[3] = 6.0;
+    townBuf[11] = 1.6;
+    townBuf[12] = 0.002;
+    townBuf[13] = 0.009;
+    townBuf[14] = 0.003;
+    const town = decodeReadouts(townBuf);
+    assert.equal(town.sceneCode, 4);
+    assert.equal(town.sFreqHz, 1.6);
+    assert.equal(town.peakDrift6, 0.009);
   });
 });
 

@@ -382,16 +382,6 @@
     "testFile": "site/demos/ants/components/components.test.js"
   },
   {
-    "description": "Interactive 2D canvas stage routing pointer drags and clicks for all four quakes scenes.",
-    "filePath": "site/demos/quakes/components/canvas-stage.js",
-    "name": "CanvasStage",
-    "tags": [
-      "quakes",
-      "ui"
-    ],
-    "testFile": "site/demos/quakes/components/components.test.js"
-  },
-  {
     "description": "Pointer interaction controller capturing clicks and drags on the wildfire canvas and dispatching ignite, firebreak, and water-drop actions.",
     "filePath": "site/demos/wildfire/components/canvas-tools.js",
     "name": "CanvasTools",
@@ -1318,13 +1308,25 @@
     "testFile": "site/js/simbiguity-fluids.test.js"
   },
   {
-    "description": "Interactive Earthquakes from Sticking Faults demo showcasing single spring-block stick-slip, Burridge-Knopoff chains, 2D OFC self-organized criticality with Gutenberg-Richter plot, three-station S-P epicentre triangulation, and Joyner-Boore ground-shaking attenuation in simbiguity-quakes WebAssembly.",
+    "description": "Thin typed-array copy wrapper over simbiguity-quakes-wasm 3D and simulation exports",
+    "filePath": "site/js/quakes-bridge.js",
+    "name": "QuakesBridge",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "site/js/quakes-bridge.test.js"
+  },
+  {
+    "description": "Photorealistic 3D Earthquakes and Building Resonance showcase: cutaway crust strata with glowing OFC fault patches, expanding 3D P and S wavefronts across a sunlit valley, Joyner-Boore attenuation, three-station S-P triangulation, stick-slip blocks, and Newmark-beta SDOF buildings resonating by height.",
     "filePath": "site/demos/quakes/index.html",
     "name": "QuakesPage",
     "scenarios": [
-      "quakes-spring-block-stick-slip",
+      "quakes-resonance-by-height-in-a-valley-town",
       "quakes-ofc-fault-gutenberg-richter-line",
       "quakes-triangulating-epicentre-from-three-seismograms",
+      "quakes-spring-block-stick-slip",
       "quakes-ground-shaking-arrives-later-and-weaker"
     ],
     "tags": [
@@ -2067,6 +2069,17 @@
     "testFile": "site/demos/wildfire/components/viewport-3d.test.js"
   },
   {
+    "description": "WebGL2 3D viewport component managing GPU uploads, paced frame execution, orbit/zoom, and terrain picking",
+    "filePath": "site/demos/quakes/components/viewport-3d.js",
+    "name": "Viewport3d",
+    "tags": [
+      "quakes",
+      "ui",
+      "3d"
+    ],
+    "testFile": "site/demos/quakes/components/components.test.js"
+  },
+  {
     "description": "Pointer interaction controller coordinating 3D camera orbit and zoom gestures with terrain ray-pick painting tools.",
     "filePath": "site/demos/wildfire/components/viewport-tools.js",
     "name": "ViewportTools",
@@ -2467,6 +2480,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/camera_scene.rs"
   },
   {
+    "description": "Adds 3D stick-slip block and tectonic loader bar nodes to the scene",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/mod.rs",
+    "name": "add_block_props",
+    "tags": [
+      "quakes",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
     "description": "Adds the wooden board the circuit sits on.",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "add_board",
@@ -2741,6 +2764,16 @@
     "testFile": "crates/simbiguity-physics-view/src/mechanisms/room.rs"
   },
   {
+    "description": "Bakes and uploads valley, strata, building facade, and OFC fault textures",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/mod.rs",
+    "name": "add_scene_textures",
+    "tags": [
+      "quakes",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
     "description": "Helper for add_signal_source",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "add_signal_source",
@@ -2799,6 +2832,26 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
+  },
+  {
+    "description": "Instantiates the 30 valley town building meshes and scene nodes anchored into the ground",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/mod.rs",
+    "name": "add_town_buildings",
+    "tags": [
+      "quakes",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Adds three seismograph hut nodes and S-P distance circle nodes",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/mod.rs",
+    "name": "add_triangulate_props",
+    "tags": [
+      "quakes",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
     "description": "Adds the three copper wire tubes.",
@@ -3941,6 +3994,12 @@
       "new-engine"
     ],
     "testFile": "xtask/src/new_engine_tests.rs"
+  },
+  {
+    "description": "Applies the near-epicentre or 40 km far-field camera framing.",
+    "filePath": "site/demos/quakes/scene-controller.js",
+    "name": "applyCameraPreset",
+    "testFile": "site/demos/quakes/scene-controller.test.js"
   },
   {
     "description": "Applies URL hash configuration to the 3D caustics pool basin, dispersion, orbit camera, and active surface preset.",
@@ -6119,6 +6178,17 @@
     "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
+    "description": "Bakes brick, sandstone, or concrete/glass facade albedo textures with window bays",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/textures.rs",
+    "name": "bake_building_texture",
+    "tags": [
+      "quakes",
+      "3d",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
     "description": "Bakes the live CIE 1931 spectral emission texture for 3D folded aurora curtains from AuroraCurtainSim.",
     "filePath": "crates/simbiguity-aurora-wasm/src/curtain_mesh.rs",
     "name": "bake_curtain_texture",
@@ -6304,10 +6374,32 @@
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
+    "description": "Bakes geological cutaway strata texture from catalog soil, sandstone, slate, and granite",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/textures.rs",
+    "name": "bake_strata_texture",
+    "tags": [
+      "quakes",
+      "3d",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
     "description": "Bakes the dynamic 256x256 sRGB alpine terrain texture encoding rock cliffs, snowpack, crown scar, berms, and flowing lobes.",
     "filePath": "crates/simbiguity-avalanche-wasm/src/textures.rs",
     "name": "bake_terrain_texture",
     "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bakes sunlit valley meadow, town pavement, foothill rock, and fault scarp albedo texture",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/textures.rs",
+    "name": "bake_terrain_texture",
+    "tags": [
+      "quakes",
+      "3d",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
     "description": "Bakes dynamic terrain albedo combining biome cover, ridge speed-up, lee shelter, and drifting gust patches.",
@@ -9086,6 +9178,17 @@
     "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
+    "description": "Builds a sheared rectangular building tower mesh anchored at ground level",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/geometry.rs",
+    "name": "build_building_mesh",
+    "tags": [
+      "quakes",
+      "3d",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
     "description": "Computes per-instance transform offsets placing floating research drift buoys on the instantaneous water surface.",
     "filePath": "crates/simbiguity-surf-wasm/src/markers.rs",
     "name": "build_buoy_offsets",
@@ -9290,6 +9393,17 @@
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
+    "description": "Builds the four cutaway geological strata walls and bottom cap of the crust block",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/geometry.rs",
+    "name": "build_crust_block_mesh",
+    "tags": [
+      "quakes",
+      "3d",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
     "description": "Constructs and settles the pinned XPBD cloth curtain beside the flagship room east window.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
     "name": "build_curtain",
@@ -9317,6 +9431,17 @@
       "soft-bodies"
     ],
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
+  },
+  {
+    "description": "Builds a glowing P or S hemispherical wavefront arc on the front cutaway plane",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/geometry.rs",
+    "name": "build_cutaway_arc_mesh",
+    "tags": [
+      "quakes",
+      "3d",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
     "description": "Builds a vertical cylinder mesh grounded at y = 0 with outward normals and UVs.",
@@ -9469,6 +9594,17 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Builds the front-facing OFC fault cutaway quad mesh",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/geometry.rs",
+    "name": "build_fault_cutaway_quad",
+    "tags": [
+      "quakes",
+      "3d",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
     "description": "Constructs an observable FaultState snapshot from the active FaultModel variant.",
@@ -10763,6 +10899,17 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Builds a terrain-hugging glowing wavefront or S-P distance ring clipped to the valley",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/geometry.rs",
+    "name": "build_surface_ring_mesh",
+    "tags": [
+      "quakes",
+      "3d",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
     "description": "Constructs a Mirollo-Strogatz/Ermentrout Swarm from PresetConfig matching the 2D Fireflies engine parameters.",
     "filePath": "crates/simbiguity-fireflies-wasm/src/presets.rs",
     "name": "build_swarm",
@@ -10851,6 +10998,17 @@
     "testFile": "crates/simbiguity-lightning-wasm/src/tests.rs"
   },
   {
+    "description": "Builds the sunlit valley heightfield terrain mesh at grid x grid resolution",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/geometry.rs",
+    "name": "build_terrain_mesh",
+    "tags": [
+      "quakes",
+      "3d",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
     "description": "Builds the PBR 3D hillside terrain mesh with smooth outward normals and UVs.",
     "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
     "name": "build_terrain_mesh",
@@ -10898,6 +11056,16 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
+  },
+  {
+    "description": "Constructs the 3D Valley Town scene with 30 buildings and M6.0 hypocentral quake",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scenes.rs",
+    "name": "build_town_scene",
+    "tags": [
+      "quakes",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
     "description": "Builds a warm travertine / limestone coping texture.",
@@ -11164,6 +11332,17 @@
     "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
     "name": "build_xz_quad",
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs"
+  },
+  {
+    "description": "Maps building storey count to render-space tower dimensions",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/geometry.rs",
+    "name": "building_dims",
+    "tags": [
+      "quakes",
+      "3d",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
     "description": "The point light a circuit bulb adds to the scene: lumens from absorbed watts, none when blown or unpowered.",
@@ -18531,6 +18710,12 @@
     "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
+    "description": "Builds the callback table passed to `Controls`.",
+    "filePath": "site/demos/quakes/scene-controller.js",
+    "name": "createControlHandlers",
+    "testFile": "site/demos/quakes/scene-controller.test.js"
+  },
+  {
     "description": "Creates and drives the interactive \"Grow a snowflake\" studio controller.",
     "filePath": "site/demos/winter/crystal-studio.js",
     "name": "createCrystalStudio",
@@ -21933,6 +22118,12 @@
     "testFile": "site/demos/gaits/views.test.js"
   },
   {
+    "description": "Draws the stick-slip spring-force sawtooth trace onto the 2D HUD canvas.",
+    "filePath": "site/demos/quakes/render.js",
+    "name": "drawBlockHistoryHud",
+    "testFile": "site/demos/quakes/render.test.js"
+  },
+  {
     "description": "Shades positive CAPE and negative CIN buoyancy regions between the lifted parcel and environment curves.",
     "filePath": "site/demos/clouds/render-parcel.js",
     "name": "drawBuoyancyShading",
@@ -21945,16 +22136,6 @@
       "clouds",
       "demo"
     ]
-  },
-  {
-    "description": "Draws the coupled multi-block Burridge-Knopoff chain with leaf and coil springs.",
-    "filePath": "site/demos/quakes/render-block.js",
-    "name": "drawChainApparatus",
-    "tags": [
-      "quakes",
-      "render"
-    ],
-    "testFile": "site/demos/quakes/render.test.js"
   },
   {
     "description": "Draws the fireflies order parameter r(t), lit fraction area, and optional torch target frequency overlay onto a 2D canvas.",
@@ -22293,16 +22474,6 @@
     "testFile": "site/demos/garden/trajectory.test.js"
   },
   {
-    "description": "Draws the scrolling rough fault surface and tectonic loader bar.",
-    "filePath": "site/demos/quakes/render-block.js",
-    "name": "drawFaultTrack",
-    "tags": [
-      "quakes",
-      "render"
-    ],
-    "testFile": "site/demos/quakes/render.test.js"
-  },
-  {
     "description": "Renders the analytic and simulated LIF firing-rate vs current curve with rheobase and 2 nA callouts.",
     "filePath": "site/demos/neurons/charts.js",
     "name": "drawFiCurveChart",
@@ -22429,16 +22600,6 @@
       "view"
     ],
     "testFile": "site/demos/gaits/views.test.js"
-  },
-  {
-    "description": "Draws the live sawtooth spring-force trace, threshold lines, and slip velocity spikes.",
-    "filePath": "site/demos/quakes/render-block.js",
-    "name": "drawForceHistoryPlot",
-    "tags": [
-      "quakes",
-      "render"
-    ],
-    "testFile": "site/demos/quakes/render.test.js"
   },
   {
     "description": "Renders the interactive forest stand in isometric or top-down canopy plus light-map mode.",
@@ -22762,16 +22923,6 @@
       "clouds",
       "demo"
     ]
-  },
-  {
-    "description": "Draws the log-scale Joyner-Boore (1981) PGV attenuation curve and station markers.",
-    "filePath": "site/demos/quakes/render-waves.js",
-    "name": "drawJoynerBooreCurve",
-    "tags": [
-      "quakes",
-      "render"
-    ],
-    "testFile": "site/demos/quakes/render.test.js"
   },
   {
     "description": "Draws the swimming lane title and live Strouhal number, speed, and tail-beat frequency summary badge.",
@@ -23329,6 +23480,12 @@
     ]
   },
   {
+    "description": "Draws the building height-resonance bar comparison onto the 2D HUD canvas.",
+    "filePath": "site/demos/quakes/render.js",
+    "name": "drawResonanceHud",
+    "testFile": "site/demos/quakes/render.test.js"
+  },
+  {
     "description": "Scales y-axes and renders the shaded canonical HRF, Balloon BOLD and optional deconvolved neural curves.",
     "filePath": "site/demos/hemodynamics/timeline-chart.js",
     "name": "drawResponseCurves",
@@ -23492,16 +23649,6 @@
     ]
   },
   {
-    "description": "Draws the single spring-block apparatus with driver pin, spring, and velocity arrow.",
-    "filePath": "site/demos/quakes/render-block.js",
-    "name": "drawSingleBlockApparatus",
-    "tags": [
-      "quakes",
-      "render"
-    ],
-    "testFile": "site/demos/quakes/render.test.js"
-  },
-  {
     "description": "Draws one village contact network panel with calm edges, active transmission frontier edges, and degree-sized status nodes.",
     "filePath": "site/demos/epidemics/network-view.js",
     "name": "drawSingleVillage",
@@ -23660,16 +23807,6 @@
       "demo"
     ],
     "testFile": "site/demos/rhythms/views.test.js"
-  },
-  {
-    "description": "Draws a sawtooth coil spring path between two canvas points.",
-    "filePath": "site/demos/quakes/render-block.js",
-    "name": "drawSpring",
-    "tags": [
-      "quakes",
-      "render"
-    ],
-    "testFile": "site/demos/quakes/render.test.js"
   },
   {
     "description": "Draws a coiled SLIP spring overlay along a stance leg on a 2D canvas",
@@ -23912,26 +24049,6 @@
       "perception",
       "demo"
     ]
-  },
-  {
-    "description": "Draws the 0-220 km crustal cross-section with racing P/S fronts and swaying towers.",
-    "filePath": "site/demos/quakes/render-waves.js",
-    "name": "drawWavesCrossSection",
-    "tags": [
-      "quakes",
-      "render"
-    ],
-    "testFile": "site/demos/quakes/render.test.js"
-  },
-  {
-    "description": "Draws four shared-scale seismograms illustrating shaking decay with distance.",
-    "filePath": "site/demos/quakes/render-waves.js",
-    "name": "drawWavesSeismograms",
-    "tags": [
-      "quakes",
-      "render"
-    ],
-    "testFile": "site/demos/quakes/render.test.js"
   },
   {
     "description": "Draws the S = N/R0 threshold line, dashed SIR ODE curves, and solid village S/I/R curves.",
@@ -25061,6 +25178,17 @@
       "new-engine"
     ],
     "testFile": "xtask/src/new_engine_tests.rs"
+  },
+  {
+    "description": "Lazily initialises and syncs QuakesView3d for the active scene before 3D FFI calls",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "ensure_view3d_synced",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
     "description": "Karis's analytic split-sum specular reflectance under even light, used to weight screen-space reflections.",
@@ -29708,6 +29836,16 @@
     "testFile": "site/demos/quakes/format.test.js"
   },
   {
+    "description": "Formats dimensionless building roof drift ratio as a percentage string",
+    "filePath": "site/demos/quakes/format.js",
+    "name": "fmtDriftPct",
+    "tags": [
+      "quakes",
+      "ui"
+    ],
+    "testFile": "site/demos/quakes/format.test.js"
+  },
+  {
     "description": "Formats scalar seismic moment M0 in scientific notation (N*m).",
     "filePath": "site/demos/quakes/format.js",
     "name": "fmtMoment",
@@ -32538,6 +32676,17 @@
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
+    "description": "Deterministic procedural grain hash in [-1, 1] for terrain and rock textures",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/textures.rs",
+    "name": "grain_noise",
+    "tags": [
+      "quakes",
+      "3d",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
     "description": "Maps sensor ISO sensitivity to film grain amplitude, growing from near-zero at ISO 100 to visible grain at ISO 3200+.",
     "filePath": "crates/simbiguity-render/src/tonemap.rs",
     "name": "grain_strength",
@@ -33050,6 +33199,12 @@
       "locomotion",
       "gaits-demo"
     ]
+  },
+  {
+    "description": "Routes a 3D terrain pick `{ xKm, yKm }` to the appropriate engine action.",
+    "filePath": "site/demos/quakes/scene-controller.js",
+    "name": "handleTerrainPick",
+    "testFile": "site/demos/quakes/scene-controller.test.js"
   },
   {
     "description": "Looks up the joint handle for each term of a coupling rule, or none if a joint is missing.",
@@ -39330,6 +39485,17 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Converts linear RGB channel in [0, 1] to sRGB u8",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/textures.rs",
+    "name": "lin_to_srgb_u8",
+    "tags": [
+      "quakes",
+      "3d",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
     "description": "Quantizes a clamped linear unit-interval float into an 8-bit unsigned texture channel value.",
@@ -46942,6 +47108,16 @@
       "foliage"
     ],
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
+  },
+  {
+    "description": "Packs BuildingRow readouts and tier peak drift ratios into flat bridge buffers",
+    "filePath": "crates/simbiguity-quakes-wasm/src/sync_3d.rs",
+    "name": "pack_buildings",
+    "tags": [
+      "quakes",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
     "description": "Serializes GpuBvhNode records into 32-byte little-endian storage words aligned for WGSL.",
@@ -54640,12 +54816,65 @@
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
+    "description": "C-ABI export returning the length of the packed building readouts buffer",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_buildings_len",
+    "tags": [
+      "quakes",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning pointer to packed building readouts buffer",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_buildings_ptr",
+    "tags": [
+      "quakes",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning encoded 3D command buffer word count",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_commands_len",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning pointer to encoded 3D command buffer",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_commands_ptr",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
     "description": "WASM C-ABI export interactively dragging the spring-block tectonic loader bar.",
     "filePath": "crates/simbiguity-quakes-wasm/src/lib.rs",
     "name": "quakes_drag_driver",
     "tags": [
       "quakes",
       "wasm"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export encoding a 3D earthquake frame into the draw-command buffer",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_encode",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
@@ -54740,12 +54969,144 @@
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
+    "description": "C-ABI export returning number of 3D meshes in the active scene",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_mesh_count",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning triangle index count for a 3D mesh",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_mesh_indices_len",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning pointer to a 3D mesh index buffer",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_mesh_indices_ptr",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning UV+tangent surface buffer length for a 3D mesh",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_mesh_surface_len",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning pointer to a 3D mesh UV+tangent surface buffer",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_mesh_surface_ptr",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning monotonic dynamic mesh version counter",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_mesh_version",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning float count of a 3D mesh vertex buffer",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_mesh_vertices_len",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning pointer to a 3D mesh vertex buffer",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_mesh_vertices_ptr",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
     "description": "WASM C-ABI export initializing one of the four interactive quakes scenes.",
     "filePath": "crates/simbiguity-quakes-wasm/src/lib.rs",
     "name": "quakes_new",
     "tags": [
       "quakes",
       "wasm"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export orbiting the 3D camera by yaw and pitch deltas",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_orbit",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export ray-picking the 3D terrain surface from NDC coordinates",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_pick",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning X km coordinate of the last terrain pick",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_pick_x",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning Y km coordinate of the last terrain pick",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_pick_y",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
@@ -54800,6 +55161,17 @@
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
+    "description": "C-ABI export setting 3D orbit camera target, angles, and distance",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_set_camera",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
     "description": "WASM C-ABI export updating active scene parameters live without reset.",
     "filePath": "crates/simbiguity-quakes-wasm/src/lib.rs",
     "name": "quakes_set_params",
@@ -54813,6 +55185,26 @@
     "description": "WASM C-ABI export repositioning a triangulation seismic station.",
     "filePath": "crates/simbiguity-quakes-wasm/src/lib.rs",
     "name": "quakes_set_station",
+    "tags": [
+      "quakes",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export setting the slow-motion time scale multiplier",
+    "filePath": "crates/simbiguity-quakes-wasm/src/lib.rs",
+    "name": "quakes_set_time_scale",
+    "tags": [
+      "quakes",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export setting terrain heave and building sway exaggeration gain",
+    "filePath": "crates/simbiguity-quakes-wasm/src/lib.rs",
+    "name": "quakes_set_visual_gain",
     "tags": [
       "quakes",
       "wasm"
@@ -54860,12 +55252,100 @@
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
+    "description": "C-ABI export returning number of 3D textures in the active scene",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_texture_count",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning pixel height of a 3D texture",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_texture_height",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning RGBA8 byte length of a 3D texture",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_texture_pixels_len",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning pointer to a 3D texture RGBA8 pixel buffer",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_texture_pixels_ptr",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning sRGB flag for a 3D texture",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_texture_srgb",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning monotonic dynamic texture version counter",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_texture_version",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning pixel width of a 3D texture",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_texture_width",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
     "description": "WASM C-ABI export triggering a quake epicentre or injecting OFC cell stress.",
     "filePath": "crates/simbiguity-quakes-wasm/src/lib.rs",
     "name": "quakes_trigger_quake",
     "tags": [
       "quakes",
       "wasm"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "C-ABI export zooming the 3D orbit camera distance",
+    "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+    "name": "quakes_zoom",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
@@ -54911,6 +55391,17 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Quantizes OFC cell stress divided by threshold into an exact 16-bit texel",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/textures.rs",
+    "name": "quantize_stress_u16",
+    "tags": [
+      "quakes",
+      "3d",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
     "description": "Constructs a normalized unit quaternion from a right-handed orthonormal 3D basis.",
@@ -55403,6 +55894,12 @@
     }
   },
   {
+    "description": "Decodes the packed `Float64Array` building readout buffer (`5 * N` values).",
+    "filePath": "site/js/quakes-bridge.js",
+    "name": "readBuildingSummaries",
+    "testFile": "site/js/quakes-bridge.test.js"
+  },
+  {
     "description": "Reads built order-parameter chart meshes, draw commands and JSON labels from WASM memory.",
     "filePath": "site/js/flocks-bridge.js",
     "name": "readChart",
@@ -55504,6 +56001,12 @@
       "wasm-size"
     ],
     "testFile": "site/integration/wasm-size.test.js"
+  },
+  {
+    "description": "Copies all 3D mesh vertex, index, and surface descriptors from WASM linear memory.",
+    "filePath": "site/js/quakes-bridge.js",
+    "name": "readMeshDescriptors",
+    "testFile": "site/js/quakes-bridge.test.js"
   },
   {
     "description": "Copies all scene meshes out of WASM linear memory.",
@@ -55629,6 +56132,12 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Copies all 3D texture metadata and RGBA8 pixel arrays from WASM linear memory.",
+    "filePath": "site/js/quakes-bridge.js",
+    "name": "readTextureDescriptors",
+    "testFile": "site/js/quakes-bridge.test.js"
   },
   {
     "description": "Copies all scene textures out of WASM linear memory.",
@@ -56910,16 +57419,6 @@
     "testFile": "site/status/bench-section.test.js"
   },
   {
-    "description": "Renders scene 0 combining the spring-block apparatus and sawtooth force history plot.",
-    "filePath": "site/demos/quakes/render-block.js",
-    "name": "renderBlockScene",
-    "tags": [
-      "quakes",
-      "render"
-    ],
-    "testFile": "site/demos/quakes/render.test.js"
-  },
-  {
     "description": "Built-from-commit line with the commit link, date, crate count and test count.",
     "filePath": "site/status/build-line.js",
     "name": "renderBuildLine",
@@ -57971,16 +58470,6 @@
       "engine-status"
     ],
     "testFile": "site/status/validation-section.test.js"
-  },
-  {
-    "description": "Renders scene 3 combining cross-section, shared-scale seismograms, and PGV curve.",
-    "filePath": "site/demos/quakes/render-waves.js",
-    "name": "renderWavesScene",
-    "tags": [
-      "quakes",
-      "render"
-    ],
-    "testFile": "site/demos/quakes/render.test.js"
   },
   {
     "description": "Renders a wildfire snapshot onto a 2D canvas with hillshade, fuel cover, active flame bloom, wind arrows, peak marker, and scale bar.",
@@ -61252,6 +61741,17 @@
       "presets"
     ],
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
+  },
+  {
+    "description": "Computes elastic pseudo-acceleration response spectrum Sa(T) across natural periods via Newmark-beta SDOF integration",
+    "filePath": "crates/simbiguity-quakes/src/structures.rs",
+    "name": "response_spectrum",
+    "tags": [
+      "quakes",
+      "structures",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-quakes/tests/acceptance.rs"
   },
   {
     "description": "Words for where the rolled ball came to rest: the left end, the middle or the right end.",
@@ -65410,6 +65910,16 @@
     "testFile": "crates/simbiguity-physics/src/world.rs"
   },
   {
+    "description": "Configures raking afternoon daylight and outdoor SkyIbl for the valley scene",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/mod.rs",
+    "name": "setup_outdoor_lighting",
+    "tags": [
+      "quakes",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
     "description": "Sets up rolling ramp preset",
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "setup_rolling_ramp",
@@ -66668,6 +67178,17 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
+  },
+  {
+    "description": "Evaluates sunlit outdoor sky and warm ground-bounce radiance for SkyIbl",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/textures.rs",
+    "name": "sky_radiance",
+    "tags": [
+      "quakes",
+      "3d",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
     "description": "Builds the empty uniform-sky scene whose reference photo equals the tone-mapped sky colour.",
@@ -69539,14 +70060,10 @@
     "testFile": "crates/simbiguity-plants/src/forest/tests.rs"
   },
   {
-    "description": "Advances one live animation frame and auto-replays completed wave windows.",
-    "filePath": "site/demos/quakes/demo.js",
+    "description": "Advances one live animation step for the active scene.",
+    "filePath": "site/demos/quakes/scene-controller.js",
     "name": "stepAnimationFrame",
-    "tags": [
-      "quakes",
-      "ui"
-    ],
-    "testFile": "site/integration/quakes-wasm.test.js"
+    "testFile": "site/demos/quakes/scene-controller.test.js"
   },
   {
     "description": "Advances the active TerrainWorld by a geological year or storm-second increment and refreshes the hash, UI, and frame.",
@@ -69575,14 +70092,10 @@
     ]
   },
   {
-    "description": "Creates and deterministically pre-steps the requested quakes scene from URL state.",
-    "filePath": "site/demos/quakes/demo.js",
+    "description": "Creates and pre-steps the requested quakes scene deterministically from `state`.",
+    "filePath": "site/demos/quakes/scene-controller.js",
     "name": "stepInitialScene",
-    "tags": [
-      "quakes",
-      "ui"
-    ],
-    "testFile": "site/integration/quakes-wasm.test.js"
+    "testFile": "site/demos/quakes/scene-controller.test.js"
   },
   {
     "description": "Advances `bodies` by `dt` seconds against `statics`, the optional infinite `ground` and each other. Each body's `force` and `torque` must already hold this step's loads (gravity included).",
@@ -70264,6 +70777,17 @@
       "render"
     ],
     "testFile": "site/demos/quakes/render.test.js"
+  },
+  {
+    "description": "Maps normalized OFC fault stress and rupture flash to incandescent RGBA8 via blackbody_rgb",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/textures.rs",
+    "name": "stress_to_rgba",
+    "tags": [
+      "quakes",
+      "3d",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
     "description": "Generates power-stretched vertical terrain-following layer interfaces clustered near the ground.",
@@ -71192,6 +71716,17 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/surface.rs"
+  },
+  {
+    "description": "Computes surface ring radius sqrt(R^2 - depth^2) where a spherical wavefront meets y = 0",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/geometry.rs",
+    "name": "surface_ring_radius_km",
+    "tags": [
+      "quakes",
+      "3d",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
     "description": "UV and tangent floats per vertex: flips v to 1 - v, moves given tangents into world space with a corrected sign, or computes them from the UVs.",
@@ -72192,6 +72727,28 @@
     "tags": [
       "quakes",
       "wasm"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Synchronises OFC fault cutaway stress texture and synthetic wavefronts into QuakesView3d",
+    "filePath": "crates/simbiguity-quakes-wasm/src/sync_3d.rs",
+    "name": "sync_view3d_ofc",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Synchronises three seismograph huts, S-P rings, and scaled wavefronts into QuakesView3d",
+    "filePath": "crates/simbiguity-quakes-wasm/src/sync_3d.rs",
+    "name": "sync_view3d_triangulate",
+    "tags": [
+      "quakes",
+      "wasm",
+      "3d"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
@@ -75592,6 +76149,17 @@
     "testFile": "crates/simbiguity-lightning-wasm/src/tests.rs"
   },
   {
+    "description": "Evaluates the procedural sunlit alluvial valley and foothill elevation heightfield",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/geometry.rs",
+    "name": "valley_elevation",
+    "tags": [
+      "quakes",
+      "3d",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
     "description": "Maps nocturnal air temperature, dew point, and radiation-fog liquid water content into a valley-hugging [`Medium::fog`] with a [`DensityVolume`]. When surface air cools to or below the dew point (`air_temp_c <= dew_point_c`) or condensed fog LWC is present, luminous ground fog fills the valley basin up to [`VALLEY_FOG_TOP_M`] while mountain ridges above the inversion stay in clear air. Warm unsaturated air returns clear [`Medium::default`].",
     "filePath": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
     "name": "valley_fog_medium",
@@ -75602,6 +76170,17 @@
     "filePath": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
     "name": "valley_height_m",
     "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "Returns the FnHeightfield wrapper around valley_elevation",
+    "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/geometry.rs",
+    "name": "valley_heightfield",
+    "tags": [
+      "quakes",
+      "3d",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
     "description": "Smooth 2D value noise used by arctic fjord elevation and snow/rock texturing.",
@@ -79853,6 +80432,16 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Internal helper borrowing thread-local BridgeState mutably for C-ABI exports",
+    "filePath": "crates/simbiguity-quakes-wasm/src/lib.rs",
+    "name": "with_state",
+    "tags": [
+      "quakes",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
     "description": "Runs a closure on a tank session, refusing a room handle.",

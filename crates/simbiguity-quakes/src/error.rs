@@ -45,6 +45,10 @@ pub enum QuakesError {
     },
     /// Seismic stations were degenerate (collinear or coincident) so triangulation failed.
     DegenerateGeometry,
+    /// Building storey count must be at least 1 and within structural bounds.
+    InvalidStoreys,
+    /// Structural damping ratio must be finite and within `[0, 1)`.
+    InvalidDamping,
 }
 
 impl fmt::Display for QuakesError {
@@ -80,6 +84,15 @@ impl fmt::Display for QuakesError {
                 write!(
                     f,
                     "seismic stations are collinear or coincident; cannot triangulate"
+                )
+            }
+            QuakesError::InvalidStoreys => {
+                write!(f, "building storey count must be between 1 and 200")
+            }
+            QuakesError::InvalidDamping => {
+                write!(
+                    f,
+                    "structural damping ratio must be finite and within [0, 1)"
                 )
             }
         }

@@ -89,7 +89,7 @@ function drawOfcHeatmap(ctx, layout, snap) {
   }
 }
 
-function drawGutenbergRichterPlot(ctx, layout, snap) {
+export function drawGutenbergRichterPlot(ctx, layout, snap) {
   const r = snap.readouts;
   const { plotX, plotY, plotW, plotH } = layout;
 

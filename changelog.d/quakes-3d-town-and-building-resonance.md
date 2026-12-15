@@ -1,0 +1,4 @@
+---
+section: added
+---
+- **Photorealistic 3D earthquakes & height-dependent building resonance (`simbiguity-quakes`, `simbiguity-quakes-wasm`, `site/demos/quakes/`).** Added `#![no_std]` Newmark average-acceleration SDOF structural dynamics (`SdofOscillator`, `Building`, `BuildingRow`, `response_spectrum`) in `simbiguity-quakes::structures` proving period `T = 2π√(m/k)`, exact undamped energy conservation, resonant amplification `1/(2ζ)`, and mid-rise (6-storey) peak drift dominance under the 1.6 Hz S-wave carrier. Upgraded `simbiguity-quakes-wasm` and `site/demos/quakes/` to a photorealistic 3D WebGL2 cutaway crust block with procedural sandstone/shale/granite strata, live OFC stress and rupture-flash textures, expanding P and S hemispherical shells and surface rings, exaggerated terrain heave, S-wave dust motes, and 30 swaying valley-town buildings alongside 2D Gutenberg–Richter, seismogram, and resonance HUD charts.

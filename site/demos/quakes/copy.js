@@ -1,60 +1,73 @@
-// Scene metadata, legends, and educational copy for the Earthquakes demo.
+// Scene metadata, legends, and educational copy for the 3D Earthquakes demo.
 
 export const SCENE_COPY = Object.freeze({
-  block: {
-    title: "Stick-Slip on a Spring-Block Fault",
+  town: {
+    title: "Resonance by Height in a Sunlit Valley Town",
     blurb:
-      "A rigid tectonic plate drags a rough fault block (or coupled Burridge–Knopoff chain) through elastic springs. Friction holds the block still until spring force reaches Fs, then dynamic friction Fd lets it surge forward and re-stick.",
+      "An M6.0 earthquake ruptures 10 km beneath a cutaway crust block. Fast P-waves (6.0 km/s) and stronger S-waves (3.5 km/s, 1.6 Hz carrier, T = 0.625 s) sweep across the valley. Buildings of 2, 6, and 20 storeys respond as damped Newmark-β SDOF oscillators (T ≈ 0.1·N s), so the 6-storey mid-rise row (T = 0.60 s) resonates hardest.",
     caption:
-      "Drag horizontally across the top tectonic loader bar to pull the fault by hand, or switch to a 12-block Burridge–Knopoff chain to watch multi-block cascades.",
+      "Drag to orbit, scroll to zoom, or click anywhere on the valley terrain to trigger a new quake. Terrain heave and building sway show ground velocity / roof drift exaggerated visually for clarity.",
     legend: [
-      { color: "#38bdf8", label: "Tectonic loader bar" },
-      { color: "#f59e0b", label: "Loaded leaf / coil springs" },
-      { color: "#ef4444", label: "Slipping block" },
-      { color: "#94a3b8", label: "Stuck block" },
+      { color: "#38bdf8", label: "P-wave shell & ring (6.0 km/s)" },
+      { color: "#f97316", label: "S-wave shell & ring (3.5 km/s, 1.6 Hz)" },
+      { color: "#b45309", label: "2-storey houses (T = 0.20 s)" },
+      { color: "#9ca3af", label: "6-storey mid-rise (T = 0.60 s — resonant)" },
+      { color: "#475569", label: "20-storey towers (T = 2.00 s)" },
     ],
   },
   ofc: {
-    title: "Centuries on a Cellular Fault (Gutenberg–Richter Law)",
+    title: "Fault Cutaway: A Stressed Plane Lets Go (Gutenberg–Richter)",
     blurb:
-      "A 36×36 Olami–Feder–Christensen fault accumulates tectonic stress until a patch fails and passes fraction α of its stress to its four neighbours. Over centuries, tiny slips and rare great quakes straighten into a power law on log axes.",
+      "The 36×36 Olami–Feder–Christensen fault glows on the cutaway crust face from cool blue (low stress) to hot amber near failure. Slipping patches flash white-yellow and cascade to neighbours as hemispherical P and S shells expand from the hypocentre.",
     caption:
-      "Click anywhere on the fault heatmap to inject shear stress and trigger a rupture. Adjust α toward 0.20 to see Aki's maximum-likelihood b-value settle near 1.0.",
+      "Orbit the cutaway block or click the terrain to inject stress and trigger a rupture. The 2D HUD plots the cumulative Gutenberg–Richter log-linear fit (Aki MLE b ≈ 1.0 at α ≈ 0.20).",
     legend: [
-      { color: "#1e3a5f", label: "Low stress" },
+      { color: "#1e3a5f", label: "Low fault stress" },
       { color: "#f59e0b", label: "Near failure (F → Fth)" },
-      { color: "#fef08a", label: "Active rupture flash" },
+      { color: "#fef08a", label: "Active slipping patch flash" },
       { color: "#38bdf8", label: "G–R log-linear fit" },
     ],
   },
   triangulate: {
-    title: "Locating an Epicentre from Three Seismograms",
+    title: "Triangulating the Epicentre on Real Terrain",
     blurb:
-      "P-waves travel through upper crust at 6.0 km/s while slower, stronger S-waves follow at 3.5 km/s. Each station's S−P lag fixes a distance circle; three circles intersect right on the epicentre.",
+      "Three seismograph huts sit on the sunlit hills. After a rupture, P-waves arrive at 6.0 km/s and S-waves follow at 3.5 km/s; each station's S−P lag fixes a ground distance circle whose intersection pinpoints the epicentre.",
     caption:
-      "Click anywhere on the map to trigger a new earthquake, or drag any seismic station triangle (STA-A, STA-B, STA-C) to watch the S−P circles and seismograms update.",
+      "Click the 3D terrain to trigger an earthquake, or switch the click tool to Move station to reposition a seismograph hut while watching the 2D seismograms update.",
     legend: [
-      { color: "#38bdf8", label: "P-wave front (6.0 km/s)" },
+      { color: "#38bdf8", label: "STA-A S−P ring & P-wave" },
+      { color: "#a78bfa", label: "STA-B S−P ring" },
+      { color: "#34d399", label: "STA-C S−P ring" },
       { color: "#f97316", label: "S-wave front (3.5 km/s)" },
-      { color: "#ef4444", label: "True epicentre" },
-      { color: "#22c55e", label: "Triangulated S−P intersection" },
+    ],
+  },
+  block: {
+    title: "Stick-Slip in 3D on a Spring-Block Fault",
+    blurb:
+      "A rigid tectonic plate drags a granite crust block (or 12-block Burridge–Knopoff chain) through elastic springs. Friction holds it stuck until force reaches Fs, then dynamic friction Fd lets it surge forward in sawtooth cycles matching T = 2(Fs−Fd)/(k·v).",
+    caption:
+      "Adjust plate speed v or switch to the 12-block chain to watch multi-block rupture cascades in 3D alongside the spring-force sawtooth trace.",
+    legend: [
+      { color: "#38bdf8", label: "Tectonic loader bar" },
+      { color: "#ef4444", label: "Slipping fault block" },
+      { color: "#94a3b8", label: "Stuck crust block" },
     ],
   },
   waves: {
-    title: "Ground Shaking Arrives Later and Weaker Farther Away",
+    title: "Distance & Joyner–Boore Attenuation Across the Valley",
     blurb:
-      "Geometric spreading and crustal attenuation (Joyner–Boore 1981) reduce peak ground velocity with distance while the S−P gap widens — giving distant cities seconds of early warning before the main shear wave hits.",
+      "Geometric spreading and crustal attenuation (Joyner–Boore 1981) reduce peak ground velocity with distance while the S−P lag widens — compare the camera near the epicentre vs 40 km away where buildings barely sway.",
     caption:
-      "Raise moment magnitude Mw to watch energy jump 31.6× per whole unit, or press Replay rupture to watch the P and S wavefronts sweep past 10 km, 40 km, 100 km and 200 km.",
+      "Toggle Near epicentre vs 40 km far view or raise magnitude Mw to compare arrival lag and Joyner–Boore PGV across 10, 40, 100 and 200 km.",
     legend: [
-      { color: "#38bdf8", label: "P-wave arrival (compressional)" },
-      { color: "#f97316", label: "S-wave arrival (strong shear)" },
-      { color: "#fbbf24", label: "Joyner–Boore PGV curve" },
+      { color: "#38bdf8", label: "P-wave front (compressional)" },
+      { color: "#f97316", label: "S-wave front (strong shear)" },
+      { color: "#fbbf24", label: "Exaggerated ground heave" },
     ],
   },
 });
 
-/** Returns copy metadata and legend items for `scene`, falling back to `block`. */
+/** Returns copy metadata and legend items for `scene`, falling back to `town`. */
 export function copyForScene(scene) {
-  return SCENE_COPY[scene] || SCENE_COPY.block;
+  return SCENE_COPY[scene] || SCENE_COPY.town;
 }

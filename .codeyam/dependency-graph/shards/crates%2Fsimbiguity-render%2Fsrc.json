@@ -1364,6 +1364,8 @@
         "crates/simbiguity-render/src/trace/tests.rs::photo_renderer_is_deterministic_and_empty_sky_matches_sky_colour",
         "crates/simbiguity-render/src/trace/tests.rs::photo_renderer_with_seed_exposure_and_pixel_samples",
         "crates/simbiguity-render/src/vision.rs::uniform",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::apply_cloud_clear_state",
         "xtask/src/realism_breakdown.rs::build_setting_breakdown",
         "xtask/src/realism_breakdown.rs::print_breakdown_report",
         "xtask/src/realism_breakdown_passes.rs::render_live_pass",
@@ -3519,11 +3521,10 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/pick.rs::pick_terrain",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::camera",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::camera",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::night_fog_camera",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::parcel_camera",
         "crates/simbiguity-wind-wasm/src/presets.rs::preset_camera",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::camera",
@@ -7018,7 +7019,10 @@
       "filePath": "crates/simbiguity-render/src/clouds.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/weather.rs::cloud_layer_from_weather",
-        "crates/simbiguity-render/src/clouds.rs::CloudLayer::clear"
+        "crates/simbiguity-render/src/clouds.rs::CloudLayer::clear",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [],
       "name": "CLOUD_VOLUME_ID"
@@ -7027,7 +7031,9 @@
       "filePath": "crates/simbiguity-render/src/clouds.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/weather.rs::WeatherView",
-        "crates/simbiguity-render-wasm/src/weather.rs::WeatherView::new"
+        "crates/simbiguity-render-wasm/src/weather.rs::WeatherView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new"
       ],
       "imports": [],
       "name": "CLOUD_VOLUME_SIZE"
@@ -7049,7 +7055,12 @@
         "crates/simbiguity-render/src/clouds.rs::sun_shadow_at",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [],
       "name": "CloudLayer::base_m"
@@ -7064,7 +7075,12 @@
         "crates/simbiguity-render/src/clouds.rs::CloudLayer::default",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -7109,7 +7125,12 @@
         "crates/simbiguity-render/src/clouds.rs::CloudLayer::uniforms",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [],
       "name": "CloudLayer::cover"
@@ -7122,7 +7143,12 @@
         "crates/simbiguity-render-wasm/src/weather.rs::cloud_layer_from_weather",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [
         "crates/simbiguity-render/src/clouds.rs::CloudLayer::base_m",
@@ -7155,7 +7181,12 @@
         "crates/simbiguity-render-wasm/src/weather.rs::cloud_layer_from_weather",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [
         "crates/simbiguity-render/src/clouds.rs::CloudLayer::clear"
@@ -7174,7 +7205,12 @@
         "crates/simbiguity-render/src/clouds.rs::CloudLayer::extinction_at",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -7220,7 +7256,12 @@
         "crates/simbiguity-render/src/clouds.rs::CloudType::extinction",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [
         "crates/simbiguity-render/src/clouds.rs::CloudType::extinction"
@@ -7237,7 +7278,12 @@
         "crates/simbiguity-render/src/clouds.rs::sun_shadow_at",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -7266,7 +7312,12 @@
         "crates/simbiguity-render/src/clouds.rs::CloudLayer::clear",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [],
       "name": "CloudLayer::frame_index"
@@ -7282,7 +7333,12 @@
         "crates/simbiguity-render/src/clouds.rs::sun_shadow_at",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [
         "crates/simbiguity-render/src/clouds.rs::CloudLayer::base_m",
@@ -7309,7 +7365,12 @@
         "crates/simbiguity-render/src/clouds.rs::CloudLayer::uniforms",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [
         "crates/simbiguity-render/src/clouds.rs::CloudType"
@@ -7327,7 +7388,12 @@
         "crates/simbiguity-render/src/clouds.rs::CloudLayer::uniforms",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [],
       "name": "CloudLayer::shadow_extent_m"
@@ -7340,7 +7406,12 @@
         "crates/simbiguity-render-wasm/src/weather.rs::cloud_layer_from_weather",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -7368,7 +7439,12 @@
         "crates/simbiguity-render/src/clouds.rs::CloudLayer::uniforms",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [],
       "name": "CloudLayer::sky_color"
@@ -7384,7 +7460,12 @@
         "crates/simbiguity-render/src/clouds.rs::march_cloud_ray",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [],
       "name": "CloudLayer::sky_nits"
@@ -7399,7 +7480,12 @@
         "crates/simbiguity-render/src/clouds.rs::CloudLayer::uniforms",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [],
       "name": "CloudLayer::sun_color"
@@ -7416,7 +7502,12 @@
         "crates/simbiguity-render/src/clouds.rs::sun_shadow_at",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -7438,7 +7529,12 @@
         "crates/simbiguity-render/src/clouds.rs::march_cloud_ray",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [],
       "name": "CloudLayer::sun_lux"
@@ -7455,7 +7551,12 @@
         "crates/simbiguity-render/src/clouds.rs::march_cloud_ray",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [
         "crates/simbiguity-render/src/clouds.rs::CloudLayer::base_m",
@@ -7479,7 +7580,12 @@
         "crates/simbiguity-render/src/clouds.rs::CloudLayer::uniforms",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [],
       "name": "CloudLayer::time_s"
@@ -7501,7 +7607,12 @@
         "crates/simbiguity-render/src/clouds.rs::sun_shadow_at",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [],
       "name": "CloudLayer::top_m"
@@ -7514,7 +7625,12 @@
         "crates/simbiguity-render-wasm/src/weather.rs::cloud_layer_from_weather",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -7556,7 +7672,12 @@
         "crates/simbiguity-render/src/clouds.rs::CloudLayer::clear",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [],
       "name": "CloudLayer::volume_id"
@@ -7572,7 +7693,12 @@
         "crates/simbiguity-render/src/clouds.rs::CloudLayer::uniforms",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::clouds"
+        "crates/simbiguity-render/src/scene.rs::Scene::clouds",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_layer",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [],
       "name": "CloudLayer::wind"
@@ -7589,7 +7715,10 @@
         "crates/simbiguity-render/src/clouds.rs::march_cloud_ray",
         "crates/simbiguity-render/src/clouds.rs::shaded_ground_fraction",
         "crates/simbiguity-render/src/clouds.rs::sun_shadow_at",
-        "crates/simbiguity-render/src/lib.rs::__file_root__"
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::cloud_volume",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
@@ -7693,7 +7822,10 @@
         "crates/simbiguity-render/src/clouds.rs::CloudType::height_gradient",
         "crates/simbiguity-render/src/clouds.rs::CloudType::name",
         "crates/simbiguity-render/src/clouds.rs::CloudType::thickness_m",
-        "crates/simbiguity-render/src/lib.rs::__file_root__"
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::cloud_layer_from_parcel"
       ],
       "imports": [
         "crates/simbiguity-render/src/clouds.rs::CloudLayer::extinction",
@@ -9140,10 +9272,9 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::cmds",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::out",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::out",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -14489,10 +14620,9 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buf",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::buf",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::buf",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::buf",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
@@ -15221,8 +15351,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::encode",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::encode",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::render_frame",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::encode",
         "xtask/src/realism_checks.rs::lights_without_shadow",
@@ -15777,7 +15907,8 @@
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::from_radiance",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl"
+        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_sky_ibl"
       ],
       "imports": [],
       "name": "SkyIbl::atlas_height"
@@ -15798,7 +15929,8 @@
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::sample_mip",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl"
+        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_sky_ibl"
       ],
       "imports": [],
       "name": "SkyIbl::atlas_width"
@@ -15818,7 +15950,8 @@
         "crates/simbiguity-render/src/ibl.rs::Sh9::from_cube_faces",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl"
+        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_sky_ibl"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -15865,7 +15998,8 @@
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::uniform",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl"
+        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_sky_ibl"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -15913,7 +16047,8 @@
         "crates/simbiguity-render/src/ibl.rs::prefilter_ggx_octahedral",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl"
+        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_sky_ibl"
       ],
       "imports": [],
       "name": "SkyIbl::mip_count"
@@ -15935,7 +16070,8 @@
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::with_outdoor",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl"
+        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_sky_ibl"
       ],
       "imports": [],
       "name": "SkyIbl::outdoor"
@@ -15953,7 +16089,8 @@
         "crates/simbiguity-render-wasm/src/sun_scene.rs::room_sky_ibl",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl"
+        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_sky_ibl"
       ],
       "imports": [
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::mip_count",
@@ -15978,7 +16115,8 @@
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::sample_prefiltered",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl"
+        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_sky_ibl"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::clamp_f64",
@@ -16015,7 +16153,8 @@
         "crates/simbiguity-render-wasm/src/sun_scene.rs::room_sky_ibl",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl"
+        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_sky_ibl"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -16053,7 +16192,8 @@
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::from_radiance",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl"
+        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_sky_ibl"
       ],
       "imports": [
         "crates/simbiguity-render/src/ibl.rs::Sh9"
@@ -16076,7 +16216,8 @@
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::sample_mip",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl"
+        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_sky_ibl"
       ],
       "imports": [],
       "name": "SkyIbl::texels"
@@ -16098,7 +16239,8 @@
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::sample_mip",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl"
+        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_sky_ibl"
       ],
       "imports": [],
       "name": "SkyIbl::tile_inner"
@@ -16120,7 +16262,8 @@
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::sample_mip",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl"
+        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_sky_ibl"
       ],
       "imports": [],
       "name": "SkyIbl::tile_size"
@@ -16138,7 +16281,8 @@
         "crates/simbiguity-render-wasm/src/sun_scene.rs::room_sky_ibl",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl"
+        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_sky_ibl"
       ],
       "imports": [
         "crates/simbiguity-render/src/ibl.rs::Sh9::from_radiance",
@@ -16165,7 +16309,8 @@
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::from_radiance",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl"
+        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_sky_ibl"
       ],
       "imports": [],
       "name": "SkyIbl::version"
@@ -16183,7 +16328,8 @@
         "crates/simbiguity-render-wasm/src/sun_scene.rs::room_sky_ibl",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl"
+        "crates/simbiguity-render/src/scene.rs::Scene::sky_ibl",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_sky_ibl"
       ],
       "imports": [
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::outdoor"
@@ -16712,9 +16858,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -16845,9 +16990,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -16980,9 +17124,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -17143,9 +17286,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -17277,9 +17419,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -17413,9 +17554,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -17557,9 +17697,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -17688,9 +17827,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -17820,9 +17958,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -17956,9 +18093,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -18087,9 +18223,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -18223,9 +18358,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -18353,9 +18487,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -18488,9 +18621,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -18616,9 +18748,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -18745,9 +18876,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -18870,9 +19000,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -19012,9 +19141,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -19147,9 +19275,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -19316,9 +19443,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -19447,9 +19573,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -19520,9 +19645,6 @@
         "crates/simbiguity-render/src/look.rs::LookFlags::without_shadows",
         "crates/simbiguity-render/src/look.rs::LookFlags::without_taa",
         "crates/simbiguity-render/src/look.rs::NONE",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new"
@@ -20738,7 +20860,10 @@
         "crates/simbiguity-terrain-wasm/src/sky.rs::TerrainSkyLighting",
         "crates/simbiguity-terrain-wasm/src/sky.rs::TerrainSkyLighting::atmosphere",
         "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
-        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting"
+        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_parcel"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs",
@@ -21188,7 +21313,7 @@
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/media.rs::Medium",
         "crates/simbiguity-render/src/media.rs::Medium::volumes",
-        "crates/simbiguity-wildfire-wasm/src/lighting.rs::build_smoke_medium"
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::valley_fog_medium"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -21520,7 +21645,7 @@
         "crates/simbiguity-render/src/scene.rs::Scene::default",
         "crates/simbiguity-render/src/scene.rs::Scene::medium",
         "crates/simbiguity-render/src/scene.rs::Scene::mesh_lightmap_uvs",
-        "crates/simbiguity-wildfire-wasm/src/lighting.rs::build_smoke_medium"
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::valley_fog_medium"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -22567,10 +22692,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::mesh",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_conifer_mesh",
-        "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_ember_mesh",
-        "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_flame_mesh",
-        "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_terrain_mesh",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_valley_mesh",
         "crates/simbiguity-wind-wasm/src/geometry.rs::append_ribbon",
         "crates/simbiguity-wind-wasm/src/geometry.rs::build_grass_tuft_mesh",
         "crates/simbiguity-wind-wasm/src/geometry.rs::build_streamline_meshes",
@@ -30252,7 +30374,10 @@
         "crates/simbiguity-terrain-wasm/src/sky.rs::TerrainSkyLighting",
         "crates/simbiguity-terrain-wasm/src/sky.rs::TerrainSkyLighting::daylight",
         "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
-        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting"
+        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_night",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_parcel"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -30800,9 +30925,6 @@
         "crates/simbiguity-render/src/scene.rs::Scene::add_instance_set",
         "crates/simbiguity-render/src/scene.rs::Scene::instance_sets",
         "crates/simbiguity-render/src/scene.rs::Scene::mesh_lightmap_uvs",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new"
@@ -30986,7 +31108,6 @@
         "crates/simbiguity-render/src/scene.rs::InstanceSet::transforms",
         "crates/simbiguity-render/src/scene.rs::InstanceTransform::default",
         "crates/simbiguity-render/src/scene.rs::InstanceTransform::unpack",
-        "crates/simbiguity-wildfire-wasm/src/geometry.rs::conifer_instances",
         "crates/simbiguity-wind-wasm/src/geometry.rs::collect_forest_instances",
         "crates/simbiguity-wind-wasm/src/geometry.rs::project_grass_instances"
       ],
@@ -31188,10 +31309,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new"
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -31733,8 +31851,6 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene",
-        "crates/simbiguity-wildfire-wasm/src/lighting.rs::apply_wildfire_lighting",
-        "crates/simbiguity-wildfire-wasm/src/tests.rs::wildfire_burning_cells_emit_hdr_firelight",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -32420,9 +32536,8 @@
         "crates/simbiguity-snow-wasm/src/visuals.rs::WinterView::sync_surface_snow",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::new",
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::attach_ocean_layer",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new"
@@ -32851,9 +32966,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -34509,8 +34623,6 @@
         "crates/simbiguity-snow-wasm/src/layout.rs::build_fence",
         "crates/simbiguity-snow-wasm/src/layout.rs::build_pond",
         "crates/simbiguity-snow-wasm/src/layout.rs::build_steep_shed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::flame_mesh",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::stream_ambient_mesh",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::stream_fast_mesh"
@@ -35285,13 +35397,9 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/lighting.rs::apply_wildfire_lighting",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::scene",
-        "crates/simbiguity-wildfire-wasm/src/textures.rs::bake_wildfire_textures",
-        "crates/simbiguity-wildfire-wasm/src/textures.rs::create_surface_texture",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::new",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::scene",
         "crates/simbiguity-wind-wasm/src/geometry.rs::bake_terrain_texture",
         "crates/simbiguity-wind-wasm/src/geometry.rs::create_terrain_texture",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
@@ -36579,9 +36687,6 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
         "crates/simbiguity-render/src/trace/scene.rs::find_bulb_node",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
         "xtask/src/realism_breakdown_nodes.rs::describe_generic_node",
         "xtask/src/realism_breakdown_nodes.rs::describe_house_node",
         "xtask/src/realism_breakdown_nodes.rs::describe_indirect_node",
@@ -36811,7 +36916,7 @@
         "crates/simbiguity-snow-wasm/src/bake.rs::create_mask_textures",
         "crates/simbiguity-walk-wasm/src/walk.rs::with_texture",
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::attach_ocean_layer",
-        "crates/simbiguity-wildfire-wasm/src/textures.rs::create_surface_texture",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_valley_texture",
         "crates/simbiguity-wind-wasm/src/geometry.rs::create_terrain_texture",
         "xtask/src/shader_parity_json.rs::write_texture",
         "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json",
@@ -36972,11 +37077,6 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::mr_tex_id",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::normal_tex_id",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::glow_tex",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::terrain_tex",
-        "crates/simbiguity-wildfire-wasm/src/textures.rs::bake_wildfire_textures",
-        "crates/simbiguity-wildfire-wasm/src/textures.rs::create_surface_texture",
         "crates/simbiguity-wind-wasm/src/geometry.rs::bake_terrain_texture",
         "crates/simbiguity-wind-wasm/src/geometry.rs::create_terrain_texture",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
@@ -42038,6 +42138,7 @@
         "crates/simbiguity-render/src/trace/vndf.rs",
         "crates/simbiguity-render/src/trace/vndf.rs",
         "crates/simbiguity-render/src/vision.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
         "xtask/src/realism_breakdown.rs",
         "xtask/src/realism_breakdown_passes.rs",
         "xtask/src/realism_breakdown_passes.rs",
@@ -42302,8 +42403,7 @@
         "crates/simbiguity-terrain-wasm/src/view.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
-        "crates/simbiguity-wildfire-wasm/src/pick.rs",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
         "crates/simbiguity-wind-wasm/src/presets.rs",
         "crates/simbiguity-wind-wasm/src/scene.rs",
         "crates/simbiguity/src/lib.rs",
@@ -42645,7 +42745,12 @@
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
-        "crates/simbiguity-render/src/scene.rs"
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
@@ -42845,7 +42950,7 @@
         "crates/simbiguity-thermal-wasm/src/view.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
         "crates/simbiguity-wind-wasm/src/scene.rs",
         "crates/simbiguity/src/lib.rs",
         "xtask/src/realism_checks.rs",
@@ -43049,8 +43154,8 @@
         "crates/simbiguity-walk-wasm/src/view.rs",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
         "crates/simbiguity-wind-wasm/src/scene.rs",
         "crates/simbiguity-wind-wasm/src/scene.rs",
         "crates/simbiguity/src/lib.rs",
@@ -43240,6 +43345,7 @@
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
         "xtask/src/shader_parity_pbr_env.rs"
       ],
       "imports": [
@@ -43577,8 +43683,7 @@
         "crates/simbiguity-terrain-wasm/src/view.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
         "crates/simbiguity-wind-wasm/src/scene.rs",
         "crates/simbiguity-wind-wasm/src/scene.rs",
         "xtask/src/realism_tests.rs",
@@ -43681,8 +43786,9 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-terrain-wasm/src/sky.rs",
         "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
-        "crates/simbiguity-wildfire-wasm/src/lighting.rs",
-        "crates/simbiguity-wildfire-wasm/src/lighting.rs"
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -43812,7 +43918,7 @@
         "crates/simbiguity-walk-wasm/src/walk.rs",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
-        "crates/simbiguity-wildfire-wasm/src/geometry.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
         "crates/simbiguity-wind-wasm/src/geometry.rs",
         "crates/simbiguity/src/lib.rs",
         "xtask/src/bake_tests.rs",
@@ -44826,21 +44932,11 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
-        "crates/simbiguity-wildfire-wasm/src/geometry.rs",
-        "crates/simbiguity-wildfire-wasm/src/lighting.rs",
-        "crates/simbiguity-wildfire-wasm/src/lighting.rs",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs",
-        "crates/simbiguity-wildfire-wasm/src/tests.rs",
-        "crates/simbiguity-wildfire-wasm/src/textures.rs",
-        "crates/simbiguity-wildfire-wasm/src/textures.rs",
-        "crates/simbiguity-wildfire-wasm/src/textures.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
         "crates/simbiguity-wind-wasm/src/geometry.rs",
         "crates/simbiguity-wind-wasm/src/geometry.rs",
         "crates/simbiguity-wind-wasm/src/geometry.rs",

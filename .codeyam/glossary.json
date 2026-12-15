@@ -8969,6 +8969,17 @@
     "testFile": "repo-rules/src/render_budget_gate_tests.rs"
   },
   {
+    "description": "Builds a spherical-harmonic sky image-based lighting environment from the active sun and sky radiance.",
+    "filePath": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+    "name": "build_sky_ibl",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
     "description": "Constructs an asymmetric synthetic sky-plus-sun Sh9 harmonic environment for sky IBL parity.",
     "filePath": "xtask/src/shader_parity_pbr_env.rs",
     "name": "build_sky_sh",
@@ -9247,6 +9258,18 @@
       "terrain"
     ],
     "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
+  },
+  {
+    "description": "Builds the 3D rolling valley heightfield mesh with outward normals and UVs.",
+    "filePath": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+    "name": "build_valley_mesh",
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "Bakes a procedural sRGB albedo texture for the rolling valley landscape: sunlit green meadow basin, conifer woodland slopes, and alpine granite ridge crests (with a cool rime-frost tint when `frost_fraction > 0`).",
+    "filePath": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+    "name": "build_valley_texture",
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
   },
   {
     "description": "Generates the sloped volcanic flank heightfield with either a curving gully or twin symmetric chutes.",
@@ -14157,6 +14180,12 @@
     "testFile": "site/demos/weather/readouts.test.js"
   },
   {
+    "description": "Maps `simbiguity-weather` lifted-parcel thermodynamics directly into a `simbiguity-render` volumetric [`CloudLayer`]. - `base_m` matches `parcel.lcl_m` (exact lifting condensation level). - Vertical cloud thickness `top_m - base_m` scales directly from `EL - LCL` and CAPE, switching from shallow [`CloudType::Cumulus`] to towering [`CloudType::Cumulonimbus`] when convective instability is high. - Extinction scales with convective vigour / condensed liquid water content.",
+    "filePath": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+    "name": "cloud_layer_from_parcel",
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
     "description": "Maps weather engine outputs and sky lighting into a renderer CloudLayer with LCL cloud base and clear-sky skip threshold.",
     "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
     "name": "cloud_layer_from_weather",
@@ -15276,6 +15305,12 @@
     "testFile": "crates/simbiguity-texture/src/stats.rs"
   },
   {
+    "description": "Builds the interactive atmospheric sounding and lifts a surface parcel through it, returning both the [`Sounding`] and [`ParcelResult`].",
+    "filePath": "crates/simbiguity-weather-wasm/src/eval.rs",
+    "name": "compute_parcel_lift",
+    "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
+  },
+  {
     "description": "Drops one specimen or light-vs-heavy pair from 4 m and records stride-4 trajectory samples and summary metrics.",
     "filePath": "crates/simbiguity-plants-wasm/src/fall_probe.rs",
     "name": "compute_probe",
@@ -16278,6 +16313,17 @@
     "filePath": "site/demos/flagship-room/demo.js",
     "name": "createCanvasResizer",
     "testFile": "site/demos/flagship-room/controls.test.js"
+  },
+  {
+    "description": "Creates a 3D volumetric cloud viewport controller wrapping the WASM scene and WebGL2Executor.",
+    "filePath": "site/demos/clouds/scene-3d.js",
+    "name": "createCloudSceneController",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
     "description": "Creates and drives the interactive \"Grow a snowflake\" studio controller.",
@@ -30531,6 +30577,17 @@
     "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
   },
   {
+    "description": "Deterministic integer hash micro-noise in [-1, 1] used to add natural grain to the procedural valley albedo texture.",
+    "filePath": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+    "name": "hash_noise",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
     "description": "Deterministic integer hash used to jitter initial grain packing without PRNG drift.",
     "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
     "name": "hash_u32",
@@ -32189,6 +32246,21 @@
     ],
     "tags": [
       "tides",
+      "demo"
+    ]
+  },
+  {
+    "description": "Initializes the WebGL2 3D volumetric cloud and valley fog viewport with orbit/zoom and resize handling.",
+    "filePath": "site/demos/clouds/demo.js",
+    "name": "init3dViewport",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead",
+      "clouds-night-clear-calm-night-dew-and-fog"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
       "demo"
     ]
   },
@@ -34657,6 +34729,17 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
+  },
+  {
+    "description": "Linearly interpolates two linear RGB triples clamped to [0, 1] for valley terrain biome blending.",
+    "filePath": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+    "name": "lerp_rgb",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
   },
   {
     "description": "Two-lane F64x2 linear interpolation matching scalar lerp bit for bit",
@@ -40929,6 +41012,17 @@
     "testFile": "site/js/night-bridge.test.js"
   },
   {
+    "description": "Creates the default hillside orbit camera overlooking the valley floor basin for nocturnal radiation fog scenes.",
+    "filePath": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+    "name": "night_fog_camera",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
     "description": "Builds the night-vision room: colour chart, red armchair, blue rug and plant, lit by moonlight and optionally a lamp, with the vision stage on or off.",
     "filePath": "crates/simbiguity-render-wasm/src/night_scene.rs",
     "name": "night_scene",
@@ -41852,6 +41946,12 @@
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
   },
   {
+    "description": "Sunny-16 outdoor EV100 metering keeping bright clouds, sunlit meadows, and golden dawn fog naturally inside the AgX filmic tone curve.",
+    "filePath": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+    "name": "outdoor_ev100",
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
     "description": "Builds an outdoor PreethamSky cube-map IBL with warm stone ground bounce and solar corona lobe.",
     "filePath": "crates/simbiguity-render-wasm/src/lighting_scenes.rs",
     "name": "outdoor_preetham_ibl",
@@ -42366,6 +42466,17 @@
     "tags": [
       "3d-rendering"
     ]
+  },
+  {
+    "description": "Creates the default sunlit valley orbit camera framing both rolling hills and volumetric cumulus cloud decks.",
+    "filePath": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+    "name": "parcel_camera",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
   },
   {
     "description": "Returns `[value, label]` options for the parent-genotype `<select>` menus. Pure.",
@@ -55198,6 +55309,17 @@
     "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
+    "description": "Computes the effective inversion cap altitude passed to the 3D cloud scene from parcel slider state.",
+    "filePath": "site/demos/clouds/scene-3d.js",
+    "name": "resolveParcelCapAltitude",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
     "description": "Merges tab defaults, animal coat preset overrides, and explicit query parameters into a scene config.",
     "filePath": "site/demos/patterns/config.js",
     "name": "resolveSceneConfig",
@@ -57588,6 +57710,26 @@
     "filePath": "crates/simbiguity-render/src/frame.rs",
     "name": "scene_has_sss",
     "testFile": "crates/simbiguity-render/src/frame.rs"
+  },
+  {
+    "description": "Dereferences an opaque WASM handle into a mutable CloudSceneView reference, recording an error on null.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "scene_mut",
+    "tags": [
+      "weather",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "Dereferences an opaque WASM handle into a shared CloudSceneView reference, recording an error on null.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "scene_ref",
+    "tags": [
+      "weather",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
   },
   {
     "description": "Schlick Fresnel: reflectance rising from F0 to 1 at grazing angles.",
@@ -61878,6 +62020,21 @@
     "testFile": "crates/simbiguity-sky/src/stars.rs"
   },
   {
+    "description": "Starts the requestAnimationFrame loop animating drifting 3D volumetric clouds and moving terrain shadows.",
+    "filePath": "site/demos/clouds/demo.js",
+    "name": "startCloudDriftLoop",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead",
+      "clouds-night-clear-calm-night-dew-and-fog"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
     "description": "Starts an ephemeral localhost CORS static file server so headless Chromium can import site/js/webgl2-executor.js during twinkle replay.",
     "filePath": "scripts/shader-parity/twinkle-runner.js",
     "name": "startCorsJsServer",
@@ -63756,6 +63913,17 @@
     "testFile": "crates/simbiguity-render/src/shadow_cascades.rs"
   },
   {
+    "description": "Converts solar elevation and azimuth angles in degrees into a unit 3D sun direction vector.",
+    "filePath": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+    "name": "sun_direction_from_angles",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
     "description": "The Sun's apparent ecliptic longitude and distance in km for a Julian day, to about 0.01 degree, as the Moon's phase needs them.",
     "filePath": "crates/simbiguity-sky/src/moon.rs",
     "name": "sun_ecliptic",
@@ -64228,6 +64396,17 @@
     "filePath": "site/demos/softbodies/controls.js",
     "name": "syncButtons",
     "testFile": "site/demos/softbodies/controls.test.js"
+  },
+  {
+    "description": "Synchronizes the 3D atmospheric scene with the active parcel or night panel thermodynamics state.",
+    "filePath": "site/demos/clouds/scene-3d.js",
+    "name": "syncCloudSceneState",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
     "description": "Sets aria-pressed on every room and air button of the light-in-the-air demo.",
@@ -65987,6 +66166,17 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "Quantizes a normalized [0, 1] color channel value into an 8-bit unsigned texel byte.",
+    "filePath": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+    "name": "to_u8",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
     "description": "Converts an sRGB RgbImage into separate Y, Cx, and Cz opponent colour planes.",
     "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "to_ycxcz_planes",
@@ -67475,6 +67665,17 @@
     "testFile": "site/js/webgl2-executor.test.js"
   },
   {
+    "description": "Uploads static valley meshes, albedo textures, and the 3D Perlin-Worley cloud noise volume to WebGL2Executor.",
+    "filePath": "site/demos/clouds/scene-3d.js",
+    "name": "uploadCloudSceneAssets",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
     "description": "Uploads or updates the WebGL2 3D grading LUT texture slot from an UploadGradingLut command payload.",
     "filePath": "site/js/gl-bindings.js",
     "name": "uploadGradingLutAtlas",
@@ -67959,6 +68160,18 @@
       "probe"
     ],
     "testFile": "crates/simbiguity-learn/src/probe_tests.rs"
+  },
+  {
+    "description": "Maps nocturnal air temperature, dew point, and radiation-fog liquid water content into a valley-hugging [`Medium::fog`] with a [`DensityVolume`]. When surface air cools to or below the dew point (`air_temp_c <= dew_point_c`) or condensed fog LWC is present, luminous ground fog fills the valley basin up to [`VALLEY_FOG_TOP_M`] while mountain ridges above the inversion stay in clear air. Warm unsaturated air returns clear [`Medium::default`].",
+    "filePath": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+    "name": "valley_fog_medium",
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "Evaluates the rolling alpine valley heightfield at world `(x, z)` metres. Forms a wide sunlit basin near `y ≈ 4..28 m` along the centre (`x ≈ 0`) where nocturnal radiation fog pools, flanked by rolling green hills and forested mountain ridges rising to `y ≈ 180..225 m` that poke cleanly above the valley fog inversion layer.",
+    "filePath": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+    "name": "valley_height_m",
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
   },
   {
     "description": "Interpolates smoothstep 2D value noise deterministically over integer lattice hashes.",
@@ -69430,6 +69643,281 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
+  },
+  {
+    "description": "WASM export returning the linear memory pointer to the encoded WebGL2 command buffer words.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_commands_ptr",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export returning the number of meshes owned by the 3D cloud scene.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_mesh_count",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export returning the index count of a 3D cloud scene mesh triangle index buffer.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_mesh_indices_len",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export returning the pointer to a 3D cloud scene mesh triangle index buffer.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_mesh_indices_ptr",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export returning the float element count of a 3D cloud scene mesh surface buffer.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_mesh_surface_len",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export returning the pointer to a 3D cloud scene mesh UV and tangent surface buffer.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_mesh_surface_ptr",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export returning the float element count of a 3D cloud scene mesh vertex buffer.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_mesh_vertices_len",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export returning the pointer to a 3D cloud scene mesh vertex buffer.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_mesh_vertices_ptr",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export orbiting the 3D atmospheric valley camera by delta yaw and pitch radians.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_orbit",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export encoding one WebGL2 draw-command buffer frame for the 3D cloud and valley fog scene.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_render_frame",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export releasing a 3D volumetric cloud scene handle allocated by weather_clouds_scene_new.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_scene_free",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export allocating a 3D volumetric cloud and valley fog scene and returning its opaque handle.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_scene_new",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export updating the 3D scene valley radiation fog and dawn sky from nocturnal cooling outputs.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_set_night",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export updating the 3D scene volumetric CloudLayer from rising-parcel thermodynamics inputs.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_set_parcel",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export returning the number of textures in the 3D cloud scene.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_texture_count",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export returning the height in pixels of a 3D cloud scene texture.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_texture_height",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export returning the byte length of RGBA8 pixel data for a 3D cloud scene texture.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_texture_pixels_len",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export returning the pointer to RGBA8 pixel data of a 3D cloud scene texture.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_texture_pixels_ptr",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export returning whether a 3D cloud scene texture is sRGB encoded.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_texture_srgb",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export returning the width in pixels of a 3D cloud scene texture.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_texture_width",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export advancing 3D volumetric cloud wind drift by a time step in seconds.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_tick",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export returning the byte length of the 3D Perlin-Worley cloud noise volume.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_volume_len",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export returning the pointer to the 3D Perlin-Worley cloud noise volume bytes.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_volume_ptr",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export returning the cubic edge length of the 3D Perlin-Worley cloud noise volume.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_volume_size",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "WASM export zooming the 3D atmospheric valley camera by a multiplicative factor.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_clouds_zoom",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
   },
   {
     "description": "Maps a WeatherError variant to a static human-readable error message without dynamic formatting.",
@@ -72633,6 +73121,17 @@
       "bridge"
     ],
     "testFile": "site/js/engines/wildfire.test.js"
+  },
+  {
+    "description": "Wraps the weather_clouds_* WASM exports into a JS CloudScene object reading meshes, textures, volumes, and command buffers.",
+    "filePath": "site/js/engines/weather.js",
+    "name": "wrapCloudScene",
+    "tags": [
+      "weather",
+      "clouds",
+      "wasm"
+    ],
+    "testFile": "site/js/engines/weather.test.js"
   },
   {
     "description": "Folds an angle in degrees into the range minus 180 to 180.",

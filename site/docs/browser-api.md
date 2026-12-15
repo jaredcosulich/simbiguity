@@ -487,6 +487,8 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `weather_abi_version`, `weather_last_error_len`, `weather_last_error_ptr`, `weather_out_len`, `weather_out_ptr` |
 | simulation | `weather_jar_eval`, `weather_night_eval`, `weather_parcel_eval` |
+| 3D scene | `weather_clouds_orbit`, `weather_clouds_scene_free`, `weather_clouds_scene_new`, `weather_clouds_set_night`, `weather_clouds_set_parcel`, `weather_clouds_tick`, `weather_clouds_zoom` |
+| drawing | `weather_clouds_commands_ptr`, `weather_clouds_mesh_count`, `weather_clouds_mesh_indices_len`, `weather_clouds_mesh_indices_ptr`, `weather_clouds_mesh_surface_len`, `weather_clouds_mesh_surface_ptr`, `weather_clouds_mesh_vertices_len`, `weather_clouds_mesh_vertices_ptr`, `weather_clouds_render_frame`, `weather_clouds_texture_count`, `weather_clouds_texture_height`, `weather_clouds_texture_pixels_len`, `weather_clouds_texture_pixels_ptr`, `weather_clouds_texture_srgb`, `weather_clouds_texture_width`, `weather_clouds_volume_len`, `weather_clouds_volume_ptr`, `weather_clouds_volume_size` |
 
 ### sky: `simbiguity_sky_wasm.wasm`, `engines/sky.js`
 

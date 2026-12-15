@@ -21,6 +21,10 @@
         "site/demos/clouds/render-parcel.js::drawCumulusColumn",
         "site/demos/clouds/render-parcel.js::drawSkewT",
         "site/demos/clouds/render-parcel.js::hitTestSurfaceHandle",
+        "site/demos/clouds/scene-3d.js::createCloudSceneController",
+        "site/demos/clouds/scene-3d.js::resolveParcelCapAltitude",
+        "site/demos/clouds/scene-3d.js::syncCloudSceneState",
+        "site/demos/clouds/scene-3d.js::uploadCloudSceneAssets",
         "site/demos/clouds/state.js::DEFAULT_STATE",
         "site/demos/clouds/state.js::PRESETS",
         "site/demos/clouds/state.js::applyPreset",
@@ -33,7 +37,6 @@
     "site/demos/clouds/demo.js::$": {
       "filePath": "site/demos/clouds/demo.js",
       "importedBy": [
-        "site/demos/clouds/demo.js::bindEvents",
         "site/demos/clouds/demo.js::bindSkewTDrag",
         "site/demos/clouds/demo.js::evaluateAndRender",
         "site/demos/clouds/demo.js::init",
@@ -48,34 +51,21 @@
         "site/demos/clouds/index.html::__file_root__"
       ],
       "imports": [
+        "site/demos/circuit-3d/pointer.js::canvasSize",
         "site/demos/clouds/readouts.js::formatControlLabels",
         "site/demos/clouds/readouts.js::renderReadoutsHtml",
-        "site/demos/clouds/state.js::PRESETS"
+        "site/demos/clouds/scene-3d.js::createCloudSceneController",
+        "site/demos/clouds/state.js::PRESETS",
+        "site/demos/clouds/state.js::applyPreset",
+        "site/demos/clouds/state.js::defaultPresetForPanel",
+        "site/js/orbit-input.js::bindOrbitZoom",
+        "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "name": "__file_root__"
     },
-    "site/demos/clouds/demo.js::bindEvents": {
-      "filePath": "site/demos/clouds/demo.js",
-      "importedBy": [
-        "site/demos/clouds/demo.js::init"
-      ],
-      "imports": [
-        "site/demos/clouds/demo.js::$",
-        "site/demos/clouds/demo.js::bindSkewTDrag",
-        "site/demos/clouds/demo.js::evaluateAndRender",
-        "site/demos/clouds/demo.js::state",
-        "site/demos/clouds/demo.js::updateUrl",
-        "site/demos/clouds/state.js::applyPreset",
-        "site/demos/clouds/state.js::defaultPresetForPanel",
-        "site/demos/clouds/state.js::parseHash"
-      ],
-      "name": "bindEvents"
-    },
     "site/demos/clouds/demo.js::bindSkewTDrag": {
       "filePath": "site/demos/clouds/demo.js",
-      "importedBy": [
-        "site/demos/clouds/demo.js::bindEvents"
-      ],
+      "importedBy": [],
       "imports": [
         "site/demos/clouds/demo.js::$",
         "site/demos/clouds/demo.js::evaluateAndRender",
@@ -89,7 +79,6 @@
     "site/demos/clouds/demo.js::evaluateAndRender": {
       "filePath": "site/demos/clouds/demo.js",
       "importedBy": [
-        "site/demos/clouds/demo.js::bindEvents",
         "site/demos/clouds/demo.js::bindSkewTDrag",
         "site/demos/clouds/demo.js::init"
       ],
@@ -115,9 +104,9 @@
       "importedBy": [],
       "imports": [
         "site/demos/clouds/demo.js::$",
-        "site/demos/clouds/demo.js::bindEvents",
         "site/demos/clouds/demo.js::evaluateAndRender",
         "site/demos/clouds/demo.js::setStatus",
+        "site/demos/clouds/demo.js::startCloudDriftLoop",
         "site/js/engines/weather.js::loadWeather"
       ],
       "name": "init"
@@ -133,12 +122,22 @@
       ],
       "name": "setStatus"
     },
+    "site/demos/clouds/demo.js::startCloudDriftLoop": {
+      "filePath": "site/demos/clouds/demo.js",
+      "importedBy": [
+        "site/demos/clouds/demo.js::init"
+      ],
+      "imports": [
+        "site/demos/clouds/demo.js::state"
+      ],
+      "name": "startCloudDriftLoop"
+    },
     "site/demos/clouds/demo.js::state": {
       "filePath": "site/demos/clouds/demo.js",
       "importedBy": [
-        "site/demos/clouds/demo.js::bindEvents",
         "site/demos/clouds/demo.js::bindSkewTDrag",
         "site/demos/clouds/demo.js::evaluateAndRender",
+        "site/demos/clouds/demo.js::startCloudDriftLoop",
         "site/demos/clouds/demo.js::updateUrl"
       ],
       "imports": [
@@ -149,7 +148,6 @@
     "site/demos/clouds/demo.js::updateUrl": {
       "filePath": "site/demos/clouds/demo.js",
       "importedBy": [
-        "site/demos/clouds/demo.js::bindEvents",
         "site/demos/clouds/demo.js::bindSkewTDrag"
       ],
       "imports": [
@@ -389,6 +387,48 @@
       "imports": [],
       "name": "hitTestSurfaceHandle"
     },
+    "site/demos/clouds/scene-3d.js::createCloudSceneController": {
+      "filePath": "site/demos/clouds/scene-3d.js",
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js::__file_root__",
+        "site/demos/clouds/demo.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/circuit-3d/pointer.js::canvasSize",
+        "site/demos/clouds/scene-3d.js::syncCloudSceneState",
+        "site/demos/clouds/scene-3d.js::uploadCloudSceneAssets"
+      ],
+      "name": "createCloudSceneController"
+    },
+    "site/demos/clouds/scene-3d.js::resolveParcelCapAltitude": {
+      "filePath": "site/demos/clouds/scene-3d.js",
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js::__file_root__",
+        "site/demos/clouds/scene-3d.js::syncCloudSceneState"
+      ],
+      "imports": [],
+      "name": "resolveParcelCapAltitude"
+    },
+    "site/demos/clouds/scene-3d.js::syncCloudSceneState": {
+      "filePath": "site/demos/clouds/scene-3d.js",
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js::__file_root__",
+        "site/demos/clouds/scene-3d.js::createCloudSceneController"
+      ],
+      "imports": [
+        "site/demos/clouds/scene-3d.js::resolveParcelCapAltitude"
+      ],
+      "name": "syncCloudSceneState"
+    },
+    "site/demos/clouds/scene-3d.js::uploadCloudSceneAssets": {
+      "filePath": "site/demos/clouds/scene-3d.js",
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js::__file_root__",
+        "site/demos/clouds/scene-3d.js::createCloudSceneController"
+      ],
+      "imports": [],
+      "name": "uploadCloudSceneAssets"
+    },
     "site/demos/clouds/state.js::DEFAULT_STATE": {
       "filePath": "site/demos/clouds/state.js",
       "importedBy": [
@@ -413,7 +453,7 @@
       "filePath": "site/demos/clouds/state.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::bindEvents",
+        "site/demos/clouds/demo.js::__file_root__",
         "site/demos/clouds/state.js::parseHash"
       ],
       "imports": [
@@ -433,7 +473,7 @@
       "filePath": "site/demos/clouds/state.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::bindEvents",
+        "site/demos/clouds/demo.js::__file_root__",
         "site/demos/clouds/state.js::parseHash"
       ],
       "imports": [],
@@ -443,7 +483,6 @@
       "filePath": "site/demos/clouds/state.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::bindEvents",
         "site/demos/clouds/demo.js::state"
       ],
       "imports": [
@@ -474,6 +513,7 @@
         "site/demos/clouds/render-jar.js",
         "site/demos/clouds/render-night.js",
         "site/demos/clouds/render-parcel.js",
+        "site/demos/clouds/scene-3d.js",
         "site/demos/clouds/state.js"
       ]
     },
@@ -482,12 +522,16 @@
         "site/demos/clouds/index.html"
       ],
       "imports": [
+        "site/demos/circuit-3d/pointer.js",
         "site/demos/clouds/readouts.js",
         "site/demos/clouds/render-jar.js",
         "site/demos/clouds/render-night.js",
         "site/demos/clouds/render-parcel.js",
+        "site/demos/clouds/scene-3d.js",
         "site/demos/clouds/state.js",
-        "site/js/engines/weather.js"
+        "site/js/engines/weather.js",
+        "site/js/orbit-input.js",
+        "site/js/webgl2-executor.js"
       ]
     },
     "site/demos/clouds/draw-utils.js": {
@@ -539,6 +583,15 @@
       ],
       "imports": [
         "site/demos/clouds/draw-utils.js"
+      ]
+    },
+    "site/demos/clouds/scene-3d.js": {
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js",
+        "site/demos/clouds/demo.js"
+      ],
+      "imports": [
+        "site/demos/circuit-3d/pointer.js"
       ]
     },
     "site/demos/clouds/state.js": {

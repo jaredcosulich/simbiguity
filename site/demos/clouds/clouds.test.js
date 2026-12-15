@@ -27,6 +27,12 @@ import {
 } from "./render-parcel.js";
 import { drawNightChart, drawNightScene } from "./render-night.js";
 import { drawJarChart, drawJarVessel } from "./render-jar.js";
+import {
+  createCloudSceneController,
+  resolveParcelCapAltitude,
+  syncCloudSceneState,
+  uploadCloudSceneAssets,
+} from "./scene-3d.js";
 
 function makeStubCanvas(width = 520, height = 310) {
   const ops = [];
@@ -333,5 +339,86 @@ describe("clouds canvas renderers and hit testing", () => {
     } finally {
       globalThis.window = prevWin;
     }
+  });
+});
+
+describe("3D volumetric cloud scene controller", () => {
+  // Resolves inversion cap altitude to zero when cap strength is negligible.
+  test("resolveParcelCapAltitude clears cap below threshold and enforces floor", () => {
+    assert.equal(resolveParcelCapAltitude({ capStrengthC: 0, capAltitudeM: 2600 }), 0);
+    assert.equal(resolveParcelCapAltitude({ capStrengthC: 3.5, capAltitudeM: 1200 }), 1800);
+    assert.equal(resolveParcelCapAltitude({ capStrengthC: 3.5, capAltitudeM: 3100 }), 3100);
+  });
+
+  // Uploads textures, meshes, and 3D cloud noise volume into the WebGL2 executor.
+  test("uploadCloudSceneAssets transfers textures meshes and cloud volume", () => {
+    const uploaded = { textures: [], meshes: [], volumes: [] };
+    const exec = {
+      uploadTexture: (id, width, height, pixels, srgb) =>
+        uploaded.textures.push({ id, width, height, len: pixels.length, srgb }),
+      uploadMesh: (id, vertices, indices, surface) =>
+        uploaded.meshes.push({ id, vLen: vertices.length, iLen: indices.length, surface }),
+      uploadVolume: (id, w, h, d, data, repeat) =>
+        uploaded.volumes.push({ id, w, h, d, len: data.length, repeat }),
+    };
+    const scene = {
+      textures: () => [{ id: 0, width: 64, height: 64, pixels: new Uint8Array(16), srgb: true }],
+      meshes: () => [{ id: 0, vertices: new Float32Array(12), indices: new Uint32Array(3), surface: null }],
+      cloudVolume: () => ({ size: 32, data: new Uint8Array(32) }),
+    };
+    const summary = uploadCloudSceneAssets(scene, exec);
+    assert.equal(summary.textureCount, 1);
+    assert.equal(summary.meshCount, 1);
+    assert.equal(summary.hasVolume, true);
+    assert.equal(uploaded.textures[0].width, 64);
+    assert.equal(uploaded.meshes[0].vLen, 12);
+    assert.equal(uploaded.volumes[0].repeat, true);
+  });
+
+  // Syncs parcel and night thermodynamics states and executes encoded GPU frames.
+  test("syncCloudSceneState and createCloudSceneController drive 3D rendering", () => {
+    const recorded = [];
+    const cloudScene = {
+      textures: () => [],
+      meshes: () => [],
+      cloudVolume: () => null,
+      setParcel: (p) => recorded.push(["parcel", p.surfaceTempC, p.capAltitudeM]),
+      setNight: (n) => recorded.push(["night", n.airTempC, n.fogLwcGPerM3]),
+      tick: (dt) => recorded.push(["tick", dt]),
+      orbit: (dy, dp) => recorded.push(["orbit", Math.round(dy * 100), Math.round(dp * 100)]),
+      zoom: (f) => recorded.push(["zoom", f]),
+      renderFrame: (w, h) => {
+        recorded.push(["frame", w, h]);
+        return new Uint32Array([1, 2, 3]);
+      },
+      free: () => recorded.push(["free"]),
+    };
+    const exec = {
+      uploadTexture() {},
+      uploadMesh() {},
+      uploadVolume() {},
+      execute: (cmds) => recorded.push(["exec", cmds.length]),
+    };
+    const canvas = { clientWidth: 640, clientHeight: 360, width: 0, height: 0 };
+    const ctrl = createCloudSceneController({ canvas, cloudScene, exec });
+
+    syncCloudSceneState(null, DEFAULT_STATE);
+    ctrl.sync(applyPreset(DEFAULT_STATE, "thunderhead"));
+    ctrl.sync(applyPreset(DEFAULT_STATE, "clear-night"), {
+      airTempC: 10.1,
+      surfaceTempC: 7.2,
+      dewPointC: 10.1,
+      fogLwcGPerM3: 0.24,
+    });
+    ctrl.tick(0.05);
+    ctrl.orbit(10, -5);
+    ctrl.zoom(0.9);
+    ctrl.free();
+
+    assert.ok(recorded.some((r) => r[0] === "parcel" && r[1] === 32 && r[2] === 0));
+    assert.ok(recorded.some((r) => r[0] === "night" && r[1] === 10.1 && r[2] === 0.24));
+    assert.ok(recorded.some((r) => r[0] === "tick" && r[1] === 0.05));
+    assert.ok(recorded.some((r) => r[0] === "exec" && r[1] === 3));
+    assert.ok(recorded.some((r) => r[0] === "free"));
   });
 });

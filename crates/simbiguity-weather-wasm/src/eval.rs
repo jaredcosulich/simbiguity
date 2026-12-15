@@ -11,7 +11,7 @@ use simbiguity_weather::moist::STANDARD_PRESSURE_HPA;
 use simbiguity_weather::{
     dry_lapse_rate, lifting_condensation_level, moist_lapse_rate, relative_humidity,
     saturation_vapour_pressure, ClosedJar, ClosedJarConfig, NightSurface, NightSurfaceConfig,
-    Parcel, Sounding, WeatherError,
+    Parcel, ParcelResult, Sounding, WeatherError,
 };
 
 fn clamp_range(x: f64, lo: f64, hi: f64) -> f64 {
@@ -24,18 +24,16 @@ fn clamp_range(x: f64, lo: f64, hi: f64) -> f64 {
     }
 }
 
-/// Evaluates a lifted surface parcel through an interactive atmospheric
-/// sounding and packs the summary plus vertical profile into `out`.
-pub fn eval_parcel(
+/// Builds the interactive atmospheric sounding and lifts a surface parcel
+/// through it, returning both the [`Sounding`] and [`ParcelResult`].
+pub fn compute_parcel_lift(
     surface_temp_c: f64,
     surface_dew_point_c: f64,
     env_lapse_k_per_km: f64,
     cap_altitude_m: f64,
     cap_strength_c: f64,
     tropopause_m: f64,
-    out: &mut Vec<f64>,
-) -> Result<(), WeatherError> {
-    out.clear();
+) -> Result<(Sounding, ParcelResult), WeatherError> {
     let t_s = clamp_range(surface_temp_c, -20.0, 45.0);
     let td_s = clamp_range(surface_dew_point_c, -35.0, t_s);
     let lapse_km = clamp_range(env_lapse_k_per_km, 0.0, 9.8);
@@ -93,6 +91,31 @@ pub fn eval_parcel(
 
     let parcel = Parcel::surface(t_s, td_s)?;
     let res = parcel.lift(&sounding);
+    Ok((sounding, res))
+}
+
+/// Evaluates a lifted surface parcel through an interactive atmospheric
+/// sounding and packs the summary plus vertical profile into `out`.
+pub fn eval_parcel(
+    surface_temp_c: f64,
+    surface_dew_point_c: f64,
+    env_lapse_k_per_km: f64,
+    cap_altitude_m: f64,
+    cap_strength_c: f64,
+    tropopause_m: f64,
+    out: &mut Vec<f64>,
+) -> Result<(), WeatherError> {
+    out.clear();
+    let t_s = clamp_range(surface_temp_c, -20.0, 45.0);
+    let td_s = clamp_range(surface_dew_point_c, -35.0, t_s);
+    let (sounding, res) = compute_parcel_lift(
+        surface_temp_c,
+        surface_dew_point_c,
+        env_lapse_k_per_km,
+        cap_altitude_m,
+        cap_strength_c,
+        tropopause_m,
+    )?;
     let p_lcl = sounding.pressure_at(res.lcl_m);
     let moist_at_lcl_km = moist_lapse_rate(res.lcl_temp_c, p_lcl) * 1000.0;
     let sfc_rh = relative_humidity(t_s, td_s);

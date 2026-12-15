@@ -103,12 +103,160 @@ export function decodeJarOutput(buf) {
   return { summary, series };
 }
 
+function wrapCloudScene(bridge) {
+  const wasm = bridge.exports;
+  const handle = wasm.weather_clouds_scene_new();
+  if (handle === 0) throw new Error(bridge.lastError());
+
+  const check = (code) => {
+    if (code < 0) throw new Error(bridge.lastError());
+    return code;
+  };
+
+  return {
+    handle,
+    setParcel({
+      surfaceTempC = 25.0,
+      surfaceDewPointC = 15.0,
+      envLapseKPerKm = 6.8,
+      capAltitudeM = 2600.0,
+      capStrengthC = 3.5,
+      tropopauseM = 11500.0,
+    } = {}) {
+      return check(
+        wasm.weather_clouds_set_parcel(
+          handle,
+          surfaceTempC,
+          surfaceDewPointC,
+          envLapseKPerKm,
+          capAltitudeM,
+          capStrengthC,
+          tropopauseM,
+        ),
+      );
+    },
+
+    setNight({
+      airTempC = 10.1,
+      surfaceTempC = 7.2,
+      dewPointC = 10.1,
+      fogLwcGPerM3 = 0.22,
+      cloudCover = 0.0,
+      inspectHour = 10.0,
+    } = {}) {
+      return check(
+        wasm.weather_clouds_set_night(
+          handle,
+          airTempC,
+          surfaceTempC,
+          dewPointC,
+          fogLwcGPerM3,
+          cloudCover,
+          inspectHour,
+        ),
+      );
+    },
+
+    tick(dtS) {
+      return check(wasm.weather_clouds_tick(handle, dtS));
+    },
+
+    orbit(dYaw, dPitch) {
+      return check(wasm.weather_clouds_orbit(handle, dYaw, dPitch));
+    },
+
+    zoom(factor) {
+      return check(wasm.weather_clouds_zoom(handle, factor));
+    },
+
+    meshes() {
+      const count = check(wasm.weather_clouds_mesh_count(handle));
+      const out = [];
+      for (let id = 0; id < count; id++) {
+        const surfLen = wasm.weather_clouds_mesh_surface_len(handle, id);
+        out.push({
+          id,
+          vertices: new Float32Array(
+            wasm.memory.buffer,
+            wasm.weather_clouds_mesh_vertices_ptr(handle, id),
+            wasm.weather_clouds_mesh_vertices_len(handle, id),
+          ).slice(),
+          indices: new Uint32Array(
+            wasm.memory.buffer,
+            wasm.weather_clouds_mesh_indices_ptr(handle, id),
+            wasm.weather_clouds_mesh_indices_len(handle, id),
+          ).slice(),
+          surface:
+            surfLen > 0
+              ? new Float32Array(
+                  wasm.memory.buffer,
+                  wasm.weather_clouds_mesh_surface_ptr(handle, id),
+                  surfLen,
+                ).slice()
+              : null,
+        });
+      }
+      return out;
+    },
+
+    textures() {
+      const count = check(wasm.weather_clouds_texture_count(handle));
+      const out = [];
+      for (let id = 0; id < count; id++) {
+        const srgb = check(wasm.weather_clouds_texture_srgb(handle, id)) === 1;
+        out.push({
+          id,
+          width: wasm.weather_clouds_texture_width(handle, id),
+          height: wasm.weather_clouds_texture_height(handle, id),
+          srgb,
+          pixels: new Uint8Array(
+            wasm.memory.buffer,
+            wasm.weather_clouds_texture_pixels_ptr(handle, id),
+            wasm.weather_clouds_texture_pixels_len(handle, id),
+          ).slice(),
+        });
+      }
+      return out;
+    },
+
+    cloudVolume() {
+      const size = wasm.weather_clouds_volume_size(handle);
+      const len = wasm.weather_clouds_volume_len(handle);
+      if (size === 0 || len === 0) return null;
+      return {
+        size,
+        data: new Uint8Array(
+          wasm.memory.buffer,
+          wasm.weather_clouds_volume_ptr(handle),
+          len,
+        ).slice(),
+      };
+    },
+
+    renderFrame(width, height) {
+      const words = check(wasm.weather_clouds_render_frame(handle, width, height));
+      return new Uint32Array(
+        wasm.memory.buffer,
+        wasm.weather_clouds_commands_ptr(handle),
+        words,
+      ).slice();
+    },
+
+    free() {
+      wasm.weather_clouds_scene_free(handle);
+    },
+  };
+}
+
 function wrapBridge(bridge) {
   const wasm = bridge.exports;
   const readFloatOutput = () => bridge.f64(wasm.weather_out_ptr(), wasm.weather_out_len()).slice();
 
   return {
     bridge,
+    createCloudScene() {
+      return wrapCloudScene(bridge);
+    },
     evalParcel({
       surfaceTempC = 25.0,
       surfaceDewPointC = 15.0,

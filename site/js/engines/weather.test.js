@@ -19,6 +19,13 @@ function makeFakeWeatherExports(payload, failMessage = null) {
     new Uint8Array(mem, 0, errBytes.length).set(errBytes);
   }
   const okVal = failMessage ? 0 : 1;
+  const rcVal = failMessage ? -1 : 0;
+  const u32View = new Uint32Array(mem, 512, 8);
+  u32View.set([10, 20, 30, 40, 0, 1, 2, 3]);
+  const f32View = new Float32Array(mem, 640, 12);
+  f32View.set([0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0]);
+  const u8View = new Uint8Array(mem, 768, 64);
+  u8View.fill(200);
   const exports = {
     memory: { buffer: mem },
     weather_abi_version: () => ABI_VERSION,
@@ -29,6 +36,31 @@ function makeFakeWeatherExports(payload, failMessage = null) {
     weather_parcel_eval: () => okVal,
     weather_night_eval: () => okVal,
     weather_jar_eval: () => okVal,
+    weather_clouds_scene_new: () => (failMessage ? 0 : 1),
+    weather_clouds_scene_free: () => {},
+    weather_clouds_set_parcel: () => rcVal,
+    weather_clouds_set_night: () => rcVal,
+    weather_clouds_tick: () => rcVal,
+    weather_clouds_orbit: () => rcVal,
+    weather_clouds_zoom: () => rcVal,
+    weather_clouds_render_frame: () => (failMessage ? -1 : 4),
+    weather_clouds_commands_ptr: () => 512,
+    weather_clouds_mesh_count: () => (failMessage ? -1 : 1),
+    weather_clouds_mesh_vertices_ptr: () => 640,
+    weather_clouds_mesh_vertices_len: () => 12,
+    weather_clouds_mesh_surface_ptr: () => 640,
+    weather_clouds_mesh_surface_len: () => 12,
+    weather_clouds_mesh_indices_ptr: () => 512,
+    weather_clouds_mesh_indices_len: () => 3,
+    weather_clouds_texture_count: () => (failMessage ? -1 : 1),
+    weather_clouds_texture_width: () => 2,
+    weather_clouds_texture_height: () => 2,
+    weather_clouds_texture_srgb: () => (failMessage ? -1 : 1),
+    weather_clouds_texture_pixels_ptr: () => 768,
+    weather_clouds_texture_pixels_len: () => 16,
+    weather_clouds_volume_size: () => 4,
+    weather_clouds_volume_ptr: () => 768,
+    weather_clouds_volume_len: () => 64,
   };
   for (const name of EXPORTS) {
     assert.equal(typeof exports[name], "function");
@@ -124,5 +156,36 @@ describe("weatherFromExports", () => {
     assert.throws(() => api.evalParcel(), /invalid weather parameter/);
     assert.throws(() => api.evalNight(), /invalid weather parameter/);
     assert.throws(() => api.evalJar(), /invalid weather parameter/);
+    assert.throws(() => api.createCloudScene(), /invalid weather parameter/);
+  });
+
+  // Exercises 3D cloud scene wrapper methods for meshes, textures, noise volume, and frame encoding.
+  test("creates 3D cloud scene and reads meshes textures volume and command buffer", () => {
+    const api = weatherFromExports(makeFakeWeatherExports([]));
+    const scene = api.createCloudScene();
+    assert.equal(scene.setParcel({ surfaceTempC: 32, surfaceDewPointC: 23 }), 0);
+    assert.equal(scene.setNight({ airTempC: 10.1, dewPointC: 10.1, fogLwcGPerM3: 0.2 }), 0);
+    assert.equal(scene.tick(0.016), 0);
+    assert.equal(scene.orbit(0.1, 0.05), 0);
+    assert.equal(scene.zoom(0.9), 0);
+
+    const meshes = scene.meshes();
+    assert.equal(meshes.length, 1);
+    assert.equal(meshes[0].vertices.length, 12);
+    assert.equal(meshes[0].indices.length, 3);
+
+    const textures = scene.textures();
+    assert.equal(textures.length, 1);
+    assert.equal(textures[0].srgb, true);
+    assert.equal(textures[0].pixels.length, 16);
+
+    const vol = scene.cloudVolume();
+    assert.equal(vol.size, 4);
+    assert.equal(vol.data.length, 64);
+
+    const cmds = scene.renderFrame(640, 360);
+    assert.equal(cmds.length, 4);
+    assert.equal(cmds[0], 10);
+    scene.free();
   });
 });

@@ -1,4 +1,7 @@
 import { loadWeather } from "../../js/engines/weather.js";
+import { bindOrbitZoom } from "../../js/orbit-input.js";
+import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { canvasSize } from "../circuit-3d/pointer.js";
 import {
   PRESETS,
   applyPreset,
@@ -22,10 +25,13 @@ import {
 } from "./render-parcel.js";
 import { drawNightChart, drawNightScene } from "./render-night.js";
 import { drawJarChart, drawJarVessel } from "./render-jar.js";
+import { createCloudSceneController } from "./scene-3d.js";
 
 let engine = null;
+let scene3d = null;
 let state = parseHash(window.location.hash);
 let activeDrag = null;
+let rafId = 0;
 
 const $ = (id) => document.getElementById(id);
 
@@ -66,6 +72,18 @@ function syncControls() {
     sumEl.textContent = preset ? preset.summary : "Explore moist air thermodynamics.";
   }
 
+  const panel3d = $("clouds-3d-panel");
+  if (panel3d) {
+    panel3d.hidden = state.panel === "jar";
+    const title3d = $("clouds-3d-title");
+    if (title3d) {
+      title3d.textContent =
+        state.panel === "night"
+          ? "3D Nocturnal Valley & Radiation Fog"
+          : "3D Volumetric Cumulus & Valley Atmosphere";
+    }
+  }
+
   $("parcel-temp").value = String(state.surfaceTempC);
   $("parcel-dew").value = String(state.surfaceDewPointC);
   $("parcel-lapse").value = String(state.envLapseKPerKm);
@@ -102,6 +120,7 @@ function evaluateAndRender() {
       drawSkewT($("parcel-skewt-canvas"), data, state);
       drawCumulusColumn($("parcel-cloud-canvas"), data);
       renderReadouts("parcel-readouts", formatParcelReadouts(data.summary));
+      if (scene3d) scene3d.sync(state, null);
     } else if (state.panel === "night") {
       const data = engine.evalNight({
         initialSurfaceC: state.initialSurfaceC,
@@ -117,6 +136,7 @@ function evaluateAndRender() {
       drawNightChart($("night-chart-canvas"), data, state);
       const pt = sampleNightAtHour(data.series, state.inspectHour);
       renderReadouts("night-readouts", formatNightReadouts(data.summary, pt));
+      if (scene3d) scene3d.sync(state, pt);
     } else {
       const data = engine.evalJar({
         waterTempC: state.jarWaterTempC,
@@ -235,12 +255,67 @@ function bindEvents() {
   window.addEventListener("resize", () => evaluateAndRender());
 }
 
+async function init3dViewport() {
+  const canvas = $("clouds-3d-canvas");
+  if (!canvas || !engine || typeof engine.createCloudScene !== "function") return;
+  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
+  if (!gl) return;
+  try {
+    const exec = await WebGL2Executor.create(gl);
+    const cloudScene = engine.createCloudScene();
+    scene3d = createCloudSceneController({ canvas, cloudScene, exec });
+
+    bindOrbitZoom(
+      canvas,
+      () => ({
+        orbit: (dYawDeg, dPitchDeg) => scene3d?.orbit(dYawDeg, dPitchDeg),
+        zoom: (factor) => scene3d?.zoom(factor),
+      }),
+      () => scene3d?.draw(),
+    );
+
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(() => {
+        if (!scene3d || state.panel === "jar") return;
+        const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
+        if (canvas.width !== w || canvas.height !== h) scene3d.draw();
+      }).observe(canvas);
+    }
+  } catch (err) {
+    setStatus(`3D sky viewport unavailable (${err.message}); showing 2D charts.`, false);
+  }
+}
+
+function startCloudDriftLoop() {
+  if (!scene3d || rafId) return;
+  let last = performance.now();
+  const schedule = (delayMs) => {
+    rafId = window.setTimeout(() => {
+      rafId = 0;
+      const now = performance.now();
+      const dt = Math.min(0.25, Math.max(0.016, (now - last) / 1000));
+      last = now;
+      if (scene3d && state.panel !== "jar" && !document.hidden) {
+        scene3d.tick(dt);
+      }
+      schedule(350);
+    }, delayMs);
+  };
+  schedule(1200);
+}
+
 async function init() {
   setStatus("Loading simbiguity-weather WebAssembly engine…");
   try {
+    const yieldTask = () => new Promise((r) => setTimeout(r, 0));
     engine = await loadWeather();
     bindEvents();
+    await yieldTask();
+    await init3dViewport();
+    await yieldTask();
     evaluateAndRender();
+    document.body.dataset.ready = "true";
+    startCloudDriftLoop();
   } catch (err) {
     setStatus(`Failed to load simbiguity-weather WASM: ${err.message}`, true);
   }

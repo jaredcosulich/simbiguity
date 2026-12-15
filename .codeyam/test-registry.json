@@ -2354,6 +2354,87 @@
       "runner": "cargo"
     },
     {
+      "description": "Every Rust type in the closed bridge ABI table (12 distinct forms: 8 scalars, `*const T`, `*mut T`, `*const core::ffi::c_char`, and unit `()`) maps to its documented `<stdint.h>` / C99 type string.",
+      "file": "repo-rules/src/bridge_headers_tests.rs",
+      "format": "cargo",
+      "key": "bridge_headers::tests::c_type_maps_every_bridge_type",
+      "line": 38,
+      "registeredAt": "2026-12-15T17:10:21.830163679+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Rejecting an unknown Rust type (`String`) inside an `extern \"C\" fn` signature fails loudly with an error naming both the export and the rejected type.",
+      "file": "repo-rules/src/bridge_headers_tests.rs",
+      "format": "cargo",
+      "key": "bridge_headers::tests::c_type_rejects_unknown_type",
+      "line": 78,
+      "registeredAt": "2026-12-15T17:10:21.830163679+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every checked-in `crates/simbiguity-*-wasm/include/simbiguity_<engine>.h` header matches `cargo run -p xtask -- headers` byte-for-byte (0 stale or missing headers across all 42 bridges).",
+      "file": "repo-rules/src/bridge_headers_tests.rs",
+      "format": "cargo",
+      "key": "bridge_headers::tests::generated_bridge_headers_are_up_to_date",
+      "line": 361,
+      "registeredAt": "2026-12-15T17:10:21.830163679+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every bridge crate's checked-in C header declares the exact same set of function names as `bridge_exports::rust_exports` (0 set difference across all 42 bridges).",
+      "file": "repo-rules/src/bridge_headers_tests.rs",
+      "format": "cargo",
+      "key": "bridge_headers::tests::header_names_match_rust_exports",
+      "line": 329,
+      "registeredAt": "2026-12-15T17:10:21.830163679+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Edge cases in `parse_exports`: `mut` parameter bindings, unit returns, commented-out exports, `////` banners, and malformed signatures.",
+      "file": "repo-rules/src/bridge_headers_tests.rs",
+      "format": "cargo",
+      "key": "bridge_headers::tests::parse_exports_handles_mut_params_void_returns_and_malformed_inputs",
+      "line": 165,
+      "registeredAt": "2026-12-15T17:10:21.830163679+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Multi-line `extern \"C\" fn` signatures such as `wildfire_new` parse with all parameters, doc comments across `#[no_mangle]`, and return type intact.",
+      "file": "repo-rules/src/bridge_headers_tests.rs",
+      "format": "cargo",
+      "key": "bridge_headers::tests::parse_exports_reads_multiline_signature",
+      "line": 100,
+      "registeredAt": "2026-12-15T17:10:21.830163679+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`sanitize_c_param_name`, `format_prototype`, `render_header`, `parse_header_prototype_names`, and `format_header_diff` produce valid C/C++ syntax, escape reserved words and `*/`, distinguish singleton vs handle-based banners, and summarize missing/stale symbols accurately.",
+      "file": "repo-rules/src/bridge_headers_tests.rs",
+      "format": "cargo",
+      "key": "bridge_headers::tests::render_and_diff_header_handle_reserved_names_banners_and_drift",
+      "line": 197,
+      "registeredAt": "2026-12-15T17:10:21.830163679+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`source_uses_static_mut` detects live `static mut` declarations while ignoring commented-out mentions.",
+      "file": "repo-rules/src/bridge_headers_tests.rs",
+      "format": "cargo",
+      "key": "bridge_headers::tests::source_uses_static_mut_ignores_comments_and_detects_singletons",
+      "line": 263,
+      "registeredAt": "2026-12-15T17:10:21.830163679+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`write_all`, `check_bridge`, and `check_all` generate headers idempotently, report missing headers before generation, and report drift when Rust exports change without regenerating.",
+      "file": "repo-rules/src/bridge_headers_tests.rs",
+      "format": "cargo",
+      "key": "bridge_headers::tests::write_all_and_check_all_detect_missing_and_stale_headers",
+      "line": 280,
+      "registeredAt": "2026-12-15T17:10:21.830163679+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Parsers extract numeric budget thresholds from each of the five tracked file formats and return descriptive errors on missing or non-numeric inputs.",
       "file": "xtask/src/budget_restore.rs",
       "format": "cargo",
@@ -3781,7 +3862,7 @@
       "file": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
       "format": "cargo",
       "key": "caustics_geometry::tests::water_volume_mesh_is_valid_and_updates_heights",
-      "line": 453,
+      "line": 454,
       "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "cargo"
     },
@@ -19948,6 +20029,51 @@
       "runner": "cargo"
     },
     {
+      "description": "Passing an out-of-range scene code (`99`) to `wind_new` via the C ABI returns handle `0` and records a non-empty UTF-8 error message readable via `wind_last_error_ptr` / `wind_last_error_len`.",
+      "file": "crates/simbiguity-wind-wasm/tests/native_abi.rs",
+      "format": "cargo",
+      "key": "native_abi_bad_scene_sets_last_error",
+      "line": 44,
+      "registeredAt": "2026-12-15T17:10:21.830163679+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every `extern \"C\"` symbol declared by this native ABI test appears verbatim with the matching C prototype in `include/simbiguity_wind.h`.",
+      "file": "crates/simbiguity-wind-wasm/tests/native_abi.rs",
+      "format": "cargo",
+      "key": "native_abi_header_matches_declared_prototypes",
+      "line": 61,
+      "registeredAt": "2026-12-15T17:10:21.830163679+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Creating the WindOverRidge preset (`scene_code = 2`) and advancing 1.0 s through the raw `extern \"C\"` symbols produces the exact same 64-bit fingerprint as the WebAssembly build (`6150647478997732096`).",
+      "file": "crates/simbiguity-wind-wasm/tests/native_abi.rs",
+      "format": "cargo",
+      "key": "native_abi_ridge_fingerprint_matches_wasm",
+      "line": 28,
+      "registeredAt": "2026-12-15T17:10:21.830163679+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Builds simbiguity-wind-wasm as a stripped cdylib with profile native and verifies its size stays within the 2.0 MB advisory target.",
+      "file": "crates/simbiguity-wind-wasm/tests/native_abi.rs",
+      "format": "cargo",
+      "key": "native_release_lib_size_wind",
+      "line": 119,
+      "registeredAt": "2026-12-15T17:25:34.550322263+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Compiles and runs `site/examples/native-c/wind_fingerprint.c` against the `simbiguity-wind-wasm` staticlib via `scripts/native-smoke.sh` and verifies the printed fingerprint matches the WebAssembly golden value (`6150647478997732096`).",
+      "file": "crates/simbiguity-wind-wasm/tests/native_abi.rs",
+      "format": "cargo",
+      "key": "native_smoke_c_fingerprint",
+      "line": 87,
+      "registeredAt": "2026-12-15T17:10:21.830163679+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Acceptance test (`plant_growth_deterministic`, native vs WASM, 0 diff): verifies that native Rust `GardenView` (using `simbiguity_plants`) produces bit-identical branch/wood meshes, leaf instance command streams, and botanical readouts compared to BOTH the compiled scalar `.wasm` and SIMD `.simd.wasm` builds for open-field and crowded-stand trees.",
       "file": "crates/simbiguity-plants-wasm/src/native_wasm_tests.rs",
       "format": "cargo",
@@ -24246,7 +24372,7 @@
       "file": "repo-rules/src/publish_tests.rs",
       "format": "cargo",
       "key": "publish_tests::cargo_package_workspace_verifies",
-      "line": 382,
+      "line": 386,
       "registeredAt": "2026-12-15T16:00:45.676654348+00:00",
       "runner": "cargo"
     },
@@ -24255,7 +24381,7 @@
       "file": "repo-rules/src/publish_tests.rs",
       "format": "cargo",
       "key": "publish_tests::crate_readme_renderer_and_writer_round_trip",
-      "line": 629,
+      "line": 637,
       "registeredAt": "2026-12-15T16:00:45.676654348+00:00",
       "runner": "cargo"
     },
@@ -24282,7 +24408,7 @@
       "file": "repo-rules/src/publish_tests.rs",
       "format": "cargo",
       "key": "publish_tests::keyword_and_category_validators_enforce_crates_io_limits",
-      "line": 439,
+      "line": 447,
       "registeredAt": "2026-12-15T16:00:45.676654348+00:00",
       "runner": "cargo"
     },
@@ -24300,7 +24426,7 @@
       "file": "repo-rules/src/publish_tests.rs",
       "format": "cargo",
       "key": "publish_tests::layers_classify_crates_and_allow_umbrella_to_view",
-      "line": 419,
+      "line": 427,
       "registeredAt": "2026-12-15T16:00:45.676654348+00:00",
       "runner": "cargo"
     },
@@ -24309,7 +24435,7 @@
       "file": "repo-rules/src/publish_tests.rs",
       "format": "cargo",
       "key": "publish_tests::manifest_parser_reads_workspace_and_package_fields",
-      "line": 461,
+      "line": 469,
       "registeredAt": "2026-12-15T16:00:45.676654348+00:00",
       "runner": "cargo"
     },
@@ -24318,7 +24444,7 @@
       "file": "repo-rules/src/publish_tests.rs",
       "format": "cargo",
       "key": "publish_tests::metadata_violations_catches_missing_fields_and_unpublishable_bridges",
-      "line": 528,
+      "line": 536,
       "registeredAt": "2026-12-15T16:00:45.676654348+00:00",
       "runner": "cargo"
     },
@@ -24327,7 +24453,7 @@
       "file": "repo-rules/src/publish_tests.rs",
       "format": "cargo",
       "key": "publish_tests::package_file_scanner_enforces_include_whitelist_and_forbidden_paths",
-      "line": 584,
+      "line": 592,
       "registeredAt": "2026-12-15T16:00:45.676654348+00:00",
       "runner": "cargo"
     },
@@ -34186,7 +34312,7 @@
       "runner": "node"
     },
     {
-      "description": "",
+      "description": "Verifies clampNumber bounds finite values and falls back on NaN or Infinity.",
       "file": "site/demos/caustics/state.test.js",
       "format": "junit-xml",
       "key": "test › clamps values to bounds and handles non-finite inputs",
@@ -34519,7 +34645,7 @@
       "runner": "node"
     },
     {
-      "description": "",
+      "description": "Verifies energy relative error calculation and zero fallback for non-positive power.",
       "file": "site/demos/caustics/readouts.test.js",
       "format": "junit-xml",
       "key": "test › computes relative difference and guards zero transmitted power",
@@ -35248,7 +35374,7 @@
       "runner": "node"
     },
     {
-      "description": "",
+      "description": "Verifies decodePoolEval maps the 12-float bridge layout into named pool metrics.",
       "file": "site/js/engines/optics.test.js",
       "format": "junit-xml",
       "key": "test › decodes all twelve f64 pool metrics in order",
@@ -35527,7 +35653,7 @@
       "runner": "node"
     },
     {
-      "description": "",
+      "description": "Verifies decodeDepthProfile pairs alternating depth and peakRatio samples.",
       "file": "site/js/engines/optics.test.js",
       "format": "junit-xml",
       "key": "test › decodes paired depth and peakRatio floats and handles empty input",
@@ -37894,7 +38020,7 @@
       "runner": "node"
     },
     {
-      "description": "",
+      "description": "Verifies parseHash returns default values on empty or unknown preset hashes.",
       "file": "site/demos/caustics/state.test.js",
       "format": "junit-xml",
       "key": "test › falls back to ripples defaults on empty or invalid hash",
@@ -38560,7 +38686,7 @@
       "runner": "node"
     },
     {
-      "description": "",
+      "description": "Verifies optical readouts format transmittance, irradiance ratios, energy error, and focal depth.",
       "file": "site/demos/caustics/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats bridge metrics and falls back to analytic focal depth when non-lens",
@@ -38632,7 +38758,7 @@
       "runner": "node"
     },
     {
-      "description": "",
+      "description": "Verifies slider labels and playback flags reflect ripples and lens presets.",
       "file": "site/demos/caustics/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats control values and button flags for ripples and lens presets",
@@ -39280,7 +39406,7 @@
       "runner": "node"
     },
     {
-      "description": "",
+      "description": "Verifies tiny energy errors format as machine precision and larger errors use scientific notation.",
       "file": "site/demos/caustics/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats sub-1e-12 errors as machine zero and larger values exponentially",
@@ -40666,7 +40792,7 @@
       "runner": "node"
     },
     {
-      "description": "",
+      "description": "Verifies the caustics demo initializes to gentle ripples at 1.0 m depth and 75 deg sun.",
       "file": "site/demos/caustics/state.test.js",
       "format": "junit-xml",
       "key": "test › initializes to gentle ripples defaults",
@@ -41917,7 +42043,7 @@
       "runner": "node"
     },
     {
-      "description": "",
+      "description": "Verifies pointer coordinates map into pool metres and clamp away from absorbing edges.",
       "file": "site/demos/caustics/state.test.js",
       "format": "junit-xml",
       "key": "test › maps client coordinates into pool metres with 5 percent edge margins",
@@ -43537,7 +43663,7 @@
       "runner": "node"
     },
     {
-      "description": "",
+      "description": "Verifies parseHash clamps depth, sun altitude, lens radius, and decodes steps and play flags.",
       "file": "site/demos/caustics/state.test.js",
       "format": "junit-xml",
       "key": "test › parses and clamps all supported hash query fields",
@@ -49045,7 +49171,7 @@
       "runner": "node"
     },
     {
-      "description": "",
+      "description": "Verifies lens aperture stays proportional to radius and never exceeds pool span fraction.",
       "file": "site/demos/caustics/state.test.js",
       "format": "junit-xml",
       "key": "test › scales proportionally and caps at pool span limit",
@@ -49231,15 +49357,6 @@
       "key": "test › serializes scene preset count and mendel mode concisely",
       "line": 122,
       "registeredAt": "2026-12-10T21:49:24.529758138+00:00",
-      "runner": "node"
-    },
-    {
-      "description": "",
-      "file": "site/demos/caustics/state.test.js",
-      "format": "junit-xml",
-      "key": "test › serializes state and includes radius only for lens preset",
-      "line": 77,
-      "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
     {
@@ -50575,7 +50692,7 @@
       "runner": "node"
     },
     {
-      "description": "",
+      "description": "Verifies CausticPool constructor throws bridge lastError when allocation returns handle 0.",
       "file": "site/js/engines/optics.test.js",
       "format": "junit-xml",
       "key": "test › surfaces bridge last error when pool creation fails",
@@ -51898,7 +52015,7 @@
       "runner": "node"
     },
     {
-      "description": "",
+      "description": "Verifies preset transitions set playing state correctly for static and dynamic presets.",
       "file": "site/demos/caustics/state.test.js",
       "format": "junit-xml",
       "key": "test › updates preset and playing flag for static, dynamic, and fixed-step modes",
@@ -52618,7 +52735,7 @@
       "runner": "node"
     },
     {
-      "description": "",
+      "description": "Verifies CausticPool delegates lifecycle, eval, depthProfile, and fresnelTransmittance calls.",
       "file": "site/js/engines/optics.test.js",
       "format": "junit-xml",
       "key": "test › wraps CausticPool methods and splits surface and floor RGBA views",
@@ -54603,7 +54720,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_lists_crates_sorted",
-      "line": 171,
+      "line": 174,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -54612,7 +54729,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_without_crates_is_an_error",
-      "line": 194,
+      "line": 197,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -54702,7 +54819,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_of_a_bare_manifest",
-      "line": 164,
+      "line": 167,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -54711,7 +54828,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_split_workspace_from_external",
-      "line": 156,
+      "line": 159,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -56285,7 +56402,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_root_points_to_workspace_root",
-      "line": 201,
+      "line": 204,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -56294,7 +56411,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_rules_has_zero_dependencies",
-      "line": 212,
+      "line": 215,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },

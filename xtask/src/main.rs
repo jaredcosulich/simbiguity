@@ -65,8 +65,8 @@ mod webgpu_prototype;
 mod webgpu_prototype_tests;
 
 pub(crate) use repo_rules::{
-    bridge_exports, capabilities, changelog, crate_dirs, dependencies, json, public_api,
-    publish as publish_rules, readme_demos, test_descriptions, wasm_budget,
+    bridge_exports, bridge_headers, capabilities, changelog, crate_dirs, dependencies, json,
+    public_api, publish as publish_rules, readme_demos, test_descriptions, wasm_budget,
 };
 
 use std::fs::{self, File};
@@ -105,6 +105,7 @@ fn main() -> ExitCode {
         Some("sample-glb") => run_subcommand("sample-glb", sample_glb_cmd(&args[1..])),
         Some("public-api") => run_subcommand("public-api", public_api::write_all(&repo_root())),
         Some("exports") => run_subcommand("exports", bridge_exports::write_all(&repo_root())),
+        Some("headers") => run_subcommand("headers", bridge_headers::write_all(&repo_root())),
         Some("split-capabilities") => run_subcommand(
             "split-capabilities",
             capabilities::migrate_all(&repo_root()),
@@ -141,7 +142,7 @@ fn main() -> ExitCode {
         Some("timing-survey") => run_subcommand("timing-survey", timing_survey::run(&repo_root())),
         _ => {
             eprintln!(
-                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- ground-truth [--samples <n>]\n       cargo run -p xtask -- moonlit-twinkle [--width <w>] [--height <h>] [--frames <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- exports\n       cargo run -p xtask -- readme\n       cargo run -p xtask -- manifest\n       cargo run -p xtask -- demos\n       cargo run -p xtask -- changelog\n       cargo run -p xtask -- crate-readmes\n       cargo run -p xtask -- publish-order\n       cargo run -p xtask -- publish [--dry-run]\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite|moonlit-twinkle> [options]\n       cargo run -p xtask -- fit-material [--material <id>] [--cache-dir <dir>] [--date <YYYY-MM-DD>] [--check]\n       cargo run -p xtask -- timing-survey"
+                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- ground-truth [--samples <n>]\n       cargo run -p xtask -- moonlit-twinkle [--width <w>] [--height <h>] [--frames <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- exports\n       cargo run -p xtask -- headers\n       cargo run -p xtask -- readme\n       cargo run -p xtask -- manifest\n       cargo run -p xtask -- demos\n       cargo run -p xtask -- changelog\n       cargo run -p xtask -- crate-readmes\n       cargo run -p xtask -- publish-order\n       cargo run -p xtask -- publish [--dry-run]\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite|moonlit-twinkle> [options]\n       cargo run -p xtask -- fit-material [--material <id>] [--cache-dir <dir>] [--date <YYYY-MM-DD>] [--check]\n       cargo run -p xtask -- timing-survey"
             );
             ExitCode::FAILURE
         }

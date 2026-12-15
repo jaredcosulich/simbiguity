@@ -192,14 +192,35 @@ pub(crate) fn populate_storm_village(
     let ground_node = scene.add_node(terrain_mesh, Mat4::IDENTITY, wet_ground);
     scene.mark_outdoor(ground_node);
 
-    let wet_stone = wet_material(Material::pbr([0.46, 0.44, 0.42], 0.85, 0.0), storm_wet);
-    let wet_plaster = wet_material(Material::pbr([0.62, 0.57, 0.50], 0.80, 0.0), storm_wet);
-    let wet_slate = wet_material(Material::pbr([0.22, 0.25, 0.30], 0.72, 0.0), storm_wet);
-    let wet_terracotta = wet_material(Material::pbr([0.46, 0.24, 0.18], 0.74, 0.0), storm_wet);
-    let wet_copper = wet_material(Material::pbr([0.74, 0.52, 0.32], 0.25, 0.92), storm_wet);
+    let wet_stone = wet_material(
+        Material::textured(Maps::NONE, 0.85, 0.0).with_tint([0.46, 0.44, 0.42]),
+        storm_wet,
+    );
+    let wet_plaster = wet_material(
+        Material::textured(Maps::NONE, 0.80, 0.0).with_tint([0.62, 0.57, 0.50]),
+        storm_wet,
+    );
+    let wet_slate = wet_material(
+        Material::textured(Maps::NONE, 0.72, 0.0).with_tint([0.22, 0.25, 0.30]),
+        storm_wet,
+    );
+    let wet_terracotta = wet_material(
+        Material::textured(Maps::NONE, 0.74, 0.0).with_tint([0.46, 0.24, 0.18]),
+        storm_wet,
+    );
+    let wet_copper = wet_material(
+        Material::textured(Maps::NONE, 0.25, 0.92).with_tint([0.74, 0.52, 0.32]),
+        storm_wet,
+    );
     let warm_window = Material::emissive([1.0, 0.62, 0.18], 0.25, 2.2);
-    let wet_foliage = wet_material(Material::pbr([0.08, 0.16, 0.09], 0.78, 0.0), storm_wet);
-    let wet_bark = wet_material(Material::pbr([0.20, 0.14, 0.10], 0.88, 0.0), storm_wet);
+    let wet_foliage = wet_material(
+        Material::textured(Maps::NONE, 0.78, 0.0).with_tint([0.08, 0.16, 0.09]),
+        storm_wet,
+    );
+    let wet_bark = wet_material(
+        Material::textured(Maps::NONE, 0.88, 0.0).with_tint([0.20, 0.14, 0.10]),
+        storm_wet,
+    );
 
     let finial_mesh = scene.add_mesh(Mesh::cylinder(0.18, 2.0, 8));
     scene.add_node(
@@ -227,7 +248,8 @@ pub(crate) fn populate_storm_village(
         scene.add_node(
             cone,
             Mat4::IDENTITY,
-            Material::pbr([0.24, 0.85, 0.68], 0.18, 0.0)
+            Material::textured(Maps::NONE, 0.18, 0.0)
+                .with_tint([0.24, 0.85, 0.68])
                 .with_alpha(0.20)
                 .with_emissive(0.35),
         );
@@ -266,10 +288,22 @@ pub(crate) fn populate_rod_scene(
     );
     scene.add_node(terrain_mesh, Mat4::IDENTITY, wet_ground);
 
-    let wet_plaster = wet_material(Material::pbr([0.66, 0.62, 0.56], 0.80, 0.0), storm_wet);
-    let wet_slate = wet_material(Material::pbr([0.24, 0.28, 0.34], 0.70, 0.0), storm_wet);
-    let steel_mast = wet_material(Material::pbr([0.78, 0.82, 0.88], 0.22, 0.94), storm_wet);
-    let copper_tip = wet_material(Material::pbr([0.85, 0.54, 0.30], 0.18, 0.96), storm_wet);
+    let wet_plaster = wet_material(
+        Material::textured(Maps::NONE, 0.80, 0.0).with_tint([0.66, 0.62, 0.56]),
+        storm_wet,
+    );
+    let wet_slate = wet_material(
+        Material::textured(Maps::NONE, 0.70, 0.0).with_tint([0.24, 0.28, 0.34]),
+        storm_wet,
+    );
+    let steel_mast = wet_material(
+        Material::textured(Maps::NONE, 0.22, 0.94).with_tint([0.78, 0.82, 0.88]),
+        storm_wet,
+    );
+    let copper_tip = wet_material(
+        Material::textured(Maps::NONE, 0.18, 0.96).with_tint([0.85, 0.54, 0.30]),
+        storm_wet,
+    );
     let warm_window = Material::emissive([1.0, 0.68, 0.25], 0.25, 1.5);
 
     let rod_x = -6.0;
@@ -337,7 +371,8 @@ pub(crate) fn populate_rod_scene(
         scene.add_node(
             cone,
             Mat4::IDENTITY,
-            Material::pbr(cone_color, 0.16, 0.0)
+            Material::textured(Maps::NONE, 0.16, 0.0)
+                .with_tint(cone_color)
                 .with_alpha(0.22)
                 .with_emissive(0.45),
         );
@@ -351,7 +386,8 @@ pub(crate) fn populate_rod_scene(
         scene.add_node(
             sphere,
             Mat4::translation(Vec3::new(rod_x + dx, r, 0.0)),
-            Material::pbr([0.36, 0.72, 1.0], 0.12, 0.0)
+            Material::textured(Maps::NONE, 0.12, 0.0)
+                .with_tint([0.36, 0.72, 1.0])
                 .with_alpha(0.14)
                 .with_emissive(0.28),
         );
@@ -374,7 +410,10 @@ pub(crate) fn populate_eta_stage(
     field_tex: TextureId,
 ) -> Option<NodeId> {
     let floor = scene.add_mesh(Mesh::cylinder(68.0, 1.2, 36));
-    let wet_floor = wet_material(Material::pbr([0.16, 0.19, 0.24], 0.65, 0.08), storm_wet);
+    let wet_floor = wet_material(
+        Material::textured(Maps::NONE, 0.65, 0.08).with_tint([0.16, 0.19, 0.24]),
+        storm_wet,
+    );
     scene.add_node(
         floor,
         Mat4::translation(Vec3::new(0.0, -0.6, 0.0)),
@@ -385,7 +424,7 @@ pub(crate) fn populate_eta_stage(
     scene.add_node(
         pad,
         Mat4::translation(Vec3::new(0.0, 0.18, 0.0)),
-        Material::pbr([0.74, 0.62, 0.42], 0.24, 0.90),
+        Material::textured(Maps::NONE, 0.24, 0.90).with_tint([0.74, 0.62, 0.42]),
     );
 
     if show_field {
@@ -407,7 +446,7 @@ pub(crate) fn populate_lichtenberg_table(
     scene.add_node(
         bench,
         Mat4::translation(Vec3::new(0.0, -0.042, 0.0)),
-        Material::pbr([0.10, 0.11, 0.13], 0.68, 0.05),
+        Material::textured(Maps::NONE, 0.68, 0.05).with_tint([0.10, 0.11, 0.13]),
     );
 
     let wood_tex = scene.add_texture(build_wood_texture());
@@ -429,20 +468,20 @@ pub(crate) fn populate_lichtenberg_table(
     scene.add_node(
         ring,
         Mat4::IDENTITY,
-        Material::pbr([0.86, 0.50, 0.26], 0.22, 0.96),
+        Material::textured(Maps::NONE, 0.22, 0.96).with_tint([0.86, 0.50, 0.26]),
     );
 
     let nail = scene.add_mesh(Mesh::cylinder(0.008, 0.055, 12));
     scene.add_node(
         nail,
         Mat4::translation(Vec3::new(0.0, 0.046, 0.0)),
-        Material::pbr([0.80, 0.82, 0.86], 0.20, 0.95),
+        Material::textured(Maps::NONE, 0.20, 0.95).with_tint([0.80, 0.82, 0.86]),
     );
     let nail_cap = scene.add_mesh(Mesh::cylinder(0.015, 0.006, 12));
     scene.add_node(
         nail_cap,
         Mat4::translation(Vec3::new(0.0, 0.075, 0.0)),
-        Material::pbr([0.85, 0.87, 0.90], 0.18, 0.96),
+        Material::textured(Maps::NONE, 0.18, 0.96).with_tint([0.85, 0.87, 0.90]),
     );
 
     if show_field {

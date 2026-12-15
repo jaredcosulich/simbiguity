@@ -11,6 +11,10 @@ or game on top of simbiguity, who should not need to read any Rust.
 There is no npm package, no bundler and no generated glue. You copy files
 into your project (or load them from a URL) and import them.
 
+**Native (C) libraries:** the same bridge crates also build as native
+`cdylib`/`staticlib` libraries with generated C headers for Godot, Unity,
+Unreal, and C/C++ hosts — see [native-api.md](native-api.md).
+
 ## A worked example: drop a box on a floor
 
 ```html
@@ -511,8 +515,9 @@ kelvin, or `0` for CIE daylight (D65).
 
 | Group | Exports |
 |---|---|
-| status | `lightning_abi_version`, `lightning_cell_size`, `lightning_envelope_len`, `lightning_envelope_ptr`, `lightning_height`, `lightning_last_error_len`, `lightning_last_error_ptr`, `lightning_potentials_ptr`, `lightning_readouts_len`, `lightning_readouts_ptr`, `lightning_segments_count`, `lightning_segments_ptr`, `lightning_structures_count`, `lightning_structures_ptr`, `lightning_width` |
-| simulation | `lightning_new`, `lightning_run_batch`, `lightning_set_params`, `lightning_step`, `lightning_strike` |
+| status | `lightning_abi_version`, `lightning_bolt_3d_segments`, `lightning_cell_size`, `lightning_cloud_volume_len`, `lightning_cloud_volume_ptr`, `lightning_cloud_volume_size`, `lightning_envelope_len`, `lightning_envelope_ptr`, `lightning_fractal_dim_3d`, `lightning_fractal_r2_3d`, `lightning_height`, `lightning_last_error_len`, `lightning_last_error_ptr`, `lightning_potentials_ptr`, `lightning_readouts_len`, `lightning_readouts_ptr`, `lightning_segments_count`, `lightning_segments_ptr`, `lightning_structures_count`, `lightning_structures_ptr`, `lightning_width` |
+| simulation | `lightning_fingerprint`, `lightning_new`, `lightning_orbit_camera`, `lightning_run_batch`, `lightning_set_flash_time`, `lightning_set_params`, `lightning_set_view_flags`, `lightning_step`, `lightning_strike`, `lightning_tick`, `lightning_zoom_camera` |
+| drawing | `lightning_commands_len`, `lightning_commands_ptr`, `lightning_mesh_count`, `lightning_mesh_indices_len`, `lightning_mesh_indices_ptr`, `lightning_mesh_surface_len`, `lightning_mesh_surface_ptr`, `lightning_mesh_version`, `lightning_mesh_vertices_len`, `lightning_mesh_vertices_ptr`, `lightning_render_frame`, `lightning_texture_count`, `lightning_texture_height`, `lightning_texture_pixels_len`, `lightning_texture_pixels_ptr`, `lightning_texture_srgb`, `lightning_texture_version`, `lightning_texture_width` |
 
 ### aeolian: `simbiguity_aeolian_wasm.wasm`, `engines/aeolian.js`
 

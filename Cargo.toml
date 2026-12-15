@@ -17,6 +17,17 @@ codegen-units = 1
 panic = "abort"
 strip = true
 
+# Speed-optimised profile for native game-engine libraries (cdylib / staticlib).
+# Differs from `[profile.release]`, which optimises for `.wasm` download size
+# (`opt-level = "z"`) and strips symbols: native builds optimise for speed
+# (`opt-level = 3`) and strip only debuginfo so the exported C symbol table
+# stays intact while keeping `lto = true`, `codegen-units = 1`, and
+# `panic = "abort"` (a Rust panic can never unwind across the C ABI boundary).
+[profile.native]
+inherits = "release"
+opt-level = 3
+strip = "debuginfo"
+
 # The wave engine's tests step large grids (a two-slit tank is ~10⁸ cell
 # updates, and a three-cascade 256² FFT ocean transforms millions of complex
 # butterflies); optimise math and waves in dev builds so tests stay quick.

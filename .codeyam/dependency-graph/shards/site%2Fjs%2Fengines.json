@@ -1705,7 +1705,7 @@
       "filePath": "site/js/engines/lightning.js",
       "importedBy": [
         "site/integration/lightning-wasm.test.js::__file_root__",
-        "site/js/engines/lightning.js::readSnapshot"
+        "site/js/engines/lightning.js::wrapBridge"
       ],
       "imports": [],
       "name": "decodeReadouts"
@@ -1763,7 +1763,7 @@
         "site/js/engines/lightning.js::loadLightning"
       ],
       "imports": [
-        "site/js/engines/lightning.js::readSnapshot",
+        "site/js/engines/lightning.js::decodeReadouts",
         "site/js/engines/lightning.js::sceneCodeFor"
       ],
       "name": "wrapBridge"
@@ -2294,25 +2294,37 @@
     },
     "site/js/engines/optics-scene.js::encodeBasinCode": {
       "filePath": "site/js/engines/optics-scene.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/engines/optics.js::__file_root__",
+        "site/js/engines/optics.js::wrapBridge"
+      ],
       "imports": [],
       "name": "encodeBasinCode"
     },
     "site/js/engines/optics-scene.js::renderCausticFrame": {
       "filePath": "site/js/engines/optics-scene.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/engines/optics.js::__file_root__",
+        "site/js/engines/optics.js::wrapBridge"
+      ],
       "imports": [],
       "name": "renderCausticFrame"
     },
     "site/js/engines/optics-scene.js::uploadCausticMeshes": {
       "filePath": "site/js/engines/optics-scene.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/engines/optics.js::__file_root__",
+        "site/js/engines/optics.js::wrapBridge"
+      ],
       "imports": [],
       "name": "uploadCausticMeshes"
     },
     "site/js/engines/optics-scene.js::uploadCausticTextures": {
       "filePath": "site/js/engines/optics-scene.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/engines/optics.js::__file_root__",
+        "site/js/engines/optics.js::wrapBridge"
+      ],
       "imports": [],
       "name": "uploadCausticTextures"
     },
@@ -2333,6 +2345,10 @@
         "site/js/engines/optics.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/engines/optics-scene.js::encodeBasinCode",
+        "site/js/engines/optics-scene.js::renderCausticFrame",
+        "site/js/engines/optics-scene.js::uploadCausticMeshes",
+        "site/js/engines/optics-scene.js::uploadCausticTextures",
         "site/js/engines/optics.exports.js::EXPORTS"
       ],
       "name": "__file_root__"
@@ -2349,6 +2365,7 @@
     "site/js/engines/optics.js::decodePoolEval": {
       "filePath": "site/js/engines/optics.js",
       "importedBy": [
+        "site/js/engines/optics.js::decodeSpectralEval",
         "site/js/engines/optics.js::wrapBridge",
         "site/js/engines/optics.test.js::__file_root__"
       ],
@@ -2357,7 +2374,10 @@
     },
     "site/js/engines/optics.js::decodeSpectralEval": {
       "filePath": "site/js/engines/optics.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/engines/optics.js::wrapBridge",
+        "site/js/engines/optics.test.js::__file_root__"
+      ],
       "imports": [
         "site/js/engines/optics.js::decodePoolEval"
       ],
@@ -2365,7 +2385,9 @@
     },
     "site/js/engines/optics.js::loadOptics": {
       "filePath": "site/js/engines/optics.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/demos/caustics/demo.js::__file_root__"
+      ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
         "site/js/engines/optics.exports.js::EXPORTS",
@@ -2392,8 +2414,13 @@
         "site/js/engines/optics.js::opticsFromExports"
       ],
       "imports": [
+        "site/js/engines/optics-scene.js::encodeBasinCode",
+        "site/js/engines/optics-scene.js::renderCausticFrame",
+        "site/js/engines/optics-scene.js::uploadCausticMeshes",
+        "site/js/engines/optics-scene.js::uploadCausticTextures",
         "site/js/engines/optics.js::decodeDepthProfile",
-        "site/js/engines/optics.js::decodePoolEval"
+        "site/js/engines/optics.js::decodePoolEval",
+        "site/js/engines/optics.js::decodeSpectralEval"
       ],
       "name": "wrapBridge"
     },
@@ -2404,6 +2431,7 @@
         "site/js/engines/optics.js::__file_root__",
         "site/js/engines/optics.js::decodeDepthProfile",
         "site/js/engines/optics.js::decodePoolEval",
+        "site/js/engines/optics.js::decodeSpectralEval",
         "site/js/engines/optics.js::opticsFromExports"
       ],
       "name": "__file_root__"
@@ -4870,6 +4898,7 @@
       ],
       "imports": [
         "site/js/engines/bridge.js",
+        "site/js/engines/optics-scene.js",
         "site/js/engines/optics.exports.js"
       ]
     },

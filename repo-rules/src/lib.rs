@@ -22,6 +22,9 @@
 //! Run every rule check with `cargo test -p repo-rules`.
 
 pub mod bridge_exports;
+pub mod bridge_headers;
+mod bridge_headers_parse;
+mod bridge_headers_render;
 pub mod capabilities;
 mod capabilities_store;
 pub mod changelog;

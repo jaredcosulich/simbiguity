@@ -91,6 +91,8 @@
 | `simbiguity_epidemics_wasm.simd.wasm` | N/A | 89,535 | 93,000 | N/A | N/A | 82,977 | 5,222 |
 | `simbiguity_quakes_wasm.wasm` | N/A | 65,817 | 68,500 | N/A | N/A | 59,428 | 5,189 |
 | `simbiguity_quakes_wasm.simd.wasm` | N/A | 65,817 | 68,500 | N/A | N/A | 59,428 | 5,189 |
+| `simbiguity_glaciers_wasm.wasm` | N/A | 175,901 | 178,000 | N/A | N/A | 158,000 | 15,000 |
+| `simbiguity_glaciers_wasm.simd.wasm` | N/A | 176,164 | 178,000 | N/A | N/A | 158,000 | 15,000 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -1071,6 +1073,28 @@
   - `<simbiguity_quakes::burridge_knopoff::BurridgeKnopoff as simbiguity_core::simulation::Simulation>::step`: 1,586 B
   - `simbiguity_quakes::waves::epicentre_from_sp`: 1,528 B
 - **Unused / bloat flags:** core::fmt/float/panic machinery (6139 B: fmt=4051, float=0, panic=2088); repeated generic monomorphizations (~16139 B extra)
+
+#### `simbiguity_glaciers_wasm.wasm`
+- **Sections:** total 175,901 B stripped
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_glaciers`, `simbiguity_terrain`, `core`, `simbiguity_glaciers_wasm`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `<simbiguity_glaciers::Glacier>::run_substep`
+  - `simbiguity_glaciers_wasm::textures::bake_glacier_texture`
+  - `simbiguity_glaciers_wasm::readouts::format_readouts`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared render passes and core float formatting for JSON readouts
+
+#### `simbiguity_glaciers_wasm.simd.wasm`
+- **Sections:** total 176,164 B stripped
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_glaciers`, `simbiguity_terrain`, `core`, `simbiguity_glaciers_wasm`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `<simbiguity_glaciers::Glacier>::run_substep`
+  - `simbiguity_glaciers_wasm::textures::bake_glacier_texture`
+  - `simbiguity_glaciers_wasm::readouts::format_readouts`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared render passes and core float formatting for JSON readouts
 
 ## 2. What shrinks them, and at what cost
 

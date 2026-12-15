@@ -329,6 +329,13 @@ pub use simbiguity_epidemics as epidemics;
 #[cfg(feature = "quakes")]
 pub use simbiguity_quakes as quakes;
 
+/// Shallow-ice glacier dynamics over arbitrary terrain: Glen's flow law
+/// (`n = 3`), Cuffey & Paterson rate factor `A(T)`, elevation mass balance
+/// around the equilibrium-line altitude (ELA), Weertman basal sliding, and
+/// glacial bedrock abrasion (`simbiguity-glaciers`).
+#[cfg(feature = "glaciers")]
+pub use simbiguity_glaciers as glaciers;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -391,6 +398,13 @@ pub mod prelude {
     pub use simbiguity_flocks::{
         Boid, Bounds, Flock, FlockError, FlockInput, Obstacle, Predator, Species, SpeciesKind,
         VicsekInput, VicsekSim,
+    };
+    #[cfg(feature = "glaciers")]
+    pub use simbiguity_glaciers::{
+        abrasion_rate, basal_sliding_speed, rate_factor_a, slab_surface_velocity,
+        vialov_dome_height, vialov_thickness, Boundary as GlacierBoundary, Glacier, GlacierError,
+        GlacierInput, GlacierParams, GlacierSnapshot, GlacierState, MassBalanceParams,
+        SlidingParams, Terminus,
     };
     #[cfg(feature = "hemodynamics")]
     pub use simbiguity_hemodynamics::{

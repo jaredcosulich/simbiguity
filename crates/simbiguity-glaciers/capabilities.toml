@@ -1,0 +1,43 @@
+# What simbiguity-glaciers can do, which demo shows it, and which tests prove it.
+# Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Shallow-ice approximation (SIA) with Glen's flow law"
+description = "Non-linear viscous ice deformation (Glen exponent n = 3) with Cuffey & Paterson (2010) Arrhenius temperature-dependent rate factor A(T), reproducing the analytical inclined-slab surface velocity 2A/(n+1)·(ρg sin α)^n·H^(n+1) and Vialov steady-state ice-cap profile over arbitrary bed heightfields."
+demo = "demos/glaciers/#scene=grow"
+model = "Mahaffy (1976) staggered-grid finite-volume Shallow-Ice Approximation (SIA) with Glen's flow law (n = 3) and adaptive CFL substepping."
+assumptions = [
+    "Small ice-sheet aspect ratio (thickness H << horizontal span L) so longitudinal stress gradients are neglected relative to basal shear.",
+    "Isothermal effective rate factor A(T) per simulation step using Cuffey & Paterson (2010) Table 3.4.",
+]
+valid_range = "Any finite heightfield of at least 2 × 2 cells, positive cell spacing, non-negative ice thickness, and ice temperature below 273.15 K."
+references = [
+    { title = "Cuffey & Paterson, The Physics of Glaciers, 4th ed. (Academic Press, 2010)", url = "https://www.sciencedirect.com/book/9780123694614/the-physics-of-glaciers" },
+    { title = "Vialov, Regularities of glacial shields movement and the theory of plastic viscous flow, IAHS Publ. 47 (1958)", url = "https://iahs.info/uploads/dms/047031.pdf" },
+    { title = "Mahaffy, A three-dimensional numerical model of ice sheets: tests on the Barnes Ice Cap, J. Geophys. Res. 81 (1976)", url = "https://doi.org/10.1029/JC081i006p01059" },
+]
+proves = [
+    "tests/acceptance::slab_surface_velocity",
+    "tests/acceptance::vialov_steady_profile",
+    "tests/acceptance::ice_volume_matches_mass_balance",
+]
+
+[[capability]]
+name = "Elevation mass balance, climate-driven retreat, Weertman sliding, and glacial abrasion"
+description = "Linear mass-balance gradient around the equilibrium-line altitude (ELA) driven by climate temperature and precipitation shifts, advancing and retreating glacier tongues with tracked terminus elevation, coupled to Weertman basal sliding and sliding-proportional bedrock abrasion rates."
+demo = "demos/glaciers/#scene=carve"
+model = "Linear elevation mass balance with atmospheric lapse-rate ELA shift, Weertman (1957) basal sliding ub = Cs·τb^m, and Hallet (1979) abrasion rate proportional to basal sliding speed."
+assumptions = [
+    "Bedrock abrasion rate is emitted as a plain output field so callers can couple carving to any terrain engine without crate dependencies.",
+    "Positive-preserving flux limiting guarantees non-negative ice thickness and exact mass-balance conservation.",
+]
+valid_range = "Finite ELA, positive balance gradient, non-negative Weertman sliding and abrasion coefficients."
+references = [
+    { title = "Weertman, On the sliding of glaciers, J. Glaciol. 3 (1957)", url = "https://doi.org/10.3189/S0022143000024709" },
+    { title = "Hallet, A theoretical model of glacial abrasion, J. Glaciol. 23 (1979)", url = "https://doi.org/10.3189/S0022143000029725" },
+    { title = "Humphrey & Raymond, Hydrology, erosion and sediment production in a surging glacier: Variegated Glacier, Alaska, J. Glaciol. 40 (1994)", url = "https://doi.org/10.3189/S0022143000012429" },
+]
+proves = [
+    "tests/acceptance::raising_ela_retreats_terminus",
+    "tests/acceptance::glacier_256x256_year",
+]

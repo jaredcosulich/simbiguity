@@ -190,6 +190,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         guards: "256x256 cooling Bingham lava step within 4 ms advisory real-time budget",
     },
     InventoryEntry {
+        file: "crates/simbiguity-glaciers/tests/acceptance.rs",
+        test: "glacier_256x256_year",
+        kind: TimingKind::RealtimeBudget,
+        guards: "256x256 shallow-ice glacier single simulated year <= 8 ms advisory real-time budget",
+    },
+    InventoryEntry {
         file: "crates/simbiguity-morphogenesis/tests/acceptance.rs",
         test: "pattern_256x256_step",
         kind: TimingKind::RealtimeBudget,

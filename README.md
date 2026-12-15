@@ -322,6 +322,14 @@ double as the reference for how your own project can embed the engines.
   distancing and case isolation
   ([`crates/simbiguity-epidemics`](crates/simbiguity-epidemics);
   bridge: [`crates/simbiguity-epidemics-wasm`](crates/simbiguity-epidemics-wasm)).
+- [Glaciers that flow and carve: shallow-ice flow, mass balance & valley carving](site/demos/glaciers/) — grow an alpine valley glacier from high-altitude snowfields under Glen's flow law
+  (`n = 3`, Cuffey & Paterson rate factor `A(T)`) and linear elevation mass balance
+  around the equilibrium-line altitude (ELA), warm the climate across a century to watch
+  the glacier tongue retreat past dated historical moraine markers, and fast-forward
+  millennia of Weertman basal sliding and bedrock abrasion to carve a steep V-shaped
+  river valley into a broad U-shaped glacial trough
+  ([`crates/simbiguity-glaciers`](crates/simbiguity-glaciers);
+  bridge: [`crates/simbiguity-glaciers-wasm`](crates/simbiguity-glaciers-wasm)).
 - [Animal coat patterns: Turing stripes, spots & ringed tails](site/demos/patterns/) — watch
   Schnakenberg, Gray–Scott, and Gierer–Meinhardt reaction–diffusion patterns self-organise from
   uniform noise into leopard spots whose 2D-FFT wavelength matches linear stability theory

@@ -1,0 +1,242 @@
+//! 3D PBR alpine glacier showcase composing `simbiguity-glaciers`,
+//! `simbiguity-terrain::Heightfield`, and `simbiguity-render`.
+
+use std::string::String;
+use std::vec::Vec;
+
+use simbiguity_glaciers::{Glacier, GlacierError};
+use simbiguity_math::Mat4;
+use simbiguity_render::{
+    encode_frame, CommandBuffer, FrameBuf, Look, LookFlags, Maps, Material, MeshId, OrbitCamera,
+    Scene, TextureId,
+};
+use simbiguity_terrain::Heightfield;
+
+use crate::geometry::build_glacier_mesh;
+use crate::presets::{
+    apply_alpine_lighting, build_preset_glacier, preset_camera, SceneKind, TerminusRecord,
+};
+use crate::readouts::format_readouts;
+use crate::textures::{bake_glacier_texture, create_surface_texture};
+use crate::valley::apply_carving_step;
+
+/// Running 3D alpine glacier showcase scene.
+pub struct GlacierView {
+    /// Active scenario preset (`Grow`, `Retreat`, or `Carve`).
+    pub kind: SceneKind,
+    /// Shallow-ice glacier simulation.
+    pub glacier: Glacier,
+    /// Underlying mountain valley heightfield (`simbiguity-terrain`).
+    pub heightfield: Heightfield,
+    /// Uncarved initial bedrock elevation snapshot (for V-vs-U comparison).
+    pub initial_bed: Vec<f64>,
+    /// Historical terminus snapshots (for warming-century retreat markers).
+    pub history: Vec<TerminusRecord>,
+    /// When `true`, hides the ice sheet to expose the freshly carved U-valley bed.
+    pub hide_ice: bool,
+    /// 3D PBR scene.
+    pub scene: Scene,
+    /// Orbitable camera.
+    pub camera: OrbitCamera,
+    surface_tex: TextureId,
+    terrain_mesh: MeshId,
+    mesh_version: u32,
+    buf: FrameBuf,
+    out: CommandBuffer,
+    text: String,
+}
+
+impl GlacierView {
+    /// Constructs one of the three glacier presets and warms it into a readable
+    /// showcase state.
+    pub fn new(kind: SceneKind) -> Result<Self, GlacierError> {
+        let (glacier, heightfield, initial_bed, history) = build_preset_glacier(kind)?;
+
+        let mut scene = Scene::new();
+        Look::teaching(LookFlags::ALL.without_probes()).apply_to_scene(&mut scene);
+
+        let surface_tex = create_surface_texture(&mut scene);
+        let terrain_mesh = scene.add_mesh(build_glacier_mesh(&glacier, false));
+        scene.dynamic_meshes.push(terrain_mesh);
+
+        let maps = Maps {
+            albedo: Some(surface_tex),
+            ..Maps::NONE
+        };
+        let mat = Material::textured(maps, 0.88, 0.0);
+        scene.add_node(terrain_mesh, Mat4::IDENTITY, mat);
+
+        bake_glacier_texture(
+            &mut scene,
+            surface_tex,
+            kind,
+            &glacier,
+            &initial_bed,
+            &history,
+            false,
+        );
+        apply_alpine_lighting(&mut scene);
+
+        let mut view = Self {
+            kind,
+            glacier,
+            heightfield,
+            initial_bed,
+            history,
+            hide_ice: false,
+            scene,
+            camera: preset_camera(kind),
+            surface_tex,
+            terrain_mesh,
+            mesh_version: 1,
+            buf: FrameBuf::new(),
+            out: CommandBuffer::new(),
+            text: String::new(),
+        };
+        view.refresh_readouts();
+        Ok(view)
+    }
+
+    /// Advances the glacier by `years` simulated Julian years (also carving the
+    /// bedrock `Heightfield` in `Carve` mode and recording retreat milestones in
+    /// `Retreat` mode).
+    pub fn advance_years(&mut self, years: f64) {
+        if !(years.is_finite() && years > 0.0) {
+            return;
+        }
+        let step_chunk = 5.0_f64;
+        let mut remaining = years.min(500.0);
+        while remaining > 1e-6 {
+            let chunk = remaining.min(step_chunk);
+            self.glacier.step_years(chunk);
+            if self.kind == SceneKind::Carve {
+                apply_carving_step(&mut self.glacier, &mut self.heightfield, chunk, 280.0);
+            }
+            remaining -= chunk;
+        }
+
+        if let Some(term) = self.glacier.terminus() {
+            let yr = self.glacier.elapsed_years();
+            let last_yr = self.history.last().map(|r| r.year).unwrap_or(-100.0);
+            if self.kind == SceneKind::Retreat && yr - last_yr >= 19.5 {
+                let rel_yr = (yr - 140.0).max(0.0);
+                self.history.push(TerminusRecord {
+                    year: rel_yr,
+                    x_m: term.x,
+                    z_m: term.z,
+                    bed_elevation_m: term.bed_elevation,
+                    ela_m: self.glacier.effective_ela(),
+                });
+            }
+        }
+
+        self.rebuild_visuals();
+    }
+
+    /// Updates baseline ELA (m), linear balance gradient (`yr⁻¹`), and climate
+    /// warming offset (`°C`).
+    pub fn set_climate_params(
+        &mut self,
+        ela_m: f64,
+        gradient_per_year: f64,
+        warming_c: f64,
+    ) -> Result<(), GlacierError> {
+        self.glacier.set_ela(ela_m)?;
+        self.glacier.set_balance_gradient(gradient_per_year)?;
+        self.glacier.set_climate(warming_c, 1.0)?;
+        self.rebuild_visuals();
+        Ok(())
+    }
+
+    /// Toggles visibility of the ice sheet (helpful to inspect the carved
+    /// U-shaped bedrock trough).
+    pub fn set_hide_ice(&mut self, hide: bool) {
+        if self.hide_ice != hide {
+            self.hide_ice = hide;
+            self.rebuild_visuals();
+        }
+    }
+
+    fn rebuild_visuals(&mut self) {
+        let mesh = build_glacier_mesh(&self.glacier, self.hide_ice);
+        if let Some(slot) = self.scene.meshes.get_mut(self.terrain_mesh.0 as usize) {
+            *slot = mesh;
+        }
+        bake_glacier_texture(
+            &mut self.scene,
+            self.surface_tex,
+            self.kind,
+            &self.glacier,
+            &self.initial_bed,
+            &self.history,
+            self.hide_ice,
+        );
+        self.mesh_version = self.mesh_version.wrapping_add(1).max(1);
+        self.refresh_readouts();
+    }
+
+    fn refresh_readouts(&mut self) {
+        format_readouts(
+            self.kind,
+            &self.glacier,
+            &self.initial_bed,
+            &self.history,
+            self.hide_ice,
+            &mut self.text,
+        );
+    }
+
+    /// Encodes one WebGL2 draw-command buffer frame for viewport `width × height`.
+    pub fn encode(&mut self, width: u32, height: u32) -> usize {
+        encode_frame(
+            &self.scene,
+            &self.camera,
+            width.max(1),
+            height.max(1),
+            &mut self.buf,
+            &mut self.out,
+        );
+        self.out.words().len()
+    }
+
+    /// Pointer to the encoded command buffer words.
+    pub fn commands_ptr(&self) -> *const u32 {
+        self.out.words().as_ptr()
+    }
+
+    /// Pointer to the UTF-8 JSON readout buffer.
+    pub fn text_ptr(&self) -> *const u8 {
+        self.text.as_ptr()
+    }
+
+    /// Byte length of the UTF-8 JSON readout buffer.
+    pub fn text_len(&self) -> usize {
+        self.text.len()
+    }
+
+    /// Monotonically increasing revision counter bumped whenever mesh or texture changes.
+    pub fn mesh_version(&self) -> u32 {
+        self.mesh_version
+    }
+
+    /// Bit-exact FNV-1a 64-bit fingerprint over thickness, bed, and abrasion
+    /// fields for native-vs-WASM determinism checks.
+    pub fn fingerprint(&self) -> u64 {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        let mix = |acc: &mut u64, v: f64| {
+            let bits = if v == 0.0 { 0u64 } else { v.to_bits() };
+            *acc ^= bits;
+            *acc = acc.wrapping_mul(0x0000_0100_0000_01b3);
+        };
+        for &v in self.glacier.thickness() {
+            mix(&mut h, v);
+        }
+        for &v in self.glacier.bed() {
+            mix(&mut h, v);
+        }
+        for &v in self.glacier.abrasion_rate() {
+            mix(&mut h, v);
+        }
+        h
+    }
+}

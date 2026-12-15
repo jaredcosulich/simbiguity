@@ -565,3 +565,11 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `quakes_abi_version`, `quakes_last_error_len`, `quakes_last_error_ptr` |
 | simulation | `quakes_drag_driver`, `quakes_fingerprint`, `quakes_new`, `quakes_set_params`, `quakes_set_station`, `quakes_step`, `quakes_trigger_quake` |
 | buffers | `quakes_blocks_count`, `quakes_blocks_ptr`, `quakes_grid_height`, `quakes_grid_width`, `quakes_hist_bins`, `quakes_hist_ptr`, `quakes_history_len`, `quakes_history_ptr`, `quakes_readouts_len`, `quakes_readouts_ptr`, `quakes_rupture_ptr`, `quakes_seismogram_ptr`, `quakes_seismogram_samples`, `quakes_stations_count`, `quakes_stations_ptr`, `quakes_stress_ptr` |
+
+### glaciers: `simbiguity_glaciers_wasm.wasm`, `engines/glaciers.js`
+
+| Group | Exports |
+|---|---|
+| status | `glaciers_abi_version`, `glaciers_last_error_len`, `glaciers_last_error_ptr` |
+| simulation | `glaciers_advance`, `glaciers_fingerprint`, `glaciers_free`, `glaciers_new`, `glaciers_orbit`, `glaciers_readouts`, `glaciers_set_climate`, `glaciers_set_hide_ice`, `glaciers_text_ptr`, `glaciers_zoom` |
+| drawing | `glaciers_commands_ptr`, `glaciers_encode`, `glaciers_mesh_count`, `glaciers_mesh_indices_len`, `glaciers_mesh_indices_ptr`, `glaciers_mesh_surface_len`, `glaciers_mesh_surface_ptr`, `glaciers_mesh_version`, `glaciers_mesh_vertices_len`, `glaciers_mesh_vertices_ptr`, `glaciers_texture_count`, `glaciers_texture_height`, `glaciers_texture_pixels_len`, `glaciers_texture_pixels_ptr`, `glaciers_texture_srgb`, `glaciers_texture_width` |

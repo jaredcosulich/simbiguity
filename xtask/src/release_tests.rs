@@ -1,8 +1,8 @@
 #[cfg(test)]
 mod tests {
     use crate::release::{
-        changelog_section, check_listings_current, check_tree_ready, check_workspace_version,
-        parse_args, parse_semver, workspace_version,
+        changelog_section, check_listings_current, check_publish_ready, check_tree_ready,
+        check_workspace_version, parse_args, parse_semver, workspace_version,
     };
 
     fn args(list: &[&str]) -> Vec<String> {
@@ -423,6 +423,68 @@ mod tests {
         assert_eq!(
             std::fs::read_to_string(dir.join("site/demos/manifest.json")).unwrap(),
             manifest
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// `release::check_publish_ready` refuses a workspace with a missing crate
+    /// README or broken manifest metadata, and passes once both are valid.
+    #[test]
+    fn release_check_publish_ready_refuses_bad_manifest_and_stale_readme() {
+        let dir =
+            std::env::temp_dir().join(format!("xtask-release-publish-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("crates/simbiguity-math/src")).expect("create math crate");
+        std::fs::write(
+            dir.join("Cargo.toml"),
+            "[workspace.package]\nversion = \"0.3.0\"\nrepository = \"https://example.com/simbiguity\"\n",
+        )
+        .expect("write root manifest");
+        std::fs::write(
+            dir.join("crates/simbiguity-math/Cargo.toml"),
+            r#"[package]
+name = "simbiguity-math"
+description = "Math primitives."
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["math", "simulation"]
+categories = ["mathematics", "no-std"]
+include = ["src/**", "Cargo.toml", "README.md"]
+
+[package.metadata.docs.rs]
+features = ["std"]
+"#,
+        )
+        .expect("write crate manifest");
+        std::fs::write(
+            dir.join("crates/simbiguity-math/src/lib.rs"),
+            "//! Deterministic vectors and matrices.\n",
+        )
+        .expect("write lib.rs");
+
+        // Initially missing README -> refused.
+        let stale_err = check_publish_ready(&dir, "0.3.0").unwrap_err();
+        assert!(
+            stale_err.contains("crate READMEs are out of date"),
+            "{stale_err}"
+        );
+
+        // Generating crate READMEs makes the workspace pass the release gate.
+        crate::publish::crate_readmes(&dir).expect("generate readmes");
+        check_publish_ready(&dir, "0.3.0").expect("healthy workspace passes publish gate");
+
+        // Setting publish = false on a publishable crate is refused.
+        std::fs::write(
+            dir.join("crates/simbiguity-math/Cargo.toml"),
+            "[package]\nname = \"simbiguity-math\"\npublish = false\n",
+        )
+        .expect("mark publishable crate publish=false");
+        let meta_err = check_publish_ready(&dir, "0.3.0").unwrap_err();
+        assert!(
+            meta_err.contains("manifests are not ready to publish to crates.io"),
+            "{meta_err}"
         );
 
         let _ = std::fs::remove_dir_all(&dir);

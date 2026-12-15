@@ -328,32 +328,61 @@ fn count_braces_outside_literals(line: &str) -> (i32, i32) {
 }
 
 fn strip_line_comments(body: &str) -> String {
+    let bytes = body.as_bytes();
     let mut out = String::with_capacity(body.len());
-    for line in body.lines() {
-        let mut chars = line.chars().peekable();
-        let mut in_str = false;
-        while let Some(c) = chars.next() {
-            if in_str {
-                out.push(c);
-                if c == '\\' {
-                    if let Some(next) = chars.next() {
-                        out.push(next);
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'/' && bytes.get(i + 1) == Some(&b'/') {
+            while i < bytes.len() && bytes[i] != b'\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if bytes[i] == b'r'
+            && (i == 0
+                || !(bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_')
+                || (bytes[i - 1] == b'b'
+                    && (i == 1 || !(bytes[i - 2].is_ascii_alphanumeric() || bytes[i - 2] == b'_'))))
+        {
+            let mut j = i + 1;
+            while j < bytes.len() && bytes[j] == b'#' {
+                j += 1;
+            }
+            if bytes.get(j) == Some(&b'"') {
+                let hashes = j - (i + 1);
+                i = j + 1;
+                while i < bytes.len() {
+                    if bytes[i] == b'"'
+                        && i + 1 + hashes <= bytes.len()
+                        && bytes[i + 1..i + 1 + hashes].iter().all(|&b| b == b'#')
+                    {
+                        i += 1 + hashes;
+                        break;
                     }
-                } else if c == '"' {
-                    in_str = false;
+                    i += 1;
                 }
+                out.push_str("\"\"");
                 continue;
             }
-            if c == '"' {
-                in_str = true;
-                out.push(c);
-            } else if c == '/' && chars.peek() == Some(&'/') {
-                break;
-            } else {
-                out.push(c);
-            }
         }
-        out.push('\n');
+        if bytes[i] == b'"' {
+            i += 1;
+            while i < bytes.len() {
+                if bytes[i] == b'\\' {
+                    i += 2;
+                } else if bytes[i] == b'"' {
+                    i += 1;
+                    break;
+                } else {
+                    i += 1;
+                }
+            }
+            out.push_str("\"\"");
+            continue;
+        }
+        let ch = body[i..].chars().next().expect("valid utf-8 boundary");
+        out.push(ch);
+        i += ch.len_utf8();
     }
     out
 }

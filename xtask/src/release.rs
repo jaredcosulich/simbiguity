@@ -27,7 +27,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::{changelog, public_api, readme_demos};
+use crate::{changelog, public_api, publish_rules, readme_demos};
 
 /// `readme`: regenerates the `<!-- demos:start -->` .. `<!-- demos:end -->`
 /// region of `README.md` from `site/demos/*/demo.toml`.
@@ -82,6 +82,7 @@ pub fn run(root: &Path, args: &[String]) -> Result<(), String> {
     let (effective_changelog, fragment_files, notes) = prepare_release_changelog(root, version)?;
 
     check_listings_current(&public_api::differences(root)?)?;
+    check_publish_ready(root, version)?;
 
     let tag = format!("v{version}");
     check_tree_ready(root, &tag)?;
@@ -182,6 +183,28 @@ pub fn check_listings_current(stale: &[String]) -> Result<(), String> {
          review the diff and note it in CHANGELOG.md):\n  {}",
         stale.join("\n  ")
     ))
+}
+
+/// Refuses when any publishable manifest violates crates.io publish rules or
+/// any crate README is missing or out of date.
+pub fn check_publish_ready(root: &Path, version: &str) -> Result<(), String> {
+    let (_ws_ver, packages) =
+        publish_rules::load_workspace_packages(root).map_err(|e| e.to_string())?;
+    let violations = publish_rules::metadata_violations(&packages, version);
+    if !violations.is_empty() {
+        return Err(format!(
+            "manifests are not ready to publish to crates.io:\n  {}",
+            violations.join("\n  ")
+        ));
+    }
+    let stale_readmes = publish_rules::crate_readme_diffs(root).map_err(|e| e.to_string())?;
+    if !stale_readmes.is_empty() {
+        return Err(format!(
+            "crate READMEs are out of date (run `cargo run -p xtask -- crate-readmes`):\n  {}",
+            stale_readmes.join("\n  ")
+        ));
+    }
+    Ok(())
 }
 
 /// Refuses when the working tree has uncommitted changes (the tag would

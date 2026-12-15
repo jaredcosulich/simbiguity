@@ -5,18 +5,26 @@ share one version number.
 
 ## Versioning policy
 
-simbiguity follows [Semantic Versioning](https://semver.org). Outside
-programs depend on a **git tag**, not on crates.io:
+simbiguity follows [Semantic Versioning](https://semver.org) and publishes its
+library crates to [crates.io](https://crates.io/crates/simbiguity) (with API
+docs on [docs.rs](https://docs.rs/simbiguity)):
 
 ```toml
 [dependencies]
-simbiguity = { git = "https://github.com/jaredcosulich/simbiguity", tag = "v0.1.0", default-features = false, features = ["physics", "render"] }
+simbiguity = { version = "0.3", default-features = false, features = ["physics", "render"] }
 ```
 
 or one engine on its own:
 
 ```toml
-simbiguity-physics = { git = "https://github.com/jaredcosulich/simbiguity", tag = "v0.1.0" }
+simbiguity-physics = "0.3"
+```
+
+Outside programs that want to pin directly to git can still depend on a release
+tag instead:
+
+```toml
+simbiguity = { git = "https://github.com/jaredcosulich/simbiguity", tag = "v0.3.0", default-features = false, features = ["physics", "render"] }
 ```
 
 A tag never moves, so a program builds the same way until it chooses to
@@ -34,12 +42,17 @@ update.
   `cargo run -p xtask -- public-api` and checked by the
   `public_api_listing_matches` test, so any change to it shows up as a diff
   in review and must be described here.
-- **Releasing:** move the notes from *Unreleased* into a new
-  `## [x.y.z]` section, set `version` in the root `Cargo.toml`, commit, then
-  run `cargo run -p xtask -- release x.y.z`. It checks the version, the
-  notes, the API listings and a clean tree, then creates the tag `vx.y.z`.
-  Pushing the tag (`git push origin vx.y.z`) also publishes the browser
-  bundle (see `.github/workflows/release.yml`).
+- **Releasing:** fold notes via `changelog.d/` (or move *Unreleased* into
+  `## [x.y.z]`), set `version` in the root `Cargo.toml`, regenerate crate
+  READMEs (`cargo run -p xtask -- crate-readmes`), commit, then run
+  `cargo run -p xtask -- release x.y.z`. It checks the version, notes, public
+  API listings, crates.io publish metadata, crate READMEs and a clean tree,
+  then creates the tag `vx.y.z`. Pushing the tag (`git push origin vx.y.z`)
+  runs `.github/workflows/release.yml`, which publishes the bridges' browser
+  bundle to GitHub Releases and then publishes all 53 library crates to
+  crates.io in computed dependency order. The first release uses a scoped
+  `CARGO_REGISTRY_TOKEN` secret; moving to crates.io Trusted Publishing (OIDC)
+  once all crates exist is a follow-up.
 
 ## [Unreleased]
 
@@ -72,6 +85,7 @@ update.
   - `simbiguity-optics::caustics`: energy-conserving pool-floor caustic irradiance mapping (`caustic_irradiance`, `caustic_irradiance_grid`, `CausticMap`, `WATER_REFRACTIVE_INDEX`), unpolarised Fresnel transmission (`fresnel_transmittance`), and spherical-cap water lens helpers (`water_lens_heights`, `water_lens_focal_depth`).
   - `simbiguity-waves::Tank::drop_impulse`: smooth circular zero-velocity ripple impulse for interactive drops on the 2D ripple tank.
   - New WebAssembly browser bridge `simbiguity-optics-wasm` (`optics_*` exports, `site/js/engines/optics.js`) and interactive `site/demos/caustics/` pool demo with still pool, gentle ripples, single drop, and water-lens presets plus depth-focus curve.
+- **crates.io publishing for all 53 library crates (`simbiguity`, `repo-rules`, `xtask`, `.github/workflows/release.yml`).** Established one layer-derived publish rule (all 53 Foundation, Runtime, Engine, Presentation, View, and Umbrella crates are publishable; all 42 `-wasm` bridges, `repo-rules`, and `xtask` carry `publish = false`), added umbrella features for the three View crates (`circuits-view`, `physics-view`, `circuits-puzzle`), normalized manifest metadata (`description`, `keywords`, `categories`, `include` whitelists, `[package.metadata.docs.rs]`, versioned path dependencies, and generated `crates/<name>/README.md`), added `xtask publish-order`, `xtask publish [--dry-run]`, and `xtask crate-readmes`, and extended `.github/workflows/release.yml` and `.github/workflows/ci.yml` to verify packaging and publish all crates in topological order on `v*` tags (with Trusted Publishing / OIDC as a follow-up after the initial publish).
 - **`simbiguity-quakes` & `simbiguity-quakes-wasm`** (`quakes` feature on `simbiguity`): earthquakes from sticking faults — exact analytical `SingleBlock` stick-slip (`T = 2(Fs − Fd)/(k·v)`), 1D velocity-weakening `BurridgeKnopoff` chain, 2D `OfcFault` cellular model (strictly conservative at `α = 0.25` periodic, Gutenberg–Richter SOC power law at `α = 0.20` open), Hanks–Kanamori `moment_magnitude`, Aki MLE `aki_b_value`, analytic P/S `arrival_times`, `epicentre_from_sp` triangulation, Joyner–Boore (1981) `peak_ground_velocity` & `ground_shaking_at`, unified `Fault` facade, and the interactive demo at `site/demos/quakes/`.
 - **Rivers and floods (`simbiguity-rivers`, `simbiguity-rivers-wasm`, `site/demos/rivers`).** New Layer-3 `#![no_std]` shallow-water engine solving the 2D Saint-Venant equations with Audusse et al. (2004) hydrostatic reconstruction, HLL Riemann fluxes, semi-implicit Manning bed friction (Chow 1959 surface table), wetting and drying, `Simulation`/`Snapshot` support, and point queries (`depth_at`, `velocity_at`, `froude_at`, `breach`). Verified against Ritter's dam-break front speed (6.264 m/s), Belanger's hydraulic-jump depth ratio (3.772 at Fr₁ = 3), Manning's uniform velocity (1.054 m/s), lake-at-rest equilibrium (≤ 1e-12 m/s), and closed-basin volume conservation (≤ 1e-12 relative). Re-exported as `simbiguity::rivers` behind the `rivers` feature, paired with an interactive WebAssembly demo featuring valley narrows, dam breaks, hydraulic jumps below a weir, and rain-filled basins.
 - **`simbiguity-sky` (`tides`):** added Newtonian equilibrium tides (`equilibrium_tide`, `equilibrium_components_jd`), Schureman (1958) harmonic constituent synthesis with 18.6-year lunar nodal corrections (`ConstituentId`, `TidalConstituent`, `PortTides`, `predict`, `next_high_low`, `high_low_in_range`), bundled cited NOAA stations (Boston, Pensacola, San Francisco), a new `simbiguity-sky-wasm` browser bridge (`site/js/engines/sky.js`), and the interactive Tides demo (`site/demos/tides/`).

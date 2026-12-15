@@ -35,11 +35,11 @@ engine: see [ARCHITECTURE.md](ARCHITECTURE.md). Those rules are checked by
 
 ## Use it from your own Rust program
 
-Depend on a release tag and turn on the engines you need:
+Depend on `simbiguity` from crates.io and turn on the engines you need:
 
 ```toml
 [dependencies]
-simbiguity = { git = "https://github.com/jaredcosulich/simbiguity", tag = "v0.1.0", default-features = false, features = ["physics", "render", "geometry", "materials"] }
+simbiguity = { version = "0.3", default-features = false, features = ["physics", "render", "geometry", "materials"] }
 ```
 
 ```rust

@@ -27,7 +27,12 @@ mod capabilities_store;
 pub mod changelog;
 mod changelog_render;
 pub mod json;
+pub mod layers;
 pub mod public_api;
+pub mod publish;
+mod publish_files;
+mod publish_manifest;
+mod publish_readme;
 pub mod readme_demos;
 mod readme_demos_manifest;
 mod readme_demos_parse;
@@ -54,6 +59,8 @@ mod check_budgets_tests;
 mod pkg_budget_tests;
 #[cfg(test)]
 mod public_api_tests;
+#[cfg(test)]
+mod publish_tests;
 #[cfg(test)]
 mod readme_demos_tests;
 #[cfg(test)]

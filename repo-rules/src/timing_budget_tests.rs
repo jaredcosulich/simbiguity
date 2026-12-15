@@ -432,3 +432,22 @@ fn load_workspace_timing_inventory_aggregates_per_crate_files() {
 
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// `scan_timing_tests_in_source` ignores timing helper names inside raw string
+/// literals so parser tests holding source fixtures are not flagged as
+/// uninventoried timing tests.
+#[test]
+fn scanner_ignores_timing_calls_inside_raw_string_fixtures() {
+    let src = concat!(
+        "/// Parser unit test with a timing-code fixture string.\n",
+        "#[test]\n",
+        "fn parses_timing_fixture() {\n",
+        "    let fixture = r#\"\n",
+        "fn sample() { let _ = measure_step_cost_ratio(&mut x, 5); }\n",
+        "\"#;\n",
+        "    assert!(fixture.contains(\"measure_step_cost_ratio\"));\n",
+        "}\n",
+    );
+    let found = scan_timing_tests_in_source("xtask/src/timing_survey.rs", src);
+    assert!(found.is_empty(), "expected no timing tests, got: {found:?}");
+}

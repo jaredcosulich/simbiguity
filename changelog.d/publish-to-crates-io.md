@@ -1,0 +1,4 @@
+---
+section: added
+---
+- **crates.io publishing for all 53 library crates (`simbiguity`, `repo-rules`, `xtask`, `.github/workflows/release.yml`).** Established one layer-derived publish rule (all 53 Foundation, Runtime, Engine, Presentation, View, and Umbrella crates are publishable; all 42 `-wasm` bridges, `repo-rules`, and `xtask` carry `publish = false`), added umbrella features for the three View crates (`circuits-view`, `physics-view`, `circuits-puzzle`), normalized manifest metadata (`description`, `keywords`, `categories`, `include` whitelists, `[package.metadata.docs.rs]`, versioned path dependencies, and generated `crates/<name>/README.md`), added `xtask publish-order`, `xtask publish [--dry-run]`, and `xtask crate-readmes`, and extended `.github/workflows/release.yml` and `.github/workflows/ci.yml` to verify packaging and publish all crates in topological order on `v*` tags (with Trusted Publishing / OIDC as a follow-up after the initial publish).

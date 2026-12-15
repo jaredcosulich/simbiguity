@@ -9,7 +9,7 @@
 //! just the engines it needs:
 //!
 //! ```toml
-//! simbiguity = { git = "https://github.com/jaredcosulich/simbiguity", tag = "v0.1.0", default-features = false, features = ["physics", "render"] }
+//! simbiguity = { version = "0.3", default-features = false, features = ["physics", "render"] }
 //! ```
 //!
 //! Start with [`prelude`] for the common names. The crate's `examples/`
@@ -335,6 +335,21 @@ pub use simbiguity_quakes as quakes;
 /// glacial bedrock abrasion (`simbiguity-glaciers`).
 #[cfg(feature = "glaciers")]
 pub use simbiguity_glaciers as glaciers;
+
+/// 3D visual view of a DC circuit: component meshes, wire tubes, moving charge
+/// particles and glowing bulbs (`simbiguity-circuits-view`).
+#[cfg(feature = "circuits-view")]
+pub use simbiguity_circuits_view as circuits_view;
+
+/// Visual view turning `simbiguity-physics` worlds into `simbiguity-render`
+/// scenes (`simbiguity-physics-view`).
+#[cfg(feature = "physics-view")]
+pub use simbiguity_physics_view as physics_view;
+
+/// Playable DC-circuit puzzle levels built on `simbiguity-circuits` and
+/// `simbiguity-puzzle` (`simbiguity-circuits-puzzle`).
+#[cfg(feature = "circuits-puzzle")]
+pub use simbiguity_circuits_puzzle as circuits_puzzle;
 
 /// The names most programs need, in one `use`.
 ///

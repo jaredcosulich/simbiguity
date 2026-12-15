@@ -1,0 +1,709 @@
+{
+  "timestamp": "2026-12-15T16:16:01Z",
+  "title": "Publish simbiguity to crates.io: one publish rule, publishable manifests, a computed publish order and tag-driven cargo publish",
+  "feature": "Publish simbiguity to crates.io: one publish rule, publishable manifests, a computed publish order and tag-driven cargo publish",
+  "type": "feature",
+  "userRequest": "## Summary\n\nNothing in simbiguity is on crates.io today: `CHANGELOG.md` and `README.md` tell outside programs to depend on a **git tag**, `.github/workflows/release.yml` only publishes the browser bundle (bridge `.wasm` files and ES modules zipped by `scripts/package-release.sh`), and `cargo run -p xtask -- release` stops after creating the tag. The manifests are not ready to publish either. `publish = false` is set inconsistently: the engine crate `simbiguity-ciphers` has it, which would block the umbrella's `ciphers` feature, while only 16 of the 42 `-wasm` bridges have it. `simbiguity-ciphers` and `simbiguity-ciphers-wasm` have no `license`. `simbiguity-ciphers`, `simbiguity-puzzle`, `simbiguity-plot` and `simbiguity-circuits-puzzle` have no `description`. Four publishable crates (14 entries) and twelve bridges have path dependencies with no `version`, no crate has docs.rs metadata or a crate-level README, and the umbrella exposes none of the three View crates (`simbiguity-circuits-view`, `simbiguity-physics-view`, `simbiguity-circuits-puzzle`). This plan settles one publish rule and fixes every manifest to match it. It adds repo-rules tests that keep the manifests publishable, works out the publish order from the dependency graph (nobody writes the list by hand), and extends the tag-driven release workflow so that the same `v*` tag publishes all 53 library crates to crates.io in that order. After this lands, an outside project writes `simbiguity = { version = \"0.3\", features = [\"physics\"] }` and gets docs on docs.rs.\n\n## Key Decisions\n\n- **The publish rule: every crate under `crates/` except a `-wasm` bridge is published, and `repo-rules` and `xtask` never are.** That is the umbrella, the 5 Foundation crates, the Runtime crate, the 37 Engine crates, the 6 Presentation crates and the 3 View crates: **53 publishable crates**. The 42 bridges, `repo-rules` and `xtask` (**44 crates**) carry `publish = false`.\n  - Engines + foundation + umbrella alone is not enough. The umbrella's `render`, `anim`, `plot`, `props`, `reference` and `texture` features point at Presentation crates, and cargo refuses to publish a crate whose dependencies are not on the registry. The View crates join because this plan adds them to the umbrella (below).\n  - Bridges are not Rust libraries for outside programs. They are `cdylib` WASM modules whose contract is the browser ABI, already versioned and shipped as GitHub release assets by the browser-API plan. Publishing them would freeze an unstable Rust surface and reserve 42 crate names for nothing. Some also read files outside their crate, such as `OUT_OF_CRATE_INCLUDES` → `site/models/*.sbmesh` for `simbiguity-render-wasm`, which would not survive `cargo package`.\n  - `simbiguity-ciphers` loses `publish = false`. It is an Engine crate the umbrella already re-exports, so the flag was a leftover, not a decision.\n  - The rule is derived from the layer, not kept in a separate list. A test reads `layer_of`, so a new engine is publishable and a new bridge is not without anyone remembering to say so.\n- **Add umbrella features for the three View crates and allow Umbrella → View in the architecture.** `may_depend(Umbrella, …)` allows only layers 1–4 today, which is why `circuits-view`, `physics-view` and `circuits-puzzle` were never added. A View only combines engines and presentation that are already in the umbrella, so letting the umbrella reach it adds no new coupling. The new features are `circuits-view`, `physics-view` and `circuits-puzzle`, each with a `std` pass-through where the crate has one, and the reachability check is widened to Engine | Presentation | View.\n- **Compute the publish order from the manifests: Kahn's topological sort, ties broken by name.** One pure function in `repo-rules` (`publish_order`) is used by both the tests and `xtask`. Hand-written lists drift every time an engine lands; this repo adds several engines a month.\n  - Considered: `cargo publish --workspace` (stable since Cargo 1.90; the pinned toolchain is 1.99.0). It also orders by dependency, but it can't resume after a rate-limit failure, can't skip crates already uploaded at this version, and doesn't let us print or test the order. We keep it as the `--dry-run` cross-check (`cargo package --workspace`), not as the publisher.\n- **Make publishing idempotent and resumable, because crates.io rate-limits new crates.** A crate's first upload is throttled (a small burst, then a waiting period between new crates), so the first-ever release of 53 crates takes hours. `xtask publish` asks the crates.io index (`cargo info <crate>@<version>` / sparse-index HTTP lookup done by the cargo CLI, not by a Rust HTTP dependency) whether `name@version` exists and skips it if so. It retries on HTTP 429 after the server's wait. Re-running the workflow continues where it stopped. Before the first release, ask crates.io for a one-off rate-limit raise for the `simbiguity-*` names, and reserve the names.\n- **Authentication: a crates.io API token stored as the repository secret `CARGO_REGISTRY_TOKEN`, scoped to `publish-new` + `publish-update` for `simbiguity*`.** Its value never appears in the repo or the plan. After the first release, every crate exists, so the workflow can move to crates.io Trusted Publishing (OIDC, no long-lived token), which only works for crates that already exist. That move is a follow-up, noted in `CHANGELOG.md`.\n- **Every package is a whitelist (`include`), not a blacklist.** `include = [\"src/**\", \"build.rs\", \"data/**\", \"levels/**\", \"examples/**\", \"Cargo.toml\", \"README.md\"]` (each entry kept only if the crate has it). `examples/**` is included so the per-engine quickstart examples, and any `[[example]]` targets declared in the manifest, ship to crates.io. Tests, `capabilities/`, `timing-inventory.toml` and `calibration.toml` stay in the repo. `site/` assets and big fixtures can never ride along. A static repo-rules check sizes what `include` would ship. `cargo package` remains the authority in CI.\n  - Considered: shipping `tests/` so `cargo test` works from the tarball. That was rejected: several tests read neighbouring files and fixtures (for example `simbiguity-texture`'s `calibration.toml` via `CARGO_MANIFEST_DIR`), and docs.rs builds only the library.\n- **One short README per publishable crate, generated rather than hand-written.** crates.io shows the README on each crate page, and pointing every crate at the repo's top-level `README.md` would show the umbrella's page 53 times. `xtask crate-readmes` writes `crates/<name>/README.md` from the manifest `description` plus the lib.rs `//!` lead paragraph and an install snippet. A test fails when one is stale, following the same pattern as `api/<crate>.txt` and `xtask readme`.\n- **docs.rs builds with `std` (all features for the umbrella).** `[package.metadata.docs.rs]` with `features = [\"std\"]` where the crate has a `std` feature, and `all-features = true` on `simbiguity`. That way the docs show the full surface while the crates stay `#![no_std]` by default.\n\n## Implementation\n\n### 1. Bring all 97 manifests in line with the publish rule\n\n**File**: `crates/simbiguity-ciphers/Cargo.toml`\n\nRemove `publish = false` and switch to `version.workspace`, `license.workspace`, `edition.workspace`, `repository.workspace`, `authors.workspace` and `rust-version.workspace`. Add a `description`, `keywords` and `categories`, and add `version = \"0.3.0\"` to its two path dependencies.\n\n**File**: `crates/simbiguity-physics/Cargo.toml`\n\nAdd `version = \"0.3.0\"` to all five path dependencies. Do the same for `simbiguity-physics-view` (5), `simbiguity-plot` (2) and `simbiguity-ciphers` (2): the four publishable crates that list path dependencies without one, 14 entries in all. Then, for every one of the 53 publishable crates, make sure it has `description`, `keywords` (≤ 5, each ≤ 20 ASCII characters), `categories` (crates.io slugs such as `simulation`, `science`, `no-std`, `graphics`, `mathematics`, `rendering`, `multimedia::audio`), `readme = \"README.md\"`, an `include` whitelist and `[package.metadata.docs.rs]`. Today 16 of them lack keywords/categories and 4 lack a description.\n\n**File**: `crates/simbiguity-aeolian-wasm/Cargo.toml`\n\nAdd `publish = false` here and in the other 25 bridges that lack it (every `-wasm` crate not already listed above), so all 42 bridges are explicit. Their path dependencies may keep omitting `version` because they are never packaged.\n\n### 2. Umbrella reaches the View crates\n\n**File**: `crates/simbiguity/Cargo.toml`\n\nAdd the optional dependencies `simbiguity-circuits-view`, `simbiguity-physics-view` and `simbiguity-circuits-puzzle` (with `version = \"0.3.0\"`), the features `circuits-view = [\"dep:simbiguity-circuits-view\", \"circuits\", \"render\", \"anim\"]`, `physics-view = [\"dep:simbiguity-physics-view\", \"physics\", \"render\", \"geometry\"]` and `circuits-puzzle = [\"dep:simbiguity-circuits-puzzle\", \"circuits\", \"puzzle\"]`, and the `std` pass-throughs for the two View crates that have a `std` feature. Add `[package.metadata.docs.rs] all-features = true`.\n\n**File**: `crates/simbiguity/src/lib.rs`\n\nAdd `#[cfg(feature = \"circuits-view\")] pub use simbiguity_circuits_view as circuits_view;`, along with the matching `physics_view` and `circuits_puzzle` re-exports and docs, and regenerate `api/simbiguity.txt` with `cargo run -p xtask -- public-api`.\n\n**File**: `repo-rules/src/architecture_tests.rs`\n\nLet `may_depend(Umbrella, View)` return true, widen the umbrella-reachability check from `Engine | Presentation` to `Engine | Presentation | View`, and add a fixture test `a_view_missing_from_the_umbrella_fails`. In `ARCHITECTURE.md`, change the Umbrella row from \"layers 1–4\" to \"layers 1–5\", and add step 8 to \"Adding a new engine crate\": \"it is published automatically; give its manifest the publish metadata (`cargo test -p repo-rules publish` says what is missing)\".\n\n### 3. Publish rules as code, with tests\n\n**New file**: `repo-rules/src/publish.rs` (new)\n\nA zero-dependency module, exported as `pub mod publish` from `repo-rules/src/lib.rs` so `xtask` can use it. It contains:\n- `PackageFacts`: name, layer, `publish` flag, metadata keys present, keywords, categories, path dependencies with or without `version`, `include` globs, and the files those globs match with their sizes.\n- `is_publishable(name)`: built from the same layer rule as `architecture_tests::layer_of`. The layer table moves into a small shared, non-test `layers` function so both modules read one source.\n- `metadata_violations(&[PackageFacts]) -> Vec<String>`: one readable line per missing key, unpublishable dependency, unversioned path dependency, bad keyword or category, or a bridge/tool that is missing `publish = false`.\n- `publish_order(&[(String, Vec<String>)]) -> Result<Vec<String>, PublishError>`: Kahn's algorithm with ties broken by name, returning `PublishError::Cycle { crates }` if the graph has a cycle. It reads only `[dependencies]` and `[build-dependencies]`, because cargo strips unversioned dev-dependencies on publish.\n- `package_files(dir, include) -> Vec<(PathBuf, u64)>`: a minimal glob matcher for the `dir/**` and literal patterns the manifests use.\n- `PublishError`: this module's own error enum.\n\n**New file**: `repo-rules/src/publish_tests.rs` (new)\n\nFixture tests and real-repo tests, each with a learner-facing `///`, listed in Acceptance Values. Register the file as `#[cfg(test)] mod publish_tests;` in `repo-rules/src/lib.rs`.\n\n### 4. `xtask publish` and generated crate READMEs\n\n**New file**: `xtask/src/publish.rs` (new)\n\n- `cargo run -p xtask -- publish-order` prints the computed order.\n- `cargo run -p xtask -- publish [--dry-run]` walks that order, skips any `name@version` already on crates.io, runs `cargo publish -p <name> --locked` (with `--dry-run`, `cargo package -p <name> --locked` against the local overlay), waits for each crate to appear in the index before publishing its dependants, and backs off and retries on HTTP 429.\n- `cargo run -p xtask -- crate-readmes` writes `crates/<name>/README.md` for every publishable crate.\n\nWire the three subcommands into the `match` in `xtask/src/main.rs`. Tests go in `xtask/src/publish_tests.rs` (new). They cover the skip and resume decision as a pure function, `next_to_publish(order, already_published)`, with no network involved.\n\n**File**: `xtask/src/release.rs`\n\nAdd a check to `run`: `publish::metadata_violations` is empty, and every crate README is current. This way `xtask release x.y.z --dry-run` refuses a tag that could not reach crates.io.\n\n### 5. Release and CI workflows\n\n**File**: `.github/workflows/release.yml`\n\nKeep the existing browser-API steps, then add a `crates` job (needs: `release`) that does the following:\n- Checks out the tag.\n- Runs `cargo test -p repo-rules publish` and `cargo package --workspace --locked`, which builds every publishable package from its tarball with the 1.99.0 toolchain from `rust-toolchain.toml`.\n- Runs `cargo run -p xtask -- publish` with `CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}`.\n\nRename the workflow to \"Release\" and put a header comment above it explaining both halves.\n\n**File**: `.github/workflows/ci.yml`\n\nAdd a `package` job on pushes to `main` (not on every PR, because it builds 53 tarballs) that runs `cargo package --workspace --locked`. A manifest change that breaks packaging then shows up within a commit, not on release day. The fast static checks run on every PR through `cargo test -p repo-rules` in `scripts/check-all.sh`.\n\n### 6. Docs: depend on a version, not a tag\n\n**File**: `CHANGELOG.md`\n\nRewrite \"Versioning policy\" around crates.io. Install with `simbiguity = { version = \"0.3\", default-features = false, features = [...] }`, and keep the git-tag form as an alternative. Releasing becomes \"run `xtask release`, push the tag, and the workflow publishes the bridges' browser bundle and all crates\". Add a `changelog.d/publish-to-crates-io.md` (new) fragment. Update the \"Use it from your own Rust program\" snippet in `README.md` to match.\n\n## Reused existing code\n\n- `layer_of`, `LAYER_TABLE`, `may_depend`, `violations`, `umbrella_features` and `package_name` in `repo-rules/src/architecture_tests.rs`: the publish rule is derived from these layers.\n- `dependencies(manifest)` and `crate_dirs(root)` in `repo-rules/src/lib.rs`: the manifest parsing the publish checks build on.\n- `run`, `check_workspace_version`, `workspace_version`, `parse_semver` and `check_tree_ready` in `xtask/src/release.rs`: the existing tag-release command that the publish gate is added to.\n- `readme` / `readme_demos::write_readme` in `xtask/src/release.rs` and `repo-rules/src/readme_demos.rs`: the \"generated region plus staleness test\" pattern reused for crate READMEs.\n- `public_api::write_all` / `public_api::differences` in `repo-rules/src/public_api.rs`: regenerate `api/simbiguity.txt` after the umbrella gains features.\n- `.github/workflows/release.yml`, `scripts/package-release.sh` and `.github/workflows/ci.yml`: the existing tag workflow (browser bundle only) and CI that this plan extends.\n- `OUT_OF_CRATE_INCLUDES` in `repo-rules/src/repo_hygiene_tests.rs`: confirms that only a bridge reaches outside its crate. Every publishable crate's `include_str!` (such as `crates/simbiguity-sky/data/bright-stars.txt` and the level files in `crates/simbiguity-circuits-puzzle/levels/`) stays inside it.\n- `license.workspace = \"MIT OR Apache-2.0\"` in the root `Cargo.toml`: an SPDX expression is all crates.io needs. `include` cannot reach above a crate's directory, so the root `LICENSE-MIT` and `LICENSE-APACHE` are not copied into packages.\n- Existing-implementation survey: nothing equivalent exists. No crate is on crates.io, there is no `cargo publish` or `cargo package` anywhere in `scripts/` or `.github/`, and `xtask release` only tags. The umbrella has 49 `dep:` features covering Engine, Presentation, Foundation and Runtime, but none of the View crates.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `publishable_crate_count_matches_the_layers` | 53 | exact | required | 1 umbrella + 5 foundation + 1 runtime + 37 engine + 6 presentation + 3 view |\n| `bridges_and_tools_are_never_published` | 44 | exact | required | 42 `-wasm` bridges + `repo-rules` + `xtask`, each with `publish = false` |\n| `every_publishable_crate_has_required_metadata` | 0 violations | exact | required | description, license, repository, readme, ≤ 5 keywords, valid categories, docs.rs metadata, `include` |\n| `publishable_path_dependencies_carry_the_workspace_version` | 0 violations | exact | required | `[dependencies]` / `[build-dependencies]`; today 14 entries in 4 crates fail |\n| `publishable_crates_depend_only_on_publishable_crates` | 0 violations | exact | required | catches a re-added `publish = false` on an engine, as ciphers had |\n| `publish_order_of_a_diamond_is_a_then_b_c_then_d` | 4 crates in order a, b, c, d | exact | required | hand-computed fixture: b→a, c→a, d→b, d→c; name breaks the b/c tie |\n| `publish_order_reports_a_cycle_by_name` | 1 error naming 2 crates | exact | required | fixture x→y, y→x returns `PublishError::Cycle` |\n| `real_publish_order_puts_every_dependency_first` | 0 violations | exact | required | for every edge a→b, index(b) < index(a) |\n| `real_publish_order_starts_with_math_and_ends_with_the_umbrella` | 1 = `simbiguity-math`, 53 = `simbiguity` | exact | required | math has no workspace deps; `simbiguity-anim` is 2nd by name tie-break |\n| `packages_ship_only_whitelisted_files` | 0 files outside `include` | exact | required | no `site/`, `tests/`, `capabilities/` or fixtures |\n| `largest_package_stays_small` | <= 4 MiB | — | target | uncompressed; `simbiguity-render/src` is ~1.8 MiB today; crates.io caps uploads at 10 MB |\n| `umbrella_reaches_every_view_crate` | 3 new features | exact | required | `circuits-view`, `physics-view`, `circuits-puzzle` |\n| `a_view_missing_from_the_umbrella_fails` | 1 violation | exact | required | fixture for the widened reachability rule |\n| `crate_readmes_are_current` | 0 stale | exact | required | regenerate with `xtask crate-readmes` |\n| `next_to_publish_skips_versions_already_uploaded` | 2 left of 5 | exact | required | fixture: order of 5 with the first 3 already on the index; resume starts at the 4th |\n| `cargo_package_workspace_verifies` | 0 failures | exact | required | CI `package` job and release `crates` job |\n\n## Scenarios to Demonstrate\n\n- `cargo run -p xtask -- publish-order` prints 53 crates, beginning `simbiguity-math`, `simbiguity-anim`, … and ending `simbiguity`. Adding an engine moves it into place with no list to edit.\n- Re-adding `publish = false` to `simbiguity-ciphers` makes `cargo test -p repo-rules publish` fail with a message saying that `simbiguity` depends on the unpublishable `simbiguity-ciphers`. Removing `version` from one path dependency fails, naming the crate and the dependency.\n- Pushing tag `v0.3.0` runs `release.yml`: the browser bundle is attached to the GitHub release, then the `crates` job publishes all 53 crates in order. A forced rerun after a simulated rate-limit stop skips the ones already uploaded and finishes the rest.\n- A fresh outside project with `simbiguity = { version = \"0.3\", features = [\"physics-view\"] }` builds, and docs.rs shows the umbrella with every feature, including the three new View re-exports.\n- `cargo package -p simbiguity-render --list` shows only `src/**`, `Cargo.toml` and `README.md`: no tests, capabilities or site assets.",
+  "description": "Established one layer-derived crates.io publish rule across all 97 workspace manifests: all 53 Foundation, Runtime, Engine, Presentation, View, and Umbrella crates are publishable with normalized description/license/repository/readme/keywords/categories/docs.rs metadata, versioned workspace path dependencies, strict include whitelists, and generated per-crate README.md files, while all 42 -wasm bridges, repo-rules, and xtask explicitly set publish = false. Allowed Umbrella -> View in the shared layer table (repo-rules/src/layers.rs), widened umbrella reachability to Engine | Presentation | View, added circuits-view/physics-view/circuits-puzzle features and re-exports to crates/simbiguity, and regenerated api/simbiguity.txt. Added zero-dependency publish rules, Kahn topological publish ordering, package whitelist checks, and crate README generation in repo-rules (publish.rs, publish_manifest.rs, publish_files.rs, publish_readme.rs, publish_tests.rs), resumable xtask publish / publish-order / crate-readmes commands and an xtask release publish gate (xtask/src/publish.rs, publish_tests.rs, release.rs), CI package verification (.github/workflows/ci.yml), tag-driven crates.io publishing (.github/workflows/release.yml), and crates.io install docs (CHANGELOG.md, README.md, ARCHITECTURE.md, changelog.d/publish-to-crates-io.md). Also fixed three pre-existing branch test failures by teaching repo-rules/src/test_descriptions.rs and repo-rules/src/timing_budget.rs to ignore raw string literal contents. Scope verdict: all 25 cycle deliverables delivered (plan-1 through plan-6, 3 new files, and all 16 Acceptance Values tests — all 25 marked decided by agent under waived check-ins with verified green tests), none deferred. Disclosures: split repo-rules/src/publish.rs into four focused modules (publish.rs, publish_manifest.rs, publish_files.rs, publish_readme.rs) plus shared layers.rs to stay under the 500-line budget; used `cargo run -p xtask -- publish --dry-run` (packaging all 53 publishable crates with `--locked`) instead of `cargo package --workspace` in ci.yml and release.yml because Cargo `--workspace` attempts to package `publish = false` -wasm bridges; trimmed 8 crates from 6 to 5 keywords, shortened simbiguity-turbid's 21-char keyword to `scattering`, used `all-features = true` for docs.rs on simbiguity-puzzle and simbiguity-circuits-puzzle, and added `required-features` to crates/simbiguity examples; local env lacks PyYAML for workflow YAML parsing and live crates.io upload requires GitHub Actions CARGO_REGISTRY_TOKEN; audience detail preference left unset.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 25 delivered, 0 partly, 0 missing — 170s, 225284 tokens\n  - `plan-1-8739-bring-all-97-manifests-in-line-with`: delivered (crates/simbiguity-ciphers/Cargo.toml:3)\n  - `plan-2-8739-umbrella-reaches-the-view-crates`: delivered (crates/simbiguity/Cargo.toml:82)\n  - `plan-3-8739-publish-rules-as-code-with-tests`: delivered (repo-rules/src/publish.rs:165)\n  - `plan-4-8739-xtask-publish-and-generated-crate`: delivered (xtask/src/publish.rs:119)\n  - `plan-5-8739-release-and-ci-workflows`: delivered (.github/workflows/release.yml:38)\n  - `plan-6-8739-docs-depend-on-a-version-not-a-tag`: delivered (CHANGELOG.md:7)\n  - `plan-file-8739-repo-rules-src-publish-rs`: delivered (repo-rules/src/publish.rs:1)\n  - `plan-file-8739-repo-rules-src-publish-tests-rs`: delivered (repo-rules/src/publish_tests.rs:1)\n  - `plan-file-8739-xtask-src-publish-rs`: delivered (xtask/src/publish.rs:1)\n  - `plan-value-8739-publishable-crate-count-matches`: delivered (repo-rules/src/publish_tests.rs:60)\n  - `plan-value-8739-bridges-and-tools-are-never`: delivered (repo-rules/src/publish_tests.rs:85)\n  - `plan-value-8739-every-publishable-crate-has`: delivered (repo-rules/src/publish_tests.rs:111)\n  - `plan-value-8739-publishable-path-dependencies`: delivered (repo-rules/src/publish_tests.rs:126)\n  - `plan-value-8739-publishable-crates-depend-only`: delivered (repo-rules/src/publish_tests.rs:152)\n  - `plan-value-8739-publish-order-of-a-diamond-is-a`: delivered (repo-rules/src/publish_tests.rs:187)\n  - `plan-value-8739-publish-order-reports-a-cycle`: delivered (repo-rules/src/publish_tests.rs:202)\n  - `plan-value-8739-real-publish-order-puts-every`: delivered (repo-rules/src/publish_tests.rs:226)\n  - `plan-value-8739-real-publish-order-starts-with`: delivered (repo-rules/src/publish_tests.rs:260)\n  - `plan-value-8739-packages-ship-only-whitelisted`: delivered (repo-rules/src/publish_tests.rs:273)\n  - `plan-value-8739-largest-package-stays-small`: delivered (repo-rules/src/publish_tests.rs:298)\n  - `plan-value-8739-umbrella-reaches-every-view`: delivered (repo-rules/src/publish_tests.rs:326)\n  - `plan-value-8739-a-view-missing-from-the`: delivered (repo-rules/src/architecture_tests.rs:487)\n  - `plan-value-8739-crate-readmes-are-current`: delivered (repo-rules/src/publish_tests.rs:367)\n  - `plan-value-8739-next-to-publish-skips-versions`: delivered (xtask/src/publish_tests.rs:51)\n  - `plan-value-8739-cargo-package-workspace-verifies`: delivered (repo-rules/src/publish_tests.rs:386)",
+  "modifiedFiles": [
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/publish-simbiguity-to-crates-io-one-publish-rule-publishable-manifests-a-computed-publish-order-and-tag-driven-cargo.md\t.codeyam/plans/completed/publish-simbiguity-to-crates-io-one-publish-rule-publishable-manifests-a-computed-publish-order-and-tag-driven-cargo.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "status": "modified"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-aeolian-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-anim/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-audio-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-audio/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-bioelectric/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-chemistry-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ciphers/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-colour-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-colour/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-core/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-epidemics-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-flocks-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-flocks/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-geometry/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-hemodynamics/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lava/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-learn/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lightning/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-materials/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-math/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-moisture-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-moisture/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-neurons/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-optics/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-perception/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plot/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-props/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-puzzle/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-quakes/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rivers/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-signals/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-sky/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-snow-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-snow/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-terrain-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-terrain/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-texture/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-turbid/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-walk-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-weather/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/test_descriptions.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/test_descriptions_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/release.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/release_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "changelog.d/publish-to-crates-io.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-anim/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-bioelectric/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-ciphers/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-colour/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-core/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-flocks/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-geometry/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-glaciers/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hemodynamics/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-moisture/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-neurons/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plot/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-props/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-puzzle/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-reference/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-texture/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-thermal/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-turbid/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-weather/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity/README.md",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/layers.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/publish.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/publish_files.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/publish_manifest.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/publish_readme.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/publish_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/publish.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/publish_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 13,
+    "dependencyGraph": 22
+  },
+  "testResults": {
+    "total": 2313,
+    "passed": 2278,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 73,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4561,
+        "passed": 4547
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

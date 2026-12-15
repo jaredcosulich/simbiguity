@@ -15,8 +15,8 @@ explains why the rules exist.
 ## The layers
 
 ```text
-  7  Umbrella       `simbiguity` re-exports engines and presentation behind features
-                         │ (may use 1–4)
+  7  Umbrella       `simbiguity` re-exports engines, presentation and views behind features
+                         │ (may use 1–5)
   6  Bridges        *-wasm: the browser ABI. Nothing depends on a bridge.
                          │ (may use 1–5)
   5  Views & games  *-view, circuits-puzzle: one engine family + presentation
@@ -51,7 +51,7 @@ Every crate under `crates/`, by layer:
 | 4 Presentation | `simbiguity-render`, `simbiguity-reference`, `simbiguity-anim`, `simbiguity-plot`, `simbiguity-props`, `simbiguity-texture` | foundation, runtime, presentation |
 | 5 Views & games | `simbiguity-circuits-view`, `simbiguity-physics-view`, `simbiguity-circuits-puzzle` | layers 1–4 |
 | 6 Bridges | `simbiguity-aeolian-wasm`, `simbiguity-bioelectric-wasm`, `simbiguity-ciphers-wasm`, `simbiguity-circuits-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-epidemics-wasm`, `simbiguity-hemodynamics-wasm`, `simbiguity-lava-wasm`, `simbiguity-learn-wasm`, `simbiguity-lightning-wasm`, `simbiguity-locomotion-wasm`, `simbiguity-neurons-wasm`, `simbiguity-optics-wasm`, `simbiguity-perception-wasm`, `simbiguity-physics-wasm`, `simbiguity-render-wasm`, `simbiguity-rhythms-wasm`, `simbiguity-house-wasm`, `simbiguity-sky-wasm`, `simbiguity-thermal-wasm`, `simbiguity-turbid-wasm`, `simbiguity-waves-wasm`, `simbiguity-weather-wasm`, `simbiguity-audio-wasm`, `simbiguity-walk-wasm`, `simbiguity-fluids-wasm`, `simbiguity-chemistry-wasm`, `simbiguity-colour-wasm`, `simbiguity-moisture-wasm`, `simbiguity-flocks-wasm`, `simbiguity-terrain-wasm`, `simbiguity-plants-wasm`, `simbiguity-snow-wasm`, `simbiguity-life-wasm`, `simbiguity-signals-wasm`, `simbiguity-wind-wasm`, `simbiguity-rivers-wasm`, `simbiguity-morphogenesis-wasm`, `simbiguity-quakes-wasm`, `simbiguity-stigmergy-wasm`, `simbiguity-wildfire-wasm`, `simbiguity-glaciers-wasm` | layers 1–5 |
-| 7 Umbrella | `simbiguity` | layers 1–4 |
+| 7 Umbrella | `simbiguity` | layers 1–5 |
 
 A crate's layer comes from its name when the name says it (`-wasm` is
 always a bridge, `-view` always a view) and from `LAYER_TABLE` in the test
@@ -149,6 +149,9 @@ explains the versioning promise.
    `simbiguity::prelude`, run `cargo run -p xtask -- public-api` to write
    `api/simbiguity-<name>.txt`, and note it under *Unreleased* in
    `CHANGELOG.md`.
+8. It is published automatically; give its manifest the publish metadata
+   (`cargo test -p repo-rules publish` says what is missing) and run
+   `cargo run -p xtask -- crate-readmes`.
 
 Run `cargo test -p repo-rules`; until every step is done it tells you which one
 is missing.

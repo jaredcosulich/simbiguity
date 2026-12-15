@@ -6609,9 +6609,13 @@
         "xtask/src/import_prim_tests.rs::attribute_warnings_name_what_was_dropped",
         "xtask/src/import_prim_tests.rs::no_indices_means_in_order",
         "xtask/src/main_tests.rs::__file_root__",
+        "xtask/src/publish.rs::crate_readmes",
+        "xtask/src/publish.rs::print_order",
+        "xtask/src/publish.rs::run",
         "xtask/src/realism_tests.rs::moonlit_still_scene_payload_and_cli_work",
         "xtask/src/release.rs::changelog",
         "xtask/src/release.rs::changelog_section",
+        "xtask/src/release.rs::check_publish_ready",
         "xtask/src/release.rs::commit_folded_changelog",
         "xtask/src/release.rs::manifest",
         "xtask/src/release.rs::prepare_release_changelog",
@@ -6714,6 +6718,9 @@
         "xtask/src/main.rs::run_subcommand",
         "xtask/src/main.rs::sample_glb_cmd",
         "xtask/src/main.rs::site_report",
+        "xtask/src/publish.rs::crate_readmes",
+        "xtask/src/publish.rs::print_order",
+        "xtask/src/publish.rs::run",
         "xtask/src/realism_breakdown.rs::breakdown_cmd",
         "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_demos.rs::reference_cmd",
@@ -6738,6 +6745,7 @@
         "check_bench",
         "check_cmd",
         "collect",
+        "crate_readmes",
         "demos",
         "first",
         "ground_truth_cmd",
@@ -6745,6 +6753,7 @@
         "map",
         "migrate_all",
         "migrate_budget_file",
+        "print_order",
         "readme",
         "reference_cmd",
         "run",
@@ -7269,6 +7278,449 @@
         "from",
         "len",
         "wrapping_add"
+      ]
+    },
+    "xtask/src/publish.rs::DEFAULT_RATE_LIMIT_WAIT_SECS": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish.rs::rate_limit_wait_secs"
+      ],
+      "imports": [],
+      "name": "DEFAULT_RATE_LIMIT_WAIT_SECS"
+    },
+    "xtask/src/publish.rs::INDEX_POLL_INTERVAL_SECS": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish.rs::wait_for_index"
+      ],
+      "imports": [],
+      "name": "INDEX_POLL_INTERVAL_SECS"
+    },
+    "xtask/src/publish.rs::INDEX_POLL_MAX_ATTEMPTS": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish.rs::wait_for_index"
+      ],
+      "imports": [],
+      "name": "INDEX_POLL_MAX_ATTEMPTS"
+    },
+    "xtask/src/publish.rs::MAX_RATE_LIMIT_RETRIES": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish.rs::publish_one_with_retry"
+      ],
+      "imports": [],
+      "name": "MAX_RATE_LIMIT_RETRIES"
+    },
+    "xtask/src/publish.rs::__file_root__": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish_tests.rs::parse_publish_args_accepts_empty_and_dry_run_and_rejects_unknown",
+        "xtask/src/publish_tests.rs::publish_run_rejects_invalid_args_and_broken_manifests",
+        "xtask/src/publish_tests.rs::scratch_workspace"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "xtask/src/publish.rs::cargo_bin": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish.rs::is_version_published",
+        "xtask/src/publish.rs::publish_one_with_retry",
+        "xtask/src/publish.rs::run_cargo_package"
+      ],
+      "imports": [],
+      "name": "cargo_bin",
+      "namedMethods": [
+        "into",
+        "unwrap_or_else",
+        "var"
+      ]
+    },
+    "xtask/src/publish.rs::collect_already_published": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish.rs::run"
+      ],
+      "imports": [
+        "xtask/src/publish.rs::is_version_published"
+      ],
+      "name": "collect_already_published",
+      "namedMethods": [
+        "cloned",
+        "collect",
+        "filter",
+        "iter"
+      ]
+    },
+    "xtask/src/publish.rs::crate_readmes": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/main.rs::main",
+        "xtask/src/publish_tests.rs::print_order_and_crate_readmes_succeed_on_scratch_workspace"
+      ],
+      "imports": [
+        "xtask/src/main.rs::__file_root__"
+      ],
+      "name": "crate_readmes",
+      "namedMethods": [
+        "map_err",
+        "to_string",
+        "write_crate_readmes"
+      ]
+    },
+    "xtask/src/publish.rs::first_number": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish.rs::rate_limit_wait_secs"
+      ],
+      "imports": [],
+      "name": "first_number",
+      "namedMethods": [
+        "chars",
+        "collect",
+        "find",
+        "is_ascii_digit",
+        "ok",
+        "parse",
+        "take_while"
+      ]
+    },
+    "xtask/src/publish.rs::is_already_uploaded": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish.rs::publish_one_with_retry",
+        "xtask/src/publish_tests.rs::rate_limit_and_already_uploaded_detectors_classify_stderr"
+      ],
+      "imports": [],
+      "name": "is_already_uploaded",
+      "namedMethods": [
+        "contains"
+      ]
+    },
+    "xtask/src/publish.rs::is_rate_limited": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish.rs::publish_one_with_retry",
+        "xtask/src/publish_tests.rs::rate_limit_and_already_uploaded_detectors_classify_stderr"
+      ],
+      "imports": [],
+      "name": "is_rate_limited",
+      "namedMethods": [
+        "contains",
+        "to_ascii_lowercase"
+      ]
+    },
+    "xtask/src/publish.rs::is_version_published": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish.rs::collect_already_published",
+        "xtask/src/publish.rs::wait_for_index"
+      ],
+      "imports": [
+        "xtask/src/publish.rs::cargo_bin"
+      ],
+      "name": "is_version_published",
+      "namedMethods": [
+        "args",
+        "current_dir",
+        "is_ok_and",
+        "new",
+        "output",
+        "success"
+      ]
+    },
+    "xtask/src/publish.rs::next_to_publish": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish.rs::run",
+        "xtask/src/publish_tests.rs::next_to_publish_skips_versions_already_uploaded"
+      ],
+      "imports": [],
+      "name": "next_to_publish",
+      "namedMethods": [
+        "as_str",
+        "cloned",
+        "collect",
+        "contains",
+        "filter",
+        "iter",
+        "map"
+      ]
+    },
+    "xtask/src/publish.rs::parse_publish_args": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish.rs::run",
+        "xtask/src/publish_tests.rs::parse_publish_args_accepts_empty_and_dry_run_and_rejects_unknown"
+      ],
+      "imports": [
+        "xtask/src/publish.rs::run"
+      ],
+      "name": "parse_publish_args",
+      "namedMethods": [
+        "as_str"
+      ]
+    },
+    "xtask/src/publish.rs::print_order": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/main.rs::main",
+        "xtask/src/publish_tests.rs::print_order_and_crate_readmes_succeed_on_scratch_workspace"
+      ],
+      "imports": [
+        "xtask/src/main.rs::__file_root__"
+      ],
+      "name": "print_order",
+      "namedMethods": [
+        "load_workspace_packages",
+        "map_err",
+        "to_string",
+        "workspace_publish_order"
+      ]
+    },
+    "xtask/src/publish.rs::publish_one_with_retry": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish.rs::run"
+      ],
+      "imports": [
+        "xtask/src/publish.rs::MAX_RATE_LIMIT_RETRIES",
+        "xtask/src/publish.rs::cargo_bin",
+        "xtask/src/publish.rs::is_already_uploaded",
+        "xtask/src/publish.rs::is_rate_limited",
+        "xtask/src/publish.rs::rate_limit_wait_secs"
+      ],
+      "name": "publish_one_with_retry",
+      "namedMethods": [
+        "args",
+        "current_dir",
+        "from_secs",
+        "from_utf8_lossy",
+        "map_err",
+        "new",
+        "output",
+        "sleep",
+        "success",
+        "trim"
+      ]
+    },
+    "xtask/src/publish.rs::rate_limit_wait_secs": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish.rs::publish_one_with_retry",
+        "xtask/src/publish_tests.rs::rate_limit_and_already_uploaded_detectors_classify_stderr"
+      ],
+      "imports": [
+        "xtask/src/publish.rs::DEFAULT_RATE_LIMIT_WAIT_SECS",
+        "xtask/src/publish.rs::first_number"
+      ],
+      "name": "rate_limit_wait_secs",
+      "namedMethods": [
+        "clamp",
+        "find",
+        "to_ascii_lowercase"
+      ]
+    },
+    "xtask/src/publish.rs::run": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/main.rs::main",
+        "xtask/src/publish.rs::parse_publish_args",
+        "xtask/src/publish.rs::run_dry_run",
+        "xtask/src/publish_tests.rs::publish_run_rejects_invalid_args_and_broken_manifests"
+      ],
+      "imports": [
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/publish.rs::collect_already_published",
+        "xtask/src/publish.rs::next_to_publish",
+        "xtask/src/publish.rs::parse_publish_args",
+        "xtask/src/publish.rs::publish_one_with_retry",
+        "xtask/src/publish.rs::run_dry_run",
+        "xtask/src/publish.rs::wait_for_index"
+      ],
+      "name": "run",
+      "namedMethods": [
+        "enumerate",
+        "is_empty",
+        "iter",
+        "join",
+        "len",
+        "load_workspace_packages",
+        "map_err",
+        "metadata_violations",
+        "to_string",
+        "workspace_publish_order"
+      ]
+    },
+    "xtask/src/publish.rs::run_cargo_package": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish.rs::run_dry_run"
+      ],
+      "imports": [
+        "xtask/src/publish.rs::cargo_bin"
+      ],
+      "name": "run_cargo_package",
+      "namedMethods": [
+        "args",
+        "current_dir",
+        "map_err",
+        "new",
+        "status",
+        "success"
+      ]
+    },
+    "xtask/src/publish.rs::run_dry_run": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish.rs::run"
+      ],
+      "imports": [
+        "xtask/src/publish.rs::run",
+        "xtask/src/publish.rs::run_cargo_package"
+      ],
+      "name": "run_dry_run",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "len"
+      ]
+    },
+    "xtask/src/publish.rs::wait_for_index": {
+      "filePath": "xtask/src/publish.rs",
+      "importedBy": [
+        "xtask/src/publish.rs::run"
+      ],
+      "imports": [
+        "xtask/src/publish.rs::INDEX_POLL_INTERVAL_SECS",
+        "xtask/src/publish.rs::INDEX_POLL_MAX_ATTEMPTS",
+        "xtask/src/publish.rs::is_version_published"
+      ],
+      "name": "wait_for_index",
+      "namedMethods": [
+        "from_secs",
+        "sleep"
+      ]
+    },
+    "xtask/src/publish_tests.rs::next_to_publish_skips_versions_already_uploaded": {
+      "filePath": "xtask/src/publish_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/publish.rs::next_to_publish",
+        "xtask/src/publish_tests.rs::strings"
+      ],
+      "name": "next_to_publish_skips_versions_already_uploaded",
+      "namedMethods": [
+        "is_empty",
+        "len",
+        "next_to_publish"
+      ]
+    },
+    "xtask/src/publish_tests.rs::parse_publish_args_accepts_empty_and_dry_run_and_rejects_unknown": {
+      "filePath": "xtask/src/publish_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/publish.rs::__file_root__",
+        "xtask/src/publish.rs::parse_publish_args",
+        "xtask/src/publish_tests.rs::strings"
+      ],
+      "name": "parse_publish_args_accepts_empty_and_dry_run_and_rejects_unknown",
+      "namedMethods": [
+        "contains",
+        "parse_publish_args",
+        "unwrap_err"
+      ]
+    },
+    "xtask/src/publish_tests.rs::print_order_and_crate_readmes_succeed_on_scratch_workspace": {
+      "filePath": "xtask/src/publish_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/publish.rs::crate_readmes",
+        "xtask/src/publish.rs::print_order",
+        "xtask/src/publish_tests.rs::scratch_workspace"
+      ],
+      "name": "print_order_and_crate_readmes_succeed_on_scratch_workspace",
+      "namedMethods": [
+        "crate_readmes",
+        "exists",
+        "expect",
+        "is_file",
+        "join",
+        "print_order",
+        "remove_dir_all"
+      ]
+    },
+    "xtask/src/publish_tests.rs::publish_run_rejects_invalid_args_and_broken_manifests": {
+      "filePath": "xtask/src/publish_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/publish.rs::__file_root__",
+        "xtask/src/publish.rs::run",
+        "xtask/src/publish_tests.rs::scratch_workspace",
+        "xtask/src/publish_tests.rs::strings"
+      ],
+      "name": "publish_run_rejects_invalid_args_and_broken_manifests",
+      "namedMethods": [
+        "contains",
+        "expect",
+        "join",
+        "remove_dir_all",
+        "run",
+        "unwrap_err",
+        "write"
+      ]
+    },
+    "xtask/src/publish_tests.rs::rate_limit_and_already_uploaded_detectors_classify_stderr": {
+      "filePath": "xtask/src/publish_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/publish.rs::is_already_uploaded",
+        "xtask/src/publish.rs::is_rate_limited",
+        "xtask/src/publish.rs::rate_limit_wait_secs"
+      ],
+      "name": "rate_limit_and_already_uploaded_detectors_classify_stderr",
+      "namedMethods": [
+        "is_already_uploaded",
+        "is_rate_limited",
+        "rate_limit_wait_secs"
+      ]
+    },
+    "xtask/src/publish_tests.rs::scratch_workspace": {
+      "filePath": "xtask/src/publish_tests.rs",
+      "importedBy": [
+        "xtask/src/publish_tests.rs::print_order_and_crate_readmes_succeed_on_scratch_workspace",
+        "xtask/src/publish_tests.rs::publish_run_rejects_invalid_args_and_broken_manifests"
+      ],
+      "imports": [
+        "xtask/src/publish.rs::__file_root__"
+      ],
+      "name": "scratch_workspace",
+      "namedMethods": [
+        "create_dir_all",
+        "expect",
+        "id",
+        "join",
+        "process",
+        "remove_dir_all",
+        "temp_dir",
+        "write"
+      ]
+    },
+    "xtask/src/publish_tests.rs::strings": {
+      "filePath": "xtask/src/publish_tests.rs",
+      "importedBy": [
+        "xtask/src/publish_tests.rs::next_to_publish_skips_versions_already_uploaded",
+        "xtask/src/publish_tests.rs::parse_publish_args_accepts_empty_and_dry_run_and_rejects_unknown",
+        "xtask/src/publish_tests.rs::publish_run_rejects_invalid_args_and_broken_manifests"
+      ],
+      "imports": [],
+      "name": "strings",
+      "namedMethods": [
+        "collect",
+        "iter",
+        "map",
+        "to_string"
       ]
     },
     "xtask/src/realism.rs::__file_root__": {
@@ -12413,6 +12865,26 @@
         "join"
       ]
     },
+    "xtask/src/release.rs::check_publish_ready": {
+      "filePath": "xtask/src/release.rs",
+      "importedBy": [
+        "xtask/src/release.rs::run"
+      ],
+      "imports": [
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/release.rs::run"
+      ],
+      "name": "check_publish_ready",
+      "namedMethods": [
+        "crate_readme_diffs",
+        "is_empty",
+        "join",
+        "load_workspace_packages",
+        "map_err",
+        "metadata_violations",
+        "to_string"
+      ]
+    },
     "xtask/src/release.rs::check_tree_ready": {
       "filePath": "xtask/src/release.rs",
       "importedBy": [
@@ -12465,7 +12937,6 @@
       "filePath": "xtask/src/release.rs",
       "importedBy": [
         "xtask/src/main.rs::main",
-        "xtask/src/main.rs::main",
         "xtask/src/release.rs::manifest"
       ],
       "imports": [
@@ -12501,13 +12972,9 @@
       "filePath": "xtask/src/release.rs",
       "importedBy": [
         "xtask/src/main.rs::main",
-        "xtask/src/main.rs::main",
-        "xtask/src/release.rs::check_workspace_version",
         "xtask/src/release.rs::check_workspace_version",
         "xtask/src/release.rs::demos",
         "xtask/src/release.rs::run",
-        "xtask/src/release.rs::run",
-        "xtask/src/release.rs::workspace_version",
         "xtask/src/release.rs::workspace_version"
       ],
       "imports": [
@@ -12616,12 +13083,14 @@
       "importedBy": [
         "xtask/src/main.rs::main",
         "xtask/src/release.rs::check_listings_current",
+        "xtask/src/release.rs::check_publish_ready",
         "xtask/src/release.rs::parse_args"
       ],
       "imports": [
         "xtask/src/main.rs::__file_root__",
         "xtask/src/release.rs::changelog",
         "xtask/src/release.rs::check_listings_current",
+        "xtask/src/release.rs::check_publish_ready",
         "xtask/src/release.rs::check_tree_ready",
         "xtask/src/release.rs::check_workspace_version",
         "xtask/src/release.rs::commit_folded_changelog",
@@ -21466,6 +21935,7 @@
         "xtask/src/libtest_output.rs",
         "xtask/src/main_tests.rs",
         "xtask/src/png_decode.rs",
+        "xtask/src/publish.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism_breakdown.rs",
         "xtask/src/realism_breakdown_nodes.rs",
@@ -21521,7 +21991,9 @@
         "xtask/src/import_prim_tests.rs",
         "xtask/src/import_prim_tests.rs",
         "xtask/src/main_tests.rs",
+        "xtask/src/publish.rs",
         "xtask/src/realism_tests.rs",
+        "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
@@ -21563,6 +22035,10 @@
         "xtask/src/libtest_output.rs",
         "xtask/src/main_tests.rs",
         "xtask/src/png_decode.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism_breakdown.rs",
         "xtask/src/realism_breakdown.rs",
@@ -21652,6 +22128,86 @@
       "imports": [
         "crates/simbiguity-texture/src/image.rs",
         "xtask/src/deflate.rs"
+      ]
+    },
+    "xtask/src/publish.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "declaresModules": [
+        "xtask/src/publish_tests.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/publish_tests.rs",
+        "xtask/src/release_tests.rs"
+      ],
+      "imports": [
+        "xtask/src/main.rs",
+        "xtask/src/publish_tests.rs"
+      ],
+      "testGatedModules": [
+        "xtask/src/publish_tests.rs"
+      ]
+    },
+    "xtask/src/publish_tests.rs": {
+      "declaredBy": [
+        "xtask/src/publish.rs"
+      ],
+      "importedBy": [
+        "xtask/src/publish.rs"
+      ],
+      "imports": [
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs",
+        "xtask/src/publish.rs"
       ]
     },
     "xtask/src/realism.rs": {
@@ -22142,9 +22698,11 @@
         "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs"
       ],
       "imports": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs"
@@ -22158,6 +22716,8 @@
         "xtask/src/main.rs"
       ],
       "imports": [
+        "xtask/src/publish.rs",
+        "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
@@ -22699,9 +23259,12 @@
     },
     "xtask/src/timing_survey.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],

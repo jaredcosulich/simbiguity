@@ -357,3 +357,23 @@ fn tests_without_doc_comment() {
         missing.join("\n")
     );
 }
+
+/// `scan_source` ignores `#[test]` attributes embedded inside multiline raw
+/// string literals (such as source fixtures in parser unit tests).
+#[test]
+fn scan_source_ignores_tests_inside_raw_string_literals() {
+    let src = concat!(
+        "/// Real test with an embedded Rust source fixture.\n",
+        "#[test]\n",
+        "fn real_parser_test() {\n",
+        "    let fixture = r#\"\n",
+        "#[test]\n",
+        "fn fake_embedded_test() {}\n",
+        "\"#;\n",
+        "    assert!(!fixture.is_empty());\n",
+        "}\n",
+    );
+    let (found, _) = scan_source(src, &[], "src/lib.rs");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].path, "real_parser_test");
+}

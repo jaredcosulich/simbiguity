@@ -4230,6 +4230,28 @@
     "testFile": "crates/simbiguity-physics/src/collide.rs"
   },
   {
+    "description": "Parses a TOML string array for keywords, categories, or include and stores it on PackageFacts.",
+    "filePath": "repo-rules/src/publish_manifest.rs",
+    "name": "apply_package_array",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
+    "description": "Applies one key-value pair from a manifest [package] table onto PackageFacts.",
+    "filePath": "repo-rules/src/publish_manifest.rs",
+    "name": "apply_package_field",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
     "description": "Splits seam vertices as needed and writes packed [0, 1]^2 lightmap UVs onto each mesh.",
     "filePath": "crates/simbiguity-geometry/src/lightmap_uv/pack.rs",
     "name": "apply_packed_charts",
@@ -10208,6 +10230,17 @@
     "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
+    "description": "Resolves the Cargo binary path from the CARGO environment variable with fallback to cargo.",
+    "filePath": "xtask/src/publish.rs",
+    "name": "cargo_bin",
+    "tags": [
+      "xtask",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "xtask/src/publish_tests.rs"
+  },
+  {
     "description": "Verifies that libtest positional filters after -- in a cargo test command allow test_name to run, respecting --exact and ignoring shell passthrough tokens.",
     "filePath": "repo-rules/src/reference_convergence_gate.rs",
     "name": "cargo_test_filter_matches_test",
@@ -11002,6 +11035,17 @@
     "testFile": "xtask/src/realism_ground_truth.rs"
   },
   {
+    "description": "Validates that a publishable crate defines a non-empty include whitelist with no forbidden paths.",
+    "filePath": "repo-rules/src/publish.rs",
+    "name": "check_include_patterns",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
     "description": "Encodes and decodes a SetLights command with n lights, returning OK or a too-many-lights error.",
     "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
     "name": "check_lights",
@@ -11202,6 +11246,28 @@
     "testFile": "repo-rules/src/static_checks_tests.rs"
   },
   {
+    "description": "Validates required crates.io and docs.rs [package] fields on a publishable crate.",
+    "filePath": "repo-rules/src/publish.rs",
+    "name": "check_package_metadata",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
+    "description": "Validates that every publishable crate's workspace path dependencies carry the workspace version and target publishable crates.",
+    "filePath": "repo-rules/src/publish.rs",
+    "name": "check_path_dependencies",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
     "description": "Validates that a scalar parameter is finite and strictly positive, returning LifeError::InvalidParameter otherwise.",
     "filePath": "crates/simbiguity-life/src/error.rs",
     "name": "check_pos",
@@ -11340,6 +11406,18 @@
       "hemodynamics"
     ],
     "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
+  },
+  {
+    "description": "Verifies publish manifest rules and per-crate README freshness as part of xtask release.",
+    "filePath": "xtask/src/release.rs",
+    "name": "check_publish_ready",
+    "tags": [
+      "xtask",
+      "crates-io",
+      "publish",
+      "release"
+    ],
+    "testFile": "xtask/src/release_tests.rs"
   },
   {
     "description": "Validates that a floating-point aeolian parameter is finite and within an inclusive range.",
@@ -14545,6 +14623,17 @@
     ]
   },
   {
+    "description": "Queries crates.io sparse index via cargo info to list crates already uploaded at the target version.",
+    "filePath": "xtask/src/publish.rs",
+    "name": "collect_already_published",
+    "tags": [
+      "xtask",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "xtask/src/publish_tests.rs"
+  },
+  {
     "description": "Joins continuation lines of a multi-line TOML string array until its closing bracket.",
     "filePath": "repo-rules/src/readme_demos_parse.rs",
     "name": "collect_array_value",
@@ -14593,6 +14682,17 @@
       "masked"
     ],
     "testFile": "crates/simbiguity-learn/src/masked_tests.rs"
+  },
+  {
+    "description": "Recursively walks a crate directory collecting relative paths and byte sizes matching the include whitelist.",
+    "filePath": "repo-rules/src/publish_files.rs",
+    "name": "collect_matching",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
     "description": "Counts dynamic glass, porcelain and brass pieces in the Breakage world and assembles BreakageReadouts.",
@@ -16531,6 +16631,28 @@
       "realtime-budget"
     ],
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+  },
+  {
+    "description": "Compares each publishable crate's README.md on disk against the generated contents and lists missing or stale files.",
+    "filePath": "repo-rules/src/publish_readme.rs",
+    "name": "crate_readme_diffs",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
+    "description": "Implements the xtask crate-readmes subcommand to regenerate per-crate README.md files.",
+    "filePath": "xtask/src/publish.rs",
+    "name": "crate_readmes",
+    "tags": [
+      "xtask",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "xtask/src/publish_tests.rs"
   },
   {
     "description": "Helper for crc32",
@@ -23751,6 +23873,17 @@
     "testFile": "site/examples/box-drop/load-physics.test.js"
   },
   {
+    "description": "Loads workspace packages and renders the expected README.md contents for every publishable crate.",
+    "filePath": "repo-rules/src/publish_readme.rs",
+    "name": "expected_crate_readmes",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
     "description": "Computes exact rational genotype proportions from the full Punnett square of two parents.",
     "filePath": "crates/simbiguity-life/src/genetics.rs",
     "name": "expected_genotype_ratios",
@@ -23944,6 +24077,17 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
+    "description": "Extracts the first prose paragraph from a crate's src/lib.rs inner doc comments.",
+    "filePath": "repo-rules/src/publish_readme.rs",
+    "name": "extract_lead_paragraph",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
     "description": "Extracts ASCII alphabetic characters from text as lowercase 0..26 letter indices, stripping whitespace and punctuation.",
@@ -25715,6 +25859,16 @@
     }
   },
   {
+    "description": "Finds the closing delimiter of a Rust raw string literal matching the given hash count.",
+    "filePath": "repo-rules/src/test_descriptions.rs",
+    "name": "find_raw_close",
+    "tags": [
+      "repo-rules",
+      "test-descriptions"
+    ],
+    "testFile": "repo-rules/src/test_descriptions_tests.rs"
+  },
+  {
     "description": "Locates a named entry in editor.json's staticChecks array, returning an error when staticChecks is absent.",
     "filePath": "repo-rules/src/static_checks.rs",
     "name": "find_static_check",
@@ -25918,6 +26072,17 @@
       "public-api"
     ],
     "testFile": "repo-rules/src/public_api_tests.rs"
+  },
+  {
+    "description": "Parses the first unsigned decimal integer appearing in a stderr slice.",
+    "filePath": "xtask/src/publish.rs",
+    "name": "first_number",
+    "tags": [
+      "xtask",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "xtask/src/publish_tests.rs"
   },
   {
     "description": "Builds the streamlined sardine mesh instanced across the underwater school.",
@@ -27379,6 +27544,17 @@
       "material-calibration"
     ],
     "testFile": "crates/simbiguity-texture/src/calibrated.rs"
+  },
+  {
+    "description": "Filters a crate's packaged file list for non-library paths that must never be shipped to crates.io.",
+    "filePath": "repo-rules/src/publish_files.rs",
+    "name": "forbidden_packaged_files",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
     "description": "Normalizes a WebGPU GPUAdapter info object into a plain JSON-serializable summary including the isFallbackAdapter flag.",
@@ -29736,6 +29912,17 @@
       "transmission"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/glass_scenes.rs"
+  },
+  {
+    "description": "Matches a crate-relative file path against a literal, recursive subtree, or single-directory wildcard pattern.",
+    "filePath": "repo-rules/src/publish_files.rs",
+    "name": "glob_match",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
     "description": "Matches a repo-relative path against editor.json glob patterns including prefix/**/suffix, **/*.ext, prefix/**, and **/filename.",
@@ -33332,6 +33519,17 @@
     "testFile": "site/demos/walk/runner.test.js"
   },
   {
+    "description": "Detects crates.io stderr messages indicating that the target crate version is already uploaded.",
+    "filePath": "xtask/src/publish.rs",
+    "name": "is_already_uploaded",
+    "tags": [
+      "xtask",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "xtask/src/publish_tests.rs"
+  },
+  {
     "description": "Checks whether a node contacts another solid on its sides or top within tolerance.",
     "filePath": "xtask/src/realism_checks.rs",
     "name": "is_attached_to_neighbor",
@@ -33367,6 +33565,17 @@
       "public-api"
     ],
     "testFile": "repo-rules/src/public_api_tests.rs"
+  },
+  {
+    "description": "Checks whether a crate-relative path or include pattern points at forbidden test, site, capability, or fixture files.",
+    "filePath": "repo-rules/src/publish_files.rs",
+    "name": "is_forbidden_path",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
     "description": "Gregorian leap-year rule: every 4 years, except centuries not divisible by 400.",
@@ -33423,6 +33632,38 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns true when a crate's architectural layer is published to crates.io (all layers under crates/ except Bridge).",
+    "filePath": "repo-rules/src/publish.rs",
+    "name": "is_publishable",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
+    "description": "Detects crates.io HTTP 429 or rate-limit throttling responses in cargo publish stderr.",
+    "filePath": "xtask/src/publish.rs",
+    "name": "is_rate_limited",
+    "tags": [
+      "xtask",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "xtask/src/publish_tests.rs"
+  },
+  {
+    "description": "Checks whether an r byte begins a raw string or raw byte string literal prefix.",
+    "filePath": "repo-rules/src/test_descriptions.rs",
+    "name": "is_raw_prefix_start",
+    "tags": [
+      "repo-rules",
+      "test-descriptions"
+    ],
+    "testFile": "repo-rules/src/test_descriptions_tests.rs"
   },
   {
     "description": "Returns true when a trimmed baseline comment line is a non-empty '# reason:' justification comment.",
@@ -33489,6 +33730,39 @@
       "public-api"
     ],
     "testFile": "repo-rules/src/public_api_tests.rs"
+  },
+  {
+    "description": "Checks whether a category slug is in the accepted crates.io category table.",
+    "filePath": "repo-rules/src/publish.rs",
+    "name": "is_valid_category",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
+    "description": "Checks whether a keyword obeys crates.io length and ASCII character constraints.",
+    "filePath": "repo-rules/src/publish.rs",
+    "name": "is_valid_keyword",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
+    "description": "Runs cargo info against the crates-io sparse index to check whether name@version is published.",
+    "filePath": "xtask/src/publish.rs",
+    "name": "is_version_published",
+    "tags": [
+      "xtask",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "xtask/src/publish_tests.rs"
   },
   {
     "description": "Returns true when a YAML run value header introduces a literal or folded block scalar.",
@@ -34670,6 +34944,17 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour/src/paint.rs"
+  },
+  {
+    "description": "Maps a workspace crate name to its architectural Layer from suffix rules and LAYER_TABLE.",
+    "filePath": "repo-rules/src/layers.rs",
+    "name": "layer_of",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
     "description": "Computes normalized mixture sampling probabilities for clearcoat, sheen, specular and diffuse BSDF lobes.",
@@ -36873,6 +37158,17 @@
     }
   },
   {
+    "description": "Loads the workspace version and parsed PackageFacts for every crate under crates/ plus repo-rules and xtask.",
+    "filePath": "repo-rules/src/publish_manifest.rs",
+    "name": "load_workspace_packages",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
     "description": "Loads and parses all per-crate timing-inventory.toml files across the workspace.",
     "filePath": "repo-rules/src/timing_inventory.rs",
     "name": "load_workspace_timing_inventory",
@@ -38889,6 +39185,17 @@
     "testFile": "crates/simbiguity-colour/src/paint.rs"
   },
   {
+    "description": "Returns true if a crate-relative path matches any pattern in a manifest include whitelist.",
+    "filePath": "repo-rules/src/publish_files.rs",
+    "name": "matches_include",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
     "description": "Looks a material up in the shared catalog, as an audio error if unknown.",
     "filePath": "crates/simbiguity-audio/src/materials.rs",
     "name": "material",
@@ -39095,6 +39402,17 @@
       "locomotion"
     ],
     "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
+  },
+  {
+    "description": "Reports whether a crate in one architectural Layer is permitted to depend on another Layer.",
+    "filePath": "repo-rules/src/layers.rs",
+    "name": "may_depend",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
     "description": "Spawns a higher-order lateral root tip when inter-branch spacing behind the apex is reached",
@@ -39515,6 +39833,17 @@
       "night-vision"
     ],
     "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
+    "description": "Checks all workspace packages against the crates.io publish rule and required manifest metadata.",
+    "filePath": "repo-rules/src/publish.rs",
+    "name": "metadata_violations",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
     "description": "Parses and clamps the metal substrate id and oxide thin-film thickness (0-400 nm) from the materials demo URL hash.",
@@ -41376,6 +41705,17 @@
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
+    "description": "Filters a topological publish order to omit crates already published on crates.io.",
+    "filePath": "xtask/src/publish.rs",
+    "name": "next_to_publish",
+    "tags": [
+      "xtask",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "xtask/src/publish_tests.rs"
+  },
+  {
     "description": "Builds the Night view class over the render bridge's exports: modes as numbers, meshes and frames copied out of linear memory, named readouts.",
     "filePath": "site/js/night-bridge.js",
     "name": "nightClass",
@@ -42837,6 +43177,17 @@
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
   },
   {
+    "description": "Walks a crate directory and returns all files matching its include whitelist with byte sizes sorted by path.",
+    "filePath": "repo-rules/src/publish_files.rs",
+    "name": "package_files",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
     "description": "Maps a repo-relative inventory file path (`crates/<pkg>/...` or `xtask/...`) to its Cargo package name.",
     "filePath": "xtask/src/timing_survey.rs",
     "name": "package_for_inventory_file",
@@ -42852,6 +43203,17 @@
       "realtime-budget"
     ],
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+  },
+  {
+    "description": "Sums the uncompressed byte sizes of all files selected for a crate tarball.",
+    "filePath": "repo-rules/src/publish_files.rs",
+    "name": "package_size_bytes",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
     "description": "Pads an inclusive liquid box `(lo, hi)` by 1 cell on every active side, clamped to `grid.dims()`, ensuring x and y are at least 2 cells wide so a valid sub-[`Grid`] can be constructed. Returns half-open `(sub_lo, sub_hi)`.",
@@ -43666,6 +44028,17 @@
     "testFile": "crates/simbiguity-sky/src/stars.rs"
   },
   {
+    "description": "Parses a crate's Cargo.toml text into PackageFacts without external TOML dependencies.",
+    "filePath": "repo-rules/src/publish_manifest.rs",
+    "name": "parse_manifest",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
     "description": "Parses glTF KHR_materials_transmission, KHR_materials_ior, and KHR_materials_volume material extensions into MaterialTransmission.",
     "filePath": "xtask/src/gltf.rs",
     "name": "parse_material_transmission",
@@ -43745,6 +44118,17 @@
     "testFile": "repo-rules/src/realtime_budget_proof.rs"
   },
   {
+    "description": "Parses an inline TOML dependency table containing a path entry into a PathDep with optional version.",
+    "filePath": "repo-rules/src/publish_manifest.rs",
+    "name": "parse_path_dep",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
     "description": "Extracts a named WASM artifact byte budget from site/pkg-budget.txt.",
     "filePath": "xtask/src/budget_restore.rs",
     "name": "parse_pkg_budget_bytes",
@@ -43774,6 +44158,17 @@
     "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
     "name": "parse_preconditioner_or_fail",
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Parses CLI flags for xtask publish [--dry-run] and rejects unknown arguments.",
+    "filePath": "xtask/src/publish.rs",
+    "name": "parse_publish_args",
+    "tags": [
+      "xtask",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "xtask/src/publish_tests.rs"
   },
   {
     "description": "Parse min_ratio speedup floor entries from a benchmark budget file",
@@ -43889,6 +44284,17 @@
       "readme"
     ],
     "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
+    "description": "Extracts unquoted string items from a TOML bracketed string array.",
+    "filePath": "repo-rules/src/publish_manifest.rs",
+    "name": "parse_string_array",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
     "description": "Parses a bracketed TOML array of quoted crate names.",
@@ -48402,6 +48808,17 @@
     }
   },
   {
+    "description": "Implements the xtask publish-order subcommand printing the computed publish order one crate per line.",
+    "filePath": "xtask/src/publish.rs",
+    "name": "print_order",
+    "tags": [
+      "xtask",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "xtask/src/publish_tests.rs"
+  },
+  {
     "description": "Prints flagship room geometry, BVH, material, light, and live probe counts to stdout.",
     "filePath": "xtask/src/webgpu_prototype.rs",
     "name": "print_scene_inventory",
@@ -48955,6 +49372,28 @@
       "public-api"
     ],
     "testFile": "repo-rules/src/public_api_tests.rs"
+  },
+  {
+    "description": "Runs cargo publish for one crate with idempotent skip handling and HTTP 429 retry backoff.",
+    "filePath": "xtask/src/publish.rs",
+    "name": "publish_one_with_retry",
+    "tags": [
+      "xtask",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "xtask/src/publish_tests.rs"
+  },
+  {
+    "description": "Computes a deterministic topological publish order using Kahn's algorithm with alphabetical tie-breaking.",
+    "filePath": "repo-rules/src/publish.rs",
+    "name": "publish_order",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
     "description": "Constructs a seeded pufferfish-maze Pattern on a periodic plane.",
@@ -50216,6 +50655,17 @@
       "chemistry"
     ],
     "testFile": "crates/simbiguity-chemistry/src/rates.rs"
+  },
+  {
+    "description": "Extracts a clamped Retry-After wait duration in seconds from crates.io rate-limit stderr.",
+    "filePath": "xtask/src/publish.rs",
+    "name": "rate_limit_wait_secs",
+    "tags": [
+      "xtask",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "xtask/src/publish_tests.rs"
   },
   {
     "description": "The rate constant that takes a fresh reaction to a progress in a time.",
@@ -53097,6 +53547,17 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Renders the deterministic generated crates/<name>/README.md markdown with install snippet and docs.rs link.",
+    "filePath": "repo-rules/src/publish_readme.rs",
+    "name": "render_crate_readme",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
     "description": "Renders readme-enabled DemoMeta entries into Markdown bullet items with indented continuation lines.",
@@ -57198,6 +57659,17 @@
     }
   },
   {
+    "description": "Entry point for xtask publish [--dry-run] validating manifests and packaging or publishing all crates in order.",
+    "filePath": "xtask/src/publish.rs",
+    "name": "run",
+    "tags": [
+      "xtask",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "xtask/src/publish_tests.rs"
+  },
+  {
     "description": "The release command: checks the version, workspace version, changelog notes, API listings and git state, then creates the annotated tag unless --dry-run.",
     "filePath": "xtask/src/release.rs",
     "name": "run",
@@ -57381,6 +57853,17 @@
     "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
   },
   {
+    "description": "Invokes cargo package --locked for every publishable crate in computed publish order.",
+    "filePath": "xtask/src/publish.rs",
+    "name": "run_cargo_package",
+    "tags": [
+      "xtask",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "xtask/src/publish_tests.rs"
+  },
+  {
     "description": "CLI handler for xtask realism that scores all canonical demos and prints a summary table.",
     "filePath": "xtask/src/realism_demos.rs",
     "name": "run_cmd",
@@ -57401,6 +57884,17 @@
     "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
     "name": "run_colorchecker_rgb_pipeline",
     "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
+  },
+  {
+    "description": "Prints the planned publish order and verifies all tarballs via run_cargo_package without uploading.",
+    "filePath": "xtask/src/publish.rs",
+    "name": "run_dry_run",
+    "tags": [
+      "xtask",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "xtask/src/publish_tests.rs"
   },
   {
     "description": "Sweeps dense full-geometry probe grids on flagship-room Noon and prints live-vs-reference FLIP deltas.",
@@ -59917,6 +60411,17 @@
       "waves"
     ],
     "testFile": "site/demos/waves/format.test.js"
+  },
+  {
+    "description": "Returns the MAJOR.MINOR version prefix used in generated Cargo.toml install snippets.",
+    "filePath": "repo-rules/src/publish_readme.rs",
+    "name": "short_version",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
     "description": "Updates the readouts and explanation panels when what they show has changed.",
@@ -62459,6 +62964,17 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Splits a TOML inline table or array slice on commas outside quotes and nested brackets.",
+    "filePath": "repo-rules/src/publish_manifest.rs",
+    "name": "split_top_level_commas",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
     "description": "Luminous intensity of a spot light with its flux concentrated in a cone of given outer angle.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "spot_candela",
@@ -64303,6 +64819,17 @@
       "reference-convergence"
     ],
     "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
+  },
+  {
+    "description": "Strips a trailing TOML # comment while preserving hash characters inside double-quoted strings.",
+    "filePath": "repo-rules/src/publish_manifest.rs",
+    "name": "strip_toml_comment",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
     "description": "Removes a pub or pub(...) prefix from a line.",
@@ -67915,6 +68442,17 @@
     "testFile": "site/demos/forest/stand-view.test.js"
   },
   {
+    "description": "Unwraps a double-quoted TOML string literal and unescapes quotes and backslashes.",
+    "filePath": "repo-rules/src/publish_manifest.rs",
+    "name": "unquote",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
     "description": "Panic-free fallback constructing a default WeatherSim when Climate::default is known valid.",
     "filePath": "crates/simbiguity-snow-wasm/src/presets.rs",
     "name": "unreachable_fallback",
@@ -68349,6 +68887,16 @@
       "locomotion"
     ],
     "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
+  },
+  {
+    "description": "Advances multiline raw-string literal tracking across a single Rust source line.",
+    "filePath": "repo-rules/src/test_descriptions.rs",
+    "name": "update_raw_string_state",
+    "tags": [
+      "repo-rules",
+      "test-descriptions"
+    ],
+    "testFile": "repo-rules/src/test_descriptions_tests.rs"
   },
   {
     "description": "Refreshes seasonal ground and leaf materials, sun position, and foliage instances without rebuilding wood",
@@ -69299,6 +69847,17 @@
     "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
     "name": "waitForPageOrigin",
     "testFile": "site/integration/webgpu-photo-parity.test.js"
+  },
+  {
+    "description": "Polls crates.io sparse index until a newly published crate version becomes visible to dependants.",
+    "filePath": "xtask/src/publish.rs",
+    "name": "wait_for_index",
+    "tags": [
+      "xtask",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "xtask/src/publish_tests.rs"
   },
   {
     "description": "Wakes every sleeping body joined through any chain of joints to an awake one.",
@@ -73657,6 +74216,39 @@
     "testFile": "crates/simbiguity-texture/src/cloth.rs"
   },
   {
+    "description": "Reads a named quoted field from the [workspace.package] table of the root Cargo.toml.",
+    "filePath": "repo-rules/src/publish_manifest.rs",
+    "name": "workspace_package_field",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
+    "description": "Builds the workspace dependency edge list for publishable crates and returns their topological publish order.",
+    "filePath": "repo-rules/src/publish.rs",
+    "name": "workspace_publish_order",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
+    "description": "Reads [workspace.package] repository from the root Cargo.toml.",
+    "filePath": "repo-rules/src/publish_manifest.rs",
+    "name": "workspace_repository",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
     "description": "The repository URL from the workspace Cargo.toml.",
     "filePath": "xtask/src/main.rs",
     "name": "workspace_repository",
@@ -73678,6 +74270,17 @@
       "realtime-budget"
     ],
     "testFile": "repo-rules/src/bin/realtime_budget_crates.rs"
+  },
+  {
+    "description": "Reads [workspace.package] version from the root Cargo.toml.",
+    "filePath": "repo-rules/src/publish_manifest.rs",
+    "name": "workspace_version",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
     "description": "The version in the manifest's [workspace.package] table.",
@@ -74445,6 +75048,17 @@
       "justification": "Writes side-by-side comparison PNGs to disk for the investigation report; the PNG encoder it calls is unit-tested.",
       "kind": "no-isolation-harness"
     }
+  },
+  {
+    "description": "Writes generated crates/<name>/README.md files for all publishable crates when missing or changed.",
+    "filePath": "repo-rules/src/publish_readme.rs",
+    "name": "write_crate_readmes",
+    "tags": [
+      "repo-rules",
+      "crates-io",
+      "publish"
+    ],
+    "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
     "description": "Serializes a Mendelian CrossReport (parents, chi-squared, Punnett grid, ratios, sample preview) to JSON.",

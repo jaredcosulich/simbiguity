@@ -30,6 +30,7 @@ mod import_mesh;
 mod import_prim;
 mod libtest_output;
 mod png_decode;
+mod publish;
 mod realism;
 mod realism_breakdown;
 mod realism_breakdown_nodes;
@@ -65,7 +66,7 @@ mod webgpu_prototype_tests;
 
 pub(crate) use repo_rules::{
     bridge_exports, capabilities, changelog, crate_dirs, dependencies, json, public_api,
-    readme_demos, test_descriptions, wasm_budget,
+    publish as publish_rules, readme_demos, test_descriptions, wasm_budget,
 };
 
 use std::fs::{self, File};
@@ -118,6 +119,13 @@ fn main() -> ExitCode {
         Some("manifest") => run_subcommand("manifest", release::manifest(&repo_root())),
         Some("demos") => run_subcommand("demos", release::demos(&repo_root())),
         Some("changelog") => run_subcommand("changelog", release::changelog(&repo_root())),
+        Some("crate-readmes") => {
+            run_subcommand("crate-readmes", publish::crate_readmes(&repo_root()))
+        }
+        Some("publish-order") => {
+            run_subcommand("publish-order", publish::print_order(&repo_root()))
+        }
+        Some("publish") => run_subcommand("publish", publish::run(&repo_root(), &args[1..])),
         Some("release") => run_subcommand("release", release::run(&repo_root(), &args[1..])),
         Some("shader-parity-ref") => {
             run_subcommand("shader-parity-ref", shader_parity::run(&args[1..]))
@@ -133,7 +141,7 @@ fn main() -> ExitCode {
         Some("timing-survey") => run_subcommand("timing-survey", timing_survey::run(&repo_root())),
         _ => {
             eprintln!(
-                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- ground-truth [--samples <n>]\n       cargo run -p xtask -- moonlit-twinkle [--width <w>] [--height <h>] [--frames <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- exports\n       cargo run -p xtask -- readme\n       cargo run -p xtask -- manifest\n       cargo run -p xtask -- demos\n       cargo run -p xtask -- changelog\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite|moonlit-twinkle> [options]\n       cargo run -p xtask -- fit-material [--material <id>] [--cache-dir <dir>] [--date <YYYY-MM-DD>] [--check]\n       cargo run -p xtask -- timing-survey"
+                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- ground-truth [--samples <n>]\n       cargo run -p xtask -- moonlit-twinkle [--width <w>] [--height <h>] [--frames <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- exports\n       cargo run -p xtask -- readme\n       cargo run -p xtask -- manifest\n       cargo run -p xtask -- demos\n       cargo run -p xtask -- changelog\n       cargo run -p xtask -- crate-readmes\n       cargo run -p xtask -- publish-order\n       cargo run -p xtask -- publish [--dry-run]\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite|moonlit-twinkle> [options]\n       cargo run -p xtask -- fit-material [--material <id>] [--cache-dir <dir>] [--date <YYYY-MM-DD>] [--check]\n       cargo run -p xtask -- timing-survey"
             );
             ExitCode::FAILURE
         }

@@ -11,111 +11,7 @@
 mod tests {
     use std::path::{Path, PathBuf};
 
-    /// The seven layers, lowest first. A crate may only use crates from the
-    /// layers [`may_depend`] allows, which always sit below it (or, for
-    /// foundation and presentation, beside it).
-    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    enum Layer {
-        /// Maths and plain data tables every other layer can share.
-        Foundation,
-        /// The simulation contract, fixed clock and seeded RNG.
-        Runtime,
-        /// Simulations and game rules. Never see a pixel or another engine.
-        Engine,
-        /// Rendering, animation, plotting and textures. Never see an engine.
-        Presentation,
-        /// Crates that turn one engine family's state into pictures.
-        View,
-        /// `*-wasm` browser bridges. Nothing depends on them.
-        Bridge,
-        /// The `simbiguity` crate that re-exports engines behind features.
-        Umbrella,
-    }
-
-    /// Layers for crates whose name doesn't already say (`-wasm` is always
-    /// a bridge and `-view` always a view). A new crate must be added here,
-    /// on purpose, before `cargo test` passes again.
-    const LAYER_TABLE: &[(&str, Layer)] = &[
-        ("simbiguity", Layer::Umbrella),
-        ("simbiguity-math", Layer::Foundation),
-        ("simbiguity-materials", Layer::Foundation),
-        ("simbiguity-geometry", Layer::Foundation),
-        ("simbiguity-colour", Layer::Foundation),
-        ("simbiguity-signals", Layer::Foundation),
-        ("simbiguity-core", Layer::Runtime),
-        ("simbiguity-aeolian", Layer::Engine),
-        ("simbiguity-audio", Layer::Engine),
-        ("simbiguity-bioelectric", Layer::Engine),
-        ("simbiguity-circuits", Layer::Engine),
-        ("simbiguity-epidemics", Layer::Engine),
-        ("simbiguity-physics", Layer::Engine),
-        ("simbiguity-puzzle", Layer::Engine),
-        ("simbiguity-sky", Layer::Engine),
-        ("simbiguity-optics", Layer::Engine),
-        ("simbiguity-waves", Layer::Engine),
-        ("simbiguity-weather", Layer::Engine),
-        ("simbiguity-thermal", Layer::Engine),
-        ("simbiguity-fluids", Layer::Engine),
-        ("simbiguity-chemistry", Layer::Engine),
-        ("simbiguity-ciphers", Layer::Engine),
-        ("simbiguity-hemodynamics", Layer::Engine),
-        ("simbiguity-moisture", Layer::Engine),
-        ("simbiguity-flocks", Layer::Engine),
-        ("simbiguity-terrain", Layer::Engine),
-        ("simbiguity-plants", Layer::Engine),
-        ("simbiguity-quakes", Layer::Engine),
-        ("simbiguity-snow", Layer::Engine),
-        ("simbiguity-life", Layer::Engine),
-        ("simbiguity-neurons", Layer::Engine),
-        ("simbiguity-perception", Layer::Engine),
-        ("simbiguity-rhythms", Layer::Engine),
-        ("simbiguity-learn", Layer::Engine),
-        ("simbiguity-turbid", Layer::Engine),
-        ("simbiguity-wind", Layer::Engine),
-        ("simbiguity-wildfire", Layer::Engine),
-        ("simbiguity-rivers", Layer::Engine),
-        ("simbiguity-lava", Layer::Engine),
-        ("simbiguity-glaciers", Layer::Engine),
-        ("simbiguity-locomotion", Layer::Engine),
-        ("simbiguity-lightning", Layer::Engine),
-        ("simbiguity-morphogenesis", Layer::Engine),
-        ("simbiguity-stigmergy", Layer::Engine),
-        ("simbiguity-anim", Layer::Presentation),
-        ("simbiguity-plot", Layer::Presentation),
-        ("simbiguity-props", Layer::Presentation),
-        ("simbiguity-reference", Layer::Presentation),
-        ("simbiguity-render", Layer::Presentation),
-        ("simbiguity-texture", Layer::Presentation),
-        ("simbiguity-circuits-puzzle", Layer::View),
-    ];
-
-    /// The layer a crate belongs to: from its name for bridges and views,
-    /// from [`LAYER_TABLE`] for everything else, `None` if nobody placed it.
-    fn layer_of(name: &str) -> Option<Layer> {
-        if name.ends_with("-wasm") {
-            return Some(Layer::Bridge);
-        }
-        if name.ends_with("-view") {
-            return Some(Layer::View);
-        }
-        LAYER_TABLE
-            .iter()
-            .find(|(n, _)| *n == name)
-            .map(|(_, layer)| *layer)
-    }
-
-    /// Whether a crate in layer `from` may depend on one in layer `to`.
-    fn may_depend(from: Layer, to: Layer) -> bool {
-        use Layer::*;
-        match from {
-            Foundation | Runtime => to == Foundation,
-            Engine => matches!(to, Foundation | Runtime),
-            Presentation => matches!(to, Foundation | Runtime | Presentation),
-            View => matches!(to, Foundation | Runtime | Engine | Presentation),
-            Bridge => matches!(to, Foundation | Runtime | Engine | Presentation | View),
-            Umbrella => matches!(to, Foundation | Runtime | Engine | Presentation),
-        }
-    }
+    use crate::layers::{layer_of, may_depend, Layer};
 
     /// The rule a forbidden edge breaks, in words a learner can act on.
     fn broken_rule(from: Layer, to: Layer) -> &'static str {
@@ -302,7 +198,7 @@ mod tests {
             }
             let Some(layer) = layer_of(name) else {
                 out.push(format!(
-                    "{name} has no layer: add it to LAYER_TABLE in repo-rules/src/architecture_tests.rs \
+                    "{name} has no layer: add it to LAYER_TABLE in repo-rules/src/layers.rs \
                      and to the diagram in ARCHITECTURE.md"
                 ));
                 continue;
@@ -326,19 +222,19 @@ mod tests {
                      `-wasm` bridge must run without the standard library"
                 ));
             }
-            if matches!(layer, Layer::Engine | Layer::Presentation) {
-                if !krate.has_capabilities {
-                    out.push(format!(
-                        "{name} has no capabilities.toml: every engine and presentation crate \
-                         lists what it can do for the engine status page"
-                    ));
-                }
-                if !umbrella_features.iter().any(|f| f == name) {
-                    out.push(format!(
-                        "{name} is not reachable through the umbrella: add a `dep:{name}` \
-                         feature to crates/simbiguity/Cargo.toml and re-export it in its lib.rs"
-                    ));
-                }
+            if matches!(layer, Layer::Engine | Layer::Presentation) && !krate.has_capabilities {
+                out.push(format!(
+                    "{name} has no capabilities.toml: every engine and presentation crate \
+                     lists what it can do for the engine status page"
+                ));
+            }
+            if matches!(layer, Layer::Engine | Layer::Presentation | Layer::View)
+                && !umbrella_features.iter().any(|f| f == name)
+            {
+                out.push(format!(
+                    "{name} is not reachable through the umbrella: add a `dep:{name}` \
+                     feature to crates/simbiguity/Cargo.toml and re-export it in its lib.rs"
+                ));
             }
         }
         out
@@ -582,7 +478,21 @@ mod tests {
                 "simbiguity-anim",
             ],
         );
-        assert!(violations(&[view], &[]).is_empty());
+        assert!(violations(&[view], &umbrella_with(&["simbiguity-circuits-view"])).is_empty());
+    }
+
+    /// A View crate not exposed through a `dep:` feature in the umbrella
+    /// fails, matching the widened Engine | Presentation | View reachability rule.
+    #[test]
+    fn a_view_missing_from_the_umbrella_fails() {
+        let view = engine(
+            "simbiguity-physics-view",
+            &["simbiguity-physics", "simbiguity-render"],
+        );
+        let found = violations(&[view], &[]);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("simbiguity-physics-view"));
+        assert!(found[0].contains("not reachable through the umbrella"));
     }
 
     /// The manifest helpers read the facts the rules need: the package

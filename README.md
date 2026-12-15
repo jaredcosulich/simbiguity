@@ -304,7 +304,6 @@ double as the reference for how your own project can embed the engines.
   andesite at identical effusion rates
   ([`crates/simbiguity-lava`](crates/simbiguity-lava);
   bridge: [`crates/simbiguity-lava-wasm`](crates/simbiguity-lava-wasm)).
-<!-- demos:end -->
 - [Animal coat patterns: Turing stripes, spots & ringed tails](site/demos/patterns/) — watch
   Schnakenberg, Gray–Scott, and Gierer–Meinhardt reaction–diffusion patterns self-organise from
   uniform noise into leopard spots whose 2D-FFT wavelength matches linear stability theory
@@ -315,6 +314,7 @@ double as the reference for how your own project can embed the engines.
   band close and spots dissolve back to uniform
   ([`crates/simbiguity-morphogenesis`](crates/simbiguity-morphogenesis);
   bridge: [`crates/simbiguity-morphogenesis-wasm`](crates/simbiguity-morphogenesis-wasm)).
+<!-- demos:end -->
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

@@ -31436,12 +31436,12 @@
     {
       "id": "plan-value-6842-new-engine-end-to-end-builds",
       "text": "Test `new_engine_end_to_end_builds_and_tests` pins 0",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "deferred",
+      "resolvedAt": "2026-12-15T19:38:30.134361943+00:00",
+      "resolvedInFeature": "perf -- One command creates a complete new engine: cargo xtask new-engine with every registry entry, sorted lists and a temp-tree repo-rules test",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Implemented at xtask/src/new_engine_tests.rs:678 with #[ignore = \"slow_e2e\"] and wired behind SIMBIGUITY_E2E_SCAFFOLD=1 in scripts/check-all.sh as specified in the plan; excluded from the default test cache by design and verified opt-in via cargo test -p xtask new_engine_end_to_end_builds_and_tests -- --ignored.",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--one-command-creates-a-complete-new-engine-cargo-xtask-new-engine-with-every-registry-entry-sorted-lists-and-a",
@@ -31449,17 +31449,18 @@
       },
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
-      "reviewEvidence": "xtask/src/new_engine_tests.rs:717"
+      "reviewEvidence": "xtask/src/new_engine_tests.rs:717",
+      "unkeptReason": "verify-manually"
     },
     {
       "id": "plan-value-6842-new-engine-scaffold-wall-time",
       "text": "Test `new_engine_scaffold_wall_time` pins ≤ 2000",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "dropped",
+      "resolvedAt": "2026-12-15T19:38:30.166703651+00:00",
+      "resolvedInFeature": "perf -- One command creates a complete new engine: cargo xtask new-engine with every registry entry, sorted lists and a temp-tree repo-rules test",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Advisory timing target in the plan's metrics table (<= 2000 ms excluding cargo builds), explicitly marked 'not asserted on wall-clock (CLAUDE.md timing rules)' rather than a test requirement.",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--one-command-creates-a-complete-new-engine-cargo-xtask-new-engine-with-every-registry-entry-sorted-lists-and-a",
@@ -31469,7 +31470,8 @@
       "reviewVerdict": "missing",
       "reviewEvidence": "check-only",
       "reviewReason": "verification step, no recorded evidence; plan explicitly states this advisory timing check is 'not asserted on wall-clock (CLAUDE.md timing rules)'",
-      "reviewReasonJudgment": "justified"
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "not-a-requirement"
     }
   ]
 }

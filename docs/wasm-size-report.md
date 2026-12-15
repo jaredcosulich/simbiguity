@@ -95,6 +95,8 @@
 | `simbiguity_glaciers_wasm.simd.wasm` | N/A | 176,164 | 178,000 | N/A | N/A | 158,000 | 15,000 |
 | `simbiguity_aurora_wasm.wasm` | N/A | 187,623 | 191,500 | N/A | N/A | 169,680 | 15,941 |
 | `simbiguity_aurora_wasm.simd.wasm` | N/A | 185,581 | 189,500 | N/A | N/A | 167,641 | 15,941 |
+| `simbiguity_avalanche_wasm.wasm` | N/A | 217,174 | 221,500 | N/A | N/A | 199,200 | 16,200 |
+| `simbiguity_avalanche_wasm.simd.wasm` | N/A | 217,180 | 221,500 | N/A | N/A | 199,200 | 16,200 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -1119,6 +1121,28 @@
   - `<simbiguity_aurora::curtain::AuroraCurtainSim>::evaluate_fold_kinematics`
   - `simbiguity_aurora_wasm::readouts::format_readouts`
 - **Unused / bloat flags:** links shared render HDR/bloom passes, CIE 1931 colour-matching tables, and core float formatting for JSON readouts
+
+#### `simbiguity_avalanche_wasm.wasm`
+- **Sections:** total 217,174 B stripped (199,200 B code, 16,200 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_avalanche`, `simbiguity_sky`, `core`, `simbiguity_avalanche_wasm`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_avalanche::flux::compute_x_fluxes`
+  - `simbiguity_avalanche::powder::step_powder_cloud`
+  - `simbiguity_avalanche_wasm::textures::sample_terrain_rgb`
+  - `simbiguity_avalanche_wasm::powder_mesh::build_powder_cloud_mesh`
+- **Unused / bloat flags:** links shared render HDR/volumetric fog/IBL passes, Preetham sky IBL tables, and core float formatting for JSON readouts
+
+#### `simbiguity_avalanche_wasm.simd.wasm`
+- **Sections:** total 217,180 B stripped (199,200 B code, 16,200 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_avalanche`, `simbiguity_sky`, `core`, `simbiguity_avalanche_wasm`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_avalanche::flux::compute_x_fluxes`
+  - `simbiguity_avalanche::powder::step_powder_cloud`
+  - `simbiguity_avalanche_wasm::textures::sample_terrain_rgb`
+  - `simbiguity_avalanche_wasm::powder_mesh::build_powder_cloud_mesh`
+- **Unused / bloat flags:** links shared render HDR/volumetric fog/IBL passes, Preetham sky IBL tables, and core float formatting for JSON readouts
 
 ## 2. What shrinks them, and at what cost
 

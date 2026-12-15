@@ -233,6 +233,12 @@
     "testFile": "site/js/aurora-bridge.test.js"
   },
   {
+    "description": "Thin JavaScript wrapper over simbiguity-avalanche-wasm C-ABI exports copying meshes, textures, command buffers, and JSON readouts out of WASM memory.",
+    "filePath": "site/js/avalanche-bridge.js",
+    "name": "AvalancheScene",
+    "testFile": "site/js/avalanche-bridge.test.js"
+  },
+  {
     "description": "Acoustics demo table of every octave band: each room's T60 and the clock's level where you stand.",
     "filePath": "site/demos/acoustics/components/band-table.js",
     "name": "BandTable",
@@ -2419,6 +2425,12 @@
     "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
   },
   {
+    "description": "Raises a V-shaped earth deflection wedge on AvalancheState bed elevations and recomputes BedGeometry.",
+    "filePath": "crates/simbiguity-avalanche/src/field_ops.rs",
+    "name": "add_berm_on_state",
+    "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
+  },
+  {
     "description": "Helper for add_bjt",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "add_bjt",
@@ -4067,6 +4079,12 @@
     "testFile": "crates/simbiguity-texture/src/lib.rs"
   },
   {
+    "description": "Configures raking alpine sunlight, cool sky bounce fill, EV100 exposure, and physical PreethamSky IBL on the scene.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lighting.rs",
+    "name": "apply_alpine_lighting",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
     "description": "Configures crisp alpine directional sunlight, cool sky bounce, and sky clear colour on the scene.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/presets.rs",
     "name": "apply_alpine_lighting",
@@ -4114,6 +4132,12 @@
     "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
   },
   {
+    "description": "Applies flux-form mass and momentum updates, optional basal snowpack erosion, and Voellmy-Salm friction across all cells.",
+    "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
+    "name": "apply_conservative_update",
+    "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
+  },
+  {
     "description": "Position-based Coulomb static/kinetic friction against a stationary surface with outward unit normal `n` and normal separation `d_n` (single-pass).",
     "filePath": "crates/simbiguity-physics/src/granular/contacts.rs",
     "name": "apply_coulomb_wall_friction",
@@ -4134,6 +4158,12 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Scales outgoing cell fluxes symmetrically across shared faces to preserve non-negative depth and exact mass conservation.",
+    "filePath": "crates/simbiguity-avalanche/src/flux.rs",
+    "name": "apply_donor_positivity_scaling",
+    "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
   },
   {
     "description": "Applies drag forces (F = -c * v) to particles during the integration step",
@@ -4524,6 +4554,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
+  },
+  {
+    "description": "Applies downslope gravity, exact Coulomb stick-stop friction clamping, and implicit quadratic Voellmy turbulent drag to cell discharge.",
+    "filePath": "crates/simbiguity-avalanche/src/voellmy.rs",
+    "name": "apply_voellmy_friction",
+    "testFile": "crates/simbiguity-avalanche/tests/unit.rs"
   },
   {
     "description": "Configures volcanic twilight directional lighting and the dynamic incandescent point light for the lava scene.",
@@ -5511,6 +5547,216 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
   },
   {
+    "description": "Builds the browser avalanche engine API exposing PRESETS, CLICK_MODES, and the scene factory over a validated WASM bridge.",
+    "filePath": "site/js/engines/avalanche.js",
+    "name": "avalancheApi",
+    "testFile": "site/js/engines/avalanche.test.js"
+  },
+  {
+    "description": "The same API over exports you instantiated yourself.",
+    "filePath": "site/js/engines/avalanche.js",
+    "name": "avalancheFromExports",
+    "testFile": "site/js/engines/avalanche.test.js"
+  },
+  {
+    "description": "Returns the browser ABI version spoken by this bridge (`1`).",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_abi_version",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Handles a 3D viewport click via ray-picking (`mode = 0`: trigger slab, `mode = 1`: place deflection berm). Returns `1` on terrain hit, `0` on miss, `-1` on error.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_click",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the encoded WebGL2 command buffer (`u32` words).",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_commands_ptr",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Encodes one WebGL2 draw-command buffer frame for viewport `width × height` and returns the number of `u32` words (or `-1` on error).",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_encode",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the bit-exact 64-bit state fingerprint for determinism checks.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_fingerprint",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Releases a scene allocated by [`avalanche_new`] or [`avalanche_new_custom`].",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_free",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Byte length of the last UTF-8 error message.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_last_error_len",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the last UTF-8 error message.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_last_error_ptr",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of meshes in the scene.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_mesh_count",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Length (in `u32` elements) of mesh `id` triangle index buffer.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_mesh_indices_len",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to mesh `id` triangle index buffer (`u32`).",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_mesh_indices_ptr",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Length (in `f32` elements) of mesh `id` surface attribute buffer.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_mesh_surface_len",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to mesh `id` surface attribute buffer (`u, v, tx, ty, tz, sign`).",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_mesh_surface_ptr",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the mesh/texture revision counter.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_mesh_version",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Length (in `f32` elements) of mesh `id` vertex buffer.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_mesh_vertices_len",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to mesh `id` vertex buffer (`f32` slices of `[px, py, pz, nx, ny, nz]`).",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_mesh_vertices_ptr",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Allocates an avalanche scene for `preset_code` (`0 = dry`, `1 = wet`, `2 = berm`, `3 = rock`) warmed to its showcase timestamp.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_new",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Allocates an avalanche scene with explicit initial slab depth (m) and warmup duration (s).",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_new_custom",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Orbits the camera by `(d_yaw, d_pitch)` radians.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_orbit",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Places a V-shaped earth deflection berm pointing upslope at world `(x_m, z_m)`.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_place_berm",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Writes the latest JSON telemetry readouts and returns its byte length (or `-1`).",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_readouts",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Sets exact orbit camera yaw (rad), pitch (rad), and distance.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_set_camera",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Updates Coulomb friction `mu`, Voellmy drag `xi`, slab depth `slab_depth_m`, and entrainment flag (`entrainment_on != 0`).",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_set_params",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Advances the avalanche simulation by `dt_s` seconds.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_step",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the UTF-8 JSON readout buffer populated by [`avalanche_readouts`].",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_text_ptr",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of textures in the scene.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_texture_count",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Height of texture `id` in texels.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_texture_height",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Byte length of texture `id` RGBA8 pixel buffer.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_texture_pixels_len",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to texture `id` RGBA8 pixel bytes.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_texture_pixels_ptr",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns `1` if texture `id` stores sRGB albedo, `0` for linear data, `-1` on error.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_texture_srgb",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Width of texture `id` in texels.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_texture_width",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Triggers a fresh slab fracture release at world `(x_m, z_m)` metres.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_trigger_slab",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Zooms the camera by multiplicative `factor`.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_zoom",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
     "description": "Computes the sample-wise arithmetic mean across equal-length epochs so uncorrelated noise shrinks by 1/sqrt(N).",
     "filePath": "crates/simbiguity-signals/src/epochs.rs",
     "name": "average_epochs",
@@ -5919,6 +6165,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bakes the dynamic 256x256 sRGB alpine terrain texture encoding rock cliffs, snowpack, crown scar, berms, and flowing lobes.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/textures.rs",
+    "name": "bake_terrain_texture",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
   },
   {
     "description": "Bakes dynamic terrain albedo combining biome cover, ridge speed-up, lee shelter, and drifting gust patches.",
@@ -6509,6 +6761,12 @@
     "testFile": "crates/simbiguity-waves/src/ocean_grid.rs"
   },
   {
+    "description": "Bilinearly interpolates a 2D simulation grid slice at continuous grid coordinates for terrain texture baking.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/textures.rs",
+    "name": "bilerp_grid",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
     "description": "Performs periodic bilinear interpolation over a Vec3 ocean patch grid such as 3D wave displacement or surface normals.",
     "filePath": "crates/simbiguity-waves/src/ocean_grid.rs",
     "name": "bilerp_vec3",
@@ -6644,6 +6902,12 @@
       "demo"
     ],
     "testFile": "site/demos/aurora/controls.test.js"
+  },
+  {
+    "description": "Binds preset tabs, action buttons, and physical parameter sliders.",
+    "filePath": "site/demos/avalanche/controls.js",
+    "name": "bindControls",
+    "testFile": "site/demos/avalanche/controls.test.js"
   },
   {
     "description": "Wires orbit drag, wheel zoom, presets, height slider, floor toggle and controls.",
@@ -8290,6 +8554,12 @@
     "testFile": "site/js/webgpu-photo.test.js"
   },
   {
+    "description": "Constructs UI event handler callbacks connecting preset tabs, action buttons, and physical sliders to the avalanche controller.",
+    "filePath": "site/demos/avalanche/controller.js",
+    "name": "buildHandlers",
+    "testFile": "site/demos/avalanche/controller.test.js"
+  },
+  {
     "description": "Bins reaction-time samples into an equal-width probability density histogram.",
     "filePath": "site/demos/perception/state.js",
     "name": "buildHistogramDensity",
@@ -8495,6 +8765,18 @@
     "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
   },
   {
+    "description": "Builds a physical outdoor SkyIbl radiance probe from PreethamSky and bright snow bounce for alpine snow shading.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lighting.rs",
+    "name": "build_alpine_ibl",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
+    "description": "Generates the 64x64 synthetic alpine mountain face heightfield and undisturbed winter snowpack distribution.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/presets.rs",
+    "name": "build_alpine_terrain",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
     "description": "Precomputes 1D trilinear weights `(c0, w0, c1, w1)` for each fine cell along an axis of length `nf` coarsened to `nc`.",
     "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
     "name": "build_axis_interp",
@@ -8571,6 +8853,12 @@
       "clipmap"
     ],
     "testFile": "crates/simbiguity-render/src/clipmap.rs"
+  },
+  {
+    "description": "Builds the 5 valley alpine timber chalets with snow-dusted pitched roofs sitting on the runout fan below the deflection berm.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/geometry.rs",
+    "name": "build_chalets_mesh",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
   },
   {
     "description": "Builds isolated single-light TraceScene specs and default mixing weights for every light and sky channel.",
@@ -9471,6 +9759,12 @@
     "testFile": "crates/simbiguity-lightning-wasm/src/tests.rs"
   },
   {
+    "description": "Constructs the 3D billowing cumulus powder-snow cloud mesh driven by engine powder_density and powder_height fields.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/powder_mesh.rs",
+    "name": "build_powder_cloud_mesh",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
     "description": "Constructs the 64x64 SpatialPopulations simulation, synchronized 0D PointBaseline, and warmup schedule for a SpatialPreset.",
     "filePath": "crates/simbiguity-life-wasm/src/spatial_view/presets.rs",
     "name": "build_preset",
@@ -9510,6 +9804,12 @@
       "dunes"
     ],
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "Constructs a preset AvalancheField with optional V-shaped deflection berm, releases the upper slab, and steps warmup seconds.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/presets.rs",
+    "name": "build_preset_field",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
   },
   {
     "description": "Constructs and warm-steps primary and optional comparison LavaFlow instances for each showcase preset.",
@@ -10085,6 +10385,12 @@
       "presets"
     ],
     "testFile": "crates/simbiguity-wildfire-wasm/src/scenes.rs"
+  },
+  {
+    "description": "Builds the displaced 64x64 alpine terrain, snowpack, flowing granular lobe mesh, and solid rock diorama skirt.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/geometry.rs",
+    "name": "build_terrain_mesh",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
   },
   {
     "description": "Builds the 3D PBR heightfield mesh combining volcanic terrain bed elevation and lava thickness.",
@@ -14990,6 +15296,12 @@
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
+    "description": "Clears the thread-local UTF-8 error buffer before executing an avalanche C-ABI call.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/status.rs",
+    "name": "clear_error",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
     "description": "Clears the thread-local WASM bridge last-error message.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/status.rs",
     "name": "clear_error",
@@ -16329,6 +16641,12 @@
     "testFile": "crates/simbiguity-physics/src/world.rs"
   },
   {
+    "description": "Precomputes per-cell terrain slope cosine cos(theta) and bed-parallel gravity accelerations (gx, gz).",
+    "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
+    "name": "compute_bed_geometry",
+    "testFile": "crates/simbiguity-avalanche/tests/unit.rs"
+  },
+  {
     "description": "Computes expected bloom tent-upsample composite pixels directly from simbiguity_render::bloom::tent.",
     "filePath": "xtask/src/shader_parity_composite.rs",
     "name": "compute_bloom_composite_expected",
@@ -16379,6 +16697,12 @@
     "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
     "name": "compute_cornell_white_points",
     "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
+  },
+  {
+    "description": "Evaluates local velocity divergence and Rankine active/passive earth-pressure coefficient K_earth across every grid cell.",
+    "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
+    "name": "compute_earth_pressure_field",
+    "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
   },
   {
     "description": "Computes the penalised scalar fitting objective combining distance metrics and acceptance thresholds.",
@@ -16787,6 +17111,18 @@
       "signals"
     ],
     "testFile": "crates/simbiguity-rhythms/src/jansen_rit.rs"
+  },
+  {
+    "description": "Evaluates HLL granular fluxes across all x-axis boundary and interior cell faces with berm wall reflection.",
+    "filePath": "crates/simbiguity-avalanche/src/flux.rs",
+    "name": "compute_x_fluxes",
+    "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
+  },
+  {
+    "description": "Evaluates HLL granular fluxes across all z-axis boundary and interior cell faces with berm wall reflection.",
+    "filePath": "crates/simbiguity-avalanche/src/flux.rs",
+    "name": "compute_z_fluxes",
+    "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
   },
   {
     "description": "Names and formats a scene driver's plotted number: paper temperature, light received or activity left.",
@@ -17562,6 +17898,12 @@
     "testFile": "site/demos/aurora/controller.test.js"
   },
   {
+    "description": "Creates the controller managing the active `AvalancheScene`, GPU mesh/texture synchronization, 3D ray-pick clicks, live stepping timer, and DOM bindings.",
+    "filePath": "site/demos/avalanche/controller.js",
+    "name": "createAvalancheController",
+    "testFile": "site/demos/avalanche/controller.test.js"
+  },
+  {
     "description": "Creates a DPR-aware canvas resize handler that refreshes interactive WebGL2 and Photo Mode surfaces.",
     "filePath": "site/demos/flagship-room/demo.js",
     "name": "createCanvasResizer",
@@ -18084,6 +18426,12 @@
     "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
     "name": "create_rolling_ramp",
     "testFile": "crates/simbiguity-physics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Allocates the dynamic terrain texture plus static sunlit powder-cloud and timber chalet textures on the scene.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/textures.rs",
+    "name": "create_scene_textures",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
   },
   {
     "description": "Helper for create_sliding_block",
@@ -22222,6 +22570,12 @@
     "testFile": "site/demos/aurora/profile-chart.test.js"
   },
   {
+    "description": "Draws the centerline terrain, dense flow, and powder plume profile onto `canvas`.",
+    "filePath": "site/demos/avalanche/profile-chart.js",
+    "name": "drawProfileChart",
+    "testFile": "site/demos/avalanche/profile-chart.test.js"
+  },
+  {
     "description": "Dispatches 2D profile plotting between longitudinal thalweg view and V-to-U cross-section.",
     "filePath": "site/demos/glaciers/profile-chart.js",
     "name": "drawProfileChart",
@@ -25586,6 +25940,12 @@
     "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
+    "description": "Applies static Coulomb angle-of-repose locking, steep deflection-berm wall reflection, and uphill diffusion blocking before HLL flux evaluation.",
+    "filePath": "crates/simbiguity-avalanche/src/flux.rs",
+    "name": "face_flux_with_berm_wall",
+    "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
+  },
+  {
     "description": "Unit normal of a triangle from its counter-clockwise winding, (b-a)x(c-a) normalised; zero for a degenerate triangle.",
     "filePath": "crates/simbiguity-geometry/src/bvh.rs",
     "name": "face_normal",
@@ -26823,6 +27183,12 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
+  },
+  {
+    "description": "Computes a bit-exact 64-bit FNV-1a hash over all dynamic depth, discharge, snowpack, and powder-cloud buffers.",
+    "filePath": "crates/simbiguity-avalanche/src/field_ops.rs",
+    "name": "fingerprint_state",
+    "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
   },
   {
     "description": "Fingerprint and handling-smudge roughness-breakup mask (`0..=1`) at `(u, v)` proportional to `handling` (`0..=1`).",
@@ -29621,6 +29987,12 @@
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
+    "description": "Serializes live avalanche telemetry, chalet protection counts, and 32-point centerline profile into a compact JSON string.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/readouts.rs",
+    "name": "format_readouts",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
     "description": "Formats glacier telemetry, retreat history, thalweg profile, and V-to-U cross-section as JSON.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/readouts.rs",
     "name": "format_readouts",
@@ -31670,6 +32042,12 @@
     "testFile": "site/demos/aurora/state.test.js"
   },
   {
+    "description": "Serializes interactive state back into a compact URL hash.",
+    "filePath": "site/demos/avalanche/state.js",
+    "name": "hashFromState",
+    "testFile": "site/demos/avalanche/state.test.js"
+  },
+  {
     "description": "The camera demo's URL hash for a state, leaving defaults out, so every view is a shareable link.",
     "filePath": "site/demos/camera/state.js",
     "name": "hashFromState",
@@ -32756,6 +33134,12 @@
     "testFile": "crates/simbiguity-rivers/src/hll.rs"
   },
   {
+    "description": "Computes 1D HLL shallow granular numerical fluxes across a cell interface given left and right states and earth-pressure coefficients.",
+    "filePath": "crates/simbiguity-avalanche/src/flux.rs",
+    "name": "hll_flux_1d",
+    "testFile": "crates/simbiguity-avalanche/tests/unit.rs"
+  },
+  {
     "description": "Computes branchless HLL shallow-water flux using precomputed left and right gravity-wave celerities.",
     "filePath": "crates/simbiguity-rivers/src/hll.rs",
     "name": "hll_flux_with_celerities",
@@ -33405,6 +33789,12 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "Computes dynamic avalanche impact pressure 0.5 * rho * v^2 in Pascals.",
+    "filePath": "crates/simbiguity-avalanche/src/voellmy.rs",
+    "name": "impact_pressure_pa",
+    "testFile": "crates/simbiguity-avalanche/tests/unit.rs"
   },
   {
     "description": "The click of an impact as samples: the rate of change of a half-sine contact force plus a short silent tail.",
@@ -35458,6 +35848,12 @@
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
+    "description": "Returns the UTF-8 byte length of the last avalanche C-ABI error message.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/status.rs",
+    "name": "last_error_len",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
     "description": "Returns the UTF-8 byte length of the most recent epidemics-wasm error message.",
     "filePath": "crates/simbiguity-epidemics-wasm/src/status.rs",
     "name": "last_error_len",
@@ -35572,6 +35968,12 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns a pointer to the UTF-8 bytes of the last avalanche C-ABI error message.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/status.rs",
+    "name": "last_error_ptr",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
   },
   {
     "description": "Returns a pointer to the UTF-8 bytes of the most recent epidemics-wasm error message.",
@@ -36384,6 +36786,12 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids-wasm/src/pool.rs"
+  },
+  {
+    "description": "Linearly interpolates two RGB triplets clamped to the unit interval for procedural alpine shading.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/textures.rs",
+    "name": "lerp_rgb",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
   },
   {
     "description": "Linearly interpolates two RGB triples with a clamped factor.",
@@ -37799,6 +38207,12 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/aurora.test.js"
+  },
+  {
+    "description": "Fetches, instantiates and checks the avalanche bridge. @param {string | URL | BufferSource | WebAssembly.Module} source",
+    "filePath": "site/js/engines/avalanche.js",
+    "name": "loadAvalanche",
+    "testFile": "site/js/engines/avalanche.test.js"
   },
   {
     "description": "Fetches and parses bench.json with cache disabled, returning the validated benchmark array or null on any network, HTTP status, JSON parse, or shape error.",
@@ -40067,6 +40481,22 @@
     ]
   },
   {
+    "description": "Boots the interactive 3D alpine avalanche showcase, initializes WebGL2Executor, binds orbit/click handlers, and renders the initial preset.",
+    "filePath": "site/demos/avalanche/demo.js",
+    "name": "main",
+    "scenarios": [
+      "avalanche-dry-snow-slab-and-powder-cloud",
+      "avalanche-village-deflection-berm",
+      "avalanche-wet-snow-gully-flow",
+      "avalanche-rocky-landslide-runout"
+    ],
+    "tags": [
+      "avalanche",
+      "demo"
+    ],
+    "testFile": "site/demos/avalanche/controller.test.js"
+  },
+  {
     "description": "Bootstraps the Bioelectric Engine demo by wiring controls, loading the WASM engine, and triggering initial render.",
     "filePath": "site/demos/bioelectric/demo.js",
     "name": "main",
@@ -41358,6 +41788,12 @@
     "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
   },
   {
+    "description": "Computes the maximum combined flow plus granular gravity wave speed across the grid for CFL substepping.",
+    "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
+    "name": "max_wave_speed",
+    "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
+  },
+  {
     "description": "Reports whether a crate in one architectural Layer is permitted to depend on another Layer.",
     "filePath": "repo-rules/src/layers.rs",
     "name": "may_depend",
@@ -41388,6 +41824,12 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Computes the arithmetic mean dense-core speed across all cells with depth above 0.05 m.",
+    "filePath": "crates/simbiguity-avalanche/src/field_ops.rs",
+    "name": "mean_active_speed_on_state",
+    "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
   },
   {
     "description": "Computes `(mean, max)` of a scalar projection over a slice (or `(0.0, 0.0)` when empty).",
@@ -44253,6 +44695,12 @@
     "testFile": "crates/simbiguity-geometry/src/room.rs"
   },
   {
+    "description": "Evaluates Beer-Lambert powder-cloud optical opacity 1 - exp(-kappa * column_density) in the unit interval.",
+    "filePath": "crates/simbiguity-avalanche/src/powder.rs",
+    "name": "optical_density",
+    "testFile": "crates/simbiguity-avalanche/tests/unit.rs"
+  },
+  {
     "description": "Natural-log optical density change `ΔOD = −ln(I / I₀)` from detected intensity `intensity` and baseline intensity `baseline_intensity`.",
     "filePath": "crates/simbiguity-turbid/src/spectroscopy.rs",
     "name": "optical_density_change",
@@ -45422,6 +45870,12 @@
     "testFile": "site/demos/aurora/state.test.js"
   },
   {
+    "description": "Parses a comma-separated yaw,pitch,distance camera triple from the URL hash.",
+    "filePath": "site/demos/avalanche/state.js",
+    "name": "parseCam",
+    "testFile": "site/demos/avalanche/state.test.js"
+  },
+  {
     "description": "Parses Section 2 candidate savings summary table rows from a WASM size report markdown document into structured per-bridge byte savings and availability flags.",
     "filePath": "scripts/wasm-size/report.js",
     "name": "parseCandidateSavings",
@@ -45681,6 +46135,12 @@
       "demo"
     ],
     "testFile": "site/demos/aurora/state.test.js"
+  },
+  {
+    "description": "Parses and clamps a numeric URL hash parameter with fallback on empty or non-finite values.",
+    "filePath": "site/demos/avalanche/state.js",
+    "name": "parseNum",
+    "testFile": "site/demos/avalanche/state.test.js"
   },
   {
     "description": "Parses and clamps numeric URL hash parameters with fallback handling.",
@@ -48561,6 +49021,12 @@
     "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
   },
   {
+    "description": "Ray-marches and binary-refines a viewport pixel ray against the alpine terrain heightfield to return world coordinates in metres.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/pick.rs",
+    "name": "pick_terrain",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
     "description": "Casts a camera ray from viewport coordinates and intersects it against the 3D wildfire heightfield.",
     "filePath": "crates/simbiguity-wildfire-wasm/src/pick.rs",
     "name": "pick_terrain",
@@ -50717,6 +51183,12 @@
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
+    "description": "Returns the default framing OrbitCamera pose for each alpine avalanche preset.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/presets.rs",
+    "name": "preset_camera",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
     "description": "Returns the framing OrbitCamera pose for each glacier showcase preset.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/presets.rs",
     "name": "preset_camera",
@@ -51417,6 +51889,12 @@
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
+    "description": "Validates and dereferences an opaque WASM scene handle into a mutable AvalancheView reference, recording an error on null.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "ptr_mut",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
     "description": "Validates and dereferences a mutable GlacierView handle, recording an error if null.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/lib.rs",
     "name": "ptr_mut",
@@ -51475,6 +51953,12 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Validates and dereferences an opaque WASM scene handle into a shared AvalancheView reference, recording an error on null.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "ptr_ref",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
   },
   {
     "description": "Validates and dereferences a shared GlacierView handle, recording an error if null.",
@@ -51655,6 +52139,12 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
+    "description": "Appends one sculpted multi-octave turbulent cumulus puff lobe into the powder-cloud mesh buffers.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/powder_mesh.rs",
+    "name": "push_cloud_lobe",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
   },
   {
     "description": "Formats an export's Rust doc lines as a C /* ... */ comment with embedded */ sequences escaped.",
@@ -51963,6 +52453,12 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/surface.rs"
+  },
+  {
+    "description": "Appends a textured quad with computed face normal and tangent into vertex, surface, and index buffers.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/geometry.rs",
+    "name": "push_quad",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
   },
   {
     "description": "Appends two CCW triangles for a clipmap grid quad split along the consistent diagonal.",
@@ -52804,6 +53300,12 @@
       "pbr-lighting"
     ],
     "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "Computes the smooth Rankine active/passive earth-pressure coefficient K_act/pass from internal and basal friction angles and divergence.",
+    "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
+    "name": "rankine_earth_pressure",
+    "testFile": "crates/simbiguity-avalanche/tests/unit.rs"
   },
   {
     "description": "Samples a ScalarField2 at every cell centre of a width x height grid with spacing cell_size_m, returning a row-major Vec<f64>.",
@@ -54097,6 +54599,12 @@
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
+    "description": "Recomputes peak speed, dynamic impact pressure, total mobile snow volume, front runout distance, and arrest flag.",
+    "filePath": "crates/simbiguity-avalanche/src/field_ops.rs",
+    "name": "refresh_state_diagnostics",
+    "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
+  },
+  {
     "description": "Records an engine error as the bridge's last error and returns its negative code.",
     "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
     "name": "refuse",
@@ -54214,6 +54722,12 @@
       "hillslope"
     ],
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
+    "description": "Adds an elliptical fractured snow slab with subtle seeded variation and carves its crown scar out of basal snowpack.",
+    "filePath": "crates/simbiguity-avalanche/src/field_ops.rs",
+    "name": "release_slab_on_state",
+    "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
   },
   {
     "description": "The fraction left unchanged after a time at a constant rate, exp(-kt).",
@@ -58309,6 +58823,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
+    "description": "Converts renderer horizontal coordinates back into physical world coordinates in metres.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/presets.rs",
+    "name": "render_xz_to_world",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
     "description": "Converts centered 3D render-space XZ coordinates into simulation world metres.",
     "filePath": "crates/simbiguity-wind-wasm/src/presets.rs",
     "name": "render_xz_to_world",
@@ -61124,6 +61644,12 @@
     "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
+    "description": "Bilinearly interpolates elevation, flow depth, velocity, impact pressure, powder cloud, and slope angle at world coordinates.",
+    "filePath": "crates/simbiguity-avalanche/src/field_ops.rs",
+    "name": "sample_state_at",
+    "testFile": "crates/simbiguity-avalanche/tests/unit.rs"
+  },
+  {
     "description": "Bilinearly samples terrain elevation in metres from a wildfire heightfield.",
     "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
     "name": "sample_terrain_height",
@@ -61133,6 +61659,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
+  },
+  {
+    "description": "Evaluates the sRGB albedo for one alpine terrain texel from local bed slope, snowpack, crown scar, berm height, and flow lobe.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/textures.rs",
+    "name": "sample_terrain_rgb",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
   },
   {
     "description": "Samples deterministic 3D Voronoi seed points biased radially toward the local impact point.",
@@ -62340,6 +62872,18 @@
     "testFile": "site/demos/aurora/readouts.test.js"
   },
   {
+    "description": "Updates the textContent of a DOM element by id when present.",
+    "filePath": "site/demos/avalanche/controls.js",
+    "name": "setText",
+    "testFile": "site/demos/avalanche/controls.test.js"
+  },
+  {
+    "description": "readouts.js — writes WASM JSON telemetry into the avalanche showcase sidebar.",
+    "filePath": "site/demos/avalanche/readouts.js",
+    "name": "setText",
+    "testFile": "site/demos/avalanche/readouts.test.js"
+  },
+  {
     "description": "Sets textContent on a glacier readout DOM element by id when present.",
     "filePath": "site/demos/glaciers/readouts.js",
     "name": "setText",
@@ -62405,6 +62949,12 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Stores a UTF-8 error diagnostic in the thread-local avalanche C-ABI error buffer.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/status.rs",
+    "name": "set_error",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
   },
   {
     "description": "Stores a UTF-8 error message in the thread-local WASM bridge error buffer.",
@@ -63992,6 +64542,12 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
+  },
+  {
+    "description": "Computes the snowpack slab stability factor of safety F_s from weak-layer cohesion, friction angle, depth, and slope angle.",
+    "filePath": "crates/simbiguity-avalanche/src/voellmy.rs",
+    "name": "slab_factor_of_safety",
+    "testFile": "crates/simbiguity-avalanche/tests/unit.rs"
   },
   {
     "description": "Evaluates analytical Glen n=3 inclined-slab surface velocity 2A/(n+1)*(rho*g*sin alpha)^3*H^4.",
@@ -66209,6 +66765,12 @@
     "testFile": "site/demos/aurora/state.test.js"
   },
   {
+    "description": "Parses URL hash `#preset=dry&mu=0.155&xi=2000&slab=2.6&t=11.5&still=1&cam=yaw,pitch,dist`.",
+    "filePath": "site/demos/avalanche/state.js",
+    "name": "stateFromHash",
+    "testFile": "site/demos/avalanche/state.test.js"
+  },
+  {
     "description": "Parses the URL hash (`#preset=glass-stone&height=0.75&floor=stone&paused=1&steps=48`). Unknown presets fall back to `glass-stone`.",
     "filePath": "site/demos/breakage/state.js",
     "name": "stateFromHash",
@@ -66831,6 +67393,12 @@
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
+    "description": "Advances the dense granular core and basal snowpack by one CFL-safe explicit substep, returning entrained volume.",
+    "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
+    "name": "step_dense_substep",
+    "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
+  },
+  {
     "description": "Advances moisture content by one backward-Euler Newton step in Kirchhoff potential and returns conservative face fluxes.",
     "filePath": "crates/simbiguity-moisture/src/solver.rs",
     "name": "step_diffusion",
@@ -66885,6 +67453,12 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
+  },
+  {
+    "description": "Advances the coupled suspended powder-snow cloud via upwind advection, lateral diffusion, Froude-scaled entrainment, and settling.",
+    "filePath": "crates/simbiguity-avalanche/src/powder.rs",
+    "name": "step_powder_cloud",
+    "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
   },
   {
     "description": "Advances the predator in autonomous swooping pursuit or user-steered mode within stage bounds.",
@@ -68432,6 +69006,12 @@
     "testFile": "site/demos/aurora/controls.test.js"
   },
   {
+    "description": "Syncs tabs, preset copy, pause label, and click-mode toggle buttons.",
+    "filePath": "site/demos/avalanche/controls.js",
+    "name": "syncControls",
+    "testFile": "site/demos/avalanche/controls.test.js"
+  },
+  {
     "description": "Syncs button active states and slider label for the Breakage UI.",
     "filePath": "site/demos/breakage/controls.js",
     "name": "syncControls",
@@ -68842,6 +69422,12 @@
     "testFile": "site/demos/aurora/controls.test.js"
   },
   {
+    "description": "Syncs slider positions and formatted numeric value labels.",
+    "filePath": "site/demos/avalanche/controls.js",
+    "name": "syncInputs",
+    "testFile": "site/demos/avalanche/controls.test.js"
+  },
+  {
     "description": "Synchronizes friction velocity slider, wind direction slider, formatted labels, and material dropdown.",
     "filePath": "site/demos/dunes/controls.js",
     "name": "syncInputs",
@@ -68961,6 +69547,12 @@
     "filePath": "site/demos/lava/controller.js",
     "name": "syncSceneMeshes",
     "testFile": "site/demos/lava/controller.test.js"
+  },
+  {
+    "description": "Uploads meshes and dynamic terrain texture whenever `sim.meshVersion()` advances.",
+    "filePath": "site/demos/avalanche/controller.js",
+    "name": "syncSceneVisuals",
+    "testFile": "site/demos/avalanche/controller.test.js"
   },
   {
     "description": "Synchronizes spatial preset buttons, brush tool toggles, and sliders in `doc`.",
@@ -70184,6 +70776,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
   },
   {
+    "description": "Quantizes a normalized floating-point colour channel in 0..=1 into an 8-bit unsigned integer.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/textures.rs",
+    "name": "to_u8",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
     "description": "Clamps a normalized channel float to 0..1 and rounds to an 8-bit unsigned byte.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/textures.rs",
     "name": "to_u8",
@@ -70751,6 +71349,12 @@
       "fireflies",
       "demo"
     ]
+  },
+  {
+    "description": "Transfers undisturbed basal snowpack within a circular trigger footprint into mobile depth, exposing a crown fracture scar.",
+    "filePath": "crates/simbiguity-avalanche/src/field_ops.rs",
+    "name": "trigger_crown_on_state",
+    "testFile": "crates/simbiguity-avalanche/tests/unit.rs"
   },
   {
     "description": "Triggers a new wave event or injects shear stress into an OFC cell.",
@@ -71705,6 +72309,12 @@
     "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
   },
   {
+    "description": "Updates scene volumetric fog and a Henyey-Greenstein forward-scattering DensityVolume hugging the active powder-snow plume.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lighting.rs",
+    "name": "update_powder_medium",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
     "description": "Advances multiline raw-string literal tracking across a single Rust source line.",
     "filePath": "repo-rules/src/test_descriptions.rs",
     "name": "update_raw_string_state",
@@ -71919,6 +72529,12 @@
     "filePath": "site/js/webgpu-photo.js",
     "name": "uploadSceneBuffers",
     "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
+    "description": "Uploads every texture owned by `sim` to the WebGL2 executor.",
+    "filePath": "site/demos/avalanche/controller.js",
+    "name": "uploadSceneTextures",
+    "testFile": "site/demos/avalanche/controller.test.js"
   },
   {
     "description": "Uploads every texture owned by an AeolianScene to the WebGL2 executor.",
@@ -72607,6 +73223,18 @@
       "retinotopy"
     ],
     "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
+    "description": "Evaluates the Voellmy-Salm basal shear resistance combining Coulomb dry friction and velocity-squared turbulent drag.",
+    "filePath": "crates/simbiguity-avalanche/src/voellmy.rs",
+    "name": "voellmy_basal_stress",
+    "testFile": "crates/simbiguity-avalanche/tests/unit.rs"
+  },
+  {
+    "description": "Computes the exact analytical Voellmy-Salm steady terminal speed on an infinite uniform chute.",
+    "filePath": "crates/simbiguity-avalanche/src/voellmy.rs",
+    "name": "voellmy_terminal_velocity",
+    "testFile": "crates/simbiguity-avalanche/tests/unit.rs"
   },
   {
     "description": "Maps membrane voltage in mV to a clamped high-contrast RGB triple for spacetime heatmaps.",
@@ -75047,6 +75675,12 @@
     }
   },
   {
+    "description": "Returns true when tan(|slope|) <= mu so dry Coulomb friction arrests uniform flow to rest.",
+    "filePath": "crates/simbiguity-avalanche/src/voellmy.rs",
+    "name": "will_arrest",
+    "testFile": "crates/simbiguity-avalanche/tests/unit.rs"
+  },
+  {
     "description": "Evaluates the baseline-shifted Wilson–Cowan sigmoid `S(x)` and its upper asymptote `k = 1 − 1 / (1 + exp(a θ))`.",
     "filePath": "crates/simbiguity-rhythms/src/wilson_cowan.rs",
     "name": "wilson_cowan_sigmoid",
@@ -77199,6 +77833,12 @@
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
+    "description": "Converts physical world coordinates in metres into centered renderer scene coordinates.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/presets.rs",
+    "name": "world_to_render",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
     "description": "Maps glacier world coordinates in metres into vertically exaggerated renderer units.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/presets.rs",
     "name": "world_to_render",
@@ -77606,6 +78246,12 @@
       "demo"
     ],
     "testFile": "site/demos/aurora/readouts.test.js"
+  },
+  {
+    "description": "Updates all numeric telemetry rows from a `sim.readouts()` object.",
+    "filePath": "site/demos/avalanche/readouts.js",
+    "name": "writeReadouts",
+    "testFile": "site/demos/avalanche/readouts.test.js"
   },
   {
     "description": "Writes each camera readout text into its r- element of the page.",

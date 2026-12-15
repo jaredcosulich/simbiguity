@@ -71,6 +71,13 @@ pub use simbiguity_audio as audio;
 #[cfg(feature = "aurora")]
 pub use simbiguity_aurora as aurora;
 
+/// Snow avalanches and granular debris flows: depth-averaged Voellmy-Salm and
+/// Savage-Hutter shallow granular flow, Rankine active/passive earth pressure,
+/// basal snowpack entrainment, exact stick-stop runout arrest, and coupled
+/// suspended powder-snow clouds (`simbiguity-avalanche`).
+#[cfg(feature = "avalanche")]
+pub use simbiguity_avalanche as avalanche;
+
 /// The sun and sky: solar position from date, time and place, sunlight
 /// through the atmosphere, and clear-sky colour ([`simbiguity_sky`]).
 #[cfg(feature = "sky")]
@@ -406,6 +413,14 @@ pub mod prelude {
         AuroraConfig, AuroraCurtainSim, AuroraError, AuroraInput, AuroraSnapshot, AuroraState,
         ChargedParticle, CurtainRay, DipoleField, EmissionModel, EmissionSample,
         ThermosphereDensity, TrajectoryOutcome,
+    };
+    #[cfg(feature = "avalanche")]
+    pub use simbiguity_avalanche::{
+        apply_voellmy_friction, compute_bed_geometry, hll_flux_1d, impact_pressure_pa,
+        optical_density, rankine_earth_pressure, slab_factor_of_safety, voellmy_basal_stress,
+        voellmy_terminal_velocity, will_arrest, AvalancheError, AvalancheField, AvalancheInput,
+        AvalancheSample, AvalancheSnapshot, AvalancheState, BedGeometry,
+        Boundary as AvalancheBoundary, PowderParams, VoellmyParams,
     };
     #[cfg(feature = "bioelectric")]
     pub use simbiguity_bioelectric::{

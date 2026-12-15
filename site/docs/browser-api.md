@@ -592,3 +592,11 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `aurora_abi_version`, `aurora_last_error_len`, `aurora_last_error_ptr` |
 | simulation | `aurora_fingerprint`, `aurora_free`, `aurora_new`, `aurora_orbit`, `aurora_readouts`, `aurora_set_camera`, `aurora_set_params`, `aurora_step`, `aurora_text_ptr`, `aurora_trigger_substorm`, `aurora_zoom` |
 | drawing | `aurora_commands_ptr`, `aurora_encode`, `aurora_mesh_count`, `aurora_mesh_indices_len`, `aurora_mesh_indices_ptr`, `aurora_mesh_surface_len`, `aurora_mesh_surface_ptr`, `aurora_mesh_version`, `aurora_mesh_vertices_len`, `aurora_mesh_vertices_ptr`, `aurora_texture_count`, `aurora_texture_height`, `aurora_texture_pixels_len`, `aurora_texture_pixels_ptr`, `aurora_texture_srgb`, `aurora_texture_width` |
+
+### avalanche: `simbiguity_avalanche_wasm.wasm`, `engines/avalanche.js`
+
+| Group | Exports |
+|---|---|
+| status | `avalanche_abi_version`, `avalanche_last_error_len`, `avalanche_last_error_ptr` |
+| simulation | `avalanche_click`, `avalanche_fingerprint`, `avalanche_free`, `avalanche_new`, `avalanche_new_custom`, `avalanche_orbit`, `avalanche_place_berm`, `avalanche_readouts`, `avalanche_set_camera`, `avalanche_set_params`, `avalanche_step`, `avalanche_text_ptr`, `avalanche_trigger_slab`, `avalanche_zoom` |
+| drawing | `avalanche_commands_ptr`, `avalanche_encode`, `avalanche_mesh_count`, `avalanche_mesh_indices_len`, `avalanche_mesh_indices_ptr`, `avalanche_mesh_surface_len`, `avalanche_mesh_surface_ptr`, `avalanche_mesh_version`, `avalanche_mesh_vertices_len`, `avalanche_mesh_vertices_ptr`, `avalanche_texture_count`, `avalanche_texture_height`, `avalanche_texture_pixels_len`, `avalanche_texture_pixels_ptr`, `avalanche_texture_srgb`, `avalanche_texture_width` |

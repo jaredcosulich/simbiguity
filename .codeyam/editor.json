@@ -2010,7 +2010,8 @@
         "crates/simbiguity-epidemics/**/*.rs",
         "crates/simbiguity-quakes/**/*.rs",
         "crates/simbiguity-glaciers/**/*.rs",
-        "crates/simbiguity-aurora/**/*.rs"
+        "crates/simbiguity-aurora/**/*.rs",
+        "crates/simbiguity-avalanche/**/*.rs"
       ],
       "testFilePatterns": [
         "crates/simbiguity-house-wasm/**/*.rs",
@@ -2034,7 +2035,8 @@
         "crates/simbiguity-epidemics/**/*.rs",
         "crates/simbiguity-quakes/**/*.rs",
         "crates/simbiguity-glaciers/**/*.rs",
-        "crates/simbiguity-aurora/**/*.rs"
+        "crates/simbiguity-aurora/**/*.rs",
+        "crates/simbiguity-avalanche/**/*.rs"
       ]
     },
     {
@@ -2682,6 +2684,51 @@
       ],
       "testFilePatterns": [],
       "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-avalanche",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-avalanche"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-avalanche/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-avalanche",
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-render",
+        "simbiguity-sky"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-avalanche-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-avalanche-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-avalanche-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
     }
   ],
   "testRunners": [
@@ -2761,7 +2808,8 @@
         "crates/simbiguity-epidemics/**/*.rs",
         "crates/simbiguity-quakes/**/*.rs",
         "crates/simbiguity-glaciers/**/*.rs",
-        "crates/simbiguity-aurora/**/*.rs"
+        "crates/simbiguity-aurora/**/*.rs",
+        "crates/simbiguity-avalanche/**/*.rs"
       ],
       "targetedCommand": "sh scripts/check-realtime-budgets.sh {test_names}",
       "testFilePatterns": [
@@ -2786,7 +2834,8 @@
         "crates/simbiguity-epidemics/**/*.rs",
         "crates/simbiguity-quakes/**/*.rs",
         "crates/simbiguity-glaciers/**/*.rs",
-        "crates/simbiguity-aurora/**/*.rs"
+        "crates/simbiguity-aurora/**/*.rs",
+        "crates/simbiguity-avalanche/**/*.rs"
       ]
     },
     {

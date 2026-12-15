@@ -37,6 +37,7 @@ pub const LAYER_TABLE: &[(&str, Layer)] = &[
     ("simbiguity-aeolian", Layer::Engine),
     ("simbiguity-audio", Layer::Engine),
     ("simbiguity-aurora", Layer::Engine),
+    ("simbiguity-avalanche", Layer::Engine),
     ("simbiguity-bioelectric", Layer::Engine),
     ("simbiguity-circuits", Layer::Engine),
     ("simbiguity-epidemics", Layer::Engine),

@@ -356,6 +356,13 @@ double as the reference for how your own project can embed the engines.
   shaking arrive later and weaker farther from the rupture
   ([`crates/simbiguity-quakes`](crates/simbiguity-quakes);
   bridge: [`crates/simbiguity-quakes-wasm`](crates/simbiguity-quakes-wasm)).
+- [Snow avalanches & granular debris flows: Voellmy-Salm & Savage-Hutter](site/demos/avalanche/) — trigger a crisp snow-slab crown fracture on a sunlit 38° alpine mountain face and watch
+  depth-averaged Voellmy-Salm and Savage-Hutter shallow granular flow accelerate down a
+  couloir, entrain basal snowpack, loft a billowing backlit powder-snow suspension cloud,
+  split around clickable V-shaped village deflection berms, and arrest cleanly on the
+  gentle valley runout fan
+  ([`crates/simbiguity-avalanche`](crates/simbiguity-avalanche);
+  bridge: [`crates/simbiguity-avalanche-wasm`](crates/simbiguity-avalanche-wasm)).
 - [Wildfire: Rothermel spread with wind, slope & dry fuel](site/demos/wildfire/) — ignite a hillside of grass, chaparral, and timber driven by Rothermel's (1972) surface
   spread equation, Anderson's (1983) elliptical expansion, Finney's (2002) minimum travel
   time, and Byram's flame length — compare still-air circles, wind-driven ellipses, uphill

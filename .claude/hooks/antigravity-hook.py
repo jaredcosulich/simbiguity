@@ -66,28 +66,6 @@ id to resume with `agy --conversation <id>` (control-api
 `antigravity_session.rs`). Recorded only under CODEYAM_EDITOR_ACTIVE, so a
 developer's own `agy` in the same folder never overwrites it.
 
-## Conversations
-
-agy's `/clear` starts a second conversation in the same process without
-stopping the first. Each event is also recorded per conversation in
-`.codeyam/state/agent-conversations.json` (`_antigravity_conversations.py`):
-turn open/closed, last event, the command each `PreToolUse` ran, and which
-conversation drives the workflow. A second conversation's workflow command
-is denied while the driving one is mid-turn, and held notices are kept per
-conversation so one for a conversation not on screen waits for `/resume`.
-
-## Subagents
-
-A subagent `invoke_subagent` starts is another conversation in the same
-process. `_antigravity_subagents.py` recognises it as a helper of its parent:
-it gets a helper banner instead of the step context, its workflow moves are
-refused, its edits still go through the pretool guards, and it never posts the
-idle hook or overwrites the resume target. A helper in its own git worktree
-earns the parent a held notice that its changes must be brought over.
-
-agy background tasks are recorded before dispatch by
-`_antigravity_background_tasks.py`, so IDLE STOP counts them as pending.
-
 The shim never fails the agent: any error degrades to an allow / empty answer.
 """
 
@@ -104,41 +82,6 @@ try:
     import _antigravity_ask_question as ask_question
 except ImportError:
     ask_question = None
-# Per-conversation liveness and workflow ownership (agy's `/clear` forks a
-# second live conversation). A copy of the shim without it tracks nothing.
-try:
-    import _antigravity_conversations as conversations
-except ImportError:
-    conversations = None
-# Subagent (helper) recognition. A copy of the shim without it treats every
-# conversation as a build agent, as before.
-try:
-    import _antigravity_subagents as subagents
-except ImportError:
-    subagents = None
-# agy background tasks, recorded so the turn-end verdict counts them as
-# pending. A copy of the shim without it records none, as before.
-try:
-    import _antigravity_background_tasks as background_tasks
-except ImportError:
-    background_tasks = None
-# Polling refusals (repeat task-status checks, bare sleeps, wait-for). A copy
-# of the shim without it refuses none, as before.
-try:
-    import _antigravity_polling as polling
-except ImportError:
-    polling = None
-# Tool-call translation and the idle-hook report: required, installed beside
-# this file like the modules above.
-import _antigravity_idle_hook as idle_hook
-from _antigravity_idle_hook import post_idle_hook
-from _antigravity_tool_input import (  # noqa: F401 (re-exported for the shim's tests)
-    TOOL_NAME_MAP,
-    _decode,
-    claude_tool_input,
-    to_claude_tool_input,
-    translate_call,
-)
 
 SESSION_RECORD_REL = os.path.join(".codeyam", "state", "antigravity-session.json")
 UNMAPPED_TOOLS_REL = os.path.join(".codeyam", "state", "antigravity-unmapped-tools.json")
@@ -330,19 +273,6 @@ def _seen_unmapped_tools(path, conversation_id):
 def pre_tool_use(project_dir, payload):
     name, claude = tool_payload("PreToolUse", payload)
     note_unmapped_file_tool(project_dir, payload, name, claude["tool_input"])
-    command = claude["tool_input"].get("command") if claude["tool_name"] == "Bash" else None
-    refusal = track_conversation(project_dir, "PreToolUse", payload, command)
-    if refusal:
-        return {"decision": "deny", "reason": refusal}
-    refusal = polling.refusal(project_dir, payload, _write_json_atomic) if polling else None
-    if refusal:
-        return {"decision": "deny", "reason": refusal}
-    return run_pretool(project_dir, claude)
-
-
-def run_pretool(project_dir, claude):
-    """`editor-pretool-hook.py`'s verdict on the Claude-shaped `claude`
-    payload, as an Antigravity answer."""
     result = run_hook(project_dir, "editor-pretool-hook.py", claude)
     if result is None:
         return {"decision": "allow"}
@@ -522,18 +452,8 @@ def main():
         payload = {}
     project_dir = project_dir_from(payload)
     try:
-        # A worktree helper's workspace is its worktree; the record it is
-        # classified against lives in the project the worktree belongs to.
-        state_dir = subagents.main_project_dir(project_dir) if subagents else project_dir
-        parent = helper_parent(state_dir, payload, event)
-        if not parent:
-            record_session(project_dir, payload)
-            if background_tasks:  # before dispatch: the Stop verdict reads it
-                background_tasks.note_event_if_active(
-                    project_dir, event, payload, _write_json_atomic)
-        if parent:
-            answer = helper_answer(event, project_dir, payload, parent)
-        elif event == "PreToolUse":
+        record_session(project_dir, payload)
+        if event == "PreToolUse":
             post_idle_hook(project_dir, "pre-tool-use")
             answer = pre_tool_use(project_dir, payload)
         elif event == "PostToolUse":
@@ -543,13 +463,7 @@ def main():
             # `invocationNum` counts model invocations within one execution;
             # only the first stands in for UserPromptSubmit, or the step
             # context would be re-injected on every step of the turn.
-            # Every invocation, not only the first: each model step is a sign
-            # of life for the liveness window.
-            first = payload.get("invocationNum", 0) in (0, None)
-            track_conversation(project_dir, "PreInvocation", payload, first_invocation=first)
-            if first:
-                if polling:  # a new turn may check each task's status once again
-                    polling.reset(project_dir, payload, _write_json_atomic)
+            if payload.get("invocationNum", 0) in (0, None):
                 post_idle_hook(project_dir, "user-prompt-submit")
                 answer = context_event(project_dir, payload, "UserPromptSubmit")
             else:

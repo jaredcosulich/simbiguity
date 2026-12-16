@@ -19,6 +19,7 @@ uniform vec4 u_cloudLayer;      // base_m, top_m, cover, kind
 uniform vec4 u_cloudSun;        // sun_dir.xyz, sun_lux
 uniform vec4 u_cloudLight;      // sun_color.rgb, sky_nits
 uniform vec4 u_cloudSky;        // sky_color.rgb, shadow_extent_m
+uniform vec4 u_cloudCoverage;   // xmin, zmin, inv_dx, inv_dz (z <= 0 = off)
 
 out vec4 o_color;
 
@@ -51,9 +52,11 @@ vec3 sky_background(vec3 dir) {
   vec3 clearHorizon = mix(vec3(0.62, 0.80, 0.98), sunCol * vec3(1.25, 0.80, 0.55), lowSun * 0.78);
   vec3 clearSky = mix(zenithCol * 0.78, clearHorizon, horizonMix);
 
-  // Under heavy overcast, sky gaps soften toward flat grey.
+  // Under heavy uniform overcast, sky gaps soften toward flat grey; when a
+  // spatial coverage map localises clouds, clear gaps show crisp blue sky.
   vec3 overcastSky = mix(vec3(0.62, 0.66, 0.71), vec3(0.82, 0.85, 0.89), horizonMix);
-  vec3 sky = mix(clearSky, overcastSky, cover * 0.80) * (skyNits * 1.15);
+  float skyOvercast = (u_cloudCoverage.z > 0.0 && u_cloudCoverage.w > 0.0) ? 0.0 : cover * 0.80;
+  vec3 sky = mix(clearSky, overcastSky, skyOvercast) * (skyNits * 1.15);
 
   // Below horizon (seen from altitude above clouds): hazy distant ground mist.
   if (dir.y < 0.0) {

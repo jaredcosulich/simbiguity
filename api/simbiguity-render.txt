@@ -374,14 +374,18 @@ clouds.rs: struct CloudLayer :: pub sky_nits: f64
 clouds.rs: struct CloudLayer :: pub volume_id: u32
 clouds.rs: struct CloudLayer :: pub shadow_extent_m: f64
 clouds.rs: struct CloudLayer :: pub frame_index: u32
+clouds.rs: struct CloudLayer :: pub coverage_map: Option<(TextureId, [f64; 4])>
 clouds.rs: impl CloudLayer :: pub fn clear() -> CloudLayer
 clouds.rs: impl CloudLayer :: pub fn cumulus(base_m: f64, cover: f64) -> CloudLayer
 clouds.rs: impl CloudLayer :: pub fn is_active(&self) -> bool
 clouds.rs: impl CloudLayer :: pub fn thickness_m(&self) -> f64
 clouds.rs: impl CloudLayer :: pub fn density_at(&self, pos: Vec3, volume: &CloudNoiseVolume) -> f64
+clouds.rs: impl CloudLayer :: pub fn density_at_with_textures(&self, pos: Vec3, volume: &CloudNoiseVolume, textures: &[Texture]) -> f64
+clouds.rs: impl CloudLayer :: pub fn sample_coverage_map(&self, pos: Vec3, textures: &[Texture]) -> f64
 clouds.rs: impl CloudLayer :: pub fn extinction_at(&self, pos: Vec3, volume: &CloudNoiseVolume) -> f64
 clouds.rs: impl CloudLayer :: pub fn uniforms(&self) -> [[f32; 4]; CLOUD_UNIFORM_COUNT]
 clouds.rs: impl CloudLayer :: pub fn shadow_uniform(&self, anchor: Vec3) -> [f32; 4]
+clouds.rs: impl CloudLayer :: pub fn coverage_uniform(&self) -> [f32; 4]
 clouds.rs: pub struct CloudNoiseVolume
 clouds.rs: struct CloudNoiseVolume :: pub size: u32
 clouds.rs: struct CloudNoiseVolume :: pub data: Vec<u8>
@@ -527,7 +531,8 @@ commands.rs: Uniform :: BakedWeight4 = 97
 commands.rs: Uniform :: BakedWeight5 = 98
 commands.rs: Uniform :: BakedWeight6 = 99
 commands.rs: Uniform :: BakedWeight7 = 100
-commands.rs: impl Uniform :: pub const COUNT: u32 = 101
+commands.rs: Uniform :: CloudCoverage = 101
+commands.rs: impl Uniform :: pub const COUNT: u32 = 102
 commands.rs: impl Uniform :: pub const BAKED_SCENE: [Uniform; 7] = [
 commands.rs: impl Uniform :: pub const BAKED_WEIGHTS: [Uniform; crate::bake::MAX_BAKED_LIGHTS] = [
 commands.rs: impl Uniform :: pub const SKY_SH: [Uniform; 7] = [

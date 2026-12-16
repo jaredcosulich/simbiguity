@@ -1,0 +1,476 @@
+{
+  "timestamp": "2026-12-16T02:28:00Z",
+  "title": "Hurricanes: Coriolis, gradient-wind balance, the Holland eyewall, potential intensity, landfall decay and storm surge over a 3D ocean",
+  "feature": "Hurricanes: Coriolis, gradient-wind balance, the Holland eyewall, potential intensity, landfall decay and storm surge over a 3D ocean",
+  "type": "feature",
+  "userRequest": "## Summary\n\nSimbiguity has weather for an afternoon (`crates/simbiguity-weather`: moist parcels, lifting, soundings, LCL), wind across a landscape (`crates/simbiguity-wind`), volumetric clouds in the renderer (`crates/simbiguity-render/src/clouds.rs`) and an ocean surface (`crates/simbiguity-render/src/ocean.rs`). Nothing works at the scale where the Earth's rotation matters. This plan adds a new engine, **`simbiguity-hurricanes`**, for tropical cyclones as a sequence of textbook ideas:\n\n- the **Coriolis parameter** and why storms spin;\n- **gradient-wind balance** between the pressure gradient, Coriolis and centrifugal forces;\n- the **Holland (1980)** parametric pressure and wind profile, with a calm **eye** and the strongest winds in the **eyewall** at the radius of maximum wind;\n- the **warm core**, which hydrostatically lowers the surface pressure;\n- **Emanuel's potential intensity**, the speed limit set by sea-surface temperature and outflow temperature;\n- the **pressure–wind relation** (Atkinson & Holliday 1977);\n- translation asymmetry and boundary-layer inflow;\n- **landfall decay** (Kaplan & DeMaria 1995);\n- a first-order **storm-surge** estimate: inverse barometer plus wind setup over a shelf.\n\nA 3D demo (`site/demos/hurricanes/`) shows the storm from orbit as a spiral of volumetric rainbands around a clear eye over a sunlit ocean. It then drops the camera into the eye's \"stadium\", and drives the storm ashore so the user can watch it weaken and the surge readout climb.\n\n## Key Decisions\n\n- **New Layer-3 engine `crates/simbiguity-hurricanes`** (`#![no_std]` + `alloc`, opt-in `std`, depending only on `simbiguity-math` + `simbiguity-core`; Cargo layout copied from `crates/simbiguity-glaciers/Cargo.toml`). The model is a **parametric vortex on a 2D storm-centred and world grid**, not a cloud-resolving model. It runs in real time on one core, every number traces to a cited formula, and the physics is the teachable part.\n  - *Alternative rejected:* an axisymmetric numerical model (Rotunno–Emanuel 1987). It is too costly per frame, and its results are hard to pin to hand-computed values.\n- **Moist thermodynamics stays in `simbiguity-weather`, coupled by the caller.** Engines never depend on engines. Potential intensity needs two things weather already provides, and the hurricanes engine takes them as plain inputs:\n  - the air–sea enthalpy disequilibrium `k*_s − k`, from `saturation_mixing_ratio`, `latent_heat_vapourisation` and `saturation_vapour_pressure` in `crates/simbiguity-weather/src/moist.rs` and `derived.rs`;\n  - the outflow temperature `T_o`, from `Sounding::temperature_at` at the tropopause.\n\n  `hurricanes::potential_intensity(ck_over_cd, sst_k, outflow_k, enthalpy_disequilibrium_j_kg)` therefore does no moist thermodynamics itself. The bridge does the coupling, so Clausius–Clapeyron is not duplicated.\n- **Intensity evolution:** the maximum wind relaxes toward the local potential intensity with an e-folding time over warm water (stated, citable, adjustable). Over land it switches to Kaplan & DeMaria (1995) exponential decay toward a background wind:\n  - `V(t) = V_b + (R·V₀ − V_b)·e^(−αt)`;\n  - `V_b = 26.7 kt`, `R = 0.9`, `α = 0.095 h⁻¹`.\n\n  The caller supplies SST, the land mask and a steering-flow track as plain slices and closures, or uses a preset.\n- **Wind field:**\n  - Holland gradient wind `V(r) = √((B/ρ)(R_m/r)^B Δp e^{−(R_m/r)^B} + r²f²/4) − rf/2`;\n  - a surface-reduction factor and an inflow angle (cited values);\n  - a translation asymmetry that adds a fraction of the storm's forward speed on the right of the track (left in the Southern Hemisphere).\n\n  The hemisphere follows the sign of `f = 2Ω sin φ`.\n- **Rainbands and eye for rendering:** the engine outputs a rain-rate and cloud-coverage field. It is logarithmic-spiral principal and outer bands (pitch angle as a parameter) plus an eyewall ring, with a clear eye inside `≈ 0.5 R_m`. It is seeded through `Rng` for band texture. The renderer only sees a coverage texture.\n- **Storm surge:** a first-order estimate at a coast point, clearly labelled as such:\n  - inverse barometer `Δη = Δp/(ρ_w g)`;\n  - steady wind setup over a shelf of width L and depth h: `Δη = τL/(ρ_w g h)`, with `τ = ρ_a C_d U²` and `C_d` capped at 2.5e-3 (Powell et al. 2003).\n\n  A caller that wants real surge dynamics can feed the engine's wind stress and pressure fields into `simbiguity-rivers` shallow water through plain slices. That coupling is described in docs, not built here.\n- **Rendering needs one generic addition.** `CloudLayer` today has uniform `cover` driven by a noise threshold. The plan adds an optional **2D coverage map** (texture id plus world extent) to `CloudLayer` in `crates/simbiguity-render/src/clouds.rs` and the cloud shader, multiplied into the existing coverage term. It is generic (any demo can paint cloud where its simulation says) and defaults to off, so existing scenes are byte-identical. No hurricane-specific code goes into render.\n\n## Implementation\n\n### 1. Engine crate: Coriolis, gradient wind, Holland profile, warm core\n\n**New file**: `crates/simbiguity-hurricanes/Cargo.toml` (new)\n\n**New file**: `crates/simbiguity-hurricanes/src/lib.rs` (new)\n\n**New file**: `crates/simbiguity-hurricanes/src/error.rs` (new: `HurricaneError`)\n\n**New file**: `crates/simbiguity-hurricanes/src/vortex.rs` (new)\n\n**New file**: `crates/simbiguity-hurricanes/src/balance.rs` (new)\n\n- `balance.rs`:\n  - `coriolis_parameter(lat)`;\n  - `gradient_wind(dp_dr, r, f, rho)`, the cyclonic root;\n  - `cyclostrophic_wind` and `geostrophic_wind`;\n  - `rossby_number(V, r, f)`;\n  - `hydrostatic_warm_core_pressure_drop(p_surface, p_top, mean_t, warm_anomaly)`, the hypsometric equation with fixed top-level height.\n- `vortex.rs`: `HollandVortex { central_pressure, ambient_pressure, rmax, b, lat }` with `pressure_at(r)`, `gradient_wind_at(r)` and `surface_wind_at(x, y, translation)`. The default ambient pressure is `1010 hPa`.\n\n### 2. Intensity, landfall decay, pressure–wind and surge\n\n**New file**: `crates/simbiguity-hurricanes/src/intensity.rs` (new)\n\n**New file**: `crates/simbiguity-hurricanes/src/surge.rs` (new)\n\n**New file**: `crates/simbiguity-hurricanes/src/storm.rs` (new)\n\n- `intensity.rs`:\n  - `potential_intensity(ck_over_cd, sst_k, outflow_k, dk)` = `√((C_k/C_d)·(T_s − T_o)/T_o·Δk)`;\n  - `atkinson_holliday_vmax_kt(pc_hpa)` = `6.7·(1010 − p_c)^0.644`;\n  - `kaplan_demaria_decay(v0, hours)`;\n  - Saffir–Simpson category.\n- `surge.rs`: `inverse_barometer`, `wind_setup` and `surge_estimate` at a coast point.\n- `storm.rs`: `Storm` implements `Simulation` + `Snapshot`.\n  - Fixed `dt`, seeded `Rng`.\n  - Inputs: track steering closure, SST slice, land mask, and the caller-supplied `dk` and `T_o`.\n  - Outputs: wind, pressure, rain-rate and coverage grids, plus point queries `wind_at`, `pressure_at`, `rain_rate_at`, `surge_at(coast_point)` and `category()`.\n\n### 3. Rendering support: generic cloud coverage map\n\n**File**: `crates/simbiguity-render/src/clouds.rs`\n\n- Add `coverage_map: Option<(TextureId, [f64; 4] /* world xmin, zmin, xmax, zmax */)>` to `CloudLayer`, and its uniform slot.\n- Multiply it into `density_at` (CPU) and the cloud fragment shader `site/js/shaders/clouds.frag` (GPU). Keep both in parity through the existing `xtask shader-parity-ref` flow.\n- Test: with no map, the `CloudLayer::uniforms` output is byte-identical to today's.\n\n### 4. Register the new engine (copy the glaciers checklist)\n\n**File**: `repo-rules/src/architecture_tests.rs`\n\n- Add `(\"simbiguity-hurricanes\", Layer::Engine)`.\n- `ARCHITECTURE.md`: diagram and the Layer-3 and Layer-6 rows.\n- `crates/simbiguity/Cargo.toml`: `hurricanes = [\"dep:simbiguity-hurricanes\", \"core\"]`, a `std` pass-through and the optional dependency.\n- `crates/simbiguity/src/lib.rs`: re-export plus prelude.\n- Per-entry files:\n  - `crates/simbiguity-hurricanes/capabilities/*.toml` (new): gradient-wind/Holland vortex; potential intensity and decay; surge estimate;\n  - `crates/simbiguity-hurricanes/timing-inventory.toml` (new);\n  - `api/simbiguity-hurricanes.txt` and `api/simbiguity-hurricanes-wasm.txt` (new, from `xtask public-api`);\n  - `changelog.d/hurricanes.md` (new).\n- Bridge registration:\n  - `scripts/build-site.sh` bridges list;\n  - `.wasm` and `.simd.wasm` entries in `repo-rules/src/check_budgets_tests.rs`;\n  - the crate in `repo-rules/src/realtime_budget_gate_tests.rs`;\n  - `site/pkg-budget/simbiguity_hurricanes_wasm.txt` (new).\n\n### 5. WASM bridge: storm from orbit and from the eye\n\n**New file**: `crates/simbiguity-hurricanes-wasm/Cargo.toml` (new), `src/lib.rs`, `src/scene.rs`, `src/presets.rs`, `src/readouts.rs`, `src/tests.rs` (new)\n\nDependencies: `simbiguity-hurricanes`, `simbiguity-weather` (PI inputs: `saturation_mixing_ratio`, `latent_heat_vapourisation`, `Sounding::hot_humid_thunderhead()` → tropopause `T_o`), `simbiguity-render`, `simbiguity-math`, `simbiguity-core`.\n\n`hurricanes_*` C-ABI: new, preset, step, set SST, set track, landfall, camera mode, readouts and `hurricanes_fingerprint`.\n\nThe scene:\n- `OceanLayer` sea surface, with wind-driven roughness from engine winds;\n- volumetric `CloudLayer` with the storm's coverage map and a tall `CloudType` for the eyewall;\n- coastline terrain;\n- `Look::realistic()` with `HdrPipeline` bloom and auto-exposure;\n- two cameras: an orbit view about 400 km up, and an eye \"stadium\" view at 3 km looking up the eyewall.\n\n### 6. Demo page\n\n**New file**: `site/demos/hurricanes/index.html`, `demo.js`, `demo.toml`, `thumb.png` (new); `site/js/engines/hurricanes.js` + generated `hurricanes.exports.js` (new); `site/integration/hurricanes-wasm.test.js` (new); entry in `site/demos/manifest.json` (or generated from `demo.toml`)\n\n- Controls: SST, outflow temperature, latitude (it flips the spin at the equator), forward speed, and a \"steer ashore\" button.\n- Readouts: central pressure, maximum wind, Saffir–Simpson category, potential intensity, R_max, and surge at the marked town.\n- A radial-profile chart of V(r) and p(r) is a small canvas chart modelled on `site/demos/glaciers/profile-chart.js`.\n- All drawing goes through `WebGL2Executor`.\n\n## Reused existing code\n\n- `saturation_mixing_ratio`, `latent_heat_vapourisation`, `moist_lapse_rate` (`crates/simbiguity-weather/src/moist.rs`), `saturation_vapour_pressure` (`crates/simbiguity-weather/src/derived.rs`), and `Sounding::temperature_at` / `Sounding::hot_humid_thunderhead` (`crates/simbiguity-weather/src/moist/sounding.rs`). Bridge-side only.\n- `CloudLayer`, `CloudType`, `CloudNoiseVolume`, `march_cloud_ray`, `density_at` from `crates/simbiguity-render/src/clouds.rs`; `OceanLayer` from `crates/simbiguity-render/src/ocean.rs`; `HdrPipeline`, `Look::realistic`, `OrbitCamera`, `encode_frame` from `crates/simbiguity-render/src/lib.rs`\n- `Simulation`, `Snapshot` (`crates/simbiguity-core/src/simulation.rs`), `Rng` (`crates/simbiguity-core/src/rng.rs`), `measure_interleaved_ratio` (`crates/simbiguity-core/src/timing.rs`)\n- `Vec2`, `Vec3` from `crates/simbiguity-math/src/vec.rs`; `exp`, `powf`, `sqrt`, `sin`, `atan2` from `crates/simbiguity-math/src/float.rs`\n- Demo/bridge layout from `crates/simbiguity-glaciers-wasm/src/` and `site/demos/glaciers/` (`profile-chart.js`, `readouts.js`); `WebGL2Executor` in `site/js/webgl2-executor.js`; `bindOrbitZoom` in `site/js/orbit-input.js`\n- Existing-implementation survey: nothing equivalent exists. A grep for `coriolis|cyclone|hurricane|Holland|potential_intensity` finds only a comment about \"hurricane gusts\" in `crates/simbiguity-plants/src/grass.rs`. Weather has parcel and moist thermodynamics but no rotation, vortex or intensity model, and render clouds have no spatial coverage map.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `coriolis_parameter_at_45n` | 1.0313e-4 s⁻¹ | ±1e-8 | required | f = 2Ω sin φ, Ω = 7.2921159e-5 rad/s; inertial period 16.92 h |\n| `holland_cyclostrophic_vmax` | 48.98 m/s | ±0.01 | required | √(BΔp/(ρe)), B = 1.5, Δp = 50 hPa, ρ = 1.15 kg/m³ |\n| `holland_gradient_wind_at_rmax_20n` | 47.99 m/s | ±0.01 | required | with Coriolis, R_m = 40 km, φ = 20° N (f = 4.988e-5) |\n| `holland_gradient_wind_at_two_rmax` | 38.29 m/s | ±0.01 | required | same storm at r = 80 km |\n| `holland_pressure_at_rmax` | 968.39 hPa | ±0.01 | required | p_c + Δp/e, p_c = 950, Δp = 50 hPa |\n| `eye_is_calm` | <= 0.1 | — | required | V(0.1 R_m) ÷ V(R_m) |\n| `warm_core_lowers_surface_pressure` | 29.9 hPa | ±0.2 | required | hypsometric, 1000–200 hPa column, T̄ 260 → 265 K, 200 hPa height fixed |\n| `emanuel_potential_intensity` | 73.48 m/s | ±0.01 | required | C_k/C_d = 0.9, T_s = 300 K, T_o = 200 K, Δk = 12 000 J/kg |\n| `atkinson_holliday_950_hpa` | 93.58 kt | ±0.01 | required | 6.7·(1010 − 950)^0.644 |\n| `kaplan_demaria_24h_inland` | 33.17 kt | ±0.01 | required | V₀ = 100 kt, 24 h after landfall |\n| `inverse_barometer_50_hpa` | 0.497 m | ±0.001 | required | Δp/(ρ_w g), ρ_w = 1025, g = 9.81 |\n| `wind_setup_on_shelf` | 3.73 m | ±0.01 | required | τ = 1.2·2.5e-3·50² = 7.5 Pa, L = 100 km, h = 20 m |\n| `southern_hemisphere_spins_clockwise` | < 0 | — | required | sign of relative vorticity at R_m for φ = −20° |\n| `storm_intensifies_toward_pi_over_warm_sea` | 1.0 | ±5% | target | V_max ÷ PI after 5 e-folding times over constant 29 °C SST |\n| `storm_snapshot_bit_exact` | 0 | exact | required | snapshot restore and replay hash difference |\n| `cloud_layer_without_map_unchanged` | 0 | exact | required | `CloudLayer::uniforms` byte diff vs today when `coverage_map` is `None` |\n| `storm_256x256_step` | <= 2.0 ms | — | target | one step of wind, pressure and rain grids (`#[ignore = \"realtime_budget\"]`, timing-inventory.toml) |\n\n## Scenarios to Demonstrate\n\n- **From orbit:** a Category 4 storm over a 29 °C Caribbean-blue sea, with spiral rainbands wrapping into a sharp eyewall around a clear eye and the sunlit cloud tops in HDR.\n- **Inside the eye:** the camera at 3 km in the calm eye looks up at the sloping stadium eyewall, with blue sky overhead and the wind readout near zero.\n- **SST sweep:** dragging SST from 26 °C to 31 °C raises the potential-intensity readout and the storm deepens toward it. Setting the outflow colder does the same.\n- **Landfall:** steering the storm ashore makes the winds decay along the Kaplan–DeMaria curve, the eye fill and the bands fray, while the surge gauge at the coastal town peaks on the right-front quadrant.\n- **Across the equator:** setting the latitude to −20° spins the storm clockwise, and the latitude-0 preset refuses to spin up (f = 0).",
+  "description": "Built the Layer-3 no_std+alloc simbiguity-hurricanes tropical-cyclone engine (Coriolis parameter, gradient/cyclostrophic/geostrophic wind balance, Holland 1980 pressure and wind profiles, hydrostatic warm-core drop, Emanuel potential intensity, Atkinson-Holliday pressure-wind relation, Kaplan-DeMaria 1995 landfall decay, and first-order inverse-barometer plus shelf wind-setup coastal storm surge), added the generic optional 2D coverage_map to CloudLayer in simbiguity-render (Uniform::CloudCoverage slot 101, zero byte diff when None), wired the simbiguity-hurricanes-wasm C-ABI bridge (220.7 KB scalar / 218.2 KB SIMD within 224 KB / 222 KB budgets, including the unified determinism contract hurricanes_det_probe/hurricanes_det_replay and golden determinism.toml) coupled to simbiguity-weather moist thermodynamics, categorized the demo in site/js/home/categories.js, and shipped the interactive 3D WebGL2 showcase (site/demos/hurricanes/) with 6 captured scenarios. Scope verdict: all 6 plan sections and all 17 acceptance-value tests (including storm_256x256_step <= 2.0 ms) delivered; none deferred (this cycle owns no tracked project-deliverables rows and none are open; 16 extracted/test/convention submodules and 7 INTENDED Uniform::COUNT 101->102 updates disclosed; user approved at the Present gate).",
+  "modifiedFiles": [
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/hurricanes-coriolis-gradient-wind-balance-the-holland-eyewall-potential-intensity-landfall-decay-and-storm-surge-over-a.md\t.codeyam/plans/completed/hurricanes-coriolis-gradient-wind-balance-the-holland-eyewall-potential-intensity-landfall-decay-and-storm-surge-over-a.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lightning-wasm/src/lighting.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/weather.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/clouds.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/ocean.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/wasm-size-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/layers.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-bindings.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/cloud_apply.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/cloud_shadow.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/clouds.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-baseline.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-hurricanes-controller-js.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-hurricanes-index-html.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/hurricanes-category-4-from-orbit.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/hurricanes-equator-zero-coriolis.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/hurricanes-inside-the-calm-eye-stadium.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/hurricanes-landfall-decay-and-coastal-storm-surge.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/hurricanes-southern-hemisphere-clockwise-spin.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/hurricanes-warm-sst-potential-intensity-sweep.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-hurricanes-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-hurricanes.txt",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/hurricanes.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes-wasm/include/simbiguity_hurricanes.h",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes-wasm/src/presets.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes-wasm/src/readouts.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes-wasm/src/scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes-wasm/src/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/capabilities/first-order-coastal-storm-surge.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/capabilities/gradient-wind-holland-vortex.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/capabilities/potential-intensity-and-landfall-decay.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/examples/hurricanes_quickstart.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/src/balance.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/src/intensity.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/src/rainbands.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/src/storm.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/src/storm_types.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/src/surge.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/src/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/src/vortex.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/tests/acceptance.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/cloud_coverage.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hurricanes/controller.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hurricanes/controller.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hurricanes/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hurricanes/controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hurricanes/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hurricanes/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hurricanes/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hurricanes/profile-chart.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hurricanes/profile-chart.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hurricanes/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hurricanes/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hurricanes/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hurricanes/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hurricanes/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/hurricanes-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/hurricanes.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/hurricanes.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/hurricanes.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/hurricanes-bridge.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/hurricanes-bridge.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_hurricanes_wasm.txt",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 13,
+    "testCache": 94,
+    "dependencyGraph": 24
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Hurricanes - Category 4 From Orbit",
+      "screenshotPath": "hurricanes-category-4-from-orbit--desktop.png"
+    },
+    {
+      "name": "Hurricanes - Equator Zero Coriolis",
+      "screenshotPath": "hurricanes-equator-zero-coriolis--desktop.png"
+    },
+    {
+      "name": "Hurricanes - Inside the Calm Eye Stadium",
+      "screenshotPath": "hurricanes-inside-the-calm-eye-stadium--desktop.png"
+    },
+    {
+      "name": "Hurricanes - Landfall Decay and Coastal Storm Surge",
+      "screenshotPath": "hurricanes-landfall-decay-and-coastal-storm-surge--desktop.png"
+    },
+    {
+      "name": "Hurricanes - Southern Hemisphere Clockwise Spin",
+      "screenshotPath": "hurricanes-southern-hemisphere-clockwise-spin--desktop.png"
+    },
+    {
+      "name": "Hurricanes - Warm SST Potential Intensity Sweep",
+      "screenshotPath": "hurricanes-warm-sst-potential-intensity-sweep--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2467,
+    "passed": 2432,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 28,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4878,
+        "passed": 4864
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

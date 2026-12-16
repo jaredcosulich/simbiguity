@@ -171,6 +171,8 @@ export function bindOneProgramSamplers(gl, prog) {
   if (projector) gl.uniform1i(projector, PROJECTOR_UNIT);
   const cloudShadow = gl.getUniformLocation(prog, "u_cloudShadowMap");
   if (cloudShadow) gl.uniform1i(cloudShadow, CLOUD_SHADOW_UNIT);
+  const cloudCoverage = gl.getUniformLocation(prog, "u_cloudCoverageMap");
+  if (cloudCoverage) gl.uniform1i(cloudCoverage, PROJECTOR_UNIT);
   const essLut = gl.getUniformLocation(prog, "u_essLut");
   if (essLut) gl.uniform1i(essLut, LUT_UNIT);
   const skyIbl = gl.getUniformLocation(prog, "u_skyIbl");

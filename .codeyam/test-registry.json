@@ -892,6 +892,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Plan acceptance value (required): Atkinson & Holliday (1977) wind speed at p_c = 950 hPa is 6.7 · (1010 − 950)^0.644 = 93.58 kt ± 0.01.",
+      "file": "crates/simbiguity-hurricanes/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "atkinson_holliday_950_hpa",
+      "line": 116,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Straight up, sunlight crosses exactly one atmosphere: Kasten–Young gives 1 / (1 + 0.50572 · 96.08^−1.6364) = 0.9997.",
       "file": "crates/simbiguity-sky/src/atmosphere.rs",
       "format": "cargo",
@@ -5927,7 +5936,7 @@
       "file": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
       "format": "cargo",
       "key": "cloud_scene::tests::build_valley_mesh_generates_valid_grid_geometry",
-      "line": 856,
+      "line": 858,
       "registeredAt": "2026-12-15T14:49:16.920530497+00:00",
       "runner": "cargo"
     },
@@ -5936,7 +5945,7 @@
       "file": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
       "format": "cargo",
       "key": "cloud_scene::tests::build_valley_texture_bakes_srgb_and_frost_tint",
-      "line": 876,
+      "line": 878,
       "registeredAt": "2026-12-15T14:49:16.920530497+00:00",
       "runner": "cargo"
     },
@@ -5945,7 +5954,7 @@
       "file": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
       "format": "cargo",
       "key": "cloud_scene::tests::cloud_layer_base_matches_computed_lcl",
-      "line": 738,
+      "line": 740,
       "registeredAt": "2026-12-15T14:49:16.920530497+00:00",
       "runner": "cargo"
     },
@@ -5954,7 +5963,7 @@
       "file": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
       "format": "cargo",
       "key": "cloud_scene::tests::cloud_layer_from_parcel_maps_thermodynamics_directly",
-      "line": 897,
+      "line": 899,
       "registeredAt": "2026-12-15T14:49:16.920530497+00:00",
       "runner": "cargo"
     },
@@ -5963,7 +5972,7 @@
       "file": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
       "format": "cargo",
       "key": "cloud_scene::tests::high_cape_increases_cloud_thickness",
-      "line": 762,
+      "line": 764,
       "registeredAt": "2026-12-15T14:49:16.920530497+00:00",
       "runner": "cargo"
     },
@@ -5972,7 +5981,7 @@
       "file": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
       "format": "cargo",
       "key": "cloud_scene::tests::stable_sounding_clears_clouds_and_encodes_frame",
-      "line": 810,
+      "line": 812,
       "registeredAt": "2026-12-15T14:49:16.920530497+00:00",
       "runner": "cargo"
     },
@@ -5981,7 +5990,7 @@
       "file": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
       "format": "cargo",
       "key": "cloud_scene::tests::valley_fog_activates_at_dew_point",
-      "line": 782,
+      "line": 784,
       "registeredAt": "2026-12-15T14:49:16.920530497+00:00",
       "runner": "cargo"
     },
@@ -5990,7 +5999,7 @@
       "file": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
       "format": "cargo",
       "key": "cloud_scene::tests::valley_fog_medium_toggles_by_dew_point_saturation",
-      "line": 928,
+      "line": 930,
       "registeredAt": "2026-12-15T14:49:16.920530497+00:00",
       "runner": "cargo"
     },
@@ -5999,7 +6008,7 @@
       "file": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
       "format": "cargo",
       "key": "cloud_scene::tests::valley_heightfield_has_low_floor_and_high_ridges",
-      "line": 836,
+      "line": 838,
       "registeredAt": "2026-12-15T14:49:16.920530497+00:00",
       "runner": "cargo"
     },
@@ -6008,8 +6017,26 @@
       "file": "crates/simbiguity-render/src/clouds.rs",
       "format": "cargo",
       "key": "clouds::tests::clear_sky_has_no_cloud_density",
-      "line": 959,
+      "line": 1001,
       "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Optional 2D `coverage_map` packs `u_cloudCoverage`, zeros density outside bounds or in clear pixels (such as a hurricane eye), and matches unmapped density where the map value is 255.",
+      "file": "crates/simbiguity-render/src/clouds.rs",
+      "format": "cargo",
+      "key": "clouds::tests::cloud_layer_coverage_map_modulates_density_and_uniform",
+      "line": 1222,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance value (required): when `coverage_map` is `None`, `CloudLayer::uniforms` emits the exact byte-for-byte 5-vec4 uniform layout with zero diff vs pre-coverage-map scenes, and `coverage_uniform()` is all zeros.",
+      "file": "crates/simbiguity-render/src/clouds.rs",
+      "format": "cargo",
+      "key": "clouds::tests::cloud_layer_without_map_unchanged",
+      "line": 1173,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "cargo"
     },
     {
@@ -6017,7 +6044,7 @@
       "file": "crates/simbiguity-render/src/clouds.rs",
       "format": "cargo",
       "key": "clouds::tests::cloud_shadow_matches_cover_fraction",
-      "line": 977,
+      "line": 1019,
       "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
@@ -6026,7 +6053,7 @@
       "file": "crates/simbiguity-render/src/clouds.rs",
       "format": "cargo",
       "key": "clouds::tests::cloud_transmittance_100m_cumulus",
-      "line": 914,
+      "line": 956,
       "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
@@ -6035,7 +6062,7 @@
       "file": "crates/simbiguity-render/src/clouds.rs",
       "format": "cargo",
       "key": "clouds::tests::cloud_type_profiles_and_metadata",
-      "line": 1007,
+      "line": 1049,
       "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
@@ -6044,7 +6071,7 @@
       "file": "crates/simbiguity-render/src/clouds.rs",
       "format": "cargo",
       "key": "clouds::tests::intersect_slab_handles_below_inside_and_misses",
-      "line": 1052,
+      "line": 1094,
       "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
@@ -6053,7 +6080,7 @@
       "file": "crates/simbiguity-render/src/clouds.rs",
       "format": "cargo",
       "key": "clouds::tests::lcl_from_temperature_and_dew_point",
-      "line": 898,
+      "line": 940,
       "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
@@ -6062,7 +6089,7 @@
       "file": "crates/simbiguity-render/src/clouds.rs",
       "format": "cargo",
       "key": "clouds::tests::march_cloud_ray_scatters_in_cloud_and_skips_clear",
-      "line": 1083,
+      "line": 1125,
       "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
@@ -6071,7 +6098,7 @@
       "file": "crates/simbiguity-render/src/clouds.rs",
       "format": "cargo",
       "key": "clouds::tests::multiple_scattering_lifts_thick_cloud_brightness",
-      "line": 994,
+      "line": 1036,
       "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
@@ -6080,7 +6107,7 @@
       "file": "crates/simbiguity-render/src/clouds.rs",
       "format": "cargo",
       "key": "clouds::tests::noise_volume_is_deterministic_tileable_and_uniform",
-      "line": 1034,
+      "line": 1076,
       "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
@@ -6089,7 +6116,7 @@
       "file": "crates/simbiguity-render/src/clouds.rs",
       "format": "cargo",
       "key": "clouds::tests::two_lobe_phase_normalised",
-      "line": 930,
+      "line": 972,
       "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
@@ -6098,7 +6125,7 @@
       "file": "crates/simbiguity-render/src/clouds.rs",
       "format": "cargo",
       "key": "clouds::tests::uniforms_and_shadow_uniform_pack_layer_fields",
-      "line": 1107,
+      "line": 1149,
       "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
@@ -7333,6 +7360,15 @@
       "key": "coords::tests::wrap_180_folds_any_angle",
       "line": 317,
       "registeredAt": "2026-12-07T03:59:59.820001824+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance value (required): f = 2 Ω sin(45°) = 1.0313e-4 s⁻¹ ± 1e-8; inertial period = 2π / |f| ≈ 16.92 h.",
+      "file": "crates/simbiguity-hurricanes/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "coriolis_parameter_at_45n",
+      "line": 16,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "cargo"
     },
     {
@@ -8818,6 +8854,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Plan acceptance value (required): Emanuel potential intensity = 73.48 m/s ± 0.01 for C_k/C_d = 0.9, T_s = 300 K, T_o = 200 K, Δk = 12 000 J/kg.",
+      "file": "crates/simbiguity-hurricanes/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "emanuel_potential_intensity",
+      "line": 105,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`EmissionModel` validates ranges, decreases deposition altitude as electron energy increases, and scales flux monotonically with Kp.",
       "file": "crates/simbiguity-aurora/tests/unit.rs",
       "format": "cargo",
@@ -9594,6 +9639,15 @@
       "key": "eye::tests::speed_up_starts_after_the_first_minute",
       "line": 528,
       "registeredAt": "2026-12-07T02:23:33.197450415+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance value (required): V(0.1 R_m) / V(R_m) <= 0.1 inside the calm eye.",
+      "file": "crates/simbiguity-hurricanes/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "eye_is_calm",
+      "line": 79,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "cargo"
     },
     {
@@ -14630,6 +14684,42 @@
       "runner": "cargo"
     },
     {
+      "description": "Plan acceptance value (required): cyclostrophic Holland V_max = √(B Δp / (ρ e)) = 48.98 m/s ± 0.01 for B = 1.5, Δp = 50 hPa, ρ = 1.15 kg/m³.",
+      "file": "crates/simbiguity-hurricanes/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "holland_cyclostrophic_vmax",
+      "line": 32,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance value (required): Holland gradient wind at R_m = 40 km, φ = 20° N (f = 4.988e-5 s⁻¹), B = 1.5, Δp = 50 hPa is 47.99 m/s ± 0.01.",
+      "file": "crates/simbiguity-hurricanes/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "holland_gradient_wind_at_rmax_20n",
+      "line": 44,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance value (required): same storm at r = 2 R_m = 80 km gives 38.29 m/s ± 0.01.",
+      "file": "crates/simbiguity-hurricanes/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "holland_gradient_wind_at_two_rmax",
+      "line": 56,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance value (required): Holland pressure at R_m is p_c + Δp / e = 968.39 hPa ± 0.01 for p_c = 950 hPa, Δp = 50 hPa.",
+      "file": "crates/simbiguity-hurricanes/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "holland_pressure_at_rmax",
+      "line": 68,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Walking straight at a wall goes nowhere: the step would leave the body (0.25 m around the eye) inside the wall, so it is refused.",
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
@@ -15827,6 +15917,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Plan acceptance value (required): static inverse barometer for Δp = 50 hPa is 0.497 m ± 0.001 (ρ_w = 1025, g = 9.81).",
+      "file": "crates/simbiguity-hurricanes/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "inverse_barometer_50_hpa",
+      "line": 138,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies inverse_normal_cdf matches tabulated quantiles within 1e-9 and round-trips with normal_cdf.",
       "file": "crates/simbiguity-perception/tests/acceptance.rs",
       "format": "cargo",
@@ -16310,6 +16409,15 @@
       "key": "json::tests::zero_kelvin_means_daylight",
       "line": 204,
       "registeredAt": "2026-12-07T04:45:05.446308247+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance value (required): Kaplan & DeMaria (1995) decay 24 h inland from V_0 = 100 kt gives 33.17 kt ± 0.01.",
+      "file": "crates/simbiguity-hurricanes/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "kaplan_demaria_24h_inland",
+      "line": 127,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "cargo"
     },
     {
@@ -27153,7 +27261,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::audit_workspace_realtime_budget_gates_checks_real_repo_and_errors_on_missing_files",
-      "line": 483,
+      "line": 484,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -27162,7 +27270,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::ci_and_check_all_gates_require_serial_step_after_parallel_tests",
-      "line": 351,
+      "line": 352,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -27171,7 +27279,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::command_covers_realtime_crate_follows_scripts_and_blocks_cycles",
-      "line": 261,
+      "line": 262,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -27180,7 +27288,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::command_runs_ignored_serially_checks_cargo_ignored_and_single_thread",
-      "line": 170,
+      "line": 171,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -27198,7 +27306,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::editor_runner_covers_realtime_test_requires_serial_command_and_both_patterns",
-      "line": 387,
+      "line": 388,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -27207,7 +27315,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::extract_ci_run_commands_handles_single_line_quoted_and_block_scalars",
-      "line": 318,
+      "line": 319,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -27216,7 +27324,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::find_uncovered_realtime_budget_tests_pinpoints_each_missing_gate",
-      "line": 438,
+      "line": 439,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -27225,7 +27333,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::format_cargo_package_flags_and_crate_output_handle_empty_and_multiple",
-      "line": 157,
+      "line": 158,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -27270,7 +27378,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::shell_helpers_parse_exec_dynamic_vars_and_package_targets",
-      "line": 197,
+      "line": 198,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -31803,6 +31911,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Plan acceptance value (required): Southern Hemisphere storm (φ = -20°) spins clockwise (negative relative vorticity at R_m), opposite Northern Hemisphere.",
+      "file": "crates/simbiguity-hurricanes/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "southern_hemisphere_spins_clockwise",
+      "line": 160,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A source made with `Source::new` sits against a surface, so it has directivity Q = 2 and the same power in every band.",
       "file": "crates/simbiguity-audio/src/spatial.rs",
       "format": "cargo",
@@ -33024,6 +33141,24 @@
       "key": "stone::tests::slate_has_cleavage_relief_and_refuses_zero_size",
       "line": 271,
       "registeredAt": "2026-12-09T01:45:07.218912144+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance value (target): over constant 29 °C SST, V_max relaxes to within ±5% of Emanuel potential intensity after 5 e-folding times.",
+      "file": "crates/simbiguity-hurricanes/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "storm_intensifies_toward_pi_over_warm_sea",
+      "line": 178,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance value (required): snapshot restore and deterministic replay produce zero difference in the 64-bit FNV-1a fingerprint.",
+      "file": "crates/simbiguity-hurricanes/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "storm_snapshot_bit_exact",
+      "line": 208,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "cargo"
     },
     {
@@ -34253,7 +34388,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › accepts the GI scene format and refuses the next one",
-      "line": 173,
+      "line": 174,
       "registeredAt": "2026-12-07T01:56:19.356016134+00:00",
       "runner": "node"
     },
@@ -35389,6 +35524,15 @@
       "key": "test › centres the door on the narrower room",
       "line": 10,
       "registeredAt": "2026-12-07T12:25:06.726857669+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Validates ABI metadata and HurricaneScene construction by preset slug or code.",
+      "file": "site/js/engines/hurricanes.test.js",
+      "format": "junit-xml",
+      "key": "test › checks ABI contract and constructs a hurricane scene handle",
+      "line": 28,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "node"
     },
     {
@@ -36917,7 +37061,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a 3D grading LUT cube and rejects mismatched texel counts",
-      "line": 304,
+      "line": 305,
       "registeredAt": "2026-12-09T17:39:59.097349609+00:00",
       "runner": "node"
     },
@@ -36926,7 +37070,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a Fresnel LUT bind and rejects bad lengths",
-      "line": 210,
+      "line": 211,
       "registeredAt": "2026-12-08T21:25:11.385140933+00:00",
       "runner": "node"
     },
@@ -36935,7 +37079,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a LUT bind and rejects bad lengths",
-      "line": 200,
+      "line": 201,
       "registeredAt": "2026-12-08T15:50:53.618321338+00:00",
       "runner": "node"
     },
@@ -36944,7 +37088,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a baked lighting 2D array atlas and rejects mismatched lengths",
-      "line": 338,
+      "line": 339,
       "registeredAt": "2026-12-12T17:05:13.014602426+00:00",
       "runner": "node"
     },
@@ -36953,7 +37097,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a cloud shadow target bind and rejects bad lengths",
-      "line": 230,
+      "line": 231,
       "registeredAt": "2026-12-09T03:32:29.607157158+00:00",
       "runner": "node"
     },
@@ -36980,7 +37124,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a grass bend atlas and rejects mismatched texel counts",
-      "line": 267,
+      "line": 268,
       "registeredAt": "2026-12-09T12:21:11.273950988+00:00",
       "runner": "node"
     },
@@ -36989,7 +37133,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a height map bind and rejects bad lengths",
-      "line": 220,
+      "line": 221,
       "registeredAt": "2026-12-09T01:47:20.772794891+00:00",
       "runner": "node"
     },
@@ -37007,7 +37151,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a probe atlas upload",
-      "line": 134,
+      "line": 135,
       "registeredAt": "2026-12-07T01:56:19.355961392+00:00",
       "runner": "node"
     },
@@ -37025,7 +37169,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a shadow layer bind and rejects out-of-range layers or bad lengths",
-      "line": 327,
+      "line": 328,
       "registeredAt": "2026-12-11T06:58:43.425010192+00:00",
       "runner": "node"
     },
@@ -37034,7 +37178,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a sub-viewport rectangle and rejects bad lengths",
-      "line": 317,
+      "line": 318,
       "registeredAt": "2026-12-11T06:08:46.054895653+00:00",
       "runner": "node"
     },
@@ -37043,7 +37187,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a terrain height atlas and rejects mismatched texel counts",
-      "line": 253,
+      "line": 254,
       "registeredAt": "2026-12-09T05:14:32.407850645+00:00",
       "runner": "node"
     },
@@ -37088,7 +37232,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes an empty atlas",
-      "line": 163,
+      "line": 164,
       "registeredAt": "2026-12-07T01:56:19.356002534+00:00",
       "runner": "node"
     },
@@ -37133,7 +37277,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes back front and disabled culling modes",
-      "line": 184,
+      "line": 185,
       "registeredAt": "2026-12-08T16:12:24.974676784+00:00",
       "runner": "node"
     },
@@ -37403,7 +37547,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes per-instance transforms and rejects partial strides",
-      "line": 239,
+      "line": 240,
       "registeredAt": "2026-12-09T05:14:32.407905011+00:00",
       "runner": "node"
     },
@@ -37475,7 +37619,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes sky IBL and light LUT uploads and rejects mismatched float counts",
-      "line": 281,
+      "line": 282,
       "registeredAt": "2026-12-09T18:19:20.216423917+00:00",
       "runner": "node"
     },
@@ -37574,7 +37718,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes the command after a probe upload",
-      "line": 145,
+      "line": 146,
       "registeredAt": "2026-12-07T01:56:19.355975012+00:00",
       "runner": "node"
     },
@@ -38269,6 +38413,15 @@
       "key": "test › dispatches aging and parallax modes to render_gallery_new_weathered",
       "line": 81,
       "registeredAt": "2026-12-09T01:47:20.772876692+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Wires preset tabs, action buttons, and parameter sliders to controller handlers.",
+      "file": "site/demos/hurricanes/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › dispatches all button clicks and slider inputs to handlers",
+      "line": 96,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "node"
     },
     {
@@ -39007,6 +39160,15 @@
       "key": "test › drives progressive steps to targetSpp and resets UI on stop",
       "line": 81,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Builds the scene, executes a frame, toggles eye view, steers ashore, and updates sliders.",
+      "file": "site/demos/hurricanes/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › drives rebuild view toggle landfall steering and parameter controls",
+      "line": 156,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "node"
     },
     {
@@ -39991,6 +40153,15 @@
       "runner": "node"
     },
     {
+      "description": "Returns orbit defaults when hash is empty or preset slug is unrecognized.",
+      "file": "site/demos/hurricanes/state.test.js",
+      "format": "junit-xml",
+      "key": "test › falls back to orbit defaults on empty or invalid hash",
+      "line": 8,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Unknown scene slugs fall back to overnight while clamping negative extra hours to zero.",
       "file": "site/demos/winter/state.test.js",
       "format": "junit-xml",
@@ -40897,6 +41068,15 @@
       "key": "test › formats elapsed seconds cleanly across minute boundaries",
       "line": 19,
       "registeredAt": "2026-12-15T00:04:48.575653207+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Handles equator zero-Coriolis, Southern Hemisphere clockwise, landfall status, and null inputs safely.",
+      "file": "site/demos/hurricanes/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats equator clockwise and landfall variants without throwing on null",
+      "line": 61,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "node"
     },
     {
@@ -43951,6 +44131,15 @@
       "runner": "node"
     },
     {
+      "description": "The irradiance probes, surface, cloud, terrain, atmosphere, transmission, grass, snow, ocean, sky IBL, lighting LUT, contact-shadow, camera, triplanar, shadow-cascade and baked-lighting slots follow in the exact order Rust numbers them in commands.rs.",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › lists the indirect surface camera shadow cascade and baked slots at 32 to 101",
+      "line": 106,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The three liquid views are tabs too, after the air views, in the order the page shows them.",
       "file": "site/demos/fluids/state.test.js",
       "format": "junit-xml",
@@ -43966,6 +44155,15 @@
       "key": "test › lists the one hundred and one slots in Rust order",
       "line": 94,
       "registeredAt": "2026-12-12T17:05:13.014602426+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Uniform names are in the slot order Rust writes (crates/simbiguity-render/src/commands.rs); 12 and 13 are a full-screen pass's parameters and the PBR \"write linear light\" switch, then the shadow slots: four matrices, four parameter sets, and the light a depth pass measures from; the last is the TAA pass's reprojection matrix. After it come the air pass's slots: clip → world, the medium, the froxel grid and two density boxes, the night-vision stage's parameters, then the indirect light's four: the probe grid's origin, spacing and counts, and the GI settings.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › lists the one hundred and two slots in Rust order",
+      "line": 94,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "node"
     },
     {
@@ -46066,6 +46264,15 @@
       "runner": "node"
     },
     {
+      "description": "Parses preset overrides, clamps numeric ranges, and decodes boolean flags cleanly.",
+      "file": "site/demos/hurricanes/state.test.js",
+      "format": "junit-xml",
+      "key": "test › parses and clamps hurricane hash overrides",
+      "line": 25,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Parses and clamps rainfall, pumping rate, soil and cave PCO2, years, and still flag.",
       "file": "site/demos/caves/state.test.js",
       "format": "junit-xml",
@@ -46759,6 +46966,15 @@
       "runner": "node"
     },
     {
+      "description": "Renders wind speed curve, pressure curve, R_max marker, and Potential Intensity reference line.",
+      "file": "site/demos/hurricanes/profile-chart.test.js",
+      "format": "junit-xml",
+      "key": "test › plots Holland wind pressure curves Rmax and PI marker",
+      "line": 43,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Plots the Gray-Scott parameter map with Pearson landmarks and active crosshair ring.",
       "file": "site/demos/patterns/render.test.js",
       "format": "junit-xml",
@@ -47188,6 +47404,15 @@
       "key": "test › presses the room and night for the default state",
       "line": 48,
       "registeredAt": "2026-12-06T17:21:02.755793303+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Compiled simbiguity_hurricanes_wasm.wasm produces bit-identical fingerprints and physics readouts.",
+      "file": "site/integration/hurricanes-wasm.test.js",
+      "format": "junit-xml",
+      "key": "test › produces bit-identical fingerprints and valid physics in WebAssembly",
+      "line": 9,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "node"
     },
     {
@@ -47857,6 +48082,15 @@
       "runner": "node"
     },
     {
+      "description": "Wraps all WASM exports, copies typed array buffers out of linear memory, and parses JSON readouts.",
+      "file": "site/js/hurricanes-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › reads meshes textures cloud volume frames and readouts from wasm memory",
+      "line": 66,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Meshes, frames and readouts are read straight out of shared memory.",
       "file": "site/demos/hands/hands.test.js",
       "format": "junit-xml",
@@ -48370,6 +48604,15 @@
       "runner": "node"
     },
     {
+      "description": "Rejects an empty WebAssembly module lacking hurricanes_abi_version with BridgeVersionError.",
+      "file": "site/js/engines/hurricanes.test.js",
+      "format": "junit-xml",
+      "key": "test › refuses a wasm binary that is not a hurricanes bridge",
+      "line": 54,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Rejects an empty WebAssembly module lacking lava_abi_version with BridgeVersionError.",
       "file": "site/js/engines/lava.test.js",
       "format": "junit-xml",
@@ -48559,6 +48802,15 @@
       "runner": "node"
     },
     {
+      "description": "Rejects mismatched ABI version with BridgeVersionError before running exports.",
+      "file": "site/js/engines/hurricanes.test.js",
+      "format": "junit-xml",
+      "key": "test › refuses an unsupported hurricanes ABI version",
+      "line": 47,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Rejects an unsupported ABI version with BridgeVersionError before constructing a scene.",
       "file": "site/js/engines/ice.test.js",
       "format": "junit-xml",
@@ -48725,7 +48977,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › rejects a probe upload whose texels do not fit its size",
-      "line": 154,
+      "line": 155,
       "registeredAt": "2026-12-07T01:56:19.355988813+00:00",
       "runner": "node"
     },
@@ -49058,7 +49310,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › rejects unknown cull mode and wrong payload length",
-      "line": 192,
+      "line": 193,
       "registeredAt": "2026-12-08T16:12:24.975096458+00:00",
       "runner": "node"
     },
@@ -52276,6 +52528,15 @@
       "runner": "node"
     },
     {
+      "description": "Omits default parameters for compact hashes and round-trips non-default values.",
+      "file": "site/demos/hurricanes/state.test.js",
+      "format": "junit-xml",
+      "key": "test › serializes only non-default overrides and round-trips cleanly",
+      "line": 43,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "node"
+    },
+    {
       "description": "",
       "file": "site/demos/wind/state.test.js",
       "format": "junit-xml",
@@ -53968,6 +54229,15 @@
       "runner": "node"
     },
     {
+      "description": "Synchronizes preset tabs, button labels, aria-pressed flags, and formatted slider values.",
+      "file": "site/demos/hurricanes/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › synchronizes tabs view landfall pause and slider readouts",
+      "line": 63,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Uploads meshes and textures once per version, executes paced frames, and routes clicks",
       "file": "site/demos/quakes/components/components.test.js",
       "format": "junit-xml",
@@ -54352,6 +54622,15 @@
       "key": "test › throws decoded error when forest method returns negative status",
       "line": 340,
       "registeredAt": "2026-12-14T21:06:03.691708216+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Throws the decoded WASM last-error string when handle creation or any call fails.",
+      "file": "site/js/hurricanes-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › throws decoded last error message on construction or call failure",
+      "line": 104,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "node"
     },
     {
@@ -55315,6 +55594,15 @@
       "key": "test › uploads meshes only when meshVersion changes",
       "line": 109,
       "registeredAt": "2026-12-15T21:33:41.915170576+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Uploads meshes, textures, and 3D cloud volume only when versions advance.",
+      "file": "site/demos/hurricanes/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › uploads meshes textures and cloud volume on version change",
+      "line": 139,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "node"
     },
     {
@@ -56350,6 +56638,15 @@
       "key": "test › writes formatted slider values and output units for all five parameters",
       "line": 80,
       "registeredAt": "2026-12-15T18:16:05.160339837+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Formats Northern Hemisphere open-ocean storm readouts and positive surge values into DOM rows.",
+      "file": "site/demos/hurricanes/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › writes formatted storm dynamics and surge rows for open sea",
+      "line": 29,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "node"
     },
     {
@@ -57492,6 +57789,33 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies Coriolis symmetry, equator zero, and inertial period edge cases.",
+      "file": "crates/simbiguity-hurricanes/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::balance_coriolis_and_inertial_period",
+      "line": 52,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies hydrostatic warm-core validation errors and monotonicity.",
+      "file": "crates/simbiguity-hurricanes/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::balance_warm_core_validation_and_monotonicity",
+      "line": 95,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies cyclostrophic, geostrophic, gradient wind, and Rossby number limits.",
+      "file": "crates/simbiguity-hurricanes/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::balance_wind_relations_and_rossby_number",
+      "line": 63,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Checks Balloon snapshot/restore replay, Reset input, and 3 T vs 1.5 T BOLD scaling.",
       "file": "crates/simbiguity-hemodynamics/src/tests.rs",
       "format": "cargo",
@@ -57712,6 +58036,15 @@
       "key": "tests::c_abi_exports_round_trip_and_error_handling",
       "line": 89,
       "registeredAt": "2026-12-15T21:42:50.735012343+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies every exported C-ABI function, including error handling on null/invalid inputs.",
+      "file": "crates/simbiguity-hurricanes-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::c_abi_exports_round_trip_and_validate",
+      "line": 113,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "cargo"
     },
     {
@@ -58460,6 +58793,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `HurricaneError` Display formatting for every error variant.",
+      "file": "crates/simbiguity-hurricanes/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::error_display_covers_all_variants",
+      "line": 28,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Each error reads as a sentence, so a learner who misspells an id or asks for the look of air is told what went wrong.",
       "file": "crates/simbiguity-materials/src/lib.rs",
       "format": "cargo",
@@ -59137,6 +59479,15 @@
       "key": "tests::instance_transforms_and_inputs_work",
       "line": 379,
       "registeredAt": "2026-12-09T06:28:56.784945609+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies Saffir–Simpson scale, PI edge cases, Atkinson–Holliday round-trip, and Kaplan–DeMaria decay.",
+      "file": "crates/simbiguity-hurricanes/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::intensity_scales_and_edge_cases",
+      "line": 152,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "cargo"
     },
     {
@@ -60058,6 +60409,15 @@
       "key": "tests::preset_kind_metadata_defaults",
       "line": 128,
       "registeredAt": "2026-12-15T20:36:09.392935713+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `PresetKind` and `CameraMode` round-trip codes and strings.",
+      "file": "crates/simbiguity-hurricanes-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::presets_and_camera_modes_decode_cleanly",
+      "line": 28,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "cargo"
     },
     {
@@ -61027,6 +61387,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `Storm` construction validation, `step_with`, `apply`, point queries, landfall decay, and equator suppression.",
+      "file": "crates/simbiguity-hurricanes/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::storm_lifecycle_inputs_and_point_queries",
+      "line": 228,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies storm preset C ABI stepping and Preetham/Rayleigh sky lighting contrast between noon and sunset.",
       "file": "crates/simbiguity-terrain-wasm/src/lib.rs",
       "format": "cargo",
@@ -61069,6 +61438,15 @@
       "key": "tests::surface_beads_evaporate_and_deposit_solute",
       "line": 405,
       "registeredAt": "2026-12-08T17:43:08.591725339+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies Powell drag saturation cap, wind stress, inverse barometer, and coastal surge breakdown.",
+      "file": "crates/simbiguity-hurricanes/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::surge_drag_cap_and_breakdown",
+      "line": 210,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "cargo"
     },
     {
@@ -61448,12 +61826,30 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `HurricaneView` encodes valid command buffers in Orbit and Eye modes, raises PI with SST, decays over landfall, and flips spin across the equator.",
+      "file": "crates/simbiguity-hurricanes-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::view_scene_encoding_and_physics_controls",
+      "line": 67,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Vines and Mendel WASM scenes exercise all four cross modes, Punnett JSON, and historical chi-squared.",
       "file": "crates/simbiguity-life-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::vines_and_mendel_scenes_cover_all_cross_modes",
       "line": 105,
       "registeredAt": "2026-12-10T21:40:56.675078017+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies HollandVortex validation, pressure gradient, inflow, and right-of-track asymmetry.",
+      "file": "crates/simbiguity-hurricanes/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::vortex_validation_inflow_and_asymmetry",
+      "line": 107,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "cargo"
     },
     {
@@ -61634,6 +62030,15 @@
       "key": "tests::water_mass_conserved_without_evaporation",
       "line": 167,
       "registeredAt": "2026-12-08T17:43:08.556402677+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `simbiguity-weather` thermodynamic coupling produces higher enthalpy disequilibrium at warmer SST and a cold tropical tropopause outflow temperature.",
+      "file": "crates/simbiguity-hurricanes-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::weather_thermodynamic_coupling_scales_with_sst",
+      "line": 50,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "cargo"
     },
     {
@@ -64203,6 +64608,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Plan acceptance value (required): hydrostatic warm-core pressure drop across a 1000–200 hPa column warmed from T̄ = 260 K to 265 K with fixed 200 hPa height is 29.9 hPa ± 0.2.",
+      "file": "crates/simbiguity-hurricanes/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "warm_core_lowers_surface_pressure",
+      "line": 94,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Warm water under a cold lid mists the lid and conserves total water mass across evaporation/condensation/dripping.",
       "file": "crates/simbiguity-weather/tests/moist_acceptance.rs",
       "format": "cargo",
@@ -64360,7 +64774,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather.rs",
       "format": "cargo",
       "key": "weather::tests::a_view_ticks_draws_and_frees",
-      "line": 844,
+      "line": 845,
       "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
@@ -64369,7 +64783,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather.rs",
       "format": "cargo",
       "key": "weather::tests::cloud_type_and_layer_map_from_weather",
-      "line": 942,
+      "line": 943,
       "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
@@ -64378,7 +64792,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather.rs",
       "format": "cargo",
       "key": "weather::tests::cloud_view_altitude_volume_and_info_exports_work",
-      "line": 1001,
+      "line": 1002,
       "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
@@ -64387,7 +64801,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather.rs",
       "format": "cargo",
       "key": "weather::tests::mesh_buffers_read_through_linear_memory_match_the_scene",
-      "line": 902,
+      "line": 903,
       "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
@@ -64396,7 +64810,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather.rs",
       "format": "cargo",
       "key": "weather::tests::outdoor_ev100_meters_night_and_noon",
-      "line": 991,
+      "line": 992,
       "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
@@ -64405,7 +64819,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather.rs",
       "format": "cargo",
       "key": "weather::tests::readouts_report_the_storm",
-      "line": 865,
+      "line": 866,
       "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
@@ -64414,7 +64828,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather.rs",
       "format": "cargo",
       "key": "weather::tests::the_day_is_the_same_however_you_reach_the_hour",
-      "line": 880,
+      "line": 881,
       "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
@@ -64423,7 +64837,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather.rs",
       "format": "cargo",
       "key": "weather::tests::the_storm_blows_in_through_a_west_window",
-      "line": 823,
+      "line": 824,
       "registeredAt": "2026-12-06T21:09:28.292015773+00:00",
       "runner": "cargo"
     },
@@ -64432,7 +64846,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather.rs",
       "format": "cargo",
       "key": "weather::tests::weather_view_switches_view_altitude_and_reports_cloud_info",
-      "line": 1036,
+      "line": 1037,
       "registeredAt": "2026-12-09T03:40:49.308135623+00:00",
       "runner": "cargo"
     },
@@ -64732,6 +65146,15 @@
       "key": "wind_reversal_flips_shadow_and_migration_direction",
       "line": 296,
       "registeredAt": "2026-12-14T18:52:29.374154798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance value (required): steady shelf wind setup for U = 50 m/s (τ = 1.2 · 2.5e-3 · 50² = 7.5 Pa), L = 100 km, h = 20 m is 3.73 m ± 0.01.",
+      "file": "crates/simbiguity-hurricanes/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "wind_setup_on_shelf",
+      "line": 149,
+      "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
       "runner": "cargo"
     },
     {

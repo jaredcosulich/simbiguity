@@ -1090,11 +1090,8 @@ impl Encoder<'_> {
             return;
         };
         p.cloud_shadow_begin(self.out);
-        self.use_program(Program::CloudShadow);
-        self.out.push(&Command::BindVolume(cloud.volume_id));
-        for (slot, v) in Uniform::CLOUDS.iter().zip(cloud.uniforms().iter()) {
-            self.out.push(&Command::SetUniformVec4(*slot, *v));
-        }
+        let uniforms = cloud.uniforms();
+        self.begin_cloud_program(Program::CloudShadow, None, cloud, &uniforms, true);
         self.out.push(&Command::SetUniformVec4(
             Uniform::CloudShadow,
             cloud.shadow_uniform(eye),
@@ -1115,23 +1112,44 @@ impl Encoder<'_> {
         };
         p.clouds_begin(self.out);
         let uniforms = cloud.uniforms();
-        self.use_program(Program::Clouds);
-        self.out.push(&Command::BindVolume(cloud.volume_id));
-        self.out
-            .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
-        for (slot, v) in Uniform::CLOUDS.iter().zip(uniforms.iter()) {
-            self.out.push(&Command::SetUniformVec4(*slot, *v));
-        }
+        self.begin_cloud_program(Program::Clouds, Some(&inv), cloud, &uniforms, true);
         let phase = ((cloud.frame_index % 16) as f32) / 16.0;
         p.clouds_march_pass(phase, self.out);
 
-        self.use_program(Program::CloudApply);
-        self.out
-            .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+        self.begin_cloud_program(Program::CloudApply, Some(&inv), cloud, &uniforms, false);
+        p.clouds_apply_pass(source, self.out)
+    }
+
+    #[cfg(feature = "clouds")]
+    #[inline(never)]
+    fn begin_cloud_program(
+        &mut self,
+        program: Program,
+        inv: Option<&[f32; 16]>,
+        cloud: &crate::clouds::CloudLayer,
+        uniforms: &[[f32; 4]; crate::clouds::CLOUD_UNIFORM_COUNT],
+        bind_maps: bool,
+    ) {
+        self.use_program(program);
+        if bind_maps {
+            self.out.push(&Command::BindVolume(cloud.volume_id));
+        }
+        if let Some(&m) = inv {
+            self.out
+                .push(&Command::SetUniformMat4(Uniform::InvViewProj, m));
+        }
         for (slot, v) in Uniform::CLOUDS.iter().zip(uniforms.iter()) {
             self.out.push(&Command::SetUniformVec4(*slot, *v));
         }
-        p.clouds_apply_pass(source, self.out)
+        self.out.push(&Command::SetUniformVec4(
+            Uniform::CloudCoverage,
+            cloud.coverage_uniform(),
+        ));
+        if bind_maps {
+            if let Some((tex_id, _)) = cloud.coverage_map {
+                self.out.push(&Command::BindProjector(tex_id.0));
+            }
+        }
     }
 
     #[cfg(not(feature = "clouds"))]

@@ -251,6 +251,7 @@ pub(crate) fn apply_storm_lighting(
         volume_id: CLOUD_VOLUME_ID,
         shadow_extent_m: 500.0,
         frame_index,
+        coverage_map: None,
     };
     scene.clouds = Some(cloud_layer);
     scene.atmosphere = None;

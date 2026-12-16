@@ -1,0 +1,23 @@
+[[capability]]
+name = "Emanuel potential intensity, Atkinson–Holliday pressure–wind relation, and Kaplan–DeMaria landfall decay"
+description = "Thermodynamic speed limit from sea-surface temperature, tropopause outflow temperature, and caller-supplied air–sea enthalpy disequilibrium (coupled with simbiguity-weather in bridges), empirical pressure–wind conversion, exponential over-ocean intensification, and Kaplan & DeMaria (1995) inland wind decay with bit-exact snapshots."
+demo = "demos/hurricanes/#preset=sst-warm"
+model = "Emanuel (1986/1995) Carnot potential intensity V_PI = √((C_k/C_d)·((T_s−T_o)/T_o)·Δk), Atkinson & Holliday (1977) V_max = 6.7·(1010 − p_c)^0.644, and Kaplan & DeMaria (1995) V(t) = V_b + (R·V_0 − V_b)·exp(−αt)."
+assumptions = [
+    "Moist thermodynamics (saturation mixing ratio, latent heat, sounding tropopause) stays in simbiguity-weather and is passed as plain scalar inputs so engines never depend on engines.",
+    "Over-ocean intensity relaxes exponentially toward local potential intensity when |f| exceeds the equatorial floor.",
+]
+valid_range = "Positive Kelvin SST and outflow temperatures, non-negative C_k/C_d, finite enthalpy disequilibrium, and non-negative inland hours."
+references = [
+    { title = "Emanuel, An Air-Sea Interaction Theory for Tropical Cyclones. Part I, J. Atmos. Sci. 43 (1986)", url = "https://doi.org/10.1175/1520-0469(1986)043<0585:AASITF>2.0.CO;2" },
+    { title = "Atkinson & Holliday, Tropical Cyclone Minimum Sea Level Pressure / Maximum Sustained Wind Relationship, Mon. Wea. Rev. 105 (1977)", url = "https://doi.org/10.1175/1520-0493(1977)105<0421:TCMSLP>2.0.CO;2" },
+    { title = "Kaplan & DeMaria, A Simple Empirical Model for Predicting the Decay of Tropical Cyclone Winds after Landfall, J. Appl. Meteor. 34 (1995)", url = "https://doi.org/10.1175/1520-0450(1995)034<2499:ASEMFP>2.0.CO;2" },
+]
+proves = [
+    "tests/acceptance::emanuel_potential_intensity",
+    "tests/acceptance::atkinson_holliday_950_hpa",
+    "tests/acceptance::kaplan_demaria_24h_inland",
+    "tests/acceptance::storm_intensifies_toward_pi_over_warm_sea",
+    "tests/acceptance::storm_snapshot_bit_exact",
+    "tests/acceptance::storm_256x256_step",
+]

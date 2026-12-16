@@ -403,6 +403,14 @@ double as the reference for how your own project can embed the engines.
   sinking brine plumes, wind-piled pressure ridges, and steaming open leads
   ([`crates/simbiguity-ice`](crates/simbiguity-ice);
   bridge: [`crates/simbiguity-ice-wasm`](crates/simbiguity-ice-wasm)).
+- [Hurricanes: Coriolis, Holland eyewall, potential intensity, landfall decay & storm surge](site/demos/hurricanes/) — spin up a Category 4 tropical cyclone over a 3D sunlit Caribbean sea from first-principles
+  Coriolis rotation, gradient-wind balance, and the Holland (1980) radial profile; drop into
+  the calm eye stadium under blue sky; sweep sea-surface and outflow temperature to shift
+  Emanuel potential intensity coupled via `simbiguity-weather`; cross the equator to flip spin;
+  and steer the storm ashore to watch Kaplan–DeMaria (1995) landfall decay and first-order
+  coastal storm surge climb
+  ([`crates/simbiguity-hurricanes`](crates/simbiguity-hurricanes);
+  bridge: [`crates/simbiguity-hurricanes-wasm`](crates/simbiguity-hurricanes-wasm)).
 - [Orbits & the solar system: Kepler's laws, symplectic n-body, Lagrange points, Hohmann transfers & resonances](site/demos/orbits/) — integrate the solar system with symplectic leapfrog, Yoshida4, and Wisdom-Holman integrators, watch Mercury sweep equal areas, fly a Hohmann transfer to Mars, park Trojans at Jupiter's L4/L5, and watch Pluto's 3:2 resonance protect it from Neptune
   ([`crates/simbiguity-orbits`](crates/simbiguity-orbits);
   bridge: [`crates/simbiguity-orbits-wasm`](crates/simbiguity-orbits-wasm)).

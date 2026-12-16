@@ -386,6 +386,10 @@ pub use simbiguity_films as films;
 #[cfg(feature = "orbits")]
 pub use simbiguity_orbits as orbits;
 
+/// Hurricanes: Coriolis, gradient-wind balance, the Holland eyewall, potential intensity, landfall decay and storm surge over a 3D ocean ([`simbiguity_hurricanes`]).
+#[cfg(feature = "hurricanes")]
+pub use simbiguity_hurricanes as hurricanes;
+
 /// 3D visual view of a DC circuit: component meshes, wire tubes, moving charge
 /// particles and glowing bulbs (`simbiguity-circuits-view`).
 #[cfg(feature = "circuits-view")]
@@ -521,6 +525,15 @@ pub mod prelude {
     pub use simbiguity_hemodynamics::{
         Balloon, BalloonInput, BalloonParams, BalloonState, CardiacWave, HemodynamicsError, Hrf,
         Windkessel, WindkesselInput, WindkesselParams, WindkesselState,
+    };
+    #[cfg(feature = "hurricanes")]
+    pub use simbiguity_hurricanes::{
+        atkinson_holliday_central_pressure_hpa, atkinson_holliday_vmax_kt, coriolis_parameter,
+        cyclostrophic_wind, geostrophic_wind, gradient_wind, hydrostatic_warm_core_pressure_drop,
+        inertial_period_s, inverse_barometer, kaplan_demaria_decay, potential_intensity,
+        rossby_number, surface_drag_coefficient, surge_estimate, wind_setup, wind_stress,
+        HollandVortex, HurricaneError, SaffirSimpson, Storm, StormConfig, StormEnvironment,
+        StormInput, StormSnapshot, StormState, SurgeBreakdown,
     };
     #[cfg(feature = "ice")]
     pub use simbiguity_ice::{

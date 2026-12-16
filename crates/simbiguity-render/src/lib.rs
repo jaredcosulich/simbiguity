@@ -95,6 +95,7 @@ mod brdf_layers;
 pub mod camera;
 pub mod catalog_material;
 pub mod clipmap;
+mod cloud_coverage;
 pub mod clouds;
 pub mod commands;
 pub mod cull;

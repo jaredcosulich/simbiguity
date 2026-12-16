@@ -54,7 +54,15 @@ A 3D demo (`site/demos/hurricanes/`) shows the storm from orbit as a spiral of v
 
 ### 1. Engine crate: Coriolis, gradient wind, Holland profile, warm core
 
-**New file**: `crates/simbiguity-hurricanes/Cargo.toml` (new), `src/lib.rs` (new), `src/error.rs` (new: `HurricaneError`), `src/vortex.rs` (new), `src/balance.rs` (new)
+**New file**: `crates/simbiguity-hurricanes/Cargo.toml` (new)
+
+**New file**: `crates/simbiguity-hurricanes/src/lib.rs` (new)
+
+**New file**: `crates/simbiguity-hurricanes/src/error.rs` (new: `HurricaneError`)
+
+**New file**: `crates/simbiguity-hurricanes/src/vortex.rs` (new)
+
+**New file**: `crates/simbiguity-hurricanes/src/balance.rs` (new)
 
 - `balance.rs`:
   - `coriolis_parameter(lat)`;
@@ -66,7 +74,11 @@ A 3D demo (`site/demos/hurricanes/`) shows the storm from orbit as a spiral of v
 
 ### 2. Intensity, landfall decay, pressure–wind and surge
 
-**New file**: `crates/simbiguity-hurricanes/src/intensity.rs` (new), `src/surge.rs` (new), `src/storm.rs` (new)
+**New file**: `crates/simbiguity-hurricanes/src/intensity.rs` (new)
+
+**New file**: `crates/simbiguity-hurricanes/src/surge.rs` (new)
+
+**New file**: `crates/simbiguity-hurricanes/src/storm.rs` (new)
 
 - `intensity.rs`:
   - `potential_intensity(ck_over_cd, sst_k, outflow_k, dk)` = `√((C_k/C_d)·(T_s − T_o)/T_o·Δk)`;

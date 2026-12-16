@@ -1003,6 +1003,33 @@
     ]
   },
   {
+    "description": "Thin JS wrapper over simbiguity-hurricanes-wasm C-ABI exports copying meshes, textures, frames, and JSON readouts.",
+    "filePath": "site/js/hurricanes-bridge.js",
+    "name": "HurricaneScene",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/js/hurricanes-bridge.test.js"
+  },
+  {
+    "description": "Interactive 3D tropical-cyclone showcase demonstrating Coriolis spin-up and hemisphere reversal, Holland (1980) gradient-wind eyewall and radial profiles, Emanuel potential intensity vs SST, Kaplan-DeMaria landfall decay, and first-order coastal storm surge.",
+    "filePath": "site/demos/hurricanes/index.html",
+    "name": "HurricanesPage",
+    "scenarios": [
+      "hurricanes-category-4-from-orbit",
+      "hurricanes-inside-the-calm-eye-stadium",
+      "hurricanes-warm-sst-potential-intensity-sweep",
+      "hurricanes-landfall-decay-and-coastal-storm-surge",
+      "hurricanes-southern-hemisphere-clockwise-spin",
+      "hurricanes-equator-zero-coriolis"
+    ],
+    "tags": [
+      "3d-rendering",
+      "hurricanes",
+      "weather"
+    ]
+  },
+  {
     "description": "Thin JavaScript wrapper over simbiguity-ice-wasm C-ABI exports copying meshes, textures, profiles, and readouts.",
     "filePath": "site/js/ice-bridge.js",
     "name": "IceScene",
@@ -5254,6 +5281,24 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Inverts the Atkinson-Holliday pressure-wind relation to estimate central pressure from maximum wind in knots.",
+    "filePath": "crates/simbiguity-hurricanes/src/intensity.rs",
+    "name": "atkinson_holliday_central_pressure_hpa",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
+    "description": "Evaluates Atkinson and Holliday (1977) maximum sustained wind speed in knots from central sea-level pressure.",
+    "filePath": "crates/simbiguity-hurricanes/src/intensity.rs",
+    "name": "atkinson_holliday_vmax_kt",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
     "description": "Attaches a cube-map shadow render target face to COLOR_ATTACHMENT0 after validating the target is a cube.",
     "filePath": "site/js/gl-bindings.js",
     "name": "attachCubeFace",
@@ -5290,6 +5335,24 @@
     "testFile": "crates/simbiguity-lightning-wasm/src/tests.rs"
   },
   {
+    "description": "Attaches eastern coastline terrain mesh, emissive coastal town beacon, and dynamic storm-surge water sheet to the hurricane 3D scene.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+    "name": "attach_coast_and_town",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "Allocates the 2D hurricane cloud coverage map texture, configures tropical daylight and SkyIbl, and attaches the volumetric CloudLayer.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+    "name": "attach_lighting_and_clouds",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
     "description": "Attaches clipmap meshes, textures and [`OceanLayer`] to `scene`.",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
     "name": "attach_ocean_layer",
@@ -5300,6 +5363,15 @@
     "filePath": "xtask/src/timing_survey.rs",
     "name": "attach_reference_labels",
     "testFile": "xtask/src/timing_survey.rs"
+  },
+  {
+    "description": "Attaches a 7-level spectral OceanLayer clipmap and allocates its wave displacement, normal, and roughness textures.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
+    "name": "attach_tropical_ocean",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
   },
   {
     "description": "Converts a transmissive material's glTF-style attenuation color and reference distance into Beer-Lambert absorption coefficients sigma_a per RGB channel.",
@@ -6493,6 +6565,15 @@
     "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs"
   },
   {
+    "description": "Bilinearly resamples Storm::cloud_coverage into the 128x128 linear 2D cloud coverage texture.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
+    "name": "bake_coverage_texture",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
     "description": "Bakes the live CIE 1931 spectral emission texture for 3D folded aurora curtains from AuroraCurtainSim.",
     "filePath": "crates/simbiguity-aurora-wasm/src/curtain_mesh.rs",
     "name": "bake_curtain_texture",
@@ -6657,6 +6738,15 @@
       "caves"
     ],
     "testFile": "crates/simbiguity-groundwater-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bakes multi-harmonic tropical ocean waves, slope normals, whitecap foam, and wind-driven roughness into the ocean atlas.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
+    "name": "bake_ocean_textures",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
   },
   {
     "description": "Pre-bakes irradiance probes for all inactive flagship lighting presets sharing one GiScene BVH.",
@@ -7751,6 +7841,15 @@
       "hands"
     ],
     "testFile": "site/demos/hands/controls.test.js"
+  },
+  {
+    "description": "Binds click and input event listeners on hurricane demo preset tabs, buttons, and parameter sliders.",
+    "filePath": "site/demos/hurricanes/controls.js",
+    "name": "bindControls",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/controls.test.js"
   },
   {
     "description": "Turns indirect demo button clicks into state changes; an effect button flips its effect.",
@@ -9401,6 +9500,15 @@
     "testFile": "site/demos/glaciers/controller.test.js"
   },
   {
+    "description": "Creates DOM event callback handlers connecting hurricane demo controls to controller state transitions.",
+    "filePath": "site/demos/hurricanes/controller.js",
+    "name": "buildControlHandlers",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/controller.test.js"
+  },
+  {
     "description": "Constructs UI event handler callbacks coordinating scene switches, vent controls, and magma updates.",
     "filePath": "site/demos/lava/controller.js",
     "name": "buildControlHandlers",
@@ -9810,6 +9918,15 @@
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
+    "description": "Constructs an axis-aligned 3D box Mesh with flat face normals for coastal landmarks and surge water geometry.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+    "name": "build_box_mesh",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
     "description": "Converts skeleton growth nodes into topologically ordered tapered BranchSegments sized by Leonardo's pipe model.",
     "filePath": "crates/simbiguity-plants/src/canopy.rs",
     "name": "build_branches",
@@ -9967,6 +10084,24 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Builds the curving eastern coastline heightfield mesh spanning the continental shelf to inland hills.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+    "name": "build_coast_mesh",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bakes the sRGB coastal albedo texture grading from turquoise shelf waters across sand beaches to inland vegetation.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+    "name": "build_coast_texture",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
   },
   {
     "description": "Builds a 3-channel [`TraceScene`] batch encoding spectral bands `(b0, b1, b2)` of the ColorChecker chart under `light_bands` and `light_dir`.",
@@ -11393,6 +11528,15 @@
     "testFile": "crates/simbiguity-orbits-wasm/src/tests.rs"
   },
   {
+    "description": "Builds initial StormConfig, StormEnvironment, SST, outflow temperature, and RNG seed for a hurricane showcase preset.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/presets.rs",
+    "name": "build_preset_params",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
     "description": "Constructs and warms up the IceColumn and IcePack pair for one of the five showcase presets.",
     "filePath": "crates/simbiguity-ice-wasm/src/presets.rs",
     "name": "build_preset_sim",
@@ -11483,6 +11627,15 @@
       "paddock-3d"
     ],
     "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs"
+  },
+  {
+    "description": "Precomputes a 128-entry radial lookup table of Holland pressure, surface wind, and spiral band phases.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands.rs",
+    "name": "build_radial_lut",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
     "description": "Divides a rendered FLIP heatmap into an 8x5 tile grid and ranks the top 10 highest-error image regions with hit geometry labels.",
@@ -12651,6 +12804,15 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Generates the tropical daylight SkyIbl radiance environment with zenith blue sky, solar glow, and deep ocean bounce.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+    "name": "build_tropical_sky_ibl",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
   },
   {
     "description": "Builds a tapered vertical tree trunk unit mesh spanning y in [0, 1] with root flare.",
@@ -14124,6 +14286,15 @@
     "testFile": "crates/simbiguity-thermal/src/network.rs"
   },
   {
+    "description": "Maps the storm center world coordinate to its flat row-major grid cell index.",
+    "filePath": "crates/simbiguity-hurricanes/src/storm_types.rs",
+    "name": "center_cell_index",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
     "description": "Finds the lowest current Y coordinate among vertices on the central top patch of a foam cushion to measure dent depth.",
     "filePath": "crates/simbiguity-physics-view/src/softbody/readouts.rs",
     "name": "center_top_y",
@@ -14141,6 +14312,15 @@
       "physics"
     ],
     "testFile": "crates/simbiguity-rivers/src/reconstruct.rs"
+  },
+  {
+    "description": "Blends Holland cyclostrophic and Atkinson-Holliday relations to compute central pressure from V_max.",
+    "filePath": "crates/simbiguity-hurricanes/src/storm_types.rs",
+    "name": "central_pressure_for_vmax",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
     "description": "A projector light's intensity toward its picture's centre, I = E₀·throw², chosen so a facing surface at the throw distance receives exactly the given lux.",
@@ -14927,6 +15107,15 @@
     "testFile": "crates/simbiguity-groundwater/tests/acceptance.rs"
   },
   {
+    "description": "Validates that a scalar hurricane configuration parameter is finite and strictly positive.",
+    "filePath": "crates/simbiguity-hurricanes/src/storm_types.rs",
+    "name": "check_positive",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
     "description": "Validates that a floating-point parameter is finite and strictly positive.",
     "filePath": "crates/simbiguity-ice/src/error.rs",
     "name": "check_positive",
@@ -15234,6 +15423,15 @@
       "changelog"
     ],
     "testFile": "repo-rules/src/changelog_tests.rs"
+  },
+  {
+    "description": "Validates that both components of a 2D vector parameter are finite.",
+    "filePath": "crates/simbiguity-hurricanes/src/storm_types.rs",
+    "name": "check_vec2_finite",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
     "description": "Helper for check_voltage_convergence",
@@ -17442,6 +17640,15 @@
     "testFile": "site/demos/fireflies/state.test.js"
   },
   {
+    "description": "Parses and clamps a numeric URL hash parameter with fallback on missing or non-finite values.",
+    "filePath": "site/demos/hurricanes/state.js",
+    "name": "clampNum",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/state.test.js"
+  },
+  {
     "description": "Parses a numeric value and clamps it to `[lo, hi]`, returning a fallback when non-finite.",
     "filePath": "site/demos/surf/state.js",
     "name": "clampNum",
@@ -18036,6 +18243,15 @@
     "testFile": "crates/simbiguity-groundwater-wasm/src/tests.rs"
   },
   {
+    "description": "Clears the thread-local last error message buffer for the hurricanes WASM C-ABI.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "clear_error",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
     "description": "Clears the thread-local UTF-8 last-error buffer before executing a bridge export.",
     "filePath": "crates/simbiguity-ice-wasm/src/status.rs",
     "name": "clear_error",
@@ -18504,6 +18720,24 @@
       "demo"
     ],
     "testFile": "site/demos/tides/readouts.test.js"
+  },
+  {
+    "description": "Evaluates eastern coastline terrain elevation in render metres as a smooth function of inland distance.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+    "name": "coast_height_at",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "Evaluates the curving eastern shoreline x-coordinate in render metres along z.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+    "name": "coast_shore_x",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
   },
   {
     "description": "Converts measured diffusion mean free path `mfp = 1 / σ_tr` (m), reduced single-scattering albedo `alpha` (`α' ∈ [0, 1)`), and phase asymmetry `g ∈ (-1, 1)` into volume scattering and absorption coefficients `(sigma_s, sigma_a)` in `m⁻¹` for the volumetric random walk: ```text σ_t' = 1 / (mfp · √(3 (1 - α'))) σ_s' = α' · σ_t',   σ_a = (1 - α') · σ_t',   σ_s = σ_s' / (1 - g) ```",
@@ -19004,6 +19238,15 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
+  },
+  {
+    "description": "Combines eyewall, outer spiral rainband, and eye-clearing envelopes into cloud coverage and precipitation rate.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands.rs",
+    "name": "combine_cloud_and_rain",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
     "description": "Combines CSF-filtered opponent colour HyAB errors and edge/point feature errors into per-pixel FLIP scores and their mean.",
@@ -19656,6 +19899,15 @@
     "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
   },
   {
+    "description": "Computes local Emanuel potential intensity, returning zero inside the equatorial Coriolis floor.",
+    "filePath": "crates/simbiguity-hurricanes/src/storm_types.rs",
+    "name": "compute_pi",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
     "description": "Drops one specimen or light-vs-heavy pair from 4 m and records stride-4 trajectory samples and summary metrics.",
     "filePath": "crates/simbiguity-plants-wasm/src/fall_probe.rs",
     "name": "compute_probe",
@@ -19808,6 +20060,15 @@
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "compute_spring_potential",
     "testFile": "crates/simbiguity-physics/src/world.rs"
+  },
+  {
+    "description": "Computes a deterministic 64-bit FNV-1a fingerprint over storm scalar state and output grids.",
+    "filePath": "crates/simbiguity-hurricanes/src/storm_types.rs",
+    "name": "compute_storm_fingerprint",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
     "description": "Computes unit solar direction, elevation, and azimuth from day of year and UTC hour via simbiguity-sky::solar_position.",
@@ -20394,6 +20655,15 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Computes planetary Coriolis parameter f = 2 Omega sin(phi) from latitude in degrees.",
+    "filePath": "crates/simbiguity-hurricanes/src/balance.rs",
+    "name": "coriolis_parameter",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
     "description": "Vertical field of view of the published Cornell camera, radians (`2 * atan((0.025 / 2) / 0.035) ≈ 0.68605 rad`, `39.31°`).",
     "filePath": "crates/simbiguity-reference/src/cornell_data.rs",
     "name": "cornell_camera_fov_y",
@@ -20704,6 +20974,15 @@
     "filePath": "crates/simbiguity-epidemics/src/interventions.rs",
     "name": "coverage_to_count",
     "testFile": "crates/simbiguity-epidemics/src/interventions.rs"
+  },
+  {
+    "description": "Encodes optional CloudLayer 2D coverage map world bounds into the u_cloudCoverage vec4 uniform.",
+    "filePath": "crates/simbiguity-render/src/cloud_coverage.rs",
+    "name": "coverage_uniform",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
   {
     "description": "Computes the Cox & Weeks (1988) effective salt segregation coefficient as a function of freezing velocity.",
@@ -21032,6 +21311,15 @@
       "landing-page"
     ],
     "testFile": "site/js/home/hero.test.js"
+  },
+  {
+    "description": "Creates the stateful WebGL2/WASM loop, resource upload coordinator, and UI controller for the Hurricanes demo.",
+    "filePath": "site/demos/hurricanes/controller.js",
+    "name": "createHurricaneController",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/controller.test.js"
   },
   {
     "description": "Creates the controller managing the active `IceScene`, GPU mesh/texture synchronization, live stepping timer, and DOM control bindings.",
@@ -22030,6 +22318,15 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/scene.rs"
+  },
+  {
+    "description": "Computes cyclostrophic wind speed balancing radial pressure gradient against centrifugal acceleration.",
+    "filePath": "crates/simbiguity-hurricanes/src/balance.rs",
+    "name": "cyclostrophic_wind",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
     "description": "Computes a surface spectrum's clamped linear-sRGB albedo under CIE D65.",
@@ -23336,6 +23633,15 @@
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
   },
   {
+    "description": "Queries tropopause outflow temperature at 14 km from simbiguity-weather Sounding::hot_humid_thunderhead.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/presets.rs",
+    "name": "default_tropopause_outflow_c",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
     "description": "Chooses a power-of-two Welch segment length for a trace of sample_count samples, halving powers of two >= 512 so 50%-overlapping segments average variance.",
     "filePath": "crates/simbiguity-signals/src/spectrum.rs",
     "name": "default_welch_segment_len",
@@ -24568,6 +24874,15 @@
     "testFile": "site/demos/quakes/render.test.js"
   },
   {
+    "description": "Draws plot axes border, radius ticks, and V(r)/p(r) series legend onto the radial profile canvas.",
+    "filePath": "site/demos/hurricanes/profile-chart.js",
+    "name": "drawBorderAndLabels",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/profile-chart.test.js"
+  },
+  {
     "description": "Shades positive CAPE and negative CIN buoyancy regions between the lifted parcel and environment curves.",
     "filePath": "site/demos/clouds/render-parcel.js",
     "name": "drawBuoyancyShading",
@@ -24735,6 +25050,15 @@
     "filePath": "site/demos/epidemics/chart-view.js",
     "name": "drawCurveChart",
     "testFile": "site/demos/epidemics/chart-view.test.js"
+  },
+  {
+    "description": "Draws the filled Holland wind speed V(r) curve and sea-level pressure p(r) curve onto the radial profile canvas.",
+    "filePath": "site/demos/hurricanes/profile-chart.js",
+    "name": "drawCurves",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/profile-chart.test.js"
   },
   {
     "description": "Draws a single black or white daisy patch with golden center on the clipped Daisyworld planet disc.",
@@ -25170,6 +25494,15 @@
       "demo"
     ],
     "testFile": "site/demos/glaciers/profile-chart.test.js"
+  },
+  {
+    "description": "Draws horizontal grid lines and left wind-speed / right pressure tick labels on the radial profile canvas.",
+    "filePath": "site/demos/hurricanes/profile-chart.js",
+    "name": "drawGridAndAxes",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/profile-chart.test.js"
   },
   {
     "description": "Draws Cartesian grid lines, tick labels, axes, and axis titles onto a 2D canvas for Neurons charts.",
@@ -25860,6 +26193,15 @@
     "testFile": "site/demos/glaciers/profile-chart.test.js"
   },
   {
+    "description": "Renders the Holland radial wind V(r) and pressure p(r) profile chart with calm eye, R_max, and PI markers.",
+    "filePath": "site/demos/hurricanes/profile-chart.js",
+    "name": "drawProfileChart",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/profile-chart.test.js"
+  },
+  {
     "description": "Draws crest/center, downwind/lee/forest, and analytic log-law vertical wind profiles onto a 2D canvas.",
     "filePath": "site/demos/wind/profile-chart.js",
     "name": "drawProfileChart",
@@ -25906,6 +26248,15 @@
       "perception",
       "demo"
     ]
+  },
+  {
+    "description": "Draws the vertical R_max dashed line and horizontal Emanuel Potential Intensity marker on the profile chart.",
+    "filePath": "site/demos/hurricanes/profile-chart.js",
+    "name": "drawReferenceMarkers",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/profile-chart.test.js"
   },
   {
     "description": "Draws the log-scale radially resolved reflectance R_d(rho) plot comparing Farrell dipole diffusion against MCML Monte Carlo rings.",
@@ -27728,6 +28079,15 @@
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
+    "description": "Computes air-sea enthalpy disequilibrium from SST and surface pressure using simbiguity-weather moist thermodynamics.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/presets.rs",
+    "name": "enthalpy_disequilibrium",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
     "description": "Karis's analytic split-sum specular reflectance under even light, used to weight screen-space reflections.",
     "filePath": "crates/simbiguity-render/src/screen_gi.rs",
     "name": "env_brdf",
@@ -28234,6 +28594,15 @@
       "justification": "Bakes one candidate texture and scores it against downloaded photograph statistics; only meaningful inside the offline fit, whose committed outputs are tested.",
       "kind": "no-isolation-harness"
     }
+  },
+  {
+    "description": "Analytically evaluates normalized cloud coverage and rain rate at a world coordinate.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands.rs",
+    "name": "eval_cloud_and_rain_at",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
     "description": "Evaluates event-locked trial averaging and the empirical 1/sqrt(N) noise-shrinkage curve into a flat f64 buffer for the signals WASM bridge.",
@@ -30218,6 +30587,15 @@
     "testFile": "crates/simbiguity-learn/src/cluster_tests.rs"
   },
   {
+    "description": "Evaluates deterministic single-iteration Newton-Raphson inverse square root in f32 for sub-2ms 256x256 grid steps.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands.rs",
+    "name": "fast_inv_sqrt_f32",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
     "description": "Computes the linear-theory dominant pattern wavelength 2*pi / k_peak for a Turing-unstable model.",
     "filePath": "crates/simbiguity-morphogenesis/src/stability.rs",
     "name": "fastest_wavelength",
@@ -30488,6 +30866,15 @@
     "testFile": "site/js/table.test.js"
   },
   {
+    "description": "Evaluates one branch-free grid row of winds, pressure, rain rate, and spiral cloud coverage for rotating cyclones.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands.rs",
+    "name": "fill_coriolis_row",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
     "description": "Packs grains deterministically inside a cylindrical sandcastle mold.",
     "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
     "name": "fill_cylinder_mold",
@@ -30495,6 +30882,15 @@
       "granular-materials"
     ],
     "testFile": "crates/simbiguity-physics-view/src/granular.rs"
+  },
+  {
+    "description": "Evaluates one grid row of disorganized tropical cloud coverage and weak winds when Coriolis vanishes.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands.rs",
+    "name": "fill_equator_row",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
     "description": "How full each cell is, 0 to 1, by counting the particles inside it; the count does not depend on where in the cell they sit, which keeps still water still.",
@@ -30543,6 +30939,15 @@
       "granular-materials"
     ],
     "testFile": "crates/simbiguity-physics-view/src/granular.rs"
+  },
+  {
+    "description": "Populates all six 2D Storm output grids from the radial LUT using trig-identity spiral evaluation.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands.rs",
+    "name": "fill_storm_grids",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
     "description": "Computes the linear sRGB Airy interference colour of a free-standing soap film under CIE D65 daylight.",
@@ -35152,6 +35557,15 @@
     "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
   },
   {
+    "description": "Formats live hurricane physics scalars, coastal surge breakdown, and 49-point radial V(r)/p(r) profile into JSON.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/readouts.rs",
+    "name": "format_readouts",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
     "description": "Serializes lake/sea column telemetry, Stefan/Anderson fits, Gold safe loads, and pack metrics to JSON.",
     "filePath": "crates/simbiguity-ice-wasm/src/readouts.rs",
     "name": "format_readouts",
@@ -36008,6 +36422,15 @@
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
+    "description": "Computes geostrophic wind speed balancing radial pressure gradient against Coriolis force.",
+    "filePath": "crates/simbiguity-hurricanes/src/balance.rs",
+    "name": "geostrophic_wind",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
     "description": "Computes circuit params from state",
     "filePath": "site/demos/analogies/mapping.js",
     "name": "getCircuitParams",
@@ -36656,6 +37079,15 @@
       "tonemap"
     ],
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
+  },
+  {
+    "description": "Computes the cyclonic gradient-wind balance root combining pressure gradient, Coriolis, and centrifugal forces.",
+    "filePath": "crates/simbiguity-hurricanes/src/balance.rs",
+    "name": "gradient_wind",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
     "description": "Maps a grading preset slug (neutral, film, warm, cool) to the numeric LUT code expected by render-wasm.",
@@ -37915,6 +38347,15 @@
       "house-culling"
     ],
     "testFile": "site/demos/house/state.test.js"
+  },
+  {
+    "description": "Serializes non-default hurricane demo state fields into a compact URL hash string.",
+    "filePath": "site/demos/hurricanes/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/state.test.js"
   },
   {
     "description": "URL hash for the imported-model demo state; the default chair has none, others are #model=name.",
@@ -39530,6 +39971,366 @@
     "testFile": "crates/simbiguity-colour/src/difference.rs"
   },
   {
+    "description": "Wraps validated hurricanes WASM bridge exports into the ergonomic browser scene API.",
+    "filePath": "site/js/engines/hurricanes.js",
+    "name": "hurricanesApi",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/js/engines/hurricanes.test.js"
+  },
+  {
+    "description": "Constructs the hurricanes browser API over pre-instantiated WebAssembly exports after checking ABI version.",
+    "filePath": "site/js/engines/hurricanes.js",
+    "name": "hurricanesFromExports",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/js/engines/hurricanes.test.js"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_abi_version` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_abi_version",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_cloud_volume_len` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_cloud_volume_len",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_cloud_volume_ptr` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_cloud_volume_ptr",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_cloud_volume_size` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_cloud_volume_size",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_commands_ptr` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_commands_ptr",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_encode` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_encode",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_fingerprint` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_fingerprint",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_free` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_free",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_landfall` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_landfall",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_last_error_len` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_last_error_len",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_last_error_ptr` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_last_error_ptr",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_mesh_count` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_mesh_count",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_mesh_indices_len` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_mesh_indices_len",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_mesh_indices_ptr` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_mesh_indices_ptr",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_mesh_surface_len` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_mesh_surface_len",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_mesh_surface_ptr` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_mesh_surface_ptr",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_mesh_version` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_mesh_version",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_mesh_vertices_len` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_mesh_vertices_len",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_mesh_vertices_ptr` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_mesh_vertices_ptr",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_new` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_new",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_orbit` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_orbit",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_preset` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_preset",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_readouts` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_readouts",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_set_camera_mode` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_set_camera_mode",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_set_latitude` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_set_latitude",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_set_outflow` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_set_outflow",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_set_sst` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_set_sst",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_set_track` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_set_track",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_step` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_step",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_text_ptr` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_text_ptr",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_texture_count` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_texture_count",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_texture_height` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_texture_height",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_texture_pixels_len` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_texture_pixels_len",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_texture_pixels_ptr` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_texture_pixels_ptr",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_texture_srgb` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_texture_srgb",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_texture_version` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_texture_version",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_texture_width` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_texture_width",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI WASM export `hurricanes_zoom` for the 3D Hurricanes showcase bridge.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "hurricanes_zoom",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
     "description": "Computes the HyAB perceptual distance between two L*a*b* colours.",
     "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "hyab",
@@ -39559,6 +40360,15 @@
       "physics"
     ],
     "testFile": "crates/simbiguity-rivers/src/reconstruct.rs"
+  },
+  {
+    "description": "Computes surface sea-level pressure drop produced by warming an atmospheric column with fixed top-level height.",
+    "filePath": "crates/simbiguity-hurricanes/src/balance.rs",
+    "name": "hydrostatic_warm_core_pressure_drop",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
     "description": "Computes a deterministic overflow-safe no_std Euclidean norm sqrt(a^2 + b^2).",
@@ -40176,6 +40986,15 @@
       "pbr"
     ],
     "testFile": "crates/simbiguity-reference/src/render.rs"
+  },
+  {
+    "description": "Computes inertial oscillation period 2*pi/|f| in seconds at a given latitude.",
+    "filePath": "crates/simbiguity-hurricanes/src/balance.rs",
+    "name": "inertial_period_s",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
     "description": "Infers a matching catalog material id from an imported part's PBR metallic, albedo and roughness factors so UV-less models receive realistic triplanar textures.",
@@ -41069,6 +41888,15 @@
     "testFile": "repo-rules/src/timing_budget_tests.rs"
   },
   {
+    "description": "Computes static inverse-barometer sea-level rise Delta-p / (rho_w * g) in metres.",
+    "filePath": "crates/simbiguity-hurricanes/src/surge.rs",
+    "name": "inverse_barometer",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
     "description": "Evaluates the inverse standard normal CDF (probit) to better than 1e-9 accuracy using Acklam's approximation plus two Halley steps.",
     "filePath": "crates/simbiguity-perception/src/detection.rs",
     "name": "inverse_normal_cdf",
@@ -41868,6 +42696,15 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-wind/src/turbulence.rs"
+  },
+  {
+    "description": "Evaluates Kaplan and DeMaria (1995) exponential inland tropical-cyclone wind decay after landfall.",
+    "filePath": "crates/simbiguity-hurricanes/src/intensity.rs",
+    "name": "kaplan_demaria_decay",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
     "description": "Tallies Kasiski repeat-distance divisor votes from repeated 3-letter sequences across candidate key lengths 2..=max_k.",
@@ -45238,6 +46075,15 @@
     }
   },
   {
+    "description": "Fetches, instantiates, validates ABI version, and returns the hurricanes browser API.",
+    "filePath": "site/js/engines/hurricanes.js",
+    "name": "loadHurricanes",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/js/engines/hurricanes.test.js"
+  },
+  {
     "description": "Fetches, instantiates and checks the ice bridge. @param {string | URL | BufferSource | WebAssembly.Module} source",
     "filePath": "site/js/engines/ice.js",
     "name": "loadIce",
@@ -47219,6 +48065,18 @@
     }
   },
   {
+    "description": "CLI quickstart example demonstrating simbiguity-hurricanes vortex, potential intensity, and storm stepping.",
+    "filePath": "crates/simbiguity-hurricanes/examples/hurricanes_quickstart.rs",
+    "name": "main",
+    "tags": [
+      "hurricanes"
+    ],
+    "untestabilityReason": {
+      "justification": "CLI quickstart example binary verified by cargo check and repo-rules quickstart tests",
+      "kind": "scaffold"
+    }
+  },
+  {
     "description": "Quickstart example stepping a freshwater lake column and polar sea-ice pack and printing key telemetry.",
     "filePath": "crates/simbiguity-ice/examples/ice_quickstart.rs",
     "name": "main",
@@ -48122,6 +48980,17 @@
     ]
   },
   {
+    "description": "Entry point booting the interactive 3D WebGL2 Hurricanes showcase page.",
+    "filePath": "site/demos/hurricanes/demo.js",
+    "name": "main",
+    "scenarios": [
+      "hurricanes-category-4-from-orbit"
+    ],
+    "tags": [
+      "hurricanes"
+    ]
+  },
+  {
     "description": "Wires the Models from Blender demo page: loads the render WASM and WebGL2 executor, fetches the chosen .sbmesh and its import log, and composes the picker, failure card, readouts panel and log list.",
     "filePath": "site/demos/imported-model/demo.js",
     "name": "main",
@@ -48619,6 +49488,15 @@
     "testFile": "site/demos/lava/rheology-chart.test.js"
   },
   {
+    "description": "Builds the inside-the-eye FirstPersonCamera positioned inside the calm eye looking upward at the sunlit stadium eyewall.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+    "name": "make_eye_camera",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds one EPA polytope face from three support points: its outward unit normal and its distance from the origin.",
     "filePath": "crates/simbiguity-physics/src/gjk.rs",
     "name": "make_face",
@@ -48648,6 +49526,15 @@
       "fall"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Builds the orbital OrbitCamera framing the hurricane spiral rainbands, eye, and coastline for a preset.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+    "name": "make_orbit_camera",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
   },
   {
     "description": "Creates a synthetic QuakeEvent at (x_km, y_km) with Hanks-Kanamori seismic moment.",
@@ -51972,6 +52859,15 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Normalizes a coastal inward normal vector, falling back to unit East if degenerate.",
+    "filePath": "crates/simbiguity-hurricanes/src/storm_types.rs",
+    "name": "normalize_or_east",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
     "description": "Scales samples so the loudest reaches a given peak and converts them to f32 for a sound card.",
     "filePath": "crates/simbiguity-waves/src/audio.rs",
     "name": "normalized",
@@ -53074,6 +53970,15 @@
     "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
   },
   {
+    "description": "Computes physical outdoor camera exposure EV100 from tropical solar and sky illuminance.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+    "name": "outdoor_ev100",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
     "description": "Meters outdoor camera EV100 exposure from outdoor illuminance so sunlit clouds, sky, and shaded meadow sit cleanly inside the filmic curve.",
     "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
     "name": "outdoor_ev100",
@@ -53775,6 +54680,15 @@
       "engine-status"
     ],
     "testFile": "xtask/src/libtest_output_tests.rs"
+  },
+  {
+    "description": "Parses a boolean URL hash parameter flag with fallback.",
+    "filePath": "site/demos/hurricanes/state.js",
+    "name": "parseBool",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/state.test.js"
   },
   {
     "description": "Parses boolean URL hash parameters with fallback handling.",
@@ -55845,6 +56759,24 @@
     "filePath": "crates/simbiguity-colour/src/photometry.rs",
     "name": "photopic_sensitivity",
     "testFile": "crates/simbiguity-colour/src/photometry.rs"
+  },
+  {
+    "description": "Converts physical storm coordinates in metres to 3D render scene (x, z) coordinates.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+    "name": "phys_to_scene",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "Converts physical storm coordinates plus render altitude y into a 3D Vec3 position.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+    "name": "phys_to_scene_vec3",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
   },
   {
     "description": "Evaluates the exact physical shallow-water flux vector (h*u, h*u^2 + 0.5*g*h^2, h*u*v) for a cell state.",
@@ -59438,6 +60370,15 @@
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
+    "description": "Evaluates Emanuel thermodynamic potential intensity from C_k/C_d, SST, outflow temperature, and enthalpy disequilibrium.",
+    "filePath": "crates/simbiguity-hurricanes/src/intensity.rs",
+    "name": "potential_intensity",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
     "description": "x^p for positive x via exp(p ln x), the no_std power used by the filament laws.",
     "filePath": "crates/simbiguity-circuits/src/filament.rs",
     "name": "pow",
@@ -61030,6 +61971,15 @@
     "testFile": "crates/simbiguity-groundwater-wasm/src/tests.rs"
   },
   {
+    "description": "Validates a non-null opaque HurricaneView handle and borrows a mutable reference.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "ptr_mut",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
     "description": "Validates and dereferences an opaque IceView handle into a mutable reference, setting last error on null.",
     "filePath": "crates/simbiguity-ice-wasm/src/lib.rs",
     "name": "ptr_mut",
@@ -61148,6 +62098,15 @@
       "caves"
     ],
     "testFile": "crates/simbiguity-groundwater-wasm/src/tests.rs"
+  },
+  {
+    "description": "Validates a non-null opaque HurricaneView handle and borrows an immutable reference.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "ptr_ref",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
   },
   {
     "description": "Validates and dereferences an opaque IceView handle into a shared reference, setting last error on null.",
@@ -63269,6 +64228,15 @@
     "testFile": "site/js/plants-bridge.test.js"
   },
   {
+    "description": "Copies the 3D Perlin-Worley cloud noise volume bytes out of WASM linear memory.",
+    "filePath": "site/js/hurricanes-bridge.js",
+    "name": "readCloudVolume",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/js/hurricanes-bridge.test.js"
+  },
+  {
     "description": "Reads start and end byte offsets for every defined function body in WebAssembly section 10.",
     "filePath": "scripts/wasm-size/parse.js",
     "name": "readCodeBodies",
@@ -63343,6 +64311,15 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
+    "description": "Decodes the UTF-8 last-error message from hurricanes WASM linear memory.",
+    "filePath": "site/js/hurricanes-bridge.js",
+    "name": "readLastError",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/js/hurricanes-bridge.test.js"
+  },
+  {
     "description": "Decodes the bridge's last UTF-8 error message from WASM linear memory.",
     "filePath": "site/js/life-bridge.js",
     "name": "readLastError",
@@ -63394,6 +64371,15 @@
       "browser-api"
     ],
     "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Copies all scene mesh vertex, index, and surface arrays out of hurricanes WASM linear memory.",
+    "filePath": "site/js/hurricanes-bridge.js",
+    "name": "readMeshes",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/js/hurricanes-bridge.test.js"
   },
   {
     "description": "Copies all static 3D mesh vertex and index buffers for a plants handle out of WASM linear memory.",
@@ -63521,6 +64507,15 @@
     "filePath": "site/js/fireflies-bridge.js",
     "name": "readTextures",
     "testFile": "site/js/fireflies-bridge.test.js"
+  },
+  {
+    "description": "Copies all scene 2D RGBA8 texture pixel buffers and metadata out of hurricanes WASM linear memory.",
+    "filePath": "site/js/hurricanes-bridge.js",
+    "name": "readTextures",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/js/hurricanes-bridge.test.js"
   },
   {
     "description": "Decodes a LEB128 length-prefixed UTF-8 string from a WebAssembly binary buffer.",
@@ -70779,6 +71774,15 @@
     "testFile": "crates/simbiguity-physics/src/world_joints.rs"
   },
   {
+    "description": "Computes dimensionless Rossby number |V| / (r |f|) comparing inertial to Coriolis acceleration.",
+    "filePath": "crates/simbiguity-hurricanes/src/balance.rs",
+    "name": "rossby_number",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
     "description": "Turns a vector by a unit quaternion.",
     "filePath": "crates/simbiguity-render/src/probes/octahedral.rs",
     "name": "rotate",
@@ -72073,6 +73077,15 @@
     "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
   },
   {
+    "description": "Samples an optional 2D horizontal cloud coverage texture bilinearly in world coordinates.",
+    "filePath": "crates/simbiguity-render/src/cloud_coverage.rs",
+    "name": "sample_coverage_map",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
     "description": "Bilinearly samples a 6-face RGB cube map along a unit direction using the inverse cube-texel projection.",
     "filePath": "crates/simbiguity-render/src/ibl.rs",
     "name": "sample_cube_faces",
@@ -72320,6 +73333,15 @@
     "filePath": "crates/simbiguity-avalanche-wasm/src/textures.rs",
     "name": "sample_terrain_rgb",
     "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
+    "description": "Performs clamped bilinear sampling of the red channel of an RGBA8 Texture.",
+    "filePath": "crates/simbiguity-render/src/cloud_coverage.rs",
+    "name": "sample_texture_red_bilinear",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
   {
     "description": "Samples deterministic 3D Voronoi seed points biased radially toward the local impact point.",
@@ -73654,6 +74676,15 @@
     "testFile": "site/demos/glaciers/readouts.test.js"
   },
   {
+    "description": "Sets textContent on a DOM element by id if present.",
+    "filePath": "site/demos/hurricanes/readouts.js",
+    "name": "setText",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/readouts.test.js"
+  },
+  {
     "description": "Sets textContent on a Learn demo element by DOM ID if present.",
     "filePath": "site/demos/learn/demo.js",
     "name": "setText",
@@ -73794,6 +74825,15 @@
       "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Records a UTF-8 error message into the thread-local buffer for the hurricanes WASM C-ABI.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+    "name": "set_error",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
   },
   {
     "description": "Records a UTF-8 error message into the bridge last-error buffer.",
@@ -75830,6 +76870,15 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Evaluates cubic Hermite smoothstep interpolation across [edge0, edge1].",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands.rs",
+    "name": "smoothstep",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
     "description": "Hermite smoothstep interpolation used for seasonal phenology transitions.",
@@ -78121,6 +79170,15 @@
     "testFile": "site/demos/house/state.test.js"
   },
   {
+    "description": "Parses and clamps URL hash parameters into normalized hurricane demo state.",
+    "filePath": "site/demos/hurricanes/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/state.test.js"
+  },
+  {
     "description": "Reads which model the imported-model demo shows from the URL hash; anything unknown falls back to the chair.",
     "filePath": "site/demos/imported-model/state.js",
     "name": "stateFromHash",
@@ -79868,6 +80926,15 @@
     "testFile": "crates/simbiguity-render/src/shadow_cascades.rs"
   },
   {
+    "description": "Computes a unit 3D sun direction vector from elevation and azimuth angles in degrees.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+    "name": "sun_direction_from_angles",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
     "description": "Converts solar elevation and azimuth angles in degrees into a unit 3D sun direction vector.",
     "filePath": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
     "name": "sun_direction_from_angles",
@@ -80308,6 +81375,15 @@
     "testFile": "crates/simbiguity-moisture/src/lib.rs"
   },
   {
+    "description": "Computes Large-Pond air-sea drag coefficient capped at 2.5e-3 in hurricane winds per Powell et al. (2003).",
+    "filePath": "crates/simbiguity-hurricanes/src/surge.rs",
+    "name": "surface_drag_coefficient",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
     "description": "Up-and-down drive a contact sliding at constant speed feels from a rough surface, one value per sample.",
     "filePath": "crates/simbiguity-audio/src/contact.rs",
     "name": "surface_drive",
@@ -80372,6 +81448,15 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour/src/cie.rs"
+  },
+  {
+    "description": "Combines inverse-barometer rise and continental-shelf wind setup into a first-order SurgeBreakdown.",
+    "filePath": "crates/simbiguity-hurricanes/src/surge.rs",
+    "name": "surge_estimate",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
     "description": "An SVG element with string attributes. */",
@@ -80763,6 +81848,15 @@
     "testFile": "site/demos/granular/controls.test.js"
   },
   {
+    "description": "Synchronizes preset tab selection, descriptions, view/landfall/pause buttons, and slider values with demo state.",
+    "filePath": "site/demos/hurricanes/controls.js",
+    "name": "syncControls",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/controls.test.js"
+  },
+  {
     "description": "Sets aria-pressed on every indirect demo button from pressedStates.",
     "filePath": "site/demos/indirect/controls.js",
     "name": "syncControls",
@@ -81118,6 +82212,15 @@
     "testFile": "site/demos/glaciers/controls.test.js"
   },
   {
+    "description": "Synchronizes SST, outflow, latitude, and forward-speed range sliders and formatted numeric labels.",
+    "filePath": "site/demos/hurricanes/controls.js",
+    "name": "syncInputs",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/controls.test.js"
+  },
+  {
     "description": "Synchronizes effusion slider, eruption temperature slider, and magma select values in the DOM.",
     "filePath": "site/demos/lava/controls.js",
     "name": "syncInputs",
@@ -81274,6 +82377,15 @@
     "testFile": "site/demos/glaciers/controller.test.js"
   },
   {
+    "description": "Uploads WASM hurricane scene meshes to WebGL2Executor when meshVersion advances.",
+    "filePath": "site/demos/hurricanes/controller.js",
+    "name": "syncSceneMeshes",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/controller.test.js"
+  },
+  {
     "description": "Uploads meshes when `sim.meshVersion()` advances, returning the latest version.",
     "filePath": "site/demos/lava/controller.js",
     "name": "syncSceneMeshes",
@@ -81312,6 +82424,15 @@
     "filePath": "site/demos/gaits/paddock-controller.js",
     "name": "syncSceneResources",
     "testFile": "site/demos/gaits/paddock-controller.test.js"
+  },
+  {
+    "description": "Uploads updated hurricane cloud coverage and ocean wave textures when textureVersion advances.",
+    "filePath": "site/demos/hurricanes/controller.js",
+    "name": "syncSceneTextures",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/controller.test.js"
   },
   {
     "description": "Synchronises scene button aria-pressed states, control panel visibility, slider outputs, and pause labels.",
@@ -82767,6 +83888,15 @@
       "caves"
     ],
     "testFile": "crates/simbiguity-groundwater-wasm/src/tests.rs"
+  },
+  {
+    "description": "Clamps a normalized floating-point channel to [0, 1] and rounds to an 8-bit unsigned texel.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
+    "name": "to_u8",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
   },
   {
     "description": "Quantizes a normalized 0..=1 float channel into an 8-bit unsigned color byte.",
@@ -84516,6 +85646,15 @@
     "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
+    "description": "Uploads the 32^3 tileable Perlin-Worley cloud noise volume to WebGL2Executor slot 0.",
+    "filePath": "site/demos/hurricanes/controller.js",
+    "name": "uploadCloudVolume",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/controller.test.js"
+  },
+  {
     "description": "Uploads or updates the WebGL2 3D grading LUT texture slot from an UploadGradingLut command payload.",
     "filePath": "site/js/gl-bindings.js",
     "name": "uploadGradingLutAtlas",
@@ -84957,6 +86096,15 @@
     "tests": [
       "domain_geometry_metrics_and_validation"
     ]
+  },
+  {
+    "description": "Validates StormEnvironment scalar temperatures, enthalpy disequilibrium, and steering velocity.",
+    "filePath": "crates/simbiguity-hurricanes/src/storm_types.rs",
+    "name": "validate_environment",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
     "description": "Trims a changelog fragment body and enforces that it is non-empty and begins with a Markdown bullet.",
@@ -88359,6 +89507,24 @@
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
+    "description": "Computes steady onshore continental-shelf wind setup tau*L / (rho_w*g*h) in metres.",
+    "filePath": "crates/simbiguity-hurricanes/src/surge.rs",
+    "name": "wind_setup",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
+    "description": "Computes surface marine wind stress magnitude tau = rho_a * C_d(U) * U^2 in Pascals.",
+    "filePath": "crates/simbiguity-hurricanes/src/surge.rs",
+    "name": "wind_stress",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
     "description": "Returns pointer to the serialized JSON wind readouts buffer.",
     "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
     "name": "wind_text_ptr",
@@ -90835,6 +92001,15 @@
       "demo"
     ],
     "testFile": "site/demos/hemodynamics/readouts.test.js"
+  },
+  {
+    "description": "Formats live hurricane intensity, dynamics, thermodynamics, and coastal storm surge telemetry into the sidebar DOM.",
+    "filePath": "site/demos/hurricanes/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "site/demos/hurricanes/readouts.test.js"
   },
   {
     "description": "Writes each indirect readout line into its r-key element.",

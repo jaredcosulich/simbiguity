@@ -139,6 +139,7 @@ fn realtime_budget_crates_discovers_workspace_crates() {
     for pinned in [
         "simbiguity-glaciers",
         "simbiguity-house-wasm",
+        "simbiguity-hurricanes",
         "simbiguity-optics",
         "simbiguity-render",
         "simbiguity-render-wasm",

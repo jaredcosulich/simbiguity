@@ -1,0 +1,24 @@
+[[capability]]
+name = "Coriolis parameter, gradient-wind balance, Holland (1980) vortex, and hydrostatic warm core"
+description = "Planetary Coriolis parameter f = 2Ω sin φ, cyclonic gradient-wind balance, cyclostrophic/geostrophic limits, Rossby number, hydrostatic warm-core surface pressure drop, and Holland (1980) parametric radial pressure and surface wind profiles with boundary-layer inflow and hemisphere-aware translation asymmetry."
+demo = "demos/hurricanes/#preset=orbit"
+model = "Holland (1980) exponential pressure profile p(r) = p_c + Δp·exp(−(R_m/r)^B) coupled with gradient-wind balance and the fixed-top-height hypsometric equation."
+assumptions = [
+    "Axisymmetric gradient wind at the top of the boundary layer reduced to 10 m via a constant surface-reduction factor and cross-isobaric inflow angle.",
+    "Hemisphere circulation sign follows f = 2Ω sin φ; at the equator (f = 0) cyclonic spin-up is inhibited.",
+]
+valid_range = "Latitudes −90° to +90°, positive R_m > 0, positive Holland B > 0, and ambient pressure >= central pressure."
+references = [
+    { title = "Holland, An Analytic Model of the Wind and Pressure Profiles in Hurricanes, Mon. Wea. Rev. 108 (1980)", url = "https://doi.org/10.1175/1520-0493(1980)108<1212:AAMOTW>2.0.CO;2" },
+    { title = "Holton & Hakim, An Introduction to Dynamic Meteorology, 5th ed. (Academic Press, 2012)", url = "https://www.sciencedirect.com/book/9780123848666/an-introduction-to-dynamic-meteorology" },
+]
+proves = [
+    "tests/acceptance::coriolis_parameter_at_45n",
+    "tests/acceptance::holland_cyclostrophic_vmax",
+    "tests/acceptance::holland_gradient_wind_at_rmax_20n",
+    "tests/acceptance::holland_gradient_wind_at_two_rmax",
+    "tests/acceptance::holland_pressure_at_rmax",
+    "tests/acceptance::eye_is_calm",
+    "tests/acceptance::warm_core_lowers_surface_pressure",
+    "tests/acceptance::southern_hemisphere_spins_clockwise",
+]

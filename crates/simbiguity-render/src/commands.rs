@@ -465,11 +465,14 @@ pub enum Uniform {
     BakedWeight6 = 99,
     /// `vec4 u_bakedWeight7`: live RGB weight for baked light channel 7.
     BakedWeight7 = 100,
+    /// `vec4 u_cloudCoverage`: `[xmin, zmin, inv_dx, inv_dz]` for the optional
+    /// 2D volumetric cloud coverage map (`z <= 0` = disabled).
+    CloudCoverage = 101,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 101;
+    pub const COUNT: u32 = 102;
 
     /// The seven shared baked-light uniform slots in [`crate::BakedLight::scene_uniforms`] order.
     pub const BAKED_SCENE: [Uniform; 7] = [
@@ -1372,14 +1375,14 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_bakedWeight7`, 100).
+    /// new. Uniform::COUNT is one past the last slot (`u_cloudCoverage`, 101).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::BakedWeight7 as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::CloudCoverage as u32 + 1);
         assert_eq!(
             Uniform::ShadowCascadeDir as u32,
             Uniform::ShadowCascadeTexels as u32 + 1

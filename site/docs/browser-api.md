@@ -713,3 +713,12 @@ kelvin, or `0` for CIE daylight (D65).
 | lifecycle & simulation | `orbits_add_trojans`, `orbits_fingerprint`, `orbits_free`, `orbits_launch_hohmann`, `orbits_new`, `orbits_readouts`, `orbits_readouts_ptr`, `orbits_set_integrator`, `orbits_set_scale_mode`, `orbits_set_time_rate`, `orbits_step` |
 | camera | `orbits_orbit`, `orbits_set_camera`, `orbits_zoom` |
 | 3D meshes & textures | `orbits_commands_ptr`, `orbits_frame`, `orbits_mesh_count`, `orbits_mesh_indices_len`, `orbits_mesh_indices_ptr`, `orbits_mesh_surface_len`, `orbits_mesh_surface_ptr`, `orbits_mesh_version`, `orbits_mesh_vertices_len`, `orbits_mesh_vertices_ptr`, `orbits_texture_count`, `orbits_texture_height`, `orbits_texture_pixels_len`, `orbits_texture_pixels_ptr`, `orbits_texture_srgb`, `orbits_texture_width` |
+
+### hurricanes: `simbiguity_hurricanes_wasm.wasm`, `engines/hurricanes.js`
+
+| Group | Exports |
+|---|---|
+| status | `hurricanes_abi_version`, `hurricanes_last_error_len`, `hurricanes_last_error_ptr` |
+| determinism | `hurricanes_det_probe`, `hurricanes_det_replay` |
+| simulation | `hurricanes_fingerprint`, `hurricanes_free`, `hurricanes_landfall`, `hurricanes_new`, `hurricanes_preset`, `hurricanes_readouts`, `hurricanes_set_camera_mode`, `hurricanes_set_latitude`, `hurricanes_set_outflow`, `hurricanes_set_sst`, `hurricanes_set_track`, `hurricanes_step`, `hurricanes_text_ptr` |
+| drawing & camera | `hurricanes_cloud_volume_len`, `hurricanes_cloud_volume_ptr`, `hurricanes_cloud_volume_size`, `hurricanes_commands_ptr`, `hurricanes_encode`, `hurricanes_mesh_count`, `hurricanes_mesh_indices_len`, `hurricanes_mesh_indices_ptr`, `hurricanes_mesh_surface_len`, `hurricanes_mesh_surface_ptr`, `hurricanes_mesh_version`, `hurricanes_mesh_vertices_len`, `hurricanes_mesh_vertices_ptr`, `hurricanes_orbit`, `hurricanes_texture_count`, `hurricanes_texture_height`, `hurricanes_texture_pixels_len`, `hurricanes_texture_pixels_ptr`, `hurricanes_texture_srgb`, `hurricanes_texture_version`, `hurricanes_texture_width`, `hurricanes_zoom` |

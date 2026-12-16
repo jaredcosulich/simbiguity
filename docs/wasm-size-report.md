@@ -111,6 +111,8 @@
 | `simbiguity_films_wasm.simd.wasm` | N/A | 269,230 | 270,000 | N/A | N/A | 212,397 | 54,511 |
 | `simbiguity_orbits_wasm.wasm` | N/A | 287,650 | 295,000 | N/A | N/A | 248,000 | 36,000 |
 | `simbiguity_orbits_wasm.simd.wasm` | N/A | 284,517 | 293,000 | N/A | N/A | 245,000 | 36,000 |
+| `simbiguity_hurricanes_wasm.wasm` | N/A | 217,881 | 224,000 | N/A | N/A | 199,390 | 16,120 |
+| `simbiguity_hurricanes_wasm.simd.wasm` | N/A | 215,596 | 222,000 | N/A | N/A | 197,100 | 16,120 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -1311,6 +1313,28 @@
   - `simbiguity_orbits_wasm::scene::OrbitsView::sync_scene_transforms`
   - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
 - **Unused / bloat flags:** links shared 3D HDR/bloom render passes, Yale Bright Star catalogue from `simbiguity-sky`, procedural fBm planet & Saturn ring texture baking, and core float formatting for JSON readouts
+
+#### `simbiguity_hurricanes_wasm.wasm`
+- **Sections:** total 217,881 B stripped (199,390 B code, 16,120 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_hurricanes`, `simbiguity_hurricanes_wasm`, `simbiguity_weather`, `simbiguity_math`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_render::clouds::CloudNoiseVolume::generate`
+  - `simbiguity_hurricanes::rainbands::fill_storm_grids`
+  - `simbiguity_hurricanes_wasm::ocean_textures::bake_ocean_textures`
+  - `simbiguity_hurricanes_wasm::readouts::format_readouts`
+- **Unused / bloat flags:** links shared 3D HDR/ocean/volumetric-cloud render passes, 32³ Perlin–Worley cloud noise generation, `simbiguity-weather` moist thermodynamics coupling, and float formatting for JSON readouts
+
+#### `simbiguity_hurricanes_wasm.simd.wasm`
+- **Sections:** total 215,596 B stripped (197,100 B code, 16,120 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_hurricanes`, `simbiguity_hurricanes_wasm`, `simbiguity_weather`, `simbiguity_math`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_render::clouds::CloudNoiseVolume::generate`
+  - `simbiguity_hurricanes::rainbands::fill_storm_grids`
+  - `simbiguity_hurricanes_wasm::ocean_textures::bake_ocean_textures`
+  - `simbiguity_hurricanes_wasm::readouts::format_readouts`
+- **Unused / bloat flags:** links shared 3D HDR/ocean/volumetric-cloud render passes, 32³ Perlin–Worley cloud noise generation, `simbiguity-weather` moist thermodynamics coupling, and float formatting for JSON readouts
 
 ## 2. What shrinks them, and at what cost
 

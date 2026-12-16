@@ -1,0 +1,20 @@
+[[capability]]
+name = "Keplerian two-body mechanics and universal-variable propagation"
+description = "Danby-accelerated Kepler equation solver, classical orbital elements to/from Cartesian ecliptic state conversion, universal-variable f/g propagation with Stumpff C/S functions (elliptic, parabolic, and hyperbolic), orbital period, vis-viva speed, and areal velocity."
+demo = "demos/orbits/#preset=inner"
+model = "Two-body Keplerian motion in SI units with JPL DE440 gravitational parameters and Standish & Williams Table 1 J2000 planetary elements."
+assumptions = [
+    "Point-mass two-body gravitational potential GM/r^2 in ecliptic J2000 coordinates.",
+    "Non-singular Stumpff series near z = 0 with Laguerre-Conway safeguarded universal anomaly iteration.",
+]
+valid_range = "Elliptic eccentricities e in [0, 1) for solve_kepler/Elements; arbitrary elliptic, parabolic, or hyperbolic states for propagate_universal; strictly positive GM and finite dt."
+references = [
+    { title = "Park et al., The JPL Planetary and Lunar Ephemerides DE440 and DE441, AJ 161 (2021)", url = "https://doi.org/10.3847/1538-3881/abd414" },
+    { title = "Standish & Williams, Keplerian Elements for Approximate Positions of the Major Planets (JPL SSD Table 1, 1800-2050 AD)", url = "https://ssd.jpl.nasa.gov/planets/approx_pos.html" },
+    { title = "Danby, Fundamentals of Celestial Mechanics (2nd ed., Willmann-Bell, 1988)", url = "https://ui.adsabs.harvard.edu/abs/1988fcm..book.....D" },
+]
+proves = [
+    "tests/acceptance::kepler_third_law_earth_period",
+    "tests/acceptance::kepler_equation_solver_accuracy",
+    "tests/acceptance::equal_areas_in_equal_times",
+]

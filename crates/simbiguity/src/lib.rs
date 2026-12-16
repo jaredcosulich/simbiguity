@@ -382,6 +382,10 @@ pub use simbiguity_evolution as evolution;
 #[cfg(feature = "films")]
 pub use simbiguity_films as films;
 
+/// Orbits & the solar system: Kepler's laws, symplectic n-body, Lagrange points, Hohmann transfers & resonances: integrate the solar system with symplectic leapfrog, Yoshida4, and Wisdom-Holman integrators, watch Mercury sweep equal areas, fly a Hohmann transfer to Mars, park Trojans at Jupiter's L4/L5, and watch Pluto's 3:2 resonance protect it from Neptune ([`simbiguity_orbits`]).
+#[cfg(feature = "orbits")]
+pub use simbiguity_orbits as orbits;
+
 /// 3D visual view of a DC circuit: component meshes, wire tubes, moving charge
 /// particles and glowing bulbs (`simbiguity-circuits-view`).
 #[cfg(feature = "circuits-view")]
@@ -591,6 +595,16 @@ pub mod prelude {
     };
     #[cfg(feature = "optics")]
     pub use simbiguity_optics::{CameraObscura, OpticsError, ThinLens};
+    #[cfg(feature = "orbits")]
+    pub use simbiguity_orbits::{
+        areal_velocity, circular_speed, classify_resonance, elements_to_state, hohmann,
+        jacobi_constant, l1_distance_from_secondary, lagrange_points, period, period_ratio,
+        propagate_universal, resonant_angle, routh_stable, solve_kepler, state_to_elements,
+        stumpff_c, stumpff_s, synodic_period, vis_viva, Body, BodyId, Elements, HohmannTransfer,
+        Integrator, LagrangePoints, OrbitsError, Planet, PlanetElementsJ2000, ResonanceBehaviour,
+        System, SystemInput, SystemSnapshot, SystemState, TestParticle, AU, DAY, GM_SUN,
+        ROUTH_CRITICAL_MU,
+    };
     #[cfg(feature = "perception")]
     pub use simbiguity_perception::{
         BlindSpot, CorticalLesion, CorticalPoint, DetectionInput, DetectionSim, DetectionState,

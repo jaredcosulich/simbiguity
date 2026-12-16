@@ -1,0 +1,28 @@
+[package]
+name = "simbiguity-orbits"
+description = "Orbits & the solar system: Kepler's laws, symplectic n-body, Lagrange points, Hohmann transfers & resonances: integrate the solar system with symplectic leapfrog, Yoshida4, and Wisdom-Holman integrators, watch Mercury sweep equal areas, fly a Hohmann transfer to Mars, park Trojans at Jupiter's L4/L5, and watch Pluto's 3:2 resonance protect it from Neptune"
+readme = "README.md"
+keywords = ["simulation", "orbits", "no-std"]
+categories = ["simulation", "science", "no-std"]
+include = ["src/**", "examples/**", "Cargo.toml", "README.md"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[package.metadata.docs.rs]
+features = ["std"]
+
+[features]
+default = ["std"]
+std = ["simbiguity-core/std", "simbiguity-math/std"]
+
+[dependencies]
+simbiguity-core = { path = "../simbiguity-core", version = "0.3.0", default-features = false }
+simbiguity-math = { path = "../simbiguity-math", version = "0.3.0", default-features = false }
+
+[[example]]
+name = "orbits_quickstart"
+test = true

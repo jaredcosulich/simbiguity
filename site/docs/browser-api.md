@@ -701,3 +701,13 @@ kelvin, or `0` for CIE daylight (D65).
 | simulation | `films_blow_fresh`, `films_fingerprint`, `films_free`, `films_new`, `films_orbit`, `films_pop`, `films_readouts`, `films_set_camera`, `films_set_evaporation`, `films_set_ratio`, `films_step`, `films_text_ptr`, `films_zoom` |
 | determinism | `films_det_probe`, `films_det_replay` |
 | drawing | `films_commands_ptr`, `films_encode`, `films_mesh_count`, `films_mesh_indices_len`, `films_mesh_indices_ptr`, `films_mesh_surface_len`, `films_mesh_surface_ptr`, `films_mesh_version`, `films_mesh_vertices_len`, `films_mesh_vertices_ptr`, `films_texture_count`, `films_texture_height`, `films_texture_pixels_len`, `films_texture_pixels_ptr`, `films_texture_srgb`, `films_texture_version`, `films_texture_width` |
+
+### orbits: `simbiguity_orbits_wasm.wasm`, `engines/orbits.js`
+
+| Group | Exports |
+|---|---|
+| status | `orbits_abi_version`, `orbits_last_error_len`, `orbits_last_error_ptr` |
+| determinism | `orbits_det_probe`, `orbits_det_replay` |
+| lifecycle & simulation | `orbits_add_trojans`, `orbits_fingerprint`, `orbits_free`, `orbits_launch_hohmann`, `orbits_new`, `orbits_readouts`, `orbits_readouts_ptr`, `orbits_set_integrator`, `orbits_set_scale_mode`, `orbits_set_time_rate`, `orbits_step` |
+| camera | `orbits_orbit`, `orbits_set_camera`, `orbits_zoom` |
+| 3D meshes & textures | `orbits_commands_ptr`, `orbits_frame`, `orbits_mesh_count`, `orbits_mesh_indices_len`, `orbits_mesh_indices_ptr`, `orbits_mesh_surface_len`, `orbits_mesh_surface_ptr`, `orbits_mesh_version`, `orbits_mesh_vertices_len`, `orbits_mesh_vertices_ptr`, `orbits_texture_count`, `orbits_texture_height`, `orbits_texture_pixels_len`, `orbits_texture_pixels_ptr`, `orbits_texture_srgb`, `orbits_texture_width` |

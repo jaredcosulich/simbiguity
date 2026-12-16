@@ -1,0 +1,220 @@
+// charts.js — 2D canvas diagnostic charts for the five solar-system presets.
+
+export function drawChart(canvas, ro) {
+  if (!canvas || !ro) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#070c18";
+  ctx.fillRect(0, 0, w, h);
+
+  if (ro.preset === "resonance") {
+    drawResonanceChart(ctx, w, h, ro);
+  } else if (ro.preset === "showdown") {
+    drawShowdownChart(ctx, w, h, ro);
+  } else if (ro.preset === "hohmann") {
+    drawHohmannChart(ctx, w, h, ro);
+  } else if (ro.preset === "trojans") {
+    drawTrojansChart(ctx, w, h, ro);
+  } else {
+    drawKeplerChart(ctx, w, h, ro);
+  }
+}
+
+export function drawResonanceChart(ctx, w, h, ro) {
+  const padL = 36, padR = 12, padT = 16, padB = 24;
+  const pw = w - padL - padR;
+  const ph = h - padT - padB;
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 1;
+  for (const deg of [0, 90, 180, 270, 360]) {
+    const y = padT + ph * (1 - deg / 360);
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(w - padR, y);
+    ctx.stroke();
+    ctx.fillStyle = deg === 180 ? "#f59e0b" : "#94a3b8";
+    ctx.font = "10px system-ui, sans-serif";
+    ctx.fillText(`${deg}°`, 4, y + 3);
+  }
+  const y180 = padT + ph * 0.5;
+  ctx.strokeStyle = "rgba(245, 158, 11, 0.45)";
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(padL, y180);
+  ctx.lineTo(w - padR, y180);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const series = ro.resonanceSeries || [];
+  if (series.length >= 2) {
+    const xMin = series[0][0];
+    const xMax = Math.max(xMin + 1, series[series.length - 1][0]);
+    ctx.strokeStyle = "#e879f9";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    series.forEach(([yr, phi], idx) => {
+      const x = padL + ((yr - xMin) / (xMax - xMin)) * pw;
+      const y = padT + ph * (1 - phi / 360);
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "10px system-ui, sans-serif";
+    ctx.fillText(`${Math.round(xMin)} yr`, padL, h - 6);
+    ctx.fillText(`${Math.round(xMax)} yr`, w - padR - 46, h - 6);
+  }
+}
+
+export function drawShowdownChart(ctx, w, h, ro) {
+  const padL = 42, padR = 12, padT = 18, padB = 26;
+  const pw = w - padL - padR;
+  const ph = h - padT - padB;
+  const minExp = -12, maxExp = -1;
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 1;
+  for (const exp of [-12, -9, -6, -3]) {
+    const y = padT + ph * (1 - (exp - minExp) / (maxExp - minExp));
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(w - padR, y);
+    ctx.stroke();
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "10px system-ui, sans-serif";
+    ctx.fillText(`1e${exp}`, 4, y + 3);
+  }
+  const series = ro.showdownSeries || [];
+  if (series.length >= 2) {
+    const xMin = series[0][0];
+    const xMax = Math.max(xMin + 1, series[series.length - 1][0]);
+    const curves = [
+      { idx: 3, color: "#f97316", label: "RK4" },
+      { idx: 2, color: "#38bdf8", label: "Leapfrog" },
+      { idx: 1, color: "#4ade80", label: "Yoshida4" },
+    ];
+    for (const c of curves) {
+      ctx.strokeStyle = c.color;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      series.forEach((pt, i) => {
+        const val = Math.max(1e-12, pt[c.idx]);
+        const exp = Math.max(minExp, Math.min(maxExp, Math.log10(val)));
+        const x = padL + ((pt[0] - xMin) / (xMax - xMin)) * pw;
+        const y = padT + ph * (1 - (exp - minExp) / (maxExp - minExp));
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+    ctx.font = "10px system-ui, sans-serif";
+    curves.forEach((c, idx) => {
+      ctx.fillStyle = c.color;
+      ctx.fillText(c.label, padL + idx * 78, 12);
+    });
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText(`${Math.round(xMax)} yr`, w - padR - 36, h - 7);
+  }
+}
+
+export function drawKeplerChart(ctx, w, h, ro) {
+  const padL = 16, padR = 16, padT = 26;
+  const maxV = 65;
+  const bars = [
+    { label: "Perihelion (fast)", val: ro.mercuryPeriKmS, color: "#f59e0b" },
+    { label: "Current speed", val: ro.mercurySpeedKmS, color: "#38bdf8" },
+    { label: "Aphelion (slow)", val: ro.mercuryAphKmS, color: "#818cf8" },
+  ];
+  ctx.font = "11px system-ui, sans-serif";
+  bars.forEach((b, i) => {
+    const y = padT + i * 48;
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillText(`${b.label}: ${b.val.toFixed(2)} km/s`, padL, y);
+    const bw = Math.max(4, (b.val / maxV) * (w - padL - padR));
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(padL, y + 6, w - padL - padR, 14);
+    ctx.fillStyle = b.color;
+    ctx.fillRect(padL, y + 6, bw, 14);
+  });
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "10px system-ui, sans-serif";
+  ctx.fillText(`12-wedge equal-area spread: ${ro.equalAreaSpread.toExponential(2)}`, padL, h - 12);
+}
+
+export function drawHohmannChart(ctx, w, h, ro) {
+  const pad = 16;
+  const prog = ro.hohmannTimeDays > 0
+    ? Math.max(0, Math.min(1, 1 - ro.hohmannRemainingDays / ro.hohmannTimeDays))
+    : 0;
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "11px system-ui, sans-serif";
+  ctx.fillText(
+    `Transit progress: ${(prog * 100).toFixed(0)}% (${(ro.hohmannTimeDays - ro.hohmannRemainingDays).toFixed(0)} / ${ro.hohmannTimeDays.toFixed(0)} d)`,
+    pad,
+    28,
+  );
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(pad, 38, w - 2 * pad, 16);
+  ctx.fillStyle = "#22d3ee";
+  ctx.fillRect(pad, 38, (w - 2 * pad) * prog, 16);
+
+  const dvMax = Math.max(6.5, ro.hohmannTotalKmS * 1.1);
+  const w1 = (ro.hohmannDv1KmS / dvMax) * (w - 2 * pad);
+  const w2 = (ro.hohmannDv2KmS / dvMax) * (w - 2 * pad);
+  ctx.fillStyle = "#cbd5e1";
+  ctx.fillText(
+    `Δv₁ ${ro.hohmannDv1KmS.toFixed(2)} + Δv₂ ${ro.hohmannDv2KmS.toFixed(2)} = ${ro.hohmannTotalKmS.toFixed(2)} km/s`,
+    pad,
+    86,
+  );
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillRect(pad, 96, w1, 18);
+  ctx.fillStyle = "#f97316";
+  ctx.fillRect(pad + w1 + 2, 96, w2, 18);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "10px system-ui, sans-serif";
+  ctx.fillText(
+    `Heliocentric r = ${ro.craftRadiusAu.toFixed(3)} AU · v = ${ro.craftSpeedKmS.toFixed(2)} km/s`,
+    pad,
+    146,
+  );
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillText(ro.craftStatus, pad, 168);
+}
+
+export function drawTrojansChart(ctx, w, h, ro) {
+  const pad = 16;
+  const fracBound = ro.trojansTotal > 0 ? ro.trojansBound / ro.trojansTotal : 0;
+  const fracEsc = ro.l1Total > 0 ? ro.l1Escaped / ro.l1Total : 0;
+  ctx.font = "11px system-ui, sans-serif";
+
+  ctx.fillStyle = "#4ade80";
+  ctx.fillText(
+    `L4 / L5 Trojans bound: ${ro.trojansBound}/${ro.trojansTotal} (${(fracBound * 100).toFixed(0)}%)`,
+    pad,
+    34,
+  );
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(pad, 44, w - 2 * pad, 18);
+  ctx.fillStyle = "#22c55e";
+  ctx.fillRect(pad, 44, (w - 2 * pad) * fracBound, 18);
+
+  ctx.fillStyle = "#fb923c";
+  ctx.fillText(
+    `L1 collinear swarm escaped: ${ro.l1Escaped}/${ro.l1Total} (${(fracEsc * 100).toFixed(0)}%)`,
+    pad,
+    96,
+  );
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(pad, 106, w - 2 * pad, 18);
+  ctx.fillStyle = "#f97316";
+  ctx.fillRect(pad, 106, (w - 2 * pad) * fracEsc, 18);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "10px system-ui, sans-serif";
+  ctx.fillText(`Routh stability: μ_J = ${ro.jupiterMu.toExponential(2)} < 0.03852 (stable)`, pad, 158);
+  ctx.fillText(`Sun–Earth L1: ${(ro.sunEarthL1Km / 1e6).toFixed(4)} million km`, pad, 176);
+}

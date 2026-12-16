@@ -403,6 +403,9 @@ double as the reference for how your own project can embed the engines.
   sinking brine plumes, wind-piled pressure ridges, and steaming open leads
   ([`crates/simbiguity-ice`](crates/simbiguity-ice);
   bridge: [`crates/simbiguity-ice-wasm`](crates/simbiguity-ice-wasm)).
+- [Orbits & the solar system: Kepler's laws, symplectic n-body, Lagrange points, Hohmann transfers & resonances](site/demos/orbits/) — integrate the solar system with symplectic leapfrog, Yoshida4, and Wisdom-Holman integrators, watch Mercury sweep equal areas, fly a Hohmann transfer to Mars, park Trojans at Jupiter's L4/L5, and watch Pluto's 3:2 resonance protect it from Neptune
+  ([`crates/simbiguity-orbits`](crates/simbiguity-orbits);
+  bridge: [`crates/simbiguity-orbits-wasm`](crates/simbiguity-orbits-wasm)).
 <!-- demos:end -->
 
 To run them locally you need the `wasm32-unknown-unknown` target

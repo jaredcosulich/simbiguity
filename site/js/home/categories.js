@@ -46,6 +46,7 @@ export const SUBJECT_BY_SLUG = Object.freeze({
   glaciers: "Earth & sky",
   aurora: "Earth & sky",
   avalanche: "Earth & sky",
+  orbits: "Earth & sky",
 
   // Water
   fluids: "Water",

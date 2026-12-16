@@ -102,17 +102,17 @@ uint32_t plants_fall_trajectory_len(uint32_t h);
 /* Pointer to the single-drop trajectory buffer (`[x, y, angle_rad, series_id]` per sample). */
 const float* plants_fall_trajectory_ptr(uint32_t h);
 
-/* Length in `u32` words of the last encoded 3D draw-command buffer for forest `h`. */
-uint32_t plants_forest_commands_len(uint32_t h);
-
-/* Pointer to the encoded 3D `u32` draw-command buffer for forest `h`. */
-const uint32_t* plants_forest_commands_ptr(uint32_t h);
-
 /*
  * Deterministic 64-bit FNV-1a fingerprint of garden handle `h`'s focal plant
  * state, or `0` for an invalid handle.
  */
 uint64_t plants_fingerprint(uint32_t h);
+
+/* Length in `u32` words of the last encoded 3D draw-command buffer for forest `h`. */
+uint32_t plants_forest_commands_len(uint32_t h);
+
+/* Pointer to the encoded 3D `u32` draw-command buffer for forest `h`. */
+const uint32_t* plants_forest_commands_ptr(uint32_t h);
 
 /*
  * Disturbs all canopy/disturbance grid cells in `[ix0..=ix1] × [iz0..=iz1]`.

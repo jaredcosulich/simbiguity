@@ -113,6 +113,18 @@
         "setup": "rustup component add clippy"
       },
       "name": "linux-clippy"
+    },
+    {
+      "command": "cargo check --workspace --all-targets --target x86_64-pc-windows-gnu",
+      "installHint": "rustup target add x86_64-pc-windows-gnu (a crate with C dependencies also needs a mingw-w64 C compiler)",
+      "name": "windows-cargo-check",
+      "probe": "rustup target list --installed | grep -qx x86_64-pc-windows-gnu"
+    },
+    {
+      "command": "cargo check --workspace --all-targets --target aarch64-apple-darwin",
+      "installHint": "rustup target add aarch64-apple-darwin",
+      "name": "macos-cargo-check",
+      "probe": "rustup target list --installed | grep -qx aarch64-apple-darwin"
     }
   ],
   "database": null,

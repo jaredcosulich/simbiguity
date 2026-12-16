@@ -367,6 +367,113 @@
         "unwrap_or"
       ]
     },
+    "crates/simbiguity-hurricanes-wasm/src/determinism.rs::DET_DT_SECONDS": {
+      "filePath": "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::build_and_step",
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [],
+      "name": "DET_DT_SECONDS"
+    },
+    "crates/simbiguity-hurricanes-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-hurricanes-wasm/src/determinism.rs::build_and_step": {
+      "filePath": "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::DET_DT_SECONDS",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm",
+        "crates/simbiguity-hurricanes/src/storm_types.rs::StormConfig",
+        "crates/simbiguity-hurricanes/src/storm_types.rs::StormEnvironment"
+      ],
+      "name": "build_and_step",
+      "namedMethods": [
+        "default",
+        "from",
+        "new",
+        "ok",
+        "step"
+      ]
+    },
+    "crates/simbiguity-hurricanes-wasm/src/determinism.rs::fingerprint_storm": {
+      "filePath": "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm"
+      ],
+      "name": "fingerprint_storm",
+      "namedMethods": [
+        "f64",
+        "fingerprint",
+        "finish",
+        "new",
+        "state",
+        "u64"
+      ]
+    },
+    "crates/simbiguity-hurricanes-wasm/src/determinism.rs::hurricanes_det_probe": {
+      "filePath": "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::probe"
+      ],
+      "name": "hurricanes_det_probe"
+    },
+    "crates/simbiguity-hurricanes-wasm/src/determinism.rs::hurricanes_det_replay": {
+      "filePath": "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::replay"
+      ],
+      "name": "hurricanes_det_replay"
+    },
+    "crates/simbiguity-hurricanes-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::hurricanes_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::build_and_step",
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::fingerprint_storm"
+      ],
+      "name": "probe"
+    },
+    "crates/simbiguity-hurricanes-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::hurricanes_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::DET_DT_SECONDS",
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::build_and_step",
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::fingerprint_storm"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-hurricanes-wasm/src/lib.rs::ABI_VERSION": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
       "importedBy": [
@@ -380,6 +487,8 @@
       "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::hurricanes_det_probe",
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs::hurricanes_det_replay",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::COAST_X_PHYS_M",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::DEFAULT_SST_C",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::TOWN_POS_PHYS_M",
@@ -545,7 +654,12 @@
         "crates/simbiguity-hurricanes-wasm/src/tests.rs::c_abi_exports_round_trip_and_validate"
       ],
       "imports": [],
-      "name": "hurricanes_last_error_len"
+      "name": "hurricanes_last_error_len",
+      "namedMethods": [
+        "borrow",
+        "len",
+        "with"
+      ]
     },
     "crates/simbiguity-hurricanes-wasm/src/lib.rs::hurricanes_last_error_ptr": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
@@ -553,7 +667,12 @@
         "crates/simbiguity-hurricanes-wasm/src/tests.rs::c_abi_exports_round_trip_and_validate"
       ],
       "imports": [],
-      "name": "hurricanes_last_error_ptr"
+      "name": "hurricanes_last_error_ptr",
+      "namedMethods": [
+        "as_ptr",
+        "borrow",
+        "with"
+      ]
     },
     "crates/simbiguity-hurricanes-wasm/src/lib.rs::hurricanes_mesh_count": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/lib.rs",
@@ -2939,9 +3058,30 @@
         "crates/simbiguity-render/src/scene.rs"
       ]
     },
+    "crates/simbiguity-hurricanes-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-hurricanes-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+        "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+        "crates/simbiguity-hurricanes-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-hurricanes/src/storm.rs",
+        "crates/simbiguity-hurricanes/src/storm_types.rs",
+        "crates/simbiguity-hurricanes/src/storm_types.rs"
+      ]
+    },
     "crates/simbiguity-hurricanes-wasm/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs",
         "crates/simbiguity-hurricanes-wasm/src/readouts.rs",
@@ -2991,6 +3131,9 @@
       ],
       "imports": [
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
+        "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs",
@@ -3008,11 +3151,7 @@
         "crates/simbiguity-hurricanes-wasm/src/tests.rs"
       ],
       "namedMethods": [
-        "as_ptr",
-        "borrow",
-        "len",
-        "new",
-        "with"
+        "new"
       ],
       "testGatedModules": [
         "crates/simbiguity-hurricanes-wasm/src/tests.rs"

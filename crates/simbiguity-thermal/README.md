@@ -10,7 +10,7 @@ Heat: why a cup of tea cools, a fire warms a room and a window loses more heat t
 
 ```toml
 [dependencies]
-simbiguity-thermal = "0.3"
+simbiguity-thermal = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-thermal>.

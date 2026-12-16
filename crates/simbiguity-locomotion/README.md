@@ -8,7 +8,7 @@ A deterministic legged-locomotion engine: inverted-pendulum walking, spring-load
 
 ```toml
 [dependencies]
-simbiguity-locomotion = "0.3"
+simbiguity-locomotion = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-locomotion>.

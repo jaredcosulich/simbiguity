@@ -8,7 +8,7 @@ Shallow-ice glacier dynamics over arbitrary terrain: Glen's flow law (n = 3) wit
 
 ```toml
 [dependencies]
-simbiguity-glaciers = "0.3"
+simbiguity-glaciers = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-glaciers>.

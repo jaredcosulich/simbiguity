@@ -8,7 +8,7 @@ Room acoustics and spatial audio computed from the room: Sabine and Eyring rever
 
 ```toml
 [dependencies]
-simbiguity-audio = "0.3"
+simbiguity-audio = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-audio>.

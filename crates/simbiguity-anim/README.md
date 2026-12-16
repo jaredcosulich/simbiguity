@@ -8,7 +8,7 @@ Zero-dependency, no_std animation math for simbiguity: easing curves, tweens, ke
 
 ```toml
 [dependencies]
-simbiguity-anim = "0.3"
+simbiguity-anim = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-anim>.

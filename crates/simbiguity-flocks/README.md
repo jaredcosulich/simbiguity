@@ -8,7 +8,7 @@ A deterministic collective motion engine: topological Reynolds boids (starlings,
 
 ```toml
 [dependencies]
-simbiguity-flocks = "0.3"
+simbiguity-flocks = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-flocks>.

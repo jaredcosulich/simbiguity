@@ -10,7 +10,7 @@ A seeded, deterministic 3D mass-consistent wind field over a caller-supplied ter
 
 ```toml
 [dependencies]
-simbiguity-wind = "0.3"
+simbiguity-wind = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-wind>.

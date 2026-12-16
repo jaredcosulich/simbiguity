@@ -10,7 +10,7 @@ A deterministic, zero-dependency, `#![no_std]` excitable-cell engine covering el
 
 ```toml
 [dependencies]
-simbiguity-neurons = "0.3"
+simbiguity-neurons = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-neurons>.

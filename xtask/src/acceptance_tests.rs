@@ -26,13 +26,85 @@ pub(crate) mod tests {
             .to_path_buf()
     }
 
+    /// Environment variables `cargo llvm-cov` exports to every child process.
+    /// It instruments through `RUSTC_WRAPPER`, which cargo leaves out of its
+    /// freshness check, so a nested build that inherits them writes
+    /// instrumented binaries that later plain runs still treat as up to date.
+    const COVERAGE_ENV: [&str; 9] = [
+        "RUSTC_WRAPPER",
+        "RUSTFLAGS",
+        "CARGO_ENCODED_RUSTFLAGS",
+        "LLVM_PROFILE_FILE",
+        "CARGO_LLVM_COV",
+        "CARGO_LLVM_COV_TARGET_DIR",
+        "CARGO_LLVM_COV_BUILD_DIR",
+        "__CARGO_LLVM_COV_RUSTC_WRAPPER",
+        "__CARGO_LLVM_COV_RUSTC_WRAPPER_RUSTFLAGS",
+    ];
+
+    /// A cargo command in the shared `target/xtask-checks` directory that
+    /// builds plain, uninstrumented code even when the calling test runs under
+    /// `cargo llvm-cov`. Tests that time a release binary or link its output
+    /// must measure what users get, not a coverage build (an instrumented
+    /// release `xtask` made the SIMD path slower than its scalar twin).
+    pub(crate) fn plain_cargo(root: &Path) -> Command {
+        plain_cargo_with(root, std::env::var_os("CARGO_LLVM_COV").is_some())
+    }
+
+    fn plain_cargo_with(root: &Path, under_coverage: bool) -> Command {
+        let mut cmd = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()));
+        cmd.current_dir(root)
+            .env("CARGO_TARGET_DIR", root.join("target").join("xtask-checks"));
+        if under_coverage {
+            for key in COVERAGE_ENV {
+                cmd.env_remove(key);
+            }
+            cmd.env_remove("__CARGO_LLVM_COV_RUSTC_WRAPPER_CRATE_NAMES");
+        }
+        cmd
+    }
+
+    /// Names of the variables a command explicitly removes from its
+    /// inherited environment.
+    fn removed_env(cmd: &Command) -> Vec<String> {
+        cmd.get_envs()
+            .filter(|(_, v)| v.is_none())
+            .map(|(k, _)| k.to_string_lossy().into_owned())
+            .collect()
+    }
+
+    /// Under `cargo llvm-cov` the plain-cargo helper strips every variable
+    /// that would make a nested build instrumented (above all the
+    /// `RUSTC_WRAPPER` cargo does not fingerprint), and outside coverage it
+    /// leaves the caller's environment alone, so a developer's own
+    /// `RUSTFLAGS` still apply. Both builds share `target/xtask-checks`.
+    #[test]
+    fn plain_cargo_strips_coverage_wrapper_only_under_coverage() {
+        let root = repo_root();
+        let covered = plain_cargo_with(&root, true);
+        let removed = removed_env(&covered);
+        for key in COVERAGE_ENV {
+            assert!(removed.iter().any(|k| k == key), "{key} not removed");
+        }
+        let plain = plain_cargo_with(&root, false);
+        assert!(removed_env(&plain).is_empty(), "plain run lost its env");
+        for cmd in [&covered, &plain] {
+            let target = cmd
+                .get_envs()
+                .find(|(k, _)| *k == "CARGO_TARGET_DIR")
+                .and_then(|(_, v)| v);
+            assert_eq!(
+                target.map(PathBuf::from),
+                Some(root.join("target").join("xtask-checks"))
+            );
+        }
+    }
+
     /// Runs cargo with its own target directory, so it never waits on the
     /// lock of the `cargo test` build that is running this test.
     fn cargo(root: &Path) -> Command {
-        let mut cmd = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()));
-        cmd.current_dir(root)
-            .args(["--color", "never"])
-            .env("CARGO_TARGET_DIR", root.join("target").join("xtask-checks"));
+        let mut cmd = plain_cargo(root);
+        cmd.args(["--color", "never"]);
         cmd
     }
 

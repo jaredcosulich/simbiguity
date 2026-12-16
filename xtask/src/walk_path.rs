@@ -31,6 +31,10 @@ pub const SIZE: (u32, u32) = (2560, 1440);
 
 /// Each frame's CPU cost in microseconds, the least over `walks` walks.
 pub fn frame_costs(walks: usize) -> Result<Vec<f64>, String> {
+    // Stay on performance cores like the bench fixtures do: a frame that
+    // migrates to an efficiency core mid-walk costs more CPU time and would
+    // read as a stutter the code did not cause.
+    crate::cpu_clock::prefer_performance_cores();
     let mut best = vec![f64::INFINITY; FRAMES];
     for _ in 0..walks.max(1) {
         let mut view = Smooth::new().map_err(|e| format!("smoothness scene: {e:?}"))?;

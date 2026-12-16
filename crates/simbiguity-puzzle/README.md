@@ -8,7 +8,7 @@ Deterministic puzzle levels, goal checking against any Simulation, and snapshot-
 
 ```toml
 [dependencies]
-simbiguity-puzzle = "0.3"
+simbiguity-puzzle = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-puzzle>.

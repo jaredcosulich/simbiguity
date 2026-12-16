@@ -11,20 +11,20 @@ docs on [docs.rs](https://docs.rs/simbiguity)):
 
 ```toml
 [dependencies]
-simbiguity = { version = "0.3", default-features = false, features = ["physics", "render"] }
+simbiguity = { version = "0.4", default-features = false, features = ["physics", "render"] }
 ```
 
 or one engine on its own:
 
 ```toml
-simbiguity-physics = "0.3"
+simbiguity-physics = "0.4"
 ```
 
 Outside programs that want to pin directly to git can still depend on a release
 tag instead:
 
 ```toml
-simbiguity = { git = "https://github.com/jaredcosulich/simbiguity", tag = "v0.3.0", default-features = false, features = ["physics", "render"] }
+simbiguity = { git = "https://github.com/jaredcosulich/simbiguity", tag = "v0.4.0", default-features = false, features = ["physics", "render"] }
 ```
 
 A tag never moves, so a program builds the same way until it chooses to
@@ -117,6 +117,12 @@ update.
 - **Wildfire surface spread (`simbiguity-wildfire`, `simbiguity-wildfire-wasm`, `site/demos/wildfire/`).** Added Layer-3 `#![no_std]` engine `simbiguity-wildfire` (and `wildfire` feature on `simbiguity`) implementing Rothermel's (1972) multi-class surface fire spread equation across all 13 Anderson (1982) and 40 Scott & Burgan (2005) standard fuel models with dynamic herbaceous curing, Anderson (1983) elliptical fire expansion, Finney (2002) 48-neighbor minimum-travel-time grid propagation over arbitrary elevation heightfields, Byram (1959) fireline intensity and flame length, wind-driven ember spotting, firefighting interventions (ignite, firebreak, water drop), cheap point queries for thermal/smoke/forest coupling, and `Simulation`/`Snapshot` support. Paired with the `simbiguity-wildfire-wasm` browser bridge (`site/js/engines/wildfire.js`) coupling `simbiguity-terrain` and `simbiguity-wind`, plus the interactive hillside demo at `site/demos/wildfire/`.
 - `simbiguity-wind` (and the `wind` feature on `simbiguity`): deterministic `#![no_std]` 3D mass-consistent wind field over caller-supplied terrain heightfields, with neutral logarithmic boundary-layer profiles, Wieringa/Stull surface roughness tables, Sherman variational divergence-free projection over hills (`ΔS ≈ 1.6·H/L`), and seeded Kaimal-spectrum frozen turbulence.
 - `simbiguity-wind-wasm` and `site/demos/wind/`: interactive 3D valley wind showcase with streamlines, drifting gust patches, swaying meadow grass via `GrassField::step_with`, wind/direction/roughness controls, and a live vertical speed-vs-height profile plot.
+
+### Breaking
+- **`SpeciesKind` gained `Beech` (`simbiguity-plants`).** `SpeciesKind::ALL` is now `[SpeciesKind; 7]`, so an exhaustive `match` on `SpeciesKind` needs a `Beech` arm and code that names the array type `[SpeciesKind; 6]` should use `SpeciesKind::ALL.len()` instead.
+- **`Species` has a new public field `roots: RootTraits` (`simbiguity-plants`).** Code that builds a `Species` with a struct literal must add `roots`; start from a preset (`kind.species()` or `Species::oak()` etc.) and override the fields you need.
+- **`Uniform::COUNT` is now 102 (`simbiguity-render`).** A new uniform slot (`u_cloudCoverage`, 101) was added; executors that size uniform tables from `Uniform::COUNT` pick it up automatically, but hard-coded `101` must be updated.
+- **`simbiguity-circuits-wasm::golden` was removed.** The bridge now uses the shared determinism contract (`simbiguity-core::determinism` and `determinism.toml`); use `check_golden` / `parse_golden_file` from `simbiguity-core` instead.
 
 ## [0.3.0]
 

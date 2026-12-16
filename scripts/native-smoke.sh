@@ -12,6 +12,20 @@ set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
+# Build the library a C host really gets. Coverage runs (`cargo llvm-cov`)
+# instrument every child process, through `RUSTC_WRAPPER` (cargo-llvm-cov 0.8,
+# which also sets CARGO_LLVM_COV) or `-C instrument-coverage` in RUSTFLAGS; a
+# staticlib built that way needs LLVM's profiler runtime, which a plain C
+# program never links.
+case "${CARGO_LLVM_COV:+cov}${RUSTFLAGS:-}${CARGO_ENCODED_RUSTFLAGS:-}" in
+  cov*|*instrument-coverage*)
+    unset RUSTC_WRAPPER RUSTFLAGS CARGO_ENCODED_RUSTFLAGS LLVM_PROFILE_FILE
+    unset CARGO_LLVM_COV CARGO_LLVM_COV_TARGET_DIR CARGO_LLVM_COV_BUILD_DIR
+    unset __CARGO_LLVM_COV_RUSTC_WRAPPER __CARGO_LLVM_COV_RUSTC_WRAPPER_RUSTFLAGS
+    unset __CARGO_LLVM_COV_RUSTC_WRAPPER_CRATE_NAMES
+    ;;
+esac
+
 cc_bin="${CC:-cc}"
 if ! command -v "$cc_bin" >/dev/null 2>&1; then
   if [ "${NATIVE_SMOKE_REQUIRED:-0}" = "1" ]; then

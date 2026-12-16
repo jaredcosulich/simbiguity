@@ -112,6 +112,39 @@ fn native_smoke_c_fingerprint() {
     assert_eq!(fp, 6150647478997732096u64);
 }
 
+/// Coverage runs (`cargo llvm-cov`) instrument every process they start,
+/// through `RUSTC_WRAPPER` (cargo-llvm-cov 0.8) or `RUSTFLAGS="-C
+/// instrument-coverage"`. A staticlib built that way calls into LLVM's
+/// profiler runtime, which a plain C program does not link, so the smoke test
+/// used to fail only under coverage. The script must build the library a C
+/// host would really get. Here the wrapper points nowhere, so the build only
+/// succeeds if the script drops it as it should.
+#[test]
+fn native_smoke_ignores_inherited_coverage_flags() {
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .and_then(Path::parent)
+        .expect("crates/simbiguity-wind-wasm lives two levels below repo root");
+    for (key, value) in [
+        ("RUSTC_WRAPPER", "/nonexistent/cargo-llvm-cov-wrapper"),
+        ("RUSTFLAGS", "-C instrument-coverage"),
+    ] {
+        let output = Command::new("sh")
+            .arg(repo_root.join("scripts/native-smoke.sh"))
+            .current_dir(repo_root)
+            .env("CARGO_LLVM_COV", "1")
+            .env(key, value)
+            .output()
+            .expect("run scripts/native-smoke.sh");
+        assert!(
+            output.status.success(),
+            "scripts/native-smoke.sh failed with inherited {key}={value} ({}):\nstderr: {}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr),
+        );
+    }
+}
+
 /// Builds `simbiguity-wind-wasm` as a `cdylib` with `[profile.native]` and
 /// verifies that the stripped shared library stays within the `<= 2.0 MB`
 /// advisory size target.
@@ -133,6 +166,12 @@ fn native_release_lib_size_wind() {
             "--crate-type",
             "cdylib",
         ])
+        // Measure the library users ship, not a coverage-instrumented one:
+        // `cargo llvm-cov` instruments child builds through RUSTC_WRAPPER
+        // (or RUSTFLAGS on older versions).
+        .env_remove("RUSTC_WRAPPER")
+        .env_remove("RUSTFLAGS")
+        .env_remove("CARGO_ENCODED_RUSTFLAGS")
         .current_dir(repo_root)
         .status()
         .expect("run cargo rustc for native cdylib");

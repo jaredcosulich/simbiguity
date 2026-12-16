@@ -102,6 +102,12 @@ uint32_t plants_fall_trajectory_len(uint32_t h);
 /* Pointer to the single-drop trajectory buffer (`[x, y, angle_rad, series_id]` per sample). */
 const float* plants_fall_trajectory_ptr(uint32_t h);
 
+/* Length in `u32` words of the last encoded 3D draw-command buffer for forest `h`. */
+uint32_t plants_forest_commands_len(uint32_t h);
+
+/* Pointer to the encoded 3D `u32` draw-command buffer for forest `h`. */
+const uint32_t* plants_forest_commands_ptr(uint32_t h);
+
 /*
  * Deterministic 64-bit FNV-1a fingerprint of garden handle `h`'s focal plant
  * state, or `0` for an invalid handle.
@@ -114,6 +120,12 @@ uint64_t plants_fingerprint(uint32_t h);
  */
 int32_t plants_forest_disturb_rect(uint32_t h, uint32_t ix0, uint32_t iz0, uint32_t ix1, uint32_t iz1);
 
+/*
+ * Encodes a 3D forest stand frame for a `width × height` viewport and returns
+ * the command-buffer length in `u32` words (or negative on error).
+ */
+int32_t plants_forest_encode(uint32_t h, uint32_t width, uint32_t height);
+
 /* Float count (`fallen_count * 8`) of packed fallen logs. */
 uint32_t plants_forest_fallen_len(uint32_t h);
 
@@ -125,6 +137,9 @@ const float* plants_forest_fallen_ptr(uint32_t h);
  * (or `0` if none within picking range, or negative on invalid handle).
  */
 int32_t plants_forest_fell_at(uint32_t h, double x, double z);
+
+/* Deterministic 64-bit FNV-1a fingerprint of forest `h`'s simulation state. */
+uint64_t plants_forest_fingerprint(uint32_t h);
 
 /* Frees forest handle `h`. */
 int32_t plants_forest_free(uint32_t h);
@@ -153,14 +168,66 @@ uint32_t plants_forest_light_grid_len(uint32_t h);
 /* Pointer to `nx × nz` forest-floor Beer–Lambert relative light values. */
 const float* plants_forest_light_grid_ptr(uint32_t h);
 
+/* Number of 3D meshes registered in forest `h`. */
+int32_t plants_forest_mesh_count(uint32_t h);
+
+/* Length in `u32`s of mesh `id`'s index buffer. */
+uint32_t plants_forest_mesh_indices_len(uint32_t h, uint32_t id);
+
+/* Pointer to mesh `id`'s `u32` triangle indices. */
+const uint32_t* plants_forest_mesh_indices_ptr(uint32_t h, uint32_t id);
+
+/* Length in `f32`s of mesh `id`'s surface buffer. */
+uint32_t plants_forest_mesh_surface_len(uint32_t h, uint32_t id);
+
+/* Pointer to mesh `id`'s interleaved UV+tangent `f32` surface buffer. */
+const float* plants_forest_mesh_surface_ptr(uint32_t h, uint32_t id);
+
+/* 3D mesh upload version counter for forest `h`. */
+uint32_t plants_forest_mesh_version(uint32_t h);
+
+/* Length in `f32`s of mesh `id`'s vertex buffer. */
+uint32_t plants_forest_mesh_vertices_len(uint32_t h, uint32_t id);
+
+/* Pointer to mesh `id`'s interleaved position+normal `f32` vertex buffer. */
+const float* plants_forest_mesh_vertices_ptr(uint32_t h, uint32_t id);
+
 /*
  * Creates a forest gap-dynamics stand (`0` succession, `1` storm-gap,
  * `2` plantation) deterministically seeded by `seed`. Returns handle, or `0` on failure.
  */
 uint32_t plants_forest_new(uint32_t preset, uint32_t seed);
 
+/* Orbits the 3D forest camera by `(d_yaw, d_pitch)` radians. */
+int32_t plants_forest_orbit(uint32_t h, double d_yaw, double d_pitch);
+
+/*
+ * Ray-picks the 3D forest floor through normalised device coordinates
+ * `(ndc_x, ndc_y)`. Returns `1` on hit (read `plants_forest_pick_x` /
+ * `plants_forest_pick_z`), `0` on miss, or negative on error.
+ */
+int32_t plants_forest_pick(uint32_t h, double ndc_x, double ndc_y);
+
+/* World X coordinate (metres) of the last successful [`plants_forest_pick`]. */
+double plants_forest_pick_x(uint32_t h);
+
+/* World Z coordinate (metres) of the last successful [`plants_forest_pick`]. */
+double plants_forest_pick_z(uint32_t h);
+
 /* Writes live forest stand readouts as UTF-8 JSON and returns byte length. */
 int32_t plants_forest_readouts(uint32_t h);
+
+/* Sets the 3D forest orbit camera pose directly (yaw, pitch, distance, target height). */
+int32_t plants_forest_set_camera(uint32_t h, double yaw, double pitch, double distance, double target_y);
+
+/*
+ * Sets the view-only seasonal day of year (`1..=366`) and air temperature (°C)
+ * for PROSPECT leaf optics and winter bare branches. Never alters the gap simulation.
+ */
+int32_t plants_forest_set_season(uint32_t h, double day_of_year, double temp_c);
+
+/* Sets the view-only sun hour UTC (`5..=21`) for sky lighting and canopy shafts. */
+int32_t plants_forest_set_sun_hour(uint32_t h, double hour_utc);
 
 /* Deterministically scrubs forest `h` to `year` (`0..=500`). */
 int32_t plants_forest_set_year(uint32_t h, uint32_t year);
@@ -179,6 +246,30 @@ int32_t plants_forest_storm(uint32_t h, double cx, double cz, double radius, dou
  * `plants_forest_inspect_tree`.
  */
 const uint8_t* plants_forest_text_ptr(uint32_t h);
+
+/* Number of 3D textures registered in forest `h`. */
+int32_t plants_forest_texture_count(uint32_t h);
+
+/* Height of 3D texture `id` in pixels. */
+uint32_t plants_forest_texture_height(uint32_t h, uint32_t id);
+
+/* Byte length of texture `id`'s RGBA8 pixel buffer. */
+uint32_t plants_forest_texture_pixels_len(uint32_t h, uint32_t id);
+
+/* Pointer to texture `id`'s RGBA8 pixel buffer. */
+const uint8_t* plants_forest_texture_pixels_ptr(uint32_t h, uint32_t id);
+
+/* Returns `1` if texture `id` is sRGB, `0` if linear, or negative on error. */
+int32_t plants_forest_texture_srgb(uint32_t h, uint32_t id);
+
+/* 3D texture upload version counter for forest `h`. */
+uint32_t plants_forest_texture_version(uint32_t h);
+
+/* Width of 3D texture `id` in pixels. */
+uint32_t plants_forest_texture_width(uint32_t h, uint32_t id);
+
+/* Zooms the 3D forest camera distance by `factor`. */
+int32_t plants_forest_zoom(uint32_t h, double factor);
 
 /* Frees garden scene `h`. */
 int32_t plants_free(uint32_t h);

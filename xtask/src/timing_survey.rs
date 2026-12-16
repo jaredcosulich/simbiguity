@@ -519,6 +519,7 @@ fn ocean_256_step_cost() {
         let _ = fs::remove_dir_all(&dir);
     }
 
+    /// Verifies `attach_reference_labels` populates each `SurveyRow` reference label from its test source file.
     #[test]
     fn attach_reference_labels_reads_detected_reference() {
         let dir =

@@ -466,7 +466,7 @@ codeyam-editor start
 ```
 <!-- codeyam:run-and-edit:end -->
 
-<!-- codeyam:scenario-gallery:start d=7e561c1f62ea -->
+<!-- codeyam:scenario-gallery:start d=34e8f0bd9704 -->
 ## Scenario gallery
 
 States captured as runnable scenarios with codeyam-editor:
@@ -495,27 +495,27 @@ Analogies demo heavily damped (c = 5).
 
 Demonstrates physics features
 
+### Ants - Double Bridge Short Branch Dominates
+
+<img src=".codeyam/scenarios/screenshots/ants-double-bridge-short-branch-dominates--desktop.png" alt="Ants - Double Bridge Short Branch Dominates" width="280">
+
+Goss & Deneubourg (1989) asymmetric double-bridge experiment (2:1 branch ratio): outbound and returning ants self-organise over the shared TrailField until >80% of traffic converges onto the upper short branch while the longer detour fades.
+
+### Aurora - Dipole Magnetic Bottle
+
+<img src=".codeyam/scenarios/screenshots/aurora-dipole-magnetic-bottle--desktop.png" alt="Aurora - Dipole Magnetic Bottle" width="280">
+
+3D Earth magnetic dipole field-line cage (L = 3.5, 4.8, 6.2) with glowing polar auroral ovals, live Boris-integrated trapped electrons mirroring between hemispheres, and loss-cone electrons precipitating into the polar caps.
+
+### Avalanche - Dry-Snow Slab and Powder Cloud
+
+<img src=".codeyam/scenarios/screenshots/avalanche-dry-snow-slab-and-powder-cloud--desktop.png" alt="Avalanche - Dry-Snow Slab and Powder Cloud" width="280">
+
+Crisp snow-slab fracture crown opening on a sunlit 38-degree alpine mountain face as a fast Voellmy-Salm dense core (mu = 0.155, xi = 2000 m/s^2) entrains basal snowpack and lofts a billowing backlit volumetric powder-snow suspension cloud toward the valley floor.
+
 ### Ball pit settled
 
 <img src=".codeyam/scenarios/screenshots/ball-pit-settled--desktop.png" alt="Ball pit settled" width="280">
 
 Ball pit settled.
-
-### Bioelectric Head - Radial Dipole MEG Blind
-
-<img src=".codeyam/scenarios/screenshots/bioelectric-head-radial-dipole-meg-blind--desktop.png" alt="Bioelectric Head - Radial Dipole MEG Blind" width="280">
-
-Rotating the cortical dipole purely radial (0°): EEG still sees a strong scalp potential peak, while the Sarvas MEG field collapses identically to 0.00 fT.
-
-### Bioelectric Heart - Arm Swap Inverts Lead I
-
-<img src=".codeyam/scenarios/screenshots/bioelectric-heart-arm-swap-inverts-lead-i--desktop.png" alt="Bioelectric Heart - Arm Swap Inverts Lead I" width="280">
-
-Heart dipole at normal +60° axis with LA and RA arm electrodes swapped: Lead I inverts by exactly -1x, Leads II and III exchange, and apparent axis shifts to +120°.
-
-### Bioelectric Silent Source - Helmholtz Non-Uniqueness
-
-<img src=".codeyam/scenarios/screenshots/bioelectric-silent-source-helmholtz-non-uniqueness--desktop.png" alt="Bioelectric Silent Source - Helmholtz Non-Uniqueness" width="280">
-
-Two dramatically different internal dipole configurations inside a 32-electrode glass globe produce identical scalp potentials (max difference < 1e-14 uV), illustrating Helmholtz (1853).
 <!-- codeyam:scenario-gallery:end -->

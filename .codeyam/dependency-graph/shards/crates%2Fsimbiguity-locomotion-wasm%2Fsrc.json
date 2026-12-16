@@ -1170,7 +1170,9 @@
         "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_ground_height",
         "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_live_init",
         "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_live_step",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::paddock_ground_at"
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_terrain_mesh",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::paddock_ground_at",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::sample_ground_profile_x"
       ],
       "imports": [
         "crates/simbiguity-locomotion-wasm/src/lib.rs::LiveAnimal::terrain_kind",
@@ -1609,6 +1611,7 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::horse_walk_trot_speed_at_froude_half",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::human_walk_run_speed_at_froude_half",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::one_dust_puff_per_touchdown",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_grass_relocation_stays_grounded",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_ground_and_scene_helpers",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_leg_segments_sit_on_engine_joints",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_preset_matches_2d_eval",
@@ -1647,7 +1650,6 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::fingerprint",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::follow",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::foot_sole_world_y",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::grass_count",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::history",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::history_accum",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::lateral_on",
@@ -1663,7 +1665,6 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::refresh_readouts",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::rig",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::scene",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::seed",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::set_camera_preset",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::set_follow",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::set_gait_override",
@@ -1695,12 +1696,12 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_BACK_M",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_HALF_Z",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_fence_instances",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_grass_instances",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_terrain_mesh",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::init_grass_layer",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::init_terrain_and_fence",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::pack_breeze_texels",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::paddock_ground_at",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::relocate_grass_instances",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::sample_drawn_terrain_y",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::setup_paddock_lighting",
         "crates/simbiguity-locomotion/src/allometry.rs::BodyPlan",
@@ -1775,6 +1776,7 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::scene",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::step_fixed",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::terrain_center_x",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::terrain_kind",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::animal",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::pack_breeze_texels",
         "crates/simbiguity-locomotion/src/animal.rs::Animal",
@@ -1837,7 +1839,6 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::elbow_flex_track",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::fence_set_idx",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::follow",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::grass_count",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::history",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::history_accum",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::lateral_on",
@@ -1848,7 +1849,6 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::prev_in_contact",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::rig",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::scene",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::seed",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::species",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::terrain_center_x",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::terrain_kind",
@@ -2193,17 +2193,6 @@
         "transform_point"
       ]
     },
-    "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::grass_count": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::rebuild_terrain_at",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::with_options"
-      ],
-      "imports": [],
-      "name": "PaddockView::grass_count"
-    },
     "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::history": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock.rs",
       "importedBy": [
@@ -2295,7 +2284,6 @@
       ],
       "imports": [
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::DEFAULT_GRASS_BLADES",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::seed",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::species",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::terrain_kind",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::with_options",
@@ -2397,10 +2385,8 @@
       ],
       "imports": [
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::fence_set_idx",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::grass_count",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::lateral_on",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::scene",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::seed",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::terrain_center_x",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::terrain_kind",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::terrain_mesh",
@@ -2408,8 +2394,8 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_BACK_M",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_HALF_Z",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_fence_instances",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_grass_instances",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_terrain_mesh"
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_terrain_mesh",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::relocate_grass_instances"
       ],
       "inherentMethod": true,
       "name": "PaddockView::rebuild_terrain_at",
@@ -2476,18 +2462,6 @@
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
       "name": "PaddockView::scene"
-    },
-    "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::seed": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::new",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::rebuild_terrain_at",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::with_options"
-      ],
-      "imports": [],
-      "name": "PaddockView::seed"
     },
     "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::set_camera_preset": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock.rs",
@@ -2710,6 +2684,7 @@
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::advance",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::new",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::pose",
@@ -2815,7 +2790,6 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::elbow_flex_track",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::fence_set_idx",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::follow",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::grass_count",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::history",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::history_accum",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::lateral_on",
@@ -2826,7 +2800,6 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::prev_in_contact",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::rig",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::scene",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::seed",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::species",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::terrain_center_x",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::terrain_kind",
@@ -4507,7 +4480,9 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_grass_instances",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_terrain_mesh",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::init_grass_layer",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::sample_drawn_terrain_y"
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::interp_ground_profile_x",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::sample_drawn_terrain_y",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::sample_ground_profile_x"
       ],
       "imports": [],
       "name": "TERRAIN_AHEAD_M"
@@ -4521,7 +4496,9 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_grass_instances",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_terrain_mesh",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::init_grass_layer",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::sample_drawn_terrain_y"
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::interp_ground_profile_x",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::sample_drawn_terrain_y",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::sample_ground_profile_x"
       ],
       "imports": [],
       "name": "TERRAIN_BACK_M"
@@ -4530,7 +4507,9 @@
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_terrain_mesh",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::sample_drawn_terrain_y"
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::interp_ground_profile_x",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::sample_drawn_terrain_y",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::sample_ground_profile_x"
       ],
       "imports": [],
       "name": "TERRAIN_COLS"
@@ -4596,8 +4575,6 @@
     "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_grass_instances": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
       "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::rebuild_terrain_at",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::init_grass_layer"
       ],
       "imports": [
@@ -4635,12 +4612,13 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::init_terrain_and_fence"
       ],
       "imports": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::ground_fn",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_AHEAD_M",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_BACK_M",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_COLS",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_HALF_Z",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_ROWS",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::paddock_ground_at",
+        "crates/simbiguity-math/src/float.rs::sin",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -4651,6 +4629,7 @@
       "name": "build_terrain_mesh",
       "namedMethods": [
         "extend_from_slice",
+        "ground_fn",
         "new",
         "normalize",
         "unwrap_or",
@@ -4718,6 +4697,23 @@
         "textured"
       ]
     },
+    "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::interp_ground_profile_x": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::relocate_grass_instances"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_AHEAD_M",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_BACK_M",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_COLS",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::floor"
+      ],
+      "name": "interp_ground_profile_x",
+      "namedMethods": [
+        "min"
+      ]
+    },
     "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::pack_breeze_texels": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
       "importedBy": [
@@ -4749,7 +4745,7 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_animal_rig",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_fence_instances",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_grass_instances",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_terrain_mesh",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_grass_relocation_stays_grounded",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_ground_and_scene_helpers"
       ],
       "imports": [
@@ -4759,6 +4755,22 @@
       "name": "paddock_ground_at",
       "namedMethods": [
         "ground_fn"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::relocate_grass_instances": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::rebuild_terrain_at"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::interp_ground_profile_x",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::sample_ground_profile_x",
+        "crates/simbiguity-render/src/scene.rs::InstanceTransform"
+      ],
+      "name": "relocate_grass_instances",
+      "namedMethods": [
+        "iter_mut"
       ]
     },
     "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::sample_drawn_terrain_y": {
@@ -4781,6 +4793,24 @@
       "namedMethods": [
         "min",
         "position"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::sample_ground_profile_x": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::relocate_grass_instances"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::ground_fn",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_AHEAD_M",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_BACK_M",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_COLS"
+      ],
+      "name": "sample_ground_profile_x",
+      "namedMethods": [
+        "enumerate",
+        "ground_fn",
+        "iter_mut"
       ]
     },
     "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::setup_paddock_lighting": {
@@ -4980,6 +5010,34 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_set_speed"
       ],
       "name": "paddock_deterministic_replay"
+    },
+    "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_grass_relocation_stays_grounded": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::paddock_ground_at",
+        "crates/simbiguity-locomotion/src/allometry.rs::Species"
+      ],
+      "name": "paddock_grass_relocation_stays_grounded",
+      "namedMethods": [
+        "abs",
+        "advance",
+        "as_ref",
+        "collect",
+        "expect",
+        "iter",
+        "len",
+        "map",
+        "max",
+        "mesh_version",
+        "rotation",
+        "scale",
+        "set_speed",
+        "tint",
+        "with_options",
+        "zip"
+      ]
     },
     "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_ground_and_scene_helpers": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
@@ -5687,6 +5745,10 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
@@ -6029,6 +6091,10 @@
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
         "crates/simbiguity-locomotion-wasm/src/lib.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs",

@@ -69,3 +69,8 @@ test('smoke test all demos resolve their imports', () => {
         }
     }
 });
+
+// Verifies site/index.html and all transitive ES module imports resolve on disk.
+test('smoke test landing page resolves all imports', () => {
+    walkImports(__dirname, 'index.html');
+});

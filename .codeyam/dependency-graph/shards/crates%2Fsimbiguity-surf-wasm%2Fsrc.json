@@ -1,5 +1,126 @@
 {
   "entities": {
+    "crates/simbiguity-surf-wasm/src/determinism.rs::DET_DT_S": {
+      "filePath": "crates/simbiguity-surf-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-surf-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [],
+      "name": "DET_DT_S"
+    },
+    "crates/simbiguity-surf-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-surf-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-surf-wasm/src/determinism.rs::build_probe_surf": {
+      "filePath": "crates/simbiguity-surf-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-surf-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/presets.rs::CELL_SIZE_M",
+        "crates/simbiguity-surf-wasm/src/presets.rs::GRID_H",
+        "crates/simbiguity-surf-wasm/src/presets.rs::GRID_W",
+        "crates/simbiguity-surf-wasm/src/presets.rs::PresetKind",
+        "crates/simbiguity-surf-wasm/src/presets.rs::build_bathymetry",
+        "crates/simbiguity-surf/src/breaking.rs::MCCOWAN_GAMMA",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone",
+        "crates/simbiguity-surf/src/types.rs::DEFAULT_BOTTOM_FRICTION",
+        "crates/simbiguity-surf/src/types.rs::SurfParams"
+      ],
+      "name": "build_probe_surf",
+      "namedMethods": [
+        "defaults",
+        "from",
+        "from_code",
+        "new",
+        "ok",
+        "to_radians"
+      ]
+    },
+    "crates/simbiguity-surf-wasm/src/determinism.rs::fingerprint_surf": {
+      "filePath": "crates/simbiguity-surf-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-surf-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone"
+      ],
+      "name": "fingerprint_surf",
+      "namedMethods": [
+        "dye",
+        "f64s",
+        "finish",
+        "foam",
+        "new",
+        "surface_elevation",
+        "vel_x",
+        "vel_z",
+        "wetness"
+      ]
+    },
+    "crates/simbiguity-surf-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-surf-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/determinism.rs::surf_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-surf-wasm/src/determinism.rs::DET_DT_S",
+        "crates/simbiguity-surf-wasm/src/determinism.rs::build_probe_surf",
+        "crates/simbiguity-surf-wasm/src/determinism.rs::fingerprint_surf"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-surf-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-surf-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/determinism.rs::surf_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-surf-wasm/src/determinism.rs::DET_DT_S",
+        "crates/simbiguity-surf-wasm/src/determinism.rs::build_probe_surf",
+        "crates/simbiguity-surf-wasm/src/determinism.rs::fingerprint_surf"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "step",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-surf-wasm/src/determinism.rs::surf_det_probe": {
+      "filePath": "crates/simbiguity-surf-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/determinism.rs::probe"
+      ],
+      "name": "surf_det_probe"
+    },
+    "crates/simbiguity-surf-wasm/src/determinism.rs::surf_det_replay": {
+      "filePath": "crates/simbiguity-surf-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/determinism.rs::replay"
+      ],
+      "name": "surf_det_replay"
+    },
     "crates/simbiguity-surf-wasm/src/geometry.rs::__file_root__": {
       "filePath": "crates/simbiguity-surf-wasm/src/geometry.rs",
       "importedBy": [],
@@ -126,6 +247,8 @@
       "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-surf-wasm/src/determinism.rs::surf_det_probe",
+        "crates/simbiguity-surf-wasm/src/determinism.rs::surf_det_replay",
         "crates/simbiguity-surf-wasm/src/textures.rs::SURF_TEX_SIZE"
       ],
       "name": "__file_root__"
@@ -971,6 +1094,7 @@
     "crates/simbiguity-surf-wasm/src/presets.rs::CELL_SIZE_M": {
       "filePath": "crates/simbiguity-surf-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-surf-wasm/src/determinism.rs::build_probe_surf",
         "crates/simbiguity-surf-wasm/src/geometry.rs::build_beach_mesh",
         "crates/simbiguity-surf-wasm/src/geometry.rs::build_water_mesh",
         "crates/simbiguity-surf-wasm/src/markers.rs::build_spray_offsets",
@@ -1031,6 +1155,7 @@
     "crates/simbiguity-surf-wasm/src/presets.rs::GRID_H": {
       "filePath": "crates/simbiguity-surf-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-surf-wasm/src/determinism.rs::build_probe_surf",
         "crates/simbiguity-surf-wasm/src/geometry.rs::build_beach_mesh",
         "crates/simbiguity-surf-wasm/src/geometry.rs::build_water_mesh",
         "crates/simbiguity-surf-wasm/src/markers.rs::build_spray_offsets",
@@ -1044,6 +1169,7 @@
     "crates/simbiguity-surf-wasm/src/presets.rs::GRID_W": {
       "filePath": "crates/simbiguity-surf-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-surf-wasm/src/determinism.rs::build_probe_surf",
         "crates/simbiguity-surf-wasm/src/geometry.rs::build_beach_mesh",
         "crates/simbiguity-surf-wasm/src/geometry.rs::build_water_mesh",
         "crates/simbiguity-surf-wasm/src/markers.rs::build_spray_offsets",
@@ -1067,6 +1193,7 @@
     "crates/simbiguity-surf-wasm/src/presets.rs::PresetKind": {
       "filePath": "crates/simbiguity-surf-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-surf-wasm/src/determinism.rs::build_probe_surf",
         "crates/simbiguity-surf-wasm/src/lib.rs::surf_new",
         "crates/simbiguity-surf-wasm/src/markers.rs::default_buoys",
         "crates/simbiguity-surf-wasm/src/presets.rs::build_bathymetry",
@@ -1241,6 +1368,7 @@
     "crates/simbiguity-surf-wasm/src/presets.rs::build_bathymetry": {
       "filePath": "crates/simbiguity-surf-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-surf-wasm/src/determinism.rs::build_probe_surf",
         "crates/simbiguity-surf-wasm/src/presets.rs::build_preset_surf",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::mesh_version",
@@ -2713,6 +2841,32 @@
     }
   },
   "files": {
+    "crates/simbiguity-surf-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-surf-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/lib.rs",
+        "crates/simbiguity-surf-wasm/src/lib.rs",
+        "crates/simbiguity-surf-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-surf-wasm/src/presets.rs",
+        "crates/simbiguity-surf-wasm/src/presets.rs",
+        "crates/simbiguity-surf-wasm/src/presets.rs",
+        "crates/simbiguity-surf-wasm/src/presets.rs",
+        "crates/simbiguity-surf-wasm/src/presets.rs",
+        "crates/simbiguity-surf/src/breaking.rs",
+        "crates/simbiguity-surf/src/sim.rs",
+        "crates/simbiguity-surf/src/types.rs",
+        "crates/simbiguity-surf/src/types.rs"
+      ]
+    },
     "crates/simbiguity-surf-wasm/src/geometry.rs": {
       "declaredBy": [
         "crates/simbiguity-surf-wasm/src/lib.rs"
@@ -2746,6 +2900,7 @@
     },
     "crates/simbiguity-surf-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-surf-wasm/src/determinism.rs",
         "crates/simbiguity-surf-wasm/src/geometry.rs",
         "crates/simbiguity-surf-wasm/src/lighting.rs",
         "crates/simbiguity-surf-wasm/src/markers.rs",
@@ -2792,6 +2947,9 @@
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-surf-wasm/src/determinism.rs",
+        "crates/simbiguity-surf-wasm/src/determinism.rs",
+        "crates/simbiguity-surf-wasm/src/determinism.rs",
         "crates/simbiguity-surf-wasm/src/geometry.rs",
         "crates/simbiguity-surf-wasm/src/geometry.rs",
         "crates/simbiguity-surf-wasm/src/geometry.rs",
@@ -2924,6 +3082,11 @@
         "crates/simbiguity-surf-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-surf-wasm/src/determinism.rs",
+        "crates/simbiguity-surf-wasm/src/determinism.rs",
+        "crates/simbiguity-surf-wasm/src/determinism.rs",
+        "crates/simbiguity-surf-wasm/src/determinism.rs",
+        "crates/simbiguity-surf-wasm/src/determinism.rs",
         "crates/simbiguity-surf-wasm/src/geometry.rs",
         "crates/simbiguity-surf-wasm/src/geometry.rs",
         "crates/simbiguity-surf-wasm/src/geometry.rs",

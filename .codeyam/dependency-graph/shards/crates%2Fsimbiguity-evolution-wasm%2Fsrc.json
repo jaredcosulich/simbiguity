@@ -1,9 +1,104 @@
 {
   "entities": {
+    "crates/simbiguity-evolution-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-evolution-wasm/src/determinism.rs::build_and_step": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-evolution-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-evolution/src/camouflage.rs::PredatorModel",
+        "crates/simbiguity-evolution/src/camouflage.rs::bark_lightness_from_soot",
+        "crates/simbiguity-evolution/src/moth_sim.rs::PepperedMoth",
+        "crates/simbiguity-evolution/src/selection.rs::Mutation"
+      ],
+      "name": "build_and_step",
+      "namedMethods": [
+        "from",
+        "new",
+        "ok",
+        "step"
+      ]
+    },
+    "crates/simbiguity-evolution-wasm/src/determinism.rs::evolution_det_probe": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-evolution-wasm/src/determinism.rs::probe"
+      ],
+      "name": "evolution_det_probe"
+    },
+    "crates/simbiguity-evolution-wasm/src/determinism.rs::evolution_det_replay": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-evolution-wasm/src/determinism.rs::replay"
+      ],
+      "name": "evolution_det_replay"
+    },
+    "crates/simbiguity-evolution-wasm/src/determinism.rs::fingerprint_moth": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-evolution-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-evolution/src/moth_sim.rs::PepperedMoth"
+      ],
+      "name": "fingerprint_moth",
+      "namedMethods": [
+        "f64",
+        "fingerprint",
+        "finish",
+        "new",
+        "state",
+        "u64"
+      ]
+    },
+    "crates/simbiguity-evolution-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/determinism.rs::evolution_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution-wasm/src/determinism.rs::build_and_step",
+        "crates/simbiguity-evolution-wasm/src/determinism.rs::fingerprint_moth"
+      ],
+      "name": "probe"
+    },
+    "crates/simbiguity-evolution-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/determinism.rs::evolution_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-evolution-wasm/src/determinism.rs::build_and_step",
+        "crates/simbiguity-evolution-wasm/src/determinism.rs::fingerprint_moth"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-evolution-wasm/src/lib.rs::__file_root__": {
       "filePath": "crates/simbiguity-evolution-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-evolution-wasm/src/moths.rs::MOTH_COUNT",
+        "crates/simbiguity-evolution-wasm/src/presets.rs::HistoricalMarker",
+        "crates/simbiguity-evolution-wasm/src/presets.rs::MANCHESTER_MARKERS",
         "crates/simbiguity-evolution-wasm/src/textures.rs::BARK_TEX_SIZE",
         "crates/simbiguity-evolution-wasm/src/textures.rs::FLOOR_TEX_SIZE"
       ],
@@ -261,6 +356,7 @@
         "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_setters_and_determinism_fingerprint"
       ],
       "imports": [
+        "crates/simbiguity-evolution-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView",
         "crates/simbiguity-evolution-wasm/src/status.rs::clear_error",
         "crates/simbiguity-evolution-wasm/src/status.rs::set_error"
@@ -638,6 +734,7 @@
     "crates/simbiguity-evolution-wasm/src/moths.rs::MOTH_COUNT": {
       "filePath": "crates/simbiguity-evolution-wasm/src/moths.rs",
       "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/lib.rs::__file_root__",
         "crates/simbiguity-evolution-wasm/src/moths.rs::generate_moth_slots",
         "crates/simbiguity-evolution-wasm/src/tests.rs::moth_woodland_frame_encode"
       ],
@@ -866,6 +963,7 @@
     "crates/simbiguity-evolution-wasm/src/presets.rs::HistoricalMarker": {
       "filePath": "crates/simbiguity-evolution-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/lib.rs::__file_root__",
         "crates/simbiguity-evolution-wasm/src/presets.rs::MANCHESTER_MARKERS"
       ],
       "imports": [
@@ -905,6 +1003,7 @@
     "crates/simbiguity-evolution-wasm/src/presets.rs::MANCHESTER_MARKERS": {
       "filePath": "crates/simbiguity-evolution-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/lib.rs::__file_root__",
         "crates/simbiguity-evolution-wasm/src/readouts.rs::format_readouts"
       ],
       "imports": [
@@ -918,6 +1017,7 @@
     "crates/simbiguity-evolution-wasm/src/presets.rs::PresetKind": {
       "filePath": "crates/simbiguity-evolution-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_new",
         "crates/simbiguity-evolution-wasm/src/presets.rs::preset_camera",
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData",
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::kind",
@@ -1989,21 +2089,24 @@
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView"
       ],
       "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint::new",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::cline",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::drift_pop",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::kind",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::moth",
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::new",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::soot",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::year"
       ],
       "inherentMethod": true,
       "name": "EvolutionView::fingerprint",
       "namedMethods": [
+        "f64",
         "fingerprint",
-        "from",
-        "to_bits",
-        "to_le_bytes",
-        "wrapping_mul"
+        "finish",
+        "new",
+        "u64"
       ]
     },
     "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::floor_tex": {
@@ -2191,6 +2294,7 @@
       "filePath": "crates/simbiguity-evolution-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView",
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::fingerprint",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::mesh_version",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::set_dominance",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::set_population",
@@ -3963,8 +4067,30 @@
     }
   },
   "files": {
+    "crates/simbiguity-evolution-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-evolution-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/lib.rs",
+        "crates/simbiguity-evolution-wasm/src/lib.rs",
+        "crates/simbiguity-evolution-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-evolution/src/camouflage.rs",
+        "crates/simbiguity-evolution/src/camouflage.rs",
+        "crates/simbiguity-evolution/src/moth_sim.rs",
+        "crates/simbiguity-evolution/src/selection.rs"
+      ]
+    },
     "crates/simbiguity-evolution-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-evolution-wasm/src/determinism.rs",
         "crates/simbiguity-evolution-wasm/src/moths.rs",
         "crates/simbiguity-evolution-wasm/src/presets.rs",
         "crates/simbiguity-evolution-wasm/src/readouts.rs",
@@ -4014,6 +4140,9 @@
         "crates/simbiguity-evolution-wasm/src/tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-evolution-wasm/src/determinism.rs",
+        "crates/simbiguity-evolution-wasm/src/determinism.rs",
+        "crates/simbiguity-evolution-wasm/src/determinism.rs",
         "crates/simbiguity-evolution-wasm/src/moths.rs",
         "crates/simbiguity-evolution-wasm/src/moths.rs",
         "crates/simbiguity-evolution-wasm/src/presets.rs",
@@ -4152,6 +4281,7 @@
         "crates/simbiguity-evolution-wasm/src/tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-evolution-wasm/src/moths.rs",
         "crates/simbiguity-evolution-wasm/src/presets.rs",

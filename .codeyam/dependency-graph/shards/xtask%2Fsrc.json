@@ -7086,6 +7086,8 @@
         "xtask/src/new_engine_templates.rs::engine_lib_rs",
         "xtask/src/new_engine_templates.rs::render",
         "xtask/src/new_engine_templates_bridge.rs::bridge_cargo_toml",
+        "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_rs",
+        "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_toml",
         "xtask/src/new_engine_templates_bridge.rs::bridge_lib_rs",
         "xtask/src/new_engine_templates_bridge.rs::bridge_tests_rs",
         "xtask/src/new_engine_templates_demo.rs::site_demo_index_html",
@@ -7236,6 +7238,7 @@
     "xtask/src/new_engine.rs::run": {
       "filePath": "xtask/src/new_engine.rs",
       "importedBy": [
+        "xtask/src/main.rs::main",
         "xtask/src/main.rs::main",
         "xtask/src/new_engine.rs::parse_args"
       ],
@@ -7727,6 +7730,8 @@
         "xtask/src/new_engine_templates.rs::engine_error_rs",
         "xtask/src/new_engine_templates.rs::engine_lib_rs",
         "xtask/src/new_engine_templates_bridge.rs::bridge_cargo_toml",
+        "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_rs",
+        "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_toml",
         "xtask/src/new_engine_templates_bridge.rs::bridge_lib_rs",
         "xtask/src/new_engine_templates_bridge.rs::bridge_tests_rs",
         "xtask/src/new_engine_templates_demo.rs::site_demo_index_html",
@@ -7746,6 +7751,8 @@
       "name": "planned_new_files",
       "namedMethods": [
         "bridge_cargo_toml",
+        "bridge_determinism_rs",
+        "bridge_determinism_toml",
         "bridge_lib_rs",
         "bridge_tests_rs",
         "changelog_fragment",
@@ -7869,6 +7876,8 @@
         "xtask/src/new_engine_templates.rs::engine_error_rs",
         "xtask/src/new_engine_templates.rs::engine_lib_rs",
         "xtask/src/new_engine_templates_bridge.rs::bridge_cargo_toml",
+        "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_rs",
+        "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_toml",
         "xtask/src/new_engine_templates_bridge.rs::bridge_lib_rs",
         "xtask/src/new_engine_templates_bridge.rs::bridge_tests_rs",
         "xtask/src/new_engine_templates_demo.rs::site_demo_index_html",
@@ -7905,6 +7914,22 @@
       "imports": [],
       "name": "BRIDGE_CARGO_TOML"
     },
+    "xtask/src/new_engine_templates_bridge.rs::BRIDGE_DETERMINISM_RS": {
+      "filePath": "xtask/src/new_engine_templates_bridge.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_rs"
+      ],
+      "imports": [],
+      "name": "BRIDGE_DETERMINISM_RS"
+    },
+    "xtask/src/new_engine_templates_bridge.rs::BRIDGE_DETERMINISM_TOML": {
+      "filePath": "xtask/src/new_engine_templates_bridge.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_toml"
+      ],
+      "imports": [],
+      "name": "BRIDGE_DETERMINISM_TOML"
+    },
     "xtask/src/new_engine_templates_bridge.rs::BRIDGE_LIB_RS": {
       "filePath": "xtask/src/new_engine_templates_bridge.rs",
       "importedBy": [
@@ -7912,6 +7937,14 @@
       ],
       "imports": [],
       "name": "BRIDGE_LIB_RS"
+    },
+    "xtask/src/new_engine_templates_bridge.rs::STARTER_GOLDEN_FINGERPRINT": {
+      "filePath": "xtask/src/new_engine_templates_bridge.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_toml"
+      ],
+      "imports": [],
+      "name": "STARTER_GOLDEN_FINGERPRINT"
     },
     "xtask/src/new_engine_templates_bridge.rs::bridge_cargo_toml": {
       "filePath": "xtask/src/new_engine_templates_bridge.rs",
@@ -7924,6 +7957,34 @@
         "xtask/src/new_engine_templates_bridge.rs::BRIDGE_CARGO_TOML"
       ],
       "name": "bridge_cargo_toml"
+    },
+    "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_rs": {
+      "filePath": "xtask/src/new_engine_templates_bridge.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_bridge.rs::BRIDGE_DETERMINISM_RS"
+      ],
+      "name": "bridge_determinism_rs"
+    },
+    "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_toml": {
+      "filePath": "xtask/src/new_engine_templates_bridge.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_bridge.rs::BRIDGE_DETERMINISM_TOML",
+        "xtask/src/new_engine_templates_bridge.rs::STARTER_GOLDEN_FINGERPRINT"
+      ],
+      "name": "bridge_determinism_toml",
+      "namedMethods": [
+        "replace"
+      ]
     },
     "xtask/src/new_engine_templates_bridge.rs::bridge_export_names": {
       "filePath": "xtask/src/new_engine_templates_bridge.rs",
@@ -24861,9 +24922,12 @@
     },
     "xtask/src/new_engine.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine_plan.rs",
@@ -24900,9 +24964,11 @@
     },
     "xtask/src/new_engine_edits.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine.rs",
         "xtask/src/new_engine.rs",
@@ -24925,9 +24991,11 @@
     },
     "xtask/src/new_engine_plan.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine.rs",
         "xtask/src/new_engine.rs",
@@ -24952,6 +25020,8 @@
         "xtask/src/new_engine_templates.rs",
         "xtask/src/new_engine_templates.rs",
         "xtask/src/new_engine_templates.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
         "xtask/src/new_engine_templates_bridge.rs",
         "xtask/src/new_engine_templates_bridge.rs",
         "xtask/src/new_engine_templates_bridge.rs",
@@ -24979,9 +25049,11 @@
     },
     "xtask/src/new_engine_templates.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine_plan.rs",
         "xtask/src/new_engine_plan.rs",
@@ -25001,15 +25073,22 @@
     },
     "xtask/src/new_engine_templates_bridge.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine_plan.rs",
         "xtask/src/new_engine_plan.rs",
         "xtask/src/new_engine_plan.rs",
         "xtask/src/new_engine_plan.rs",
         "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
         "xtask/src/new_engine_tests.rs",
         "xtask/src/new_engine_tests.rs",
         "xtask/src/new_engine_tests.rs",
@@ -25022,9 +25101,11 @@
     },
     "xtask/src/new_engine_templates_demo.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine_plan.rs",
         "xtask/src/new_engine_plan.rs",
@@ -25041,9 +25122,11 @@
     },
     "xtask/src/new_engine_templates_meta.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine_plan.rs",
         "xtask/src/new_engine_plan.rs",
@@ -25064,9 +25147,11 @@
     },
     "xtask/src/new_engine_templates_web.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine_plan.rs",
         "xtask/src/new_engine_plan.rs",
@@ -25087,12 +25172,16 @@
     },
     "xtask/src/new_engine_tests.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-math/src/float.rs",
         "xtask/src/main.rs",
@@ -25112,6 +25201,9 @@
         "xtask/src/new_engine_templates.rs",
         "xtask/src/new_engine_templates.rs",
         "xtask/src/new_engine_templates.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
         "xtask/src/new_engine_templates_bridge.rs",
         "xtask/src/new_engine_templates_bridge.rs",
         "xtask/src/new_engine_templates_bridge.rs",
@@ -25136,9 +25228,11 @@
     },
     "xtask/src/new_engine_umbrella.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine_edits.rs",
         "xtask/src/new_engine_edits.rs",

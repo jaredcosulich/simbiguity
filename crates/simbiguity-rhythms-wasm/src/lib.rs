@@ -394,6 +394,17 @@ pub extern "C" fn rhythms_fingerprint() -> u64 {
 mod tests {
     use super::*;
 
+    /// The bridge keeps its output buffer, last error and live simulations in
+    /// process-wide `static mut` slots, exactly as the single-threaded WASM
+    /// page uses them. `cargo test` runs tests on parallel threads, so every
+    /// test that calls the ABI holds this lock; without it two tests could
+    /// grow and free `OUT_BUF` at the same time and corrupt the heap.
+    static ABI_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn abi_lock() -> std::sync::MutexGuard<'static, ()> {
+        ABI_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     fn read_out() -> Vec<f64> {
         unsafe {
             let len = rhythms_out_len();
@@ -417,6 +428,7 @@ mod tests {
     /// sizes with a diagnostic error.
     #[test]
     fn abi_version_and_kuramoto_eval_and_live() {
+        let _guard = abi_lock();
         assert_eq!(rhythms_abi_version(), 1);
         unsafe {
             assert!(rhythms_kuramoto_eval(0, 3.0, 0.5, 2.0, 0.0, 1.0, 0.02, 1) < 0);
@@ -445,6 +457,7 @@ mod tests {
     /// live or batch inputs.
     #[test]
     fn pair_eval_and_live_in_phase_and_anti_phase() {
+        let _guard = abi_lock();
         unsafe {
             assert!(rhythms_pair_eval(3.25, 2.75, 1.0, 0, 1.0, -1.0, 0.02) < 0);
             assert!(rhythms_pair_eval(3.25, 2.75, 1.0, 0, 1.0, 2.0, 0.0) < 0);
@@ -471,6 +484,7 @@ mod tests {
     /// sustained Wilson-Cowan oscillations while rejecting invalid parameters.
     #[test]
     fn cortex_and_wilson_cowan_eval_and_validation() {
+        let _guard = abi_lock();
         unsafe {
             assert!(rhythms_cortex_eval(220.0, 1.5, -1.0, 2.0, 250.0, 42) < 0);
             assert!(rhythms_cortex_eval(220.0, 1.5, 1.0, 0.0, 250.0, 42) < 0);
@@ -497,6 +511,7 @@ mod tests {
     /// handles manual torch pulses and occluders, and rejects invalid inputs.
     #[test]
     fn fireflies_eval_live_and_torch_pulse_validation() {
+        let _guard = abi_lock();
         unsafe {
             assert!(rhythms_fireflies_eval(0, 60.0, 0.02, 90.0, 0.0, 0, 1.0, 0, 5.0, 0.02, 1) < 0);
             assert!(rhythms_fireflies_eval(20, 0.0, 0.02, 90.0, 0.0, 0, 1.0, 0, 5.0, 0.02, 1) < 0);

@@ -1,0 +1,14 @@
+[[capability]]
+name = "Eight bands for the renderer"
+description = "Spectra cut to 8 bands (edges 380, 410, 480, 525, 570, 600, 640, 700, 780 nm) keep every pigment within ΔE00 2 of its full 5 nm colour under tungsten and daylight (worst about 1.5); the renderer shades spectral surfaces band by band so metamers split on screen."
+demo = "demos/colour/#scene=metamerism"
+model = "Band averages of light and reflectance multiplied band by band, then an 8 × 3 table of summed colour-matching functions to XYZ."
+assumptions = [
+    "Band edges chosen by search over this pigment set under illuminants A and D65.",
+    "Under very red light (a 1900 K candle) the worst error grows to about ΔE00 3.",
+]
+valid_range = "Smooth-ish reflectances and broadband lights; line spectra (sodium, fluorescent tubes) are not represented well by 8 bands."
+references = [
+    { title = "Peercy, Linear color representations for full spectral rendering, SIGGRAPH 1993", url = "https://doi.org/10.1145/166117.166145" },
+]
+proves = ["bands::tests"]

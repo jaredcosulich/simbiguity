@@ -6,12 +6,16 @@
 #![deny(missing_docs)]
 
 mod bake;
+mod crystal_ffi;
+mod crystal_view;
+mod determinism;
 mod geometry;
 mod layout;
 mod presets;
 mod readouts;
 mod scene;
 mod status;
+mod visuals;
 
 #[cfg(test)]
 mod tests;
@@ -19,6 +23,13 @@ mod tests;
 use std::boxed::Box;
 use std::format;
 
+pub use crystal_ffi::{
+    snow_crystal_clear_path, snow_crystal_fingerprint, snow_crystal_free, snow_crystal_new,
+    snow_crystal_pixels_ptr, snow_crystal_push_layer, snow_crystal_readouts, snow_crystal_render,
+    snow_crystal_reset, snow_crystal_run_path, snow_crystal_set_conditions, snow_crystal_step,
+    snow_crystal_text_ptr,
+};
+pub use crystal_view::CrystalView;
 pub use presets::SceneKind;
 pub use scene::{WinterView, SUBSTEP_S};
 pub use status::ABI_VERSION;
@@ -294,6 +305,21 @@ pub extern "C" fn snow_text_ptr(handle: usize) -> *const u8 {
 #[no_mangle]
 pub extern "C" fn snow_fingerprint(handle: usize) -> u64 {
     ptr_ref(handle).map_or(0, |v| v.cover.fingerprint())
+}
+
+/// Runs the canonical snow determinism scenario for `steps` fixed steps and
+/// returns its 64-bit FNV-1a state fingerprint.
+#[no_mangle]
+pub extern "C" fn snow_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Runs the canonical snow determinism scenario for `steps` steps, snapshots
+/// and restores it across `k` replay steps, and returns the verified 64-bit
+/// FNV-1a fingerprint (or `0` on replay mismatch).
+#[no_mangle]
+pub extern "C" fn snow_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
 }
 
 impl WinterView {

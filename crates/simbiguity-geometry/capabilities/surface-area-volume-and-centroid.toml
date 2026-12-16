@@ -1,0 +1,13 @@
+[[capability]]
+name = "Surface area, volume and centroid"
+description = "Area per material for acoustics, and the enclosed volume and centre of mass by the divergence theorem, checked against a unit cube and a 5 × 4 × 2.5 m room worked by hand."
+model = "Area is the sum of ½|(b − a) × (c − a)| over triangles. Volume is the divergence theorem in discrete form: join every triangle to the origin and sum the signed tetrahedra a · (b × c) / 6; the centroid weights each tetrahedron's centre by its signed volume."
+assumptions = [
+    "Volume and centroid are only meaningful for a closed (watertight), consistently wound mesh.",
+    "The material is uniform, so the centre of volume is the centre of mass.",
+]
+references = [
+    { title = "Zhang and Chen, Efficient Feature Extraction for 2D/3D Objects in Mesh Representation, ICIP 2001", url = "https://doi.org/10.1109/ICIP.2001.958278" },
+    { title = "Eberly, Polyhedral Mass Properties (Revisited), Geometric Tools (2002)", url = "https://www.geometrictools.com/Documentation/PolyhedralMassProperties.pdf" },
+]
+proves = ["measure::tests", "shapes::tests", "room::tests"]

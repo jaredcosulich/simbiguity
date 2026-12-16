@@ -47,6 +47,7 @@ lib.rs: pub mod night
 lib.rs: pub mod preetham
 lib.rs: pub mod stars
 lib.rs: pub mod sun
+lib.rs: pub mod tides
 lib.rs: pub use atmosphere::{air_mass, sunlight, Sunlight}
 lib.rs: pub use error::SkyError
 lib.rs: pub use moon::{moon_position, moon_times, MoonPhase, MoonPosition, MoonTimes, PhaseName}
@@ -54,6 +55,7 @@ lib.rs: pub use night::{moonlight, night_sky, Moonlight, NightSky}
 lib.rs: pub use preetham::{PreethamSky, SkyEnvironment}
 lib.rs: pub use stars::{bright_stars, color_temperature, Star}
 lib.rs: pub use sun::{day_times, solar_position, DayTimes, Place, SolarPosition, UtcDateTime}
+lib.rs: pub use tides::{boston_station, constituent_period_hours, constituent_speed_deg_per_hour, equilibrium_tide, high_low_in_range, next_high_low, pensacola_station, predict, san_francisco_station, ConstituentId, EquilibriumTide, NextTides, PortTides, TidalConstituent, TideExtremum, TideExtremumKind}
 moon.rs: pub const EARTH_RADIUS_KM: f64 = 6378.14
 moon.rs: pub const AU_KM: f64 = 149_597_870.7
 moon.rs: pub const MOON_MEAN_DISTANCE_KM: f64 = 385_000.56
@@ -208,3 +210,80 @@ sun.rs: DayTimes :: PolarNight
 sun.rs: impl DayTimes :: pub fn solar_noon(&self) -> f64
 sun.rs: impl DayTimes :: pub fn day_length(&self) -> f64
 sun.rs: pub fn day_times(year: i32, month: u32, day: u32, place: &Place, horizon: f64) -> Result<DayTimes, SkyError>
+tides.rs: pub const MOON_EARTH_MASS_RATIO: f64 = 1.0 / 81.300_568
+tides.rs: pub const SUN_EARTH_MASS_RATIO: f64 = 332_946.048_7
+tides.rs: pub struct EquilibriumTide
+tides.rs: struct EquilibriumTide :: pub lunar_m: f64
+tides.rs: struct EquilibriumTide :: pub solar_m: f64
+tides.rs: struct EquilibriumTide :: pub total_m: f64
+tides.rs: struct EquilibriumTide :: pub lunar_zenith_deg: f64
+tides.rs: struct EquilibriumTide :: pub solar_zenith_deg: f64
+tides.rs: struct EquilibriumTide :: pub elongation_deg: f64
+tides.rs: struct EquilibriumTide :: pub moon_distance_km: f64
+tides.rs: pub fn equilibrium_tide_body(mass_ratio: f64, distance_km: f64, cos_zenith: f64) -> f64
+tides.rs: pub fn mean_lunar_equilibrium_amplitude() -> f64
+tides.rs: pub fn mean_solar_equilibrium_amplitude() -> f64
+tides.rs: pub fn equilibrium_components_jd(jd: f64, place: &Place) -> EquilibriumTide
+tides.rs: pub fn equilibrium_tide_jd(jd: f64, place: &Place) -> f64
+tides.rs: pub fn equilibrium_tide(when: &UtcDateTime, place: &Place) -> Result<f64, SkyError>
+tides.rs: pub enum ConstituentId
+tides.rs: ConstituentId :: M2
+tides.rs: ConstituentId :: S2
+tides.rs: ConstituentId :: N2
+tides.rs: ConstituentId :: K2
+tides.rs: ConstituentId :: K1
+tides.rs: ConstituentId :: O1
+tides.rs: ConstituentId :: P1
+tides.rs: ConstituentId :: Q1
+tides.rs: ConstituentId :: Nu2
+tides.rs: ConstituentId :: L2
+tides.rs: ConstituentId :: TwoN2
+tides.rs: ConstituentId :: Mu2
+tides.rs: ConstituentId :: T2
+tides.rs: ConstituentId :: J1
+tides.rs: ConstituentId :: OO1
+tides.rs: ConstituentId :: S1
+tides.rs: ConstituentId :: M4
+tides.rs: ConstituentId :: M6
+tides.rs: ConstituentId :: S4
+tides.rs: ConstituentId :: MS4
+tides.rs: ConstituentId :: Mf
+tides.rs: ConstituentId :: Mm
+tides.rs: ConstituentId :: Ssa
+tides.rs: ConstituentId :: Sa
+tides.rs: impl ConstituentId :: pub fn code(self) -> &'static str
+tides.rs: pub fn constituent_speed_deg_per_hour(id: ConstituentId) -> f64
+tides.rs: pub fn constituent_period_hours(id: ConstituentId) -> f64
+tides.rs: pub fn equilibrium_argument_deg(id: ConstituentId, jd: f64) -> f64
+tides.rs: pub fn nodal_correction(id: ConstituentId, jd: f64) -> (f64, f64)
+tides.rs: pub struct TidalConstituent
+tides.rs: struct TidalConstituent :: pub id: ConstituentId
+tides.rs: struct TidalConstituent :: pub amplitude_m: f64
+tides.rs: struct TidalConstituent :: pub phase_deg: f64
+tides.rs: impl TidalConstituent :: pub fn new(id: ConstituentId, amplitude_m: f64, phase_deg: f64) -> Result<Self, SkyError>
+tides.rs: pub struct PortTides
+tides.rs: struct PortTides :: pub datum_offset_m: f64
+tides.rs: struct PortTides :: pub place: Place
+tides.rs: struct PortTides :: pub constituents: Vec<TidalConstituent>
+tides.rs: impl PortTides :: pub fn new(datum_offset_m: f64, place: Place, constituents: Vec<TidalConstituent>) -> Result<Self, SkyError>
+tides.rs: impl PortTides :: pub fn amplitude(&self, id: ConstituentId) -> f64
+tides.rs: impl PortTides :: pub fn form_number(&self) -> f64
+tides.rs: pub fn predict_jd(port: &PortTides, jd: f64) -> f64
+tides.rs: pub fn predict(port: &PortTides, when: &UtcDateTime) -> Result<f64, SkyError>
+tides.rs: pub enum TideExtremumKind
+tides.rs: TideExtremumKind :: High
+tides.rs: TideExtremumKind :: Low
+tides.rs: pub struct TideExtremum
+tides.rs: struct TideExtremum :: pub kind: TideExtremumKind
+tides.rs: struct TideExtremum :: pub when: UtcDateTime
+tides.rs: struct TideExtremum :: pub julian_day: f64
+tides.rs: struct TideExtremum :: pub height_m: f64
+tides.rs: pub struct NextTides
+tides.rs: struct NextTides :: pub next_high: TideExtremum
+tides.rs: struct NextTides :: pub next_low: TideExtremum
+tides.rs: pub fn julian_day_to_utc(jd: f64) -> Result<UtcDateTime, SkyError>
+tides.rs: pub fn high_low_in_range(port: &PortTides, start: &UtcDateTime, span_hours: f64) -> Result<Vec<TideExtremum>, SkyError>
+tides.rs: pub fn next_high_low(port: &PortTides, when: &UtcDateTime) -> Result<NextTides, SkyError>
+tides.rs: pub fn boston_station() -> PortTides
+tides.rs: pub fn pensacola_station() -> PortTides
+tides.rs: pub fn san_francisco_station() -> PortTides

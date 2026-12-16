@@ -14,34 +14,67 @@
 //! - **Budgets & realism floor** (`check_budgets_tests`, `pkg_budget_tests`,
 //!   `realism_floor_tests`): WASM size limits, budget script checks, and 3D
 //!   look/material floor rules.
-//! - **Capabilities, bridge API, public API & test descriptions**
-//!   (`capabilities`, `bridge_api_tests`, `public_api`, `test_descriptions`):
-//!   `capabilities.toml` manifests and model cards, Rust/JS/doc browser ABI
-//!   parity, `api/<crate>.txt` listings, and learner-facing test descriptions.
+//! - **Capabilities, bridge API, public API, quickstarts & test descriptions**
+//!   (`capabilities`, `bridge_api_tests`, `public_api`, `quickstart_tests`,
+//!   `test_descriptions`): `capabilities.toml` manifests and model cards,
+//!   Rust/JS/doc browser ABI parity, `api/<crate>.txt` listings, per-engine
+//!   headless quickstarts and `# Quickstart` doctests, and learner-facing test
+//!   descriptions.
 //!
 //! Run every rule check with `cargo test -p repo-rules`.
 
+pub mod bridge_exports;
+pub mod bridge_headers;
+mod bridge_headers_parse;
+mod bridge_headers_render;
 pub mod capabilities;
+mod capabilities_store;
+pub mod changelog;
+mod changelog_render;
 pub mod json;
+pub mod layers;
 pub mod public_api;
+pub mod publish;
+mod publish_files;
+mod publish_manifest;
+mod publish_readme;
+pub mod readme_demos;
+mod readme_demos_manifest;
+mod readme_demos_parse;
 pub mod realtime_budget_gate;
 pub mod realtime_budget_proof;
+pub mod reference_convergence_gate;
 pub mod render_budget_gate;
 pub mod static_checks;
 pub mod test_descriptions;
 pub mod timing_budget;
+pub mod timing_inventory;
+pub mod validation_store;
+mod validation_store_check;
+mod validation_store_parse;
 pub mod wasm_budget;
+mod wasm_budget_files;
 
 #[cfg(test)]
 mod architecture_tests;
 #[cfg(test)]
 mod bridge_api_tests;
 #[cfg(test)]
+mod changelog_tests;
+#[cfg(test)]
 mod check_budgets_tests;
+#[cfg(test)]
+mod determinism_tests;
 #[cfg(test)]
 mod pkg_budget_tests;
 #[cfg(test)]
 mod public_api_tests;
+#[cfg(test)]
+mod publish_tests;
+#[cfg(test)]
+mod quickstart_tests;
+#[cfg(test)]
+mod readme_demos_tests;
 #[cfg(test)]
 mod realism_floor_tests;
 #[cfg(test)]
@@ -50,6 +83,8 @@ mod repo_hygiene_tests;
 mod test_ownership;
 #[cfg(test)]
 mod timing_budget_tests;
+#[cfg(test)]
+mod validation_store_tests;
 
 use std::fs;
 use std::path::{Path, PathBuf};

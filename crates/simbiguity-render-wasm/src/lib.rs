@@ -41,6 +41,7 @@ pub mod air;
 pub mod air_scene;
 pub mod camera;
 pub mod camera_scene;
+mod determinism;
 pub mod flagship;
 pub mod flagship_scene;
 pub mod gallery;
@@ -105,4 +106,27 @@ pub extern "C" fn render_mem_free(ptr: *mut u8, size: u32) {
     unsafe {
         let _ = std::vec::Vec::from_raw_parts(ptr, 0, size as usize);
     }
+}
+
+/// Bit-exact 64-bit FNV-1a fingerprint of the render view behind handle `h`,
+/// or `0` if `h` is not a live handle.
+#[no_mangle]
+pub extern "C" fn render_fingerprint(h: u32) -> u64 {
+    determinism::fingerprint(h)
+}
+
+/// Runs a fixed seeded 3D render scene for `steps` orbit steps, encodes a
+/// `64 × 64` command buffer, and returns its canonical 64-bit FNV-1a
+/// fingerprint.
+#[no_mangle]
+pub extern "C" fn render_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Verifies deterministic repeatability of the render probe at `steps + k`
+/// steps and returns its canonical 64-bit FNV-1a fingerprint (or `0` on
+/// mismatch).
+#[no_mangle]
+pub extern "C" fn render_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
 }

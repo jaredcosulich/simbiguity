@@ -1,0 +1,18 @@
+[[capability]]
+name = "Ant colony foraging and Deneubourg double-bridge path selection"
+description = "Stochastic ant colony with nest, depletable food sources, obstacles, dual to-home and to-food pheromone channels, and the Deneubourg choice rule P_A = (k + A)^n / ((k + A)^n + (k + B)^n) that spontaneously selects the shorter bridge (> 80% traffic at 2:1 length ratio) and reroutes when food moves."
+demo = "demos/ants/#scene=double-bridge"
+model = "Deneubourg & Goss (1989) two-pheromone stigmergic foraging with nonlinear branch choice and finite-distance pheromone deposition."
+assumptions = [
+    "2D horizontal foraging arena with discrete obstacle cells and circular nest/food zones.",
+    "Ants deposit home-trail while foraging and food-trail while returning to the nest.",
+]
+valid_range = "Positive arena dimensions, >= 1 ant, positive speed and Deneubourg parameters k > 0, n > 0."
+references = [
+    { title = "Goss, Aron, Deneubourg & Pasteels, Self-organized shortcuts in the Argentine ant, Naturwissenschaften 76 (1989)", url = "https://doi.org/10.1007/BF00462870" },
+    { title = "Deneubourg, Aron, Goss & Pasteels, The self-organizing exploratory pattern of the Argentine ant, J. Insect Behav. 3 (1990)", url = "https://doi.org/10.1007/BF01417909" },
+]
+proves = [
+    "tests/acceptance::equal_trails_give_even_choice",
+    "tests/acceptance::double_bridge_short_branch_wins",
+]

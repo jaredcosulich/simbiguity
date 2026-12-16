@@ -113,6 +113,18 @@
         "setup": "rustup component add clippy"
       },
       "name": "linux-clippy"
+    },
+    {
+      "command": "cargo check --workspace --all-targets --target x86_64-pc-windows-gnu",
+      "installHint": "rustup target add x86_64-pc-windows-gnu (a crate with C dependencies also needs a mingw-w64 C compiler)",
+      "name": "windows-cargo-check",
+      "probe": "rustup target list --installed | grep -qx x86_64-pc-windows-gnu"
+    },
+    {
+      "command": "cargo check --workspace --all-targets --target aarch64-apple-darwin",
+      "installHint": "rustup target add aarch64-apple-darwin",
+      "name": "macos-cargo-check",
+      "probe": "rustup target list --installed | grep -qx aarch64-apple-darwin"
     }
   ],
   "database": null,
@@ -255,7 +267,7 @@
         "crates/simbiguity-circuits-puzzle/levels/**",
         "scripts/build-site.sh",
         "scripts/check-budgets.sh",
-        "site/pkg-budget.txt",
+        "site/pkg-budget/**",
         "site/pkg-baseline.txt",
         "site/bench-budget.txt",
         "site/realism-floor.txt"
@@ -274,7 +286,7 @@
         "crates/simbiguity-circuits-puzzle/levels/**",
         "scripts/build-site.sh",
         "scripts/check-budgets.sh",
-        "site/pkg-budget.txt",
+        "site/pkg-budget/**",
         "site/pkg-baseline.txt",
         "site/bench-budget.txt",
         "site/realism-floor.txt"
@@ -285,11 +297,13 @@
   "testCacheIgnorePatterns": [
     ".gitattributes",
     ".gitignore",
-    "README.md",
     "CONVENTIONS.md",
+    "docs/coupling.md",
     "scripts/golden_hashes_gen.rs",
     "scripts/invariants_prototype.rs",
     "scripts/package-release.sh",
+    "scripts/build-native.sh",
+    "scripts/package-native.sh",
     "site/bench.json",
     "assets/models/**",
     "site/models/*.import.txt",
@@ -297,7 +311,9 @@
     "site/demos/**/thumb.png",
     "site/demos/**/ref/*.png",
     "site/demos/**/*.css",
+    "site/home.css",
     "site/docs/index.html",
+    "site/docs/native-api.md",
     "site/examples/**/index.html",
     "site/isolated-components/**",
     "site/js/boot.js",
@@ -590,15 +606,25 @@
         "repo-rules/**/*",
         "ARCHITECTURE.md",
         "CHANGELOG.md",
+        "README.md",
+        "changelog.d/**/*",
+        "site/demos/*/demo.toml",
         "api/**/*",
         "crates/*/Cargo.toml",
         "scripts/check-extra.sh",
         "scripts/check-all.sh",
+        "scripts/check-reference-convergence.sh",
         "scripts/check-budgets.sh",
         "scripts/build-site.sh",
+        ".github/workflows/ci.yml",
         "site/docs/browser-api.md",
-        "site/pkg-budget.txt",
+        "site/pkg-budget/**",
         "site/pkg-baseline.txt",
+        "crates/*/capabilities/**",
+        "crates/*/timing-inventory.toml",
+        "xtask/timing-inventory.toml",
+        "site/js/engines/*.exports.js",
+        "site/js/engines/*.js",
         "site/bench-budget.txt",
         "site/realism-floor.txt",
         "docs/wasm-budget-gate-9a1011fd.md",
@@ -854,14 +880,28 @@
       ],
       "name": "node",
       "runner": "node",
+      "runnerArgs": [],
       "sourceFilePatterns": [
         "site/**/*.js",
         "site/demos/manifest.json",
         "site/demos/**/index.html",
+        "site/demos/**/hero.png",
         "site/index.html"
       ],
       "testFilePatterns": [
         "site/**/*.test.js"
+      ],
+      "testInputs": [
+        "site/demos/**/thumb.png",
+        "site/demos/**/ref/*.png",
+        "site/demos/**/*.css",
+        "site/js/shaders/**",
+        "site/models/*.import.txt",
+        "site/models/skinned.sbmesh",
+        "site/demos/**/*.png",
+        "site/demos/colour/colour.css",
+        "site/js/shaders/*",
+        "site/models/*"
       ]
     },
     {
@@ -1621,11 +1661,20 @@
         "simbiguity-perception",
         "simbiguity-perception-wasm",
         "simbiguity-turbid",
-        "simbiguity-turbid-wasm"
+        "simbiguity-turbid-wasm",
+        "simbiguity-wind",
+        "simbiguity-wind-wasm",
+        "simbiguity-rivers",
+        "simbiguity-rivers-wasm",
+        "simbiguity-weather-wasm",
+        "simbiguity-sky-wasm",
+        "simbiguity-locomotion",
+        "simbiguity-locomotion-wasm"
       ],
       "excludePatterns": [],
       "name": "node-wasm",
       "runner": "node",
+      "runnerArgs": [],
       "sourceFilePatterns": [
         "site/integration/**/*.js",
         "scripts/wasm-size.js",
@@ -1652,10 +1701,19 @@
         "rust-toolchain.toml",
         "crates/simbiguity-perception-wasm/**/*",
         "crates/simbiguity-rhythms-wasm/**/*",
-        "crates/simbiguity-turbid-wasm/**/*"
+        "crates/simbiguity-turbid-wasm/**/*",
+        "crates/simbiguity-wind-wasm/**/*",
+        "crates/simbiguity-rivers-wasm/**/*",
+        "crates/simbiguity-weather-wasm/**/*",
+        "crates/simbiguity-sky-wasm/**/*",
+        "crates/simbiguity-locomotion-wasm/**/*"
       ],
       "testFilePatterns": [
         "site/integration/**/*.test.js"
+      ],
+      "testInputs": [
+        "site/js/shaders/**",
+        "site/js/shaders/*"
       ]
     },
     {
@@ -1930,6 +1988,1136 @@
         "rust-toolchain.toml"
       ],
       "testFilePatterns": []
+    },
+    {
+      "dependsOn": [],
+      "excludePatterns": [],
+      "name": "realtime-budget",
+      "runner": "realtime-budget",
+      "runnerArgs": [],
+      "sourceFilePatterns": [
+        "crates/simbiguity-house-wasm/**/*.rs",
+        "crates/simbiguity-render/**/*.rs",
+        "crates/simbiguity-render-wasm/**/*.rs",
+        "crates/simbiguity-weather/**/*.rs",
+        "scripts/check-realtime-budgets.sh",
+        "repo-rules/src/timing_budget.rs",
+        "repo-rules/src/realtime_budget_gate.rs",
+        "repo-rules/src/bin/realtime_budget_crates.rs",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        "crates/simbiguity-locomotion/**/*.rs",
+        "crates/simbiguity-plants/**/*.rs",
+        "crates/simbiguity-wind/**/*.rs",
+        "crates/simbiguity-optics/**/*.rs",
+        "crates/simbiguity-rivers/**/*.rs",
+        "crates/simbiguity-lightning/**/*.rs",
+        "crates/simbiguity-aeolian/**/*.rs",
+        "crates/simbiguity-rhythms/**/*.rs",
+        "crates/simbiguity-life/**/*.rs",
+        "crates/simbiguity-lava/**/*.rs",
+        "crates/simbiguity-morphogenesis/**/*.rs",
+        "crates/simbiguity-stigmergy/**/*.rs",
+        "crates/simbiguity-wildfire/**/*.rs",
+        "crates/simbiguity-snow/**/*.rs",
+        "crates/simbiguity-epidemics/**/*.rs",
+        "crates/simbiguity-quakes/**/*.rs",
+        "crates/simbiguity-glaciers/**/*.rs",
+        "crates/simbiguity-aurora/**/*.rs",
+        "crates/simbiguity-avalanche/**/*.rs",
+        "crates/simbiguity-surf/**/*.rs",
+        "crates/simbiguity-fireflies-wasm/**/*.rs",
+        "crates/simbiguity-quakes-wasm/**/*.rs",
+        "crates/simbiguity-evolution/**/*.rs",
+        "crates/simbiguity-evolution-wasm/**/*.rs",
+        "crates/simbiguity-ice/**/*.rs",
+        "crates/simbiguity-groundwater/**/*.rs",
+        "crates/simbiguity-films/**/*.rs",
+        "crates/simbiguity-orbits/**/*.rs",
+        "crates/simbiguity-locomotion-wasm/**/*.rs",
+        "crates/simbiguity-plants-wasm/**/*.rs",
+        "crates/simbiguity-hurricanes/**/*.rs"
+      ],
+      "testFilePatterns": [
+        "crates/simbiguity-house-wasm/**/*.rs",
+        "crates/simbiguity-render/**/*.rs",
+        "crates/simbiguity-render-wasm/**/*.rs",
+        "crates/simbiguity-weather/**/*.rs",
+        "crates/simbiguity-locomotion/**/*.rs",
+        "crates/simbiguity-plants/**/*.rs",
+        "crates/simbiguity-wind/**/*.rs",
+        "crates/simbiguity-optics/**/*.rs",
+        "crates/simbiguity-rivers/tests/realtime_budget.rs",
+        "crates/simbiguity-lightning/tests/realtime_budget.rs",
+        "crates/simbiguity-aeolian/**/*.rs",
+        "crates/simbiguity-rhythms/tests/acceptance.rs",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs",
+        "crates/simbiguity-lava/**/*.rs",
+        "crates/simbiguity-morphogenesis/**/*.rs",
+        "crates/simbiguity-stigmergy/**/*.rs",
+        "crates/simbiguity-wildfire/tests/realtime_budget.rs",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs",
+        "crates/simbiguity-epidemics/**/*.rs",
+        "crates/simbiguity-quakes/**/*.rs",
+        "crates/simbiguity-glaciers/**/*.rs",
+        "crates/simbiguity-aurora/**/*.rs",
+        "crates/simbiguity-avalanche/**/*.rs",
+        "crates/simbiguity-surf/**/*.rs",
+        "crates/simbiguity-fireflies-wasm/**/*.rs",
+        "crates/simbiguity-quakes-wasm/**/*.rs",
+        "crates/simbiguity-evolution/**/*.rs",
+        "crates/simbiguity-evolution-wasm/**/*.rs",
+        "crates/simbiguity-ice/**/*.rs",
+        "crates/simbiguity-groundwater/**/*.rs",
+        "crates/simbiguity-films/**/*.rs",
+        "crates/simbiguity-orbits/**/*.rs",
+        "crates/simbiguity-locomotion-wasm/**/*.rs",
+        "crates/simbiguity-plants-wasm/**/*.rs",
+        "crates/simbiguity-hurricanes/**/*.rs"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "excludePatterns": [],
+      "name": "reference-convergence",
+      "runner": "reference-convergence",
+      "runnerArgs": [],
+      "sourceFilePatterns": [
+        "xtask/**/*.rs",
+        "scripts/check-reference-convergence.sh",
+        "repo-rules/src/reference_convergence_gate.rs",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [
+        "xtask/**/*.rs"
+      ]
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-wind",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-wind"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-wind/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-geometry",
+        "simbiguity-math",
+        "simbiguity-plants",
+        "simbiguity-render",
+        "simbiguity-wind"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-wind-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-wind-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-wind-wasm/**/*",
+        "scripts/native-smoke.sh",
+        "site/examples/native-c/wind_fingerprint.c",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-optics",
+        "simbiguity-render",
+        "simbiguity-waves"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-optics-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-optics-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-optics-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-rivers",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-rivers"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-rivers/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-render",
+        "simbiguity-rivers",
+        "simbiguity-sky",
+        "simbiguity-terrain"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-rivers-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-rivers-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-rivers-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-render",
+        "simbiguity-sky",
+        "simbiguity-weather"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-weather-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-weather-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-weather-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-math",
+        "simbiguity-sky"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-sky-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-sky-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-sky-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-locomotion",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-locomotion"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-locomotion/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-locomotion",
+        "simbiguity-render",
+        "simbiguity-anim",
+        "simbiguity-colour"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-locomotion-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-locomotion-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-locomotion-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-lightning",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-lightning"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-lightning/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-lightning",
+        "simbiguity-render"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-lightning-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-lightning-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-lightning-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-aeolian",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-aeolian"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-aeolian/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-aeolian",
+        "simbiguity-core",
+        "simbiguity-geometry",
+        "simbiguity-math",
+        "simbiguity-render",
+        "simbiguity-wind"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-aeolian-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-aeolian-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-aeolian-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-lava",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-lava"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-lava/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-colour",
+        "simbiguity-core",
+        "simbiguity-lava",
+        "simbiguity-math",
+        "simbiguity-render"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-lava-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-lava-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-lava-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-morphogenesis",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-morphogenesis"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-morphogenesis/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-morphogenesis"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-morphogenesis-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-morphogenesis-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-morphogenesis-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-stigmergy",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-stigmergy"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-stigmergy/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-stigmergy"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-stigmergy-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-stigmergy-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-stigmergy-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-wildfire",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-wildfire"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-wildfire/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-colour",
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-render",
+        "simbiguity-terrain",
+        "simbiguity-wildfire",
+        "simbiguity-wind"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-wildfire-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-wildfire-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-wildfire-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-epidemics",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-epidemics"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-epidemics/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-epidemics",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-epidemics-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-epidemics-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-epidemics-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-quakes",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-quakes"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-quakes/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-colour",
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-quakes",
+        "simbiguity-render"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-quakes-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-quakes-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-quakes-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-glaciers",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-glaciers"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-glaciers/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-glaciers",
+        "simbiguity-math",
+        "simbiguity-render",
+        "simbiguity-terrain"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-glaciers-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-glaciers-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-glaciers-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-aurora",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-aurora"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-aurora/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-aurora",
+        "simbiguity-colour",
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-render"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-aurora-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-aurora-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-aurora-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-avalanche",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-avalanche"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-avalanche/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-avalanche",
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-render",
+        "simbiguity-sky"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-avalanche-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-avalanche-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-avalanche-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-surf",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-surf"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-surf/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-render",
+        "simbiguity-sky",
+        "simbiguity-surf"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-surf-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-surf-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-surf-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-colour",
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-render",
+        "simbiguity-rhythms",
+        "simbiguity-sky"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-fireflies-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-fireflies-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-fireflies-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-evolution",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-evolution"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-evolution/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-evolution",
+        "simbiguity-math",
+        "simbiguity-plants",
+        "simbiguity-render",
+        "simbiguity-texture"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-evolution-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-evolution-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-evolution-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-ice",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-ice"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-ice/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-ice",
+        "simbiguity-math",
+        "simbiguity-render",
+        "simbiguity-snow",
+        "simbiguity-texture"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-ice-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-ice-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-ice-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-groundwater",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-groundwater"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-groundwater/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-geometry",
+        "simbiguity-groundwater",
+        "simbiguity-materials",
+        "simbiguity-math",
+        "simbiguity-render",
+        "simbiguity-texture"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-groundwater-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-groundwater-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-groundwater-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-colour",
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-films",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-films"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-films/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-colour",
+        "simbiguity-core",
+        "simbiguity-films",
+        "simbiguity-math",
+        "simbiguity-render",
+        "simbiguity-texture"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-films-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-films-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-films-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-orbits",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-orbits"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-orbits/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-orbits",
+        "simbiguity-render",
+        "simbiguity-sky",
+        "simbiguity-texture"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-orbits-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-orbits-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-orbits-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-hurricanes",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-hurricanes"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-hurricanes/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-hurricanes",
+        "simbiguity-math",
+        "simbiguity-render",
+        "simbiguity-weather"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-hurricanes-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-hurricanes-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-hurricanes-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [],
+      "testInputs": []
     }
   ],
   "testRunners": [
@@ -1984,19 +3172,104 @@
         "crates/simbiguity-house-wasm/**/*.rs",
         "crates/simbiguity-render/**/*.rs",
         "crates/simbiguity-render-wasm/**/*.rs",
+        "crates/simbiguity-wind/**/*.rs",
         "scripts/check-realtime-budgets.sh",
         "repo-rules/src/timing_budget.rs",
         "repo-rules/src/realtime_budget_gate.rs",
         "repo-rules/src/bin/realtime_budget_crates.rs",
         "Cargo.toml",
         "Cargo.lock",
-        "rust-toolchain.toml"
+        "rust-toolchain.toml",
+        "crates/simbiguity-optics/**/*.rs",
+        "crates/simbiguity-rivers/**/*.rs",
+        "crates/simbiguity-weather/**/*.rs",
+        "crates/simbiguity-locomotion/**/*.rs",
+        "crates/simbiguity-plants/**/*.rs",
+        "crates/simbiguity-lightning/**/*.rs",
+        "crates/simbiguity-aeolian/**/*.rs",
+        "crates/simbiguity-rhythms/**/*.rs",
+        "crates/simbiguity-life/**/*.rs",
+        "crates/simbiguity-lava/**/*.rs",
+        "crates/simbiguity-morphogenesis/**/*.rs",
+        "crates/simbiguity-stigmergy/**/*.rs",
+        "crates/simbiguity-wildfire/**/*.rs",
+        "crates/simbiguity-snow/**/*.rs",
+        "crates/simbiguity-epidemics/**/*.rs",
+        "crates/simbiguity-quakes/**/*.rs",
+        "crates/simbiguity-glaciers/**/*.rs",
+        "crates/simbiguity-aurora/**/*.rs",
+        "crates/simbiguity-avalanche/**/*.rs",
+        "crates/simbiguity-surf/**/*.rs",
+        "crates/simbiguity-fireflies-wasm/**/*.rs",
+        "crates/simbiguity-quakes-wasm/**/*.rs",
+        "crates/simbiguity-evolution/**/*.rs",
+        "crates/simbiguity-evolution-wasm/**/*.rs",
+        "crates/simbiguity-ice/**/*.rs",
+        "crates/simbiguity-groundwater/**/*.rs",
+        "crates/simbiguity-films/**/*.rs",
+        "crates/simbiguity-orbits/**/*.rs",
+        "crates/simbiguity-locomotion-wasm/**/*.rs",
+        "crates/simbiguity-plants-wasm/**/*.rs",
+        "crates/simbiguity-hurricanes/**/*.rs"
       ],
       "targetedCommand": "sh scripts/check-realtime-budgets.sh {test_names}",
       "testFilePatterns": [
         "crates/simbiguity-house-wasm/**/*.rs",
         "crates/simbiguity-render/**/*.rs",
-        "crates/simbiguity-render-wasm/**/*.rs"
+        "crates/simbiguity-render-wasm/**/*.rs",
+        "crates/simbiguity-wind/**/*.rs",
+        "crates/simbiguity-optics/**/*.rs",
+        "crates/simbiguity-rivers/tests/realtime_budget.rs",
+        "crates/simbiguity-weather/**/*.rs",
+        "crates/simbiguity-locomotion/**/*.rs",
+        "crates/simbiguity-plants/**/*.rs",
+        "crates/simbiguity-lightning/tests/realtime_budget.rs",
+        "crates/simbiguity-aeolian/**/*.rs",
+        "crates/simbiguity-rhythms/tests/acceptance.rs",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs",
+        "crates/simbiguity-lava/**/*.rs",
+        "crates/simbiguity-morphogenesis/**/*.rs",
+        "crates/simbiguity-stigmergy/**/*.rs",
+        "crates/simbiguity-wildfire/tests/realtime_budget.rs",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs",
+        "crates/simbiguity-epidemics/**/*.rs",
+        "crates/simbiguity-quakes/**/*.rs",
+        "crates/simbiguity-glaciers/**/*.rs",
+        "crates/simbiguity-aurora/**/*.rs",
+        "crates/simbiguity-avalanche/**/*.rs",
+        "crates/simbiguity-surf/**/*.rs",
+        "crates/simbiguity-fireflies-wasm/**/*.rs",
+        "crates/simbiguity-quakes-wasm/**/*.rs",
+        "crates/simbiguity-evolution/**/*.rs",
+        "crates/simbiguity-evolution-wasm/**/*.rs",
+        "crates/simbiguity-ice/**/*.rs",
+        "crates/simbiguity-groundwater/**/*.rs",
+        "crates/simbiguity-films/**/*.rs",
+        "crates/simbiguity-orbits/**/*.rs",
+        "crates/simbiguity-locomotion-wasm/**/*.rs",
+        "crates/simbiguity-plants-wasm/**/*.rs",
+        "crates/simbiguity-hurricanes/**/*.rs"
+      ]
+    },
+    {
+      "command": "sh scripts/check-reference-convergence.sh",
+      "coverageExcludePaths": [],
+      "excludePatterns": [
+        "**/target/**"
+      ],
+      "name": "reference-convergence",
+      "outputFormat": "cargo",
+      "sourceFilePatterns": [
+        "xtask/**/*.rs",
+        "scripts/check-reference-convergence.sh",
+        "repo-rules/src/reference_convergence_gate.rs",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "targetedCommand": "cargo test -p xtask -- --ignored {test_names}",
+      "testFilePatterns": [
+        "xtask/**/*.rs"
       ]
     }
   ],

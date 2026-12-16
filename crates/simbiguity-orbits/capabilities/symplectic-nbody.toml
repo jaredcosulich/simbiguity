@@ -1,0 +1,22 @@
+[[capability]]
+name = "Symplectic n-body orbital integration and bit-exact snapshots"
+description = "Deterministic f64 gravitational n-body system implementing Simulation and Snapshot with pairwise accelerations in fixed order, massless test particles, and four fixed-step integrators: Leapfrog (KDK), Yoshida (1990) 4th-order, Wisdom-Holman (1991) democratic-heliocentric Kepler splitting, and RK4 (teaching contrast)."
+demo = "demos/orbits/#preset=showdown"
+model = "Hamiltonian splitting integrators (2nd-order KDK leapfrog, 4th-order Yoshida triple-jump, and Wisdom-Holman Kepler+interaction split) in barycentric SI coordinates with flat Vec<f64> snapshots."
+assumptions = [
+    "Fixed step sizes without adaptive stepping to preserve cross-platform bit-exact determinism.",
+    "Close encounters and collisions are not regularised; Newtonian point-mass gravity without post-Newtonian terms.",
+]
+valid_range = "Strictly positive finite time steps dt > 0, positive body gravitational parameters GM > 0, and non-colliding trajectories."
+references = [
+    { title = "Yoshida, Construction of higher order symplectic integrators, Phys. Lett. A 150 (1990)", url = "https://doi.org/10.1016/0375-9601(90)90092-3" },
+    { title = "Wisdom & Holman, Symplectic maps for the N-body problem, AJ 102 (1991)", url = "https://doi.org/10.1086/115978" },
+    { title = "Park et al., The JPL Planetary and Lunar Ephemerides DE440 and DE441, AJ 161 (2021)", url = "https://doi.org/10.3847/1538-3881/abd414" },
+]
+proves = [
+    "tests/acceptance::nbody_earth_sidereal_period",
+    "tests/acceptance::yoshida_energy_drift_solar_system",
+    "tests/acceptance::rk4_energy_drifts_secularly",
+    "tests/acceptance::orbits_snapshot_bit_exact",
+    "tests/acceptance::orbits_1000_particles_step",
+]

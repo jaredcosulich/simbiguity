@@ -1,0 +1,18 @@
+[[capability]]
+name = "Voellmy-Salm basal rheology & stick-stop runout arrest"
+description = "Depth-averaged Voellmy-Salm basal shear resistance combining rate-independent dry Coulomb friction μ and turbulent collisional drag ξ, exact analytical steady-chute terminal velocity v_∞ = sqrt(ξ h (sin θ − μ cos θ)), slab stability factor of safety F_s, dynamic impact pressure ½ ρ v², and exact stick-stop Coulomb clamping on gentle runout slopes (tan θ < μ)."
+demo = "demos/avalanche/#preset=wet"
+model = "Voellmy-Salm (1955) two-parameter basal friction with implicit quadratic turbulent drag and exact Coulomb stick-stop."
+assumptions = [
+    "Shallow depth-averaged granular layer (flow thickness small compared with slope length).",
+    "Locally constant bulk snow/debris density ρ within each flow regime (dry snow, wet slush, or rocky debris).",
+]
+valid_range = "Finite μ >= 0, ξ > 0, ρ > 0, non-negative flow depth h, and terrain slope angle θ in [0°, 90°)."
+references = [
+    { title = "Voellmy, Über die Zerstörungskraft von Lawinen, Schweizerische Bauzeitung 73 (1955)", url = "https://doi.org/10.5169/seals-61891" },
+    { title = "Salm, Burkard & Gubler, Berechnung von Fliesslawinen: eine Anleitung für Praktiker mit Beispielen, SLF Mitteilung 47 (1990)", url = "https://www.slf.ch/" },
+]
+proves = [
+    "tests/acceptance::voellmy_terminal_velocity_matches_analytic",
+    "tests/acceptance::avalanche_stops_on_gentle_runout_slope",
+]

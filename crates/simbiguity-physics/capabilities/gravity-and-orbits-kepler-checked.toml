@@ -1,0 +1,24 @@
+[[capability]]
+name = "Gravity and orbits (Kepler-checked)"
+description = "Inverse-square gravity and Kepler-checked orbits."
+model = "Newtonian gravity, F = GMm/r², from fixed attractors or between every pair of bodies, checked against Kepler's laws and the three-body figure-eight."
+assumptions = [
+    "Bodies are point masses; an optional softening length keeps the force finite when two pass very close.",
+    "No relativity: Mercury's perihelion does not precess.",
+    "A symplectic integrator keeps orbital energy bounded; explicit Euler spirals outward (circular_orbit_euler_explodes).",
+]
+valid_range = "Orbits where each step covers a small arc of the path; close passes need softening or a smaller step."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 13.4 Satellite Orbits and Energy", url = "https://openstax.org/books/university-physics-volume-1/pages/13-4-satellite-orbits-and-energy" },
+    { title = "OpenStax University Physics Vol. 1, 13.5 Kepler's Laws of Planetary Motion", url = "https://openstax.org/books/university-physics-volume-1/pages/13-5-keplers-laws-of-planetary-motion" },
+    { title = "Chenciner & Montgomery, A remarkable periodic solution of the three-body problem (Annals of Mathematics, 2000)", url = "https://doi.org/10.2307/2661357" },
+]
+proves = [
+    "gravity_tests::circular_orbit_period_is_two_pi",
+    "gravity_tests::circular_orbit_energy_drift_is_bounded",
+    "gravity_tests::circular_orbit_euler_explodes",
+    "gravity_tests::ellipse_period_and_aphelion",
+    "gravity_tests::ellipse_keplers_second_law",
+    "gravity_tests::two_body_binary_momentum_and_separation",
+    "gravity_tests::three_body_figure_eight_returns_to_start"
+]

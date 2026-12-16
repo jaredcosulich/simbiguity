@@ -1,0 +1,21 @@
+[[capability]]
+name = "Op-amps and controlled sources"
+description = "Voltage-controlled voltage sources, and op-amps with a large but finite gain that saturate smoothly at their supply limits."
+model = "An op-amp is a voltage-controlled voltage source whose output is V_sat·tanh(A·(V+ − V−) / V_sat): linear with gain A near zero, flattening at ±V_sat."
+assumptions = [
+    "Infinite input impedance and zero output impedance: the inputs draw no current.",
+    "No bandwidth limit or slew rate, so the output responds instantly at any frequency.",
+    "Saturation is a smooth tanh curve at symmetric rails rather than a hard clip.",
+]
+valid_range = "Large finite gain; outputs within ±V_sat (inverting_amp_saturated shows the edge)."
+references = [
+    { title = "All About Circuits, Lessons in Electric Circuits Vol. III, Ch. 8: Operational Amplifiers", url = "https://www.allaboutcircuits.com/textbook/semiconductors/chpt-8/introduction-operational-amplifiers/" },
+    { title = "Nagel, SPICE2: A Computer Program to Simulate Semiconductor Circuits (UC Berkeley, 1975)", url = "https://www2.eecs.berkeley.edu/Pubs/TechRpts/1975/9602.html" },
+]
+proves = [
+  "tests/opamp::inverting_amp_gain_of_minus_ten",
+  "tests/opamp::inverting_amp_saturated",
+  "tests/opamp::voltage_follower",
+  "tests/opamp::comparator_open_loop",
+  "tests/opamp::non_inverting_amp"
+]

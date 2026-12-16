@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wind field: boundary layer, ridge speed-up &amp; travelling gusts · simbiguity</title>
+  <style>
+    :root { color-scheme: light; --muted: #505868; --ink: #18202c; --card: #fff; --bg: #f3f6fa; --border: #d7dfe9; }
+    html { background: var(--bg); }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 1080px; margin: 1.4rem auto; padding: 0 1rem; line-height: 1.45; color: var(--ink); }
+    h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+    .lede { color: var(--muted); margin: 0 0 0.9rem; max-width: 80ch; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.8rem 0 1rem; }
+    button { font: inherit; padding: 0.36rem 0.85rem; border-radius: 6px; border: 1px solid #c2ccd9; background: #fff; color: var(--ink); cursor: pointer; }
+    button:hover { background: #edf2f8; }
+    .tabs button { border-radius: 999px; }
+    .tabs button[aria-selected="true"] { background: #1d3557; color: #fff; border-color: #1d3557; }
+    section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; margin: 1rem 0; }
+    section h2 { margin: 0 0 0.3rem; font-size: 1.15rem; }
+    section > p.blurb { margin: 0 0 0.85rem; color: var(--muted); font-size: 0.94rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 316px; gap: 1.1rem; align-items: start; }
+    #view { display: block; width: 100%; aspect-ratio: 4 / 3; background: #2d425a; border-radius: 8px; touch-action: none; cursor: grab; }
+    #view:active { cursor: grabbing; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; margin-top: 0.75rem; }
+    .wind-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem 1rem; margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid #e5ebf3; font-size: 0.88rem; }
+    .wind-controls label { display: flex; flex-direction: column; gap: 0.2rem; }
+    .wind-controls input[type="range"] { width: 100%; }
+    .caption { font-size: 0.82rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .sidebar { display: flex; flex-direction: column; gap: 0.8rem; }
+    .profile-card { background: #f8fafd; border: 1px solid #e1e8f0; border-radius: 8px; padding: 0.7rem 0.8rem; }
+    .profile-card h3 { margin: 0 0 0.4rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    #profile-plot { display: block; width: 100%; height: auto; border-radius: 4px; background: #fff; }
+    .readouts { display: flex; flex-direction: column; gap: 0.36rem; font-size: 0.86rem; font-variant-numeric: tabular-nums; background: #f8fafd; border: 1px solid #e1e8f0; border-radius: 8px; padding: 0.8rem 0.9rem; }
+    .readouts h3 { margin: 0.35rem 0 0.1rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .readouts h3:first-child { margin-top: 0; }
+    .row { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid #eaeff5; padding-bottom: 0.2rem; }
+    .row:last-of-type { border-bottom: none; padding-bottom: 0; }
+    .row b { font-weight: 600; text-align: right; white-space: nowrap; }
+    @media (max-width: 820px) { .stage { grid-template-columns: 1fr; } .wind-controls { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Wind over a landscape: boundary layer, hills &amp; gusts</h1>
+  <p class="lede">A 3D mass-consistent wind field driven by <code>simbiguity-wind</code> and swaying meadow grass from <code>simbiguity-plants</code>:
+    neutral logarithmic boundary layer (<code>u(z) = (u*/κ)·ln((z − d)/z₀)</code>), Sherman variational divergence-free projection over ridges
+    (<code>ΔS ≈ 1.6·H/L</code>), and seeded Kaimal-spectrum frozen turbulence advected downwind.</p>
+
+  <nav class="tabs" role="tablist" aria-label="Wind field scenarios">
+    <button role="tab" data-scene="calm">A calm morning</button>
+    <button role="tab" data-scene="gusty">A gusty afternoon</button>
+    <button role="tab" data-scene="ridge">Wind over a ridge</button>
+    <button role="tab" data-scene="forest">Forest edge</button>
+  </nav>
+
+  <section>
+    <h2 id="scene-title">Wind over a ridge — fast at the crest, sheltered in the lee</h2>
+    <p id="scene-blurb" class="blurb"></p>
+
+    <div class="stage">
+      <div>
+        <canvas id="view"></canvas>
+        <p id="scene-caption" class="caption"></p>
+
+        <div class="controls">
+          <button id="step-gust">+2 s gust</button>
+          <button id="pause">Pause</button>
+          <button id="restart">Restart</button>
+        </div>
+
+        <div class="wind-controls">
+          <label>
+            <span>Wind speed (10 m): <b id="speed-val">11.0 m/s</b></span>
+            <input id="speed-slider" type="range" min="0" max="25" step="0.5" value="11">
+          </label>
+          <label>
+            <span>From direction: <b id="dir-val">270° (W)</b></span>
+            <input id="dir-slider" type="range" min="0" max="355" step="5" value="270">
+          </label>
+          <label>
+            <span>Roughness z₀: <b id="roughness-val">0.03 m (Short grass)</b></span>
+            <input id="roughness-slider" type="range" min="-3.7" max="0.3" step="0.05" value="-1.52">
+          </label>
+        </div>
+      </div>
+
+      <aside class="sidebar" aria-label="Vertical wind profile and physics readouts">
+        <div class="profile-card">
+          <h3>Vertical profile u(z) vs height</h3>
+          <canvas id="profile-plot" width="300" height="185"></canvas>
+        </div>
+
+        <div class="readouts">
+          <h3>Regional wind &amp; surface</h3>
+          <div class="row"><span>Elapsed</span><b id="r-time">0.0 s</b></div>
+          <div class="row"><span>Mean speed (10 m)</span><b id="r-mean">–</b></div>
+          <div class="row"><span>Direction (from)</span><b id="r-dir">–</b></div>
+          <div class="row"><span>Roughness (z₀)</span><b id="r-z0">–</b></div>
+          <div class="row"><span>Friction velocity (u*)</span><b id="r-ustar">–</b></div>
+
+          <h3>Terrain speed-up &amp; shelter</h3>
+          <div class="row"><span>Upwind (10 m)</span><b id="r-upwind">–</b></div>
+          <div class="row"><span>Crest / center (10 m)</span><b id="r-center">–</b></div>
+          <div class="row"><span>Instantaneous gust</span><b id="r-inst">–</b></div>
+          <div class="row"><span>Lee / downwind (10 m)</span><b id="r-downwind">–</b></div>
+          <div class="row"><span>Crest speed-up (ΔS)</span><b id="r-speedup">–</b></div>
+          <div class="row"><span>Downwind shelter</span><b id="r-lee">–</b></div>
+
+          <h3>Turbulence, meadow &amp; solver</h3>
+          <div class="row"><span>Kaimal σ_u / u*</span><b id="r-sigma">–</b></div>
+          <div class="row"><span>Gust envelope</span><b id="r-gust">–</b></div>
+          <div class="row"><span>Meadow grass lean</span><b id="r-grass">–</b></div>
+          <div class="row"><span>Max |∇·v|</span><b id="r-div">–</b></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

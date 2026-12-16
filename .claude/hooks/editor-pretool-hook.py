@@ -68,6 +68,10 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _step_metadata import cli_command, load_step_metadata, resolve_mode_table  # noqa: E402
 
+# The per-harness edit vocabulary (`edit_vocab`) the refusal recoveries word
+# themselves in; shared with the step hook's SessionStart block.
+from _harness_vocab import _EDIT_VOCAB, edit_vocab  # noqa: E402,F401
+
 # Plan files live here and are always commitable regardless of current step.
 PLAN_PATH_PREFIX = ".codeyam/plans/"
 
@@ -2345,6 +2349,121 @@ def _split_commands(command):
             if segment.strip()]
 
 
+def _substitution_end(text, start):
+    """The index of the `)` closing the `$(` whose body begins at `start`, or
+    None when it is never closed. The body is a fresh quoting context — inside
+    `"…$( … )…"` an inner `"` or `'` opens a new quote rather than closing the
+    outer one — and nested `$(` / `(` deepen the count."""
+    depth = 1
+    quote = ""
+    escaped = False
+    for index in range(start, len(text)):
+        ch = text[index]
+        if escaped:
+            escaped = False
+        elif ch == "\\" and quote != "'":
+            escaped = True
+        elif quote:
+            if ch == quote:
+                quote = ""
+        elif ch in "'\"":
+            quote = ch
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return index
+    return None
+
+
+def _lift_command_substitutions(segment):
+    """`(outer, bodies)`: `segment` with every `$( … )` replaced by a
+    `__CY_SUBST_<n>__` placeholder word, and the bodies it removed — nested
+    substitutions lifted out of their bodies too, so no body holds a `$(`.
+    None when a substitution is never closed. Pure.
+
+    `shlex` reads `x="$(cmd | sed -n 's/"a"/b/p')"` as unbalanced quotes,
+    because it does not know a `$(` inside double quotes starts a new quoting
+    context. Lifting the bodies out leaves pieces it can tokenize, so a valid
+    command is judged on what it runs instead of failing closed."""
+    outer = []
+    bodies = []
+    quote = ""
+    escaped = False
+    index = 0
+    while index < len(segment):
+        ch = segment[index]
+        if escaped:
+            outer.append(ch)
+            escaped = False
+        elif ch == "\\" and quote != "'":
+            outer.append(ch)
+            escaped = True
+        elif quote != "'" and segment.startswith("$(", index):
+            end = _substitution_end(segment, index + 2)
+            if end is None:
+                return None
+            lifted = _lift_command_substitutions(segment[index + 2:end])
+            if lifted is None:
+                return None
+            body, nested = lifted
+            bodies.append(body)
+            bodies.extend(nested)
+            outer.append("__CY_SUBST_%d__" % len(bodies))
+            index = end
+        elif quote:
+            outer.append(ch)
+            if ch == quote:
+                quote = ""
+        elif ch in "'\"":
+            outer.append(ch)
+            quote = ch
+        else:
+            outer.append(ch)
+        index += 1
+    return "".join(outer), bodies
+
+
+def _lifted_token_lists(segment):
+    """The tokens of each command in `segment` once its command substitutions
+    are lifted out (`_lift_command_substitutions`): the outer text and every
+    body, each split at its own separators. None when lifting fails or any
+    piece still does not tokenize — a genuinely unbalanced quote stays
+    untokenizable, so the callers' fail-closed rule still applies to it."""
+    lifted = _lift_command_substitutions(segment)
+    if lifted is None:
+        return None
+    outer, bodies = lifted
+    pieces = _split_commands(outer)
+    for body in bodies:
+        pieces.extend(_split_commands(body))
+    token_lists = []
+    for piece in pieces:
+        try:
+            token_lists.append(shlex.split(piece, posix=True))
+        except ValueError:
+            return None
+    return token_lists
+
+
+def _segment_token_lists(segment):
+    """The token lists of the commands `segment` runs, or None when it cannot be
+    tokenized. A segment carrying a `$(` is read through `_lifted_token_lists`
+    first, so the commands inside a substitution are judged as commands: shlex
+    reads `y="$(sed -i … f.rs)"` as one word, which put the `sed -i` out of
+    command position and let it through. When lifting fails the plain shlex
+    reading still answers."""
+    if "$(" in segment:
+        lifted = _lifted_token_lists(segment)
+        if lifted is not None:
+            return lifted
+    try:
+        return [shlex.split(segment, posix=True)]
+    except ValueError:
+        return None
+
+
 def _in_command_position(tokens, index):
     """True when `tokens[index]` is the program a command runs rather than one
     of its arguments — allowing for the wrappers and leading environment
@@ -2364,7 +2483,10 @@ def _has_inplace_editor(command, script_file=False):
     nothing about a flag in the next, so the scan restarts at every separator;
     and quoted regions collapse into single tokens, so a `-i` inside a grep
     pattern is data. Fails closed: a command that cannot be tokenized counts as
-    an in-place edit, so a malformed quote is never an evasion path.
+    an in-place edit, so a malformed quote is never an evasion path. A segment
+    carrying a `$( … )` is read with its substitutions lifted out
+    (`_segment_token_lists`), so a quoted substitution shlex cannot tokenize is
+    judged on what it runs, and a `sed -i` inside one is still found.
 
     `script_file` relaxes that for the text of a script file the command RUNS
     (`script_run_write_targets`): a file is not a command line, and an
@@ -2372,13 +2494,12 @@ def _has_inplace_editor(command, script_file=False):
     nothing. There an untokenizable segment counts only when a whitespace split
     of it still shows `sed`/`perl` in command position with an in-place flag."""
     for segment in _split_commands(command):
-        try:
-            tokens = shlex.split(segment, posix=True)
-        except ValueError:
+        token_lists = _segment_token_lists(segment)
+        if token_lists is None:
             if not script_file or _untokenizable_has_inplace_editor(segment):
                 return True
             continue
-        if _tokens_have_inplace_editor(tokens):
+        if any(_tokens_have_inplace_editor(tokens) for tokens in token_lists):
             return True
     return False
 
@@ -4439,35 +4560,38 @@ def inplace_edit_targets(command, script_file=False):
     list fed by `xargs`/`find -exec`, an unknown option, an unresolvable
     variable, an untokenizable command). Fails closed exactly as
     `_has_inplace_editor` does, `script_file` included: an untokenizable
-    script-file segment is unresolvable only when it carries an in-place edit."""
+    script-file segment is unresolvable only when it carries an in-place edit,
+    and a segment carrying a `$( … )` is judged on its lifted pieces
+    (`_segment_token_lists`), so a `sed -i` inside the body still names its
+    file."""
     if not _has_inplace_editor(command, script_file):
         return False, []
     paths = []
     for segment in _split_commands(command):
-        try:
-            tokens = shlex.split(segment, posix=True)
-        except ValueError:
+        token_lists = _segment_token_lists(segment)
+        if token_lists is None:
             if script_file and not _untokenizable_has_inplace_editor(segment):
                 continue
             return True, None
-        for index, tok in enumerate(tokens):
-            program = tok.rsplit("/", 1)[-1]
-            if program not in ("sed", "perl") or not _in_command_position(tokens, index):
-                continue
-            rest = tokens[index + 1:]
-            if not any(_INPLACE_FLAG.match(t) for t in rest):
-                continue
-            if any(t in ("xargs", "-exec", "-execdir", "parallel") for t in tokens[:index]):
-                return True, None
-            rest = [t for t in rest if not _REDIRECT_TOKEN.match(t)]
-            operands = _sed_operands(rest) if program == "sed" else _perl_operands(rest)
-            if not operands:
-                return True, None
-            for operand in operands:
-                expanded = _expand_shell_operand(command, operand)
-                if expanded is None:
+        for tokens in token_lists:
+            for index, tok in enumerate(tokens):
+                program = tok.rsplit("/", 1)[-1]
+                if program not in ("sed", "perl") or not _in_command_position(tokens, index):
+                    continue
+                rest = tokens[index + 1:]
+                if not any(_INPLACE_FLAG.match(t) for t in rest):
+                    continue
+                if any(t in ("xargs", "-exec", "-execdir", "parallel") for t in tokens[:index]):
                     return True, None
-                paths.extend(expanded)
+                rest = [t for t in rest if not _REDIRECT_TOKEN.match(t)]
+                operands = _sed_operands(rest) if program == "sed" else _perl_operands(rest)
+                if not operands:
+                    return True, None
+                for operand in operands:
+                    expanded = _expand_shell_operand(command, operand)
+                    if expanded is None:
+                        return True, None
+                    paths.extend(expanded)
     return True, paths or None
 
 
@@ -5502,50 +5626,6 @@ def _untracked_beside_tracked(path, project_dir):
     suffix = os.path.splitext(path)[1]
     listed = _git_ls_files([path, f":(glob){directory}/*{suffix}"], project_dir)
     return bool(listed) and path not in listed
-
-
-# --- Per-harness edit vocabulary --------------------------------------------
-#
-# The scripted-rewrite refusals tell the agent what to do instead, and that
-# answer is a tool call. Claude Code's tool is `Edit` with `old_string` /
-# `new_string` / `replace_all`; Antigravity's is `edit_file` with `Target` /
-# `Replacement` and no replace-all. Naming Claude's parameters to a Gemini agent
-# hands it a recovery it cannot perform — on VM-2 (2026-11-26) one run was
-# refused ~15 times and followed each with a failed `edit_file`. The harness is
-# read from the payload's `harness` marker (the Antigravity shim stamps it);
-# Claude Code sends none, so an absent or unknown marker keeps Claude's wording.
-#
-#   tool    — how the recovery names the edit tool
-#   batch   — the answer to "batching is why I scripted it"
-#   anchor  — how to append: the tool's own parameter names
-#   replace — the replace-every-occurrence advice; a harness with no
-#             replace-all says "one edit per occurrence" instead
-_EDIT_VOCAB = {
-    "claude": {
-        "tool": "the Edit tool",
-        "batch": "several Edit calls in ONE message run in parallel",
-        "anchor": (
-            "`old_string` is that construct verbatim, `new_string` is that same "
-            "construct followed by the new content"
-        ),
-        "replace": "use Edit with `replace_all: true`",
-    },
-    "antigravity": {
-        "tool": "your file-edit tool (`edit_file`, with `Target` / `Replacement`)",
-        "batch": "make one `edit_file` call per change, several in one turn",
-        "anchor": (
-            "`Target` is that construct verbatim, `Replacement` is that same "
-            "construct followed by the new content"
-        ),
-        "replace": "make one `edit_file` call per occurrence",
-    },
-}
-
-
-def edit_vocab(harness):
-    """The `_EDIT_VOCAB` row for `harness` — Claude's when it is absent or
-    unknown, so a payload without a marker reads exactly as before. Pure."""
-    return _EDIT_VOCAB.get(harness or "claude", _EDIT_VOCAB["claude"])
 
 
 def untracked_source_append_refusal(path, harness=None):

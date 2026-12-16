@@ -2,15 +2,17 @@
 //!
 //! Every test in `crates/` or `xtask/` that measures wall-clock or CPU time
 //! (`Instant::now`, `CpuStopwatch`, or `simbiguity_core::timing`) must be
-//! classified in [`TIMING_TEST_INVENTORY`]:
+//! classified in its owning crate's `timing-inventory.toml`
+//! (`crates/<crate>/timing-inventory.toml` or `xtask/timing-inventory.toml`),
+//! loaded via [`load_workspace_timing_inventory`]:
 //!
 //! - [`TimingKind::RealtimeBudget`]: guards a real-time interactive target
 //!   (such as a 16.7 ms 60 fps frame budget). Keeps its absolute threshold and
 //!   must carry `#[ignore = "realtime_budget"]` so parallel workspace test runs
 //!   cannot starve it; run serially via `-- --ignored --test-threads=1`.
 //! - [`TimingKind::SameRunRatio`]: guards against performance regressions by
-//!   comparing against a reference loop timed in the same run (or a p99/median
-//!   ratio). Must never assert fixed wall-clock milliseconds.
+//!   comparing against a same-run reference loop (or a p99/median ratio).
+//!   Must never assert fixed wall-clock milliseconds.
 //! - [`TimingKind::PrintOnly`]: records timings for diagnostics without a
 //!   timing assertion.
 //! - [`TimingKind::ClockUnitTest`]: tests a timing/clock helper itself.
@@ -18,31 +20,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// How a timing test keeps itself machine-independent.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TimingKind {
-    /// Absolute wall-clock real-time target isolated behind `#[ignore = "realtime_budget"]`.
-    RealtimeBudget,
-    /// Regression guard comparing against a same-run reference loop (or p99/median ratio).
-    SameRunRatio,
-    /// Diagnostic timing print with no timing assertion.
-    PrintOnly,
-    /// Unit test for a clock or ratio-measurement helper itself.
-    ClockUnitTest,
-}
-
-/// One classified timing test in the workspace inventory.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct InventoryEntry {
-    /// Repo-relative source path with forward slashes.
-    pub file: &'static str,
-    /// Test function name.
-    pub test: &'static str,
-    /// Machine-independence category.
-    pub kind: TimingKind,
-    /// Short summary of what this test guards.
-    pub guards: &'static str,
-}
+pub use crate::timing_inventory::{
+    inventory_path_for_source, load_workspace_timing_inventory, parse_timing_inventory,
+    InventoryEntry, TimingKind,
+};
 
 /// One timing test discovered by scanning Rust source files.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -59,174 +40,9 @@ pub struct ScannedTimingTest {
     pub asserts_fixed_wall_clock: bool,
 }
 
-/// Authoritative inventory of every timing test in `crates/` and `xtask/`.
-pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
-    // Real-time interactive frame/step budgets (serial group)
-    InventoryEntry {
-        file: "crates/simbiguity-render-wasm/src/flagship.rs",
-        test: "flagship_room_frame_max",
-        kind: TimingKind::RealtimeBudget,
-        guards: "1440p flagship period room raw max 16.7 ms (60 fps) CPU step+encode budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-render-wasm/src/flagship.rs",
-        test: "flagship_room_frame_p99",
-        kind: TimingKind::RealtimeBudget,
-        guards: "1440p flagship period room raw p99 16.7 ms (60 fps) CPU step+encode budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-render-wasm/src/flagship.rs",
-        test: "flagship_room_cpu_step_and_encode_pacing",
-        kind: TimingKind::RealtimeBudget,
-        guards: "1440p flagship period room raw p99/max 16.7 ms (60 fps) CPU step+encode budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-render-wasm/src/flagship.rs",
-        test: "flagship_room_with_new_props_cpu_step_and_encode_pacing",
-        kind: TimingKind::RealtimeBudget,
-        guards:
-            "1440p flagship room with 28 props raw p99/max 16.7 ms (60 fps) CPU step+encode budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-render-wasm/src/flagship.rs",
-        test: "baked_frame_time_p99",
-        kind: TimingKind::RealtimeBudget,
-        guards: "1440p flagship room with baked lightmaps raw p99 16.7 ms (60 fps) CPU step+encode budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-render-wasm/src/indirect.rs",
-        test: "gi_cpu_step_pacing",
-        kind: TimingKind::RealtimeBudget,
-        guards: "GI probe CPU step raw p99/max 250 ms unoptimised / 3 ms optimised target",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-house-wasm/src/house.rs",
-        test: "ten_room_house_cpu_step_and_encode_pacing",
-        kind: TimingKind::RealtimeBudget,
-        guards: "ten-room house 1440p raw p99/max 10.0 ms CPU step+encode budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-house-wasm/src/house.rs",
-        test: "realistic_house_cpu_step_and_encode_pacing",
-        kind: TimingKind::RealtimeBudget,
-        guards: "realistic-look house 1440p raw p99/max 16.7 ms (60 fps) CPU step+encode budget",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-render/src/trace/tests.rs",
-        test: "photo_step_respects_time_budget",
-        kind: TimingKind::RealtimeBudget,
-        guards: "progressive photo renderer respects 16 ms interactive frame budget",
-    },
-    // Same-run reference ratio regression guards
-    InventoryEntry {
-        file: "crates/simbiguity-render/src/probes.rs",
-        test: "probe_update_cost",
-        kind: TimingKind::SameRunRatio,
-        guards: "per-rotation probe averaging ratio vs pre-fix single-rotation update",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-waves/src/cascades.rs",
-        test: "ocean_256_step_cost",
-        kind: TimingKind::SameRunRatio,
-        guards: "3x256^2 ocean cascade step ratio vs 6x256^2 reference 2D IFFT loop",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-terrain/tests/acceptance.rs",
-        test: "erode_512_by_1000_steps_time",
-        kind: TimingKind::SameRunRatio,
-        guards: "512x512 terrain erosion throughput ratio vs reference work loop",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-texture/src/stone.rs",
-        test: "marble_512_generation_time",
-        kind: TimingKind::SameRunRatio,
-        guards: "512x512 marble texture bake ratio vs reference work loop",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-flocks/src/tests.rs",
-        test: "murmuration_5000_birds_step_cost",
-        kind: TimingKind::SameRunRatio,
-        guards: "5000-starling flock step ratio vs reference work loop",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-physics/src/contact_tests.rs",
-        test: "hundred_sleeping_bodies_step_time",
-        kind: TimingKind::SameRunRatio,
-        guards: "100 sleeping rigid bodies fast-path ratio vs reference work loop",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-physics/src/softbody_tests.rs",
-        test: "rubber_ball_1000_tets_frame_cost",
-        kind: TimingKind::SameRunRatio,
-        guards: "1080-tet XPBD softbody frame ratio vs reference work loop",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-render/src/frame.rs",
-        test: "ten_thousand_instances_encode_cost",
-        kind: TimingKind::SameRunRatio,
-        guards: "10000-instance culling/LOD encode ratio vs reference work loop",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-render/src/pipeline.rs",
-        test: "dof_and_blur_cost_1080p",
-        kind: TimingKind::SameRunRatio,
-        guards: "1080p velocity/motion-blur/DOF encode ratio vs reference work loop",
-    },
-    InventoryEntry {
-        file: "xtask/src/walk_path.rs",
-        test: "walk_path_p99_frame_ratio",
-        kind: TimingKind::SameRunRatio,
-        guards: "1440p Smoothness walk-path p99/median frame stability ratio",
-    },
-    // Print-only diagnostic timing test
-    InventoryEntry {
-        file: "crates/simbiguity-physics/src/character_tests.rs",
-        test: "controller_step_time_room_mesh",
-        kind: TimingKind::PrintOnly,
-        guards: "prints 20k-triangle character step ms without asserting a wall limit",
-    },
-    // Clock and ratio-harness unit tests
-    InventoryEntry {
-        file: "xtask/src/cpu_clock.rs",
-        test: "sleeping_costs_no_cpu_time",
-        kind: TimingKind::ClockUnitTest,
-        guards: "CpuStopwatch ignores sleep wall time",
-    },
-    InventoryEntry {
-        file: "xtask/src/cpu_clock.rs",
-        test: "busy_work_costs_cpu_time",
-        kind: TimingKind::ClockUnitTest,
-        guards: "CpuStopwatch counts active CPU spinning",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-core/src/timing.rs",
-        test: "measure_interleaved_ratio_sorts_samples_and_tracks_identical_work",
-        kind: TimingKind::ClockUnitTest,
-        guards: "shared interleaved ratio harness invariants",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-core/src/timing.rs",
-        test: "flaky_timing_failures_in_10_loaded_runs",
-        kind: TimingKind::SameRunRatio,
-        guards: "0 flaky failures across 5 parallel and 5 CPU-loaded ratio runs",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-core/src/timing.rs",
-        test: "frame_pacing_record_times_each_frame_and_clamps_zero",
-        kind: TimingKind::ClockUnitTest,
-        guards: "FramePacingStats::record clamping and ordered per-frame stats invariants",
-    },
-    InventoryEntry {
-        file: "crates/simbiguity-waves/src/cascades.rs",
-        test: "measure_step_cost_records_ordered_positive_ratios",
-        kind: TimingKind::ClockUnitTest,
-        guards: "ocean ratio measurement helper invariants",
-    },
-];
-
 /// Collects every `.rs` file under `crates/` and `xtask/`, sorted by path,
 /// returning `(repo_relative_forward_slash_path, source_text)` pairs.
-fn collect_workspace_rs_sources(root: &Path) -> Result<Vec<(String, String)>, String> {
+pub(crate) fn collect_workspace_rs_sources(root: &Path) -> Result<Vec<(String, String)>, String> {
     let mut files = Vec::new();
     for top in ["crates", "xtask"] {
         let dir = root.join(top);
@@ -251,7 +67,7 @@ fn collect_workspace_rs_sources(root: &Path) -> Result<Vec<(String, String)>, St
 
 /// Visits every `#[test]` function in `text`, passing its collected attributes,
 /// function name, and full function body to `visit`.
-fn for_each_test_fn(text: &str, mut visit: impl FnMut(&[&str], String, &str)) {
+pub(crate) fn for_each_test_fn(text: &str, mut visit: impl FnMut(&[&str], String, &str)) {
     let lines: Vec<&str> = text.lines().collect();
     let mut i = 0;
 
@@ -340,8 +156,10 @@ pub fn find_uninventoried_timing_tests(
             .any(|e| e.file == found.file && e.test == found.test);
         if !matched {
             issues.push(format!(
-                "uninventoried timing test: {} :: {}",
-                found.file, found.test
+                "uninventoried timing test: {} :: {} (add an entry to {})",
+                found.file,
+                found.test,
+                inventory_path_for_source(&found.file)
             ));
         }
     }
@@ -510,32 +328,61 @@ fn count_braces_outside_literals(line: &str) -> (i32, i32) {
 }
 
 fn strip_line_comments(body: &str) -> String {
+    let bytes = body.as_bytes();
     let mut out = String::with_capacity(body.len());
-    for line in body.lines() {
-        let mut chars = line.chars().peekable();
-        let mut in_str = false;
-        while let Some(c) = chars.next() {
-            if in_str {
-                out.push(c);
-                if c == '\\' {
-                    if let Some(next) = chars.next() {
-                        out.push(next);
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'/' && bytes.get(i + 1) == Some(&b'/') {
+            while i < bytes.len() && bytes[i] != b'\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if bytes[i] == b'r'
+            && (i == 0
+                || !(bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_')
+                || (bytes[i - 1] == b'b'
+                    && (i == 1 || !(bytes[i - 2].is_ascii_alphanumeric() || bytes[i - 2] == b'_'))))
+        {
+            let mut j = i + 1;
+            while j < bytes.len() && bytes[j] == b'#' {
+                j += 1;
+            }
+            if bytes.get(j) == Some(&b'"') {
+                let hashes = j - (i + 1);
+                i = j + 1;
+                while i < bytes.len() {
+                    if bytes[i] == b'"'
+                        && i + 1 + hashes <= bytes.len()
+                        && bytes[i + 1..i + 1 + hashes].iter().all(|&b| b == b'#')
+                    {
+                        i += 1 + hashes;
+                        break;
                     }
-                } else if c == '"' {
-                    in_str = false;
+                    i += 1;
                 }
+                out.push_str("\"\"");
                 continue;
             }
-            if c == '"' {
-                in_str = true;
-                out.push(c);
-            } else if c == '/' && chars.peek() == Some(&'/') {
-                break;
-            } else {
-                out.push(c);
-            }
         }
-        out.push('\n');
+        if bytes[i] == b'"' {
+            i += 1;
+            while i < bytes.len() {
+                if bytes[i] == b'\\' {
+                    i += 2;
+                } else if bytes[i] == b'"' {
+                    i += 1;
+                    break;
+                } else {
+                    i += 1;
+                }
+            }
+            out.push_str("\"\"");
+            continue;
+        }
+        let ch = body[i..].chars().next().expect("valid utf-8 boundary");
+        out.push(ch);
+        i += ch.len_utf8();
     }
     out
 }

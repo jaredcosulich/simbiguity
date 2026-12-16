@@ -39,5 +39,32 @@ jobs:
           SHADOW_PARITY_REQUIRED: "1"
           WEBGPU_PARITY_REQUIRED: "1"
         run: sh scripts/check-all.sh
+      - name: Native C smoke test
+        env:
+          NATIVE_SMOKE_REQUIRED: "1"
+        run: sh scripts/native-smoke.sh
       - name: Real-time budgets (serial)
         run: sh scripts/check-realtime-budgets.sh
+      - name: Reference convergence (serial)
+        run: sh scripts/check-reference-convergence.sh
+
+  timing-ratio-arm64:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run timing survey
+        env:
+          SIMBIGUITY_PRINT_TIMING: "1"
+        run: cargo run -p xtask -- timing-survey
+
+  package:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+      - uses: Swatinem/rust-cache@v2
+      - name: Verify all publishable packages
+        run: cargo run -p xtask -- publish --dry-run

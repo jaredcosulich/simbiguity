@@ -1,0 +1,18 @@
+[[capability]]
+name = "Inverted-pendulum walking and Froude-number gait transitions"
+description = "Stiff-legged inverted-pendulum walking with maximum walk speed sqrt(gL), duty factor strictly above 0.5, and Froude-number walk-to-run / walk-trot-canter-gallop gait switching across bipeds and quadrupeds."
+demo = "demos/gaits/#panel=human&speed=2.6&t=3.0"
+model = "Inverted pendulum vaulting over stance leg of length L with Froude number Fr = v^2 / (gL) triggering walk-to-run/trot at Fr ~= 0.5 and trot-to-gallop at Fr ~= 2.8."
+assumptions = [
+    "Reduced-order point-mass centre of mass over massless stance legs (no full multi-body torso/head inertia).",
+    "Smooth kinematic foot placement onto an arbitrary user-supplied ground_at(x, z) height closure.",
+]
+valid_range = "Positive leg length L and gravity g, non-negative target speeds up to each preset's max_speed_m_s, positive fixed step dt."
+references = [
+    { title = "Alexander, Optimization and gaits in the locomotion of vertebrates, Physiological Reviews 69(4):1199-1227 (1989)", url = "https://doi.org/10.1152/physrev.1989.69.4.1199" },
+]
+proves = [
+    "tests/acceptance::inverted_pendulum_max_walk_speed",
+    "tests/acceptance::walk_to_run_froude_number",
+    "tests/acceptance::walking_duty_factor_above_half",
+]

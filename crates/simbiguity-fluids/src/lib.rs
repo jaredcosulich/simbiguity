@@ -42,6 +42,29 @@
 //!   pressure, which is the whole free-surface condition.
 //! * [`emitters`]: taps, drains and splashes.
 //! * [`surface`]: a smooth surface from the particles, for drawing.
+//!
+//! # Quickstart
+//!
+//! See `examples/fluids_quickstart.rs` for the full stirred incompressible box
+//! and `Snapshot` replay example (`cargo run -p simbiguity-fluids --example fluids_quickstart`).
+//!
+//! ```
+//! use simbiguity_core::{Seconds, Simulation};
+//! use simbiguity_fluids::{Fluid, FluidInput, FluidParams};
+//!
+//! let mut params = FluidParams::air(24, 24, 1, 0.05, 0.02);
+//! params.pressure_tolerance = 1e-10;
+//! let mut fluid = Fluid::new(params).unwrap();
+//! fluid.apply(FluidInput::Push {
+//!     centre: [0.6, 0.6, 0.025],
+//!     radius: 0.4,
+//!     velocity: [1.0, 0.5, 0.0],
+//! });
+//! fluid.step(Seconds(0.02));
+//! assert!(fluid.state().last_solve.converged);
+//! assert!(fluid.max_divergence() <= 1e-8);
+//! assert!(fluid.kinetic_energy() > 0.0);
+//! ```
 #![cfg_attr(
     not(test),
     deny(

@@ -1,0 +1,16 @@
+[[capability]]
+name = "Temperature speeds reactions (Arrhenius)"
+description = "k = A·e^(−Eₐ/RT): with Eₐ = 50 kJ/mol, warming from 20 to 30 °C multiplies the rate by 1.97 (the old 'ten degrees doubles it' rule). Lemon-juice ink (100 kJ/mol) is readable in about four minutes by a hot bulb, long before the paper (110 kJ/mol) scorches."
+demo = "demos/chemistry/#scene=letter"
+model = "The Arrhenius equation for each reaction's rate constant, evaluated at the temperature the caller passes in at the start of each step."
+assumptions = [
+    "One activation energy over the whole temperature range.",
+    "Ink and paper parameters are fitted: a literature activation energy scaled to one stated everyday observation.",
+    "The demo's letter warms toward 150 °C by Newton's law, standing in for the heat engine.",
+]
+valid_range = "Temperatures above 0 K; the fitted ink and paper entries are meant for roughly 100–250 °C."
+references = [
+    { title = "Labuza & Baisier, The kinetics of nonenzymatic browning, in Physical Chemistry of Foods (1992)", url = "https://www.routledge.com/Physical-Chemistry-of-Foods/Schwartzberg-Hartel/p/book/9780824786937" },
+    { title = "Zou, Uesaka & Gurnagul, Prediction of paper permanence by accelerated aging, Cellulose 3 (1996)", url = "https://doi.org/10.1007/BF02228805" },
+]
+proves = ["rates::tests", "catalog::tests", "scenes::tests"]

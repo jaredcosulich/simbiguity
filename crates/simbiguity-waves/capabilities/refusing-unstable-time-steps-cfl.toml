@@ -1,0 +1,14 @@
+[[capability]]
+name = "Refusing unstable time steps (CFL)"
+description = "Ask for a time step past the Courant–Friedrichs–Lewy limit and the engine returns an error naming the Courant number and the limit (1 for lines, √3/2 for the tank) instead of blowing up."
+demo = "demos/waves/#view=tank&courant=1"
+model = "An explicit scheme is stable only while a wave crosses at most one cell per step: c·dt/dx ≤ 1 in 1D (C² + 4μ² ≤ 1 with stiffness) and c·dt/h ≤ √3/2 for the nine-point 2D stencil."
+assumptions = [
+    "The limits come from von Neumann analysis of the scheme on an infinite grid; boundaries do not tighten them here.",
+    "A rounding slack of 1e-12 lets an exact Courant number of 1 through.",
+]
+valid_range = "Every line, string, pipe and tank the crate builds."
+references = [
+    { title = "Courant, Friedrichs & Lewy, On the Partial Difference Equations of Mathematical Physics, IBM J. Res. Dev. 11, 215 (1967; English translation of the 1928 paper)", url = "https://doi.org/10.1147/rd.112.0215" },
+]
+proves = ["tank::tests::cfl_violation_is_an_error", "line::tests", "error::tests"]

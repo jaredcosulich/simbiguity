@@ -61,7 +61,7 @@ pub struct CameraView {
     /// Current spinning fan rotor angle, radians.
     pub fan_angle: f64,
     buf: FrameBuf,
-    out: CommandBuffer,
+    pub(crate) out: CommandBuffer,
 }
 
 impl CameraView {
@@ -446,6 +446,16 @@ pub extern "C" fn render_camera_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
 #[no_mangle]
 pub extern "C" fn render_camera_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.indices.len() as i32)
+}
+
+/// Runs `f` on live camera handle `h`, returning `0` if invalid.
+pub(crate) fn fingerprint_with(h: u32, f: fn(&CameraView) -> u64) -> u64 {
+    let mut out = 0u64;
+    with_dyn(h, &mut |v, _| {
+        out = f(v);
+        OK
+    });
+    out
 }
 
 #[cfg(test)]

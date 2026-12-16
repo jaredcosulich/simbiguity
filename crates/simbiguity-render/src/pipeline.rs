@@ -1870,9 +1870,9 @@ mod tests {
         let identity = [
             1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
         ];
-        let iters = 100u32;
+        let iters = 1_600u32;
         const REF_ITERS: u32 = 500_000;
-        const MAX_RATIO: f64 = 10.0;
+        const MAX_RATIO: f64 = 3.5;
         let measurement = simbiguity_core::timing::measure_interleaved_ratio(
             7,
             || {

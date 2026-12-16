@@ -45,11 +45,14 @@ describe("learnFromExports", () => {
         writeBuf([30, 0.9, 0.7, 0.88, 120, 0.5, 0.9, 0.51], [2.0, -0.3, 0.99, 0.5, 0.9, 0.9, 2, 0, 0, 0]);
         return 2;
       },
+      learn_fingerprint: () => 1n,
+      learn_det_probe: () => 1n,
+      learn_det_replay: () => 1n,
     };
 
     const api = learnFromExports(exports);
     assert.equal(api.bridge.engine, ENGINE);
-    assert.equal(EXPORTS.length, 10);
+    assert.equal(EXPORTS.length, 13);
 
     assert.equal(api.compareProbes().metrics.attentiveTestAcc, 0.98);
     assert.equal(api.sweepOverfitting().metrics.selectedFeatures, 2);

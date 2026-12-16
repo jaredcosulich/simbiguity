@@ -1,0 +1,11 @@
+[[capability]]
+name = "Scripted weather for puzzles and stories"
+description = "Exact weather at exact times, such as a storm at 9 pm, interpolated between keyframes, with the same links as seeded weather (no rain without cloud)."
+demo = "demos/weather/#sky=storm&hour=21"
+model = "Straight-line interpolation between keyframes of cloud, rain, wind speed and bearing, held before the first and after the last."
+assumptions = ["Keyframe hours count from midnight of day 0 and may run into later days."]
+valid_range = "Keyframes in time order with values inside the climate ranges; bad scripts are refused by name."
+references = [
+    { title = "Linear interpolation (Wikipedia)", url = "https://en.wikipedia.org/wiki/Linear_interpolation" },
+]
+proves = ["evolve::tests::scripted_storm_arrives_on_time", "climate::tests"]

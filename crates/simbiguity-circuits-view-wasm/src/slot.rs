@@ -94,3 +94,28 @@ pub(crate) fn with_mesh(h: u32, i: u32, f: impl FnOnce(&simbiguity_render::Mesh)
         None => fail(ERR_INDEX, fmt_u32("no mesh ", i)),
     })
 }
+
+/// Canonical 64-bit FNV-1a fingerprint of live 3D circuit view handle `h`, or
+/// `0` if `h` is not a live handle.
+pub(crate) fn fingerprint(h: u32) -> u64 {
+    TABLE.with(|t| {
+        let t = t.borrow();
+        let Some(slot) = (h as usize)
+            .checked_sub(1)
+            .and_then(|i| t.get(i))
+            .and_then(Option::as_ref)
+        else {
+            return 0;
+        };
+        let mut fp = simbiguity_core::Fingerprint::new();
+        let readouts =
+            crate::pack_readouts(&slot.view.readouts(), &slot.view.camera, slot.view.time());
+        fp.f64s(&readouts)
+            .usize(slot.view.circuit().parts().len())
+            .usize(slot.view.commands().len());
+        for &w in slot.view.commands() {
+            fp.u32(w);
+        }
+        fp.finish()
+    })
+}

@@ -1,0 +1,14 @@
+[[capability]]
+name = "Snapshots and replay"
+description = "Restoring a snapshot and replaying the same inputs reproduces a simulation exactly."
+model = "A simulation is a pure function of its state and inputs: snapshot the state, replay the same inputs at the same steps, and you get the same bits."
+assumptions = [
+    "All state lives in the snapshot, including the RNG; nothing reads the wall clock or global variables.",
+    "Floating-point arithmetic is done in the same order every time, with no platform-specific maths library.",
+]
+valid_range = "Any run whose inputs are recorded with the step they arrived on."
+references = [
+    { title = "Goldberg, What Every Computer Scientist Should Know About Floating-Point Arithmetic (ACM Computing Surveys, 1991)", url = "https://doi.org/10.1145/103162.103163" },
+    { title = "Glenn Fiedler, Deterministic Lockstep", url = "https://gafferongames.com/post/deterministic_lockstep/" },
+]
+proves = ["simulation::tests"]

@@ -29,7 +29,19 @@ mod gltf;
 mod import_mesh;
 mod import_prim;
 mod libtest_output;
+mod new_engine;
+mod new_engine_edits;
+mod new_engine_plan;
+mod new_engine_templates;
+mod new_engine_templates_bridge;
+mod new_engine_templates_demo;
+mod new_engine_templates_meta;
+mod new_engine_templates_web;
+#[cfg(test)]
+mod new_engine_tests;
+mod new_engine_umbrella;
 mod png_decode;
+mod publish;
 mod realism;
 mod realism_breakdown;
 mod realism_breakdown_nodes;
@@ -37,6 +49,7 @@ mod realism_breakdown_passes;
 mod realism_checks;
 mod realism_demos;
 mod realism_ground_truth;
+mod realism_ground_truth_validation;
 mod realism_image;
 mod realism_render;
 #[cfg(test)]
@@ -45,6 +58,7 @@ mod realism_twinkle;
 mod release;
 mod release_tests;
 mod report;
+mod report_json;
 mod screenshot_tests;
 mod shader_parity;
 mod shader_parity_composite;
@@ -53,6 +67,7 @@ mod shader_parity_pbr;
 mod shader_parity_pbr_baked;
 mod shader_parity_pbr_env;
 mod simd_tests;
+mod timing_survey;
 mod walk_path;
 #[cfg(test)]
 mod wasm_size_reduction;
@@ -63,7 +78,9 @@ mod webgpu_prototype;
 mod webgpu_prototype_tests;
 
 pub(crate) use repo_rules::{
-    capabilities, crate_dirs, dependencies, json, public_api, test_descriptions,
+    bridge_exports, bridge_headers, capabilities, changelog, crate_dirs, dependencies, json,
+    public_api, publish as publish_rules, readme_demos, test_descriptions, validation_store,
+    wasm_budget,
 };
 
 use std::fs::{self, File};
@@ -76,131 +93,84 @@ use report::{Build, CrateInput};
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
-        Some("site-report") => match site_report(&args[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("site-report: {e}");
-                ExitCode::FAILURE
-            }
-        },
-        Some("bench") => match bench::run(&args[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("bench: {e}");
-                ExitCode::FAILURE
-            }
-        },
-        Some("check-bench") => match bench::check_bench(&args[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("check-bench: {e}");
-                ExitCode::FAILURE
-            }
-        },
-        Some("realism") => match realism::run_cmd(&repo_root(), &args[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("realism: {e}");
-                ExitCode::FAILURE
-            }
-        },
-        Some("check-realism") => match realism::check_cmd(&repo_root(), &args[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("check-realism: {e}");
-                ExitCode::FAILURE
-            }
-        },
-        Some("reference") => match realism::reference_cmd(&repo_root(), &args[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("reference: {e}");
-                ExitCode::FAILURE
-            }
-        },
-        Some("ground-truth") => match realism::ground_truth_cmd(&args[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("ground-truth: {e}");
-                ExitCode::FAILURE
-            }
-        },
-        Some("moonlit-twinkle") => match realism::twinkle_cmd(&args[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("moonlit-twinkle: {e}");
-                ExitCode::FAILURE
-            }
-        },
-        Some("realism-breakdown") => {
-            match realism_breakdown::breakdown_cmd(&repo_root(), &args[1..]) {
-                Ok(()) => ExitCode::SUCCESS,
-                Err(e) => {
-                    eprintln!("realism-breakdown: {e}");
-                    ExitCode::FAILURE
-                }
-            }
+        Some("site-report") => run_subcommand("site-report", site_report(&args[1..])),
+        Some("bench") => run_subcommand("bench", bench::run(&args[1..])),
+        Some("check-bench") => run_subcommand("check-bench", bench::check_bench(&args[1..])),
+        Some("realism") => run_subcommand("realism", realism::run_cmd(&repo_root(), &args[1..])),
+        Some("check-realism") => run_subcommand(
+            "check-realism",
+            realism::check_cmd(&repo_root(), &args[1..]),
+        ),
+        Some("reference") => run_subcommand(
+            "reference",
+            realism::reference_cmd(&repo_root(), &args[1..]),
+        ),
+        Some("ground-truth") => {
+            run_subcommand("ground-truth", realism::ground_truth_cmd(&args[1..]))
         }
-        Some("import-mesh") => match import_mesh_cmd(&args[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("import-mesh: {e}");
-                ExitCode::FAILURE
-            }
-        },
-        Some("sample-glb") => match sample_glb_cmd(&args[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("sample-glb: {e}");
-                ExitCode::FAILURE
-            }
-        },
-        Some("public-api") => match public_api::write_all(&repo_root()) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("public-api: {e}");
-                ExitCode::FAILURE
-            }
-        },
-        Some("release") => match release::run(&repo_root(), &args[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("release: {e}");
-                ExitCode::FAILURE
-            }
-        },
-        Some("shader-parity-ref") => match shader_parity::run(&args[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("shader-parity-ref: {e}");
-                ExitCode::FAILURE
-            }
-        },
-        Some("webgpu-prototype") => match webgpu_prototype::run(&repo_root(), &args[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("webgpu-prototype: {e}");
-                ExitCode::FAILURE
-            }
-        },
-        Some("fit-material") => match fit_material::run(&repo_root(), &args[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("fit-material: {e}");
-                ExitCode::FAILURE
-            }
-        },
-        Some("bake") => match bake::run(&repo_root(), &args[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("bake: {e}");
-                ExitCode::FAILURE
-            }
-        },
+        Some("moonlit-twinkle") => {
+            run_subcommand("moonlit-twinkle", realism::twinkle_cmd(&args[1..]))
+        }
+        Some("realism-breakdown") => run_subcommand(
+            "realism-breakdown",
+            realism_breakdown::breakdown_cmd(&repo_root(), &args[1..]),
+        ),
+        Some("import-mesh") => run_subcommand("import-mesh", import_mesh_cmd(&args[1..])),
+        Some("sample-glb") => run_subcommand("sample-glb", sample_glb_cmd(&args[1..])),
+        Some("public-api") => run_subcommand("public-api", public_api::write_all(&repo_root())),
+        Some("exports") => run_subcommand("exports", bridge_exports::write_all(&repo_root())),
+        Some("headers") => run_subcommand("headers", bridge_headers::write_all(&repo_root())),
+        Some("split-capabilities") => run_subcommand(
+            "split-capabilities",
+            capabilities::migrate_all(&repo_root()),
+        ),
+        Some("split-budgets") => run_subcommand(
+            "split-budgets",
+            wasm_budget::migrate_budget_file(&repo_root()).map(|n| {
+                eprintln!("split-budgets: wrote {n} per-bundle file(s) under site/pkg-budget/");
+            }),
+        ),
+        Some("readme") => run_subcommand("readme", release::readme(&repo_root())),
+        Some("manifest") => run_subcommand("manifest", release::manifest(&repo_root())),
+        Some("demos") => run_subcommand("demos", release::demos(&repo_root())),
+        Some("changelog") => run_subcommand("changelog", release::changelog(&repo_root())),
+        Some("crate-readmes") => {
+            run_subcommand("crate-readmes", publish::crate_readmes(&repo_root()))
+        }
+        Some("publish-order") => {
+            run_subcommand("publish-order", publish::print_order(&repo_root()))
+        }
+        Some("publish") => run_subcommand("publish", publish::run(&repo_root(), &args[1..])),
+        Some("release") => run_subcommand("release", release::run(&repo_root(), &args[1..])),
+        Some("shader-parity-ref") => {
+            run_subcommand("shader-parity-ref", shader_parity::run(&args[1..]))
+        }
+        Some("webgpu-prototype") => run_subcommand(
+            "webgpu-prototype",
+            webgpu_prototype::run(&repo_root(), &args[1..]),
+        ),
+        Some("fit-material") => {
+            run_subcommand("fit-material", fit_material::run(&repo_root(), &args[1..]))
+        }
+        Some("bake") => run_subcommand("bake", bake::run(&repo_root(), &args[1..])),
+        Some("timing-survey") => run_subcommand("timing-survey", timing_survey::run(&repo_root())),
+        Some("new-engine") => {
+            run_subcommand("new-engine", new_engine::run(&repo_root(), &args[1..]))
+        }
         _ => {
             eprintln!(
-                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- ground-truth [--samples <n>]\n       cargo run -p xtask -- moonlit-twinkle [--width <w>] [--height <h>] [--frames <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite|moonlit-twinkle> [options]\n       cargo run -p xtask -- fit-material [--material <id>] [--cache-dir <dir>] [--date <YYYY-MM-DD>] [--check]"
+                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- ground-truth [--samples <n>]\n       cargo run -p xtask -- moonlit-twinkle [--width <w>] [--height <h>] [--frames <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- exports\n       cargo run -p xtask -- headers\n       cargo run -p xtask -- readme\n       cargo run -p xtask -- manifest\n       cargo run -p xtask -- demos\n       cargo run -p xtask -- changelog\n       cargo run -p xtask -- crate-readmes\n       cargo run -p xtask -- publish-order\n       cargo run -p xtask -- publish [--dry-run]\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite|moonlit-twinkle> [options]\n       cargo run -p xtask -- fit-material [--material <id>] [--cache-dir <dir>] [--date <YYYY-MM-DD>] [--check]\n       cargo run -p xtask -- timing-survey\n       cargo xtask new-engine <name> [--title \"<Title>\"] [--blurb \"<one line>\"] [--dry-run]"
             );
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run_subcommand(name: &str, result: Result<(), String>) -> ExitCode {
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("{name}: {e}");
             ExitCode::FAILURE
         }
     }
@@ -330,12 +300,8 @@ fn site_report(args: &[String]) -> Result<(), String> {
             .map(|t| (t.clone(), test_descriptions::scan(&crate_dir, &t)))
             .collect();
 
-        let cap_path = crate_dir.join("capabilities.toml");
-        let capabilities = match fs::read_to_string(&cap_path) {
-            Ok(text) => capabilities::parse(&text)
-                .map_err(|e| format!("{}:{}: {}", cap_path.display(), e.line, e.message))?,
-            Err(_) => Vec::new(),
-        };
+        let capabilities = capabilities::load_crate(&crate_dir)?;
+        let validations = validation_store::load_crate(&crate_dir)?;
         // `cargo test` refuses a missing model card; warn here as well so a
         // report built from a stale tree says what it is publishing without.
         for gap in capabilities::model_card_gaps(&name, &capabilities) {
@@ -350,6 +316,7 @@ fn site_report(args: &[String]) -> Result<(), String> {
             results,
             sources,
             capabilities,
+            validations,
             build_failed,
         });
     }
@@ -362,6 +329,11 @@ fn site_report(args: &[String]) -> Result<(), String> {
         "realism/",
         realism::DEFAULT_SAMPLES,
     )?;
+    report
+        .validation
+        .extend(realism_ground_truth::ground_truth_validation_reports(
+            &root,
+        )?);
     let build = Build {
         commit: git(&root, &["rev-parse", "HEAD"]).unwrap_or_default(),
         committed_at: git(&root, &["log", "-1", "--format=%cI"]).unwrap_or_default(),

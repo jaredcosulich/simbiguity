@@ -1,0 +1,15 @@
+[[capability]]
+name = "Seeded Kaimal spectral turbulence and travelling gusts"
+description = "Synthetic surface-layer turbulence synthesized once via deterministic 2D IFFT reproduces σ_u/u* ≈ 2.4 and advects downwind at the mean wind speed (Taylor's frozen turbulence), bit-identically across native and WASM."
+demo = "demos/wind/#scene=gusty"
+model = "Hermitian-symmetric 2D Kaimal (1972) spectral tile generated from simbiguity_core::Rng and simbiguity_math::fft::ifft2d, advected at mean wind velocity."
+assumptions = [
+    "Frozen-eddy advection over a periodic 256 m × 256 m spectral tile.",
+    "Neutral surface-layer variance ratios σ_u/u* = 2.4, σ_v/u* = 1.9, σ_w/u* = 1.25.",
+]
+valid_range = "Any 64-bit RNG seed, positive time steps, finite world positions."
+references = [
+    { title = "Kaimal, Wyngaard, Izumi & Coté, Spectral characteristics of surface-layer turbulence, Q. J. R. Meteorol. Soc. 98 (1972)", url = "https://doi.org/10.1002/qj.49709841707" },
+    { title = "Taylor, The spectrum of turbulence, Proc. R. Soc. A 164 (1938)", url = "https://doi.org/10.1098/rspa.1938.0032" },
+]
+proves = ["tests::turbulence_sigma_u_over_ustar", "tests::gusts_travel_at_mean_wind", "tests::wind_field_deterministic"]

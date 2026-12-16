@@ -1,0 +1,15 @@
+[[capability]]
+name = "Elliptical minimum-travel-time spread over wind and terrain"
+description = "Propagates fire fronts over arbitrary elevation heightfields via Finney (2002) minimum travel time with Anderson (1983) elliptical expansion: circular in still air on flat ground, elongated ellipses in wind, racing uphill and slowing down the lee side."
+demo = "demos/wildfire/#preset=wind-ellipse"
+model = "48-neighbor coprime stencil Dijkstra minimum-travel-time front with Anderson (1983) / Alexander (1985) length-to-breadth ratio LB(U) and 3D slope surface distances."
+assumptions = [
+    "Local Huygens ellipse aligns with the vector sum of Rothermel wind and upslope spread contributions.",
+    "48-neighbor coprime stencil bounds directional polygon error below 1% while keeping 512x512 steps sub-millisecond.",
+]
+valid_range = "Any finite heightfield of at least 2 x 2 cells with positive cell spacing."
+references = [
+    { title = "Anderson, Predicting wind-driven wild land fire size and shape, USDA FS Res. Pap. INT-305 (1983)", url = "https://doi.org/10.2737/INT-RP-305" },
+    { title = "Finney, Fire growth using minimum travel time methods, Can. J. For. Res. 32 (2002)", url = "https://doi.org/10.1139/x02-068" },
+]
+proves = ["tests/acceptance::no_wind_flat_fire_is_circular", "tests/acceptance::fire_runs_faster_uphill"]

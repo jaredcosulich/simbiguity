@@ -1,0 +1,18 @@
+[[capability]]
+name = "Diploid natural selection and Kimura fixation probability"
+description = "Diploid genotype viability selection (w_AA, w_Aa, w_aa) with genic, dominant, and deleterious-recessive helpers, two-way mutation, and Kimura's (1962) closed-form diffusion fixation probability u(p) = (1 - exp(-4Nsp)) / (1 - exp(-4Ns)) approaching 2s for small s."
+demo = "demos/evolution/#preset=industrial-1895"
+model = "Exact diploid viability recursion paired with Kimura (1962) diffusion reference formulas."
+assumptions = [
+    "Random mating prior to viability selection within each generation.",
+    "Kimura's formula assumes weak genic selection (1, 1 + s, 1 + 2s) in a large Wright-Fisher population.",
+]
+valid_range = "Finite non-negative genotype fitnesses (not all zero), allele frequency p in [0, 1], N >= 1."
+references = [
+    { title = "Kimura, On the probability of fixation of mutant genes in a population, Genetics 47 (1962)", url = "https://doi.org/10.1093/genetics/47.6.713" },
+]
+proves = [
+    "tests/acceptance::kimura_fixation_probability_formula",
+    "tests/acceptance::kimura_small_s_approaches_2s",
+    "tests/acceptance::simulated_fixation_matches_kimura",
+]

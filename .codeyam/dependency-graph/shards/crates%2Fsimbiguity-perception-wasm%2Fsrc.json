@@ -1,5 +1,104 @@
 {
   "entities": {
+    "crates/simbiguity-perception-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-perception-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-perception-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-perception-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-perception-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-perception-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-perception-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-perception-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-perception-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-perception-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-perception/src/psychometric.rs::PsychometricFunction",
+        "crates/simbiguity-perception/src/psychometric.rs::Staircase",
+        "crates/simbiguity-perception/src/psychometric.rs::StaircaseRule",
+        "crates/simbiguity-perception/src/psychometric.rs::StaircaseStepMode"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "from",
+        "ok",
+        "three_down_one_up",
+        "try_cumulative_normal",
+        "try_new",
+        "two_down_one_up",
+        "with_model_observer"
+      ]
+    },
+    "crates/simbiguity-perception-wasm/src/determinism.rs::fingerprint_sim": {
+      "filePath": "crates/simbiguity-perception-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-perception-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-perception-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-perception/src/psychometric.rs::Staircase"
+      ],
+      "name": "fingerprint_sim",
+      "namedMethods": [
+        "f64",
+        "f64s",
+        "finish",
+        "from",
+        "len",
+        "new",
+        "state",
+        "u32",
+        "u8",
+        "usize"
+      ]
+    },
+    "crates/simbiguity-perception-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-perception-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-perception-wasm/src/lib.rs::perception_det_probe",
+        "crates/simbiguity-perception-wasm/src/lib.rs::perception_fingerprint"
+      ],
+      "imports": [
+        "crates/simbiguity-perception-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-perception-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-perception-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-perception-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-perception-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-perception-wasm/src/lib.rs::perception_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-perception-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-perception-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-perception-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "step",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-perception-wasm/src/lib.rs::LAST_ERROR": {
       "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
       "importedBy": [
@@ -16,6 +115,7 @@
     "crates/simbiguity-perception-wasm/src/lib.rs::OUT_BUF": {
       "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-perception-wasm/src/lib.rs::perception_fingerprint",
         "crates/simbiguity-perception-wasm/src/lib.rs::perception_out_len",
         "crates/simbiguity-perception-wasm/src/lib.rs::perception_out_ptr",
         "crates/simbiguity-perception-wasm/src/lib.rs::perception_sdt_eval",
@@ -43,6 +143,48 @@
         "crates/simbiguity-perception-wasm/src/staircase_reaction.rs::perception_staircase_run"
       ],
       "name": "__file_root__"
+    },
+    "crates/simbiguity-perception-wasm/src/lib.rs::perception_det_probe": {
+      "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-perception-wasm/src/determinism.rs::probe"
+      ],
+      "name": "perception_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-perception-wasm/src/lib.rs::perception_det_replay": {
+      "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-perception-wasm/src/determinism.rs::replay"
+      ],
+      "name": "perception_det_replay",
+      "namedMethods": [
+        "replay"
+      ]
+    },
+    "crates/simbiguity-perception-wasm/src/lib.rs::perception_fingerprint": {
+      "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint::new",
+        "crates/simbiguity-perception-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-perception-wasm/src/lib.rs::OUT_BUF"
+      ],
+      "name": "perception_fingerprint",
+      "namedMethods": [
+        "f64s",
+        "finish",
+        "is_empty",
+        "len",
+        "new",
+        "probe",
+        "usize"
+      ]
     },
     "crates/simbiguity-perception-wasm/src/lib.rs::perception_last_error_len": {
       "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
@@ -488,8 +630,31 @@
     }
   },
   "files": {
+    "crates/simbiguity-perception-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-perception-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-perception-wasm/src/lib.rs",
+        "crates/simbiguity-perception-wasm/src/lib.rs",
+        "crates/simbiguity-perception-wasm/src/lib.rs",
+        "crates/simbiguity-perception-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-perception/src/psychometric.rs",
+        "crates/simbiguity-perception/src/psychometric.rs",
+        "crates/simbiguity-perception/src/psychometric.rs",
+        "crates/simbiguity-perception/src/psychometric.rs"
+      ]
+    },
     "crates/simbiguity-perception-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-perception-wasm/src/determinism.rs",
         "crates/simbiguity-perception-wasm/src/retinotopy.rs",
         "crates/simbiguity-perception-wasm/src/staircase_reaction.rs"
       ],
@@ -500,6 +665,11 @@
         "crates/simbiguity-perception-wasm/src/staircase_reaction.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-perception-wasm/src/determinism.rs",
+        "crates/simbiguity-perception-wasm/src/determinism.rs",
+        "crates/simbiguity-perception-wasm/src/determinism.rs",
+        "crates/simbiguity-perception-wasm/src/determinism.rs",
         "crates/simbiguity-perception-wasm/src/retinotopy.rs",
         "crates/simbiguity-perception-wasm/src/retinotopy.rs",
         "crates/simbiguity-perception-wasm/src/retinotopy.rs",

@@ -1,0 +1,356 @@
+{
+  "timestamp": "2026-12-14T19:46:37Z",
+  "title": "Lightning and branching discharges: the dielectric breakdown model, Lichtenberg figures and strike points",
+  "feature": "Lightning and branching discharges: the dielectric breakdown model, Lichtenberg figures and strike points",
+  "type": "feature",
+  "userRequest": "## Summary\n\nLightning, the fern-like Lichtenberg figures burned into wood, and diffusion-limited\ncrystal growth all share one model. The pattern grows where the electric field (or\nthe concentration gradient) is strongest, and that field obeys Laplace's equation\n(Niemeyer, Pietronero & Wiesmann 1984). This plan adds a new engine,\n**`simbiguity-lightning`**: the **dielectric breakdown model** on 2D and 3D grids, with\nthe exponent η setting how branched the discharge is (η = 1 gives DLA-like fractals of\ndimension about 1.7). It also covers strike-point selection over terrain and\nbuildings (taller objects attract strikes; the rolling-sphere method from lightning\nprotection codes) and thunder timing. A game gets a branching bolt to render, where\nit hit, and when the thunder arrives.\n\n## Key Decisions\n\n- **Laplace solve per growth step** with red-black SOR (or multigrid) written in-crate;\n  growth probability ∝ |E|^η; seeded.\n- **Strike points**: the leader starts from cloud height and grows downward; grounded\n  tall objects carry ground potential so they attract it. The rolling-sphere test\n  (45 m radius) is exposed for teaching protection zones.\n- **Outputs**: branch segments with a current weight per segment (for glow and width),\n  the strike point, and thunder delay at a listener (`distance / 343 m/s`) for\n  `simbiguity-audio` through the caller.\n- **Usable alone or inside a game**: implements `Simulation` and `Snapshot` from `simbiguity-core` (fixed step, bit-exact save/restore for undo, replay and lockstep networking), is seeded through `Rng`, answers cheap point queries so a game can sample it without copying grids, and takes and returns plain numbers (slices, `Vec3`, closures) so a caller couples it to other engines without a crate dependency. A game-scale real-time budget test is added, marked `#[ignore = \"realtime_budget\"]` and listed in `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`).\n\n## Implementation\n\n### 1. New engine\n\n**New file**: `crates/simbiguity-lightning/src/lib.rs`\n\nModules `laplace.rs`, `dbm.rs` (`Discharge::new(grid, eta, seed)`, `grow_until_contact`),\n`fractal.rs` (box-counting dimension), `strike.rs` (`strike_point`, `rolling_sphere_protected`),\n`thunder.rs`, `error.rs`.\n\n### 2. Register the new engine\n\n**File**: `repo-rules/src/architecture_tests.rs`\n\nAdd `simbiguity-lightning` to `LAYER_TABLE` as a layer-3 engine (path dependencies on\n`simbiguity-math` and `simbiguity-core` only, `#![no_std]` + `alloc`, opt-in `std`).\nAlso: the layer diagram and table in `ARCHITECTURE.md`; a `lightning` feature (with\n`std` pass-through) in `crates/simbiguity/Cargo.toml` and a re-export plus prelude\ntypes in `crates/simbiguity/src/lib.rs`; `crates/simbiguity-lightning/capabilities.toml` (new);\n`api/simbiguity-lightning.txt` (new, from `cargo run -p xtask -- public-api`); an *Unreleased*\nentry in `CHANGELOG.md`; and a demo entry in `site/demos/manifest.json`.\n\n### 3. Bridge and demo\n\n**New file**: `crates/simbiguity-lightning-wasm/src/lib.rs`\n\n**New file**: `site/demos/lightning/index.html`\n\nA storm over a village: bolts strike the church spire more than the fields; a\nrolling sphere showing protected zones; an η slider from bushy to stringy; a\nLichtenberg figure on a wooden board.\n\n## Reused existing code\n\n- `Simulation`, `Snapshot` from `crates/simbiguity-core/src/simulation.rs`\n- `Rng` from `crates/simbiguity-core/src/rng.rs`\n- `Lockstep` from `crates/simbiguity-core/src/lockstep.rs` (stepping it beside other engines)\n- `measure_interleaved_ratio`, `check_ratio_budget` from `crates/simbiguity-core/src/timing.rs`\n- `Vec2`, `Vec3` from `crates/simbiguity-math/src/vec.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `laplace_solver_residual` | 0 | ≤ 1e-8 | required | max residual after solve |\n| `dbm_eta_one_fractal_dimension` | 1.75 | ±0.08 | target | 2D, box counting |\n| `eta_zero_is_compact` | 1.95 | ±0.05 | target | 2D Eden-like cluster |\n| `tall_mast_attracts_strikes` | > 0.5 | — | target | share of 100 seeded strikes hitting the mast |\n| `thunder_delay_at_1029_m` | 3.0 s | ±1e-9 | required | 343 m/s |\n| `lightning_deterministic` | 0 | 0 | required | same seed → identical bolt |\n| `bolt_128x256_grow` | ≤ 16 ms | — | advisory | one complete bolt |\n\n## Scenarios to Demonstrate\n\n- A night storm with bolts and delayed thunder\n- A lightning rod protecting a house (rolling sphere)\n- η swept from compact to stringy\n- A Lichtenberg figure spreading across a plank",
+  "description": "Added the no_std Layer-3 simbiguity-lightning engine implementing the Niemeyer-Pietronero-Wiesmann dielectric breakdown model on 2D and 3D grids with geometric multigrid and red-black SOR Laplace solvers, box-counting fractal dimension analysis, IEC 62305 rolling-sphere strike protection zones, acoustic thunder delay timing, and Simulation/Snapshot/Lockstep support. Registered the engine across the workspace architecture, facade crate, capabilities, public API listing, real-time budget inventory, WASM size budgets and report, and shipped the simbiguity-lightning-wasm scalar and SIMD bridges alongside the interactive site/demos/lightning/ browser demo with four captured scenarios (night storm over a village, rolling-sphere protection over a house, branching exponent eta sweep, and Lichtenberg figure on a wooden plank). Scope verdict: delivered all 13 this-cycle deliverables (plan-1-5d89-new-engine, plan-2-5d89-register-the-new-engine, plan-3-5d89-bridge-and-demo, plan-file-5d89-crates-simbiguity-lightning-src, plan-file-5d89-crates-simbiguity-lightning-wasm, plan-file-5d89-site-demos-lightning-index-html, plan-value-5d89-laplace-solver-residual, plan-value-5d89-dbm-eta-one-fractal-dimension, plan-value-5d89-eta-zero-is-compact, plan-value-5d89-tall-mast-attracts-strikes, plan-value-5d89-thunder-delay-at-1029-m, plan-value-5d89-lightning-deterministic, and plan-value-5d89-bolt-128x256-grow); none deferred; all 13 rows are marked decided by agent based on independent plan review (13 delivered, 0 partly, 0 missing) under the waived check-in.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/check_budgets_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 13 delivered, 0 partly, 0 missing — 86s, 176780 tokens\n  - `plan-1-5d89-new-engine`: delivered (crates/simbiguity-lightning/src/lib.rs:34)\n  - `plan-2-5d89-register-the-new-engine`: delivered (repo-rules/src/architecture_tests.rs:73)\n  - `plan-3-5d89-bridge-and-demo`: delivered (crates/simbiguity-lightning-wasm/src/lib.rs:80)\n  - `plan-file-5d89-crates-simbiguity-lightning-src`: delivered (crates/simbiguity-lightning/src/lib.rs:1)\n  - `plan-file-5d89-crates-simbiguity-lightning-wasm`: delivered (crates/simbiguity-lightning-wasm/src/lib.rs:1)\n  - `plan-file-5d89-site-demos-lightning-index-html`: delivered (site/demos/lightning/index.html:1)\n  - `plan-value-5d89-laplace-solver-residual`: delivered (crates/simbiguity-lightning/src/laplace/mod.rs:45)\n  - `plan-value-5d89-dbm-eta-one-fractal-dimension`: delivered (crates/simbiguity-lightning/src/dbm/mod.rs:497)\n  - `plan-value-5d89-eta-zero-is-compact`: delivered (crates/simbiguity-lightning/src/dbm/mod.rs:511)\n  - `plan-value-5d89-tall-mast-attracts-strikes`: delivered (crates/simbiguity-lightning/src/strike.rs:385)\n  - `plan-value-5d89-thunder-delay-at-1029-m`: delivered (crates/simbiguity-lightning/src/thunder.rs:112)\n  - `plan-value-5d89-lightning-deterministic`: delivered (crates/simbiguity-lightning/src/dbm/mod.rs:536)\n  - `plan-value-5d89-bolt-128x256-grow`: delivered (crates/simbiguity-lightning/tests/realtime_budget.rs:30)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/lightning-and-branching-discharges-the-dielectric-breakdown-model-lichtenberg-figures-and-strike-points.md\t.codeyam/plans/completed/lightning-and-branching-discharges-the-dielectric-breakdown-model-lichtenberg-figures-and-strike-points.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".github/workflows/codeyam-protection.yml",
+      "status": "added"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/wasm-size-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-lightning-demo-js.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/lightning-branching-exponent-eta-sweep.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/lightning-lichtenberg-figure-on-a-wooden-plank.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/lightning-night-storm-over-a-village.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/lightning-rolling-sphere-protection-over-a-house.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-lightning-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-lightning.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning-wasm/src/presets.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning-wasm/src/scenes.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/src/dbm/config.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/src/dbm/growth.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/src/dbm/helpers.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/src/dbm/mod.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/src/fractal.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/src/laplace/mod.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/src/strike.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/src/thunder.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/tests/realtime_budget.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/components/components.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/components/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/components/readouts-panel.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/components/scene-copy.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/components/tabs.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/copy.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/format.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/format.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/render-bolt.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/render-structures.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/render.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/render.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/lightning-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/lightning.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 18,
+    "dependencyGraph": 186
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Lightning - Branching Exponent Eta Sweep",
+      "screenshotPath": "lightning-branching-exponent-eta-sweep--desktop.png"
+    },
+    {
+      "name": "Lightning - Lichtenberg Figure on a Wooden Plank",
+      "screenshotPath": "lightning-lichtenberg-figure-on-a-wooden-plank--desktop.png"
+    },
+    {
+      "name": "Lightning - Night Storm Over a Village",
+      "screenshotPath": "lightning-night-storm-over-a-village--desktop.png"
+    },
+    {
+      "name": "Lightning - Rolling Sphere Protection Over a House",
+      "screenshotPath": "lightning-rolling-sphere-protection-over-a-house--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1951,
+    "passed": 1930,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 14,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3860,
+        "passed": 3846
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

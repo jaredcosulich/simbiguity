@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caustics: Sunlight on a Pool Floor · simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f5f2;
+      --card: #ffffff;
+      --ink: #1b1f27;
+      --muted: #5b6170;
+      --border: #dfddd6;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --accent-ink: #075985;
+    }
+    html { background: var(--bg); }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      max-width: 1180px;
+      margin: 0.75rem auto 1.5rem;
+      padding: 0 1.25rem;
+      line-height: 1.42;
+      color: var(--ink);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      margin-bottom: 0.2rem;
+    }
+    h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
+    .back-link { color: var(--muted); text-decoration: none; font-size: 0.88rem; }
+    .back-link:hover { color: var(--ink); text-decoration: underline; }
+    .lede { color: var(--muted); margin: 0.15rem 0 0.65rem; max-width: 96ch; font-size: 0.9rem; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem 0.9rem;
+      margin: 0.4rem 0 0.6rem;
+      align-items: center;
+    }
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+    }
+    .toolbar-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-right: 0.15rem;
+    }
+    .preset-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+    }
+    button {
+      font: inherit;
+      font-size: 0.84rem;
+      padding: 0.32rem 0.78rem;
+      border-radius: 999px;
+      border: 1px solid #c9c6bd;
+      background: var(--card);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--ink); }
+    .preset-tabs button[aria-selected="true"],
+    .seg-tabs button[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+    .seg-tabs button[data-basin][aria-selected="true"] {
+      background: var(--accent-ink);
+      border-color: var(--accent-ink);
+    }
+    button.action-btn {
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      border-color: #7dd3fc;
+      font-weight: 600;
+    }
+    button.action-btn:hover { border-color: var(--accent); }
+
+    .summary-bar {
+      background: #efede6;
+      border-left: 3px solid var(--accent);
+      padding: 0.45rem 0.8rem;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.86rem;
+      margin-bottom: 0.7rem;
+    }
+    #status-msg {
+      padding: 0.45rem 0.8rem;
+      border-radius: 6px;
+      margin-bottom: 0.65rem;
+      font-size: 0.85rem;
+      background: #eef2ff;
+    }
+    #status-msg.error { background: #fee2e2; color: #991b1b; }
+    #status-msg[hidden] { display: none; }
+
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 21rem;
+      gap: 0.9rem;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .stage { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.8rem 0.95rem;
+    }
+    .card h2 { margin: 0 0 0.25rem; font-size: 0.98rem; }
+    .card-note { color: var(--muted); font-size: 0.81rem; margin: 0 0 0.55rem; }
+
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #0c334a;
+      border: 1px solid #cbd5e1;
+    }
+    #view-3d {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    #view-3d.orbit-cursor { cursor: grab; }
+    #view-3d.orbit-cursor:active { cursor: grabbing; }
+    .viewport-hint {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.42rem;
+    }
+    .viewport-hint strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .unsupported {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      padding: 1.5rem;
+      text-align: center;
+      font-size: 0.92rem;
+    }
+    .unsupported[hidden] { display: none; }
+
+    .depth-card { margin-top: 0.8rem; }
+    #depth-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+      border-radius: 6px;
+      background: #fafaf8;
+      border: 1px solid var(--border);
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .control-row[hidden] { display: none; }
+    .control-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      font-weight: 500;
+    }
+    .control-row .val {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: var(--accent-ink);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      margin: 0;
+    }
+    .range-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+    .action-row {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .action-row button { flex: 1; }
+
+    .readouts {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0.3rem 0.6rem;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      margin: 0.85rem 0 0;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; white-space: nowrap; }
+
+    .explain {
+      margin-top: 0.9rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .explain p { margin: 0.3rem 0; }
+    .explain code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      color: var(--ink);
+      background: #efede6;
+      padding: 0.05rem 0.3rem;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Caustics: sunlit 3D pool &amp; dispersive RGB light</h1>
+    <a class="back-link" href="../../">← All simbiguity demos</a>
+  </header>
+  <p class="lede">
+    Sunlight refracting through a wavy water surface splits by wavelength (<code>n<sub>R</sub> = 1.331</code>,
+    <code>n<sub>G</sub> = 1.335</code>, <code>n<sub>B</sub> = 1.340</code>), projecting luminous red-gold and cyan-blue
+    caustic filaments across submerged tiles and river pebbles beneath a Fresnel-refracting water surface with
+    Beer–Lambert depth absorption.
+  </p>
+
+  <div class="toolbar">
+    <div class="toolbar-group seg-tabs" role="tablist" aria-label="Basin environment">
+      <span class="toolbar-label">Basin</span>
+      <button role="tab" data-basin="pool" aria-selected="true">Sunlit Pool</button>
+      <button role="tab" data-basin="creek" aria-selected="false">Pebble Creek</button>
+    </div>
+
+    <div class="toolbar-group preset-tabs" role="tablist" aria-label="Wave presets">
+      <span class="toolbar-label">Surface</span>
+      <button role="tab" data-preset="still" aria-selected="false">Still pool</button>
+      <button role="tab" data-preset="ripples" aria-selected="true">Gentle ripples</button>
+      <button role="tab" data-preset="drop" aria-selected="false">Single drop</button>
+      <button role="tab" data-preset="lens" aria-selected="false">Water lens (f = 1.00 m)</button>
+    </div>
+
+    <div class="toolbar-group seg-tabs" role="tablist" aria-label="Pointer interaction mode">
+      <span class="toolbar-label">Pointer</span>
+      <button role="tab" data-mode="poke" aria-selected="true">Ripple Poke</button>
+      <button role="tab" data-mode="orbit" aria-selected="false">Orbit 3D</button>
+    </div>
+  </div>
+
+  <div class="summary-bar" id="summary-bar">
+    Loading…
+  </div>
+  <div id="status-msg" hidden></div>
+
+  <div class="stage">
+    <div>
+      <div class="card">
+        <div class="viewport-wrap">
+          <canvas id="view-3d" width="960" height="600"
+            aria-label="3D sunlit pool with dispersive RGB spectral caustics rendered via WebGL2"></canvas>
+          <div class="unsupported" id="unsupported" hidden><p></p></div>
+        </div>
+        <div class="viewport-hint">
+          <strong id="basin-caption">Sunlit ceramic pool · Fresnel water · HDR caustics</strong>
+          <span id="mode-hint">Click or drag water to poke ripples · Shift+drag to orbit · Scroll to zoom</span>
+        </div>
+      </div>
+
+      <div class="card depth-card">
+        <h2>Caustic sharpness vs pool depth</h2>
+        <p class="card-note" id="depth-note">
+          Peak floor irradiance ratio across depth (0.25 m to 2.50 m): caustics sharpen to a focus at one depth and blur past it.
+        </p>
+        <canvas id="depth-canvas" width="760" height="155"
+          aria-label="Plot of peak caustic irradiance ratio versus pool depth"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="controls">
+        <div class="control-row">
+          <label for="slider-depth">Water depth <span class="val" id="val-depth">1.00 m</span></label>
+          <input type="range" id="slider-depth" min="0.25" max="2.50" step="0.05" value="1.00">
+          <div class="range-scale"><span>0.25 m (shallow)</span><span>1.00 m</span><span>2.50 m (deep)</span></div>
+        </div>
+
+        <div class="control-row">
+          <label for="slider-sun">Sun elevation <span class="val" id="val-sun">75°</span></label>
+          <input type="range" id="slider-sun" min="20" max="90" step="1" value="75">
+          <div class="range-scale"><span>20° (golden hour)</span><span>55°</span><span>90° (noon)</span></div>
+        </div>
+
+        <div class="control-row">
+          <label for="slider-dispersion">Chromatic dispersion <span class="val" id="val-dispersion">1.0× (physical)</span></label>
+          <input type="range" id="slider-dispersion" min="0.0" max="3.0" step="0.1" value="1.0">
+          <div class="range-scale"><span>0× (mono)</span><span>1× (water)</span><span>3× (prism)</span></div>
+        </div>
+
+        <div class="control-row" id="row-radius" hidden>
+          <label for="slider-radius">Water-lens radius R <span class="val" id="val-radius">0.25 m</span></label>
+          <input type="range" id="slider-radius" min="0.15" max="0.45" step="0.01" value="0.25">
+          <div class="range-scale"><span>0.15 m</span><span>0.25 m</span><span>0.45 m</span></div>
+        </div>
+
+        <div class="action-row">
+          <button id="btn-drop" class="action-btn" type="button">Drop ripple</button>
+          <button id="btn-play" type="button">Pause</button>
+          <button id="btn-reset" type="button">Reset view</button>
+        </div>
+      </div>
+
+      <dl class="readouts">
+        <dt>Refractive index (R / G / B)</dt><dd id="ro-nrgb">1.331 / 1.335 / 1.340</dd>
+        <dt>Fresnel transmittance (T)</dt><dd id="ro-transmittance">–</dd>
+        <dt>Mean floor ratio</dt><dd id="ro-mean">–</dd>
+        <dt>Peak caustic brightness</dt><dd id="ro-peak">–</dd>
+        <dt>Energy conservation error</dt><dd id="ro-energy">–</dd>
+        <dt>Water-lens focus f = nR/(n−1)</dt><dd id="ro-focus">–</dd>
+        <dt>Chromatic focus shift Δf (R−B)</dt><dd id="ro-fsep">–</dd>
+      </dl>
+
+      <div class="explain">
+        <p>
+          <strong>Chromatic dispersion:</strong> Blue light (<code>n = 1.340</code>) bends slightly more than red
+          (<code>n = 1.331</code>), focusing shallower and painting delicate spectral fringes along intense caustic ridges.
+        </p>
+        <p>
+          <strong>Energy conservation:</strong> Each RGB channel independently conserves transmitted sunlight power
+          to machine precision while Beer–Lambert absorption tints deeper water turquoise.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

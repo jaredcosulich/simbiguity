@@ -14,6 +14,22 @@
 //! near-infrared spectroscopy (**fNIRS**) and for checking subsurface
 //! scattering parameters against physics.
 //!
+//! # Quickstart
+//!
+//! See `examples/turbid_quickstart.rs` for the full diffusion-theory and
+//! Modified Beer–Lambert fNIRS example
+//! (`cargo run -p simbiguity-turbid --example turbid_quickstart`).
+//!
+//! ```
+//! use simbiguity_turbid::OpticalMedium;
+//!
+//! let med = OpticalMedium::from_reduced_per_mm(0.01, 1.0, 0.85, 1.40).unwrap();
+//! let mu_eff_per_mm = med.effective_attenuation() * 1.0e-3;
+//! let depth_mm = med.penetration_depth() * 1.0e3;
+//! assert!((mu_eff_per_mm - 0.17407).abs() / 0.17407 <= 0.001);
+//! assert!((depth_mm - 5.745).abs() / 5.745 <= 0.001);
+//! ```
+//!
 //! ## Two Models That Check Each Other
 //!
 //! - **[`diffusion`]**: effective attenuation `μ_eff = √(3 μ_a (μ_a + μ_s′))`,

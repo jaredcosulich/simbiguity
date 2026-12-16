@@ -1,8 +1,50 @@
 {
   "entities": {
+    "crates/simbiguity-signals-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-signals-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-signals-wasm/src/determinism.rs::replay",
+        "crates/simbiguity-signals-wasm/src/lib.rs::signals_det_probe",
+        "crates/simbiguity-signals-wasm/src/lib.rs::signals_fingerprint"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs::eval_epochs",
+        "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs::eval_sync",
+        "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs::eval_alias",
+        "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs::eval_filter"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "clamp",
+        "f64s",
+        "finish",
+        "from",
+        "len",
+        "min",
+        "new",
+        "saturating_mul",
+        "u32",
+        "usize"
+      ]
+    },
+    "crates/simbiguity-signals-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-signals-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-signals-wasm/src/lib.rs::signals_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-signals-wasm/src/determinism.rs::probe"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "saturating_add"
+      ]
+    },
     "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs::eval_epochs": {
       "filePath": "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs",
       "importedBy": [
+        "crates/simbiguity-signals-wasm/src/determinism.rs::probe",
         "crates/simbiguity-signals-wasm/src/lib.rs::signals_epochs_eval"
       ],
       "imports": [
@@ -34,6 +76,7 @@
     "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs::eval_sync": {
       "filePath": "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs",
       "importedBy": [
+        "crates/simbiguity-signals-wasm/src/determinism.rs::probe",
         "crates/simbiguity-signals-wasm/src/lib.rs::signals_sync_eval"
       ],
       "imports": [
@@ -75,6 +118,7 @@
     "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs::eval_alias": {
       "filePath": "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs",
       "importedBy": [
+        "crates/simbiguity-signals-wasm/src/determinism.rs::probe",
         "crates/simbiguity-signals-wasm/src/lib.rs::signals_alias_eval"
       ],
       "imports": [
@@ -104,6 +148,7 @@
     "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs::eval_filter": {
       "filePath": "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs",
       "importedBy": [
+        "crates/simbiguity-signals-wasm/src/determinism.rs::probe",
         "crates/simbiguity-signals-wasm/src/lib.rs::signals_filter_eval"
       ],
       "imports": [
@@ -199,6 +244,7 @@
       "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-signals-wasm/src/lib.rs::fail",
+        "crates/simbiguity-signals-wasm/src/lib.rs::signals_fingerprint",
         "crates/simbiguity-signals-wasm/src/lib.rs::signals_out_len",
         "crates/simbiguity-signals-wasm/src/lib.rs::signals_out_ptr",
         "crates/simbiguity-signals-wasm/src/lib.rs::store_result"
@@ -260,6 +306,28 @@
       ],
       "name": "signals_alias_eval"
     },
+    "crates/simbiguity-signals-wasm/src/lib.rs::signals_det_probe": {
+      "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-signals-wasm/src/determinism.rs::probe"
+      ],
+      "name": "signals_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-signals-wasm/src/lib.rs::signals_det_replay": {
+      "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-signals-wasm/src/determinism.rs::replay"
+      ],
+      "name": "signals_det_replay",
+      "namedMethods": [
+        "replay"
+      ]
+    },
     "crates/simbiguity-signals-wasm/src/lib.rs::signals_epochs_eval": {
       "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
       "importedBy": [],
@@ -279,6 +347,26 @@
         "crates/simbiguity-signals-wasm/src/lib.rs::store_result"
       ],
       "name": "signals_filter_eval"
+    },
+    "crates/simbiguity-signals-wasm/src/lib.rs::signals_fingerprint": {
+      "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint::new",
+        "crates/simbiguity-signals-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-signals-wasm/src/lib.rs::OUT_F64"
+      ],
+      "name": "signals_fingerprint",
+      "namedMethods": [
+        "f64s",
+        "finish",
+        "is_empty",
+        "len",
+        "new",
+        "probe",
+        "usize"
+      ]
     },
     "crates/simbiguity-signals-wasm/src/lib.rs::signals_last_error_len": {
       "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
@@ -351,11 +439,32 @@
     }
   },
   "files": {
+    "crates/simbiguity-signals-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-signals-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-signals-wasm/src/lib.rs",
+        "crates/simbiguity-signals-wasm/src/lib.rs",
+        "crates/simbiguity-signals-wasm/src/lib.rs",
+        "crates/simbiguity-signals-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs",
+        "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs",
+        "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs",
+        "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs"
+      ]
+    },
     "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs": {
       "declaredBy": [
         "crates/simbiguity-signals-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-signals-wasm/src/determinism.rs",
+        "crates/simbiguity-signals-wasm/src/determinism.rs",
         "crates/simbiguity-signals-wasm/src/lib.rs",
         "crates/simbiguity-signals-wasm/src/lib.rs",
         "crates/simbiguity-signals-wasm/src/lib.rs"
@@ -378,6 +487,8 @@
         "crates/simbiguity-signals-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-signals-wasm/src/determinism.rs",
+        "crates/simbiguity-signals-wasm/src/determinism.rs",
         "crates/simbiguity-signals-wasm/src/lib.rs",
         "crates/simbiguity-signals-wasm/src/lib.rs",
         "crates/simbiguity-signals-wasm/src/lib.rs"
@@ -405,11 +516,17 @@
     },
     "crates/simbiguity-signals-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-signals-wasm/src/determinism.rs",
         "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs",
         "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs"
       ],
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-signals-wasm/src/determinism.rs",
+        "crates/simbiguity-signals-wasm/src/determinism.rs",
+        "crates/simbiguity-signals-wasm/src/determinism.rs",
+        "crates/simbiguity-signals-wasm/src/determinism.rs",
         "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs",
         "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs",
         "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs",

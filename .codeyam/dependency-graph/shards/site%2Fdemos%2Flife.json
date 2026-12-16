@@ -9,6 +9,14 @@
       "imports": [],
       "name": "LV_PRESETS"
     },
+    "site/demos/life/controls.js::__file_root__": {
+      "filePath": "site/demos/life/controls.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/life/spatial-controls.js::bindSpatialControls"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/life/controls.js::bindControls": {
       "filePath": "site/demos/life/controls.js",
       "importedBy": [
@@ -26,6 +34,8 @@
       ],
       "imports": [
         "site/demos/life/controls.js::parentOptions",
+        "site/demos/life/spatial-controls.js::spatialControlView",
+        "site/demos/life/state.js::DAISYWORLD_PRESETS",
         "site/demos/life/state.js::GARDEN_PRESETS",
         "site/demos/life/state.js::SCENE_META",
         "site/demos/life/state.js::SCENE_SLUGS"
@@ -59,7 +69,8 @@
         "site/demos/life/demo.js::main"
       ],
       "imports": [
-        "site/demos/life/controls.js::controlStates"
+        "site/demos/life/controls.js::controlStates",
+        "site/demos/life/spatial-controls.js::syncSpatialControls"
       ],
       "name": "syncControls"
     },
@@ -128,6 +139,92 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/life/daisyworld-globe.js::buildDaisyPatches": {
+      "filePath": "site/demos/life/daisyworld-globe.js",
+      "importedBy": [
+        "site/demos/life/daisyworld-globe.js::drawPlanetBody",
+        "site/demos/life/daisyworld-globe.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "buildDaisyPatches"
+    },
+    "site/demos/life/daisyworld-globe.js::drawDaisyPatch": {
+      "filePath": "site/demos/life/daisyworld-globe.js",
+      "importedBy": [
+        "site/demos/life/daisyworld-globe.js::drawPlanetBody"
+      ],
+      "imports": [],
+      "name": "drawDaisyPatch"
+    },
+    "site/demos/life/daisyworld-globe.js::drawDaisyworldGlobe": {
+      "filePath": "site/demos/life/daisyworld-globe.js",
+      "importedBy": [
+        "site/demos/life/daisyworld-globe.test.js::__file_root__",
+        "site/demos/life/demo.js::main"
+      ],
+      "imports": [
+        "site/demos/life/daisyworld-globe.js::drawGlobeTelemetry",
+        "site/demos/life/daisyworld-globe.js::drawHostStar",
+        "site/demos/life/daisyworld-globe.js::drawPlanetBody",
+        "site/demos/life/daisyworld-globe.js::drawStarfieldBackdrop"
+      ],
+      "name": "drawDaisyworldGlobe"
+    },
+    "site/demos/life/daisyworld-globe.js::drawGlobeTelemetry": {
+      "filePath": "site/demos/life/daisyworld-globe.js",
+      "importedBy": [
+        "site/demos/life/daisyworld-globe.js::drawDaisyworldGlobe"
+      ],
+      "imports": [],
+      "name": "drawGlobeTelemetry"
+    },
+    "site/demos/life/daisyworld-globe.js::drawHostStar": {
+      "filePath": "site/demos/life/daisyworld-globe.js",
+      "importedBy": [
+        "site/demos/life/daisyworld-globe.js::drawDaisyworldGlobe"
+      ],
+      "imports": [],
+      "name": "drawHostStar"
+    },
+    "site/demos/life/daisyworld-globe.js::drawPlanetBody": {
+      "filePath": "site/demos/life/daisyworld-globe.js",
+      "importedBy": [
+        "site/demos/life/daisyworld-globe.js::drawDaisyworldGlobe"
+      ],
+      "imports": [
+        "site/demos/life/daisyworld-globe.js::buildDaisyPatches",
+        "site/demos/life/daisyworld-globe.js::drawDaisyPatch",
+        "site/demos/life/daisyworld-globe.js::temperatureHaloColor"
+      ],
+      "name": "drawPlanetBody"
+    },
+    "site/demos/life/daisyworld-globe.js::drawStarfieldBackdrop": {
+      "filePath": "site/demos/life/daisyworld-globe.js",
+      "importedBy": [
+        "site/demos/life/daisyworld-globe.js::drawDaisyworldGlobe"
+      ],
+      "imports": [],
+      "name": "drawStarfieldBackdrop"
+    },
+    "site/demos/life/daisyworld-globe.js::temperatureHaloColor": {
+      "filePath": "site/demos/life/daisyworld-globe.js",
+      "importedBy": [
+        "site/demos/life/daisyworld-globe.js::drawPlanetBody",
+        "site/demos/life/daisyworld-globe.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "temperatureHaloColor"
+    },
+    "site/demos/life/daisyworld-globe.test.js::__file_root__": {
+      "filePath": "site/demos/life/daisyworld-globe.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/life/daisyworld-globe.js::buildDaisyPatches",
+        "site/demos/life/daisyworld-globe.js::drawDaisyworldGlobe",
+        "site/demos/life/daisyworld-globe.js::temperatureHaloColor"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/life/demo.js::__file_root__": {
       "filePath": "site/demos/life/demo.js",
       "importedBy": [
@@ -138,6 +235,14 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/life/demo.js::applySceneState": {
+      "filePath": "site/demos/life/demo.js",
+      "importedBy": [
+        "site/demos/life/demo.js::main"
+      ],
+      "imports": [],
+      "name": "applySceneState"
+    },
     "site/demos/life/demo.js::main": {
       "filePath": "site/demos/life/demo.js",
       "importedBy": [],
@@ -146,7 +251,13 @@
         "site/demos/life/controls.js::lvPresetValues",
         "site/demos/life/controls.js::syncControls",
         "site/demos/life/cross-panel.js::writeCrossArtifacts",
+        "site/demos/life/daisyworld-globe.js::drawDaisyworldGlobe",
+        "site/demos/life/demo.js::applySceneState",
         "site/demos/life/readouts.js::writeReadouts",
+        "site/demos/life/spatial-controller.js::bindSpatialCanvasBrush",
+        "site/demos/life/spatial-controller.js::createSpatialController",
+        "site/demos/life/spatial-map.js::drawSpatialMap",
+        "site/demos/life/state.js::DAISYWORLD_PRESETS",
         "site/demos/life/state.js::GARDEN_PRESETS",
         "site/demos/life/state.js::defaultSceneState",
         "site/demos/life/state.js::hashFromState",
@@ -205,6 +316,140 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/life/spatial-controller.js::__file_root__": {
+      "filePath": "site/demos/life/spatial-controller.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/life/spatial-map.js::clientToLandscapeUv"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/life/spatial-controller.js::bindSpatialCanvasBrush": {
+      "filePath": "site/demos/life/spatial-controller.js",
+      "importedBy": [
+        "site/demos/life/demo.js::main",
+        "site/demos/life/spatial-controller.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "bindSpatialCanvasBrush"
+    },
+    "site/demos/life/spatial-controller.js::createSpatialController": {
+      "filePath": "site/demos/life/spatial-controller.js",
+      "importedBy": [
+        "site/demos/life/demo.js::main",
+        "site/demos/life/spatial-controller.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/life/state.js::SPATIAL_PRESETS",
+        "site/demos/life/state.js::hashFromState"
+      ],
+      "name": "createSpatialController"
+    },
+    "site/demos/life/spatial-controller.test.js::__file_root__": {
+      "filePath": "site/demos/life/spatial-controller.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/life/spatial-controller.js::bindSpatialCanvasBrush",
+        "site/demos/life/spatial-controller.js::createSpatialController",
+        "site/demos/life/spatial-controls.js::spatialControlView",
+        "site/demos/life/spatial-map.js::clientToLandscapeUv",
+        "site/demos/life/state.js::defaultSceneState",
+        "site/demos/life/state.js::hashFromState"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/life/spatial-controls.js::bindSpatialControls": {
+      "filePath": "site/demos/life/spatial-controls.js",
+      "importedBy": [
+        "site/demos/life/controls.js::__file_root__",
+        "site/demos/life/spatial-controls.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "bindSpatialControls"
+    },
+    "site/demos/life/spatial-controls.js::spatialControlView": {
+      "filePath": "site/demos/life/spatial-controls.js",
+      "importedBy": [
+        "site/demos/life/controls.js::controlStates",
+        "site/demos/life/spatial-controller.test.js::__file_root__",
+        "site/demos/life/spatial-controls.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/life/spatial-map.js::spatialChartMeta",
+        "site/demos/life/state.js::SPATIAL_PRESETS"
+      ],
+      "name": "spatialControlView"
+    },
+    "site/demos/life/spatial-controls.js::syncSpatialControls": {
+      "filePath": "site/demos/life/spatial-controls.js",
+      "importedBy": [
+        "site/demos/life/controls.js::syncControls",
+        "site/demos/life/spatial-controls.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "syncSpatialControls"
+    },
+    "site/demos/life/spatial-controls.test.js::__file_root__": {
+      "filePath": "site/demos/life/spatial-controls.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/life/spatial-controls.js::bindSpatialControls",
+        "site/demos/life/spatial-controls.js::spatialControlView",
+        "site/demos/life/spatial-controls.js::syncSpatialControls",
+        "site/demos/life/state.js::defaultSceneState"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/life/spatial-map.js::clientToLandscapeUv": {
+      "filePath": "site/demos/life/spatial-map.js",
+      "importedBy": [
+        "site/demos/life/spatial-controller.js::__file_root__",
+        "site/demos/life/spatial-controller.test.js::__file_root__",
+        "site/demos/life/spatial-map.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "clientToLandscapeUv"
+    },
+    "site/demos/life/spatial-map.js::drawSpatialMap": {
+      "filePath": "site/demos/life/spatial-map.js",
+      "importedBy": [
+        "site/demos/life/demo.js::main",
+        "site/demos/life/spatial-map.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "drawSpatialMap"
+    },
+    "site/demos/life/spatial-map.js::spatialChartMeta": {
+      "filePath": "site/demos/life/spatial-map.js",
+      "importedBy": [
+        "site/demos/life/spatial-controls.js::spatialControlView",
+        "site/demos/life/spatial-map.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "spatialChartMeta"
+    },
+    "site/demos/life/spatial-map.test.js::__file_root__": {
+      "filePath": "site/demos/life/spatial-map.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/life/spatial-map.js::clientToLandscapeUv",
+        "site/demos/life/spatial-map.js::drawSpatialMap",
+        "site/demos/life/spatial-map.js::spatialChartMeta"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/life/state.js::DAISYWORLD_PRESETS": {
+      "filePath": "site/demos/life/state.js",
+      "importedBy": [
+        "site/demos/life/controls.js::controlStates",
+        "site/demos/life/demo.js::main",
+        "site/demos/life/state.js::defaultSceneState",
+        "site/demos/life/state.js::stateFromHash",
+        "site/demos/life/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "DAISYWORLD_PRESETS"
+    },
     "site/demos/life/state.js::GARDEN_PRESETS": {
       "filePath": "site/demos/life/state.js",
       "importedBy": [
@@ -237,17 +482,33 @@
       "imports": [],
       "name": "SCENE_SLUGS"
     },
+    "site/demos/life/state.js::SPATIAL_PRESETS": {
+      "filePath": "site/demos/life/state.js",
+      "importedBy": [
+        "site/demos/life/spatial-controller.js::createSpatialController",
+        "site/demos/life/spatial-controls.js::spatialControlView",
+        "site/demos/life/state.js::defaultSceneState",
+        "site/demos/life/state.js::stateFromHash",
+        "site/demos/life/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "SPATIAL_PRESETS"
+    },
     "site/demos/life/state.js::defaultSceneState": {
       "filePath": "site/demos/life/state.js",
       "importedBy": [
         "site/demos/life/controls.test.js::__file_root__",
         "site/demos/life/demo.js::main",
+        "site/demos/life/spatial-controller.test.js::__file_root__",
+        "site/demos/life/spatial-controls.test.js::__file_root__",
         "site/demos/life/state.js::stateFromHash",
         "site/demos/life/state.test.js::__file_root__"
       ],
       "imports": [
+        "site/demos/life/state.js::DAISYWORLD_PRESETS",
         "site/demos/life/state.js::GARDEN_PRESETS",
-        "site/demos/life/state.js::SCENE_META"
+        "site/demos/life/state.js::SCENE_META",
+        "site/demos/life/state.js::SPATIAL_PRESETS"
       ],
       "name": "defaultSceneState"
     },
@@ -255,6 +516,8 @@
       "filePath": "site/demos/life/state.js",
       "importedBy": [
         "site/demos/life/demo.js::main",
+        "site/demos/life/spatial-controller.js::createSpatialController",
+        "site/demos/life/spatial-controller.test.js::__file_root__",
         "site/demos/life/state.test.js::__file_root__"
       ],
       "imports": [
@@ -269,7 +532,9 @@
         "site/demos/life/state.test.js::__file_root__"
       ],
       "imports": [
+        "site/demos/life/state.js::DAISYWORLD_PRESETS",
         "site/demos/life/state.js::GARDEN_PRESETS",
+        "site/demos/life/state.js::SPATIAL_PRESETS",
         "site/demos/life/state.js::defaultSceneState"
       ],
       "name": "stateFromHash"
@@ -278,9 +543,11 @@
       "filePath": "site/demos/life/state.test.js",
       "importedBy": [],
       "imports": [
+        "site/demos/life/state.js::DAISYWORLD_PRESETS",
         "site/demos/life/state.js::GARDEN_PRESETS",
         "site/demos/life/state.js::SCENE_META",
         "site/demos/life/state.js::SCENE_SLUGS",
+        "site/demos/life/state.js::SPATIAL_PRESETS",
         "site/demos/life/state.js::defaultSceneState",
         "site/demos/life/state.js::hashFromState",
         "site/demos/life/state.js::stateFromHash"
@@ -295,6 +562,7 @@
         "site/demos/life/demo.js"
       ],
       "imports": [
+        "site/demos/life/spatial-controls.js",
         "site/demos/life/state.js"
       ]
     },
@@ -318,6 +586,19 @@
         "site/demos/life/cross-panel.js"
       ]
     },
+    "site/demos/life/daisyworld-globe.js": {
+      "importedBy": [
+        "site/demos/life/daisyworld-globe.test.js",
+        "site/demos/life/demo.js"
+      ],
+      "imports": []
+    },
+    "site/demos/life/daisyworld-globe.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/life/daisyworld-globe.js"
+      ]
+    },
     "site/demos/life/demo.js": {
       "importedBy": [
         "site/demos/life/index.html"
@@ -325,7 +606,10 @@
       "imports": [
         "site/demos/life/controls.js",
         "site/demos/life/cross-panel.js",
+        "site/demos/life/daisyworld-globe.js",
         "site/demos/life/readouts.js",
+        "site/demos/life/spatial-controller.js",
+        "site/demos/life/spatial-map.js",
         "site/demos/life/state.js",
         "site/js/boot.js",
         "site/js/chart-canvas.js",
@@ -351,11 +635,68 @@
         "site/demos/life/readouts.js"
       ]
     },
+    "site/demos/life/spatial-controller.js": {
+      "importedBy": [
+        "site/demos/life/demo.js",
+        "site/demos/life/spatial-controller.test.js"
+      ],
+      "imports": [
+        "site/demos/life/spatial-map.js",
+        "site/demos/life/state.js"
+      ]
+    },
+    "site/demos/life/spatial-controller.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/life/spatial-controller.js",
+        "site/demos/life/spatial-controls.js",
+        "site/demos/life/spatial-map.js",
+        "site/demos/life/state.js"
+      ]
+    },
+    "site/demos/life/spatial-controls.js": {
+      "importedBy": [
+        "site/demos/life/controls.js",
+        "site/demos/life/spatial-controller.test.js",
+        "site/demos/life/spatial-controls.test.js"
+      ],
+      "imports": [
+        "site/demos/life/spatial-map.js",
+        "site/demos/life/state.js"
+      ]
+    },
+    "site/demos/life/spatial-controls.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/life/spatial-controls.js",
+        "site/demos/life/state.js"
+      ]
+    },
+    "site/demos/life/spatial-map.js": {
+      "importedBy": [
+        "site/demos/life/demo.js",
+        "site/demos/life/spatial-controller.js",
+        "site/demos/life/spatial-controller.test.js",
+        "site/demos/life/spatial-controls.js",
+        "site/demos/life/spatial-map.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/life/spatial-map.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/life/spatial-map.js"
+      ]
+    },
     "site/demos/life/state.js": {
       "importedBy": [
         "site/demos/life/controls.js",
         "site/demos/life/controls.test.js",
         "site/demos/life/demo.js",
+        "site/demos/life/spatial-controller.js",
+        "site/demos/life/spatial-controller.test.js",
+        "site/demos/life/spatial-controls.js",
+        "site/demos/life/spatial-controls.test.js",
         "site/demos/life/state.test.js"
       ],
       "imports": []

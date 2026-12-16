@@ -228,6 +228,36 @@ fn finish_maps(
     }
 }
 
+/// Non-generic core baking only the sRGB albedo [`Image`], skipping normal,
+/// height, roughness and cavity-AO map synthesis for 2D preview callers.
+pub(crate) fn bake_albedo_dyn(
+    size: u32,
+    f: &mut dyn FnMut(f64, f64) -> Sample,
+) -> Result<Image, TextureError> {
+    check_size(size, size)?;
+    let mut albedo = Image::new(size, size);
+    let inv = 1.0 / f64::from(size);
+    let srgb = SrgbEncoder::new();
+    for y in 0..size {
+        let v = (f64::from(y) + 0.5) * inv;
+        for x in 0..size {
+            let u = (f64::from(x) + 0.5) * inv;
+            let s = f(u, v);
+            albedo.set(
+                x,
+                y,
+                [
+                    srgb.encode(s.albedo[0]),
+                    srgb.encode(s.albedo[1]),
+                    srgb.encode(s.albedo[2]),
+                    255,
+                ],
+            );
+        }
+    }
+    Ok(albedo)
+}
+
 /// Non-generic core of [`MaterialMaps::bake`], keeping one copy of the tile
 /// allocation, sRGB encoding and map-finalisation loop across all generators.
 #[inline(never)]

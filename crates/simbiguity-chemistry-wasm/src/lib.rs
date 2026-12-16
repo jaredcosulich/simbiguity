@@ -39,6 +39,7 @@
 //! natively.
 
 pub mod clock;
+mod determinism;
 pub mod flame_kind;
 pub mod flame_picture;
 pub mod flame_readouts;
@@ -238,6 +239,33 @@ pub extern "C" fn chemistry_labels_ptr(h: u32) -> *const u8 {
 #[no_mangle]
 pub extern "C" fn chemistry_labels_len(h: u32) -> i32 {
     with_view(h, |v| v.labels().len() as i32)
+}
+
+/// Runs determinism scenario `scenario` with `seed` for `steps` fixed steps
+/// and returns its FNV-1a 64-bit state fingerprint.
+#[no_mangle]
+pub extern "C" fn chemistry_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Runs determinism scenario `scenario` with `seed` for `steps` steps, then
+/// verifies snapshot/restore replay over `k` additional steps (returning `0`
+/// on mismatch).
+#[no_mangle]
+pub extern "C" fn chemistry_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
+}
+
+/// Returns the FNV-1a 64-bit state fingerprint of chemistry scene `h`, or `0`
+/// for an invalid or freed handle.
+#[no_mangle]
+pub extern "C" fn chemistry_fingerprint(h: u32) -> u64 {
+    let mut fp = 0u64;
+    with_view(h, |v| {
+        fp = determinism::fingerprint_running(v);
+        OK
+    });
+    fp
 }
 
 #[cfg(test)]

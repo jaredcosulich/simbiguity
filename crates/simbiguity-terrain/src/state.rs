@@ -4,6 +4,8 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use simbiguity_core::{GridField2, ScalarField2};
+
 use crate::error::TerrainError;
 use crate::pipe::StormParams;
 use crate::stream_power::StreamPowerParams;
@@ -211,6 +213,16 @@ impl Heightfield {
     }
 }
 
+impl ScalarField2 for Heightfield {
+    #[inline]
+    fn sample(&self, x_m: f64, z_m: f64) -> f64 {
+        match GridField2::new(self.width, self.height, self.cell_size, &self.heights) {
+            Ok(grid) => grid.sample(x_m, z_m),
+            Err(_) => 0.0,
+        }
+    }
+}
+
 /// Inputs accepted by [`crate::LandscapeSim`] through `Simulation::apply`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum LandscapeInput {
@@ -227,4 +239,32 @@ pub enum LandscapeInput {
     SetRainRate(f64),
     /// Sets the stream-power erodibility multiplier.
     SetErodibilityScale(f64),
+}
+
+#[cfg(test)]
+mod tests {
+    use simbiguity_core::ScalarField2;
+
+    use super::Heightfield;
+
+    /// Verifies Heightfield implements ScalarField2 with exact cell-centre
+    /// lookups and bilinear midpoint interpolation matching GridField2.
+    #[test]
+    fn heightfield_implements_scalar_field2() {
+        let mut hf = Heightfield::new(3, 3, 10.0).expect("valid 3x3 heightfield");
+        hf.heights = alloc::vec![
+            10.0, 20.0, 30.0, // row 0
+            30.0, 40.0, 50.0, // row 1
+            50.0, 60.0, 70.0, // row 2
+        ];
+        assert_eq!(hf.sample(5.0, 5.0), 10.0);
+        assert_eq!(hf.sample(15.0, 5.0), 20.0);
+        assert_eq!(hf.sample(5.0, 15.0), 30.0);
+        assert_eq!(hf.sample(15.0, 15.0), 40.0);
+        assert_eq!(hf.sample(25.0, 25.0), 70.0);
+        assert!((hf.sample(10.0, 10.0) - 25.0).abs() <= 1e-12);
+        // Out-of-bounds clamps to edge cell centre.
+        assert_eq!(hf.sample(-50.0, -50.0), 10.0);
+        assert_eq!(hf.sample(500.0, 500.0), 70.0);
+    }
 }

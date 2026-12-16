@@ -1,0 +1,465 @@
+{
+  "timestamp": "2026-12-14T23:24:29Z",
+  "title": "README demos and changelog entries come from one file per entry",
+  "feature": "README demos and changelog entries come from one file per entry, so parallel plans stop conflicting on them",
+  "type": "feature",
+  "userRequest": "## Summary\n\nEvery plan that adds an engine or demo appends a bullet to `README.md`'s \"Demos\" list and a line to `CHANGELOG.md`'s `## [Unreleased]` → `### Added`, so plans built in parallel on one branch collide on those two lists in nearly every sync. On 2026-12-14 six codeyam-fleet machines shared `fast-sim-6` (25 commits in 3 hours); `simbiguity-5` spent 34 minutes in Pre-Commit Sync, two of its syncs stopping on \"RESOLVE NOW … genuine source-file conflict(s)\" that included `README.md`, and the owed run listed `CHANGELOG.md` and `README.md` among the hand-merged files. This plan gives each entry its own file: a demo describes itself in its own folder, and a change note lives in its own fragment, and the two lists are generated from them — so two plans touch two different files and never conflict.\n\n## Key Decisions\n\n- **Demos describe themselves.** Each `site/demos/<name>/` gets `demo.toml` (title, one-paragraph blurb with its links, crates it uses, order key). `cargo run -p xtask -- readme` rewrites only the region of `README.md` between `<!-- demos:start -->` and `<!-- demos:end -->` from them; everything else in the README stays hand-written. A repo-rules test fails when the region is stale, naming the command to run.\n- **Changelog fragments, assembled at release.** A plan adds `changelog.d/<slug>.md` with a front-matter section (`added` / `changed` / `fixed` / `breaking`) and its bullet(s). `## [Unreleased]` in `CHANGELOG.md` is generated from the fragments (`xtask changelog`, run by the same staleness check); `xtask release` folds the fragments into the `## [<version>]` section it already requires and deletes them. Existing released sections stay as written.\n- **Migration in one pass.** The current README demo bullets become `demo.toml` files (61 demos) and the current Unreleased bullets become fragments, so the generated output matches today's text before any new entry is added.\n\n## Implementation\n\n### 1. Per-demo metadata and the README generator\n\n**New file**: `site/demos/<name>/demo.toml` for each of the 61 demos (generated once from the current README bullets).\n\n**File**: `xtask/src/main.rs` — add a `readme` subcommand that renders the Demos region.\n\n**File**: `README.md` — wrap the Demos list in the generated-region markers.\n\n### 2. Changelog fragments\n\n**New file**: `changelog.d/README.md` explaining the fragment format.\n\n**File**: `xtask/src/release.rs` — read fragments into the release section (it already checks `## [<version>]` is non-empty), then remove them; add a `changelog` subcommand rendering `## [Unreleased]`.\n\n### 3. Staleness checks\n\n**File**: `repo-rules/src/repo_hygiene_tests.rs` — the README Demos region and the Unreleased section must equal the generator output.\n\n## Reused existing code\n\n- `xtask/src/release.rs` — the release command and its CHANGELOG section check (\"CHANGELOG.md has no `{heading}` section\").\n- `repo-rules/src/repo_hygiene_tests.rs` and `repo-rules/src/architecture_tests.rs` — existing README/CHANGELOG checks to extend.\n- `site/demos/` (61 demo folders, each with `index.html` and `thumb.png`).\n- Existing-implementation survey: there is no `changelog.d/` and no per-demo metadata file today; the README Demos list is hand-written.\n\n## Investigation\n\ncodeyam-fleet's `simbiguity-5` (`/opt/codeyam-fleet/workload/repo`), 2026-12-14, `.codeyam/state/command-output/runs/pre-commit-sync-*.txt`: 21:13:47Z `Error: RESOLVE NOW: the rebase has genuine source-file conflict(s) …` listing `.codeyam/data-structure.json`, `README.md`, `crates/simbiguity-plants/capabilities.toml`, `repo-rules/src/timing_budget.rs`, `site/js/engines/plants.js`, `site/pkg-budget.txt`; 21:40:52Z `Running the tests owed by the hand-merged file(s) CHANGELOG.md, README.md, …`. `command-stats.jsonl`: `editor pre-commit-sync runs 4 total 27.5m failed 3`. `git log --since=\"3 hours ago\" origin/fast-sim-6` → 25 commits.\n\n## Scenarios to Demonstrate\n\n- Two plans each adding a demo and a changelog note on one branch: both sync with no conflict, and the README and Unreleased section show both.\n- A demo whose `demo.toml` changed without regenerating: the repo-rules check fails and names `cargo run -p xtask -- readme`.\n- `xtask release`: the Unreleased fragments become the new version's section and the fragment files are removed.",
+  "description": "Replaced the hand-edited README.md Demos list and CHANGELOG.md Unreleased section with per-entry files so parallel plans no longer conflict on those two lists. Added zero-dependency parsers and renderers in repo-rules (readme_demos, readme_demos_parse, changelog, changelog_render), generated demo.toml manifests across all 62 site/demos/<slug>/ directories (32 readme=true with order=10..320 matching pre-migration README text, 30 readme=false from site/demos/manifest.json), migrated all 15 Unreleased CHANGELOG bullets (including spatial predator-prey populations integrated during pre-commit sync) into changelog.d/<slug>.md fragments plus changelog.d/README.md, added `xtask readme` and `xtask changelog` subcommands, updated `xtask release` to fold fragments into ## [<version>] and delete them before tagging, wired README.md / site/demos/*/demo.toml / changelog.d/**/* into the repo-rules test partition, and added 22 unit/integration/staleness tests plus 13 pre-existing glossary cleanups. Scope verdict: delivered all 4 cycle deliverables (plan-1-915b-per-demo-metadata-and-the-readme, plan-2-915b-changelog-fragments, plan-3-915b-staleness-checks, plan-file-915b-changelog-d-readme-md — each marked delivered, decided by agent on the waived review); none deferred. Disclosures: workspace has 62 demo folders rather than the 61 estimated in the plan, and shared zero-dep parsers/renderers live in repo-rules re-exported into xtask.",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/readme-demos-and-changelog-entries-come-from-one-file-per-entry-so-parallel-plans-stop-conflicting-on-them.md\t.codeyam/plans/completed/readme-demos-and-changelog-entries-come-from-one-file-per-entry-so-parallel-plans-stop-conflicting-on-them.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gemini/hooks/_step_metadata.py",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/repo_hygiene_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/release.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/release_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "changelog.d/README.md",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/aeolian-dunes.md",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/fireflies-synchrony.md",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/forest-gap-dynamics.md",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/gaits-locomotion.md",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/garden-falling-leaves.md",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/garden-growth-rings.md",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/garden-root-architecture.md",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/life-daisyworld.md",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/lightning-breakdown.md",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/moist-air-clouds.md",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/optics-caustics.md",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/rivers-floods.md",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/sky-tides.md",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/wind-field.md",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/changelog.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/changelog_render.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/changelog_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/readme_demos.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/readme_demos_parse.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/readme_demos_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/air/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/analogies/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/bioelectric/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/breakage/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/camera/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/caustics/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/chemistry/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/ciphers/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/circuit-3d-parallel/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/circuit-3d/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/circuit-lab/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/clouds/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/colour/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/dunes/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/fireflies/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/flagship-room/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/flames/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/flocks/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/fluids/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/forest/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/gaits/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/granular/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hands/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hello-circuit/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hemodynamics/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/house/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/imported-model/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/indirect/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/landscape/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/learn/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/material-library/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/materials/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/mechanisms/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/moisture/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/neurons/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/night/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/obscura/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/perception/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/physics/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rc-charging/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rhythms/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sandbox/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sea/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/shadows/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/signals/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/smoothness/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/softbodies/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sun/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/thermal/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/tides/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/turbid/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/walk/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/waves/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/weather/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wind/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/winter/demo.toml",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 11,
+    "dependencyGraph": 175
+  },
+  "testResults": {
+    "total": 2119,
+    "passed": 2093,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 84,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 2100,
+        "passed": 2093
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

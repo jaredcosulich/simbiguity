@@ -1,0 +1,23 @@
+[[capability]]
+name = "Thin-film interference, Laplace pressure, and soap-film drainage"
+description = "Exact Airy interference spectra and Newton's colour sequence for free-standing soap films via simbiguity-colour, Young-Laplace bubble pressure 4*gamma/r, and 1-D finite-volume lubrication drainage on vertical sheets and bubble meridians down to a 30 nm disjoining-pressure black film and seeded rupture."
+demo = "demos/films/#scene=bubble"
+model = "1-D finite-volume lubrication PDE dh/dt + dq/ds = -E with immobile-interface Poiseuille flux q = rho*g*sin(theta)*h^3/(12*mu), disjoining-pressure floor, seeded Poisson rupture hazard, and exact Airy reflectance."
+assumptions = [
+    "Surfactant-immobilised air-liquid interfaces yield parabolic Poiseuille flow across the film thickness.",
+    "Electrostatic disjoining pressure halts thinning smoothly at the common-black-film equilibrium thickness.",
+]
+valid_range = "Positive viscosity, density, thickness, and film length/radius; non-negative gravity, evaporation, capillary suction, and rupture hazard."
+references = [
+    { title = "Mysels, Shinoda & Frankel, Soap Films: Studies of Their Thinning (Pergamon, 1959)", url = "https://doi.org/10.1016/C2013-0-01666-X" },
+    { title = "Isenberg, The Science of Soap Films and Soap Bubbles (Dover, 1992)", url = "https://store.doverpublications.com/0486269604.html" },
+]
+proves = [
+    "tests/acceptance::first_order_peak_thickness_550nm",
+    "tests/acceptance::peak_reflectance_free_film",
+    "tests/acceptance::black_film_reflects_almost_nothing",
+    "tests/acceptance::newton_colour_sequence_order",
+    "tests/acceptance::bubble_laplace_pressure",
+    "tests/acceptance::gravity_drainage_similarity",
+    "tests/acceptance::film_stops_at_black_floor",
+]

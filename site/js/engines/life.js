@@ -1,42 +1,25 @@
 // life.js — the browser API for simbiguity's ecology and Mendelian genetics bridge.
 //
 //   const life = await loadLife("./simbiguity_life_wasm.wasm");
-//   const scene = life.scene("garden"); // cycles, garden, vines, mendel
+//   const scene = life.scene("garden"); // cycles, garden, vines, mendel, daisyworld, spatial
 
-import { CROSS_MODES, LifeScene, SCENES } from "../life-bridge.js";
+import {
+  CROSS_MODES,
+  LifeScene,
+  SCENES,
+  SPATIAL_PRESETS_CODE,
+  SPATIAL_TOOLS,
+} from "../life-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./life.exports.js";
+
+export { EXPORTS };
 
 /** The export prefix of this bridge. */
 export const ENGINE = "life";
 
 /** The browser API version this module speaks (`life_abi_version`). */
 export const ABI_VERSION = 1;
-
-/** Every export of simbiguity_life_wasm.wasm; checked when it loads. */
-export const EXPORTS = Object.freeze([
-  "life_abi_version",
-  "life_commands_len",
-  "life_commands_ptr",
-  "life_draw",
-  "life_free",
-  "life_labels_len",
-  "life_labels_ptr",
-  "life_last_error_len",
-  "life_last_error_ptr",
-  "life_mesh_count",
-  "life_mesh_indices_len",
-  "life_mesh_indices_ptr",
-  "life_mesh_vertices_len",
-  "life_mesh_vertices_ptr",
-  "life_new",
-  "life_readouts",
-  "life_run_season",
-  "life_set_cross",
-  "life_set_cycles",
-  "life_set_garden",
-  "life_step",
-  "life_text_ptr",
-]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 
@@ -58,7 +41,9 @@ function lifeApi(bridge) {
     bridge,
     SCENES,
     CROSS_MODES,
-    /** Builds a scene by slug ("cycles", "garden", "vines", "mendel") or numeric code. */
+    SPATIAL_PRESETS_CODE,
+    SPATIAL_TOOLS,
+    /** Builds a scene by slug ("cycles", "garden", "vines", "mendel", "daisyworld", "spatial") or numeric code. */
     scene: (which, { seed = 42 } = {}) => {
       const code = typeof which === "number" ? which : (SCENES[which] ?? SCENES.garden);
       return new LifeScene(bridge.exports, code, seed);

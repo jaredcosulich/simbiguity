@@ -1,20 +1,11 @@
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./signals.exports.js";
+
+export { EXPORTS };
 
 export const ENGINE = "signals";
 export const EXPORT_PREFIX = "signals_";
 export const ABI_VERSION = 1;
-
-export const EXPORTS = Object.freeze([
-  "signals_abi_version",
-  "signals_alias_eval",
-  "signals_epochs_eval",
-  "signals_filter_eval",
-  "signals_last_error_len",
-  "signals_last_error_ptr",
-  "signals_out_len",
-  "signals_out_ptr",
-  "signals_sync_eval",
-]);
 
 export function decodeFilterOutput(buf) {
   const nTrace = buf[0] | 0;

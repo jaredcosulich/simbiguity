@@ -19,6 +19,13 @@ function makeHarness(initial = defaultSceneState("field-oak")) {
     setSunHour: (h) => log.push(["setSunHour", h]),
     setWind: (w) => log.push(["setWind", w]),
     stepWind: (dt) => log.push(["stepWind", dt]),
+    setFallMode: (m) => log.push(["setFallMode", m]),
+    dropSingle: (k) => log.push(["dropSingle", k]),
+    setDrought: (d) => log.push(["setDrought", d]),
+    waterSoil: (x, d, a) => log.push(["waterSoil", x, d, a]),
+    stepRoots: (days) => log.push(["stepRoots", days]),
+    resetRoots: (mode) => log.push(["resetRoots", mode]),
+    readouts: () => ({ droughtLevel: 0.2 }),
   };
 
   const ctrl = createGardenHandlers({
@@ -27,6 +34,7 @@ function makeHarness(initial = defaultSceneState("field-oak")) {
     getSim: () => sim,
     rebuild: () => log.push(["rebuild"]),
     draw: () => log.push(["draw"]),
+    drawProbe: () => log.push(["drawProbe"]),
     updateHash: () => log.push(["hash"]),
     sync: (g) => log.push(["sync", g]),
     schedule: (fn) => { timerFn = fn; return ++timerId; },
@@ -127,5 +135,47 @@ describe("createGardenHandlers", () => {
     h.ctrl.handlers.onWind(0);
     assert.deepEqual(h.log[0], ["setWind", 0]);
     assert.ok(!h.log.some(([k]) => k === "stepWind"));
+
+    h.log.length = 0;
+    h.ctrl.handlers.onDrought(0.8);
+    assert.equal(h.getState().drought, 0.8);
+    assert.deepEqual(h.log[0], ["setDrought", 0.8]);
+    h.ctrl.handlers.onStepRoots(5);
+    assert.ok(h.log.some(([k, v]) => k === "stepRoots" && v === 5));
+  });
+
+  // Fall mode switches redraw the 3D scene while single-drop probe updates call drawProbe without a 3D redraw.
+  it("handles fall mode and single-drop probe updates", () => {
+    const h = makeHarness(defaultSceneState("autumn-fall"));
+    h.ctrl.handlers.onFallMode("compare");
+    assert.equal(h.getState().fallMode, "compare");
+    assert.deepEqual(h.log[0], ["setFallMode", "compare"]);
+    assert.ok(h.log.some(([k]) => k === "draw"));
+
+    h.log.length = 0;
+    h.ctrl.handlers.onDropSingle("samara");
+    assert.equal(h.getState().probeKind, "samara");
+    assert.deepEqual(h.log, [
+      ["dropSingle", "samara"],
+      ["hash"],
+      ["sync", false],
+      ["drawProbe"],
+    ]);
+  });
+
+  // Cut-the-trunk callbacks delegate through createTrunkHandlers and update trunk state cleanly.
+  it("delegates cut-trunk view species drought and shift callbacks", () => {
+    const h = makeHarness({ ...defaultSceneState("field-oak"), species: "maple" });
+    h.ctrl.handlers.onCutTrunk();
+    assert.equal(h.getState().scene, "cut-trunk");
+    assert.equal(h.getState().species, "maple");
+    h.ctrl.handlers.onTrunkView("plank");
+    assert.equal(h.getState().trunkView, "plank");
+    h.ctrl.handlers.onDroughtStart(30);
+    assert.equal(h.getState().droughtStart, 30);
+    h.ctrl.handlers.onDroughtSeverity(0.5);
+    assert.equal(h.getState().droughtSeverity, 0.5);
+    h.ctrl.handlers.onSampleShift(18);
+    assert.equal(h.getState().sampleShift, 18);
   });
 });

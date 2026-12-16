@@ -1,0 +1,19 @@
+[[capability]]
+name = "Werner cellular dune transport, 15° lee shadow zones, and avalanching"
+description = "Mass-conserving heightfield slab hopping over erodible sand or snow with 15° leeward shadow trapping, non-erodible obstacles (snow fences), and angle-of-repose avalanching (≤ 34°), growing ripples and barchan dunes whose migration speed scales inversely with height."
+demo = "demos/dunes/#scene=barchans"
+model = "Werner (1995) cellular slab transport driven by Bagnold volumetric flux, upwind-swept 15° shadow zones, and active-queue D8 talus avalanching at the angle of repose."
+assumptions = [
+    "Caller provides per-cell or uniform friction velocity; lee shelter is captured geometrically by the 15° shadow-zone rule.",
+    "Only loose sand or snow above immobile bedrock erodes and avalanches.",
+]
+valid_range = "Any finite non-negative heightfield of at least 2 × 2 cells with positive cell spacing."
+references = [
+    { title = "Werner, Eolian dunes: Computer simulations and attractor interpretation, Geology 23 (1995)", url = "https://doi.org/10.1130/0091-7613(1995)023<1107:EDCSAA>2.0.CO;2" },
+    { title = "Kok, Parteli, Michaels & Karam, The physics of wind-blown sand and dust, Rep. Prog. Phys. 75 (2012)", url = "https://doi.org/10.1088/0034-4885/75/10/106901" },
+]
+proves = [
+    "tests/acceptance::sand_mass_conserved",
+    "tests/acceptance::slopes_never_exceed_repose",
+    "tests/acceptance::barchan_speed_inverse_to_height",
+]

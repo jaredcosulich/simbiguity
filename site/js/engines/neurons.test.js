@@ -60,6 +60,9 @@ function makeFakeNeuronsExports() {
       f64.set([4, 4, 7, 18.5, 0, 0, 0, 0], metOffset / 8);
       return 2;
     },
+    neurons_fingerprint: () => 1n,
+    neurons_det_probe: () => 1n,
+    neurons_det_replay: () => 1n,
   };
   return w;
 }

@@ -1,0 +1,14 @@
+[[capability]]
+name = "One triangle mesh for every engine"
+description = "A TriMesh with positions, normals, UVs, tangents and a material per triangle, built as a box, plane, cylinder, sphere, capsule, tube or a room with doors and windows, every one facing the way the conventions say."
+model = "An indexed triangle mesh: shared vertices, three indices per triangle wound counter-clockwise seen from the side the surface faces, so (b − a) × (c − a) points along the normal. Curved shapes are rings of vertices stitched into quads; a room's walls are cut into a grid along every door and window edge."
+assumptions = [
+    "Curved surfaces are approximated by flat triangles; the error shrinks with the number of segments.",
+    "Solids face outward and a room shell faces inward, as CONVENTIONS.md requires.",
+    "Openings are rectangles in a wall and may not overlap.",
+]
+references = [
+    { title = "Botsch, Kobbelt, Pauly, Alliez, Lévy, Polygon Mesh Processing (A K Peters, 2010), ch. 2", url = "https://doi.org/10.1201/b10688" },
+    { title = "Khronos Group, glTF 2.0 Specification: meshes and tangents", url = "https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#meshes" },
+]
+proves = ["trimesh::tests", "shapes::tests", "room::tests"]

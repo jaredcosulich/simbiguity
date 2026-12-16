@@ -2,6 +2,7 @@ use std::string::String;
 
 use crate::charts::{auto_bounds, phase_bounds};
 use crate::cross::build_cross_report;
+use crate::daisyworld_readouts::{daisyworld_status, sweep_viable_summary, write_daisyworld_json};
 use crate::readouts::{
     format_gamete, write_cross_json, write_cycles_json, write_garden_json, CrossReport,
 };
@@ -10,10 +11,14 @@ use crate::{
     life_abi_version, life_commands_len, life_commands_ptr, life_draw, life_free, life_labels_len,
     life_labels_ptr, life_last_error_len, life_last_error_ptr, life_mesh_count,
     life_mesh_indices_len, life_mesh_indices_ptr, life_mesh_vertices_len, life_mesh_vertices_ptr,
-    life_new, life_readouts, life_run_season, life_set_cross, life_set_cycles, life_set_garden,
-    life_step, life_text_ptr, SceneKind, ABI_VERSION,
+    life_new, life_readouts, life_run_season, life_set_cross, life_set_cycles, life_set_daisyworld,
+    life_set_garden, life_set_spatial, life_spatial_action, life_spatial_rgba_len,
+    life_spatial_rgba_ptr, life_step, life_text_ptr, SceneKind, ABI_VERSION,
 };
-use simbiguity_life::{Allele, Garden, Gene, LotkaVolterra, Phenotype, TraitExpression};
+use simbiguity_life::{
+    Allele, Daisyworld, DaisyworldSweepPoint, Garden, Gene, LotkaVolterra, Phenotype,
+    TraitExpression,
+};
 use simbiguity_plot::Series;
 
 fn read_text(ptr: *const u8, len: usize) -> String {
@@ -222,4 +227,147 @@ fn readout_tones_status_branches_and_chart_bounds() {
     s.push(5.0, 8.0);
     let pb = phase_bounds(&s, 2.0, 3.0);
     assert!(pb.1 > 5.0 && pb.3 > 8.0);
+}
+
+/// The Daisyworld WASM scene exposes `SceneKind::Daisyworld`, `life_set_daisyworld`,
+/// temperature and coverage plots, lifeless vs living readouts, and status labels.
+#[test]
+fn daisyworld_scene_charts_readouts_and_errors() {
+    assert_eq!(SceneKind::from_code(4), Some(SceneKind::Daisyworld));
+    assert_eq!(SceneKind::from_code(5), Some(SceneKind::Spatial));
+    assert_eq!(SceneKind::from_code(6), None);
+    assert_eq!(SceneKind::Daisyworld.slug(), "daisyworld");
+    assert_eq!(SceneKind::Spatial.slug(), "spatial");
+
+    let h = life_new(4, 42);
+    assert!(h > 0);
+
+    // Living planet at L = 1.0: both charts build meshes and readouts report regulation.
+    assert_eq!(life_set_daisyworld(h, 1.0, 0), OK);
+    assert_eq!(life_step(h, 1.0), OK);
+    assert_eq!(life_draw(h, 0, 420.0, 220.0), OK);
+    assert!(life_mesh_count(h) > 0);
+    assert_eq!(life_draw(h, 1, 420.0, 220.0), OK);
+    assert!(life_mesh_count(h) > 0);
+    assert_eq!(life_draw(h, 2, 420.0, 220.0), ERR_PARAM);
+
+    let len = life_readouts(h);
+    assert!(len > 0);
+    let json = read_text(life_text_ptr(h), len as usize);
+    assert!(json.contains("\"scene\":\"daisyworld\""));
+    assert!(json.contains("\"lifeless\":false"));
+    assert!(json.contains("Self-regulating mix"));
+
+    // Lifeless planet baseline
+    assert_eq!(life_set_daisyworld(h, 1.0, 1), OK);
+    assert_eq!(life_draw(h, 0, 420.0, 220.0), OK);
+    let len_bare = life_readouts(h);
+    let bare_json = read_text(life_text_ptr(h), len_bare as usize);
+    assert!(bare_json.contains("\"lifeless\":true"));
+    assert!(bare_json.contains("Lifeless bare planet"));
+
+    // Collapse at high luminosity and invalid negative luminosity
+    assert_eq!(life_set_daisyworld(h, 1.75, 0), OK);
+    let len_hot = life_readouts(h);
+    let hot_json = read_text(life_text_ptr(h), len_hot as usize);
+    assert!(hot_json.contains("Thermal collapse"));
+
+    assert_eq!(life_set_daisyworld(h, -0.5, 0), ERR_PARAM);
+    assert_eq!(life_set_daisyworld(h, f64::NAN, 0), ERR_PARAM);
+    assert_eq!(life_free(h), OK);
+
+    // Direct helper tests for daisyworld_readouts
+    let empty_summary = sweep_viable_summary(&[]);
+    assert_eq!(empty_summary.spread_k, 0.0);
+    let sample_sweep = [
+        DaisyworldSweepPoint {
+            luminosity: 0.75,
+            planet_temp_c: 20.0,
+            bare_temp_c: 5.0,
+            black_coverage: 0.4,
+            white_coverage: 0.0,
+            total_coverage: 0.4,
+            planetary_albedo: 0.4,
+        },
+        DaisyworldSweepPoint {
+            luminosity: 1.25,
+            planet_temp_c: 23.5,
+            bare_temp_c: 42.0,
+            black_coverage: 0.1,
+            white_coverage: 0.5,
+            total_coverage: 0.6,
+            planetary_albedo: 0.6,
+        },
+    ];
+    let summary = sweep_viable_summary(&sample_sweep);
+    assert!((summary.viable_l_min - 0.75).abs() < 1e-12);
+    assert!((summary.viable_l_max - 1.25).abs() < 1e-12);
+    assert!((summary.spread_k - 3.5).abs() < 1e-12);
+
+    assert!(daisyworld_status(true, 0.0, 0.0, 0.0, 26.0).contains("Lifeless"));
+    assert!(daisyworld_status(false, 0.0, 0.0, 0.0, -10.0).contains("Too cold"));
+    assert!(daisyworld_status(false, 0.0, 0.0, 0.0, 55.0).contains("Thermal collapse"));
+    assert!(daisyworld_status(false, 0.5, 0.25, 0.25, 25.0).contains("Self-regulating"));
+    assert!(daisyworld_status(false, 0.4, 0.39, 0.01, 10.0).contains("Black daisies"));
+    assert!(daisyworld_status(false, 0.4, 0.01, 0.39, 38.0).contains("White daisies"));
+
+    let mut out = String::new();
+    let world = Daisyworld::classic();
+    write_daisyworld_json(&mut out, &world, &sample_sweep, false);
+    assert!(out.contains("\"scene\":\"daisyworld\""));
+    assert!(out.contains("\"sweep_temp_spread_k\":3.50"));
+}
+
+/// The Spatial Landscape WASM scene exercises all four presets (invasion, spirals,
+/// refuge, migration), interactive brush tools, RGBA texture output, charts,
+/// readouts, and error paths.
+#[test]
+fn spatial_scene_presets_brush_charts_and_readouts() {
+    let h = life_new(5, 42);
+    assert!(h > 0);
+    assert_eq!(life_spatial_rgba_len(h), 64 * 64 * 4);
+    assert!(!life_spatial_rgba_ptr(h).is_null());
+
+    // Preset 0: invasion wave
+    assert_eq!(life_set_spatial(h, 0, 0.25, 0.0, 0), OK);
+    assert_eq!(life_step(h, 0.5), OK);
+    assert_eq!(life_draw(h, 0, 320.0, 200.0), OK);
+    assert!(life_mesh_count(h) > 0);
+    assert_eq!(life_draw(h, 1, 320.0, 200.0), OK);
+    assert_eq!(life_draw(h, 2, 320.0, 200.0), ERR_PARAM);
+    let len0 = life_readouts(h);
+    let json0 = read_text(life_text_ptr(h), len0 as usize);
+    assert!(json0.contains("\"scene\":\"spatial\""));
+    assert!(json0.contains("\"preset\":\"invasion\""));
+
+    // Preset 1: spirals & patches + stochastic toggle
+    assert_eq!(life_set_spatial(h, 1, 0.16, 0.0, 1), OK);
+    assert_eq!(life_draw(h, 1, 320.0, 200.0), OK);
+    let len1 = life_readouts(h);
+    let json1 = read_text(life_text_ptr(h), len1 as usize);
+    assert!(json1.contains("\"preset\":\"spirals\""));
+    assert!(json1.contains("\"stochastic\":true"));
+
+    // Preset 2: refuge rescue + brush actions (rabbits, foxes, paint refuge, erase refuge)
+    assert_eq!(life_set_spatial(h, 2, 0.18, 0.0, 0), OK);
+    assert_eq!(life_spatial_action(h, 0, 0.25, 0.25, 0.1), OK);
+    assert_eq!(life_spatial_action(h, 1, 0.75, 0.75, 0.1), OK);
+    assert_eq!(life_spatial_action(h, 2, 0.5, 0.5, 0.12), OK);
+    assert_eq!(life_spatial_action(h, 3, 0.5, 0.5, 0.06), OK);
+    assert_eq!(life_spatial_action(h, 9, 0.5, 0.5, 0.1), ERR_PARAM);
+    assert_eq!(life_spatial_action(h, 0, f64::NAN, 0.5, 0.1), ERR_PARAM);
+
+    // Preset 3: seasonal migration
+    assert_eq!(life_set_spatial(h, 3, 0.15, 2.2, 0), OK);
+    assert_eq!(life_step(h, 1.0), OK);
+    assert_eq!(life_draw(h, 1, 320.0, 200.0), OK);
+    let len3 = life_readouts(h);
+    let json3 = read_text(life_text_ptr(h), len3 as usize);
+    assert!(json3.contains("\"preset\":\"migration\""));
+
+    // Parameter validation
+    assert_eq!(life_set_spatial(h, 9, 0.2, 0.0, 0), ERR_PARAM);
+    assert_eq!(life_set_spatial(h, 0, -0.1, 0.0, 0), ERR_PARAM);
+    assert_eq!(life_set_spatial(h, 0, 0.2, -0.1, 0), ERR_PARAM);
+    assert_eq!(life_free(h), OK);
 }

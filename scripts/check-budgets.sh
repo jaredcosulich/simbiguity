@@ -13,7 +13,26 @@ extract_bridges() {
     echo "ERROR: Could not find bridges list in $e_build_script" >&2
     exit 1
   fi
-  printf '%s\n' "$e_bridges"
+  case "$e_bridges" in
+    *crates/\*-wasm*)
+      e_root="$(cd "$(dirname "$e_build_script")/.." && pwd)"
+      e_found=""
+      for e_manifest in "$e_root"/crates/*-wasm/Cargo.toml; do
+        if [ -f "$e_manifest" ]; then
+          e_found="$e_found $(basename "$(dirname "$e_manifest")")"
+        fi
+      done
+      e_found="${e_found# }"
+      if [ -z "$e_found" ]; then
+        echo "ERROR: No bridge crates found under $e_root/crates" >&2
+        exit 1
+      fi
+      printf '%s\n' "$e_found"
+      ;;
+    *)
+      printf '%s\n' "$e_bridges"
+      ;;
+  esac
 }
 
 verify_all_bridges_budgeted() {
@@ -293,7 +312,7 @@ check_release_baseline() {
 }
 
 resolve_baseline_file() {
-  rb_budget_file="$1"
+  rb_budget_file="${1%/}"
   rb_explicit="$2"
 
   if [ -n "$rb_explicit" ]; then
@@ -309,6 +328,35 @@ resolve_baseline_file() {
   if [ -f "$rb_default" ]; then
     printf '%s\n' "$rb_default"
   fi
+}
+
+prepare_budget_file() {
+  pb_input="$1"
+  if [ -f "$pb_input" ]; then
+    printf '%s\n' "$pb_input"
+    return 0
+  fi
+  if [ -d "$pb_input" ]; then
+    pb_tmp="$(mktemp "${TMPDIR:-/tmp}/simbiguity-pkg-budget.XXXXXX")"
+    pb_count=0
+    for pb_part in "$pb_input"/*.txt; do
+      if [ ! -f "$pb_part" ]; then
+        continue
+      fi
+      cat "$pb_part" >> "$pb_tmp"
+      printf '\n' >> "$pb_tmp"
+      pb_count=$((pb_count + 1))
+    done
+    if [ "$pb_count" -eq 0 ]; then
+      rm -f "$pb_tmp"
+      echo "ERROR: No budget files found in $pb_input" >&2
+      exit 1
+    fi
+    printf '%s\n' "$pb_tmp"
+    return 0
+  fi
+  echo "ERROR: $pb_input is missing" >&2
+  exit 1
 }
 
 check_bench_budgets() {
@@ -327,17 +375,25 @@ check_realism_floors() {
   fi
 }
 
-budget_file="$1"
+budget_input="$1"
 pkg_dir="$2"
 build_script="${3:-$(dirname "$0")/build-site.sh}"
 baseline_file="${4:-}"
 
-if [ ! -f "$budget_file" ]; then
-  echo "ERROR: $budget_file is missing" >&2
-  exit 1
+merged_budget_tmp=""
+cleanup_budget_tmp() {
+  if [ -n "$merged_budget_tmp" ]; then
+    rm -f "$merged_budget_tmp"
+  fi
+}
+trap cleanup_budget_tmp EXIT
+
+budget_file=$(prepare_budget_file "$budget_input")
+if [ "$budget_file" != "$budget_input" ]; then
+  merged_budget_tmp="$budget_file"
 fi
 
-baseline_file=$(resolve_baseline_file "$budget_file" "$baseline_file")
+baseline_file=$(resolve_baseline_file "$budget_input" "$baseline_file")
 
 bridges=$(extract_bridges "$build_script")
 verify_all_bridges_budgeted "$budget_file" "$bridges" "$build_script"

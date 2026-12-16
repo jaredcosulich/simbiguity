@@ -69,6 +69,7 @@ export const PROGRAMS = Object.freeze([
   ["fullscreen.vert", "dof.frag"],
   ["fullscreen.vert", "motion_blur.frag"],
   ["mesh.vert", "velocity.frag"],
+  ["instanced_depth.vert", "depth.frag"],
 ]);
 
 /**

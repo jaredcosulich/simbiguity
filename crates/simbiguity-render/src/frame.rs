@@ -1090,11 +1090,8 @@ impl Encoder<'_> {
             return;
         };
         p.cloud_shadow_begin(self.out);
-        self.use_program(Program::CloudShadow);
-        self.out.push(&Command::BindVolume(cloud.volume_id));
-        for (slot, v) in Uniform::CLOUDS.iter().zip(cloud.uniforms().iter()) {
-            self.out.push(&Command::SetUniformVec4(*slot, *v));
-        }
+        let uniforms = cloud.uniforms();
+        self.begin_cloud_program(Program::CloudShadow, None, cloud, &uniforms, true);
         self.out.push(&Command::SetUniformVec4(
             Uniform::CloudShadow,
             cloud.shadow_uniform(eye),
@@ -1115,23 +1112,44 @@ impl Encoder<'_> {
         };
         p.clouds_begin(self.out);
         let uniforms = cloud.uniforms();
-        self.use_program(Program::Clouds);
-        self.out.push(&Command::BindVolume(cloud.volume_id));
-        self.out
-            .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
-        for (slot, v) in Uniform::CLOUDS.iter().zip(uniforms.iter()) {
-            self.out.push(&Command::SetUniformVec4(*slot, *v));
-        }
+        self.begin_cloud_program(Program::Clouds, Some(&inv), cloud, &uniforms, true);
         let phase = ((cloud.frame_index % 16) as f32) / 16.0;
         p.clouds_march_pass(phase, self.out);
 
-        self.use_program(Program::CloudApply);
-        self.out
-            .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+        self.begin_cloud_program(Program::CloudApply, Some(&inv), cloud, &uniforms, false);
+        p.clouds_apply_pass(source, self.out)
+    }
+
+    #[cfg(feature = "clouds")]
+    #[inline(never)]
+    fn begin_cloud_program(
+        &mut self,
+        program: Program,
+        inv: Option<&[f32; 16]>,
+        cloud: &crate::clouds::CloudLayer,
+        uniforms: &[[f32; 4]; crate::clouds::CLOUD_UNIFORM_COUNT],
+        bind_maps: bool,
+    ) {
+        self.use_program(program);
+        if bind_maps {
+            self.out.push(&Command::BindVolume(cloud.volume_id));
+        }
+        if let Some(&m) = inv {
+            self.out
+                .push(&Command::SetUniformMat4(Uniform::InvViewProj, m));
+        }
         for (slot, v) in Uniform::CLOUDS.iter().zip(uniforms.iter()) {
             self.out.push(&Command::SetUniformVec4(*slot, *v));
         }
-        p.clouds_apply_pass(source, self.out)
+        self.out.push(&Command::SetUniformVec4(
+            Uniform::CloudCoverage,
+            cloud.coverage_uniform(),
+        ));
+        if bind_maps {
+            if let Some((tex_id, _)) = cloud.coverage_map {
+                self.out.push(&Command::BindProjector(tex_id.0));
+            }
+        }
     }
 
     #[cfg(not(feature = "clouds"))]
@@ -1286,50 +1304,8 @@ impl Encoder<'_> {
         };
         o.push(&Command::SetUniformF32(Uniform::Emissive, emissive));
         if m.shading == Shading::Pbr {
-            o.push(&Command::SetUniformVec4(
-                Uniform::Surface,
-                [m.roughness, m.metallic, m.transmission, m.ior],
-            ));
-            o.push(&Command::SetUniformVec4(
-                Uniform::Coat,
-                [
-                    m.clearcoat,
-                    m.clearcoat_roughness,
-                    m.anisotropy,
-                    m.anisotropy_rotation,
-                ],
-            ));
-            o.push(&Command::SetUniformVec4(
-                Uniform::Sheen,
-                [
-                    m.sheen_color[0],
-                    m.sheen_color[1],
-                    m.sheen_color[2],
-                    m.sheen_roughness,
-                ],
-            ));
+            Self::push_pbr_core_uniforms(o, m);
             let t = &m.maps;
-            o.push(&Command::SetUniformVec4(
-                Uniform::UvScale,
-                [
-                    t.uv_scale[0],
-                    t.uv_scale[1],
-                    t.normal_strength,
-                    if m.multiscatter { 1.0 } else { 0.0 },
-                ],
-            ));
-            o.push(&Command::SetUniformVec4(
-                Uniform::Film,
-                [
-                    if m.fresnel_lut.is_some() { 1.0 } else { 0.0 },
-                    m.film_thickness_nm,
-                    m.film_max_thickness_nm,
-                    m.film_variation_nm,
-                ],
-            ));
-            if let Some(lut) = m.fresnel_lut {
-                o.push(&Command::BindFresnelLut(lut.0));
-            }
             #[cfg(feature = "sss")]
             if self.sss {
                 if m.has_subsurface() {
@@ -1369,12 +1345,15 @@ impl Encoder<'_> {
                 o.push(&Command::SetUniformVec4(Uniform::BakedParams, params));
             }
             o.push(&Command::BindTextures(t.words()));
-            if let Some(h) = t.height {
+            if let Some(h) = m.film_thickness_map.or(t.height) {
                 o.push(&Command::BindHeightMap(h.0));
-                o.push(&Command::SetUniformF32(Uniform::Parallax, t.parallax_scale));
-            } else {
-                o.push(&Command::SetUniformF32(Uniform::Parallax, 0.0));
             }
+            let parallax = if m.film_thickness_map.is_none() && t.height.is_some() {
+                t.parallax_scale
+            } else {
+                0.0
+            };
+            o.push(&Command::SetUniformF32(Uniform::Parallax, parallax));
             o.push(&Command::SetUniformF32(
                 Uniform::TransmissionDiffuse,
                 m.transmission_diffuse,
@@ -1384,19 +1363,8 @@ impl Encoder<'_> {
         o.push(&Command::DrawIndexed { count, first: 0 });
     }
 
-    #[cfg(feature = "outdoor")]
-    fn push_pbr_material(&mut self, m: &Material) {
-        let emissive = if m.shading == Shading::Pbr && self.scene.post.tone == Tone::Filmic {
-            m.emissive * exposure(self.scene.ev100) as f32
-        } else {
-            m.emissive
-        };
-        let o = &mut *self.out;
-        o.push(&Command::SetUniformVec4(
-            Uniform::Color,
-            [m.color[0], m.color[1], m.color[2], m.alpha],
-        ));
-        o.push(&Command::SetUniformF32(Uniform::Emissive, emissive));
+    #[inline(never)]
+    fn push_pbr_core_uniforms(o: &mut CommandBuffer, m: &crate::scene::Material) {
         o.push(&Command::SetUniformVec4(
             Uniform::Surface,
             [m.roughness, m.metallic, m.transmission, m.ior],
@@ -1435,12 +1403,33 @@ impl Encoder<'_> {
                 if m.fresnel_lut.is_some() { 1.0 } else { 0.0 },
                 m.film_thickness_nm,
                 m.film_max_thickness_nm,
-                m.film_variation_nm,
+                if m.film_thickness_map.is_some() {
+                    -1.0
+                } else {
+                    m.film_variation_nm
+                },
             ],
         ));
         if let Some(lut) = m.fresnel_lut {
             o.push(&Command::BindFresnelLut(lut.0));
         }
+    }
+
+    #[cfg(feature = "outdoor")]
+    fn push_pbr_material(&mut self, m: &Material) {
+        let emissive = if m.shading == Shading::Pbr && self.scene.post.tone == Tone::Filmic {
+            m.emissive * exposure(self.scene.ev100) as f32
+        } else {
+            m.emissive
+        };
+        let o = &mut *self.out;
+        o.push(&Command::SetUniformVec4(
+            Uniform::Color,
+            [m.color[0], m.color[1], m.color[2], m.alpha],
+        ));
+        o.push(&Command::SetUniformF32(Uniform::Emissive, emissive));
+        Self::push_pbr_core_uniforms(o, m);
+        let t = &m.maps;
         #[cfg(feature = "sss")]
         if self.sss {
             o.push(&Command::SetUniformVec4(Uniform::Subsurface, [0.0; 4]));
@@ -1457,6 +1446,9 @@ impl Encoder<'_> {
             ));
         }
         o.push(&Command::BindTextures(t.words()));
+        if let Some(map) = m.film_thickness_map {
+            o.push(&Command::BindHeightMap(map.0));
+        }
         o.push(&Command::SetUniformF32(Uniform::Parallax, 0.0));
         o.push(&Command::SetUniformF32(
             Uniform::TransmissionDiffuse,
@@ -2824,6 +2816,7 @@ mod tests {
                 radius: 0.9,
                 below_pixels: 8.0,
             }),
+            casts_shadow: false,
         });
         s.atmosphere = Some(crate::media::Atmosphere::rayleigh_only(
             Vec3::new(0.0, 0.7, -0.7),
@@ -2905,6 +2898,7 @@ mod tests {
                 radius: 0.9,
                 below_pixels: 9.0,
             }),
+            casts_shadow: false,
         });
         let cam = crate::camera::FirstPersonCamera {
             position: Vec3::new(0.0, 20.0, 0.0),
@@ -2929,8 +2923,8 @@ mod tests {
         // stays within a same-run ratio against the reference work loop.
         let cap_out = out.capacity();
         const SAMPLES: u32 = 8;
-        const REF_ITERS: u32 = 1_000_000;
-        const MAX_RATIO: f64 = 12.0;
+        const REF_ITERS: u32 = 1_200_000;
+        const MAX_RATIO: f64 = 4.0;
         let measurement = simbiguity_core::timing::measure_interleaved_ratio(
             5,
             || {
@@ -3188,6 +3182,7 @@ mod tests {
             transforms: vec![],
             lods: vec![],
             impostor: None,
+            casts_shadow: false,
         });
         assert!(!has_outdoor_triplanar(&s));
 
@@ -3199,6 +3194,7 @@ mod tests {
             transforms: vec![],
             lods: vec![],
             impostor: None,
+            casts_shadow: false,
         });
         assert_eq!(has_outdoor_triplanar(&s), cfg!(feature = "outdoor"));
 
@@ -3408,6 +3404,7 @@ mod tests {
             transforms: vec![crate::scene::InstanceTransform::default()],
             lods: vec![],
             impostor: None,
+            casts_shadow: false,
         });
         s.grass = Some(crate::scene::GrassLayer {
             mesh: m,
@@ -3555,5 +3552,94 @@ mod tests {
         let mut expected_glass = alloc::vec![far_id];
         expected_glass.extend(glass_near);
         assert_eq!(buf.glass, expected_glass);
+    }
+
+    /// A thin-film PBR material with `film_thickness_map: None` emits the exact
+    /// same uniform words (`u_film.w == film_variation_nm`) and emits zero
+    /// `BindHeightMap` commands, staying byte-identical to pre-map frames.
+    #[test]
+    fn material_without_thickness_map_unchanged() {
+        let mut s = Scene::new();
+        let lut = s.add_texture(crate::Texture {
+            width: 4,
+            height: 4,
+            pixels: vec![128; 64],
+            srgb: false,
+        });
+        let sphere = s.add_mesh(Mesh::sphere(0.3, 8, 12));
+        let mat_default = Material::pbr([0.0; 3], 0.04, 1.0)
+            .with_alpha(0.75)
+            .with_thin_film(lut, 350.0, 1.33, 800.0)
+            .with_film_variation(180.0);
+        let mut mat_explicit_none = mat_default;
+        mat_explicit_none.film_thickness_map = None;
+
+        s.add_node(sphere, Mat4::IDENTITY, mat_default);
+        let mut s_explicit = s.clone();
+        s_explicit.nodes[0].material = mat_explicit_none;
+
+        let mut out_a = CommandBuffer::new();
+        let mut out_b = CommandBuffer::new();
+        encode_frame(
+            &s,
+            &OrbitCamera::default(),
+            320,
+            200,
+            &mut FrameBuf::new(),
+            &mut out_a,
+        );
+        encode_frame(
+            &s_explicit,
+            &OrbitCamera::default(),
+            320,
+            200,
+            &mut FrameBuf::new(),
+            &mut out_b,
+        );
+        assert_eq!(
+            out_a.words(),
+            out_b.words(),
+            "command buffer must be byte-identical"
+        );
+
+        let cmds = CommandBuffer::decode(out_a.words()).unwrap();
+        assert!(cmds.contains(&Command::SetUniformVec4(
+            Uniform::Film,
+            [1.0, 350.0, 800.0, 180.0]
+        )));
+        assert!(!cmds.iter().any(|c| matches!(c, Command::BindHeightMap(_))));
+    }
+
+    /// Binding a `film_thickness_map` encodes `u_film.w == -1.0` and emits
+    /// `BindHeightMap(map)` with `Parallax == 0.0`.
+    #[test]
+    fn material_with_thickness_map_binds_height_map_and_sentinel() {
+        let mut s = Scene::new();
+        let lut = s.add_texture(crate::Texture {
+            width: 4,
+            height: 4,
+            pixels: vec![128; 64],
+            srgb: false,
+        });
+        let map = s.add_texture(crate::Texture {
+            width: 4,
+            height: 4,
+            pixels: vec![200; 64],
+            srgb: false,
+        });
+        let sphere = s.add_mesh(Mesh::sphere(0.3, 8, 12));
+        let mat = Material::pbr([0.0; 3], 0.04, 1.0)
+            .with_alpha(0.75)
+            .with_thin_film(lut, 350.0, 1.33, 1500.0)
+            .with_film_thickness_map(map);
+        s.add_node(sphere, Mat4::IDENTITY, mat);
+
+        let cmds = encode(&s);
+        assert!(cmds.contains(&Command::SetUniformVec4(
+            Uniform::Film,
+            [1.0, 350.0, 1500.0, -1.0]
+        )));
+        assert!(cmds.contains(&Command::BindHeightMap(map.0)));
+        assert!(cmds.contains(&Command::SetUniformF32(Uniform::Parallax, 0.0)));
     }
 }

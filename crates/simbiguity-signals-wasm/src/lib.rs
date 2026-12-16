@@ -14,6 +14,7 @@ extern crate alloc;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+mod determinism;
 mod eval_epochs_sync;
 mod eval_filter_alias;
 
@@ -193,6 +194,37 @@ pub unsafe extern "C" fn signals_sync_eval(
         noise_amp,
         drift_strength,
     ))
+}
+
+/// Bit-exact 64-bit FNV-1a fingerprint of the last `f64` output buffer, or of
+/// the default determinism probe when the buffer is empty.
+#[no_mangle]
+pub extern "C" fn signals_fingerprint() -> u64 {
+    // SAFETY: WASM execution is single-threaded and no mutable borrow of
+    // `OUT_F64` is live while hashing this slice.
+    let out: &[f64] = unsafe { &OUT_F64 };
+    if out.is_empty() {
+        determinism::probe(0, 1, 1)
+    } else {
+        let mut fp = simbiguity_core::Fingerprint::new();
+        fp.usize(out.len());
+        fp.f64s(out);
+        fp.finish()
+    }
+}
+
+/// Runs a fixed seeded signal-processing evaluation and returns the canonical
+/// 64-bit FNV-1a fingerprint of its output samples.
+#[no_mangle]
+pub extern "C" fn signals_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Verifies deterministic repeatability of the signals probe at `steps + k`
+/// and returns its canonical 64-bit FNV-1a fingerprint (or `0` on mismatch).
+#[no_mangle]
+pub extern "C" fn signals_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
 }
 
 #[cfg(test)]

@@ -1,0 +1,117 @@
+{
+  "timestamp": "2026-12-15T14:52:45Z",
+  "title": "perf: Cross-architecture ARM64 and x86_64 timing-ratio CI job and budget calibration",
+  "feature": "perf -- Cross-architecture ARM64 and x86_64 timing-ratio CI job and budget calibration",
+  "type": "feature",
+  "userRequest": "## Summary\n\nCommit `c7c0b64f` delivered `throughput_reference_work_loop` and tightened `marble_512_generation_time` on x86_64, but left 4 of 7 deliverables `not-delivered` because no Apple silicon (ARM64) machine was available on the Linux build container. Meanwhile, `crates/simbiguity-core/src/timing.rs` already documents a 25.6% cross-architecture gap on `erode_512_by_1000_steps_time` (`2.15×` x86_64 vs `2.7×` Mac — above the 15% portability goal), and four other ratio tests have unbalanced subject/reference durations or budgets 7×–91× above their measured medians. This plan adds an `xtask timing-survey` diagnostic command, fixes the documented gapped and unbalanced ratio tests, and adds an ARM64 CI job (`macos-14`) to `.github/workflows/ci.yml` so every PR verifies the same-run timing-ratio suite on both ARM64 and x86_64.\n\n## Key Decisions\n\n- **Make cross-architecture verification automated in CI rather than manual on a laptop.** Add a `timing-ratio-arm64` job on `macos-14` in `.github/workflows/ci.yml` that runs all workspace `measure_interleaved_ratio` tests (and prints their medians via `xtask timing-survey`), so ARM64 regressions and cross-arch drift are caught automatically on every PR.\n- **Fix the already-evidenced gapped and unbalanced tests now.** The survey table in `crates/simbiguity-core/src/timing.rs:26-36` already identifies:\n  - `erode_512_by_1000_steps_time` (`crates/simbiguity-terrain/tests/acceptance.rs:289`): `2.15×` x86_64 vs `2.7×` Mac (25.6% gap) using scalar `reference_work_loop` — switch to `throughput_reference_work_loop` and rebalance `REF_ITERS` so reference time is 25–100% of subject time.\n  - `hundred_sleeping_bodies_step_time` (`crates/simbiguity-physics/src/contact_tests.rs:283`): `0.08 ms / 0.57 ms` (`0.15×` vs `10.0×` budget — 67× headroom, subject 7× shorter than reference). Batch iterations so subject time is ≥ 2 ms, size reference to 25–100% of subject time, and tighten the budget.\n  - `dof_and_blur_cost_1080p` (`crates/simbiguity-render/src/pipeline.rs:1876`): `0.15 ms / 1.41 ms` (`0.11×` vs `10.0×` budget — 91× headroom, subject 9× shorter than reference). Rebalance reference and tighten the budget.\n  - `rubber_ball_1000_tets_frame_cost` (`crates/simbiguity-physics/src/softbody_tests.rs:424`): `2.53×` vs `25.0×` budget (10× headroom) and `ten_thousand_instances_encode_cost` (`crates/simbiguity-render/src/frame.rs:2934`): `1.77×` vs `12.0×` budget (6.8× headroom) — rebalance to ≥ 5 rounds with 25–100% ref/subject ratio and tighten budgets to ~2.5×–3.0× baseline (leaving safe cross-arch margin until `macos-14` CI reports exact ARM64 medians).\n- **Document both-arch survey format in `xtask timing-survey`.** Provide a repeatable command that runs all 9 ratio tests with `--nocapture` and formats a clean Markdown table of `(test, reference, rounds, subject_ms, ref_ms, median_ratio, budget)` for updating `crates/simbiguity-core/src/timing.rs` doc comments after the first `macos-14` CI run.\n\n## Investigation\n\nExisting x86_64 survey recorded at `crates/simbiguity-core/src/timing.rs:26-36`:\n- `erode_512_by_1000_steps_time`: `2.15×` x86_64 (`60 ms / 28 ms`) vs `~2.7×` Mac — 25.6% cross-arch spread using `reference_work_loop(10_000_000)`.\n- `hundred_sleeping_bodies_step_time`: `0.15×` (`0.08 ms / 0.57 ms`), budget `10.0×`.\n- `dof_and_blur_cost_1080p`: `0.11×` (`0.15 ms / 1.41 ms`), budget `10.0×`.\n- `rubber_ball_1000_tets_frame_cost`: `2.53×` (`14 ms / 5.6 ms`), budget `25.0×`.\n- `ten_thousand_instances_encode_cost`: `1.77×` (`5.0 ms / 2.8 ms`), budget `12.0×`.\n- `.github/workflows/ci.yml` currently runs only on `ubuntu-latest` (x86_64), so ARM64 regressions are never tested in CI.\n\n## Implementation\n\n### 1. Re-point and rebalance the gapped and bloated ratio tests\n\n**File**: `crates/simbiguity-terrain/tests/acceptance.rs`\n\nSwitch `erode_512_by_1000_steps_time` from `reference_work_loop` to `throughput_reference_work_loop` sized to 25–100% of subject duration over ≥ 5 rounds, and tighten its budget from `6.5` based on the measured ratio.\n\n**File**: `crates/simbiguity-physics/src/contact_tests.rs`\n\nRebalance `hundred_sleeping_bodies_step_time` (batch inner steps so subject duration is ≥ 2 ms and reference duration is 25–100% of subject) and tighten its budget from `10.0`.\n\n**File**: `crates/simbiguity-render/src/pipeline.rs`\n\nRebalance `dof_and_blur_cost_1080p` so reference duration is 25–100% of subject duration over ≥ 5 rounds and tighten its budget from `10.0`.\n\n**File**: `crates/simbiguity-physics/src/softbody_tests.rs`\n\nRebalance `rubber_ball_1000_tets_frame_cost` and tighten its budget from `25.0`.\n\n**File**: `crates/simbiguity-render/src/frame.rs`\n\nRebalance `ten_thousand_instances_encode_cost` and tighten its budget from `12.0`.\n\n**File**: `crates/simbiguity-core/src/timing.rs`\n\nUpdate the survey table in the module doc comment with the recalibrated reference workloads, measured x86_64 medians, and tightened budgets.\n\n### 2. Add `xtask timing-survey` diagnostic subcommand\n\n**New file**: `xtask/src/timing_survey.rs`\n\nRun the inventoried `SameRunRatio` tests with `--nocapture`, parse or print each `RatioMeasurement` line (adding a brief `eprintln!` diagnostic line gated on an env var such as `SIMBIGUITY_PRINT_TIMING=1` in `check_ratio_budget` so normal test output stays quiet), and emit a Markdown table with host architecture (`std::env::consts::ARCH`).\n\n**File**: `xtask/src/main.rs`\n\nWire `\"timing-survey\"` to `timing_survey::run(&repo_root())`.\n\n### 3. Add an ARM64 timing-ratio verification job to CI\n\n**File**: `.github/workflows/ci.yml`\n\nAdd a `timing-ratio-arm64` job running on `macos-14` (Apple silicon) that installs the Rust toolchain and runs `SIMBIGUITY_PRINT_TIMING=1 cargo run -p xtask -- timing-survey`, failing if any of the 9 same-run ratio tests exceed budget on ARM64 and printing the ARM64 baseline table in the job log.\n\n## Reused existing code\n\n- `measure_interleaved_ratio`, `check_ratio_budget`, `reference_work_loop`, `throughput_reference_work_loop`, `RatioMeasurement` from `crates/simbiguity-core/src/timing.rs` (glossary entries: `measure_interleaved_ratio`, `throughput_reference_work_loop`)\n- `TIMING_TEST_INVENTORY` and timing-inventory loader from `repo-rules/src/timing_budget.rs` (migrated to per-crate inventory files on `origin/fast-sim-6`)\n- Existing-implementation survey: `.github/workflows/ci.yml` currently has no ARM64 / `macos-14` job, and `xtask/src/main.rs` has no `timing-survey` subcommand.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `erode_512_by_1000_steps_time` | ≤ 4.0 | — | target | tightened ratio budget after switching to `throughput_reference_work_loop` |\n| `hundred_sleeping_bodies_step_time` | ≤ 3.5 | — | target | tightened from 10.0× after rebalancing ref/subject durations |\n| `dof_and_blur_cost_1080p` | ≤ 3.5 | — | target | tightened from 10.0× after rebalancing ref/subject durations |\n| `rubber_ball_1000_tets_frame_cost` | ≤ 6.0 | — | target | tightened from 25.0× |\n| `ten_thousand_instances_encode_cost` | ≤ 4.5 | — | target | tightened from 12.0× |\n\n## Scenarios to Demonstrate\n\n- Running `SIMBIGUITY_PRINT_TIMING=1 cargo run -p xtask -- timing-survey` executes all 9 same-run ratio tests green under full parallelism and prints a clean Markdown table with architecture and median ratios.\n- Every ratio test's median reference duration sits within 25–100% of its subject duration over ≥ 5 rounds.\n- `.github/workflows/ci.yml` defines a valid `macos-14` `timing-ratio-arm64` job that runs the ratio suite on Apple silicon.",
+  "description": "Added the `xtask timing-survey` diagnostic subcommand (`xtask/src/timing_survey.rs`, `xtask/src/main.rs`), extracted `format_ratio_survey_line` in `crates/simbiguity-core/src/timing.rs` gated on `SIMBIGUITY_PRINT_TIMING`, added the `timing-ratio-arm64` job on `macos-14` in `.github/workflows/ci.yml`, and re-calibrated five gapped or unbalanced same-run ratio benchmarks (`erode_512_by_1000_steps_time` switched to `throughput_reference_work_loop(5_000_000)` at 4.0x, `hundred_sleeping_bodies_step_time` batched to 3 000 steps vs 600k ref at 3.5x, `dof_and_blur_cost_1080p` batched to 1 600 iters vs 500k ref at 3.5x, `rubber_ball_1000_tets_frame_cost` rebalanced to 3M ref at 5.0x, and `ten_thousand_instances_encode_cost` rebalanced to 1.2M ref at 4.0x) with updated x86_64 survey medians in `crates/simbiguity-core/src/timing.rs`. Scope verdict: all 9 deliverables delivered (`plan-1-cd8f-re-point-and-rebalance-the-gapped`, `plan-2-cd8f-add-xtask-timing-survey-diagnostic`, `plan-3-cd8f-add-an-arm64-timing-ratio`, `plan-file-cd8f-xtask-src-timing-survey-rs`, and all 5 `plan-value-cd8f-*` acceptance checks — each marked decided by agent under the waived check-in); none deferred. Disclosures: `rubber_ball_1000_tets_frame_cost` was tightened to 5.0x (plan target <= 6.0x; measured ~1.67x) and `ten_thousand_instances_encode_cost` to 4.0x (plan target <= 4.5x; measured ~1.47x); the `macos-14` CI job could not run locally on this Linux x86_64 host and will verify on GitHub Actions.\n\nAcceptance values missed (reported, not blocking — the plan did not mark these `required`). Say each in the Present summary as \"the plan aimed for X, measured Y\":\n  - crates/simbiguity-physics/src/softbody_tests.rs:407 — [target] `rubber_ball_1000_tets_frame_cost` never states the plan's expected 6: found 5.0, plan says ≤ 6\n    → fix the code until it produces the plan's value, and assert that value; never move the test to match the code. For a `required` row, ask the user only after real attempts fail: what the value is for, what you measured, what you tried, with \"keep working\" / \"accept <measured> instead\"\n  - crates/simbiguity-render/src/frame.rs:2872 — [target] `ten_thousand_instances_encode_cost` never states the plan's expected 4.5: found 4.0, plan says ≤ 4.5\n    → fix the code until it produces the plan's value, and assert that value; never move the test to match the code. For a `required` row, ask the user only after real attempts fail: what the value is for, what you measured, what you tried, with \"keep working\" / \"accept <measured> instead\"\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 9 delivered, 0 partly, 0 missing — 53s, 41841 tokens\n  - `plan-1-cd8f-re-point-and-rebalance-the-gapped`: delivered (crates/simbiguity-terrain/tests/acceptance.rs:287)\n  - `plan-2-cd8f-add-xtask-timing-survey-diagnostic`: delivered (xtask/src/main.rs:131)\n  - `plan-3-cd8f-add-an-arm64-timing-ratio`: delivered (.github/workflows/ci.yml:47)\n  - `plan-file-cd8f-xtask-src-timing-survey-rs`: delivered (xtask/src/timing_survey.rs:1)\n  - `plan-value-cd8f-erode-512-by-1000-steps-time`: delivered (crates/simbiguity-terrain/tests/acceptance.rs:288)\n  - `plan-value-cd8f-hundred-sleeping-bodies-step`: delivered (crates/simbiguity-physics/src/contact_tests.rs:282)\n  - `plan-value-cd8f-dof-and-blur-cost-1080p`: delivered (crates/simbiguity-render/src/pipeline.rs:1875)\n  - `plan-value-cd8f-rubber-ball-1000-tets-frame-cost`: delivered (crates/simbiguity-physics/src/softbody_tests.rs:423)\n  - `plan-value-cd8f-ten-thousand-instances-encode`: delivered (crates/simbiguity-render/src/frame.rs:2933)",
+  "modifiedFiles": [
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--cross-architecture-arm64-and-x86-64-timing-ratio-ci-job-and-budget-calibration.md\t.codeyam/plans/completed/perf--cross-architecture-arm64-and-x86-64-timing-ratio-ci-job-and-budget-calibration.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-core/src/timing.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/contact_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/softbody_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/pipeline.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/tests/cli.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/timing_survey.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 32,
+    "dependencyGraph": 201
+  },
+  "testResults": {
+    "total": 2304,
+    "passed": 2269,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 73,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4552,
+        "passed": 4538
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

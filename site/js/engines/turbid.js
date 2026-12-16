@@ -1,19 +1,11 @@
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./turbid.exports.js";
+
+export { EXPORTS };
 
 export const ENGINE = "turbid";
 export const EXPORT_PREFIX = "turbid_";
 export const ABI_VERSION = 1;
-
-export const EXPORTS = Object.freeze([
-  "turbid_abi_version",
-  "turbid_hand_eval",
-  "turbid_head_eval",
-  "turbid_last_error_len",
-  "turbid_last_error_ptr",
-  "turbid_out_len",
-  "turbid_out_ptr",
-  "turbid_slab_eval",
-]);
 
 const OUTCOMES = Object.freeze(["reflected", "transmitted", "absorbed"]);
 

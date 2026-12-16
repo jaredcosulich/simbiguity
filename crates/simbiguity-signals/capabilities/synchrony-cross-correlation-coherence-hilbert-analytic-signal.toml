@@ -1,0 +1,14 @@
+[[capability]]
+name = "Synchrony: cross-correlation, coherence, Hilbert analytic signal and phase-locking value"
+description = "Measures coupling between two recordings via normalised cross-correlation, Welch magnitude-squared coherence, FFT-based Hilbert analytic signals, and Lachaux's phase-locking value (PLV = 1 for identical phases, dropping as phases drift)."
+demo = "demos/signals/#view=sync&detune=0.0&drift=0.0"
+model = "Pearson lag cross-correlation, Welch cross-spectral magnitude-squared coherence |P_xy|^2/(P_xx P_yy), discrete FFT Hilbert analytic signal, and PLV = |mean(exp(i (phi_a - phi_b)))|."
+assumptions = [
+    "Both signals are uniformly sampled at the same rate and have equal length.",
+    "Instantaneous phase is most interpretable for narrow-band signals.",
+]
+valid_range = "Non-empty equal-length finite signals; power-of-two segment lengths for coherence."
+references = [
+    { title = "Lachaux, Rodriguez, Martinerie & Varela, Measuring phase synchrony in brain signals, Hum. Brain Mapp. 8(4):194-208 (1999)", url = "https://doi.org/10.1002/(SICI)1097-0193(1999)8:4%3C194::AID-HBM4%3E3.0.CO;2-C" },
+]
+proves = ["tests::identical_phases_lock_fully", "tests::sync_xcorr_coherence_hilbert_and_plv"]

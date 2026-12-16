@@ -1,0 +1,16 @@
+[[capability]]
+name = "Spatial stepping-stone clines under migration-selection balance"
+description = "1D stepping-stone chain of demes linked by nearest-neighbour migration m (dispersal scale sigma = sqrt(m)) with per-deme diploid selection and optional finite-N drift, forming S-shaped spatial clines whose inverse maximum slope width scales as sigma / sqrt(s)."
+demo = "demos/evolution/#preset=cline"
+model = "1D reflecting-boundary stepping-stone migration followed by per-deme diploid viability selection and optional Wright-Fisher sampling."
+assumptions = [
+    "Nearest-neighbour migration m/2 left and m/2 right gives single-generation dispersal standard deviation sigma = sqrt(m) demes.",
+]
+valid_range = "At least 2 demes, migration m in [0, 0.5], valid per-deme Fitness entries."
+references = [
+    { title = "Haldane, The theory of a cline, J. Genet. 48 (1948)", url = "https://doi.org/10.1007/BF02986626" },
+    { title = "Slatkin, Gene flow and selection in a cline, Genetics 75 (1973)", url = "https://doi.org/10.1093/genetics/75.4.733" },
+]
+proves = [
+    "tests/acceptance::cline_width_scales_with_sigma_over_root_s",
+]

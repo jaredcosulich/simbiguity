@@ -1,0 +1,18 @@
+[[capability]]
+name = "Closed-jar evaporation and cold-lid condensation"
+description = "A sealed jar of liquid water evaporates by the Magnus vapour-pressure curve until the headspace reaches 100% relative humidity; warming the base under a cooler lid condenses mist and droplets back into the pool while conserving total water mass."
+demo = "demos/clouds/#panel=jar&preset=warm-cool-lid"
+model = "Exact exponential-relaxation mass-transfer exchange between liquid pool, ideal-gas water vapour headspace, and lid condensate driven by e_s(T_water) and e_s(T_lid)."
+assumptions = [
+    "Well-mixed headspace air at prescribed water, air and lid temperatures.",
+    "Ideal-gas water vapour equation of state in the headspace.",
+]
+valid_range = "Water temperature 0–95 °C, air/lid −20 to 95 °C, initial RH 0–1."
+references = [
+    { title = "Sonntag, Important new values of the physical constants of 1986, vapour pressure formulations based on the ITS-90, Z. Meteorol. 70, 340 (1990)", url = "https://en.wikipedia.org/wiki/Vapour_pressure_of_water" },
+]
+proves = [
+    "tests/moist_acceptance::closed_jar_reaches_saturation",
+    "tests/moist_acceptance::warm_jar_cold_lid_condenses_and_conserves_mass",
+    "tests/moist_acceptance::lockstep_composition_and_point_queries",
+]

@@ -15,20 +15,25 @@ explains why the rules exist.
 ## The layers
 
 ```text
-  7  Umbrella       `simbiguity` re-exports engines and presentation behind features
-                         │ (may use 1–4)
+  7  Umbrella       `simbiguity` re-exports engines, presentation and views behind features
+                         │ (may use 1–5)
   6  Bridges        *-wasm: the browser ABI. Nothing depends on a bridge.
                          │ (may use 1–5)
   5  Views & games  *-view, circuits-puzzle: one engine family + presentation
                          │ (may use 1–4)
        ┌─────────────────┴─────────────────┐
   3  Engines                           4  Presentation
-     audio, bioelectric, chemistry,       render, reference, anim, plot, props, texture
-     ciphers, circuits, flocks, fluids,   (may use 1, 2 and each other)
-     hemodynamics, learn, life, moisture, never an engine
-     neurons, optics, perception, physics, plants,
-     puzzle, rhythms, sky, snow, terrain, thermal,
-     turbid, waves, weather
+     aeolian, audio, aurora, avalanche,  render, reference, anim, plot, props, texture
+     bioelectric, chemistry, ciphers,    (may use 1, 2 and each other)
+     circuits, epidemics, evolution,     never an engine
+     films, flocks, fluids, glaciers, groundwater,
+     hemodynamics, hurricanes, ice, lava, learn,
+     life, lightning, locomotion, moisture,
+     morphogenesis, neurons, optics, orbits,
+     perception, physics, plants, puzzle, quakes,
+     rhythms, rivers, sky, snow, stigmergy, surf,
+     terrain, thermal, turbid, waves, weather,
+     wildfire, wind
      (may use 1 and 2 only;
       never each other)
        └─────────────────┬─────────────────┘
@@ -44,11 +49,11 @@ Every crate under `crates/`, by layer:
 | --- | --- | --- |
 | 1 Foundation | `simbiguity-math`, `simbiguity-geometry`, `simbiguity-materials`, `simbiguity-colour`, `simbiguity-signals` | foundation |
 | 2 Runtime | `simbiguity-core` | foundation |
-| 3 Engines | `simbiguity-audio`, `simbiguity-bioelectric`, `simbiguity-chemistry`, `simbiguity-ciphers`, `simbiguity-circuits`, `simbiguity-flocks`, `simbiguity-fluids`, `simbiguity-hemodynamics`, `simbiguity-learn`, `simbiguity-life`, `simbiguity-moisture`, `simbiguity-neurons`, `simbiguity-optics`, `simbiguity-perception`, `simbiguity-physics`, `simbiguity-plants`, `simbiguity-puzzle`, `simbiguity-rhythms`, `simbiguity-sky`, `simbiguity-snow`, `simbiguity-terrain`, `simbiguity-thermal`, `simbiguity-turbid`, `simbiguity-waves`, `simbiguity-weather` | foundation, runtime |
+| 3 Engines | `simbiguity-aeolian`, `simbiguity-audio`, `simbiguity-aurora`, `simbiguity-avalanche`, `simbiguity-bioelectric`, `simbiguity-chemistry`, `simbiguity-ciphers`, `simbiguity-circuits`, `simbiguity-epidemics`, `simbiguity-evolution`, `simbiguity-films`, `simbiguity-flocks`, `simbiguity-fluids`, `simbiguity-glaciers`, `simbiguity-groundwater`, `simbiguity-hemodynamics`, `simbiguity-hurricanes`, `simbiguity-ice`, `simbiguity-lava`, `simbiguity-learn`, `simbiguity-life`, `simbiguity-lightning`, `simbiguity-locomotion`, `simbiguity-moisture`, `simbiguity-morphogenesis`, `simbiguity-neurons`, `simbiguity-optics`, `simbiguity-orbits`, `simbiguity-perception`, `simbiguity-physics`, `simbiguity-plants`, `simbiguity-puzzle`, `simbiguity-quakes`, `simbiguity-rhythms`, `simbiguity-rivers`, `simbiguity-sky`, `simbiguity-snow`, `simbiguity-stigmergy`, `simbiguity-surf`, `simbiguity-terrain`, `simbiguity-thermal`, `simbiguity-turbid`, `simbiguity-waves`, `simbiguity-weather`, `simbiguity-wildfire`, `simbiguity-wind` | foundation, runtime |
 | 4 Presentation | `simbiguity-render`, `simbiguity-reference`, `simbiguity-anim`, `simbiguity-plot`, `simbiguity-props`, `simbiguity-texture` | foundation, runtime, presentation |
 | 5 Views & games | `simbiguity-circuits-view`, `simbiguity-physics-view`, `simbiguity-circuits-puzzle` | layers 1–4 |
-| 6 Bridges | `simbiguity-bioelectric-wasm`, `simbiguity-ciphers-wasm`, `simbiguity-circuits-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-hemodynamics-wasm`, `simbiguity-learn-wasm`, `simbiguity-neurons-wasm`, `simbiguity-perception-wasm`, `simbiguity-physics-wasm`, `simbiguity-render-wasm`, `simbiguity-rhythms-wasm`, `simbiguity-house-wasm`, `simbiguity-thermal-wasm`, `simbiguity-turbid-wasm`, `simbiguity-waves-wasm`, `simbiguity-audio-wasm`, `simbiguity-walk-wasm`, `simbiguity-fluids-wasm`, `simbiguity-chemistry-wasm`, `simbiguity-colour-wasm`, `simbiguity-moisture-wasm`, `simbiguity-flocks-wasm`, `simbiguity-terrain-wasm`, `simbiguity-plants-wasm`, `simbiguity-snow-wasm`, `simbiguity-life-wasm`, `simbiguity-signals-wasm` | layers 1–5 |
-| 7 Umbrella | `simbiguity` | layers 1–4 |
+| 6 Bridges | `simbiguity-aeolian-wasm`, `simbiguity-audio-wasm`, `simbiguity-aurora-wasm`, `simbiguity-avalanche-wasm`, `simbiguity-bioelectric-wasm`, `simbiguity-chemistry-wasm`, `simbiguity-ciphers-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-circuits-wasm`, `simbiguity-colour-wasm`, `simbiguity-epidemics-wasm`, `simbiguity-evolution-wasm`, `simbiguity-films-wasm`, `simbiguity-fireflies-wasm`, `simbiguity-flocks-wasm`, `simbiguity-fluids-wasm`, `simbiguity-glaciers-wasm`, `simbiguity-groundwater-wasm`, `simbiguity-hemodynamics-wasm`, `simbiguity-house-wasm`, `simbiguity-hurricanes-wasm`, `simbiguity-ice-wasm`, `simbiguity-lava-wasm`, `simbiguity-learn-wasm`, `simbiguity-life-wasm`, `simbiguity-lightning-wasm`, `simbiguity-locomotion-wasm`, `simbiguity-moisture-wasm`, `simbiguity-morphogenesis-wasm`, `simbiguity-neurons-wasm`, `simbiguity-optics-wasm`, `simbiguity-orbits-wasm`, `simbiguity-perception-wasm`, `simbiguity-physics-wasm`, `simbiguity-plants-wasm`, `simbiguity-quakes-wasm`, `simbiguity-render-wasm`, `simbiguity-rhythms-wasm`, `simbiguity-rivers-wasm`, `simbiguity-signals-wasm`, `simbiguity-sky-wasm`, `simbiguity-snow-wasm`, `simbiguity-stigmergy-wasm`, `simbiguity-surf-wasm`, `simbiguity-terrain-wasm`, `simbiguity-thermal-wasm`, `simbiguity-turbid-wasm`, `simbiguity-walk-wasm`, `simbiguity-waves-wasm`, `simbiguity-weather-wasm`, `simbiguity-wildfire-wasm`, `simbiguity-wind-wasm` | layers 1–5 |
+| 7 Umbrella | `simbiguity` | layers 1–5 |
 
 A crate's layer comes from its name when the name says it (`-wasm` is
 always a bridge, `-view` always a view) and from `LAYER_TABLE` in the test
@@ -120,10 +125,16 @@ exceptions are listed, with reasons, in `NOT_STEPPED` and `NO_ERRORS` in
 [`repo-rules/src/architecture_tests.rs`](repo-rules/src/architecture_tests.rs).
 
 **Combining engines happens in your program.** This repository stays a set
-of building blocks. The example
-[`room_with_a_falling_book.rs`](crates/simbiguity/examples/room_with_a_falling_book.rs)
-shows the pattern: load geometry once, take values from the material
-catalog, step engines together, pass plain numbers between them.
+of building blocks. The shared 2D field-sampling vocabulary in
+`simbiguity_core::field` (`ScalarField2`, `VectorField2`, `GridField2`,
+`VectorGrid2`, `from_fn`, `rasterize`) lets engines exchange spatial fields
+without depending on each other. See [`docs/coupling.md`](docs/coupling.md)
+for the grid convention and four worked recipes, and the tested examples
+[`room_with_a_falling_book.rs`](crates/simbiguity/examples/room_with_a_falling_book.rs),
+[`valley_fire.rs`](crates/simbiguity/examples/valley_fire.rs), and
+[`coupling_recipes.rs`](crates/simbiguity/examples/coupling_recipes.rs):
+load geometry or terrain once, step engines together, and pass plain numbers
+or `ScalarField2`/`VectorField2` views between them.
 
 **The public surface is listed** in `api/<crate>.txt` and checked by a test,
 so any change to it is visible in review; [`CHANGELOG.md`](CHANGELOG.md)
@@ -146,6 +157,13 @@ explains the versioning promise.
    `simbiguity::prelude`, run `cargo run -p xtask -- public-api` to write
    `api/simbiguity-<name>.txt`, and note it under *Unreleased* in
    `CHANGELOG.md`.
+8. Write `examples/<name>_quickstart.rs` (declared in `Cargo.toml` with
+   `[[example]] name = "<name>_quickstart"` and `test = true`, with
+   `"examples/**"` in `include`) and a runnable `//! # Quickstart` doctest in
+   `src/lib.rs`.
+9. It is published automatically; give its manifest the publish metadata
+   (`cargo test -p repo-rules publish` says what is missing) and run
+   `cargo run -p xtask -- crate-readmes`.
 
 Run `cargo test -p repo-rules`; until every step is done it tells you which one
 is missing.

@@ -1,0 +1,16 @@
+[[capability]]
+name = "Dispersive RGB spectral caustics in water"
+description = "Chromatic dispersion in fresh water (n_R = 1.331, n_G = 1.335, n_B = 1.340) refracts shorter wavelengths more strongly than longer wavelengths, splitting caustic filaments into subtle red-gold and cyan-blue spectral fringes, focusing blue light shallower than red, and conserving transmitted optical power independently per channel."
+demo = "demos/caustics/"
+model = "Per-channel 3D vector Snell refraction and unpolarised Fresnel transmission across a water surface height field with independent energy-conserving bilinear splatting for R, G, and B primaries."
+assumptions = [
+    "Three-primary RGB spectral sampling (656 nm, 546 nm, 450 nm) representing Cauchy dispersion of fresh water at 20 °C.",
+    "Geometric optics: wave crests are much wider than visible wavelengths, so wave diffraction is neglected.",
+    "Each spectral channel refracts onto the horizontal floor independently with periodic boundary wrap for seamless caustic light maps.",
+]
+valid_range = "Any finite height field of at least 2×2 cells, sun above the horizon (sun_dir.y > 0), positive depth and cell spacing, and per-channel refractive indices n_c ≥ 1."
+references = [
+    { title = "Daimon & Masumura, Measurement of the refractive index of distilled water from the near-infrared region to the ultraviolet region, Applied Optics 46(18), 3811–3820 (2007)", url = "https://doi.org/10.1364/AO.46.003811" },
+    { title = "Lynch & Livingston, Color and Light in Nature, 2nd ed. (Cambridge, 2001), ch. 3 (Caustics)", url = "https://www.cambridge.org/core/books/color-and-light-in-nature/8D56F04D47A200E837186A3B947F20AA" },
+]
+proves = ["spectral::tests"]

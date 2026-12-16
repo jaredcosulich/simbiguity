@@ -155,21 +155,18 @@ fn every_crate_manifest_in_the_repo_parses() {
     let crates = crate::repo_root().join("crates");
     let mut checked = 0;
     for entry in std::fs::read_dir(&crates).expect("crates/ is readable") {
-        let path = entry
-            .expect("crates/ entry")
-            .path()
-            .join("capabilities.toml");
-        let Ok(text) = std::fs::read_to_string(&path) else {
+        let dir = entry.expect("crates/ entry").path();
+        if !has_manifest(&dir) {
             continue;
-        };
-        if let Err(e) = parse(&text) {
-            panic!("{}:{}: {}", path.display(), e.line, e.message);
+        }
+        if let Err(e) = load_crate(&dir) {
+            panic!("{e}");
         }
         checked += 1;
     }
     assert!(
         checked > 0,
-        "found no capabilities.toml under {}",
+        "found no capability manifests under {}",
         crates.display()
     );
 }
@@ -505,15 +502,15 @@ fn every_simulation_capability_has_a_model_card() {
     let mut carded = 0;
     for entry in std::fs::read_dir(&crates).expect("crates/ is readable") {
         let dir = entry.expect("crates/ entry").path();
-        let Ok(text) = std::fs::read_to_string(dir.join("capabilities.toml")) else {
+        if !has_manifest(&dir) {
             continue;
-        };
+        }
         let name = dir
             .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or_default()
             .to_string();
-        let caps = parse(&text).expect("manifest parses");
+        let caps = load_crate(&dir).expect("manifest parses");
         if needs_model_card(&name) {
             carded += caps.len();
         }
@@ -521,4 +518,104 @@ fn every_simulation_capability_has_a_model_card() {
     }
     assert!(carded > 0, "no simulation capabilities found");
     assert_eq!(gaps, Vec::<String>::new(), "capabilities missing a card");
+}
+
+/// `slug_for_name` produces stable lowercase ASCII filenames, strips
+/// apostrophes, truncates long titles at word boundaries, and falls back to
+/// `"capability"` on non-alphanumeric input.
+#[test]
+fn slug_for_name_normalizes_and_truncates() {
+    assert_eq!(slug_for_name("Ohm's law"), "ohms-law");
+    assert_eq!(
+        slug_for_name("Kirchhoff\u{2019}s current & voltage"),
+        "kirchhoffs-current-voltage"
+    );
+    assert_eq!(slug_for_name("   ---   "), "capability");
+    let long = "a very long capability title with many descriptive words exceeding sixty four characters total";
+    let slug = slug_for_name(long);
+    assert!(slug.len() <= 64, "slug too long: {slug}");
+    assert!(!slug.ends_with('-'), "slug ends with dash: {slug}");
+}
+
+/// `split_manifest_blocks` splits multi-capability TOML into one block per
+/// capability, keeps adjacent `#` comments attached, and disambiguates
+/// duplicate slugs with numeric suffixes.
+#[test]
+fn split_manifest_blocks_preserves_comments_and_disambiguates_duplicates() {
+    let manifest = "\
+# First note
+[[capability]]
+name = \"Ohm's law\"
+description = \"First.\"
+
+# Second note
+[[capability]]
+name = \"Ohm's law\"
+description = \"Second.\"
+";
+    let blocks = split_manifest_blocks(manifest).expect("split succeeds");
+    assert_eq!(blocks.len(), 2);
+    assert_eq!(blocks[0].0, "ohms-law");
+    assert!(blocks[0].1.starts_with("# First note\n[[capability]]\n"));
+    assert_eq!(blocks[1].0, "ohms-law-2");
+    assert!(blocks[1].1.starts_with("# Second note\n[[capability]]\n"));
+    assert!(split_manifest_blocks("# empty\n").unwrap().is_empty());
+}
+
+/// `has_manifest`, `load_crate`, `migrate_crate`, and `migrate_all` read both
+/// `capabilities/*.toml` and legacy `capabilities.toml`, split legacy manifests
+/// into per-capability files while removing the old file, and leave the legacy
+/// file intact on parse error.
+#[test]
+fn per_file_capabilities_load_and_migrate_cleanly() {
+    let root = std::env::temp_dir().join(format!("repo-rules-cap-store-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let crate_a = root.join("crates/simbiguity-a");
+    let crate_bad = root.join("crates/simbiguity-bad");
+    std::fs::create_dir_all(&crate_a).unwrap();
+    std::fs::create_dir_all(&crate_bad).unwrap();
+    std::fs::write(
+        crate_a.join("Cargo.toml"),
+        "[package]\nname = \"simbiguity-a\"\n",
+    )
+    .unwrap();
+
+    assert!(!has_manifest(&crate_a));
+
+    let legacy_toml = "\
+[[capability]]
+name = \"Alpha\"
+description = \"First capability.\"
+
+[[capability]]
+name = \"Beta\"
+description = \"Second capability.\"
+";
+    std::fs::write(crate_a.join("capabilities.toml"), legacy_toml).unwrap();
+    assert!(has_manifest(&crate_a));
+    assert_eq!(load_crate(&crate_a).unwrap().len(), 2);
+
+    // migrate_all splits crates/*/capabilities.toml and removes the legacy file.
+    migrate_all(&root).expect("migrate_all succeeds");
+    assert!(!crate_a.join("capabilities.toml").exists());
+    assert!(crate_a.join("capabilities/alpha.toml").is_file());
+    assert!(crate_a.join("capabilities/beta.toml").is_file());
+    assert!(has_manifest(&crate_a));
+    let loaded = load_crate(&crate_a).unwrap();
+    let names: Vec<&str> = loaded.iter().map(|c| c.name.as_str()).collect();
+    assert_eq!(names, vec!["Alpha", "Beta"]);
+
+    // Second migrate_crate is a no-op returning 0.
+    assert_eq!(migrate_crate(&crate_a).unwrap(), 0);
+
+    // Malformed legacy manifest errors without deleting capabilities.toml.
+    std::fs::write(
+        crate_bad.join("capabilities.toml"),
+        "[[capability]]\nbad_key = \"x\"\n",
+    )
+    .unwrap();
+    assert!(migrate_crate(&crate_bad).is_err());
+    assert!(crate_bad.join("capabilities.toml").is_file());
+
+    let _ = std::fs::remove_dir_all(&root);
 }

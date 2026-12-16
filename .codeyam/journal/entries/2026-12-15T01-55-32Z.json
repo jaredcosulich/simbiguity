@@ -1,0 +1,404 @@
+{
+  "timestamp": "2026-12-15T01:55:32Z",
+  "title": "Earthquakes from sticking faults: spring-block models, the Gutenberg-Richter law and seismic waves",
+  "feature": "Earthquakes from sticking faults: spring-block models, the Gutenberg-Richter law and seismic waves",
+  "type": "feature",
+  "userRequest": "## Summary\n\nFaults stick, load up slowly and slip suddenly. A chain of blocks joined by springs\nand dragged over a rough surface (Burridge–Knopoff 1967), or its cellular version\n(Olami–Feder–Christensen 1992), reproduces the most famous law in seismology: for\nevery magnitude-6 quake there are about ten magnitude-5s (Gutenberg–Richter, b ≈ 1).\nThis plan adds a new engine, **`simbiguity-quakes`**. It covers stick-slip on a single\nblock, OFC and Burridge–Knopoff fault models, moment magnitude, and P- and S-wave\narrivals with simple attenuation, so a lesson can locate an epicentre from S−P times\nand a game can shake the ground at the right moment.\n\n## Key Decisions\n\n- **Three levels**: a single spring-block (exact stick-slip period), OFC (fast, shows\n  the power law), Burridge–Knopoff with velocity-weakening friction.\n- **Seismic waves are analytic**, not a wave solver: arrival times from distance and\n  P/S speeds, peak ground velocity from magnitude and distance with a cited attenuation\n  relation. That gives a shake amplitude a game can apply to a camera.\n- **Event catalogue output** (time, place, magnitude), with Aki's maximum-likelihood\n  b-value estimator.\n- **Usable alone or inside a game**: implements `Simulation` and `Snapshot` from `simbiguity-core` (fixed step, bit-exact save/restore for undo, replay and lockstep networking), is seeded through `Rng`, answers cheap point queries so a game can sample it without copying grids, and takes and returns plain numbers (slices, `Vec3`, closures) so a caller couples it to other engines without a crate dependency. A game-scale real-time budget test is added, marked `#[ignore = \"realtime_budget\"]` and listed in `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`).\n\n## Implementation\n\n### 1. New engine\n\n**New file**: `crates/simbiguity-quakes/src/lib.rs`\n\nModules `block.rs`, `ofc.rs`, `burridge_knopoff.rs`, `magnitude.rs`\n(`moment_magnitude`, `aki_b_value`), `waves.rs` (`arrival_times`, `epicentre_from_sp`,\n`peak_ground_velocity`), `error.rs`. `Fault::step(dt)`, `events()`, `shaking_at(pos, t)`.\n\n### 2. Register the new engine\n\n**File**: `repo-rules/src/architecture_tests.rs`\n\nAdd `simbiguity-quakes` to `LAYER_TABLE` as a layer-3 engine (path dependencies on\n`simbiguity-math` and `simbiguity-core` only, `#![no_std]` + `alloc`, opt-in `std`).\nAlso: the layer diagram and table in `ARCHITECTURE.md`; a `quakes` feature (with\n`std` pass-through) in `crates/simbiguity/Cargo.toml` and a re-export plus prelude\ntypes in `crates/simbiguity/src/lib.rs`; `crates/simbiguity-quakes/capabilities.toml` (new);\n`api/simbiguity-quakes.txt` (new, from `cargo run -p xtask -- public-api`); an *Unreleased*\nentry in `CHANGELOG.md`; and a demo entry in `site/demos/manifest.json`.\n\n### 3. Bridge and demo\n\n**New file**: `crates/simbiguity-quakes-wasm/src/lib.rs`\n\n**New file**: `site/demos/quakes/index.html`\n\nA spring-block chain you drag; an OFC fault filling a magnitude histogram that\nstraightens into a line on log axes; three seismographs from which you triangulate an\nepicentre.\n\n## Reused existing code\n\n- `Simulation`, `Snapshot` from `crates/simbiguity-core/src/simulation.rs`\n- `Rng` from `crates/simbiguity-core/src/rng.rs`\n- `Lockstep` from `crates/simbiguity-core/src/lockstep.rs` (stepping it beside other engines)\n- `measure_interleaved_ratio`, `check_ratio_budget` from `crates/simbiguity-core/src/timing.rs`\n- `Vec2`, `Vec3` from `crates/simbiguity-math/src/vec.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `moment_magnitude_of_1e18` | 5.933 | ±1e-3 | required | (2/3)(log₁₀M₀ − 9.1) |\n| `s_minus_p_time_at_100_km` | 11.905 s | ±1e-3 | required | Vp = 6, Vs = 3.5 km/s |\n| `single_block_stick_slip_period` | 1.0 | ±1e-6 | required | simulated ÷ 2(Fs−Fd)/(k·v) |\n| `ofc_conservative_stress_conserved` | 0 | ≤ 1e-12 | required | α = 0.25, periodic |\n| `aki_b_value_of_gr_sample` | 1.0 | ±0.05 | target | 10 000 seeded G–R magnitudes |\n| `ofc_shows_power_law` | 1 | — | target | log–log histogram linear over 2 decades |\n\n## Scenarios to Demonstrate\n\n- One block: steady creep, then a slip, again and again\n- A fault over centuries building a Gutenberg–Richter line\n- Locating an epicentre from three seismograms\n- Ground shaking that arrives later and weaker farther away",
+  "description": "Added the simbiguity-quakes engine (single-block stick-slip, Olami-Feder-Christensen lattice, Burridge-Knopoff chain, moment magnitude and Aki b-value estimator, and analytic P/S arrival, triangulation, and Joyner-Boore attenuation models), registered it across workspace architecture, API snapshots, and WASM budgets, and built its WASM bridge and four-scene /demos/quakes/ interactive demo. Scope verdict: delivered all 12 cycle deliverables (1. New engine, 2. Register the new engine, 3. Bridge and demo, all three new entry files, and all six acceptance-value tests plus the fault_36x36_ofc_step real-time budget test); none deferred (full repo-wide audit, reconcile, and screenshot recapture are deferred under Fast Commit until session-finalize).\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/check_budgets_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini): 12 delivered, 0 partly, 0 missing — 145s, 389096 tokens\n  - `plan-1-07d4-new-engine`: delivered (crates/simbiguity-quakes/src/lib.rs:35)\n  - `plan-2-07d4-register-the-new-engine`: delivered (repo-rules/src/architecture_tests.rs:65)\n  - `plan-3-07d4-bridge-and-demo`: delivered (crates/simbiguity-quakes-wasm/src/lib.rs:48)\n  - `plan-file-07d4-crates-simbiguity-quakes-src-lib`: delivered (crates/simbiguity-quakes/src/lib.rs:1)\n  - `plan-file-07d4-crates-simbiguity-quakes-wasm`: delivered (crates/simbiguity-quakes-wasm/src/lib.rs:1)\n  - `plan-file-07d4-site-demos-quakes-index-html`: delivered (site/demos/quakes/index.html:1)\n  - `plan-value-07d4-moment-magnitude-of-1e18`: delivered (crates/simbiguity-quakes/tests/acceptance.rs:39)\n  - `plan-value-07d4-s-minus-p-time-at-100-km`: delivered (crates/simbiguity-quakes/tests/acceptance.rs:73)\n  - `plan-value-07d4-single-block-stick-slip-period`: delivered (crates/simbiguity-quakes/tests/acceptance.rs:127)\n  - `plan-value-07d4-ofc-conservative-stress`: delivered (crates/simbiguity-quakes/tests/acceptance.rs:192)\n  - `plan-value-07d4-aki-b-value-of-gr-sample`: delivered (crates/simbiguity-quakes/tests/acceptance.rs:210)\n  - `plan-value-07d4-ofc-shows-power-law`: delivered (crates/simbiguity-quakes/tests/acceptance.rs:267)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-onboard/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/capture.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/earthquakes-from-sticking-faults-spring-block-models-the-gutenberg-richter-law-and-seismic-waves.md\t.codeyam/plans/completed/earthquakes-from-sticking-faults-spring-block-models-the-gutenberg-richter-law-and-seismic-waves.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-capture-clock.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gemini/hooks/_step_metadata.py",
+      "status": "modified"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/wasm-size-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/quakes-ground-shaking-arrives-later-and-weaker.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/quakes-ofc-fault-gutenberg-richter-line.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/quakes-spring-block-stick-slip.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/quakes-triangulating-epicentre-from-three-seismograms.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-quakes-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-quakes.txt",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/quakes.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/src/scenes.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/src/state.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/src/sync.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/tests/bridge.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes/src/block.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes/src/burridge_knopoff.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes/src/fault.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes/src/magnitude.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes/src/ofc.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes/src/ofc_types.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes/src/waves.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes/tests/acceptance.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/components/canvas-stage.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/components/components.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/components/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/components/readouts-panel.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/components/scene-copy.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/components/tabs.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/copy.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/format.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/format.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/render-block.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/render-ofc.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/render-triangulate.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/render-waves.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/render.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/render.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/quakes-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/quakes.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/quakes.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 25,
+    "dependencyGraph": 216
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Quakes - Ground Shaking Arrives Later And Weaker",
+      "screenshotPath": "quakes-ground-shaking-arrives-later-and-weaker--desktop.png"
+    },
+    {
+      "name": "Quakes - OFC Fault Gutenberg Richter Line",
+      "screenshotPath": "quakes-ofc-fault-gutenberg-richter-line--desktop.png"
+    },
+    {
+      "name": "Quakes - Spring Block Stick Slip",
+      "screenshotPath": "quakes-spring-block-stick-slip--desktop.png"
+    },
+    {
+      "name": "Quakes - Triangulating Epicentre From Three Seismograms",
+      "screenshotPath": "quakes-triangulating-epicentre-from-three-seismograms--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2230,
+    "passed": 2192,
+    "failed": 7,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 95,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4401,
+        "passed": 4385
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -289,21 +289,25 @@ mod tests {
     /// Advisory acceptance value (`marble_512_generation_time`): baking a
     /// 512×512 Carrara marble tile produces the expected dimensions and
     /// recessed grout height range, and stays within a machine-independent
-    /// same-run ratio against the reference work loop (replacing the previous
-    /// fixed 150 ms release budget). The ratio is not identical across chips:
-    /// about 48× on Apple silicon but about 85× on the x86_64 reference
-    /// machine (GitHub's runner), so the limit is set from x86_64 with the
-    /// same ~1.6× headroom.
+    /// same-run ratio against `throughput_reference_work_loop` (a two-lane
+    /// `F64x2` SIMD + quintic-fade workload that matches marble's noise math
+    /// across ARM and x86_64, replacing the previous scalar `reference_work_loop`
+    /// which diverged ~48× on Apple silicon vs ~85× on x86_64).
+    ///
+    /// Reference iterations (`2_000_000`) are sized to ~54% of the 512×512 bake
+    /// duration (~750 ms vs ~1390 ms on x86_64) across 5 interleaved rounds so
+    /// parallel test contention lands evenly on both sides.
+    /// Measured x86_64 baseline: ~1.85× (`MAX_RATIO = 2.75`, ~1.5× headroom;
+    /// a 1.5× slowdown measures ~2.78× and fails).
     #[test]
     fn marble_512_generation_time() {
         const REF_ITERS: u32 = 2_000_000;
-        // Calibrated on the x86_64 reference machine (~85× uncontended,
-        // ~1.6× headroom); was 80×, which sat at x86's baseline and failed
-        // whenever the reference loop ran uncontended.
-        const MAX_RATIO: f64 = 135.0;
+        // Measured on x86_64 (~1.85× median; ~1390 ms bake vs ~750 ms ref);
+        // 2.75× gives ~1.5× headroom while failing a 1.5× regression (~2.78×).
+        const MAX_RATIO: f64 = 2.75;
         let mut last = None;
         let measurement = simbiguity_core::timing::measure_interleaved_ratio(
-            3,
+            5,
             || {
                 let Ok(m) = marble(1, 512) else {
                     panic!("512 marble bake failed")
@@ -311,7 +315,7 @@ mod tests {
                 last = Some(m);
             },
             || {
-                let _ = simbiguity_core::timing::reference_work_loop(REF_ITERS);
+                let _ = simbiguity_core::timing::throughput_reference_work_loop(REF_ITERS);
             },
         );
         let m = last.expect("marble tile generated");

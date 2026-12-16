@@ -187,8 +187,10 @@ fn check_wasm_reduction_validates_budget_ceiling_and_actual_size() {
 #[test]
 fn render_wasm_size_reduced() {
     let root = repo_root();
-    let content =
-        fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
+    let content = repo_rules::wasm_budget::load_budget_source(
+        &repo_rules::wasm_budget::default_budget_path(&root),
+    )
+    .expect("read site/pkg-budget");
     let actual = read_actual_wasm_bytes(&root, "simbiguity_render_wasm.wasm");
     let delta = check_wasm_reduction(
         &content,
@@ -213,8 +215,10 @@ fn render_wasm_size_reduced() {
 #[test]
 fn house_wasm_size_reduced() {
     let root = repo_root();
-    let content =
-        fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
+    let content = repo_rules::wasm_budget::load_budget_source(
+        &repo_rules::wasm_budget::default_budget_path(&root),
+    )
+    .expect("read site/pkg-budget");
     let actual = read_actual_wasm_bytes(&root, "simbiguity_house_wasm.wasm");
     let delta = check_wasm_reduction(
         &content,

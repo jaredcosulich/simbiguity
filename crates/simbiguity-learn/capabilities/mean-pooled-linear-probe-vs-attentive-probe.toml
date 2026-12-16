@@ -1,0 +1,17 @@
+[[capability]]
+name = "Mean-pooled linear probe vs attentive probe"
+description = "Compares a mean-pooled linear probe against a learned-query attentive probe (scaled dot-product softmax attention with hand-written gradients) on token sequences where class identity may live in one local token."
+demo = "demos/learn/#panel=probes&preset=local-token"
+model = "Linear probe averages sequence tokens before logistic regression; attentive probe computes alpha = softmax(H q / sqrt(D)), pools z = sum_t alpha_t H_t, and classifies softmax(W z + b)."
+assumptions = [
+    "Non-convex joint objective in (q, W, b) reaches a seed-dependent local minimum.",
+    "Fixed-order deterministic sums ensure bit-identical runs across native and WASM.",
+]
+valid_range = "Non-empty token sequences of uniform feature dimension with at least 2 classes."
+references = [
+    { title = "Meta FAIR, Universal Brain Model", url = "https://github.com/facebookresearch/universal-brain/blob/main/paper/universal_brain_model.pdf" },
+]
+proves = [
+    "probe::tests::attentive_probe_finds_the_local_token",
+    "probe::tests::mean_pooled_linear_probe_misses_it",
+]

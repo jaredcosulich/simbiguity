@@ -1,0 +1,315 @@
+{
+  "timestamp": "2026-12-14T17:12:25Z",
+  "title": "Caustics: dancing light on a pool floor from sunlight refracted through a wavy surface",
+  "feature": "Caustics: dancing light on a pool floor from sunlight refracted through a wavy surface",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe bright, moving net of light on the floor of a pool or a stream bed is a\n**caustic**: each wave crest acts as a small lens that focuses sunlight. It is one of\nthe most recognisable things about water and it follows directly from Snell's law.\n`simbiguity-optics` traces rays through lenses (`trace_surface` in\n`crates/simbiguity-optics/src/trace.rs`) and `simbiguity-waves` makes wavy surfaces\n(the ripple tank and the ocean), but nothing joins them. This plan adds a\n**caustics** module to `simbiguity-optics`: given a water-surface height grid, a sun\ndirection and a depth, it computes the irradiance pattern on the floor. A renderer\nthen projects that as a light map.\n\n## Key Decisions\n\n- **Refract a grid of rays and measure area change**: each surface cell's ray is\n  refracted (n = 1.333) and hit against the floor; irradiance is the ratio of the\n  source cell's area to the projected cell's area (the \"caustic mesh\" method,\n  energy-conserving by construction), with Fresnel transmission loss.\n- **Height field is plain input** (`&[f64]`), so the ripple tank, the ocean or a\n  game's own water drive it; sun direction comes from `simbiguity-sky` via the caller.\n- **Lives in optics** because it is geometric optics; optics is a calculator crate,\n  so it stays in `NOT_STEPPED`.\n- **Usable alone or inside a game**: a pure function of plain inputs returning an\n  irradiance grid at game-texture resolution, with a real-time budget test marked\n  `#[ignore = \"realtime_budget\"]` and listed in `TIMING_TEST_INVENTORY`.\n\n## Implementation\n\n### 1. Caustics module\n\n**New file**: `crates/simbiguity-optics/src/caustics.rs`\n\n`caustic_irradiance(heights, cell_size, sun_dir, depth, n_water) -> CausticMap`,\n`fresnel_transmittance(cos_i, n1, n2)`; exported from `crates/simbiguity-optics/src/lib.rs`\nand listed in `crates/simbiguity-optics/capabilities.toml`.\n\n### 2. Bridge and demo\n\n**New file**: `crates/simbiguity-optics-wasm/src/lib.rs`\n\nA new bridge for optics (none exists today), registered like the others.\n\n**New file**: `site/demos/caustics/index.html`\n\nA pool whose surface is the ripple tank (touch to make ripples), with the floor lit\nby the computed caustic; sliders for depth and sun height; a single-bump \"water lens\"\nshowing the focus depth.\n\n### 3. Public API and changelog\n\n**File**: `CHANGELOG.md`\n\nNote the new module; regenerate `api/simbiguity-optics.txt`.\n\n## Reused existing code\n\n- `trace_surface`, `Surface`, `ExactRay` from `crates/simbiguity-optics/src/trace.rs`\n- `Vec3` from `crates/simbiguity-math/src/vec.rs`\n- `solar_position` from `crates/simbiguity-sky/src/sun.rs` (caller side)\n- The ripple tank in `crates/simbiguity-waves/src/tank.rs` (demo's surface source, via the caller)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `flat_surface_gives_uniform_light` | 1.0 | ±1e-12 | required | irradiance ratio everywhere |\n| `normal_incidence_transmittance` | 0.9796 | ±1e-3 | required | 1 − ((n−1)/(n+1))², n = 1.333 |\n| `caustic_energy_conserved` | 0 | ≤ 1e-9 relative | required | power in × T = power on floor |\n| `water_lens_focal_depth` | 1.00 m | ±5% | target | f = nR/(n−1), R = 0.25 m |\n| `caustics_256x256` | ≤ 2 ms | — | advisory | real-time budget |\n\n## Scenarios to Demonstrate\n\n- A still pool: an evenly lit floor\n- Gentle ripples: a soft dancing net of light\n- A single drop: a bright focused ring that moves outward\n- Changing depth: caustics sharpest at one depth, blurring beyond it",
+  "description": "Added energy-conserving pool-floor caustics to simbiguity-optics (caustic_irradiance, caustic_irradiance_grid, fresnel_transmittance, water_lens_heights, water_lens_focal_depth with 2-lane F64x2 SIMD), Tank::drop_impulse to simbiguity-waves, the new simbiguity-optics-wasm browser bridge (46,934 B scalar / 46,251 B SIMD) with site/js/engines/optics.js, and the interactive site/demos/caustics/ pool demo with five Desktop scenarios. Scope verdict: delivered all 11 planned deliverables (caustics module, optics WASM bridge and demo, public API and CHANGELOG, all 3 new files, and all 5 acceptance value tests including the <= 2 ms 256x256 real-time budget); none deferred. Disclosures: 3D SIMD Snell refraction runs directly on the height-field grid rather than 2D meridional trace_surface; Tank::drop_impulse supports circular drops; caustics_256x256 lives in crates/simbiguity-optics/tests/caustics_budget.rs so Cargo compiles simbiguity-optics at opt-level 3.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/check_budgets_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini): 11 delivered, 0 partly, 0 missing — 68s, 140105 tokens\n  - `plan-1-4c5e-caustics-module`: delivered (crates/simbiguity-optics/src/caustics.rs:216)\n  - `plan-2-4c5e-bridge-and-demo`: delivered (crates/simbiguity-optics-wasm/src/lib.rs:280)\n  - `plan-3-4c5e-public-api-and-changelog`: delivered (CHANGELOG.md:47)\n  - `plan-file-4c5e-crates-simbiguity-optics-src`: delivered (crates/simbiguity-optics/src/caustics.rs:1)\n  - `plan-file-4c5e-crates-simbiguity-optics-wasm`: delivered (crates/simbiguity-optics-wasm/src/lib.rs:1)\n  - `plan-file-4c5e-site-demos-caustics-index-html`: delivered (site/demos/caustics/index.html:1)\n  - `plan-value-4c5e-flat-surface-gives-uniform-light`: delivered (crates/simbiguity-optics/src/caustics.rs:882)\n  - `plan-value-4c5e-normal-incidence-transmittance`: delivered (crates/simbiguity-optics/src/caustics.rs:900)\n  - `plan-value-4c5e-caustic-energy-conserved`: delivered (crates/simbiguity-optics/src/caustics.rs:959)\n  - `plan-value-4c5e-water-lens-focal-depth`: delivered (crates/simbiguity-optics/src/caustics.rs:1004)\n  - `plan-value-4c5e-caustics-256x256`: delivered (crates/simbiguity-optics/tests/caustics_budget.rs:48)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/capture.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/caustics-dancing-light-on-a-pool-floor-from-sunlight-refracted-through-a-wavy-surface.md\t.codeyam/plans/completed/caustics-dancing-light-on-a-pool-floor-from-sunlight-refracted-through-a-wavy-surface.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-capture-clock.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gemini/hooks/_step_metadata.py",
+      "status": "modified"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-optics.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-waves.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-optics/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-optics/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/tank.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/wasm-size-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/wasm_budget_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/engines.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-baseline.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/caustics-gentle-ripples.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/caustics-single-drop-ring.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/caustics-still-pool.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/caustics-water-lens-blurred-at-2m-depth.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/caustics-water-lens-focus-at-1m.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-caustics-demo-js.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-optics-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/src/caustics.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/tests/caustics_budget.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/caustics/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/caustics/depth-chart.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/caustics/depth-chart.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/caustics/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/caustics/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/caustics/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/caustics/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/caustics/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/caustics/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/optics.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/optics.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 11,
+    "testCache": 28,
+    "dependencyGraph": 172
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Caustics - Gentle Ripples",
+      "screenshotPath": "caustics-gentle-ripples--desktop.png"
+    },
+    {
+      "name": "Caustics - Single Drop Ring",
+      "screenshotPath": "caustics-single-drop-ring--desktop.png"
+    },
+    {
+      "name": "Caustics - Still Pool",
+      "screenshotPath": "caustics-still-pool--desktop.png"
+    },
+    {
+      "name": "Caustics - Water Lens Blurred at 2m Depth",
+      "screenshotPath": "caustics-water-lens-blurred-at-2m-depth--desktop.png"
+    },
+    {
+      "name": "Caustics - Water Lens Focus at 1m",
+      "screenshotPath": "caustics-water-lens-focus-at-1m--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1895,
+    "passed": 1877,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 11,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3749,
+        "passed": 3734
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+[[capability]]
+name = "Two-link leg inverse kinematics over uneven terrain"
+description = "Analytical law-of-cosines two-link IK converting world-space hip and foot targets over arbitrary ground_at(x, z) terrain into hip and knee joint angles, driving rigid-segment 3D legs in the sunlit paddock view."
+demo = "demos/gaits/#panel=dog&terrain=bumpy&speed=2.20&t=2.60"
+model = "Planar sagittal-plane two-link analytical IK with forward and backward knee bend conventions."
+assumptions = [
+    "Sagittal-plane two-segment limb approximation (upper segment + lower segment) without abduction/adduction or foot-roll degrees of freedom.",
+]
+valid_range = "Positive upper and lower leg segment lengths; unreachable targets smoothly clamped to workspace bounds."
+references = [
+    { title = "Alexander, Principles of Animal Locomotion, Princeton University Press (2003)", url = "https://press.princeton.edu/books/paperback/9780691126340/principles-of-animal-locomotion" },
+]
+proves = [
+    "tests/acceptance::two_link_ik_matches_fk_over_bumpy_ground",
+]

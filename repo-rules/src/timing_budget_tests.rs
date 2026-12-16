@@ -4,10 +4,11 @@ use crate::realtime_budget_gate::{audit_workspace_realtime_budget_gates, realtim
 use crate::realtime_budget_proof::{count_timing_failures_in_ten_run_proof, TEN_RUN_PROOF_PATH};
 use crate::repo_root;
 use crate::timing_budget::{
-    find_absolute_ms_regression_guards, find_uninventoried_timing_tests,
+    find_absolute_ms_regression_guards, find_uninventoried_timing_tests, inventory_path_for_source,
+    load_workspace_timing_inventory, parse_timing_inventory,
     scan_averaged_frame_time_tests_in_source, scan_timing_tests_in_source,
     scan_workspace_averaged_frame_time_tests, scan_workspace_timing_tests, InventoryEntry,
-    ScannedTimingTest, TimingKind, TIMING_TEST_INVENTORY,
+    ScannedTimingTest, TimingKind,
 };
 
 /// `scan_timing_tests_in_source` detects wall-clock, ratio-harness, and
@@ -71,14 +72,15 @@ fn inventory_checker_flags_missing_and_stale_entries() {
         asserts_fixed_wall_clock: false,
     }];
     let inventory = [InventoryEntry {
-        file: "crates/b/src/lib.rs",
-        test: "deleted_timing_test",
+        file: "crates/b/src/lib.rs".into(),
+        test: "deleted_timing_test".into(),
         kind: TimingKind::SameRunRatio,
-        guards: "old test",
+        guards: "old test".into(),
     }];
     let issues = find_uninventoried_timing_tests(&scanned, &inventory);
     assert_eq!(issues.len(), 2, "{issues:?}");
     assert!(issues[0].contains("extra_timing_test"));
+    assert!(issues[0].contains("crates/a/timing-inventory.toml"));
     assert!(issues[1].contains("deleted_timing_test"));
 }
 
@@ -105,16 +107,16 @@ fn regression_guard_checker_catches_fixed_ms_and_unignored_realtime_tests() {
     ];
     let inventory = [
         InventoryEntry {
-            file: "crates/a/src/lib.rs",
-            test: "bad_regression",
+            file: "crates/a/src/lib.rs".into(),
+            test: "bad_regression".into(),
             kind: TimingKind::SameRunRatio,
-            guards: "regression guard",
+            guards: "regression guard".into(),
         },
         InventoryEntry {
-            file: "crates/b/src/lib.rs",
-            test: "unignored_realtime",
+            file: "crates/b/src/lib.rs".into(),
+            test: "unignored_realtime".into(),
             kind: TimingKind::RealtimeBudget,
-            guards: "60 fps frame budget",
+            guards: "60 fps frame budget".into(),
         },
     ];
     let violations = find_absolute_ms_regression_guards(&scanned, &inventory);
@@ -128,13 +130,16 @@ fn regression_guard_checker_catches_fixed_ms_and_unignored_realtime_tests() {
 }
 
 /// Required acceptance test (`timing_tests_inventoried == 0`): every timing
-/// test in `crates/` and `xtask/` is classified in `TIMING_TEST_INVENTORY`,
-/// with zero uninventoried tests and zero stale inventory entries.
+/// test in `crates/` and `xtask/` is classified in its crate's
+/// `timing-inventory.toml`, with zero uninventoried tests and zero stale
+/// inventory entries.
 #[test]
 fn timing_tests_inventoried() {
-    let scanned =
-        scan_workspace_timing_tests(&repo_root()).expect("workspace sources are readable");
-    let issues = find_uninventoried_timing_tests(&scanned, TIMING_TEST_INVENTORY);
+    let root = repo_root();
+    let scanned = scan_workspace_timing_tests(&root).expect("workspace sources are readable");
+    let inventory =
+        load_workspace_timing_inventory(&root).expect("timing-inventory.toml files are readable");
+    let issues = find_uninventoried_timing_tests(&scanned, &inventory);
     assert_eq!(
         issues.len(),
         0,
@@ -149,9 +154,11 @@ fn timing_tests_inventoried() {
 /// `realtime_budget` test group.
 #[test]
 fn absolute_ms_regression_guards() {
-    let scanned =
-        scan_workspace_timing_tests(&repo_root()).expect("workspace sources are readable");
-    let violations = find_absolute_ms_regression_guards(&scanned, TIMING_TEST_INVENTORY);
+    let root = repo_root();
+    let scanned = scan_workspace_timing_tests(&root).expect("workspace sources are readable");
+    let inventory =
+        load_workspace_timing_inventory(&root).expect("timing-inventory.toml files are readable");
+    let violations = find_absolute_ms_regression_guards(&scanned, &inventory);
     assert_eq!(
         violations.len(),
         0,
@@ -300,4 +307,147 @@ fn averaged_frame_time_tests() {
         "frame-time tests still asserting on an average:\n  {}",
         found.join("\n  ")
     );
+}
+
+/// `TimingKind::parse` accepts canonical PascalCase and snake_case spellings,
+/// round-trips with `as_str`, and rejects unknown variants.
+#[test]
+fn timing_kind_parse_and_as_str_round_trip() {
+    for (kind, snake) in [
+        (TimingKind::RealtimeBudget, "realtime_budget"),
+        (TimingKind::SameRunRatio, "same_run_ratio"),
+        (TimingKind::PrintOnly, "print_only"),
+        (TimingKind::ClockUnitTest, "clock_unit_test"),
+    ] {
+        assert_eq!(TimingKind::parse(kind.as_str()).unwrap(), kind);
+        assert_eq!(TimingKind::parse(snake).unwrap(), kind);
+    }
+    assert!(TimingKind::parse("bogus")
+        .unwrap_err()
+        .contains("unknown timing kind"));
+}
+
+/// `inventory_path_for_source` maps crate and xtask source paths to their
+/// owning per-crate `timing-inventory.toml` path.
+#[test]
+fn inventory_path_for_source_maps_crates_and_xtask() {
+    assert_eq!(
+        inventory_path_for_source("crates/simbiguity-wind/src/lib.rs"),
+        "crates/simbiguity-wind/timing-inventory.toml"
+    );
+    assert_eq!(
+        inventory_path_for_source("crates\\simbiguity-lava\\tests\\budget.rs"),
+        "crates/simbiguity-lava/timing-inventory.toml"
+    );
+    assert_eq!(
+        inventory_path_for_source("xtask/src/cpu_clock.rs"),
+        "xtask/timing-inventory.toml"
+    );
+    assert_eq!(
+        inventory_path_for_source("other/lib.rs"),
+        "timing-inventory.toml"
+    );
+}
+
+/// `parse_timing_inventory` prefixes crate-relative paths, preserves already
+/// prefixed paths, and reports syntax, unknown-key, and missing-field errors.
+#[test]
+fn parse_timing_inventory_prefixes_paths_and_rejects_errors() {
+    let valid = r#"
+# Crate timing inventory
+[[entry]]
+file = "src/lib.rs"
+test = "step_ratio"
+kind = "SameRunRatio"
+guards = "Step cost ratio"
+
+[[entry]]
+file = "crates/simbiguity-demo/tests/frame.rs"
+test = "frame_budget"
+kind = "realtime_budget"
+guards = "60 fps frame target"
+"#;
+    let parsed = parse_timing_inventory("crates/simbiguity-demo", valid).unwrap();
+    assert_eq!(parsed.len(), 2);
+    assert_eq!(parsed[0].file, "crates/simbiguity-demo/src/lib.rs");
+    assert_eq!(parsed[0].kind, TimingKind::SameRunRatio);
+    assert_eq!(parsed[1].file, "crates/simbiguity-demo/tests/frame.rs");
+    assert_eq!(parsed[1].kind, TimingKind::RealtimeBudget);
+
+    assert!(parse_timing_inventory("xtask", "file = \"src/a.rs\"\n")
+        .unwrap_err()
+        .contains("before the first [[entry]]"));
+    assert!(
+        parse_timing_inventory("xtask", "[[entry]]\nbogus = \"x\"\n")
+            .unwrap_err()
+            .contains("unknown key")
+    );
+    assert!(
+        parse_timing_inventory("xtask", "[[entry]]\nfile = \"src/a.rs\"\n")
+            .unwrap_err()
+            .contains("missing `test`")
+    );
+}
+
+/// `load_workspace_timing_inventory` loads entries across multiple crate
+/// `timing-inventory.toml` files and `xtask/timing-inventory.toml`, and
+/// `find_uninventoried_timing_tests` names the crate's `timing-inventory.toml`.
+#[test]
+fn load_workspace_timing_inventory_aggregates_per_crate_files() {
+    let root = std::env::temp_dir().join(format!("repo-rules-timing-inv-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("crates/simbiguity-alpha")).unwrap();
+    std::fs::create_dir_all(root.join("xtask")).unwrap();
+
+    std::fs::write(
+        root.join("crates/simbiguity-alpha/timing-inventory.toml"),
+        "[[entry]]\nfile = \"src/lib.rs\"\ntest = \"alpha_ratio\"\nkind = \"SameRunRatio\"\nguards = \"Alpha step\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        root.join("xtask/timing-inventory.toml"),
+        "[[entry]]\nfile = \"src/cpu_clock.rs\"\ntest = \"clock_test\"\nkind = \"ClockUnitTest\"\nguards = \"Clock helper\"\n",
+    )
+    .unwrap();
+
+    let entries = load_workspace_timing_inventory(&root).expect("inventory loads");
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[0].file, "crates/simbiguity-alpha/src/lib.rs");
+    assert_eq!(entries[1].file, "xtask/src/cpu_clock.rs");
+
+    let missing_test = ScannedTimingTest {
+        file: "crates/simbiguity-alpha/src/lib.rs".to_string(),
+        test: "new_unlisted_test".to_string(),
+        ignored_realtime_budget: false,
+        uses_ratio_harness: true,
+        asserts_fixed_wall_clock: false,
+    };
+    let issues = find_uninventoried_timing_tests(&[missing_test], &entries);
+    assert!(
+        issues
+            .iter()
+            .any(|m| m.contains("crates/simbiguity-alpha/timing-inventory.toml")),
+        "expected crate timing-inventory.toml hint, got: {issues:?}"
+    );
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// `scan_timing_tests_in_source` ignores timing helper names inside raw string
+/// literals so parser tests holding source fixtures are not flagged as
+/// uninventoried timing tests.
+#[test]
+fn scanner_ignores_timing_calls_inside_raw_string_fixtures() {
+    let src = concat!(
+        "/// Parser unit test with a timing-code fixture string.\n",
+        "#[test]\n",
+        "fn parses_timing_fixture() {\n",
+        "    let fixture = r#\"\n",
+        "fn sample() { let _ = measure_step_cost_ratio(&mut x, 5); }\n",
+        "\"#;\n",
+        "    assert!(fixture.contains(\"measure_step_cost_ratio\"));\n",
+        "}\n",
+    );
+    let found = scan_timing_tests_in_source("xtask/src/timing_survey.rs", src);
+    assert!(found.is_empty(), "expected no timing tests, got: {found:?}");
 }

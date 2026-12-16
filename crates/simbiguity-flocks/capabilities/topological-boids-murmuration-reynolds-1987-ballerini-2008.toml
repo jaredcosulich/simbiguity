@@ -1,0 +1,16 @@
+[[capability]]
+name = "Topological boids murmuration (Reynolds 1987, Ballerini 2008)"
+description = "Thousands of starlings, sardines or midges coordinate using separation, alignment and cohesion over each animal's nearest ~7 topological neighbours within its field of view, staying strictly within species speed and turning-rate limits."
+demo = "demos/flocks/#scene=murmuration"
+model = "Reynolds three-rule steering evaluated over the k nearest neighbours (k = 7 for starlings, found with a deterministic counting-sort uniform spatial hash with index tie-breaking), angular turn-rate limiting, banking roll from lateral acceleration, and short-range clearance projection."
+assumptions = [
+    "Simple kinematic flight and swimming (min/max speed, maximum turn rate and banking angle) rather than full wingbeat aerodynamics or hydrodynamics.",
+    "Uniform spherical/box bounds and external wind vectors are passed in as plain numbers by the composing program.",
+    "Agents have point-sphere personal space (separation radius) without articulated wing collisions.",
+]
+valid_range = "1 to 10 000+ agents, finite positive dt, valid positive speed bounds (0 < min_speed <= cruise_speed <= max_speed)."
+references = [
+    { title = "Reynolds, Flocks, Herds, and Schools: A Distributed Behavioral Model, SIGGRAPH 1987", url = "https://doi.org/10.1145/37401.37406" },
+    { title = "Ballerini et al., Interaction ruling animal collective behavior depends on topological rather than metric distance, PNAS 105 (2008)", url = "https://doi.org/10.1073/pnas.0711437105" },
+]
+proves = ["tests::separation_keeps_minimum_distance", "tests::speeds_stay_within_species_limits", "tests::single_bird_flies_straight"]

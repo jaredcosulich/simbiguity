@@ -1,0 +1,22 @@
+[[capability]]
+name = "Hardy-Weinberg equilibrium and exact seeded Wright-Fisher genetic drift"
+description = "Computes Hardy-Weinberg genotype expectations (p^2, 2pq, q^2), one-generation random mating, Wright's heterozygote deficit F, 1-df chi-squared tests, and multi-line exact Binomial(2N, p') Wright-Fisher genetic drift using BINV + BTPE sampling (reproducing 1/2N neutral fixation probability and ~4N conditional fixation time)."
+demo = "demos/evolution/#preset=drift-lab"
+model = "Discrete diploid Wright-Fisher Markov chain with exact seeded BINV (np < 10) and BTPE (Kachitvichyanukul & Schmeiser 1988) binomial sampling."
+assumptions = [
+    "Discrete non-overlapping diploid generations with constant population size N (2N allele copies per replicate line).",
+    "Bit-deterministic seeded draws built solely on simbiguity_core::Rng and simbiguity_math::float.",
+]
+valid_range = "Diploid N >= 1, line count >= 1, allele frequencies p in [0, 1]."
+references = [
+    { title = "Kachitvichyanukul & Schmeiser, Binomial Random Variate Generation, CACM 31(2) (1988)", url = "https://doi.org/10.1145/42372.42381" },
+    { title = "Kimura & Ohta, The average number of generations until fixation of a mutant gene in a finite population, Genetics 61 (1969)", url = "https://doi.org/10.1093/genetics/61.3.763" },
+]
+proves = [
+    "tests/acceptance::hardy_weinberg_after_one_generation",
+    "tests/acceptance::binomial_sampler_mean_and_variance",
+    "tests/acceptance::neutral_fixation_probability_is_one_over_2n",
+    "tests/acceptance::neutral_fixation_time_near_4n",
+    "tests/acceptance::evolution_deterministic_replay",
+    "tests/acceptance::wright_fisher_10000_lines_generation",
+]

@@ -28,6 +28,9 @@ function makeFakeWasm(payload, ok = 1, errMsg = "bad input") {
     turbid_slab_eval: () => ok,
     turbid_head_eval: () => ok,
     turbid_hand_eval: () => ok,
+    turbid_fingerprint: () => 1n,
+    turbid_det_probe: () => 1n,
+    turbid_det_replay: () => 1n,
   };
   return exports;
 }

@@ -1,0 +1,14 @@
+[[capability]]
+name = "Priority-flood depression filling, lakes and D8/MFD flow accumulation"
+description = "Closed basins fill into flat lakes via Priority-Flood (Barnes, Lehman & Mulla 2014) so every cell drains monotonically to the grid boundary with zero pits, while D8 and multiple-flow-direction accumulation trace exact drainage areas and braided river masks."
+demo = "demos/landscape/#world=basin&years=250000"
+model = "Improved Priority-Flood with deterministic binary min-heap and FIFO depression queue, plus exact D8 forest accumulation and slope-weighted MFD partitioning."
+assumptions = [
+    "Grid perimeter cells act as open base-level outlets.",
+    "Lake water surfaces are horizontal up to the lowest spillover rim cell.",
+]
+valid_range = "Any finite heightfield of size >= 3x3."
+references = [
+    { title = "Barnes, Lehman & Mulla, Priority-Flood: An optimal depression-filling and watershed-labeling algorithm for digital elevation models, Computers & Geosciences 62 (2014)", url = "https://doi.org/10.1016/j.cageo.2013.04.024" },
+]
+proves = ["tests/acceptance::priority_flood_leaves_no_pits", "tests/acceptance::flow_accumulation_sums_to_cell_count"]

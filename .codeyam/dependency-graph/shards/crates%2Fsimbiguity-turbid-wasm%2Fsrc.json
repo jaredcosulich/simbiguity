@@ -1,5 +1,53 @@
 {
   "entities": {
+    "crates/simbiguity-turbid-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-turbid-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-turbid-wasm/src/determinism.rs::replay",
+        "crates/simbiguity-turbid-wasm/src/lib.rs::turbid_det_probe",
+        "crates/simbiguity-turbid-wasm/src/lib.rs::turbid_fingerprint"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-turbid/src/diffusion.rs::differential_pathlength_factor",
+        "crates/simbiguity-turbid/src/diffusion.rs::diffuse_reflectance",
+        "crates/simbiguity-turbid/src/diffusion.rs::mean_photon_pathlength",
+        "crates/simbiguity-turbid/src/diffusion.rs::specular_reflectance",
+        "crates/simbiguity-turbid/src/medium.rs::LayeredSlab",
+        "crates/simbiguity-turbid/src/medium.rs::OpticalMedium",
+        "crates/simbiguity-turbid/src/monte_carlo.rs::MonteCarloConfig",
+        "crates/simbiguity-turbid/src/monte_carlo.rs::run_monte_carlo"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "clamp",
+        "effective_attenuation",
+        "f64",
+        "f64s",
+        "finish",
+        "from",
+        "from_reduced_per_mm",
+        "new",
+        "penetration_depth",
+        "semi_infinite",
+        "with_max_steps",
+        "with_radial_grid",
+        "with_record_paths"
+      ]
+    },
+    "crates/simbiguity-turbid-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-turbid-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-turbid-wasm/src/lib.rs::turbid_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-turbid-wasm/src/determinism.rs::probe"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "saturating_add"
+      ]
+    },
     "crates/simbiguity-turbid-wasm/src/eval.rs::__file_root__": {
       "filePath": "crates/simbiguity-turbid-wasm/src/eval.rs",
       "importedBy": [
@@ -202,6 +250,7 @@
       "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-turbid-wasm/src/lib.rs::fail",
+        "crates/simbiguity-turbid-wasm/src/lib.rs::turbid_fingerprint",
         "crates/simbiguity-turbid-wasm/src/lib.rs::turbid_hand_eval",
         "crates/simbiguity-turbid-wasm/src/lib.rs::turbid_head_eval",
         "crates/simbiguity-turbid-wasm/src/lib.rs::turbid_out_len",
@@ -254,6 +303,28 @@
       "imports": [],
       "name": "turbid_abi_version"
     },
+    "crates/simbiguity-turbid-wasm/src/lib.rs::turbid_det_probe": {
+      "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-turbid-wasm/src/determinism.rs::probe"
+      ],
+      "name": "turbid_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-turbid-wasm/src/lib.rs::turbid_det_replay": {
+      "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-turbid-wasm/src/determinism.rs::replay"
+      ],
+      "name": "turbid_det_replay",
+      "namedMethods": [
+        "replay"
+      ]
+    },
     "crates/simbiguity-turbid-wasm/src/lib.rs::turbid_error_str": {
       "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
       "importedBy": [
@@ -265,6 +336,27 @@
         "crates/simbiguity-turbid/src/error.rs::TurbidError"
       ],
       "name": "turbid_error_str"
+    },
+    "crates/simbiguity-turbid-wasm/src/lib.rs::turbid_fingerprint": {
+      "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint::new",
+        "crates/simbiguity-turbid-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-turbid-wasm/src/lib.rs::OUT_F64"
+      ],
+      "name": "turbid_fingerprint",
+      "namedMethods": [
+        "as_slice",
+        "f64s",
+        "finish",
+        "is_empty",
+        "len",
+        "new",
+        "probe",
+        "usize"
+      ]
     },
     "crates/simbiguity-turbid-wasm/src/lib.rs::turbid_hand_eval": {
       "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
@@ -371,6 +463,29 @@
     }
   },
   "files": {
+    "crates/simbiguity-turbid-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-turbid-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-turbid-wasm/src/lib.rs",
+        "crates/simbiguity-turbid-wasm/src/lib.rs",
+        "crates/simbiguity-turbid-wasm/src/lib.rs",
+        "crates/simbiguity-turbid-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-turbid/src/diffusion.rs",
+        "crates/simbiguity-turbid/src/diffusion.rs",
+        "crates/simbiguity-turbid/src/diffusion.rs",
+        "crates/simbiguity-turbid/src/diffusion.rs",
+        "crates/simbiguity-turbid/src/medium.rs",
+        "crates/simbiguity-turbid/src/medium.rs",
+        "crates/simbiguity-turbid/src/monte_carlo.rs",
+        "crates/simbiguity-turbid/src/monte_carlo.rs"
+      ]
+    },
     "crates/simbiguity-turbid-wasm/src/eval.rs": {
       "declaredBy": [
         "crates/simbiguity-turbid-wasm/src/lib.rs"
@@ -445,6 +560,7 @@
     },
     "crates/simbiguity-turbid-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-turbid-wasm/src/determinism.rs",
         "crates/simbiguity-turbid-wasm/src/eval.rs"
       ],
       "importedBy": [
@@ -458,6 +574,11 @@
         "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-turbid-wasm/src/determinism.rs",
+        "crates/simbiguity-turbid-wasm/src/determinism.rs",
+        "crates/simbiguity-turbid-wasm/src/determinism.rs",
+        "crates/simbiguity-turbid-wasm/src/determinism.rs",
         "crates/simbiguity-turbid-wasm/src/eval.rs",
         "crates/simbiguity-turbid-wasm/src/eval.rs",
         "crates/simbiguity-turbid-wasm/src/eval.rs",

@@ -10,11 +10,13 @@ const float DETAIL_FREQ = 3.5;
 const int SHADOW_STEPS = 6;
 
 uniform sampler3D u_volume;
+uniform sampler2D u_cloudCoverageMap;
 uniform vec4 u_pass;            // zw: 1 / shadow map size
 uniform vec4 u_cloudLayer;      // base_m, top_m, cover, kind
 uniform vec4 u_cloudWind;       // wind_x, wind_z, time_s, extinction
 uniform vec4 u_cloudSun;        // sun_dir.xyz, sun_lux
 uniform vec4 u_cloudShadow;     // anchor_x, anchor_z, inv_span, active
+uniform vec4 u_cloudCoverage;   // xmin, zmin, inv_dx, inv_dz (z <= 0 = off)
 
 out vec4 o_color;
 
@@ -45,13 +47,20 @@ float cloud_density(vec3 p) {
   if (h <= 0.0 || h >= 1.0) return 0.0;
   float grad = height_gradient(u_cloudLayer.w, h);
   if (grad <= 0.0) return 0.0;
+  float mapCov = 1.0;
+  if (u_cloudCoverage.z > 0.0 && u_cloudCoverage.w > 0.0) {
+    vec2 covUv = (p.xz - u_cloudCoverage.xy) * u_cloudCoverage.zw;
+    if (covUv.x < 0.0 || covUv.x > 1.0 || covUv.y < 0.0 || covUv.y > 1.0) return 0.0;
+    mapCov = texture(u_cloudCoverageMap, covUv).r;
+    if (mapCov <= 0.005) return 0.0;
+  }
   vec2 drifted = p.xz - u_cloudWind.xy * u_cloudWind.z;
   float u = drifted.x / MACRO_SCALE_M;
   float v = h * 0.45;
   float w = drifted.y / MACRO_SCALE_M;
   float covNoise = texture(u_volume, vec3(u, 0.5, w)).r;
   float threshold = 1.0 - cover;
-  float coverage = remap_clamped(covNoise, threshold - 0.02 * cover, min(threshold + 0.30, 1.0));
+  float coverage = remap_clamped(covNoise, threshold - 0.02 * cover, min(threshold + 0.30, 1.0)) * mapCov;
   if (coverage <= 0.0) return 0.0;
   float shape = texture(u_volume, vec3(u * 1.6 + 0.13, v, w * 1.6 + 0.29)).r;
   float billowStrength = 0.28 * (1.0 - 0.65 * cover);

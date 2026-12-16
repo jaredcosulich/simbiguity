@@ -1,0 +1,18 @@
+[[capability]]
+name = "Psychometric functions and Levitt adaptive staircases"
+description = "Cumulative-normal and Weibull psychometric curves with guess and lapse asymptotes, paired with deterministic seeded Levitt up–down staircases (1-down 1-up, 2-down 1-up targeting 70.7%, 3-down 1-up)."
+demo = "demos/perception/#view=staircase&seed=42"
+model = "Psychometric curve ψ(x) = γ + (1 - γ - λ)·F(x) driven by a Markov up–down stepping rule converging where ψ(x)^D = (1 - ψ(x))^U."
+assumptions = [
+    "Stationary observer threshold across trials (no fatigue, adaptation, or perceptual learning during a staircase run).",
+    "Independent Bernoulli responses conditional on the current stimulus intensity.",
+]
+valid_range = "Finite stimulus bounds with positive step delta (linear) or ratio > 1 (geometric), guess + lapse < 1."
+references = [
+    { title = "Levitt, Transformed Up-Down Methods in Psychoacoustics, J. Acoust. Soc. Am. 49(2B):467-477 (1971)", url = "https://doi.org/10.1121/1.1912375" },
+]
+proves = [
+    "tests/acceptance::two_down_one_up_converges",
+    "tests/acceptance::same_seed_same_trials",
+    "tests/simulations_and_errors::snapshot_restore_reproduces_identical_future_across_all_sims",
+]

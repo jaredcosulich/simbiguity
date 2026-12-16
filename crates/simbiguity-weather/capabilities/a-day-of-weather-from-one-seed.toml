@@ -1,0 +1,15 @@
+[[capability]]
+name = "A day of weather from one seed"
+description = "Cloud cover, rain, wind and gusts, temperature and dew point that change plausibly through a day and repeat bit for bit from the same seed: rain only falls from a thick sky, the warmest hour comes mid afternoon, and humidity peaks at dawn."
+demo = "demos/weather/#hour=20"
+model = "Each quantity wanders on its own smooth noise (seeded random knots joined by smoothstep curves) and the quantities are linked: rain needs cloud above a threshold, the air relaxes toward a settling temperature with a three-hour time constant (dT/dt = (T_settle − T)/τ), cloud cools the day and blankets the night, and rain brings gusts and damp."
+assumptions = [
+    "One climate dial set (a temperate maritime spring) for every place and date.",
+    "Without a sky model the sun follows a built-in equinox day that rises at 6 and sets at 18; a caller can pass the real sun height instead.",
+    "No fronts, pressure or geography: the weather is a plausible single-point day, not a forecast.",
+]
+valid_range = "Any number of days; climate dials are checked on construction (e.g. cloudiness 0–1, rain threshold below 1)."
+references = [
+    { title = "Stull, Practical Meteorology: An Algebra-based Survey of Atmospheric Science (2017), ch. 3 (heat budget and diurnal cycle)", url = "https://www.eoas.ubc.ca/books/Practical_Meteorology/" },
+]
+proves = ["evolve::tests", "noise::tests", "climate::tests"]

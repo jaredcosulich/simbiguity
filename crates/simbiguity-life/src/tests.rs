@@ -4,11 +4,13 @@ use alloc::vec;
 use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
 
 use crate::{
-    chi_squared, chi_squared_ratios, cross, expected_genotype_ratios, expected_ratios, offspring,
-    offspring_with_rng, Allele, Dominance, Garden, GardenInput, GardenParams, Gene, Genotype,
-    LifeError, LotkaVolterra, LotkaVolterraInput, LotkaVolterraParams, Phenotype, Rational,
-    TraitExpression, DEFAULT_SEASON_DAYS, EXTINCTION_THRESHOLD, MENDEL_GREEN_PEAS,
-    MENDEL_ROUND_PEAS, MENDEL_WRINKLED_PEAS, MENDEL_YELLOW_PEAS,
+    bare_planet_temperature_k, chi_squared, chi_squared_ratios, cross, expected_genotype_ratios,
+    expected_ratios, growth_rate, offspring, offspring_with_rng, Allele, DaisySpecies, Daisyworld,
+    DaisyworldInput, DaisyworldParams, Dominance, Garden, GardenInput, GardenParams, Gene,
+    Genotype, LifeError, LotkaVolterra, LotkaVolterraInput, LotkaVolterraParams, Phenotype,
+    Rational, TraitExpression, CLASSIC_GROUND_ALBEDO, CLASSIC_OPTIMUM_TEMP_C, CLASSIC_SOLAR_FLUX,
+    CLASSIC_TOLERANCE_HALF_WIDTH_C, DEFAULT_SEASON_DAYS, EXTINCTION_THRESHOLD, MENDEL_GREEN_PEAS,
+    MENDEL_ROUND_PEAS, MENDEL_WRINKLED_PEAS, MENDEL_YELLOW_PEAS, ZERO_CELSIUS,
 };
 
 /// Starting the classic Lotka-Volterra model at its interior coexistence
@@ -505,4 +507,234 @@ fn chi_squared_and_error_display_edges() {
     );
     assert!(format!("{}", LifeError::InvalidTimeStep).contains("dt"));
     assert!(format!("{}", LifeError::EmptySample).contains("non-empty"));
+}
+
+/// A bare planet of albedo 0.50 at S = 917 W/m^2 and L = 1.0 settles at
+/// 299.9 K (+/- 0.1 K) by the Stefan-Boltzmann radiation balance.
+#[test]
+fn bare_planet_temperature() {
+    let t_k = bare_planet_temperature_k(CLASSIC_SOLAR_FLUX, 1.0, CLASSIC_GROUND_ALBEDO);
+    assert!(
+        (t_k - 299.9).abs() <= 0.1,
+        "expected bare temperature 299.9 +/- 0.1 K, got {t_k:.4} K"
+    );
+
+    let bare_world = Daisyworld::new(DaisyworldParams::classic(), 1.0, vec![]).unwrap();
+    assert!((bare_world.bare_temperature_k() - t_k).abs() < 1e-12);
+    assert!((bare_world.planet_temperature_k() - t_k).abs() < 1e-12);
+    assert!((bare_world.bare_temperature_c() - (t_k - ZERO_CELSIUS)).abs() < 1e-12);
+    assert!((bare_world.planet_temperature_c() - (t_k - ZERO_CELSIUS)).abs() < 1e-12);
+    assert!((bare_world.planetary_albedo() - CLASSIC_GROUND_ALBEDO).abs() < 1e-12);
+
+    assert_eq!(bare_planet_temperature_k(CLASSIC_SOLAR_FLUX, 0.0, 0.5), 0.0);
+    assert_eq!(bare_planet_temperature_k(CLASSIC_SOLAR_FLUX, 1.0, 1.0), 0.0);
+    assert_eq!(bare_planet_temperature_k(f64::NAN, 1.0, 0.5), 0.0);
+}
+
+/// Parabolic daisy growth rate peaks at 1.0 (+/- 1e-12) at 22.5 C and vanishes
+/// at and outside the 5.0 C and 40.0 C tolerance boundaries.
+#[test]
+fn growth_peaks_at_optimum() {
+    let peak = growth_rate(
+        CLASSIC_OPTIMUM_TEMP_C,
+        CLASSIC_OPTIMUM_TEMP_C,
+        CLASSIC_TOLERANCE_HALF_WIDTH_C,
+    );
+    assert!((peak - 1.0).abs() <= 1e-12, "got peak = {peak}");
+
+    let cold_edge = growth_rate(5.0, CLASSIC_OPTIMUM_TEMP_C, CLASSIC_TOLERANCE_HALF_WIDTH_C);
+    let hot_edge = growth_rate(40.0, CLASSIC_OPTIMUM_TEMP_C, CLASSIC_TOLERANCE_HALF_WIDTH_C);
+    assert_eq!(cold_edge, 0.0);
+    assert_eq!(hot_edge, 0.0);
+    assert_eq!(growth_rate(-5.0, 22.5, 17.5), 0.0);
+    assert_eq!(growth_rate(55.0, 22.5, 17.5), 0.0);
+    assert_eq!(growth_rate(f64::NAN, 22.5, 17.5), 0.0);
+    assert_eq!(growth_rate(22.5, 22.5, 0.0), 0.0);
+
+    let sym_lo = growth_rate(15.0, 22.5, 17.5);
+    let sym_hi = growth_rate(30.0, 22.5, 17.5);
+    assert!((sym_lo - sym_hi).abs() <= 1e-12);
+    assert!(sym_lo > 0.7 && sym_lo < 1.0);
+}
+
+/// As solar luminosity sweeps upward, black daisies emerge first to warm a dim
+/// star, white daisies replace them to cool a bright star, and planetary
+/// temperature stays within 5 K across the active black-and-white coexistence
+/// plateau while compressing the full viable-band swing dramatically versus a
+/// bare planet.
+#[test]
+fn daisies_hold_temperature_steady() {
+    let base = Daisyworld::classic();
+    let sweep = base.sweep_luminosity_detailed(0.5..=2.0, 151);
+    assert_eq!(sweep.len(), 151);
+
+    let pairs = base.sweep_luminosity(0.5..=2.0, 151);
+    assert_eq!(pairs.len(), 151);
+    assert!((pairs[50].0 - sweep[50].luminosity).abs() < 1e-12);
+    assert!((pairs[50].1 - sweep[50].planet_temp_c).abs() < 1e-12);
+
+    // Active coexistence plateau where both black and white daisies hold >= 10%
+    // surface cover (L ~ 0.80..1.20): bare temperature climbs > 28 K while
+    // Daisyworld holds planetary temperature within 5 K (~4.5 K spread).
+    let coex: alloc::vec::Vec<_> = sweep
+        .iter()
+        .filter(|pt| pt.black_coverage > 0.10 && pt.white_coverage > 0.10)
+        .collect();
+    assert!(
+        coex.len() >= 35,
+        "expected wide black+white coexistence band, got {} points",
+        coex.len()
+    );
+    let coex_min = coex
+        .iter()
+        .map(|p| p.planet_temp_c)
+        .fold(f64::INFINITY, f64::min);
+    let coex_max = coex
+        .iter()
+        .map(|p| p.planet_temp_c)
+        .fold(f64::NEG_INFINITY, f64::max);
+    let coex_spread = coex_max - coex_min;
+    assert!(
+        coex_spread <= 5.0,
+        "coexistence temperature spread {coex_spread:.2} K exceeded 5 K"
+    );
+
+    // Full viable band (total coverage > 0.05): verify black dominates early,
+    // white dominates late, and total spread is far narrower than bare-planet climb.
+    let viable: alloc::vec::Vec<_> = sweep.iter().filter(|pt| pt.total_coverage > 0.05).collect();
+    assert!(viable.len() >= 70);
+    let first_viable = viable.first().unwrap();
+    let last_viable = viable.last().unwrap();
+    assert!(first_viable.black_coverage > first_viable.white_coverage);
+    assert!(last_viable.white_coverage > last_viable.black_coverage);
+
+    let bare_span = last_viable.bare_temp_c - first_viable.bare_temp_c;
+    let life_min = viable
+        .iter()
+        .map(|p| p.planet_temp_c)
+        .fold(f64::INFINITY, f64::min);
+    let life_max = viable
+        .iter()
+        .map(|p| p.planet_temp_c)
+        .fold(f64::NEG_INFINITY, f64::max);
+    let life_span = life_max - life_min;
+    assert!(
+        bare_span > 55.0 && life_span < bare_span * 0.25,
+        "expected life span ({life_span:.2} K) << bare span ({bare_span:.2} K)"
+    );
+}
+
+/// Outside the viable luminosity band (both too cold and too hot where growth
+/// beta <= death rate gamma everywhere), daisy coverage decays below 1e-9.
+#[test]
+fn no_daisies_outside_tolerance() {
+    let expected = 0.0_f64;
+    for lum in [0.45, 1.75] {
+        let mut world = Daisyworld::classic();
+        world.set_luminosity(lum).unwrap();
+        world.relax_to_equilibrium(0.01, 120.0).unwrap();
+        let (black, white) = world.coverage();
+        assert!(
+            (black - expected).abs() <= 1e-9
+                && (white - expected).abs() <= 1e-9
+                && (world.total_coverage() - expected).abs() <= 1e-9,
+            "expected extinction (0 +/- 1e-9) at L = {lum}, got black={black:e}, white={white:e}"
+        );
+        assert!(
+            (world.planet_temperature_c() - world.bare_temperature_c()).abs() <= 1e-6,
+            "lifeless planet at L = {lum} should match bare temperature"
+        );
+    }
+}
+
+/// `Daisyworld` supports multi-colour albedos, symmetric nearest-neighbour
+/// mutation, `Simulation` inputs, `Snapshot` restore, local temperature queries,
+/// and strict parameter validation.
+#[test]
+fn daisyworld_multicolour_mutation_simulation_snapshot_and_validation() {
+    let mut multi = Daisyworld::with_albedos(&[0.2, 0.35, 0.5, 0.65, 0.8], 0.02).unwrap();
+    assert_eq!(multi.species().len(), 5);
+    assert!((multi.total_coverage() - 0.10).abs() < 1e-12);
+    assert!((multi.bare_ground() - 0.90).abs() < 1e-12);
+
+    let mut params = DaisyworldParams::classic();
+    params.mutation_rate = 0.01;
+    multi.apply(DaisyworldInput::SetParams(params));
+    multi.apply(DaisyworldInput::SetLuminosity(1.1));
+    multi.apply(DaisyworldInput::SeedSpecies {
+        index: 2,
+        coverage: 0.05,
+    });
+    assert!((multi.species()[2].coverage - 0.05).abs() < 1e-12);
+
+    let snap = multi.snapshot();
+    multi.step(Seconds(25.0));
+    assert!(multi.time() > 24.0);
+    assert_eq!(multi.state().steps, 1);
+    assert!(multi.local_temperature_k(0).unwrap() > multi.local_temperature_k(4).unwrap());
+    assert!(multi.local_temperature_c(0).unwrap() > multi.local_temperature_c(4).unwrap());
+    assert!(multi.local_temperature_k(99).is_none());
+
+    multi.restore(&snap);
+    assert_eq!(multi, snap);
+
+    multi.apply(DaisyworldInput::SetCoverages(vec![0.3, 0.3, 0.3, 0.3, 0.3]));
+    assert!((multi.total_coverage() - 1.0).abs() <= 1e-12);
+
+    // High-species-count (> 8) heap fallback path in RK4 integrator.
+    let ten_albedos = [0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.65, 0.7, 0.75];
+    let mut wide = Daisyworld::with_albedos(&ten_albedos, 0.01).unwrap();
+    wide.try_step(Seconds(5.0)).unwrap();
+    assert!(wide.total_coverage() > 0.0 && wide.total_coverage() <= 1.0);
+
+    // Validation & edge errors
+    assert!(Daisyworld::new(DaisyworldParams::classic(), -0.1, vec![]).is_err());
+    assert!(Daisyworld::new(
+        DaisyworldParams::classic(),
+        1.0,
+        vec![DaisySpecies::new(1.5, 0.1)]
+    )
+    .is_err());
+    assert!(Daisyworld::new(
+        DaisyworldParams::classic(),
+        1.0,
+        vec![DaisySpecies::new(0.5, -0.1)]
+    )
+    .is_err());
+    assert!(Daisyworld::new(
+        DaisyworldParams::classic(),
+        1.0,
+        vec![DaisySpecies::new(0.25, 0.7), DaisySpecies::new(0.75, 0.5)]
+    )
+    .is_err());
+    assert!(wide.try_step(Seconds(-1.0)).is_err());
+    assert!(wide.relax_to_equilibrium(-0.01, 10.0).is_err());
+    assert!(wide.relax_to_equilibrium(0.01, -1.0).is_err());
+    assert!(wide.set_luminosity(f64::NAN).is_err());
+    assert!(wide.sweep_luminosity_detailed(0.5..=1.5, 0).is_empty());
+
+    let mut bad = DaisyworldParams::classic();
+    bad.solar_flux = 0.0;
+    assert!(bad.validate().is_err());
+    bad = DaisyworldParams::classic();
+    bad.ground_albedo = 1.2;
+    assert!(bad.validate().is_err());
+    bad = DaisyworldParams::classic();
+    bad.optimum_temp_c = -300.0;
+    assert!(bad.validate().is_err());
+    bad = DaisyworldParams::classic();
+    bad.tolerance_half_width_c = 0.0;
+    assert!(bad.validate().is_err());
+    bad = DaisyworldParams::classic();
+    bad.death_rate = 0.0;
+    assert!(bad.validate().is_err());
+    bad = DaisyworldParams::classic();
+    bad.insulation = -1.0;
+    assert!(bad.validate().is_err());
+    bad = DaisyworldParams::classic();
+    bad.fertile_fraction = 0.0;
+    assert!(bad.validate().is_err());
+    bad = DaisyworldParams::classic();
+    bad.mutation_rate = -0.5;
+    assert!(bad.validate().is_err());
 }

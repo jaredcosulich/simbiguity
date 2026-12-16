@@ -1,0 +1,43 @@
+{
+  "provenAt": "2026-12-15T14:40:25Z",
+  "slug": "generate-site-demos-manifest-json-from-demo-toml-and-require-demo-toml-for-every-demo",
+  "paths": [],
+  "runScope": [
+    "repo-rules/src/readme_demos.rs",
+    "repo-rules/src/readme_demos_tests.rs"
+  ],
+  "neuters": [
+    {
+      "file": "repo-rules/src/readme_demos.rs",
+      "find": "if !missing.is_empty() {",
+      "replace": "if false && !missing.is_empty() {"
+    }
+  ],
+  "withFixSource": "re-run",
+  "tests": {
+    "load_demos_rejects_demo_directory_missing_toml": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-15T14:40:25Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "repo-rules/src/readme_demos.rs",
+            "find": "if !missing.is_empty() {",
+            "replace": "if false && !missing.is_empty() {"
+          }
+        ]
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "load_demos_rejects_demo_directory_missing_toml"
+    ]
+  }
+}

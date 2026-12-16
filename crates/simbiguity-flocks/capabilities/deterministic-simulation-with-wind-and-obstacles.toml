@@ -1,0 +1,14 @@
+[[capability]]
+name = "Deterministic simulation with wind and obstacles"
+description = "Fixed-step, seeded PCG32 collective motion produces bit-identical trajectories across native and WebAssembly builds, while responding to wind vectors, ground height and box/sphere obstacles passed in as plain numbers."
+demo = "demos/flocks/#scene=murmuration"
+model = "Pure-Rust deterministic math (`simbiguity-math::float`), counting-sort spatial hash with index tie-breaking, and `Simulation`/`Snapshot` contracts for lockstep composition with weather and terrain."
+assumptions = [
+    "Wind is treated as a uniform drift vector per step supplied by external code (such as simbiguity-weather).",
+    "Obstacles are represented by analytical boxes, spheres and a ground height plane or sampler.",
+]
+valid_range = "Any finite wind vector, obstacle list and 64-bit seed."
+references = [
+    { title = "Ballerini et al., Empirical investigation of starling flocks: a benchmark study in collective animal behaviour, Animal Behaviour 76 (2008)", url = "https://doi.org/10.1016/j.anbehav.2008.02.004" },
+]
+proves = ["tests::flock_deterministic", "tests::snapshot_restore_replays_identically"]

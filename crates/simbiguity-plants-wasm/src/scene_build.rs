@@ -10,9 +10,11 @@ use simbiguity_render::{
     MeshId, Scene,
 };
 
+use crate::fall::FallSubsystem;
 use crate::meshes::{
-    build_grass_tuft_mesh, build_ground_mesh, build_leaf_blade_mesh, build_sun_marker_mesh,
-    build_tree_wood_mesh, build_tree_wood_rig, WoodRig,
+    build_grass_tuft_mesh, build_ground_mesh, build_leaf_blade_mesh, build_samara_mesh,
+    build_single_leaf_mesh, build_sun_marker_mesh, build_tree_wood_mesh, build_tree_wood_rig,
+    WoodRig,
 };
 use crate::presets::SceneKind;
 use crate::wind::{SaplingState, WindSubsystem};
@@ -34,6 +36,8 @@ pub(crate) fn build_full_scene(
     sapling: Option<&mut SaplingState>,
     competitors: &[(Vec3, Plant)],
     wind: &mut WindSubsystem,
+    fall: &FallSubsystem,
+    wilting_fraction: f64,
 ) -> SceneBuildOutput {
     let mut scene = Scene::new();
     scene.ev100 = 13.6;
@@ -114,10 +118,35 @@ pub(crate) fn build_full_scene(
             sap_ref,
             competitors,
             wind.wind_time_s,
+            wilting_fraction,
         ),
         lods: Vec::new(),
         impostor: None,
+        casts_shadow: false,
     });
+
+    // Optional falling leaves & autorotating maple samaras instance sets.
+    if fall.active {
+        let falling_leaf_mesh = scene.add_mesh(build_single_leaf_mesh());
+        let samara_mesh = scene.add_mesh(build_samara_mesh());
+        scene.add_instance_set(InstanceSet {
+            mesh: falling_leaf_mesh,
+            material: leaf_material(plant),
+            transforms: fall.collect_leaf_instances(),
+            lods: Vec::new(),
+            impostor: None,
+            casts_shadow: false,
+        });
+        scene.add_instance_set(InstanceSet {
+            mesh: samara_mesh,
+            material: Material::textured(simbiguity_render::Maps::NONE, 0.58, 0.0)
+                .with_transmission_diffuse(0.24),
+            transforms: fall.collect_samara_instances(),
+            lods: Vec::new(),
+            impostor: None,
+            casts_shadow: false,
+        });
+    }
 
     // GPU instanced grass meadow driven by Rust per-tile bend texture.
     wind.pack_bend_texels();
@@ -160,6 +189,7 @@ pub(crate) fn leaf_material(plant: &Plant) -> Material {
     Material::textured(simbiguity_render::Maps::NONE, 0.56, 0.0).with_transmission_diffuse(td)
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn collect_leaf_instances(
     plant: &Plant,
     focal_sway: &BranchModes,
@@ -167,7 +197,34 @@ pub(crate) fn collect_leaf_instances(
     sapling: Option<&SaplingState>,
     competitors: &[(Vec3, Plant)],
     wind_time_s: f64,
+    wilting_fraction: f64,
 ) -> Vec<InstanceTransform> {
+    let wilt = if wilting_fraction > 0.0 {
+        wilting_fraction.min(1.0)
+    } else {
+        0.0
+    };
+    let wilt_f32 = wilt as f32;
+    let wilt_droop = if wilt > 1.0e-4 {
+        Quat::from_axis_angle(Vec3::X, wilt * 0.92)
+    } else {
+        Quat::IDENTITY
+    };
+    let wilt_color = |rgb: [f32; 3]| -> [f32; 4] {
+        if wilt_f32 <= 1.0e-4 {
+            [rgb[0], rgb[1], rgb[2], 1.0]
+        } else {
+            // Drought stress dulls green chlorophyll toward parched olive-ochre.
+            let target = [0.46f32, 0.36, 0.14];
+            let k = wilt_f32 * 0.72;
+            [
+                rgb[0] + (target[0] - rgb[0]) * k,
+                rgb[1] + (target[1] - rgb[1]) * k,
+                rgb[2] + (target[2] - rgb[2]) * k,
+                1.0,
+            ]
+        }
+    };
     let sap_leaves = sapling.map_or(0, |s| s.plant.leaves().len());
     let total = plant.leaves().len()
         + sap_leaves
@@ -178,11 +235,16 @@ pub(crate) fn collect_leaf_instances(
     let mut out = Vec::with_capacity(total);
     for leaf in plant.leaves() {
         let (pos, rot) = focal_sway.deformed_leaf_transform(leaf, wind_time_s);
+        let final_rot = if wilt > 1.0e-4 {
+            (rot * wilt_droop).normalize()
+        } else {
+            rot
+        };
         out.push(InstanceTransform {
-            translation: pos + focal_offset,
-            rotation: rot,
-            scale: leaf.scale,
-            tint: [leaf.color[0], leaf.color[1], leaf.color[2], 1.0],
+            translation: pos + focal_offset + Vec3::new(0.0, -0.10 * wilt * leaf.scale, 0.0),
+            rotation: final_rot,
+            scale: leaf.scale * (1.0 - 0.18 * wilt),
+            tint: wilt_color(leaf.color),
         });
     }
     if let Some(sap) = sapling {
@@ -205,16 +267,24 @@ pub(crate) fn collect_leaf_instances(
         let yaw = (idx as f64) * core::f64::consts::FRAC_PI_2;
         let q_yaw = Quat::from_axis_angle(Vec3::Y, yaw);
         for leaf in comp.leaves() {
+            let base_rot = (q_yaw * leaf.rotation).normalize();
+            let final_rot = if wilt > 1.0e-4 {
+                (base_rot * wilt_droop).normalize()
+            } else {
+                base_rot
+            };
+            let wc = wilt_color([
+                leaf.color[0] * 0.85,
+                leaf.color[1] * 0.85,
+                leaf.color[2] * 0.85,
+            ]);
             out.push(InstanceTransform {
-                translation: q_yaw.rotate(leaf.position) + *offset,
-                rotation: (q_yaw * leaf.rotation).normalize(),
-                scale: leaf.scale,
-                tint: [
-                    leaf.color[0] * 0.85,
-                    leaf.color[1] * 0.85,
-                    leaf.color[2] * 0.85,
-                    1.0,
-                ],
+                translation: q_yaw.rotate(leaf.position)
+                    + *offset
+                    + Vec3::new(0.0, -0.10 * wilt * leaf.scale, 0.0),
+                rotation: final_rot,
+                scale: leaf.scale * (1.0 - 0.18 * wilt),
+                tint: wc,
             });
         }
     }

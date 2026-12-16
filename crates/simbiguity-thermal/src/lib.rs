@@ -3,6 +3,27 @@
 //! Heat: why a cup of tea cools, a fire warms a room and a window loses more
 //! heat than a brick wall.
 //!
+//! # Quickstart
+//!
+//! See `examples/thermal_quickstart.rs` for the full Newton-cooling tea example
+//! (`cargo run -p simbiguity-thermal --example thermal_quickstart`).
+//!
+//! ```
+//! use simbiguity_core::{Seconds, Simulation};
+//! use simbiguity_thermal::{celsius_to_kelvin, kelvin_to_celsius, LinkKind, ThermalNetwork};
+//!
+//! let mut net = ThermalNetwork::new();
+//! let tea = net.add_mass(300.0, celsius_to_kelvin(80.0)).unwrap();
+//! let room = net.add_boundary(celsius_to_kelvin(20.0)).unwrap();
+//! net.link(tea, room, LinkKind::Conductance(0.5)).unwrap();
+//! for _ in 0..600 {
+//!     net.step(Seconds(1.0));
+//! }
+//! let temp_c = kelvin_to_celsius(net.temperature(tea).unwrap());
+//! let expected_c = 20.0 + 60.0 / core::f64::consts::E;
+//! assert!((temp_c - expected_c).abs() < 0.05);
+//! ```
+//!
 //! The world is modelled as a **thermal network**: lumps of stuff (a cup, the
 //! air in a room, a wall) that each have one temperature, joined by links
 //! that carry heat from hot to cold. Heat crosses a link in one of three ways:

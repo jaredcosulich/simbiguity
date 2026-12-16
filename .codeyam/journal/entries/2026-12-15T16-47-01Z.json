@@ -1,0 +1,232 @@
+{
+  "timestamp": "2026-12-15T16:47:01Z",
+  "title": "Photorealistic 3D storm lightning with HDR bloom, rain-wet roofs and thundercloud flash",
+  "feature": "Photorealistic 3D storm lightning with HDR bloom, rain-wet roofs and thundercloud flash",
+  "type": "feature",
+  "userRequest": "## Summary\n\n`simbiguity-lightning` already includes a full 3D dielectric breakdown solver (`LaplaceGrid3d` and `box_counting_dimension_3d` in `crates/simbiguity-lightning/src/lib.rs`), yet `site/demos/lightning/` renders lightning exclusively as flat 2D Canvas strokes (`site/demos/lightning/render.js`). Meanwhile, `simbiguity-render` already has HDR dual-filter bloom (`bloom.rs`), rain-wet PBR materials (`rain.rs`), volumetric storm clouds (`clouds.rs`), soft shadows (`shadow_pass.rs`), and mesopic night adaptation (`vision.rs`). This plan upgrades `site/demos/lightning/` to a photorealistic 3D nocturnal thunderstorm landscape where 3D branching stepped leaders descend from illuminated thundercloud bases toward a rain-slicked village church spire and trees, flashing the whole valley with dynamic HDR light and bloom.\n\n## Key Decisions\n\n- **Use `simbiguity-lightning`'s existing 3D solver (`LaplaceGrid3d`) for the 3D storm scenes.** Build a 3D tapered tube/branch mesh directly from the grown 3D stepped-leader tree: main return-stroke channel rendered with high HDR blue-white plasma radiance (~20,000 K black-body / N₂/O₂ discharge tint) and thinner side branches decaying smoothly in radius and brightness, producing realistic corona haloes through `HdrPipeline` + dual-filter `bloom`.\n- **Transient lightning illumination + wet PBR surfaces.** Place 3–4 dynamic point lights along the return stroke (cloud base, mid-channel, strike point) whose intensity follows a physically inspired fast-rise / exponential-decay flash envelope (`~100 ms` persistence + optional restrike flicker). Apply `simbiguity_render::rain::wet_material` to the village rooftops, cobblestones, church spire, and terrain so every flash produces crisp wet specular highlights and dramatic shadows across the scene.\n- **Preserve the rolling-sphere protection, $\\eta$ branching sweep, and Lichtenberg wood presets.** In 3D, the IEC 62305 rolling-sphere lightning-rod preset renders a subtle translucent protection sphere around the lightning rod so users can orbit and inspect the protected cone in 3D; the $\\eta$ sweep lets users orbit 3D fractal discharge trees (`box_counting_dimension_3d`); and the Lichtenberg preset renders glowing carbonized wood-grain discharge paths across a textured timber slab.\n\n## Implementation\n\n### 1. Upgrade `simbiguity-lightning-wasm` to emit 3D `simbiguity-render` scenes\n\n**File**: `crates/simbiguity-lightning-wasm/Cargo.toml`\n\nAdd `simbiguity-render` (`default-features = false, features = [\"std\"]`) and `simbiguity-colour`.\n\n**File**: `crates/simbiguity-lightning-wasm/src/lib.rs`\n\nAdd 3D camera orbit/zoom, trigger-strike/flash-time controls, and `lightning_render_frame` command-buffer exports while keeping existing 2D/3D strike-statistics, rolling-sphere, thunder-delay, and determinism (`lightning_fingerprint`) exports intact.\n\n**New file**: `crates/simbiguity-lightning-wasm/src/scene.rs`\n\nConstruct the 3D nocturnal storm `Scene`: wet-PBR terrain, procedural village cottages and tall church spire (plus optional lightning rod for the rolling-sphere preset), overhead storm `CloudLayer` + `Medium::fog` haze, procedural 3D branching bolt mesh built from `LaplaceGrid3d` stepped-leader segments, transient return-stroke point lights with soft shadows, HDR bloom, and night-sky exposure (`Look::realistic()`).\n\n### 2. Upgrade `site/demos/lightning/` to `WebGL2Executor` 3D viewport\n\n**File**: `site/demos/lightning/index.html`\n\nHost the WebGL2 3D nocturnal storm canvas alongside the existing scene selector (Village Spire, Rolling-Sphere Rod, $\\eta$ Fractal Sweep, Lichtenberg Wood), $\\eta$ slider, trigger-strike button, and thunder-delay / fractal-dimension readouts.\n\n**File**: `site/demos/lightning/demo.js`\n\nInitialize `WebGL2Executor.create(gl)` and `bindOrbitZoom`, animate the stepped-leader growth, return-stroke flash decay, cloud illumination, and thunder propagation ring/audio cue.\n\n**File**: `site/demos/lightning/render.js`\n\nRetire the 2D bitmap canvas path in favour of the 3D WebGL2 viewport while retaining any pure formatting/overlay helpers needed by the HUD and updating `site/demos/lightning/render.test.js`.\n\n**File**: `site/js/engines/lightning.js`\n\nUpdate exported WASM symbols (`cargo run -p xtask -- exports`) and update `site/pkg-budget/simbiguity_lightning_wasm.txt` if needed.\n\n## Reused existing code\n\n- `LaplaceGrid3d`, `box_counting_dimension_3d`, `strike`, `thunder` from `crates/simbiguity-lightning/src/lib.rs`\n- `Look` (`Look::realistic`) from `crates/simbiguity-render/src/look.rs`\n- `Scene`, `Mesh`, `HdrPipeline`, `CloudLayer`, `Medium`, `Shadow`, `OrbitCamera`, `encode_frame` from `crates/simbiguity-render/src/lib.rs`\n- `wet_material` from `crates/simbiguity-render/src/rain.rs`\n- `WebGL2Executor` from `site/js/webgl2-executor.js` (glossary entry: `WebGL2Executor`)\n- `bindOrbitZoom` from `site/js/orbit-input.js`\n- Existing-implementation survey: `crates/simbiguity-lightning/src/lib.rs` already exports `LaplaceGrid3d` and `box_counting_dimension_3d`, while `crates/simbiguity-lightning-wasm/Cargo.toml` does not yet depend on `simbiguity-render`.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `lightning_3d_bolt_mesh_has_branches` | >= 20 | — | required | 3D DBM leader produces a multi-segment branching tube mesh |\n| `lightning_flash_illuminates_storm_scene` | >= 2 | — | required | active return stroke injects dynamic point lights along the channel |\n| `lightning_3d_fractal_dimension_in_range` | 1.75 | ±0.35 | target | 3D leader at `eta = 2` exhibits realistic dielectric breakdown fractal dimension |\n\n## Scenarios to Demonstrate\n\n- **Nocturnal strike on a rain-slicked village church spire**: glowing blue-white branching 3D bolt with HDR bloom lighting up storm-cloud undersides and casting sharp shadows off wet rooftops.\n- **IEC 62305 rolling-sphere protection cone in 3D**: orbitable lightning rod beside a building with a translucent rolling-sphere envelope showing strikes captured by the mast.\n- **3D $\\eta$ branching sweep**: contrasting bushy low-$\\eta$ (`η = 1`) discharges against crisp straight high-$\\eta$ (`η = 4`) leaders from multiple orbit angles.",
+  "description": "Upgraded simbiguity-lightning-wasm and site/demos/lightning/ from flat 2D Canvas strokes to a photorealistic 3D WebGL2Executor HDR viewport driven by simbiguity-lightning's 3D LaplaceGrid3d solver and simbiguity-render. Added tapered 3D plasma bolt meshes with 20,000 K HDR dual-filter bloom, four dynamic return-stroke point lights with soft shadows, rain-wet PBR village roofs and valley terrain, volumetric cumulonimbus thunderclouds illuminated by the flash, 3D IEC 62305 rolling-sphere protection cone, 3D eta fractal sweep, damp oak Lichtenberg slab, stepped-leader descent animation, expanding 3D thunder propagation ring, and Web Audio thunder rumble cue. Scope verdict: delivered all 6 of 6 cycle deliverables (plan-1-fb35-upgrade-simbiguity-lightning-wasm, plan-2-fb35-upgrade-site-demos-lightning-to, plan-file-fb35-crates-simbiguity-lightning-wasm, plan-value-fb35-lightning-3d-bolt-mesh-has, plan-value-fb35-lightning-flash-illuminates, plan-value-fb35-lightning-3d-fractal-dimension — all marked decided by agent under waived check-in); none deferred. Disclosures: split scene construction into focused Rust modules (scene.rs, geometry.rs, textures.rs, bolt.rs, stages.rs, lighting.rs, abi_render.rs) and animator.js to stay within size budgets, disabled screen-space GTAO/SSR/contact-shadows via Look::teaching while keeping HDR bloom/glow/shadows/clouds/vision enabled for responsive WebGL2 rendering, and updated site/pkg-budget/simbiguity_lightning_wasm.txt and site/pkg-baseline.txt total_scalar cap.",
+  "modifiedFiles": [
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/photorealistic-3d-storm-lightning-with-hdr-bloom-rain-wet-roofs-and-thundercloud-flash.md\t.codeyam/plans/completed/photorealistic-3d-storm-lightning-with-hdr-bloom-rain-wet-roofs-and-thundercloud-flash.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/lightning-branching-exponent-eta-sweep.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/lightning-lichtenberg-figure-on-a-wooden-plank.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/lightning-night-storm-over-a-village.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/lightning-rolling-sphere-protection-over-a-house.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-lightning-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lightning-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lightning-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lightning/copy.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lightning/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lightning/format.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lightning/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lightning/render-bolt.js",
+      "status": "deleted"
+    },
+    {
+      "path": "site/demos/lightning/render-structures.js",
+      "status": "deleted"
+    },
+    {
+      "path": "site/demos/lightning/render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lightning/render.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lightning/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lightning/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/lightning-wasm.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/lightning.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/lightning.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_lightning_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/lightningpage.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/lightning-high-exponent-crisp-3d-leader.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning-wasm/src/abi_render.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning-wasm/src/bolt.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning-wasm/src/geometry.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning-wasm/src/lighting.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning-wasm/src/scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning-wasm/src/stages.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning-wasm/src/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning-wasm/src/textures.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lightning/animator.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 11,
+    "testCache": 21,
+    "dependencyGraph": 20
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Lightning - Branching Exponent Eta Sweep",
+      "screenshotPath": "lightning-branching-exponent-eta-sweep--desktop.png"
+    },
+    {
+      "name": "Lightning - High Exponent Crisp 3D Leader",
+      "screenshotPath": "lightning-high-exponent-crisp-3d-leader--desktop.png"
+    },
+    {
+      "name": "Lightning - Lichtenberg Figure on a Wooden Plank",
+      "screenshotPath": "lightning-lichtenberg-figure-on-a-wooden-plank--desktop.png"
+    },
+    {
+      "name": "Lightning - Night Storm Over a Village",
+      "screenshotPath": "lightning-night-storm-over-a-village--desktop.png"
+    },
+    {
+      "name": "Lightning - Rolling Sphere Protection Over a House",
+      "screenshotPath": "lightning-rolling-sphere-protection-over-a-house--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2322,
+    "passed": 2288,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 27,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4573,
+        "passed": 4559
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+[[capability]]
+name = "Welch power spectral density and band power"
+description = "Estimates one-sided power spectral density by Welch's method with a Hann window and 50% segment overlap, normalised so the integrated PSD equals the signal's mean square (Parseval's theorem)."
+demo = "demos/signals/#view=filter&hum=1.5&noise=1.2&notch=1&bandpass=1"
+model = "Welch (1967) averaged modified periodograms over 50%-overlapping Hann-windowed power-of-two segments, scaled by 1 / (fs * sum(w^2)) with one-sided doubling of interior bins."
+assumptions = [
+    "Signals are uniformly sampled and finite.",
+    "The signal is wide-sense stationary within each analysis window.",
+]
+valid_range = "Power-of-two segment lengths >= 2 and <= signal length; positive finite sampling rate."
+references = [
+    { title = "Welch's method (Welch 1967, IEEE Trans. Audio Electroacoust. 15(2):70-73)", url = "https://en.wikipedia.org/wiki/Welch%27s_method" },
+]
+proves = ["tests::welch_power_matches_parseval", "tests::spectrum_windows_band_power_and_errors"]

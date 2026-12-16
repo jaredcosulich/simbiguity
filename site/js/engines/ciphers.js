@@ -1,26 +1,11 @@
 import { loadBridge } from "./bridge.js";
+import { EXPORTS } from "./ciphers.exports.js";
+
+export { EXPORTS };
 
 export const ENGINE = "ciphers";
 export const EXPORT_PREFIX = "ciphers_";
 export const ABI_VERSION = 1;
-
-export const EXPORTS = Object.freeze([
-  "ciphers_abi_version",
-  "ciphers_alloc",
-  "ciphers_free",
-  "ciphers_out_ptr",
-  "ciphers_out_len",
-  "ciphers_encipher_shift",
-  "ciphers_decipher_shift",
-  "ciphers_encipher_keyword",
-  "ciphers_decipher_keyword",
-  "ciphers_english_fit",
-  "ciphers_index_of_coincidence",
-  "ciphers_estimate_key_length",
-  "ciphers_recover_key",
-  "ciphers_fits_ptr",
-  "ciphers_column_fit",
-]);
 
 let theEncoder = new TextEncoder();
 let theDecoder = new TextDecoder();

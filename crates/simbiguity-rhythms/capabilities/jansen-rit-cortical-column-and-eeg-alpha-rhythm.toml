@@ -1,0 +1,17 @@
+[[capability]]
+name = "Jansen–Rit cortical column and EEG alpha rhythm"
+description = "Six-variable cortical column model (pyramidal, excitatory and inhibitory interneurons) generating an EEG-like voltage in millivolts with a spontaneous ~10 Hz alpha rhythm that breaks up under elevated sensory input."
+demo = "demos/rhythms/#panel=cortex&preset=alpha"
+model = "Jansen & Rit (1995) six-ODE neural mass model with second-order synaptic impulse responses and sigmoid firing rate S(v) = 2 e_0 / (1 + exp(r(v_0 − v)))."
+assumptions = [
+    "Single spatially lumped cortical column with mean-field postsynaptic potentials and no spatial spread.",
+    "Stochastic exogenous input modelled as white Gaussian Euler–Maruyama noise from a seeded RNG.",
+]
+valid_range = "Positive synaptic gains and dendritic rate constants, non-negative connectivity and noise, positive time step dt (internally substepped to <= 2 ms)."
+references = [
+    { title = "Jansen & Rit, Electroencephalogram and visual evoked potential generation in a mathematical model of coupled cortical columns, Biol. Cybern. 73:357-366 (1995)", url = "https://doi.org/10.1007/BF00199471" },
+]
+proves = [
+    "tests/acceptance::jansen_rit_makes_alpha",
+    "tests/acceptance::same_seed_same_rhythm",
+]

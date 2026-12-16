@@ -3,12 +3,17 @@ name = "simbiguity-waves"
 description = "A deterministic wave engine: vibrating strings, air columns in pipes and a 2D ripple tank, with audio out."
 keywords = ["simulation", "waves", "acoustics", "education", "no-std"]
 categories = ["simulation", "science", "no-std"]
+readme = "README.md"
+include = ["src/**", "examples/**", "build.rs", "Cargo.toml", "README.md"]
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
 rust-version.workspace = true
+
+[package.metadata.docs.rs]
+features = ["std"]
 
 [features]
 default = []
@@ -25,3 +30,7 @@ simbiguity-core = { path = "../simbiguity-core", version = "0.3.0", features = [
 # leave out wall-clock budgets that an instrumented build cannot meet.
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }
+
+[[example]]
+name = "waves_quickstart"
+test = true

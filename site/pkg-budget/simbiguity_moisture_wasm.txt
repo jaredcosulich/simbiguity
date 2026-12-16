@@ -1,0 +1,16 @@
+# reason: new moisture bridge: Kirchhoff-Richards capillary solver (opt-level 3), Magnus evaporation, solute coffee-ring staining and 3D PBR wet_material textures with layered-surfaces catalog (measured 175692 bytes)
+# reason: shared frame encoder SSS pass + 5 new translucent catalog materials in simbiguity-materials (measured 186151 bytes), +6.7 KB
+# reason: shared frame encoder volumetric cloud passes (Program::Clouds/CloudApply/CloudShadow, BindCloudShadow) (measured 189605 bytes), +3.5 KB
+# reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 199061 bytes), +9.5 KB
+# reason: shared frame encoder grass layer pass (Program::Grass, Command::UploadGrass, Uniform::GrassBounds/GrassParams) (measured 203204 bytes), +4.1 KB (+2.0%)
+# reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials and Uniform::Triplanar in moisture 3D bridge (measured 298056 bytes)
+# reason: per-rotation probe averaging in simbiguity-render so still-scene bounce light settles without 4-frame pulsing (measured 303500 bytes)
+# reason: drop unneeded opt-level = 3 release override for simbiguity-moisture (inherits workspace opt-level = "z", measured 301506 bytes)
+# reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 281651 bytes)
+# reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 272288 bytes), -9.4 KB
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (combined measured 246183 bytes)
+simbiguity_moisture_wasm.wasm 251500
+# reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render SIMD build (keeps probes, measured 278715 bytes)
+# reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render SIMD build (measured 269351 bytes), -9.4 KB
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (combined measured 243268 bytes)
+simbiguity_moisture_wasm.simd.wasm 248500

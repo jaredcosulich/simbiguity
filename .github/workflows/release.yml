@@ -1,8 +1,15 @@
-name: Release browser API
+# A version tag (v0.3.0, v0.4.0, …) runs three release jobs:
+#
+#   1. `release` builds the browser API bundle (every bridge `.wasm`, ES
+#      modules, docs and example) and attaches it to a GitHub release.
+#   2. `crates` checks publish metadata, packages every publishable crate from
+#      its tarball, and publishes all 53 library crates to crates.io in
+#      computed dependency order (`xtask publish` skips versions already
+#      uploaded and retries on HTTP 429, so re-running the job resumes safely).
+#   3. `native` builds cdylib + staticlib native C libraries with generated
+#      headers for Linux, macOS, and Windows and uploads per-platform zips.
+name: Release
 
-# A version tag (v1.0.0, v1.1.0, …) publishes a GitHub release that an
-# outside project can download: each bridge's .wasm on its own, and a zip of
-# the .wasm files with their ES modules, the docs and a runnable example.
 on:
   push:
     tags: ["v*"]
@@ -28,4 +35,61 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" dist/*.wasm dist/*.zip --title "${GITHUB_REF_NAME}" --notes "Browser API files. See docs/browser-api.md inside the zip."
+        run: gh release create "${GITHUB_REF_NAME}" dist/*.wasm dist/*.zip --title "${GITHUB_REF_NAME}" --notes "Browser API and native C library files. See docs/browser-api.md or docs/native-api.md inside the zips."
+
+  crates:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+      - uses: Swatinem/rust-cache@v2
+      - name: Check publish rules
+        run: cargo test -p repo-rules publish
+      - name: Verify all publishable packages
+        run: cargo run -p xtask -- publish --dry-run
+      - name: Publish crates to crates.io
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: cargo run -p xtask -- publish
+
+  native:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - os: macos-latest
+            target: aarch64-apple-darwin
+          - os: macos-latest
+            target: x86_64-apple-darwin
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+      - name: Check generated C headers are up to date
+        run: cargo test -p repo-rules bridge_headers
+      - name: Build native C libraries (cdylib and staticlib)
+        shell: bash
+        run: sh scripts/build-native.sh --target "${{ matrix.target }}"
+      - name: Native C smoke test (fingerprint parity)
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          NATIVE_SMOKE_REQUIRED: "1"
+        run: sh scripts/native-smoke.sh
+      - name: Package native release archive
+        shell: bash
+        run: sh scripts/package-native.sh "${GITHUB_REF_NAME}" "${{ matrix.target }}"
+      - name: Upload native release archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${GITHUB_REF_NAME}" dist/simbiguity-native-*.zip --clobber

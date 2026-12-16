@@ -1,0 +1,19 @@
+[[capability]]
+name = "Undulating fish swimming and Strouhal cruising band"
+description = "Lighthill elongated-body reactive thrust balancing quadratic hydrodynamic drag across carangiform (trout), anguilliform (eel) and thunniform (tuna) midline travelling waves, settling inside the Strouhal cruising band St = fA/U in [0.2, 0.4]."
+demo = "demos/gaits/#panel=swim&preset=trout-vs-eel&t=4.0"
+model = "Backward-travelling spine wave y(x,t) = a(x) sin(kx - wt) with Lighthill mean reactive thrust T = (1/4) m_a (pi f A)^2 (1 - U^2 / (f lambda)^2) against quadratic active drag D = (1/2) rho S_w C_d U^2."
+assumptions = [
+    "Elongated-body slender-fish reactive thrust with added mass at the caudal trailing edge (no full 3D Navier-Stokes vortex wake).",
+    "Steady-amplitude sinusoidal midline wave with mode-specific envelope e(x/L) and deterministic RK4 speed integration.",
+]
+valid_range = "Positive mass, body length, wetted area, tail height, wavelength ratio, drag coefficient and water density; non-negative tail-beat frequency and amplitude."
+references = [
+    { title = "Lighthill, Note on the swimming of slender fish, Journal of Fluid Mechanics 9(2):305-317 (1960)", url = "https://doi.org/10.1017/S0022112060001110" },
+    { title = "Taylor, Nudds & Thomas, Flying and swimming animals cruise at a Strouhal number tuned for high power efficiency, Nature 425:707-711 (2003)", url = "https://doi.org/10.1038/nature02000" },
+]
+proves = [
+    "tests/acceptance::cruising_swimmer_strouhal_in_band",
+    "tests/acceptance::no_thrust_without_tail_beat",
+    "tests/acceptance::swim_fly_deterministic",
+]

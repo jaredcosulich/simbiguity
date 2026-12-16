@@ -1,0 +1,20 @@
+[[capability]]
+name = "Diffusion theory: effective attenuation, dipole reflectance and subsurface cross-check"
+description = "Computes effective attenuation μ_eff = √(3 μ_a (μ_a + μ_s′)), penetration depth δ = 1/μ_eff, Farrell-Patterson-Wilson semi-infinite dipole reflectance R(ρ), mean photon pathlength, DPF, PMDF sensitivity banana, and reproduces Jensen et al. (2001) catalogued skin and marble diffuse mean free paths."
+demo = "demos/turbid/#panel=slab&preset=banana-25&rho=25"
+model = "Steady-state diffusion approximation with extrapolated boundary condition (Farrell, Patterson & Wilson 1992; Haskell et al. 1994; Arridge, Cope & Delpy 1992; Feng, Zeng & Chance 1995)."
+assumptions = [
+    "Scattering strongly dominates absorption (μ_s′ ≫ μ_a).",
+    "Detectors lie more than a few transport mean free paths (ρ ≳ 3 ℓ_t′) from sources and boundaries.",
+    "Homogeneous semi-infinite or planar slab geometry; no fluorescence or polarisation.",
+]
+valid_range = "Positive μ_a and μ_s′ with μ_s′ ≫ μ_a, refractive index n >= 1, and source-detector separation ρ > 0."
+references = [
+    { title = "Farrell, Patterson & Wilson, A diffusion theory model of spatially resolved, steady-state diffuse reflectance, Med. Phys. 19(4):879-888 (1992)", url = "https://doi.org/10.1118/1.596777" },
+    { title = "Jensen, Marschner, Levoy & Hanrahan, A Practical Model for Subsurface Light Transport, SIGGRAPH (2001)", url = "https://graphics.stanford.edu/papers/bssrdf/" },
+]
+proves = [
+    "diffusion::tests::effective_attenuation",
+    "diffusion::tests::penetration_depth",
+    "diffusion::tests::skin_mean_free_path_matches_catalog",
+]

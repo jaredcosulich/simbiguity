@@ -1,0 +1,16 @@
+[[capability]]
+name = "Gold safe-load bearing rule"
+description = "Gold (1971) empirical bearing-capacity rule P = A·h² with conservative recommended factor A = 3.5 kg/cm² and failure reference A = 17.5 kg/cm², counting opaque white snow-ice at half thickness and mapping effective thickness to walker, snowmobile, car, and light-truck teaching classes."
+demo = "demos/frozen-lake/#preset=safe-load"
+model = "Gold (1971) P = A · h_eff² where h_eff = h_black + 0.5 · h_snow_ice."
+assumptions = [
+    "Educational physics model for uniform sound freshwater ice — explicitly not real-world ice safety advice.",
+    "White snow-ice contributes 50% of its physical thickness to effective bearing thickness.",
+]
+valid_range = "Non-negative ice thickness and positive bearing factor A."
+references = [
+    { title = "Gold, Use of ice covers for transportation, Can. Geotech. J. 8 (1971)", url = "https://doi.org/10.1139/t71-018" },
+]
+proves = [
+    "tests/acceptance::gold_safe_load_20_cm",
+]

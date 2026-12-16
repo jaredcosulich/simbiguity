@@ -1,0 +1,18 @@
+[[capability]]
+name = "Flames as sources of heat, light and smoke"
+description = "A paraffin candle gives 80 W of heat and 12.6 lumens (one candela) at a colour temperature of 1900 K, burning 6.86 g of wax an hour; an oil lamp turned up is brighter, hotter and burns faster in proportion. Seven fuels: paraffin wax, beeswax, tallow, lamp oil, coal gas, oak and coal."
+demo = "demos/flames/#scene=lamp"
+model = "Heat Q = ṁ·ΔH from the fuel's burning rate and heat of combustion; light = Q × a measured luminous efficacy; colour from the measured flame colour temperature (pass it to simbiguity-colour's blackbody_rgb); soot = ṁ × a smoke yield; plume speed by Heskestad's w = 3.4·B^⅓·z^−⅓."
+assumptions = [
+    "Laminar diffusion flames described by measured averages, not a combustion simulation.",
+    "Luminous efficacies are measured or estimated per fuel and held constant with wick setting.",
+    "No detail of soot radiation: 70 % of the heat is convected, 30 % radiated.",
+    "Burning rate proportional to the oxygen around the flame; it goes out below the fuel's limiting oxygen (about 16 % for a candle).",
+]
+valid_range = "Fresh air down to the limiting oxygen fraction; wick settings 10–100 %; still air up to the blow-out speed (2 m/s for a bare candle)."
+references = [
+    { title = "Hamins, Bundy & Dillon, Characterization of candle flames, Journal of Fire Protection Engineering 15 (2005)", url = "https://doi.org/10.1177/1042391505053163" },
+    { title = "Heskestad, Fire plumes, flame height and air entrainment, SFPE Handbook of Fire Protection Engineering", url = "https://link.springer.com/referencework/10.1007/978-1-4939-2565-0" },
+    { title = "Faraday, The Chemical History of a Candle (1861)", url = "https://www.gutenberg.org/ebooks/14474" },
+]
+proves = ["flames::tests"]

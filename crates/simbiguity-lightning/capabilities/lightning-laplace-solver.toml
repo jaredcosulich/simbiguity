@@ -1,0 +1,15 @@
+[[capability]]
+name = "lightning.laplace.solver"
+description = "2D and 3D electrostatic Laplace solver with Dirichlet boundaries using red-black SOR and geometric multigrid V-cycles."
+model = "Discrete 5-point (2D) and 7-point (3D) Laplace equation solved by red-black successive over-relaxation and multigrid residual correction."
+assumptions = [
+  "Quasi-electrostatic regime between stepped-leader advances (zero free space charge outside the plasma channel).",
+  "Homogeneous isotropic dielectric medium (uniform permittivity).",
+  "Equipotential plasma channel and grounded conductors.",
+]
+valid_range = "2D and 3D Cartesian grids with positive cell spacing, Dirichlet seeds and targets, and convergence tolerances down to 1e-12."
+references = [
+  { title = "Niemeyer, Pietronero & Wiesmann (1984), Fractal Dimension of Dielectric Breakdown, Phys. Rev. Lett. 52, 1033", url = "https://doi.org/10.1103/PhysRevLett.52.1033" },
+  { title = "Briggs, Henson & McCormick (2000), A Multigrid Tutorial, 2nd ed., SIAM", url = "https://doi.org/10.1137/1.9780898719505" },
+]
+proves = ["laplace::tests::laplace_solver_residual"]

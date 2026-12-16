@@ -1,0 +1,15 @@
+[[capability]]
+name = "Hillslope diffusion, talus slumping and layered bedrock ledges"
+description = "Linear hillslope diffusion rounds ridge crests according to ∂h/∂t = D·∇²h, mass-conserving talus slumping relaxes over-steep slopes to each rock's cited angle of repose, and vertical rock strata (granite, slate, limestone, sandstone, soil) from simbiguity-materials erode differentially into mesas and cliffs."
+demo = "demos/landscape/#world=mesa&years=600000"
+model = "Substepped explicit/implicit 5-point Laplacian diffusion, 8-neighbour mass-conserving talus relaxation using tan(talus_angle), and per-elevation rock stratigraphy citing Stock & Montgomery (1999) and Selby (1993)."
+assumptions = [
+    "Horizontal stratigraphy layers indexed by elevation (folded/faulted bedding is not yet modelled).",
+    "Isotropic soil creep diffusivity D across a given geological step.",
+]
+valid_range = "Diffusivity D >= 0, talus angles in (0, pi/2), positive layer thicknesses."
+references = [
+    { title = "Stock & Montgomery, Geologic constraints on bedrock river incision using the stream power law, J. Geophys. Res. 104 (1999)", url = "https://doi.org/10.1029/98JB02139" },
+    { title = "Selby, Hillslope Materials and Processes, 2nd ed. (Oxford University Press, 1993)", url = "https://global.oup.com/academic/product/hillslope-materials-and-processes-9780198741831" },
+]
+proves = ["tests/acceptance::hillslope_diffusion_matches_gaussian", "tests/acceptance::talus_relaxes_to_angle_of_repose"]

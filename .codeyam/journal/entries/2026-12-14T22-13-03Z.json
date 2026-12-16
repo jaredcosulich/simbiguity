@@ -1,0 +1,292 @@
+{
+  "timestamp": "2026-12-14T22:13:03Z",
+  "title": "Fireflies that flash in unison: pulse-coupled oscillators and spatial synchrony",
+  "feature": "Fireflies that flash in unison: pulse-coupled oscillators and spatial synchrony",
+  "type": "feature",
+  "userRequest": "## Summary\n\nIn parts of Southeast Asia and the Smoky Mountains thousands of fireflies flash\ntogether. Each firefly is an oscillator that nudges its timing forward when it sees a\nneighbour flash. Mirollo & Strogatz (1990) proved such **pulse-coupled oscillators**\nsynchronise from almost any start. `simbiguity-rhythms` has smoothly coupled Kuramoto\nnetworks (`PhaseNetwork` in `crates/simbiguity-rhythms/src/kuramoto.rs`) but not\npulse coupling or space. This plan adds a `fireflies` module: integrate-and-fire\noscillators that see only nearby flashes, plus Ermentrout's (1991) model of\n*Pteroptyx malaccae* adapting its own frequency. A summer meadow then synchronises\nover a minute, and waves of light sweep across it when the visibility range is short.\n\n## Key Decisions\n\n- **Mirollo–Strogatz** with a concave state function and pulse strength ε; visibility\n  radius and line-of-sight occluders as inputs.\n- **Frequency adaptation** (Ermentrout 1991) so a firefly can lock to a flashing torch.\n- **Output is a flash intensity per firefly per step**, ready as emissive instances in\n  a game; synchrony measured with the existing `OrderParameter`.\n- **Usable alone or inside a game**: implements `Simulation` and `Snapshot` from `simbiguity-core` (fixed step, bit-exact save/restore for undo, replay and lockstep networking), is seeded through `Rng`, answers cheap point queries so a game can sample it without copying grids, and takes and returns plain numbers (slices, `Vec3`, closures) so a caller couples it to other engines without a crate dependency. A game-scale real-time budget test is added, marked `#[ignore = \"realtime_budget\"]` and listed in `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`).\n\n## Implementation\n\n### 1. Fireflies module\n\n**New file**: `crates/simbiguity-rhythms/src/fireflies.rs`\n\n`Swarm::new(positions, params, seed)`, `step(dt)`, `flashes()`, `add_led(period)`,\n`order()`. Export from `crates/simbiguity-rhythms/src/lib.rs`; capabilities, public API,\nchangelog.\n\n### 2. Bridge and demo\n\n**File**: `crates/simbiguity-rhythms-wasm/src/lib.rs`\n\n**New file**: `site/demos/fireflies/index.html`\n\nA night meadow (moonlight from the sky engine) with fireflies drifting into sync; a\nvisibility slider that turns global sync into travelling waves; a torch you flash to\nlead them.\n\n## Reused existing code\n\n- `OrderParameter::from_phases` from `crates/simbiguity-rhythms/src/kuramoto.rs`\n- `Rng` from `crates/simbiguity-core/src/rng.rs`\n- `Vec3` from `crates/simbiguity-math/src/vec.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `all_to_all_swarm_synchronises` | 1.0 | ≥ 0.99 | required | order parameter after 50 cycles, N = 50, ε = 0.05 |\n| `uncoupled_swarm_stays_incoherent` | < 0.3 | — | required | ε = 0, random phases, N = 200 |\n| `firefly_entrains_to_led` | 1 | — | target | locks within the Ermentrout range |\n| `fireflies_deterministic` | 0 | 0 | required |  |\n| `ten_thousand_fireflies_step` | ≤ 1 ms | — | advisory | real-time budget |\n\n## Scenarios to Demonstrate\n\n- Dusk: random flickering becoming unison\n- Short visibility: waves of light rolling across the field\n- Leading the swarm with a torch",
+  "description": "Added the #![no_std] spatial pulse-coupled fireflies engine in simbiguity-rhythms (fireflies/{mod,types,spatial}.rs) implementing Mirollo-Strogatz (1990) concave pulse coupling with exact affine phase-jump absorption, CSR spatial hash visibility, box/closure line-of-sight occluders, Ermentrout (1991) frequency adaptation, cheap point queries, and Simulation/Snapshot support. Exposed rhythms_fireflies_* in simbiguity-rhythms-wasm and sky_night_sky (Krisciunas-Schaefer moonlight) in simbiguity-sky-wasm (offsetting sky WASM size via a compact ConstituentId lookup table), and built the modular Smoky Mountains Fireflies demo (site/demos/fireflies/) with dusk unison, short-visibility travelling waves, stone-wall occluder, and torch-leader entrainment. Scope verdict: delivered all 9 cycle deliverables (all decided by agent under waived check-in: Fireflies module, WASM bridge and demo, fireflies module split under 500-line budget, index.html, and all 5 acceptance tests including the 10,000-firefly <= 1 ms real-time budget); none deferred.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by crates/simbiguity-rhythms-wasm/src/lib.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 9 delivered, 0 partly, 0 missing — 58s, 139996 tokens\n  - `plan-1-3b3d-fireflies-module`: delivered (crates/simbiguity-rhythms/src/fireflies/mod.rs:50)\n  - `plan-2-3b3d-bridge-and-demo`: delivered (crates/simbiguity-rhythms-wasm/src/lib.rs:15)\n  - `plan-file-3b3d-crates-simbiguity-rhythms-src`: delivered (crates/simbiguity-rhythms/src/fireflies/mod.rs:1)\n  - `plan-file-3b3d-site-demos-fireflies-index-html`: delivered (site/demos/fireflies/index.html:1)\n  - `plan-value-3b3d-all-to-all-swarm-synchronises`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:350)\n  - `plan-value-3b3d-uncoupled-swarm-stays-incoherent`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:377)\n  - `plan-value-3b3d-firefly-entrains-to-led`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:404)\n  - `plan-value-3b3d-fireflies-deterministic`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:436)\n  - `plan-value-3b3d-ten-thousand-fireflies-step`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:482)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/fireflies-that-flash-in-unison-pulse-coupled-oscillators-and-spatial-synchrony.md\t.codeyam/plans/completed/fireflies-that-flash-in-unison-pulse-coupled-oscillators-and-spatial-synchrony.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gemini/hooks/_step_metadata.py",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-rhythms-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-rhythms.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-sky-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/tests/acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-sky-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-sky/src/tides.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/rhythms-wasm.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/rhythms.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/rhythms.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/sky.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/sky.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/firefliespage.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/fireflies-dusk-random-flickering-becoming-unison.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/fireflies-leading-the-swarm-with-a-torch.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/fireflies-short-visibility-travelling-waves.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms-wasm/src/fireflies.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/fireflies/chart-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/fireflies/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/fireflies/controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/fireflies/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/fireflies/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/fireflies/meadow-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/fireflies/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/fireflies/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/fireflies/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/fireflies/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/fireflies/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/fireflies/views.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/rhythms-fireflies.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 7,
+    "testCache": 29,
+    "dependencyGraph": 105
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Fireflies - Dusk Random Flickering Becoming Unison",
+      "screenshotPath": "fireflies-dusk-random-flickering-becoming-unison--desktop.png"
+    },
+    {
+      "name": "Fireflies - Leading the Swarm with a Torch",
+      "screenshotPath": "fireflies-leading-the-swarm-with-a-torch--desktop.png"
+    },
+    {
+      "name": "Fireflies - Short Visibility Travelling Waves",
+      "screenshotPath": "fireflies-short-visibility-travelling-waves--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2049,
+    "passed": 2024,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 18,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4062,
+        "passed": 4048
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

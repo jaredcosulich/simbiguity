@@ -260,7 +260,7 @@ mod tests {
                     "crates/simbiguity-circuits-puzzle/levels/**",
                     "scripts/build-site.sh",
                     "scripts/check-budgets.sh",
-                    "site/pkg-budget.txt",
+                    "site/pkg-budget/**",
                     "site/bench-budget.txt",
                     "site/realism-floor.txt",
                 ],
@@ -282,7 +282,7 @@ mod tests {
             for build_only in [
                 "scripts/build-site.sh",
                 "scripts/check-budgets.sh",
-                "site/pkg-budget.txt",
+                "site/pkg-budget/**",
                 "site/bench-budget.txt",
                 "site/realism-floor.txt",
             ] {
@@ -468,8 +468,11 @@ mod tests {
             "repo-rules/**/*",
             "ARCHITECTURE.md",
             "CHANGELOG.md",
+            "README.md",
             "api/**/*",
+            "changelog.d/**/*",
             "crates/*/Cargo.toml",
+            "site/demos/*/demo.toml",
             "site/docs/browser-api.md",
         ] {
             assert!(
@@ -499,12 +502,83 @@ mod tests {
             "crates/*/Cargo.toml",
             "site/docs/browser-api.md",
             "scripts/check-budgets.sh",
-            "site/pkg-budget.txt",
+            "site/pkg-budget/**",
         ] {
             assert!(
                 !xtask_inputs.contains(&stripped),
                 "xtask partition must not retain repo-wide input '{stripped}': {xtask_inputs:?}"
             );
         }
+    }
+
+    /// The `<!-- demos:start -->` .. `<!-- demos:end -->` region of `README.md`
+    /// matches `site/demos/*/demo.toml`, failing with
+    /// `cargo run -p xtask -- readme` if any demo manifest changed without
+    /// regenerating the list.
+    #[test]
+    fn readme_demos_region_matches_demo_manifests() {
+        crate::readme_demos::check_readme(&repo_root())
+            .expect("README.md Demos region must match site/demos/*/demo.toml");
+    }
+
+    /// `site/demos/manifest.json` matches `site/demos/*/demo.toml`, failing with
+    /// `cargo run -p xtask -- manifest` if any demo manifest changed without
+    /// regenerating the gallery index.
+    #[test]
+    fn demos_manifest_matches_demo_toml() {
+        crate::readme_demos::check_manifest(&repo_root())
+            .expect("site/demos/manifest.json must match site/demos/*/demo.toml");
+    }
+
+    /// Every `site/demos/<slug>/` directory containing an `index.html` must
+    /// also carry a `demo.toml` manifest so no demo vanishes silently from
+    /// `README.md` or `site/demos/manifest.json`.
+    #[test]
+    fn every_demo_directory_has_demo_toml() {
+        crate::readme_demos::check_all_demos_have_toml(&repo_root())
+            .expect("every site/demos/<slug>/ with index.html must have demo.toml");
+    }
+
+    /// `CHANGELOG.md`'s `## [Unreleased]` section matches `changelog.d/*.md`,
+    /// failing with `cargo run -p xtask -- changelog` if a fragment was added
+    /// or edited without regenerating the Unreleased section.
+    #[test]
+    fn changelog_unreleased_matches_fragments() {
+        crate::changelog::check_unreleased(&repo_root())
+            .expect("CHANGELOG.md Unreleased section must match changelog.d/*.md");
+    }
+
+    /// `[features]`, `std = [...]`, and `[dependencies]` in
+    /// `crates/simbiguity/Cargo.toml` remain strictly sorted alphabetically so
+    /// concurrent engine branches merge without tail-append conflicts, and the
+    /// checker rejects unsorted fixtures in each section.
+    #[test]
+    fn umbrella_feature_lists_are_sorted() {
+        let manifest = std::fs::read_to_string(repo_root().join("crates/simbiguity/Cargo.toml"))
+            .expect("crates/simbiguity/Cargo.toml is readable");
+        let violations = crate::layers::unsorted_umbrella_manifest_entries(&manifest);
+        assert_eq!(
+            violations.len(),
+            0,
+            "crates/simbiguity/Cargo.toml lists must be sorted:\n  {}",
+            violations.join("\n  ")
+        );
+
+        let unsorted = r#"
+[features]
+default = ["std"]
+zeta = ["dep:simbiguity-zeta", "core"]
+alpha = ["dep:simbiguity-alpha", "core"]
+std = [
+    "simbiguity-zeta?/std",
+    "simbiguity-alpha?/std",
+]
+
+[dependencies]
+simbiguity-zeta = { path = "../simbiguity-zeta", optional = true }
+simbiguity-alpha = { path = "../simbiguity-alpha", optional = true }
+"#;
+        let fixture_violations = crate::layers::unsorted_umbrella_manifest_entries(unsorted);
+        assert_eq!(fixture_violations.len(), 3, "{fixture_violations:?}");
     }
 }

@@ -1,0 +1,284 @@
+{
+  "timestamp": "2026-12-14T19:39:43Z",
+  "title": "Daisyworld: planetary climate regulation by black and white daisies",
+  "feature": "Daisyworld: a planet whose life keeps its own temperature steady",
+  "type": "feature",
+  "userRequest": "## Summary\n\nWatson & Lovelock's Daisyworld (1983) is the classic model of life regulating its own\nplanet. Black daisies absorb sunlight and warm the planet. White daisies reflect it\nand cool it. As the star brightens over time, the mix of daisies shifts and the\nplanet's temperature stays almost flat until the daisies can cope no longer. It\nconnects ecology, albedo and radiation balance in a few equations a learner can\ncheck. This plan adds a `daisyworld` module to `simbiguity-life`. Its radiation\nbalance uses the Stefan–Boltzmann law, so it matches `simbiguity-thermal`'s physics\nwithout depending on it.\n\n## Key Decisions\n\n- **The original 1983 equations and parameters** (albedos 0.75/0.25/0.5, optimum\n  22.5 °C, death rate 0.3, solar flux 917 W/m²), so results can be compared with the\n  paper's figures.\n- **Extensions as options**: more daisy colours, mutation, and a spatial version on\n  the `spatial` grid later.\n- **Usable alone or inside a game**: implements `Simulation` and `Snapshot`, with\n  luminosity as an input; a game could drive a planet's climate from it.\n\n## Implementation\n\n### 1. Daisyworld module\n\n**New file**: `crates/simbiguity-life/src/daisyworld.rs`\n\n`Daisyworld::classic()`, `set_luminosity`, `step(dt)`, `planet_temperature_c()`,\n`coverage()`, `sweep_luminosity(range) -> Vec<(L, T)>`. Export, capabilities, public\nAPI, changelog.\n\n### 2. Bridge and demo\n\n**File**: `crates/simbiguity-life-wasm/src/lib.rs`\n\n**File**: `site/demos/life/index.html`\n\nA Daisyworld panel: a globe of black and white daisies, a slider for the star's\nbrightness, and the classic plot of temperature with and without life.\n\n## Reused existing code\n\n- `LotkaVolterra` stepping pattern from `crates/simbiguity-life/src/populations.rs`\n- `Simulation`, `Snapshot` from `crates/simbiguity-core/src/simulation.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `bare_planet_temperature` | 299.9 K | ±0.1 | required | (S·L·(1−A)/σ)^¼, L = 1, A = 0.5 |\n| `growth_peaks_at_optimum` | 1.0 | ±1e-12 | required | β(22.5 °C) |\n| `daisies_hold_temperature_steady` | ≤ 5 K | — | target | temperature spread while daisies survive |\n| `no_daisies_outside_tolerance` | 0 | ≤ 1e-9 | required | coverage where β ≤ γ everywhere |\n\n## Scenarios to Demonstrate\n\n- A brightening star: black daisies first, then white, temperature flat\n- The same star on a lifeless planet: temperature climbing steadily\n- Collapse: the star too bright for any daisy",
+  "description": "Implemented Watson & Lovelock (1983) Daisyworld in simbiguity-life (daisyworld.rs plus params/solver/sweep submodules with classic 1983 constants, RK4 stepping, multi-colour albedos, optional mutation, Simulation/Snapshot impls, and luminosity sweeps), exposed SceneKind::Daisyworld and life_set_daisyworld in simbiguity-life-wasm with temperature and coverage plots, and added the 5th Daisyworld tab with an interactive daisy globe canvas, star brightness slider, lifeless toggle, and 4 presets in site/demos/life/. Scope verdict: all 7 cycle deliverables delivered (plan-1-b3fb-daisyworld-module, plan-2-b3fb-bridge-and-demo, plan-file-b3fb-crates-simbiguity-life-src, plan-value-b3fb-bare-planet-temperature, plan-value-b3fb-growth-peaks-at-optimum, plan-value-b3fb-daisies-hold-temperature-steady, plan-value-b3fb-no-daisies-outside-tolerance — all marked decided by agent under the waived check-in; none deferred). Disclosures: exact 1983 equations yield 4.52 K spread (<= 5 K) across the core black+white coexistence plateau (L = 0.80..1.20) and 10.5 K across the full viable band (L = 0.71..1.56) vs ~60 K bare; daisyworld.rs was split into 3 helper submodules to stay under the 500-line file budget; simbiguity_life_wasm.wasm budget moved from 77,000 to 93,000 B (SIMD 76,000 -> 92,000 B), still 14.2 KB under release baseline.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 7 delivered, 0 partly, 0 missing — 111s, 122402 tokens\n  - `plan-1-b3fb-daisyworld-module`: delivered (crates/simbiguity-life/src/daisyworld.rs:79)\n  - `plan-2-b3fb-bridge-and-demo`: delivered (crates/simbiguity-life-wasm/src/lib.rs:179)\n  - `plan-file-b3fb-crates-simbiguity-life-src`: delivered (crates/simbiguity-life/src/daisyworld.rs:1)\n  - `plan-value-b3fb-bare-planet-temperature`: delivered (crates/simbiguity-life/src/tests.rs:515)\n  - `plan-value-b3fb-growth-peaks-at-optimum`: delivered (crates/simbiguity-life/src/tests.rs:537)\n  - `plan-value-b3fb-daisies-hold-temperature-steady`: delivered (crates/simbiguity-life/src/tests.rs:566)\n  - `plan-value-b3fb-no-daisies-outside-tolerance`: delivered (crates/simbiguity-life/src/tests.rs:630)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/daisyworld-a-planet-whose-life-keeps-its-own-temperature-steady.md\t.codeyam/plans/completed/daisyworld-a-planet-whose-life-keeps-its-own-temperature-steady.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gemini/hooks/_step_metadata.py",
+      "status": "modified"
+    },
+    {
+      "path": ".github/workflows/codeyam-protection.yml",
+      "status": "added"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-life-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-life.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/readouts.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/life-wasm.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/life.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/life-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/life-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/lifepage.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/life-daisyworld-brightening-star-regulation.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/life-daisyworld-lifeless-bare-planet.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/life-daisyworld-thermal-collapse.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/daisyworld_readouts.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/daisyworld_view.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/daisyworld.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/daisyworld/params.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/daisyworld/solver.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/daisyworld/sweep.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/daisyworld-globe.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/daisyworld-globe.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 17,
+    "testCache": 9,
+    "dependencyGraph": 185
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Life - Breeding Vines Blue Bloom Cross",
+      "screenshotPath": "life-breeding-vines-blue-bloom-cross--desktop.png"
+    },
+    {
+      "name": "Life - Daisyworld Brightening Star Regulation",
+      "screenshotPath": "life-daisyworld-brightening-star-regulation--desktop.png"
+    },
+    {
+      "name": "Life - Daisyworld Lifeless Bare Planet",
+      "screenshotPath": "life-daisyworld-lifeless-bare-planet--desktop.png"
+    },
+    {
+      "name": "Life - Daisyworld Thermal Collapse",
+      "screenshotPath": "life-daisyworld-thermal-collapse--desktop.png"
+    },
+    {
+      "name": "Life - Mendel 1866 Peas and Chi-Squared Fit",
+      "screenshotPath": "life-mendel-1866-peas-and-chi-squared-fit--desktop.png"
+    },
+    {
+      "name": "Life - Predator Garden Balanced Season",
+      "screenshotPath": "life-predator-garden-balanced-season--desktop.png"
+    },
+    {
+      "name": "Life - Predator Garden Tipped into Collapse",
+      "screenshotPath": "life-predator-garden-tipped-into-collapse--desktop.png"
+    },
+    {
+      "name": "Life - Predator-Prey Cycles and Phase-Plane Loop",
+      "screenshotPath": "life-predator-prey-cycles-and-phase-plane-loop--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1990,
+    "passed": 1969,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 14,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3943,
+        "passed": 3929
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

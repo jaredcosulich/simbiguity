@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orbits &amp; the solar system: Kepler's laws, symplectic n-body, Lagrange points, Hohmann transfers &amp; resonances · simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --muted: #505d6e;
+      --ink: #17212c;
+      --card: #fff;
+      --bg: #eef2f7;
+      --border: #d5dfe9;
+      --accent: #1d4ed8;
+    }
+    html { background: var(--bg); }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 1140px; margin: 1.25rem auto; padding: 0 1rem; line-height: 1.45; color: var(--ink); }
+    h1 { margin: 0 0 0.25rem; font-size: 1.68rem; }
+    .lede { color: var(--muted); margin: 0 0 0.85rem; max-width: 92ch; font-size: 0.95rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.7rem 0 0.9rem; }
+    button, select { font: inherit; padding: 0.36rem 0.82rem; border-radius: 6px; border: 1px solid #bfcddb; background: #fff; color: var(--ink); cursor: pointer; }
+    button:hover { background: #e8f1f8; }
+    .tabs button { border-radius: 999px; font-size: 0.89rem; }
+    .tabs button[aria-selected="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+    section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; margin: 0.9rem 0; }
+    section h2 { margin: 0 0 0.3rem; font-size: 1.14rem; }
+    section > p.blurb { margin: 0 0 0.8rem; color: var(--muted); font-size: 0.92rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.1rem; align-items: start; }
+    .viewport-wrap { position: relative; }
+    #view { display: block; width: 100%; aspect-ratio: 4 / 3; background: #050814; border-radius: 8px; touch-action: none; cursor: grab; }
+    #view:active { cursor: grabbing; }
+    .scale-pill {
+      position: absolute; top: 10px; left: 10px;
+      background: rgba(8, 14, 30, 0.82); color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 999px; padding: 0.22rem 0.72rem;
+      font-size: 0.78rem; font-weight: 600; letter-spacing: 0.01em;
+      pointer-events: none;
+    }
+    .scale-pill[data-scale="true"] { border-color: #38bdf8; color: #7dd3fc; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.45rem 0.65rem; align-items: center; margin-top: 0.7rem; }
+    .extra-actions { display: inline-flex; flex-wrap: wrap; gap: 0.45rem; }
+    .extra-actions[hidden] { display: none; }
+    .sliders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem 0.9rem; margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid #e3ebf3; font-size: 0.86rem; }
+    .sliders label { display: flex; flex-direction: column; gap: 0.2rem; }
+    .sliders input[type="range"] { width: 100%; }
+    .caption { font-size: 0.82rem; color: var(--muted); margin: 0.42rem 0 0; }
+    .sidebar { display: flex; flex-direction: column; gap: 0.75rem; }
+    .chart-card { background: #0b1120; border: 1px solid #1e293b; border-radius: 8px; padding: 0.68rem 0.78rem; color: #e2e8f0; }
+    .chart-card h3 { margin: 0 0 0.38rem; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; }
+    #diag-plot { display: block; width: 100%; height: auto; border-radius: 4px; background: #070c18; }
+    .readouts { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.84rem; font-variant-numeric: tabular-nums; background: #f8fbfe; border: 1px solid #dce6f0; border-radius: 8px; padding: 0.76rem 0.86rem; }
+    .readouts h3 { margin: 0.38rem 0 0.08rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .readouts h3:first-child { margin-top: 0; }
+    .row { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid #e7eff7; padding-bottom: 0.18rem; }
+    .row:last-of-type { border-bottom: none; padding-bottom: 0; }
+    .row b { font-weight: 600; text-align: right; white-space: nowrap; }
+    .preset-box[hidden] { display: none; }
+    @media (max-width: 860px) { .stage { grid-template-columns: 1fr; } .sliders { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Orbits &amp; the solar system: Kepler's laws, symplectic n-body, Lagrange points, Hohmann transfers &amp; resonances</h1>
+  <p class="lede">Driven by <code>simbiguity-orbits</code> + <code>simbiguity-sky</code> + <code>simbiguity-texture</code> + <code>simbiguity-render</code>:
+    JPL DE440 <code>GM</code>s and Table 1 J2000 elements integrated in <code>f64</code> with symplectic Leapfrog, Yoshida 4th-order, and Wisdom–Holman (contrasted against RK4),
+    HDR Sun bloom, procedurally textured planets, camera-relative <code>f64 → f32</code> rendering, and the 518-star Yale Bright Star background.</p>
+
+  <nav class="tabs" role="tablist" aria-label="Solar system presets">
+    <button role="tab" data-preset="inner">Inner planets &amp; Kepler's 2nd law</button>
+    <button role="tab" data-preset="hohmann">Hohmann to Mars</button>
+    <button role="tab" data-preset="trojans">Jupiter's Trojans (L4/L5)</button>
+    <button role="tab" data-preset="resonance">Neptune–Pluto 3:2</button>
+    <button role="tab" data-preset="showdown">Integrator showdown</button>
+  </nav>
+
+  <section>
+    <h2 id="scene-title">Inner planets &amp; Kepler's 2nd law — equal areas in equal times</h2>
+    <p id="scene-blurb" class="blurb"></p>
+
+    <div class="stage">
+      <div>
+        <div class="viewport-wrap">
+          <canvas id="view"></canvas>
+          <span id="scale-badge" class="scale-pill" data-scale="orrery">Orrery (log distance, exaggerated radii)</span>
+        </div>
+        <p id="scene-caption" class="caption"></p>
+
+        <div class="controls">
+          <button id="step-btn" type="button">+Step</button>
+          <button id="pause-btn" type="button">Pause</button>
+          <button id="restart-btn" type="button">Restart</button>
+          <button id="scale-btn" type="button">Switch to True scale</button>
+          <span id="hohmann-actions" class="extra-actions" hidden>
+            <button id="launch-mars" type="button">Launch → Mars</button>
+            <button id="launch-venus" type="button">Launch → Venus</button>
+          </span>
+          <span id="trojan-actions" class="extra-actions" hidden>
+            <button id="reseed-trojans" type="button">Reseed L4/L5 + L1 swarms</button>
+          </span>
+          <label style="margin-left:auto; display:inline-flex; align-items:center; gap:0.4rem; font-size:0.85rem;">
+            <span>Integrator:</span>
+            <select id="integrator-select">
+              <option value="yoshida4">Yoshida4 (symplectic)</option>
+              <option value="leapfrog">Leapfrog KDK</option>
+              <option value="wisdom-holman">Wisdom–Holman</option>
+              <option value="rk4">RK4 (non-symplectic)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="sliders">
+          <label>
+            <span>Time rate: <b id="rate-val">18 d/s</b></span>
+            <input id="rate-slider" type="range" min="1" max="100" step="1" value="35">
+          </label>
+          <label>
+            <span>Scale view: <b id="scale-val">Orrery</b></span>
+            <select id="scale-select">
+              <option value="orrery">Orrery (log radial)</option>
+              <option value="true">True scale (linear AU)</option>
+            </select>
+          </label>
+          <label>
+            <span>Drag to orbit · Scroll to zoom</span>
+            <span id="r-camera-hint" style="color:var(--muted); font-size:0.8rem;">Sun HDR bloom + bright-star sky</span>
+          </label>
+        </div>
+      </div>
+
+      <aside class="sidebar" aria-label="Orbital diagnostics and charts">
+        <div class="chart-card">
+          <h3 id="chart-title">Kepler's 2nd law — Mercury equal-time wedges</h3>
+          <canvas id="diag-plot" width="314" height="196"></canvas>
+        </div>
+
+        <div class="readouts">
+          <h3>Simulation &amp; Conservation</h3>
+          <div class="row"><span>Scale mode</span><b id="r-scale">Orrery</b></div>
+          <div class="row"><span>Integrator</span><b id="r-integrator">Yoshida4</b></div>
+          <div class="row"><span>Elapsed time</span><b id="r-elapsed">0.0 d</b></div>
+          <div class="row"><span>Energy drift |ΔE/E₀|</span><b id="r-energy">0.00e+0</b></div>
+          <div class="row"><span>Ang. mom. |ΔL/L₀|</span><b id="r-angmom">0.00e+0</b></div>
+
+          <div id="box-inner" class="preset-box">
+            <h3>Kepler's 2nd law (Mercury, e = 0.206)</h3>
+            <div class="row"><span>Mercury speed</span><b id="r-merc-v">–</b></div>
+            <div class="row"><span>Perihelion / Aphelion</span><b id="r-merc-pa">–</b></div>
+            <div class="row"><span>12-wedge area spread</span><b id="r-wedge-spread">–</b></div>
+          </div>
+
+          <div id="box-hohmann" class="preset-box" hidden>
+            <h3>Hohmann Transfer</h3>
+            <div class="row"><span>Departure burn Δv₁</span><b id="r-dv1">–</b></div>
+            <div class="row"><span>Arrival burn Δv₂</span><b id="r-dv2">–</b></div>
+            <div class="row"><span>Total Δv</span><b id="r-dv-tot">–</b></div>
+            <div class="row"><span>Transfer time</span><b id="r-t-trans">–</b></div>
+            <div class="row"><span>Time to arrival</span><b id="r-t-rem">–</b></div>
+            <div class="row"><span>Craft radius / speed</span><b id="r-craft">–</b></div>
+            <div class="row"><span>Status</span><b id="r-craft-status">–</b></div>
+          </div>
+
+          <div id="box-trojans" class="preset-box" hidden>
+            <h3>Lagrange Points &amp; Trojans</h3>
+            <div class="row"><span>Jupiter μ (&lt; 0.03852)</span><b id="r-jup-mu">–</b></div>
+            <div class="row"><span>Sun–Earth L1 dist</span><b id="r-se-l1">–</b></div>
+            <div class="row"><span>L4/L5 bound Trojans</span><b id="r-trojan-bound">–</b></div>
+            <div class="row"><span>Max L4/L5 deviation</span><b id="r-trojan-dev">–</b></div>
+            <div class="row"><span>L1 swarm escaped</span><b id="r-l1-esc">–</b></div>
+          </div>
+
+          <div id="box-resonance" class="preset-box" hidden>
+            <h3>Neptune–Pluto 3:2 Resonance</h3>
+            <div class="row"><span>Period ratio T♇/T♆</span><b id="r-ratio">–</b></div>
+            <div class="row"><span>φ = 3λ♇ − 2λ♆ − ϖ♇</span><b id="r-phi">–</b></div>
+            <div class="row"><span>Classification</span><b id="r-res-status">–</b></div>
+            <div class="row"><span>Libration half-amp</span><b id="r-res-amp">–</b></div>
+            <div class="row"><span>Min Neptune–Pluto dist</span><b id="r-min-sep">–</b></div>
+          </div>
+
+          <div id="box-showdown" class="preset-box" hidden>
+            <h3>Integrator Showdown (dt = 2 d)</h3>
+            <div class="row"><span>Yoshida4 |ΔE/E₀|</span><b id="r-sd-y4">–</b></div>
+            <div class="row"><span>Leapfrog |ΔE/E₀|</span><b id="r-sd-lf">–</b></div>
+            <div class="row"><span>RK4 |ΔE/E₀| (drifts!)</span><b id="r-sd-rk4">–</b></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

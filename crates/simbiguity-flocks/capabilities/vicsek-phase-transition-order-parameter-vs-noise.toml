@@ -1,0 +1,14 @@
+[[capability]]
+name = "Vicsek phase transition (order parameter vs noise)"
+description = "The minimal Vicsek (1995) alignment model on a periodic 2D domain displays the continuous order-to-disorder phase transition: order parameter φ = |Σ vᵢ| / (N·v) approaches 1.0 at zero noise and drops below 0.1 at full noise η = 2π."
+demo = "demos/flocks/#scene=vicsek"
+model = "Discrete-time Vicsek update on an L×L periodic box: each particle adopts the mean heading angle of all particles within metric radius r (including itself) plus uniform angular noise Δθ ∈ [−η/2, +η/2], then steps by v₀ along the new heading."
+assumptions = [
+    "2D periodic square domain with constant speed v₀ and metric interaction radius r.",
+    "Synchronous (parallel) heading update using seeded PCG32 noise.",
+]
+valid_range = "N >= 1, density > 0, radius > 0, speed > 0, noise η in [0, 2π]."
+references = [
+    { title = "Vicsek, Czirók, Ben-Jacob, Cohen & Shochet, Novel Type of Phase Transition in a System of Self-Driven Particles, Phys. Rev. Lett. 75 (1995)", url = "https://doi.org/10.1103/PhysRevLett.75.1226" },
+]
+proves = ["tests::vicsek_zero_noise_orders", "tests::vicsek_max_noise_disordered"]

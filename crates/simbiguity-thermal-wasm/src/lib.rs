@@ -32,6 +32,7 @@
 //! Every export is an ordinary Rust function, so the bridge is unit-tested
 //! natively.
 
+mod determinism;
 pub mod readouts;
 mod slot;
 pub mod status;
@@ -200,6 +201,33 @@ pub extern "C" fn thermal_labels_ptr(h: u32) -> *const u8 {
 #[no_mangle]
 pub extern "C" fn thermal_labels_len(h: u32) -> i32 {
     with_view(h, |v| v.labels.len() as i32)
+}
+
+/// Deterministic probe: builds scenario `scenario` from `seed`, steps it
+/// `steps` times, and returns the 64-bit FNV-1a state fingerprint.
+#[no_mangle]
+pub extern "C" fn thermal_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Deterministic snapshot-replay check: builds scenario `scenario` from `seed`,
+/// steps it `steps` times, snapshots, steps `k` times, restores, steps `k`
+/// times again, and returns the matching fingerprint (or `0` on mismatch).
+#[no_mangle]
+pub extern "C" fn thermal_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
+}
+
+/// Deterministic 64-bit FNV-1a fingerprint of scene `h`'s thermal network
+/// state, or `0` for an invalid handle.
+#[no_mangle]
+pub extern "C" fn thermal_fingerprint(h: u32) -> u64 {
+    let mut fp = 0u64;
+    with_view(h, |v| {
+        fp = determinism::fingerprint_network(&v.scene().network);
+        OK
+    });
+    fp
 }
 
 #[cfg(test)]

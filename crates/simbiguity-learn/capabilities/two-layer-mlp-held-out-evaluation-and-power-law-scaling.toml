@@ -1,0 +1,19 @@
+[[capability]]
+name = "Two-layer MLP, held-out evaluation and power-law scaling"
+description = "Deterministic two-layer tanh MLP with hand-written gradients, leakage-checked train/test and k-fold splits, shuffled-label baselines, and log-log power-law fits L = a * C^p with R^2."
+demo = "demos/learn/#panel=scaling&preset=scaling-law"
+model = "Two-layer network softmax(W2 tanh(W1 x + b1) + b2) trained via Simulation steps; scaling laws fit ln L = ln a + p ln C by ordinary least squares."
+assumptions = [
+    "Small dense networks in memory with no GPU; non-convex MLP training depends on the explicit seed.",
+    "Power-law fit assumes strictly positive scales C and losses L.",
+]
+valid_range = "Positive scale and loss values (>= 2 distinct scales) for power-law fitting; positive hidden_dim and learning_rate for MLP."
+references = [
+    { title = "Meta FAIR, Universal Brain Model", url = "https://github.com/facebookresearch/universal-brain/blob/main/paper/universal_brain_model.pdf" },
+    { title = "Hastie, Tibshirani & Friedman, The Elements of Statistical Learning (ch. 7, 11)", url = "https://hastie.su.domains/ElemStatLearn/" },
+]
+proves = [
+    "scaling::tests::power_law_fit",
+    "mlp::tests::same_seed_same_model",
+    "evaluate::tests::leakage_check_catches_overlap",
+]

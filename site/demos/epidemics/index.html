@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Epidemics on Contact Networks: SIR, R0, Herd Immunity &amp; Vaccination · simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f5f1;
+      --card: #ffffff;
+      --ink: #1a1e26;
+      --muted: #58606f;
+      --border: #dfdcd3;
+      --accent: #b91c1c;
+      --susceptible: #64748b;
+      --infected: #dc2626;
+      --recovered: #0d9488;
+      --vaccinated: #d97706;
+      --targeted: #2563eb;
+    }
+    html { background: var(--bg); }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1180px;
+      margin: 0.9rem auto 1.6rem;
+      padding: 0 1.15rem;
+      line-height: 1.44;
+      color: var(--ink);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      margin-bottom: 0.25rem;
+    }
+    h1 { margin: 0; font-size: 1.56rem; letter-spacing: -0.02em; }
+    .back-link { color: var(--muted); text-decoration: none; font-size: 0.88rem; }
+    .back-link:hover { color: var(--ink); text-decoration: underline; }
+    .lede { color: var(--muted); margin: 0.2rem 0 0.7rem; max-width: 96ch; font-size: 0.92rem; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.5rem 0 0.75rem; }
+    button, select {
+      font: inherit;
+      font-size: 0.86rem;
+      padding: 0.36rem 0.85rem;
+      border-radius: 6px;
+      border: 1px solid #c9c4b8;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--ink); background: #f5f2eb; }
+    .tabs button { border-radius: 999px; }
+    .tabs button[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: #991b1b; border-color: #991b1b; color: #fff; }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.95rem 1.15rem;
+      margin-bottom: 0.85rem;
+    }
+    .panel h2 { margin: 0 0 0.25rem; font-size: 1.12rem; }
+    .panel-blurb { color: var(--muted); font-size: 0.9rem; margin: 0 0 0.75rem; max-width: 92ch; }
+
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(320px, 1fr);
+      gap: 1rem;
+      align-items: start;
+    }
+    @media (max-width: 920px) { .stage { grid-template-columns: 1fr; } }
+
+    .canvas-wrap { display: flex; flex-direction: column; gap: 0.45rem; }
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    #village-canvas { aspect-ratio: 16 / 10; background: #fbfaf7; cursor: pointer; }
+    #curve-canvas { aspect-ratio: 16 / 10; background: #ffffff; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      align-items: center;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .dot-s { background: var(--susceptible); }
+    .dot-i { background: var(--infected); }
+    .dot-r { background: var(--recovered); }
+    .dot-v { background: var(--vaccinated); box-shadow: inset 0 0 0 2px #fff, 0 0 0 1.5px var(--vaccinated); }
+
+    .caption { font-size: 0.82rem; color: var(--muted); margin: 0; }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+      margin-top: 0.55rem;
+    }
+    .sliders {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.55rem 0.9rem;
+      margin-top: 0.65rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid #ece8de;
+      font-size: 0.85rem;
+    }
+    @media (max-width: 720px) { .sliders { grid-template-columns: 1fr; } }
+    .sliders label { display: flex; flex-direction: column; gap: 0.22rem; }
+    .sliders input[type="range"], .sliders select { width: 100%; }
+
+    .side-col { display: flex; flex-direction: column; gap: 0.7rem; }
+    .chart-card {
+      background: #fbfaf7;
+      border: 1px solid #e6e2d7;
+      border-radius: 8px;
+      padding: 0.65rem 0.75rem;
+    }
+    .chart-card h3 {
+      margin: 0 0 0.35rem;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .readouts {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      background: #fbfaf7;
+      border: 1px solid #e6e2d7;
+      border-radius: 8px;
+      padding: 0.75rem 0.85rem;
+    }
+    .readouts h3 {
+      margin: 0.35rem 0 0.1rem;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .readouts h3:first-child { margin-top: 0; }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-bottom: 1px solid #eeeae0;
+      padding-bottom: 0.18rem;
+    }
+    .row:last-of-type { border-bottom: none; padding-bottom: 0; }
+    .row b { font-weight: 600; text-align: right; white-space: nowrap; }
+    .cmp-section[hidden] { display: none; }
+    .status-banner {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+      min-height: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Epidemics on Contact Networks: SIR, R<sub>0</sub>, Herd Immunity &amp; Vaccination</h1>
+    <a class="back-link" href="../../">← All demos</a>
+  </header>
+  <p class="lede">
+    Driven by <code>simbiguity-epidemics</code>: deterministic SIR/SEIR compartments
+    (<code>z = 1 − e<sup>−R₀z</sup></code>, herd immunity <code>1 − 1/R₀</code>), seeded stochastic
+    Gillespie outbreaks for small towns, and individual spread over Erdős–Rényi, Barabási–Albert
+    scale-free, and Watts–Strogatz small-world contact networks.
+  </p>
+
+  <nav class="tabs" role="tablist" aria-label="Epidemic scenarios">
+    <button role="tab" data-scene="well-mixed" aria-selected="true">Well-mixed vs ODE</button>
+    <button role="tab" data-scene="fizzle" aria-selected="false">R₀ near 1 (fizzles)</button>
+    <button role="tab" data-scene="vaccination" aria-selected="false">Hub vs random vaccination</button>
+    <button role="tab" data-scene="distancing" aria-selected="false">Distancing flattens curve</button>
+  </nav>
+
+  <section class="panel">
+    <h2 id="scene-title">Well-mixed village vs the SIR ODE curve</h2>
+    <p id="scene-blurb" class="panel-blurb"></p>
+
+    <div class="stage">
+      <div class="canvas-wrap">
+        <canvas id="village-canvas" width="760" height="475"></canvas>
+        <div class="legend">
+          <span class="legend-item"><span class="dot dot-s"></span>Susceptible</span>
+          <span class="legend-item"><span class="dot dot-i"></span>Infected</span>
+          <span class="legend-item"><span class="dot dot-r"></span>Recovered</span>
+          <span class="legend-item"><span class="dot dot-v"></span>Vaccinated</span>
+          <span class="legend-item" id="isolated-legend">Dark ring = isolated</span>
+        </div>
+        <p id="scene-caption" class="caption"></p>
+
+        <div class="controls-bar">
+          <button id="btn-play" class="btn-primary">Start</button>
+          <button id="btn-step">+5 days</button>
+          <button id="btn-seed">New seed</button>
+          <button id="btn-reset">Reset</button>
+        </div>
+
+        <div class="sliders">
+          <label>
+            <span>Basic R<sub>0</sub>: <b id="val-r0">2.50</b></span>
+            <input id="sl-r0" type="range" min="0.6" max="5.0" step="0.05" value="2.5">
+          </label>
+          <label>
+            <span>Vaccination coverage: <b id="val-vax">0%</b></span>
+            <input id="sl-vax" type="range" min="0" max="80" step="5" value="0">
+          </label>
+          <label>
+            <span>Contact transmission: <b id="val-dist">100%</b></span>
+            <input id="sl-dist" type="range" min="25" max="100" step="5" value="100">
+          </label>
+          <label>
+            <span>Network topology</span>
+            <select id="sel-network">
+              <option value="erdos-renyi">Well-mixed (Erdős–Rényi)</option>
+              <option value="scale-free">Scale-free hubs (Barabási–Albert)</option>
+              <option value="small-world">Small-world (Watts–Strogatz)</option>
+            </select>
+          </label>
+          <label>
+            <span>Vaccination strategy</span>
+            <select id="sel-strategy">
+              <option value="targeted">Targeted (highest-degree hubs)</option>
+              <option value="ring">Ring (contacts of cases)</option>
+              <option value="random">Random villagers</option>
+            </select>
+          </label>
+          <label>
+            <span>Case isolation: <b id="val-iso">0%</b></span>
+            <input id="sl-iso" type="range" min="0" max="90" step="5" value="0">
+          </label>
+        </div>
+        <div id="status-banner" class="status-banner" aria-live="polite"></div>
+      </div>
+
+      <aside class="side-col" aria-label="Epidemic curve chart and numerical readouts">
+        <div class="chart-card">
+          <h3 id="chart-title">Epidemic curve — village vs SIR ODE</h3>
+          <canvas id="curve-canvas" width="460" height="288"></canvas>
+        </div>
+
+        <div class="readouts">
+          <h3>Threshold &amp; ODE theory</h3>
+          <div class="row"><span>Elapsed time</span><b id="r-time">0.0 d</b></div>
+          <div class="row"><span>R<sub>0</sub> / Effective R</span><b id="r-r0">–</b></div>
+          <div class="row"><span>Herd immunity (1 − 1/R<sub>0</sub>)</span><b id="r-hit">–</b></div>
+          <div class="row"><span>ODE final size (z)</span><b id="r-final">–</b></div>
+          <div class="row"><span>Peak S ÷ (N/R<sub>0</sub>)</span><b id="r-peak-s">–</b></div>
+
+          <h3>Village state</h3>
+          <div class="row"><span>Susceptible / Infected</span><b id="r-si">–</b></div>
+          <div class="row"><span>Recovered / Vaccinated</span><b id="r-rv">–</b></div>
+          <div class="row"><span>Peak infected / Ever infected</span><b id="r-peak">–</b></div>
+          <div class="row"><span>Mean degree / Clustering</span><b id="r-graph">–</b></div>
+
+          <div id="cmp-section" class="cmp-section" hidden>
+            <h3 id="cmp-heading">Strategy comparison</h3>
+            <div class="row"><span id="cmp-row1-label">Primary total infected</span><b id="r-cmp-1">–</b></div>
+            <div class="row"><span id="cmp-row2-label">Comparison total infected</span><b id="r-cmp-2">–</b></div>
+            <div class="row"><span id="cmp-row3-label">Ratio / Reduction</span><b id="r-cmp-3">–</b></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

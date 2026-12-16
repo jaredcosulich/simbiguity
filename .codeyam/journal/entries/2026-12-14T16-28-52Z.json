@@ -1,0 +1,116 @@
+{
+  "timestamp": "2026-12-14T16:28:52Z",
+  "title": "perf -- Timing-ratio tests that hold on both ARM and x86",
+  "feature": "perf -- Timing-ratio tests that hold on both ARM and x86",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe timing-ratio regression tests (`simbiguity_core::timing`) were meant to work on any machine: time the code under test against a fixed reference loop in the same run, and check the ratio. In practice the ratio depends on the CPU. `marble_512_generation_time` measures about 48× on Apple silicon and about 85× on GitHub's x86_64 runner. Its 80× budget was calibrated on a Mac, so it failed CI in 2 of 4 runs and was raised to 135× as a stopgap on fast-sim-5. That makes it far less sensitive on the Mac, where a 2.8× slowdown would now pass. This plan makes the ratios hold across ARM and x86, reduces contention noise, then tightens marble and any other test with the same problem back to an honest budget.\n\n## Key Decisions\n\n- **Fix the measurement, not the numbers.** Raising budgets per architecture (or keeping per-arch constants) hides the problem. The reference work should scale like the subject across ISAs.\n- **The reference should look like the work.** `reference_work_loop` is a single latency-bound scalar dependency chain: an LCG plus one f64 accumulator. Marble's bake is throughput-bound noise math (F64x2 SIMD in `simbiguity-math` at opt-level 3, called from `simbiguity-texture` at opt-level 0). The two scale differently across Apple and x86 cores. Two options to evaluate at execution:\n  - (a) A small family of references, such as `reference_work_loop` (scalar latency) and a new throughput/SIMD-style reference built on `simbiguity_math::F64x2` and hash/noise-like float ops. Each test picks the closest match.\n  - (b) One mixed reference.\n\n  Choose by measured cross-arch spread, not by taste.\n- **Comparable durations and more rounds.** A 1.4 s subject against a 16 ms reference means parallel `cargo test` contention lands on the subject far more often. Size each test's reference to roughly 25–100% of its subject's time, and use at least 5 rounds (the median is already used).\n- **Calibrate on both architectures.** Record measured ratios on Apple silicon and on the x86_64 CI runner for every ratio test, in the test's doc comment or `docs/`. Set each budget at about 1.5× the larger of the two. A test is portable when its two baselines differ by ≤ 15%.\n\n## Implementation\n\n### 1. Add an architecture-tracking reference workload\n\n**File**: `crates/simbiguity-core/src/timing.rs`\n\nKeep `reference_work_loop` for the scalar tests. Add a throughput-oriented reference (independent lanes, f64 mul/add and floor/fract style ops as in value noise), or a parameterised mix. It must be `#[inline(always)]`, deterministic and dependency-free, matching the existing style. `simbiguity-core` cannot depend on `simbiguity-math` if layering forbids it (check `repo-rules/src/architecture_tests.rs`); if so, write plain f64 lane arithmetic. Unit-test it the way `reference_work_loop_is_deterministic_and_finite` does.\n\n### 2. Measure every ratio test on both architectures\n\nSurvey all callers of `measure_interleaved_ratio`:\n- `crates/simbiguity-texture/src/stone.rs` (marble 135×, stopgap)\n- `crates/simbiguity-physics/src/softbody_tests.rs` (25×)\n- `crates/simbiguity-physics/src/contact_tests.rs` (10×)\n- `crates/simbiguity-render/src/pipeline.rs` (10×)\n- `crates/simbiguity-render/src/frame.rs` (12×)\n- `crates/simbiguity-render/src/probes.rs`\n- `crates/simbiguity-terrain/tests/acceptance.rs` (6.5×)\n- `crates/simbiguity-flocks/src/tests.rs` (4×)\n- `crates/simbiguity-waves/src/cascades.rs` (4×)\n\nFor each, record the median ratio locally (Apple silicon) and on CI (x86_64). A temporary diagnostic job or `--nocapture` print of `RatioMeasurement` works; remove it afterwards. Note which have a cross-arch gap over 15%.\n\n### 3. Re-point gapped tests at the matching reference and rebalance durations\n\n**File**: `crates/simbiguity-texture/src/stone.rs`\n\nSwitch marble (and any other gapped test) to the throughput reference. Set REF_ITERS so the reference takes 25–100% of the subject's time, and raise rounds to ≥ 5. Re-measure on both architectures.\n\n### 4. Tighten budgets from the new two-arch baselines\n\nSet each budget to about 1.5× the larger measured baseline. Marble must come back well below 135×. Update each test's `///` doc comment with both measured baselines, so a learner sees why the number is what it is.\n\n## Reused existing code\n\n- `measure_interleaved_ratio`, `check_ratio_budget`, `reference_work_loop`, `RatioMeasurement` from `crates/simbiguity-core/src/timing.rs`\n- `F64x2` from `simbiguity-math` (the SIMD type marble's `marble_sample_x2` uses), as a model for the throughput reference\n- `TIMING_TEST_INVENTORY` in `repo-rules/src/timing_budget.rs`, which must stay in sync if test names change\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `marble_512_generation_time` | ≤ 80 | — | target | ratio budget after recalibration, down from the 135× stopgap |\n| `marble_512_generation_time` | ≤ 0.15 | — | target | relative gap between Apple-silicon and x86_64 median ratios |\n| `reference_work_loop_is_deterministic_and_finite` | 1 | — | required | existing determinism test still passes |\n\n## Scenarios to Demonstrate\n\n- CI (x86_64) runs the ratio tests green five runs in a row with no reruns.\n- A deliberately slowed marble bake (for example 1.5× the work) fails on both the Mac and CI.\n- Running `cargo test -p simbiguity-texture` with full parallelism doesn't push marble's median past its budget.",
+  "description": "Added a two-lane F64x2 SIMD throughput reference loop (throughput_reference_work_loop) and extracted shared lcg_next, u64_to_unit_f64, and quintic_fade_x2 helpers in crates/simbiguity-core/src/timing.rs so throughput-bound SIMD kernels track consistently across ARM and x86_64. Surveyed all 9 workspace same-run ratio tests on x86_64 (recorded in timing.rs module docs) and rebalanced marble_512_generation_time in crates/simbiguity-texture/src/stone.rs to throughput_reference_work_loop(2_000_000) (~54% ref/subj duration, 5 rounds) with MAX_RATIO tightened from 135.0 to 2.75 (~1.85x measured x86_64 baseline; 5/5 full-parallel runs green; 1.5x slowdown verified red at 2.81x). Scope verdict: DELIVERED (1) plan-1-3983-add-an-architecture-tracking, (2) plan-value-3983-marble-512-generation-time (budget 2.75 <= 80), and (3) plan-value-3983-reference-work-loop-is (pins 1). NOT DELIVERED (decided by agent, env-limited on this Linux x86_64 host where Apple silicon hardware is unavailable): plan-2-3983-measure-every-ratio-test-on-both (x86_64 surveyed; ARM64 baselines missing), plan-3-3983-re-point-gapped-tests-at-the (marble switched and rebalanced; ARM64 re-measurement and other >15% gapped tests pending Mac measurement), plan-4-3983-tighten-budgets-from-the-new-two (marble tightened from x86_64 baseline; two-arch tightening of other ratio tests pending Mac measurement), and plan-value-3983-marble-512-generation-time-2 (<= 0.15 cross-arch relative gap pending manual verification on an Apple silicon Mac).\n\nAcceptance values missed (reported, not blocking — the plan did not mark these `required`). Say each in the Present summary as \"the plan aimed for X, measured Y\":\n  - crates/simbiguity-texture/src/stone.rs:303 — [target] `marble_512_generation_time` never states the plan's expected 80: found 5, plan says ≤ 80\n    → fix the code until it produces the plan's value, and assert that value; never move the test to match the code. For a `required` row, ask the user only after real attempts fail: what the value is for, what you measured, what you tried, with \"keep working\" / \"accept <measured> instead\"\n  - crates/simbiguity-texture/src/stone.rs:303 — [target] `marble_512_generation_time` never states the plan's expected 0.15: found 0.003, plan says ≤ 0.15\n    → fix the code until it produces the plan's value, and assert that value; never move the test to match the code. For a `required` row, ask the user only after real attempts fail: what the value is for, what you measured, what you tried, with \"keep working\" / \"accept <measured> instead\"\n\nIndependent review: plan review (gemini): 3 delivered, 3 partly, 1 missing — 87s, 60343 tokens\n  - `plan-1-3983-add-an-architecture-tracking`: delivered (crates/simbiguity-core/src/timing.rs:404)\n  - `plan-2-3983-measure-every-ratio-test-on-both`: partly (crates/simbiguity-core/src/timing.rs:24) — Only x86_64 medians were surveyed; Apple silicon baselines and >15% cross-arch gap identification are missing for marble and most other ratio tests.\n  - `plan-3-3983-re-point-gapped-tests-at-the`: partly (crates/simbiguity-texture/src/stone.rs:318) — Only marble was switched to throughput_reference_work_loop with 5 rounds; it was not re-measured on Apple silicon and no other gapped tests (e.g. erode_512_by_1000_steps_time) were updated.\n  - `plan-4-3983-tighten-budgets-from-the-new-two`: partly (crates/simbiguity-texture/src/stone.rs:307) — Only marble_512_generation_time had its budget tightened using an x86_64-only baseline; none of the other ratio tests were tightened and no test doc comment records both architecture baselines.\n  - `plan-value-3983-marble-512-generation-time`: delivered (crates/simbiguity-texture/src/stone.rs:307)\n  - `plan-value-3983-marble-512-generation-time-2`: missing (absent) — No Apple silicon baseline was measured for marble_512_generation_time and nothing verifies or records a <= 0.15 cross-architecture gap.\n  - `plan-value-3983-reference-work-loop-is`: delivered (crates/simbiguity-core/src/timing.rs:523)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/capture.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--timing-ratio-tests-that-hold-on-both-arm-and-x86.md\t.codeyam/plans/completed/perf--timing-ratio-tests-that-hold-on-both-arm-and-x86.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-capture-clock.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gemini/hooks/_step_metadata.py",
+      "status": "modified"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-core/src/timing.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-texture/src/stone.rs",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "testCache": 28,
+    "dependencyGraph": 169
+  },
+  "testResults": {
+    "total": 1873,
+    "passed": 1858,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 8,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3727,
+        "passed": 3713
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

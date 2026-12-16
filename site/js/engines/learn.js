@@ -1,6 +1,9 @@
 // learn.js — browser API for simbiguity-learn-wasm.
 
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./learn.exports.js";
+
+export { EXPORTS };
 import {
   decodeMaskedRestore,
   decodeOverfitSweep,
@@ -13,20 +16,6 @@ export const ENGINE = "learn";
 
 /** Browser ABI version spoken by this module (`learn_abi_version`). */
 export const ABI_VERSION = 1;
-
-/** Every export of `simbiguity_learn_wasm.wasm`, checked at load time. */
-export const EXPORTS = Object.freeze([
-  "learn_abi_version",
-  "learn_last_error_len",
-  "learn_last_error_ptr",
-  "learn_masked_restore",
-  "learn_metrics_ptr",
-  "learn_out_len",
-  "learn_out_ptr",
-  "learn_overfit_sweep",
-  "learn_probe_compare",
-  "learn_scaling_law",
-]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 

@@ -4,6 +4,23 @@
 //! its light is once it has crossed the atmosphere, and the colour of the
 //! clear sky around it.
 //!
+//! # Quickstart
+//!
+//! See `examples/sky_quickstart.rs` for the full equinox solar-noon example
+//! (`cargo run -p simbiguity-sky --example sky_quickstart`).
+//!
+//! ```
+//! use simbiguity_sky::sun::GEOMETRIC_HORIZON;
+//! use simbiguity_sky::{day_times, solar_position, Place, UtcDateTime};
+//!
+//! let london = Place::new(51.5, -0.13).unwrap();
+//! let noon = day_times(2025, 3, 20, &london, GEOMETRIC_HORIZON)
+//!     .unwrap()
+//!     .solar_noon();
+//! let sun = solar_position(&UtcDateTime::new(2025, 3, 20, noon).unwrap(), &london).unwrap();
+//! assert!((sun.elevation - (90.0 - london.latitude())).abs() < 0.5);
+//! ```
+//!
 //! ## Where the sun is
 //!
 //! The Earth spins once a day about an axis tilted 23.44° from the plane of
@@ -75,6 +92,7 @@ pub mod night;
 pub mod preetham;
 pub mod stars;
 pub mod sun;
+pub mod tides;
 
 pub use atmosphere::{air_mass, sunlight, Sunlight};
 pub use error::SkyError;
@@ -83,3 +101,9 @@ pub use night::{moonlight, night_sky, Moonlight, NightSky};
 pub use preetham::{PreethamSky, SkyEnvironment};
 pub use stars::{bright_stars, color_temperature, Star};
 pub use sun::{day_times, solar_position, DayTimes, Place, SolarPosition, UtcDateTime};
+pub use tides::{
+    boston_station, constituent_period_hours, constituent_speed_deg_per_hour, equilibrium_tide,
+    high_low_in_range, next_high_low, pensacola_station, predict, san_francisco_station,
+    ConstituentId, EquilibriumTide, NextTides, PortTides, TidalConstituent, TideExtremum,
+    TideExtremumKind,
+};

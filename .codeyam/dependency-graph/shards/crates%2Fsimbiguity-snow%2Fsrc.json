@@ -84,8 +84,9 @@
       "importedBy": [
         "crates/simbiguity-snow-wasm/src/readouts.rs::classify_phase",
         "crates/simbiguity-snow-wasm/src/readouts.rs::format_readouts",
-        "crates/simbiguity-snow-wasm/src/scene.rs::WinterView",
-        "crates/simbiguity-snow-wasm/src/scene.rs::WinterView::sync_visuals",
+        "crates/simbiguity-snow-wasm/src/visuals.rs::WinterView",
+        "crates/simbiguity-snow-wasm/src/visuals.rs::WinterView::sync_falling_flakes",
+        "crates/simbiguity-snow-wasm/src/visuals.rs::WinterView::sync_surface_snow",
         "crates/simbiguity-snow/src/accumulate.rs::accumulate_element",
         "crates/simbiguity-snow/src/lib.rs::__file_root__",
         "crates/simbiguity-snow/src/tests.rs::warm_day_falls_as_rain_not_snow"
@@ -174,10 +175,742 @@
         "is_finite"
       ]
     },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow-wasm/src/crystal_view.rs::CrystalView",
+        "crates/simbiguity-snow-wasm/src/crystal_view.rs::CrystalView::crystal",
+        "crates/simbiguity-snow-wasm/src/crystal_view.rs::CrystalView::new",
+        "crates/simbiguity-snow-wasm/src/geometry.rs::crystal_flake_mesh",
+        "crates/simbiguity-snow-wasm/src/layout.rs::build_falling_flakes",
+        "crates/simbiguity-snow-wasm/src/tests.rs::crystal_flake_mesh_emits_valid_geometry",
+        "crates/simbiguity-snow/src/lib.rs::__file_root__",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs::axial_transforms_and_point_queries_match_lattice",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs::crystal_deterministic",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs::crystal_game_scale_step",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs::crystal_has_six_fold_symmetry",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs::gravner_griffeath_grows_plate_and_dendrite_with_exact_symmetry",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs::invalid_parameters_return_snow_error",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs::minus_15c_humid_is_dendritic",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs::multi_layer_grow_through_records_plate_core_and_dendritic_arms",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs::needle_and_column_habits_emerge_in_prismatic_regimes",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs::random_flake_and_rasterize_rgba_work_cleanly",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs::reiter_high_beta_grows_plate",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs::reiter_low_beta_grows_dendrite",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs::simulation_and_snapshot_traits_support_lockstep_and_inputs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::a_extent",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::alpha",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::beta",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::boundary_ratio",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::c_extent",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::c_to_a_rate",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::dt_accum_s",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::from_conditions",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::frozen_step",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gamma",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_attached",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_attached_next",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_boundary",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_vapor",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_vapor_next",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::grow_step",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::grow_through",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::lattice",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::model",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::random_flake",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_next",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_receptive",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_s",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reset",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::rng",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::set_conditions",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::state",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::step_dt_s",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::tip_ratio",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::with_seed",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::with_step_dt",
+        "crates/simbiguity-snow/src/crystal/lattice.rs::HexLattice",
+        "crates/simbiguity-snow/src/crystal/nakaya.rs::nakaya_conditions",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalHabit",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalModel",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalState",
+        "crates/simbiguity-snow/src/crystal/types.rs::DEFAULT_CRYSTAL_RADIUS",
+        "crates/simbiguity-snow/src/crystal/types.rs::DEFAULT_STEP_DT_S",
+        "crates/simbiguity-snow/src/crystal/types.rs::GravnerGriffeathParams",
+        "crates/simbiguity-snow/src/crystal/types.rs::MAX_CRYSTAL_RADIUS",
+        "crates/simbiguity-snow/src/crystal/types.rs::MIN_CRYSTAL_RADIUS",
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::check_positive",
+        "crates/simbiguity-snow/src/error.rs::check_range"
+      ],
+      "name": "Crystal"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::a_extent": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::grow_step",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reset"
+      ],
+      "imports": [],
+      "name": "Crystal::a_extent"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::alpha": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::set_conditions"
+      ],
+      "imports": [],
+      "name": "Crystal::alpha"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::beta": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reset",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::set_conditions"
+      ],
+      "imports": [],
+      "name": "Crystal::beta"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::boundary_ratio": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius"
+      ],
+      "imports": [],
+      "name": "Crystal::boundary_ratio"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::c_extent": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::grow_step",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reset"
+      ],
+      "imports": [],
+      "name": "Crystal::c_extent"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::c_to_a_rate": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::from_conditions",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::grow_step",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::set_conditions"
+      ],
+      "imports": [],
+      "name": "Crystal::c_to_a_rate"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::dt_accum_s": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reset"
+      ],
+      "imports": [],
+      "name": "Crystal::dt_accum_s"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::from_conditions": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::random_flake"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::c_to_a_rate",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::model",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::state",
+        "crates/simbiguity-snow/src/crystal/nakaya.rs::nakaya_conditions",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalModel",
+        "crates/simbiguity-snow/src/error.rs::SnowError"
+      ],
+      "inherentMethod": true,
+      "name": "Crystal::from_conditions",
+      "namedMethods": [
+        "gravner_griffeath_with_radius",
+        "reiter_with_radius"
+      ]
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::frozen_step": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reset"
+      ],
+      "imports": [],
+      "name": "Crystal::frozen_step"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::gamma": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::set_conditions"
+      ],
+      "imports": [],
+      "name": "Crystal::gamma"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::gg": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reset",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::set_conditions"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/crystal/types.rs::GravnerGriffeathParams"
+      ],
+      "name": "Crystal::gg"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_attached": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reset",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::set_conditions"
+      ],
+      "imports": [],
+      "name": "Crystal::gg_attached"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_attached_next": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius"
+      ],
+      "imports": [],
+      "name": "Crystal::gg_attached_next"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_boundary": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reset"
+      ],
+      "imports": [],
+      "name": "Crystal::gg_boundary"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_crystal": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reset"
+      ],
+      "imports": [],
+      "name": "Crystal::gg_crystal"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_vapor": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reset",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::set_conditions"
+      ],
+      "imports": [],
+      "name": "Crystal::gg_vapor"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_vapor_next": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius"
+      ],
+      "imports": [],
+      "name": "Crystal::gg_vapor_next"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::from_conditions",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::set_conditions"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal/types.rs::DEFAULT_CRYSTAL_RADIUS",
+        "crates/simbiguity-snow/src/crystal/types.rs::GravnerGriffeathParams",
+        "crates/simbiguity-snow/src/error.rs::SnowError"
+      ],
+      "inherentMethod": true,
+      "name": "Crystal::gravner_griffeath",
+      "namedMethods": [
+        "gravner_griffeath_with_radius"
+      ]
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::from_conditions",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::a_extent",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::alpha",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::beta",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::boundary_ratio",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::c_extent",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::c_to_a_rate",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::dt_accum_s",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::frozen_step",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gamma",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_attached",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_attached_next",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_boundary",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_vapor",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_vapor_next",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::lattice",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::model",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_next",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_receptive",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_s",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::rng",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::state",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::step_dt_s",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::tip_ratio",
+        "crates/simbiguity-snow/src/crystal/lattice.rs::HexLattice",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalHabit",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalModel",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalState",
+        "crates/simbiguity-snow/src/crystal/types.rs::DEFAULT_STEP_DT_S",
+        "crates/simbiguity-snow/src/crystal/types.rs::GravnerGriffeathParams",
+        "crates/simbiguity-snow/src/crystal/types.rs::MAX_CRYSTAL_RADIUS",
+        "crates/simbiguity-snow/src/crystal/types.rs::MIN_CRYSTAL_RADIUS",
+        "crates/simbiguity-snow/src/error.rs::SnowError"
+      ],
+      "inherentMethod": true,
+      "name": "Crystal::gravner_griffeath_with_radius",
+      "namedMethods": [
+        "contains",
+        "len",
+        "new",
+        "refresh_metrics",
+        "rho",
+        "validate"
+      ]
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::grow_step": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::grow_through"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::a_extent",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::c_extent",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::c_to_a_rate",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::lattice",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::model",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::state",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::step_dt_s",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalModel"
+      ],
+      "inherentMethod": true,
+      "name": "Crystal::grow_step",
+      "namedMethods": [
+        "classify_habit",
+        "from",
+        "max",
+        "min",
+        "refresh_metrics",
+        "step_gravner_griffeath",
+        "step_reiter"
+      ]
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::grow_through": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::random_flake"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::grow_step",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::lattice",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::set_conditions",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::state"
+      ],
+      "inherentMethod": true,
+      "name": "Crystal::grow_through",
+      "namedMethods": [
+        "grow_step",
+        "set_conditions"
+      ]
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::lattice": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::grow_step",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::grow_through",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reset"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/crystal/lattice.rs::HexLattice"
+      ],
+      "name": "Crystal::lattice"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::model": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::from_conditions",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::grow_step",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reset",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::set_conditions"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalModel"
+      ],
+      "name": "Crystal::model"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::random_flake": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow-wasm/src/tests.rs::crystal_flake_mesh_emits_valid_geometry",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::from_conditions",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::grow_through",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::rng",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::with_seed",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalModel",
+        "crates/simbiguity-snow/src/error.rs::SnowError"
+      ],
+      "inherentMethod": true,
+      "name": "Crystal::random_flake",
+      "namedMethods": [
+        "clamp",
+        "from_conditions",
+        "grow_through",
+        "max",
+        "new",
+        "push",
+        "range",
+        "saturating_sub",
+        "with_capacity",
+        "with_seed"
+      ]
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::alpha",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::beta",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gamma",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal/types.rs::DEFAULT_CRYSTAL_RADIUS",
+        "crates/simbiguity-snow/src/error.rs::SnowError"
+      ],
+      "inherentMethod": true,
+      "name": "Crystal::reiter",
+      "namedMethods": [
+        "reiter_with_radius"
+      ]
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_next": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius"
+      ],
+      "imports": [],
+      "name": "Crystal::reiter_next"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_receptive": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius"
+      ],
+      "imports": [],
+      "name": "Crystal::reiter_receptive"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_s": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reset",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::set_conditions"
+      ],
+      "imports": [],
+      "name": "Crystal::reiter_s"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::from_conditions",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::a_extent",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::alpha",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::beta",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::boundary_ratio",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::c_extent",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::c_to_a_rate",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::dt_accum_s",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::frozen_step",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gamma",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_attached",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_attached_next",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_boundary",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_vapor",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_vapor_next",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::lattice",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::model",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_next",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_receptive",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_s",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::rng",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::state",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::step_dt_s",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::tip_ratio",
+        "crates/simbiguity-snow/src/crystal/lattice.rs::HexLattice",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalHabit",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalModel",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalState",
+        "crates/simbiguity-snow/src/crystal/types.rs::DEFAULT_STEP_DT_S",
+        "crates/simbiguity-snow/src/crystal/types.rs::GravnerGriffeathParams",
+        "crates/simbiguity-snow/src/crystal/types.rs::MAX_CRYSTAL_RADIUS",
+        "crates/simbiguity-snow/src/crystal/types.rs::MIN_CRYSTAL_RADIUS",
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::check_range"
+      ],
+      "inherentMethod": true,
+      "name": "Crystal::reiter_with_radius",
+      "namedMethods": [
+        "contains",
+        "default",
+        "len",
+        "new",
+        "refresh_metrics"
+      ]
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::reset": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::a_extent",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::beta",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::c_extent",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::dt_accum_s",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::frozen_step",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_attached",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_boundary",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_vapor",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::lattice",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::model",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_s",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::state",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalModel"
+      ],
+      "inherentMethod": true,
+      "name": "Crystal::reset",
+      "namedMethods": [
+        "classify_habit",
+        "fill",
+        "refresh_metrics"
+      ]
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::rng": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::random_flake",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::with_seed"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng"
+      ],
+      "name": "Crystal::rng"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::set_conditions": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::grow_through"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::alpha",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::beta",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::c_to_a_rate",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gamma",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_attached",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gg_vapor",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::model",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_s",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::state",
+        "crates/simbiguity-snow/src/crystal/nakaya.rs::nakaya_conditions",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalModel"
+      ],
+      "inherentMethod": true,
+      "name": "Crystal::set_conditions",
+      "namedMethods": [
+        "abs",
+        "enumerate",
+        "iter"
+      ]
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::state": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::from_conditions",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::grow_step",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::grow_through",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reset",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::set_conditions"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalState"
+      ],
+      "name": "Crystal::state"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::step_dt_s": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::grow_step",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::with_step_dt"
+      ],
+      "imports": [],
+      "name": "Crystal::step_dt_s"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::tip_ratio": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius"
+      ],
+      "imports": [],
+      "name": "Crystal::tip_ratio"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::with_seed": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::random_flake"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::rng"
+      ],
+      "inherentMethod": true,
+      "name": "Crystal::with_seed",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-snow/src/crystal.rs::Crystal::with_step_dt": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal"
+      ],
+      "imports": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::step_dt_s",
+        "crates/simbiguity-snow/src/error.rs::SnowError",
+        "crates/simbiguity-snow/src/error.rs::check_positive"
+      ],
+      "inherentMethod": true,
+      "name": "Crystal::with_step_dt"
+    },
+    "crates/simbiguity-snow/src/crystal.rs::__file_root__": {
+      "filePath": "crates/simbiguity-snow/src/crystal.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-snow/src/crystal/lattice.rs::axial_to_xy",
+        "crates/simbiguity-snow/src/crystal/lattice.rs::xy_to_axial",
+        "crates/simbiguity-snow/src/crystal/nakaya.rs::NakayaConditions",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalInput"
+      ],
+      "name": "__file_root__"
+    },
     "crates/simbiguity-snow/src/element.rs::SnowElement": {
       "filePath": "crates/simbiguity-snow/src/element.rs",
       "importedBy": [
+        "crates/simbiguity-snow-wasm/src/determinism.rs::build_sim",
         "crates/simbiguity-snow-wasm/src/presets.rs::build_garden_cover",
+        "crates/simbiguity-snow-wasm/src/visuals.rs::snow_glint_for",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs::run",
         "crates/simbiguity-snow/src/accumulate.rs::accumulate_element",
         "crates/simbiguity-snow/src/accumulate.rs::deposit_fresh_snow",
         "crates/simbiguity-snow/src/accumulate.rs::redistribute_wind_drift",
@@ -494,12 +1227,14 @@
     "crates/simbiguity-snow/src/element.rs::WeatherInputs": {
       "filePath": "crates/simbiguity-snow/src/element.rs",
       "importedBy": [
+        "crates/simbiguity-snow-wasm/src/determinism.rs::build_sim",
         "crates/simbiguity-snow-wasm/src/presets.rs::sample_forcing",
         "crates/simbiguity-snow-wasm/src/readouts.rs::classify_phase",
         "crates/simbiguity-snow-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-snow-wasm/src/scene.rs::WinterView",
         "crates/simbiguity-snow-wasm/src/scene.rs::WinterView::last_inputs",
         "crates/simbiguity-snow-wasm/src/tests.rs::readouts_and_phase_classification_cover_all_regimes",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs::run",
         "crates/simbiguity-snow/src/lib.rs::SnowCover",
         "crates/simbiguity-snow/src/lib.rs::SnowCover::new",
         "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
@@ -649,9 +1384,23 @@
     "crates/simbiguity-snow/src/error.rs::SnowError": {
       "filePath": "crates/simbiguity-snow/src/error.rs",
       "importedBy": [
+        "crates/simbiguity-snow-wasm/src/crystal_view.rs::CrystalView",
+        "crates/simbiguity-snow-wasm/src/crystal_view.rs::CrystalView::new",
         "crates/simbiguity-snow-wasm/src/presets.rs::build_garden_cover",
         "crates/simbiguity-snow-wasm/src/scene.rs::WinterView",
         "crates/simbiguity-snow-wasm/src/scene.rs::WinterView::new",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs::main",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs::run",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::from_conditions",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::gravner_griffeath_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::random_flake",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::with_step_dt",
+        "crates/simbiguity-snow/src/crystal/types.rs::GravnerGriffeathParams",
+        "crates/simbiguity-snow/src/crystal/types.rs::GravnerGriffeathParams::validate",
         "crates/simbiguity-snow/src/element.rs::SnowElement",
         "crates/simbiguity-snow/src/element.rs::SnowElement::new",
         "crates/simbiguity-snow/src/element.rs::SnowElement::with_area",
@@ -670,6 +1419,7 @@
         "crates/simbiguity-snow/src/lib.rs::SnowCover::with_pond_element",
         "crates/simbiguity-snow/src/tests.rs::pack_helpers_trimesh_and_simulation_snapshot",
         "crates/simbiguity-snow/src/tests.rs::snow_insulation_slows_freezing_and_warm_air_thaws_ice",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs::invalid_parameters_return_snow_error",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -739,6 +1489,8 @@
     "crates/simbiguity-snow/src/error.rs::check_positive": {
       "filePath": "crates/simbiguity-snow/src/error.rs",
       "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::with_step_dt",
         "crates/simbiguity-snow/src/ice.rs::Ice",
         "crates/simbiguity-snow/src/ice.rs::Ice::with_params"
       ],
@@ -754,6 +1506,10 @@
     "crates/simbiguity-snow/src/error.rs::check_range": {
       "filePath": "crates/simbiguity-snow/src/error.rs",
       "importedBy": [
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal::reiter_with_radius",
+        "crates/simbiguity-snow/src/crystal/types.rs::GravnerGriffeathParams",
+        "crates/simbiguity-snow/src/crystal/types.rs::GravnerGriffeathParams::validate",
         "crates/simbiguity-snow/src/element.rs::SnowElement",
         "crates/simbiguity-snow/src/element.rs::SnowElement::new",
         "crates/simbiguity-snow/src/element.rs::SnowElement::with_snow",
@@ -775,6 +1531,8 @@
     "crates/simbiguity-snow/src/ice.rs::DEFAULT_ICE_CONDUCTIVITY": {
       "filePath": "crates/simbiguity-snow/src/ice.rs",
       "importedBy": [
+        "crates/simbiguity-ice-wasm/src/tests.rs::ice_and_snow_stefan_thickness_match_exactly",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs::run",
         "crates/simbiguity-snow/src/ice.rs::Ice",
         "crates/simbiguity-snow/src/ice.rs::Ice::new",
         "crates/simbiguity-snow/src/lib.rs::__file_root__",
@@ -786,6 +1544,8 @@
     "crates/simbiguity-snow/src/ice.rs::DEFAULT_ICE_DENSITY": {
       "filePath": "crates/simbiguity-snow/src/ice.rs",
       "importedBy": [
+        "crates/simbiguity-ice-wasm/src/tests.rs::ice_and_snow_stefan_thickness_match_exactly",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs::run",
         "crates/simbiguity-snow/src/ice.rs::Ice",
         "crates/simbiguity-snow/src/ice.rs::Ice::new",
         "crates/simbiguity-snow/src/lib.rs::__file_root__",
@@ -1030,6 +1790,8 @@
     "crates/simbiguity-snow/src/ice.rs::stefan_thickness": {
       "filePath": "crates/simbiguity-snow/src/ice.rs",
       "importedBy": [
+        "crates/simbiguity-ice-wasm/src/tests.rs::ice_and_snow_stefan_thickness_match_exactly",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs::run",
         "crates/simbiguity-snow/src/lib.rs::__file_root__",
         "crates/simbiguity-snow/src/tests.rs::stefan_ice_after_one_day_minus_10c"
       ],
@@ -1066,10 +1828,14 @@
     "crates/simbiguity-snow/src/lib.rs::SnowCover": {
       "filePath": "crates/simbiguity-snow/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-snow-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-snow-wasm/src/determinism.rs::fingerprint_sim",
         "crates/simbiguity-snow-wasm/src/presets.rs::build_garden_cover",
         "crates/simbiguity-snow-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-snow-wasm/src/scene.rs::WinterView",
         "crates/simbiguity-snow-wasm/src/scene.rs::WinterView::cover",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs::main",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs::run",
         "crates/simbiguity-snow/src/lib.rs::Snapshot",
         "crates/simbiguity-snow/src/lib.rs::SnowCover::restore",
         "crates/simbiguity-snow/src/lib.rs::SnowCover::snapshot",
@@ -1659,6 +2425,8 @@
     "crates/simbiguity-snow/src/lib.rs::SnowInput": {
       "filePath": "crates/simbiguity-snow/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-snow-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs::run",
         "crates/simbiguity-snow/src/lib.rs::Input",
         "crates/simbiguity-snow/src/lib.rs::SnowCover",
         "crates/simbiguity-snow/src/lib.rs::SnowCover::apply",
@@ -1849,6 +2617,20 @@
         "crates/simbiguity-snow/src/accumulate.rs::is_snow_temperature",
         "crates/simbiguity-snow/src/accumulate.rs::slope_retention",
         "crates/simbiguity-snow/src/accumulate.rs::upward_exposure",
+        "crates/simbiguity-snow/src/crystal.rs::Crystal",
+        "crates/simbiguity-snow/src/crystal/lattice.rs::axial_to_xy",
+        "crates/simbiguity-snow/src/crystal/lattice.rs::xy_to_axial",
+        "crates/simbiguity-snow/src/crystal/nakaya.rs::NakayaConditions",
+        "crates/simbiguity-snow/src/crystal/nakaya.rs::nakaya_conditions",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalHabit",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalInput",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalModel",
+        "crates/simbiguity-snow/src/crystal/types.rs::CrystalState",
+        "crates/simbiguity-snow/src/crystal/types.rs::DEFAULT_CRYSTAL_RADIUS",
+        "crates/simbiguity-snow/src/crystal/types.rs::DEFAULT_STEP_DT_S",
+        "crates/simbiguity-snow/src/crystal/types.rs::GravnerGriffeathParams",
+        "crates/simbiguity-snow/src/crystal/types.rs::MAX_CRYSTAL_RADIUS",
+        "crates/simbiguity-snow/src/crystal/types.rs::MIN_CRYSTAL_RADIUS",
         "crates/simbiguity-snow/src/ice.rs::DEFAULT_ICE_CONDUCTIVITY",
         "crates/simbiguity-snow/src/ice.rs::DEFAULT_ICE_DENSITY",
         "crates/simbiguity-snow/src/ice.rs::DEFAULT_SNOW_INSULATION_CONDUCTIVITY",
@@ -2001,6 +2783,8 @@
     "crates/simbiguity-snow/src/melt.rs::LATENT_HEAT_FUSION_J_PER_KG": {
       "filePath": "crates/simbiguity-snow/src/melt.rs",
       "importedBy": [
+        "crates/simbiguity-ice-wasm/src/tests.rs::ice_and_snow_stefan_thickness_match_exactly",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs::run",
         "crates/simbiguity-snow/src/ice.rs::Ice",
         "crates/simbiguity-snow/src/ice.rs::Ice::new",
         "crates/simbiguity-snow/src/lib.rs::__file_root__",
@@ -2221,6 +3005,7 @@
     "crates/simbiguity-snow/src/pack.rs::fresh_snow_density": {
       "filePath": "crates/simbiguity-snow/src/pack.rs",
       "importedBy": [
+        "crates/simbiguity-ice-wasm/src/presets.rs::snow_props_for_temp",
         "crates/simbiguity-snow/src/accumulate.rs::accumulate_element",
         "crates/simbiguity-snow/src/lib.rs::__file_root__",
         "crates/simbiguity-snow/src/tests.rs::pack_helpers_trimesh_and_simulation_snapshot"
@@ -2256,6 +3041,7 @@
     "crates/simbiguity-snow/src/pack.rs::snow_conductivity": {
       "filePath": "crates/simbiguity-snow/src/pack.rs",
       "importedBy": [
+        "crates/simbiguity-ice-wasm/src/presets.rs::snow_props_for_temp",
         "crates/simbiguity-snow/src/lib.rs::SnowCover",
         "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
         "crates/simbiguity-snow/src/lib.rs::SnowCover::step_with_weather",
@@ -2626,6 +3412,7 @@
       "importedBy": [
         "crates/simbiguity-snow-wasm/src/readouts.rs",
         "crates/simbiguity-snow-wasm/src/scene.rs",
+        "crates/simbiguity-snow-wasm/src/visuals.rs",
         "crates/simbiguity-snow/src/lib.rs",
         "crates/simbiguity-snow/src/lib.rs",
         "crates/simbiguity-snow/src/lib.rs",
@@ -2653,16 +3440,69 @@
         "crates/simbiguity-snow/src/pack.rs"
       ]
     },
+    "crates/simbiguity-snow/src/crystal.rs": {
+      "declaredBy": [
+        "crates/simbiguity-snow/src/lib.rs"
+      ],
+      "declaresModules": [
+        "crates/simbiguity-snow/src/crystal/lattice.rs",
+        "crates/simbiguity-snow/src/crystal/nakaya.rs",
+        "crates/simbiguity-snow/src/crystal/query.rs",
+        "crates/simbiguity-snow/src/crystal/render.rs",
+        "crates/simbiguity-snow/src/crystal/step.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-snow-wasm/src/crystal_view.rs",
+        "crates/simbiguity-snow-wasm/src/geometry.rs",
+        "crates/simbiguity-snow-wasm/src/layout.rs",
+        "crates/simbiguity-snow-wasm/src/tests.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/src/lib.rs",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-snow/src/crystal/lattice.rs",
+        "crates/simbiguity-snow/src/crystal/lattice.rs",
+        "crates/simbiguity-snow/src/crystal/lattice.rs",
+        "crates/simbiguity-snow/src/crystal/lattice.rs",
+        "crates/simbiguity-snow/src/crystal/nakaya.rs",
+        "crates/simbiguity-snow/src/crystal/nakaya.rs",
+        "crates/simbiguity-snow/src/crystal/nakaya.rs",
+        "crates/simbiguity-snow/src/crystal/query.rs",
+        "crates/simbiguity-snow/src/crystal/render.rs",
+        "crates/simbiguity-snow/src/crystal/step.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/error.rs",
+        "crates/simbiguity-snow/src/error.rs",
+        "crates/simbiguity-snow/src/error.rs"
+      ]
+    },
     "crates/simbiguity-snow/src/element.rs": {
       "declaredBy": [
         "crates/simbiguity-snow/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-snow-wasm/src/determinism.rs",
+        "crates/simbiguity-snow-wasm/src/determinism.rs",
         "crates/simbiguity-snow-wasm/src/presets.rs",
         "crates/simbiguity-snow-wasm/src/presets.rs",
         "crates/simbiguity-snow-wasm/src/readouts.rs",
         "crates/simbiguity-snow-wasm/src/scene.rs",
         "crates/simbiguity-snow-wasm/src/tests.rs",
+        "crates/simbiguity-snow-wasm/src/visuals.rs",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs",
         "crates/simbiguity-snow/src/accumulate.rs",
         "crates/simbiguity-snow/src/lib.rs",
         "crates/simbiguity-snow/src/lib.rs",
@@ -2690,8 +3530,15 @@
         "crates/simbiguity-snow/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-snow-wasm/src/crystal_view.rs",
         "crates/simbiguity-snow-wasm/src/presets.rs",
         "crates/simbiguity-snow-wasm/src/scene.rs",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs",
+        "crates/simbiguity-snow/src/crystal.rs",
+        "crates/simbiguity-snow/src/crystal.rs",
+        "crates/simbiguity-snow/src/crystal.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
         "crates/simbiguity-snow/src/element.rs",
         "crates/simbiguity-snow/src/element.rs",
         "crates/simbiguity-snow/src/ice.rs",
@@ -2700,6 +3547,7 @@
         "crates/simbiguity-snow/src/lib.rs",
         "crates/simbiguity-snow/src/lib.rs",
         "crates/simbiguity-snow/src/tests.rs",
+        "crates/simbiguity-snow/tests/crystal_acceptance.rs",
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": []
@@ -2709,6 +3557,12 @@
         "crates/simbiguity-snow/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-ice-wasm/src/tests.rs",
+        "crates/simbiguity-ice-wasm/src/tests.rs",
+        "crates/simbiguity-ice-wasm/src/tests.rs",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs",
         "crates/simbiguity-snow/src/lib.rs",
         "crates/simbiguity-snow/src/lib.rs",
         "crates/simbiguity-snow/src/lib.rs",
@@ -2731,6 +3585,7 @@
     "crates/simbiguity-snow/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/crystal.rs",
         "crates/simbiguity-snow/src/element.rs",
         "crates/simbiguity-snow/src/error.rs",
         "crates/simbiguity-snow/src/ice.rs",
@@ -2739,9 +3594,13 @@
         "crates/simbiguity-snow/src/tests.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-snow-wasm/src/determinism.rs",
+        "crates/simbiguity-snow-wasm/src/determinism.rs",
         "crates/simbiguity-snow-wasm/src/presets.rs",
         "crates/simbiguity-snow-wasm/src/readouts.rs",
         "crates/simbiguity-snow-wasm/src/scene.rs",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs",
         "crates/simbiguity-snow/src/tests.rs",
         "crates/simbiguity-snow/src/tests.rs",
         "crates/simbiguity/src/lib.rs",
@@ -2766,6 +3625,21 @@
         "crates/simbiguity-snow/src/accumulate.rs",
         "crates/simbiguity-snow/src/accumulate.rs",
         "crates/simbiguity-snow/src/accumulate.rs",
+        "crates/simbiguity-snow/src/crystal.rs",
+        "crates/simbiguity-snow/src/crystal.rs",
+        "crates/simbiguity-snow/src/crystal/lattice.rs",
+        "crates/simbiguity-snow/src/crystal/lattice.rs",
+        "crates/simbiguity-snow/src/crystal/nakaya.rs",
+        "crates/simbiguity-snow/src/crystal/nakaya.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
+        "crates/simbiguity-snow/src/crystal/types.rs",
         "crates/simbiguity-snow/src/element.rs",
         "crates/simbiguity-snow/src/element.rs",
         "crates/simbiguity-snow/src/element.rs",
@@ -2815,6 +3689,8 @@
         "crates/simbiguity-snow/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-ice-wasm/src/tests.rs",
+        "crates/simbiguity-snow/examples/snow_quickstart.rs",
         "crates/simbiguity-snow/src/ice.rs",
         "crates/simbiguity-snow/src/lib.rs",
         "crates/simbiguity-snow/src/lib.rs",
@@ -2843,6 +3719,8 @@
         "crates/simbiguity-snow/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-ice-wasm/src/presets.rs",
+        "crates/simbiguity-ice-wasm/src/presets.rs",
         "crates/simbiguity-snow/src/accumulate.rs",
         "crates/simbiguity-snow/src/accumulate.rs",
         "crates/simbiguity-snow/src/accumulate.rs",

@@ -233,6 +233,99 @@
       ],
       "name": "__file_root__"
     },
+    "crates/simbiguity-terrain-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-terrain-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-terrain-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-terrain-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-terrain-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-terrain-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-terrain-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-terrain-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-terrain/src/lib.rs::LandscapeSim",
+        "crates/simbiguity-terrain/src/state.rs::EvolutionMode",
+        "crates/simbiguity-terrain/src/state.rs::LandscapeInput"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "apply",
+        "from",
+        "new",
+        "ok",
+        "params_mut"
+      ]
+    },
+    "crates/simbiguity-terrain-wasm/src/determinism.rs::fingerprint_sim": {
+      "filePath": "crates/simbiguity-terrain-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-terrain-wasm/src/determinism.rs::replay",
+        "crates/simbiguity-terrain-wasm/src/lib.rs::terrain_fingerprint"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-terrain/src/lib.rs::LandscapeSim"
+      ],
+      "name": "fingerprint_sim",
+      "namedMethods": [
+        "bytes",
+        "f64",
+        "f64s",
+        "finish",
+        "new",
+        "state",
+        "usize"
+      ]
+    },
+    "crates/simbiguity-terrain-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-terrain-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain-wasm/src/lib.rs::terrain_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-terrain-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-terrain-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-terrain-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-terrain-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-terrain-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain-wasm/src/lib.rs::terrain_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-terrain-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-terrain-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-terrain-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "step",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-terrain-wasm/src/lib.rs::ABI_VERSION": {
       "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
       "importedBy": [
@@ -289,6 +382,28 @@
         "words"
       ]
     },
+    "crates/simbiguity-terrain-wasm/src/lib.rs::terrain_det_probe": {
+      "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-terrain-wasm/src/determinism.rs::probe"
+      ],
+      "name": "terrain_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-terrain-wasm/src/lib.rs::terrain_det_replay": {
+      "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-terrain-wasm/src/determinism.rs::replay"
+      ],
+      "name": "terrain_det_replay",
+      "namedMethods": [
+        "replay"
+      ]
+    },
     "crates/simbiguity-terrain-wasm/src/lib.rs::terrain_encode": {
       "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
       "importedBy": [],
@@ -299,6 +414,22 @@
       "name": "terrain_encode",
       "namedMethods": [
         "encode"
+      ]
+    },
+    "crates/simbiguity-terrain-wasm/src/lib.rs::terrain_fingerprint": {
+      "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-terrain-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "terrain_fingerprint",
+      "namedMethods": [
+        "and_then",
+        "as_ref",
+        "borrow",
+        "fingerprint_sim",
+        "get",
+        "with"
       ]
     },
     "crates/simbiguity-terrain-wasm/src/lib.rs::terrain_flow_ptr": {
@@ -1992,9 +2123,31 @@
         "crates/simbiguity-render/src/clipmap.rs"
       ]
     },
+    "crates/simbiguity-terrain-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-terrain-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-terrain-wasm/src/lib.rs",
+        "crates/simbiguity-terrain-wasm/src/lib.rs",
+        "crates/simbiguity-terrain-wasm/src/lib.rs",
+        "crates/simbiguity-terrain-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-terrain/src/lib.rs",
+        "crates/simbiguity-terrain/src/state.rs",
+        "crates/simbiguity-terrain/src/state.rs"
+      ]
+    },
     "crates/simbiguity-terrain-wasm/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-terrain-wasm/src/clipmap_field.rs",
+        "crates/simbiguity-terrain-wasm/src/determinism.rs",
         "crates/simbiguity-terrain-wasm/src/sky.rs",
         "crates/simbiguity-terrain-wasm/src/status.rs",
         "crates/simbiguity-terrain-wasm/src/view.rs"
@@ -2003,6 +2156,10 @@
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-terrain-wasm/src/clipmap_field.rs",
+        "crates/simbiguity-terrain-wasm/src/determinism.rs",
+        "crates/simbiguity-terrain-wasm/src/determinism.rs",
+        "crates/simbiguity-terrain-wasm/src/determinism.rs",
+        "crates/simbiguity-terrain-wasm/src/determinism.rs",
         "crates/simbiguity-terrain-wasm/src/sky.rs",
         "crates/simbiguity-terrain-wasm/src/sky.rs",
         "crates/simbiguity-terrain-wasm/src/status.rs",

@@ -1,0 +1,328 @@
+{
+  "timestamp": "2026-12-15T19:19:08Z",
+  "title": "Photorealistic 3D Firefly Meadow at Night",
+  "feature": "Photorealistic 3D firefly meadow at night: HDR bioluminescent flashes, bloom, moonlight and mesopic night vision",
+  "type": "feature",
+  "userRequest": "## Summary\n\n`site/demos/fireflies/` runs the Mirollo–Strogatz / Ermentrout pulse-coupled `Swarm` (`crates/simbiguity-rhythms/src/fireflies/`) and paints it with a Canvas2D pseudo-perspective (`site/demos/fireflies/meadow-view.js`: gradient sky, 42 hashed stars, dots for flies). The physics is already 3D: every firefly has a `Vec3` position 0.4–2.2 m above the grass, a visibility radius and line-of-sight occluders. The view throws that away. This plan rebuilds the demo as a photoreal 3D night meadow in the Smoky Mountains:\n- **Meadow**: tens of thousands of instanced, wind-bent grass blades under a treeline, a dry-stone wall (the engine's `LineOccluder`) and a star dome.\n- **Moonlight**: from `simbiguity-sky`'s Krisciunas–Schaefer `night_sky`, at its real horizontal illuminance (~0.1–0.3 lux at full moon).\n- **Fireflies**: each one is an HDR emissive speck whose brightness is the engine's `flashes()` value, with dual-filter bloom haloes.\n- **Firelight**: the brightest flash clusters become small point lights that light the grass tips around them.\n- **Night vision**: the renderer's mesopic/scotopic stage (`Post::vision`) drains colour from the moonlit meadow the way a dark-adapted eye does. The firefly's yellow-green (~562 nm) light still reads as coloured.\n\nUsers orbit or stand at eye level in the field and watch random dusk flicker lock into unison. Short sight ranges turn synchrony into travelling waves across the field, the stone wall splits the meadow into two out-of-step halves, and an amber torch entrains the swarm. The engine is unchanged: the bridge reads `Swarm` output, and rendering never feeds back.\n\n## Key Decisions\n\n- **New bridge crate `simbiguity-fireflies-wasm`, not a heavier `simbiguity-rhythms-wasm`.** `simbiguity-rhythms-wasm` (76 kB) also serves the cortex/Kuramoto/Jansen–Rit demos. Its v0.2.0 baseline in `site/pkg-baseline.txt` is 76744 bytes, so the +10% cap is ~84 kB. Linking `simbiguity-render` (~+150–200 kB, compare `simbiguity_lava_wasm.wasm 188000`) would break that cap and make every rhythms demo download a renderer it never uses.\n  - A dedicated bridge depending on `simbiguity-rhythms`, `simbiguity-sky`, `simbiguity-render`, `simbiguity-colour`, `simbiguity-core` and `simbiguity-math` follows the precedent of multi-engine and scene bridges (`simbiguity-house-wasm`, `simbiguity-walk-wasm`, `simbiguity-circuits-view-wasm`). Bridges may depend on several engines plus Presentation (`repo-rules/src/architecture_tests.rs`, `Layer::Bridge`).\n  - Its layer is inferred from the `-wasm` suffix, so the layer table needs no row. The 2D chart path stays on `simbiguity-rhythms-wasm`.\n- **No `static mut` in the new bridge.** `crates/simbiguity-rhythms-wasm/src/fireflies.rs` keeps a `static mut LIVE_FIREFLIES`. The new bridge uses the handle-table pattern of `crates/simbiguity-lava-wasm/src/lib.rs` (`lava_new` → handle), in line with \"no global state\".\n- **Flash brightness comes straight from the engine.** `Swarm::flashes()` is the engine's exponentially decaying flash intensity (`flash_decay_s`, default 0.12 s), and the bridge maps it linearly to emitted radiance.\n  - Firefly colour: the bioluminescence spectrum is modelled as a Gaussian at 562 nm (FWHM ≈ 60 nm, *Photinus*) built with `simbiguity_colour::Spectrum::from_fn` and converted once to linear sRGB with `spectrum_to_linear_srgb`.\n  - Per-fly brightness: `Instances` share one material, so flies are bucketed into 8 brightness bins, each an `Instances` group with emissive strength at the bin centre. The bins quantise to ≤ 1/16 of peak and give 8 instanced draws for up to 2000 flies with no renderer change.\n  - Alternative considered: a per-instance emissive scale via `InstanceSet` tint. Deferred, because it needs a shader change and the bins are visually indistinguishable after bloom.\n- **Firelight: the 7 brightest flash clusters become point lights.** `MAX_LIGHTS = 8`. The moon is the directional `scene.light`, and up to 7 `LightSource::sphere` lights (radius 5 mm, luminous flux from the cluster's summed flash) are placed at the centroids of the brightest clusters. Clusters come from the engine's `flash_intensity_at` / `local_order_at` point queries on a coarse grid, so a synchronous flash visibly lights the grass tips. Only the moon casts a shadow map (`Shadow`), which keeps within `MAX_SHADOWS`.\n- **Night vision and exposure are physical.**\n  - Moonlight lux comes from `simbiguity_sky::night_sky(when, place)` (the same call the 2D demo makes through `simbiguity-sky-wasm`); the moon direction comes from its altitude and azimuth. The starfield is `simbiguity_sky::stars::bright_stars()` on a dome.\n  - The scene sets `post.vision = true` (the mesopic stage in `crates/simbiguity-render/src/vision.rs`, as used by `crates/simbiguity-render-wasm/src/night_scene.rs`) plus `Look::realistic()` with auto-exposure, which settles around EV100 ≈ −2 for a full-moon meadow.\n  - Bloom (`Post::bloom`, `bloom.rs` dual filter) gives each flash a halo without faking glow sprites.\n- **Grass reuses `GrassLayer` with a gentle procedural breeze.** The `Program::Grass` instanced blades use the bend-texel pattern from `crates/simbiguity-wind-wasm/src/scene.rs`. The breeze is presentation-only: a deterministic seeded sine/noise bend with no physics claims. Alternative considered: using `simbiguity_plants::GrassField` as in `crates/simbiguity-plants-wasm/src/wind.rs`. Rejected to keep the new bridge free of a third engine. It can be added later if a \"windy night\" preset is wanted.\n- **The stone wall is the engine's occluder.** The 3D wall mesh is built from `meadow_wall`'s `LineOccluder` AABB, so what blocks sight in the model is what you see blocking it.\n\n## Implementation\n\n### 1. New bridge crate `simbiguity-fireflies-wasm`\n\n**New file**: `crates/simbiguity-fireflies-wasm/Cargo.toml` (new)\n\n`crate-type = [\"cdylib\", \"rlib\"]`, with path dependencies on `simbiguity-rhythms`, `simbiguity-sky` (std), `simbiguity-colour` (std), `simbiguity-core` (std), `simbiguity-math` and `simbiguity-render` (`default-features = false, features = [\"std\", \"outdoor\"]` for `GrassLayer`).\n\n**New file**: `crates/simbiguity-fireflies-wasm/src/lib.rs` (new)\n\nHandle-table C-ABI with these `fireflies_*` exports:\n- Lifecycle: `abi_version`, `last_error_ptr`/`_len`, `new(preset, seed)`, `free`.\n- Stepping and controls: `advance(seconds)` (fixed 1/120 s substeps), `set_controls(epsilon, radius, adapt, torch_on, torch_period, wall_on)`, `torch_pulse`.\n- Camera: `orbit`, `zoom`, `set_eye_level`.\n- Night: `set_night(jd)` (moon phase and time).\n- Frame: `encode(w, h)`, `commands_ptr`/`_len`, mesh and texture upload accessors as in `lava-wasm`.\n- Readouts: order parameter `r`, mean frequency and moon lux.\n- `fingerprint`.\n\n**New file**: `crates/simbiguity-fireflies-wasm/src/presets.rs` (new)\n\nPort the Dusk / Waves / Torch / Wall scenes from `site/demos/fireflies/state.js` (count, ε, radius, adaptation, torch, occluder, seed), and reuse `build_meadow_positions` semantics so a preset's swarm is bit-identical to today's 2D demo for the same seed.\n\n### 2. Night meadow scene\n\n**New file**: `crates/simbiguity-fireflies-wasm/src/scene.rs` (new)\n\n`MeadowScene` builds:\n- Terrain: a gently rolling meadow mesh with a mown path, a dark treeline of instanced conifers using `InstanceSet` + `LodLevel`, and the dry-stone wall from the `LineOccluder` bounds.\n- Grass: a `GrassLayer` of ~40k blades.\n- Sky: a star dome from `bright_stars()` and the moon disk at its sky position.\n- Light: moonlight as `scene.light` with lux from `night_sky`, plus a `Shadow`.\n- Media: faint ground mist (`Medium::fog`, σs ≈ 0.005 /m) so flashes scatter softly.\n- `Look::realistic()` with `post.vision = true` and auto-exposure.\n\n**New file**: `crates/simbiguity-fireflies-wasm/src/glow.rs` (new)\n\n- `firefly_rgb()`: computes the 562 nm Gaussian spectrum → linear sRGB once.\n- `bin_flashes(&Swarm) -> [Vec<Vec3>; 8]`: brightness buckets from `flashes()`.\n- `firelight(&Swarm) -> Vec<LightSource>`: ≤ 7 sphere lights, from a coarse grid scan of `flash_intensity_at` with non-maximum suppression.\n\nAll three are pure functions with native unit tests.\n\n### 3. Registration checklist\n\n- **File**: `scripts/build-site.sh`: add `simbiguity-fireflies-wasm` to `bridges`.\n- **New file**: `site/pkg-budget/simbiguity_fireflies_wasm.txt` (new), with scalar and SIMD budgets and `# reason:` lines. Target ≤ 240000 bytes scalar, between `simbiguity_lava_wasm` (188000) and `simbiguity_flocks_wasm` (246000, also `outdoor`).\n- **File**: `repo-rules/src/check_budgets_tests.rs`: add the two artifact names if the list is exhaustive.\n- **New file**: `site/js/engines/fireflies.js` (new) plus the generated `site/js/engines/fireflies.exports.js` (via `cargo run -p xtask -- exports`) and `site/js/engines/fireflies.test.js` (new).\n- **New file**: `api/simbiguity-fireflies-wasm.txt` (new) via `xtask public-api`.\n- **New file**: `changelog.d/fireflies-3d-night-meadow.md` (new).\n- **New file**: `crates/simbiguity-fireflies-wasm/timing-inventory.toml` (new).\n- Total scalar budget: the current scalar budgets sum to ~7.89 MB against the 8.36 MB v0.2.0 total cap. Check headroom together with the other queued photoreal plans, and add an `approve total_scalar …` line with a reason if needed.\n\n### 4. Browser viewport\n\n**File**: `site/demos/fireflies/demo.js`\n\nLoad `simbiguity_fireflies_wasm.wasm` and create `WebGL2Executor.create(gl)` with `bindOrbitZoom`. Add an \"eye level\" toggle (camera at 1.6 m inside the meadow), a moon-phase/time picker (replacing the separate `simbiguity-sky-wasm` call), and the existing ε / sight-range / adaptation / torch / wall controls. Click on the meadow sets the torch position (pick ray → ground).\n\n**New file**: `site/js/fireflies-bridge.js` (new) and `site/js/fireflies-bridge.test.js` (new)\n\nA thin typed-array/JSON copy layer, modelled on `site/js/lava-bridge.js`.\n\n**File**: `site/demos/fireflies/meadow-view.js`\n\nRetire the Canvas2D painter (keep any pure helpers the HUD still needs) and update `site/demos/fireflies/views.test.js`. `chart-view.js` (order parameter `r(t)`) stays 2D.\n\n**File**: `site/demos/fireflies/demo.toml` and `site/demos/fireflies/index.html`\n\nUpdate `crates = [...]` to include `simbiguity-fireflies-wasm` and `simbiguity-render`, update the blurb, and refresh `thumb.png`.\n\n### 5. Realism and timing\n\n**File**: `crates/simbiguity-fireflies-wasm/src/tests.rs` (new)\n\nNative tests for every acceptance value below, plus `fireflies_meadow_frame_pacing` (`#[ignore = \"realtime_budget\"]`, `FramePacingStats`, raw p99/max ≤ 16.7 ms at 2560 × 1440 with 600 flies and 40k blades, step + encode).\n\n**File**: `xtask/src/realism_demos.rs` and `site/realism-floor.txt`\n\nAdd a `fireflies` canonical demo (Dusk preset at the first unison flash, eye-level camera) with floors `clipped` (HDR flashes may clip, so the floor is ≤ 0.02 of pixels) and `floating_objects 0`. No FLIP floor: the path-traced reference does not draw `GrassLayer`/`Instances`, and a night scene below the reference's noise floor would make FLIP meaningless. Record this as advisory.\n\n## Reused existing code\n\n- `Swarm` (`new`, `with_phases`, `flashes`, `phases`, `positions`, `order`, `mean_frequency_hz`, `flash_torch`, `add_led_at`, `add_occluder`, `try_step`), `FireflyParams` and `LineOccluder` from `crates/simbiguity-rhythms/src/fireflies/mod.rs` and `crates/simbiguity-rhythms/src/fireflies/types.rs`.\n- `flash_intensity_at` and `local_order_at` from `crates/simbiguity-rhythms/src/fireflies/spatial.rs`.\n- Swarm construction semantics (`build_meadow_positions`, `meadow_wall`) from `crates/simbiguity-rhythms-wasm/src/fireflies.rs`.\n- `night_sky` / `NightSky::horizontal_lux` from `crates/simbiguity-sky/src/night.rs`, and `bright_stars` from `crates/simbiguity-sky/src/stars.rs`.\n- `Spectrum::from_fn` from `crates/simbiguity-colour/src/spectrum.rs`, and `spectrum_to_linear_srgb` from `crates/simbiguity-colour/src/fresnel.rs`.\n- `mesopic`, `photopic_luminance`, `scotopic_luminance`, `saturation` and `perceive` from `crates/simbiguity-render/src/vision.rs`; the `post.vision` pattern from `crates/simbiguity-render-wasm/src/night_scene.rs`.\n- From `crates/simbiguity-render/src/lib.rs`: `Scene`, `GrassLayer`, `Instances`, `InstanceSet`, `LightSource::sphere`, `Shadow`, `Medium`, `Look::realistic`, `OrbitCamera`, `FirstPersonCamera`, `encode_frame`, `MAX_LIGHTS`.\n- The `GrassLayer` bend-texel construction in `crates/simbiguity-wind-wasm/src/scene.rs`, and the handle-table ABI in `crates/simbiguity-lava-wasm/src/lib.rs`.\n- `WebGL2Executor` (`site/js/webgl2-executor.js`), `bindOrbitZoom` (`site/js/orbit-input.js`), and `FramePacingStats` (`crates/simbiguity-core/src/timing.rs`).\n- Existing-implementation survey: the fireflies demo is Canvas2D only (`meadow-view.js`, `chart-view.js`). The renderer's only night scene is the indoor colour-chart room (`night_scene.rs`). No bridge renders `Swarm` in 3D.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `firefly_bins_cover_every_fly` | 0 | exact | required | (Σ instances over 8 brightness bins) − `Swarm::len()` for the 240-fly Waves preset |\n| `firefly_glow_one_decay_time_after_flash` | 0.3679 | ±0.07 | required | emissive strength / peak one `flash_decay_s` after a flash = `e⁻¹`. The tolerance covers 1/16-of-peak bin quantisation |\n| `firelight_never_exceeds_light_slots` | <= 7 | — | required | point lights added for a fully synchronous 600-fly flash (moon uses the 8th slot) |\n| `firefly_colour_is_yellow_green` | 562 | ±3 nm | required | dominant wavelength of the emissive linear-sRGB colour recovered from the 562 nm Gaussian |\n| `moonlit_meadow_ev100` | -2.3 | ±0.5 EV | target | full moon E ≈ 0.2 lux on grass with albedo 0.4: L = 0.2·0.4/π = 0.0255 cd/m²; EV100 = log₂(L·100/12.5) = −2.29 |\n| `moonlight_drains_grass_colour` | <= 0.5 | — | target | `saturation(perceive(grass))` at 0.0255 cd/m² ÷ the same at 100 cd/m² (mesopic shift) |\n| `wall_matches_engine_occluder` | 0 | ±0.001 m | required | 3D wall AABB − `LineOccluder` min/max |\n| `fireflies_3d_preset_matches_2d_swarm` | 0 | exact | required | phase-vector hash difference vs `simbiguity-rhythms-wasm` for the same preset and seed after 30 s |\n| `fireflies_3d_deterministic_replay` | 0 | exact | required | `fireflies_fingerprint` difference across two runs |\n| `fireflies_meadow_frame_pacing` | <= 16.7 | — | target | ms p99; `#[ignore = \"realtime_budget\"]`, 2560×1440, 600 flies + 40k blades |\n| `simbiguity_fireflies_wasm_scalar_size_within_budget` | <= 240000 | — | target | bytes; new budget file; `simbiguity_rhythms_wasm` stays ≤ 84418 (baseline +10%) |\n\n## Scenarios to Demonstrate\n\n- **Dusk to unison under a full moon**: eye-level camera in the grass. 180 fireflies start flickering at random and, within about 40 s, the whole meadow pulses as one. Each pulse blooms and briefly lights the grass tips gold-green against a colour-drained blue-grey moonlit field.\n- **Travelling waves of light**: Waves preset with a 9 m sight range, viewed from a hillside orbit. Flashes ripple across the field as rolling fronts instead of global unison.\n- **The stone wall splits the swarm**: wall on. The two halves of the meadow settle into their own rhythms, visibly out of step either side of the 3D dry-stone wall.\n- **Leading the swarm with a torch**: click to place an amber torch at the meadow edge. Ermentrout adaptation pulls the nearby flies onto the torch's period, and entrainment spreads outward.\n- **New-moon darkness vs full moon**: same preset at new moon (~0.001 lux). The meadow almost vanishes into scotopic grey and the fireflies dominate the frame.",
+  "description": "Rebuilt /demos/fireflies/ onto the new simbiguity-fireflies-wasm 3D HDR/WebGL2 bridge combining Mirollo-Strogatz/Ermentrout pulse-coupled Swarm physics with a 40,000-blade wind-bent GrassLayer meadow, perimeter conifers, AABB-matched dry-stone wall, Krisciunas-Schaefer moonlight and star dome, 562 nm HDR bioluminescent flashes across 8 brightness bins with dual-filter bloom and up to 7 cluster firelights, and CIE mesopic night vision (scalar WASM 240,000 B <= 240,000 B budget, SIMD 237,432 B <= 239,000 B). Disclosures: scene.rs and geometry.rs were modularised into camera.rs, foliage.rs, geometry.rs, readouts.rs, scene_build.rs, sky.rs, and terrain.rs to stay within file/entity size budgets, and site/demos/fireflies/demo.js scales the WebGL2 backing store to 0.6x on software rasterisers (SwiftShader/llvmpipe) so Look::realistic() stays responsive (< 700 ms max block). Scope verdict: all 27 plan deliverables (5 implementation sections, 11 new files, and 11 acceptance-value tests) delivered (all 27 marked delivered, decided by agent under waived check-in); none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 27 delivered, 0 partly, 0 missing — 130s, 167685 tokens\n  - `plan-1-b6fd-new-bridge-crate-simbiguity`: delivered (crates/simbiguity-fireflies-wasm/src/lib.rs:96)\n  - `plan-2-b6fd-night-meadow-scene`: delivered (crates/simbiguity-fireflies-wasm/src/scene.rs:128)\n  - `plan-3-b6fd-registration-checklist`: delivered (scripts/build-site.sh:10)\n  - `plan-4-b6fd-browser-viewport`: delivered (site/demos/fireflies/demo.js:6)\n  - `plan-5-b6fd-realism-and-timing`: delivered (xtask/src/realism_demos.rs:255)\n  - `plan-file-b6fd-crates-simbiguity-fireflies-wasm`: delivered (crates/simbiguity-fireflies-wasm/Cargo.toml:1)\n  - `plan-file-b6fd-crates-simbiguity-fireflies-wasm-2`: delivered (crates/simbiguity-fireflies-wasm/src/lib.rs:1)\n  - `plan-file-b6fd-crates-simbiguity-fireflies-wasm-3`: delivered (crates/simbiguity-fireflies-wasm/src/presets.rs:1)\n  - `plan-file-b6fd-crates-simbiguity-fireflies-wasm-4`: delivered (crates/simbiguity-fireflies-wasm/src/scene.rs:1)\n  - `plan-file-b6fd-crates-simbiguity-fireflies-wasm-5`: delivered (crates/simbiguity-fireflies-wasm/src/glow.rs:1)\n  - `plan-file-b6fd-site-pkg-budget-simbiguity`: delivered (site/pkg-budget/simbiguity_fireflies_wasm.txt:1)\n  - `plan-file-b6fd-site-js-engines-fireflies-js`: delivered (site/js/engines/fireflies.js:1)\n  - `plan-file-b6fd-api-simbiguity-fireflies-wasm-txt`: delivered (api/simbiguity-fireflies-wasm.txt:1)\n  - `plan-file-b6fd-changelog-d-fireflies-3d-night`: delivered (changelog.d/fireflies-3d-night-meadow.md:1)\n  - `plan-file-b6fd-crates-simbiguity-fireflies-wasm-6`: delivered (crates/simbiguity-fireflies-wasm/timing-inventory.toml:1)\n  - `plan-file-b6fd-site-js-fireflies-bridge-js`: delivered (site/js/fireflies-bridge.js:1)\n  - `plan-value-b6fd-firefly-bins-cover-every-fly`: delivered (crates/simbiguity-fireflies-wasm/src/tests.rs:147)\n  - `plan-value-b6fd-firefly-glow-one-decay-time`: delivered (crates/simbiguity-fireflies-wasm/src/tests.rs:166)\n  - `plan-value-b6fd-firelight-never-exceeds-light`: delivered (crates/simbiguity-fireflies-wasm/src/tests.rs:203)\n  - `plan-value-b6fd-firefly-colour-is-yellow-green`: delivered (crates/simbiguity-fireflies-wasm/src/tests.rs:246)\n  - `plan-value-b6fd-moonlit-meadow-ev100`: delivered (crates/simbiguity-fireflies-wasm/src/tests.rs:262)\n  - `plan-value-b6fd-moonlight-drains-grass-colour`: delivered (crates/simbiguity-fireflies-wasm/src/tests.rs:283)\n  - `plan-value-b6fd-wall-matches-engine-occluder`: delivered (crates/simbiguity-fireflies-wasm/src/tests.rs:311)\n  - `plan-value-b6fd-fireflies-3d-preset-matches-2d`: delivered (crates/simbiguity-fireflies-wasm/src/tests.rs:333)\n  - `plan-value-b6fd-fireflies-3d-deterministic`: delivered (crates/simbiguity-fireflies-wasm/src/tests.rs:364)\n  - `plan-value-b6fd-fireflies-meadow-frame-pacing`: delivered (crates/simbiguity-fireflies-wasm/src/tests.rs:387)\n  - `plan-value-b6fd-simbiguity-fireflies-wasm`: delivered (crates/simbiguity-fireflies-wasm/src/tests.rs:414)",
+  "modifiedFiles": [
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/photorealistic-3d-firefly-meadow-at-night-hdr-bioluminescent-flashes-bloom-moonlight-and-mesopic-night-vision.md\t.codeyam/plans/completed/photorealistic-3d-firefly-meadow-at-night-hdr-bioluminescent-flashes-bloom-moonlight-and-mesopic-night-vision.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/fireflies-dusk-random-flickering-becoming-unison.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/fireflies-leading-the-swarm-with-a-torch.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/fireflies-short-visibility-travelling-waves.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "docs/wasm-size-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/publish_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/meadow-view.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/thumb.png",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/views.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-baseline.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/realism-floor.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_demos.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/fireflies-new-moon-darkness-vs-full-moon.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/fireflies-stone-wall-splits-the-swarm.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-fireflies-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/fireflies-3d-night-meadow.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/include/simbiguity_fireflies.h",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/camera.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/foliage.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/geometry.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/glow.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/presets.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/readouts.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/scene_build.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/sky.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/status.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/terrain.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/fireflies.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/fireflies.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/fireflies.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/fireflies-bridge.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/fireflies-bridge.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_fireflies_wasm.txt",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 11,
+    "testCache": 19,
+    "dependencyGraph": 30
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Fireflies - Dusk Random Flickering Becoming Unison",
+      "screenshotPath": "fireflies-dusk-random-flickering-becoming-unison--desktop.png"
+    },
+    {
+      "name": "Fireflies - Leading the Swarm with a Torch",
+      "screenshotPath": "fireflies-leading-the-swarm-with-a-torch--desktop.png"
+    },
+    {
+      "name": "Fireflies - New Moon Darkness vs Full Moon",
+      "screenshotPath": "fireflies-new-moon-darkness-vs-full-moon--desktop.png"
+    },
+    {
+      "name": "Fireflies - Short Visibility Travelling Waves",
+      "screenshotPath": "fireflies-short-visibility-travelling-waves--desktop.png"
+    },
+    {
+      "name": "Fireflies - Stone Wall Splits the Swarm",
+      "screenshotPath": "fireflies-stone-wall-splits-the-swarm--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2368,
+    "passed": 2328,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 34,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4633,
+        "passed": 4619
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

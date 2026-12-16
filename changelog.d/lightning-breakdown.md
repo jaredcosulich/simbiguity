@@ -1,0 +1,4 @@
+---
+section: added
+---
+- **Lightning and branching discharges (`simbiguity-lightning`, `simbiguity-lightning-wasm`, `site/demos/lightning`).** New Layer-3 `#![no_std]` dielectric breakdown model (DBM; Niemeyer, Pietronero & Wiesmann 1984) on 2D and 3D grids with red-black SOR and 2D geometric multigrid V-cycle Laplace solvers, `|E|^η` branching growth, return-stroke current weighting, box-counting fractal dimension estimation, grounded strike-point selection over terrain and buildings, IEC 62305 / NFPA 780 rolling-sphere protection (`R = 45 m`), acoustic thunder timing (`343 m/s`), and `Simulation`/`Snapshot` support. Re-exported as `simbiguity::lightning` behind the `lightning` feature, paired with an interactive WebAssembly demo showing a village night storm, a rolling-sphere lightning rod, an `η` fractal sweep, and a radial Lichtenberg figure on wood.

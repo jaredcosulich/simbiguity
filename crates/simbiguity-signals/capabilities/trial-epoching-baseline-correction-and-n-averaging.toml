@@ -1,0 +1,14 @@
+[[capability]]
+name = "Trial epoching, baseline correction and √N averaging"
+description = "Cuts time-locked epochs around event times, subtracts pre-stimulus baselines, and averages repeated trials so uncorrelated noise shrinks by 1/√N (100 trials reduce unit noise RMS to 0.1) while evoked responses emerge."
+demo = "demos/signals/#view=epochs&trials=100&noise=2.0"
+model = "Event-locked window extraction, pre-event mean subtraction, and sample-wise ensemble averaging across equal-length epochs."
+assumptions = [
+    "Signals are uniformly sampled and finite.",
+    "The evoked response is time-locked and consistent across trials while background noise is zero-mean and uncorrelated across trials.",
+]
+valid_range = "Any non-empty set of equal-length finite epochs with positive sampling rate."
+references = [
+    { title = "Luck, An Introduction to the Event-Related Potential Technique (MIT Press), trial averaging and signal-to-noise ratio", url = "https://en.wikipedia.org/wiki/Event-related_potential" },
+]
+proves = ["tests::averaging_shrinks_noise_by_root_n", "tests::epochs_extraction_baseline_and_errors"]

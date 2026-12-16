@@ -1,0 +1,22 @@
+[[capability]]
+name = "springs and rods"
+description = "Simulation of springs and rods."
+model = "Hooke's-law springs (F = −kx, with optional damping) and rigid rods held to length by constraint projection. A pendulum on a rod is the full nonlinear one, so it matches both the small-angle period and the exact large-angle period."
+assumptions = [
+    "Springs are massless and perfectly linear at any stretch.",
+    "Rods are massless and never stretch; the solver corrects their length a little each step (rod_length checks the drift stays tiny).",
+    "The textbook period T = 2π√(L/g) holds only for small swings: pendulum_small_angle checks it at 5°, and pendulum_large_angle shows a 90° swing takes about 18% longer.",
+    "No air resistance or pivot friction unless damping is added.",
+]
+valid_range = "Any amplitude; time steps at least ten times shorter than the stiffest spring's period (the tests use 1/240 s)."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 15.1 Simple Harmonic Motion", url = "https://openstax.org/books/university-physics-volume-1/pages/15-1-simple-harmonic-motion" },
+    { title = "OpenStax University Physics Vol. 1, 15.4 Pendulums", url = "https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums" },
+]
+proves = [
+    "world_tests::spring_period",
+    "world_tests::pendulum_small_angle",
+    "world_tests::pendulum_large_angle",
+    "world_tests::rod_length",
+    "world_tests::undamped_spring_energy_grows_under_euler"
+]

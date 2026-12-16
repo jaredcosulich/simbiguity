@@ -14,6 +14,9 @@ lib.rs: pub unsafe extern "C" fn perception_out_len() -> usize
 lib.rs: pub unsafe extern "C" fn perception_weber_eval(intensity: f64, weber_k: f64, threshold_i0: f64, stevens_exp: f64) -> i32
 lib.rs: pub unsafe extern "C" fn perception_sdt_eval(d_prime_val: f64, crit_a: f64, crit_b: f64, roc_points: usize) -> i32
 lib.rs: pub unsafe extern "C" fn perception_sdt_from_rates(hit_rate: f64, false_alarm_rate: f64) -> i32
+lib.rs: pub extern "C" fn perception_det_probe(scenario: u32, seed: u32, steps: u32) -> u64
+lib.rs: pub extern "C" fn perception_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64
+lib.rs: pub extern "C" fn perception_fingerprint() -> u64
 retinotopy.rs: pub unsafe extern "C" fn perception_retinotopy_forward(hemi: u32, u_mm: f64, v_mm: f64, radius_mm: f64, monocular_eye: u32, grid_radius_deg: f64, grid_step_deg: f64) -> i32
 retinotopy.rs: pub unsafe extern "C" fn perception_retinotopy_point(x_deg: f64, y_deg: f64) -> i32
 retinotopy.rs: pub unsafe extern "C" fn perception_retinotopy_inverse(points_xy_ptr: *const f64, point_count: usize, monocular_eye: u32, grid_radius_deg: f64, grid_step_deg: f64) -> i32

@@ -6,6 +6,7 @@
 #![allow(static_mut_refs)]
 #![allow(clippy::missing_safety_doc)]
 
+mod determinism;
 mod retinotopy;
 mod staircase_reaction;
 
@@ -242,6 +243,35 @@ pub unsafe extern "C" fn perception_sdt_from_rates(hit_rate: f64, false_alarm_ra
     };
     OUT_BUF = vec![dp, c, b, auc];
     4
+}
+
+/// Deterministic probe: builds scenario `scenario` from `seed`, steps it
+/// `steps` times, and returns the 64-bit FNV-1a state fingerprint.
+#[no_mangle]
+pub extern "C" fn perception_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Deterministic snapshot-replay check: builds scenario `scenario` from `seed`,
+/// steps it `steps` times, snapshots, steps `k` times, restores, steps `k`
+/// times again, and returns the matching fingerprint (or `0` on mismatch).
+#[no_mangle]
+pub extern "C" fn perception_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
+}
+
+/// Deterministic 64-bit FNV-1a fingerprint of the current perception output
+/// buffer, falling back to `perception_det_probe(0, 1, 1)` when empty.
+#[no_mangle]
+pub extern "C" fn perception_fingerprint() -> u64 {
+    unsafe {
+        if OUT_BUF.is_empty() {
+            return determinism::probe(0, 1, 1);
+        }
+        let mut fp = simbiguity_core::Fingerprint::new();
+        fp.usize(OUT_BUF.len()).f64s(&OUT_BUF);
+        fp.finish()
+    }
 }
 
 #[cfg(test)]

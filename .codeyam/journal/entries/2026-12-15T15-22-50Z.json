@@ -1,0 +1,164 @@
+{
+  "timestamp": "2026-12-15T15:22:50Z",
+  "title": "Photorealistic 3D volumetric cumulus clouds and atmospheric valley fog",
+  "feature": "Photorealistic 3D volumetric cumulus clouds and atmospheric valley fog",
+  "type": "feature",
+  "userRequest": "## Summary\n\n`simbiguity-render` already ships a physically-based volumetric cloud ray-marcher (`crates/simbiguity-render/src/clouds.rs`, `site/js/shaders/clouds.frag`, `cloud_shadow.frag`) with Henyey-Greenstein two-lobe scattering, multiple-scatter silver linings, and `lcl_height`, plus froxel volumetric fog (`crates/simbiguity-render/src/media.rs`). Yet `site/demos/clouds/` (`simbiguity-weather-wasm`) currently renders moist-air thermodynamics, dew/fog, and cumulus convection purely as flat 2D Canvas diagrams (`render-parcel.js`, `render-jar.js`, `render-night.js`). This plan upgrades `site/demos/clouds/` into an interactive 3D atmospheric landscape driven directly by `simbiguity-weather`'s thermodynamics, pairing live ray-marched volumetric cumulus towers, drifting cloud shadows, and valley radiation fog with a synchronized compact skew-T / parcel readout.\n\n## Key Decisions\n\n- **Couple `simbiguity-weather` moist thermodynamics directly to `simbiguity-render`'s `CloudLayer` and `Medium::fog`.**\n  - Surface temperature $T_0$, relative humidity RH, and environmental lapse rate from `simbiguity-weather::moist` compute the exact lifting condensation level (LCL), level of free convection (LFC), equilibrium level (EL), CAPE, and dew point $T_d$.\n  - Feed LCL directly as `CloudLayer`'s flat condensation base altitude (`base_m`), scale vertical cloud thickness and anvil/tower vigour from `EL - LCL` and CAPE, and drive cloud optical density from condensed liquid water content.\n  - When nocturnal radiative cooling brings valley air to $T \\le T_d$, populate `Medium::fog` (`DensityVolume` hugged to the valley floor) so realistic luminous ground fog pools in terrain hollows while mountain ridges poke above the inversion layer.\n- **Keep the scientific instrumentation as a crisp side/inset panel.** Rather than throwing away the educational clarity of the rising parcel diagram (dry adiabat $\\Gamma_d = 9.8\\text{ K/km}$, moist adiabat $\\Gamma_m$, LCL/EL markers, dew-point jar), render the photorealistic 3D sunlit landscape + ray-marched clouds in the primary WebGL2 viewport and keep a compact live temperature-altitude parcel profile synchronized with the same slider state.\n- **Reuse existing cloud shaders without inventing a second cloud renderer.** Wire `simbiguity-weather-wasm` to `simbiguity-render` (`CloudLayer`, `CloudNoiseVolume`, `CloudType`, `Medium`, `Atmosphere`, `SkyIbl`, `HdrPipeline`) so `WebGL2Executor` runs the battle-tested `clouds.frag`, `cloud_shadow.frag`, `cloud_apply.frag`, and `air.frag` shaders.\n\n## Implementation\n\n### 1. Upgrade `simbiguity-weather-wasm` with a 3D `simbiguity-render` atmospheric scene\n\n**File**: `crates/simbiguity-weather-wasm/Cargo.toml`\n\nAdd `simbiguity-render` (`default-features = false, features = [\"std\"]`), `simbiguity-sky`, and `simbiguity-terrain` (or build a lightweight rolling valley heightfield directly in-crate to stay lean under WASM budget).\n\n**File**: `crates/simbiguity-weather-wasm/src/lib.rs`\n\nAdd 3D orbit/zoom camera exports and `weather_clouds_render_frame` command-buffer exports alongside existing moist-air parcel, dew-point, and fog query exports.\n\n**New file**: `crates/simbiguity-weather-wasm/src/cloud_scene.rs`\n\nMap `simbiguity-weather`'s parcel outputs (`lcl_m`, `el_m`, `cape_j_kg`, `dew_point_c`, `fog_liquid_water`) into `CloudLayer` (`base_m`, `thickness`, coverage, `CloudType::Cumulus` vs `Cumulonimbus` when CAPE is high), `Medium::fog` valley density volume, sun elevation/azimuth, and a sunlit rolling valley mesh receiving `cloud_shadow.frag` shadows under `Look::realistic()`.\n\n### 2. Upgrade `site/demos/clouds/` to 3D volumetric WebGL2 + synchronized parcel inset\n\n**File**: `site/demos/clouds/index.html`\n\nPromote the primary canvas to a WebGL2 3D sky & valley viewport with a clean inset parcel/altitude profile canvas and the existing temperature, humidity, lapse-rate, and time-of-day sliders.\n\n**File**: `site/demos/clouds/demo.js`\n\nInitialize `WebGL2Executor.create(gl)` and `bindOrbitZoom`, animate drifting 3D cumulus towers and moving terrain cloud shadows in real time, and update the inset parcel chart on state change.\n\n**File**: `site/js/engines/weather.js`\n\nExpose the new 3D cloud-scene exports (`cargo run -p xtask -- exports`) and update `site/pkg-budget/simbiguity_weather_wasm.txt` if needed.\n\n## Reused existing code\n\n- `CloudLayer`, `CloudNoiseVolume`, `CloudType`, `lcl_height`, `phase_two_lobe`, `multiple_scatter_octaves` from `crates/simbiguity-render/src/clouds.rs`\n- `Medium`, `DensityVolume`, `Atmosphere` from `crates/simbiguity-render/src/media.rs`\n- `Look` (`Look::realistic`) from `crates/simbiguity-render/src/look.rs`\n- `Scene`, `HdrPipeline`, `SkyIbl`, `OrbitCamera`, `encode_frame` from `crates/simbiguity-render/src/lib.rs`\n- `WebGL2Executor` from `site/js/webgl2-executor.js` (glossary entry: `WebGL2Executor`)\n- `bindOrbitZoom` from `site/js/orbit-input.js`\n- Existing-implementation survey: `crates/simbiguity-render/src/clouds.rs` and `site/js/shaders/clouds.frag` already implement volumetric ray-marched clouds and cloud shadows, but `crates/simbiguity-weather-wasm/Cargo.toml` does not yet depend on `simbiguity-render`.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `cloud_layer_base_matches_computed_lcl` | 0 | ±1.0 | required | `CloudLayer` base altitude matches `simbiguity-weather` LCL within 1 m |\n| `high_cape_increases_cloud_thickness` | >= 2.0 | — | required | unstable high-CAPE sounding produces at least 2× thicker cumulus towers than stable shallow cumulus |\n| `valley_fog_activates_at_dew_point` | >= 0.005 | — | required | `Medium::fog` extinction becomes non-zero when surface `T <= T_dew` |\n\n## Scenarios to Demonstrate\n\n- **Afternoon fair-weather cumulus**: sunlit 3D green valley under puffy flat-bottomed cumulus clouds sitting at the exact LCL height, casting drifting shadows across hills.\n- **Deep unstable convection (high CAPE / humid air)**: towering cumulus / cumulonimbus build-up with bright Henyey-Greenstein silver linings and dark self-shadowed bases.\n- **Dawn radiation valley fog**: low golden sunrise skimming over a cool valley filled with volumetric ground fog (`T ≤ T_dew`) while hilltops rise into clear air.",
+  "description": "Upgraded simbiguity-weather-wasm and site/demos/clouds/ to a live WebGL2 3D atmospheric valley scene driven directly by simbiguity-weather thermodynamics, coupling lifted-parcel LCL, EL, and CAPE to simbiguity-render volumetric CloudLayer ray-marching and cloud shadows, and nocturnal radiative cooling below dew point to valley-hugging Medium::fog while preserving synchronized Skew-T and night cooling readouts. Disclosure: built the rolling valley heightfield directly in crates/simbiguity-weather-wasm/src/cloud_scene.rs rather than adding simbiguity-terrain to stay lean under the WASM size budget. Scope verdict: delivered all 6 cycle deliverables — plan-1-fc5f-upgrade-simbiguity-weather-wasm, plan-2-fc5f-upgrade-site-demos-clouds-to-3d, plan-file-fc5f-crates-simbiguity-weather-wasm, plan-value-fc5f-cloud-layer-base-matches, plan-value-fc5f-high-cape-increases-cloud, and plan-value-fc5f-valley-fog-activates-at-dew (all 6 marked delivered, decided by agent under waived review check-in); none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 6 delivered, 0 partly, 0 missing — 63s, 67436 tokens\n  - `plan-1-fc5f-upgrade-simbiguity-weather-wasm`: delivered (crates/simbiguity-weather-wasm/src/cloud_scene.rs:453)\n  - `plan-2-fc5f-upgrade-site-demos-clouds-to-3d`: delivered (site/demos/clouds/demo.js:258)\n  - `plan-file-fc5f-crates-simbiguity-weather-wasm`: delivered (crates/simbiguity-weather-wasm/src/cloud_scene.rs:1)\n  - `plan-value-fc5f-cloud-layer-base-matches`: delivered (crates/simbiguity-weather-wasm/src/cloud_scene.rs:738)\n  - `plan-value-fc5f-high-cape-increases-cloud`: delivered (crates/simbiguity-weather-wasm/src/cloud_scene.rs:762)\n  - `plan-value-fc5f-valley-fog-activates-at-dew`: delivered (crates/simbiguity-weather-wasm/src/cloud_scene.rs:782)",
+  "modifiedFiles": [
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/photorealistic-3d-volumetric-cumulus-clouds-and-atmospheric-valley-fog.md\t.codeyam/plans/completed/photorealistic-3d-volumetric-cumulus-clouds-and-atmospheric-valley-fog.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-weather-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-weather-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-weather-wasm/src/eval.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-weather-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/clouds/clouds.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/clouds/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/clouds/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/weather.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/weather.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/weather.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_weather_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/clouds/scene-3d.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 7,
+    "testCache": 89,
+    "dependencyGraph": 197
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Clouds Jar - Warm Water and Misting Cold Lid",
+      "screenshotPath": "clouds-jar-warm-water-and-misting-cold-lid--desktop.png"
+    },
+    {
+      "name": "Clouds Night - Clear Calm Night Dew and Fog",
+      "screenshotPath": "clouds-night-clear-calm-night-dew-and-fog--desktop.png"
+    },
+    {
+      "name": "Clouds Parcel - Fair-Weather Cumulus",
+      "screenshotPath": "clouds-parcel-fair-weather-cumulus--desktop.png"
+    },
+    {
+      "name": "Clouds Parcel - Hot Humid Thunderhead",
+      "screenshotPath": "clouds-parcel-hot-humid-thunderhead--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2309,
+    "passed": 2273,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 29,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4560,
+        "passed": 4546
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

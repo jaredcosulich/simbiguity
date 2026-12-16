@@ -29,6 +29,8 @@
 //! Every export is an ordinary Rust function, so the bridge is unit-tested
 //! natively.
 
+mod determinism;
+pub use determinism::{waves_det_probe, waves_det_replay, waves_fingerprint};
 pub mod measure;
 pub mod ocean_bridge;
 pub mod ocean_buoy;

@@ -1,0 +1,2504 @@
+{
+  "entities": {
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::FLASH_EPSILON": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core"
+      ],
+      "imports": [],
+      "name": "FLASH_EPSILON"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Input": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::apply",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput"
+      ],
+      "name": "Input"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Snapshot": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::restore",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::snapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm"
+      ],
+      "name": "Snapshot"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::State": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState"
+      ],
+      "name": "State"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/determinism.rs::build_and_step",
+        "crates/simbiguity-fireflies-wasm/src/determinism.rs::fingerprint_swarm",
+        "crates/simbiguity-fireflies-wasm/src/glow.rs::bin_flashes",
+        "crates/simbiguity-fireflies-wasm/src/glow.rs::firelight",
+        "crates/simbiguity-fireflies-wasm/src/presets.rs::build_swarm",
+        "crates/simbiguity-fireflies-wasm/src/readouts.rs::mix_swarm_fingerprint",
+        "crates/simbiguity-fireflies-wasm/src/readouts.rs::mix_swarm_slices",
+        "crates/simbiguity-fireflies-wasm/src/readouts.rs::sample_history",
+        "crates/simbiguity-fireflies-wasm/src/readouts.rs::swarm_fingerprint",
+        "crates/simbiguity-fireflies-wasm/src/readouts.rs::write_readouts_json",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::swarm",
+        "crates/simbiguity-fireflies-wasm/src/scene_build.rs::sync_swarm_to_scene",
+        "crates/simbiguity-fireflies-wasm/src/tests.rs::build_reference_2d_swarm",
+        "crates/simbiguity-fireflies-wasm/src/tests.rs::firefly_glow_one_decay_time_after_flash",
+        "crates/simbiguity-fireflies-wasm/src/tests.rs::firelight_never_exceeds_light_slots",
+        "crates/simbiguity-rhythms-wasm/src/fireflies.rs::LiveFireflies",
+        "crates/simbiguity-rhythms-wasm/src/fireflies.rs::LiveFireflies::swarm",
+        "crates/simbiguity-rhythms-wasm/src/fireflies.rs::build_swarm",
+        "crates/simbiguity-rhythms-wasm/src/fireflies.rs::pack_fireflies",
+        "crates/simbiguity-rhythms-wasm/src/fireflies.rs::sample_history_row",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Snapshot",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/lib.rs::__file_root__",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::all_to_all_swarm_synchronises",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::fireflies_deterministic",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::firefly_entrains_to_led",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::ten_thousand_fireflies_step",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::uncoupled_swarm_stays_incoherent",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/error.rs::check_finite",
+        "crates/simbiguity-rhythms/src/error.rs::check_non_negative",
+        "crates/simbiguity-rhythms/src/error.rs::check_positive",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::FLASH_EPSILON",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Input",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Snapshot",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::State",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_led",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_led_at",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_occluder",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::all_fired",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::apply",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clear_leds",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clear_occluders",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::fired_flag",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flash_torch",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flashes",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::frequencies",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::is_empty",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::leds",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::len",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::mean_frequency_hz",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::new",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::next_wave",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::order",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::pending_pulses",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::phases",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::positions",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::refractory",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::restore",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::rng",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::snapshot",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::spatial",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_with_occluder",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::touched",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::trigger_phase",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::try_step",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::wave_firers",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::with_phases",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::adapt_frequency",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::clamp_f64",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::ms_affine",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::wrap_unit",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::OrderParameter"
+      ],
+      "name": "Swarm"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_led": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/error.rs::check_positive",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::leds",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::len",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::add_led",
+      "namedMethods": [
+        "len",
+        "max",
+        "push"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_led_at": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/error.rs::check_non_negative",
+        "crates/simbiguity-rhythms/src/error.rs::check_positive",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::leds",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::len",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::add_led_at",
+      "namedMethods": [
+        "is_finite",
+        "len",
+        "push"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_occluder": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::len",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::add_occluder",
+      "namedMethods": [
+        "len",
+        "push"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::all_fired": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core"
+      ],
+      "imports": [],
+      "name": "Swarm::all_fired"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::apply": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Input",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::leds",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::len",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::phases",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::positions",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::spatial",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::wrap_unit"
+      ],
+      "name": "Swarm::apply",
+      "namedMethods": [
+        "build",
+        "clear",
+        "is_finite",
+        "is_nan",
+        "len",
+        "push"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clear_leds": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::leds",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::clear_leds",
+      "namedMethods": [
+        "clear"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clear_occluders": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::clear_occluders",
+      "namedMethods": [
+        "clear"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::restore",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::snapshot",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::all_fired",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::fired_flag",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::len",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::next_wave",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::pending_pulses",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::positions",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::refractory",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::rng",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::spatial",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::touched",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::trigger_phase",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::wave_firers",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex"
+      ],
+      "name": "Swarm::clone",
+      "namedMethods": [
+        "build",
+        "clone",
+        "len",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::fired_flag": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core"
+      ],
+      "imports": [],
+      "name": "Swarm::fired_flag"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flash_torch": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flashes",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::frequencies",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::is_empty",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::len",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::phases",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::positions",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::refractory",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::adapt_frequency",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::ms_affine"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::flash_torch",
+      "namedMethods": [
+        "any",
+        "blocks",
+        "exp",
+        "is_empty",
+        "is_finite",
+        "is_some_and",
+        "iter",
+        "len",
+        "length_squared"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flashes": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flash_torch",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::flashes"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::frequencies": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flash_torch",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::mean_frequency_hz",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::frequencies"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::new",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::with_phases"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/error.rs::check_finite",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::all_fired",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::fired_flag",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flashes",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::frequencies",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::leds",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::len",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::new",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::next_wave",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::pending_pulses",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::phases",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::positions",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::refractory",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::rng",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::spatial",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::touched",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::trigger_phase",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::wave_firers",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::clamp_f64",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::wrap_unit"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::from_parts",
+      "namedMethods": [
+        "build",
+        "clone",
+        "is_finite",
+        "len",
+        "new",
+        "normal",
+        "push",
+        "validate",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::is_empty": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flash_torch",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::positions",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::is_empty",
+      "namedMethods": [
+        "is_empty"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::leds": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_led",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_led_at",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::apply",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clear_leds",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::leds"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::len": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_led",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_led_at",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_occluder",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::apply",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flash_torch",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::mean_frequency_hz",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::new",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::positions",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::len",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::mean_frequency_hz": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::frequencies",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::len",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::mean_frequency_hz",
+      "namedMethods": [
+        "copied",
+        "iter",
+        "len",
+        "sum"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::new": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::with_phases"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::len",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::phases",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::positions",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::rng",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::new",
+      "namedMethods": [
+        "from_parts",
+        "len",
+        "new",
+        "next_f64",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::next_wave": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [],
+      "name": "Swarm::next_wave"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::order": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::phases",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::OrderParameter"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::order",
+      "namedMethods": [
+        "collect",
+        "from_phases",
+        "iter",
+        "map"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::pending_pulses": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [],
+      "name": "Swarm::pending_pulses"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::phases": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::apply",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flash_torch",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::new",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::order",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::with_phases"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::phases"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::positions": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::apply",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flash_torch",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::is_empty",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::len",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::new",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::with_phases"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::positions"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::refractory": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flash_torch",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core"
+      ],
+      "imports": [],
+      "name": "Swarm::refractory"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::restore": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Snapshot",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::snapshot"
+      ],
+      "name": "Swarm::restore",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::rng": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::new",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng"
+      ],
+      "name": "Swarm::rng"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::snapshot": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::restore"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Snapshot",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone"
+      ],
+      "name": "Swarm::snapshot",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::spatial": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::apply",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex"
+      ],
+      "name": "Swarm::spatial"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_led",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_led_at",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_occluder",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::apply",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clear_leds",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clear_occluders",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flash_torch",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flashes",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::frequencies",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::is_empty",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::leds",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::len",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::mean_frequency_hz",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::order",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::phases",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::positions",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/error.rs::check_finite",
+        "crates/simbiguity-rhythms/src/error.rs::check_non_negative",
+        "crates/simbiguity-rhythms/src/error.rs::check_positive",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::FLASH_EPSILON",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Input",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::State",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_led",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_led_at",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_occluder",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::all_fired",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::apply",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clear_leds",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clear_occluders",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::fired_flag",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flash_torch",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flashes",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::frequencies",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::is_empty",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::leds",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::len",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::mean_frequency_hz",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::new",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::next_wave",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::order",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::pending_pulses",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::phases",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::positions",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::refractory",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::rng",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::spatial",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_with_occluder",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::touched",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::trigger_phase",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::try_step",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::wave_firers",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::with_phases",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::adapt_frequency",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::clamp_f64",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::ms_affine",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::wrap_unit",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::OrderParameter"
+      ],
+      "name": "Swarm::state"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::try_step"
+      ],
+      "name": "Swarm::step",
+      "namedMethods": [
+        "try_step"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_with_occluder",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::try_step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::FLASH_EPSILON",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::all_fired",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::fired_flag",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flashes",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::frequencies",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::is_empty",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::len",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::phases",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::refractory",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::spatial",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::wave_firers",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::state",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::wrap_unit"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::step_core",
+      "namedMethods": [
+        "clear",
+        "exp",
+        "is_empty",
+        "len",
+        "propagate_all_to_all",
+        "propagate_spatial",
+        "push",
+        "step_leds"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_with_occluder": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::step_with_occluder",
+      "namedMethods": [
+        "get",
+        "is_finite",
+        "step_core"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::touched": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [],
+      "name": "Swarm::touched"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::trigger_phase": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [],
+      "name": "Swarm::trigger_phase"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::try_step": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::try_step",
+      "namedMethods": [
+        "get",
+        "is_finite",
+        "step_core"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::wave_firers": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core"
+      ],
+      "imports": [],
+      "name": "Swarm::wave_firers"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::with_phases": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::new",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::phases",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::positions",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::with_phases",
+      "namedMethods": [
+        "from_parts",
+        "new"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::__file_root__": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::inverse_state_function",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::state_function"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs::state": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_led",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_led_at",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_occluder",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::apply",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clear_leds",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clear_occluders",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flash_torch",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flashes",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::frequencies",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::is_empty",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::leds",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::len",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::mean_frequency_hz",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::order",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::phases",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::positions",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::State",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "name": "state"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::apply",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::clone",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::spatial",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all_index",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::bucket_mask",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::build",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::cells",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::flat_y",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell_dyn",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell_inner",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::inv_cell",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::items",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::offsets",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::sorted_cells",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::sorted_positions",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::cell_of",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::hash_cell"
+      ],
+      "name": "SpatialIndex"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all_index",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::build",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::flash_intensity_at",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::local_order_at",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::propagate_spatial"
+      ],
+      "imports": [],
+      "name": "SpatialIndex::all_to_all"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all_index": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::build"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::bucket_mask",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::cells",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::flat_y",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::inv_cell",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::items",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::offsets",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::sorted_cells",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::sorted_positions"
+      ],
+      "inherentMethod": true,
+      "name": "SpatialIndex::all_to_all_index",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::bucket_mask": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all_index",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::build",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell_inner"
+      ],
+      "imports": [],
+      "name": "SpatialIndex::bucket_mask"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::build": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all_index",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::bucket_mask",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::cells",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::flat_y",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::inv_cell",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::items",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::offsets",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::sorted_cells",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::sorted_positions",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::cell_of",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::hash_cell"
+      ],
+      "inherentMethod": true,
+      "name": "SpatialIndex::build",
+      "namedMethods": [
+        "all_to_all_index",
+        "clamp",
+        "enumerate",
+        "is_finite",
+        "iter",
+        "len",
+        "length",
+        "max",
+        "min",
+        "new",
+        "next_power_of_two",
+        "push",
+        "to_vec",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::cells": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all_index",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::build",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::propagate_spatial"
+      ],
+      "imports": [],
+      "name": "SpatialIndex::cells"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::flat_y": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all_index",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::build",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell_inner",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::cell_of"
+      ],
+      "imports": [],
+      "name": "SpatialIndex::flat_y"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::flash_intensity_at",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::local_order_at"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::flat_y",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::inv_cell",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::cell_of"
+      ],
+      "inherentMethod": true,
+      "name": "SpatialIndex::for_each_candidate",
+      "namedMethods": [
+        "for_each_candidate_cell"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::propagate_spatial"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell_dyn",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell_inner"
+      ],
+      "inherentMethod": true,
+      "name": "SpatialIndex::for_each_candidate_cell",
+      "namedMethods": [
+        "for_each_candidate_cell_dyn",
+        "for_each_candidate_cell_inner"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell_dyn": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell_inner"
+      ],
+      "inherentMethod": true,
+      "name": "SpatialIndex::for_each_candidate_cell_dyn",
+      "namedMethods": [
+        "for_each_candidate_cell_inner"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell_inner": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell_dyn"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::bucket_mask",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::flat_y",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::items",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::offsets",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::sorted_cells",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::sorted_positions",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::hash_cell"
+      ],
+      "inherentMethod": true,
+      "name": "SpatialIndex::for_each_candidate_cell_inner"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::inv_cell": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all_index",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::build",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::cell_of"
+      ],
+      "imports": [],
+      "name": "SpatialIndex::inv_cell"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::items": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all_index",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::build",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell_inner"
+      ],
+      "imports": [],
+      "name": "SpatialIndex::items"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::offsets": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all_index",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::build",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell_inner"
+      ],
+      "imports": [],
+      "name": "SpatialIndex::offsets"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::sorted_cells": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all_index",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::build",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell_inner"
+      ],
+      "imports": [],
+      "name": "SpatialIndex::sorted_cells"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::sorted_positions": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all_index",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::build",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "SpatialIndex::sorted_positions"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::atan2",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::cells",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::absorb_firefly",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::flash_intensity_at",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::local_order_at",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::propagate_all_to_all",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::propagate_spatial",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::step_leds",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::adapt_frequency",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::ms_affine",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::wrap_unit",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::OrderParameter"
+      ],
+      "name": "Swarm"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::absorb_firefly": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::step_leds"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Swarm::absorb_firefly",
+      "namedMethods": [
+        "push"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::flash_intensity_at": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::flash_intensity_at",
+      "namedMethods": [
+        "enumerate",
+        "for_each_candidate",
+        "is_finite",
+        "iter",
+        "length_squared",
+        "max"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::local_order_at": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::atan2",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::OrderParameter"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::local_order_at",
+      "namedMethods": [
+        "atan2",
+        "default",
+        "for_each_candidate",
+        "is_finite",
+        "len",
+        "length_squared",
+        "sin_cos",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::propagate_all_to_all": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::adapt_frequency",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::ms_affine"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::propagate_all_to_all",
+      "namedMethods": [
+        "clear",
+        "is_empty",
+        "len",
+        "min",
+        "push",
+        "swap"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::propagate_spatial": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::all_to_all",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::cells",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::adapt_frequency",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::ms_affine"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::propagate_spatial",
+      "namedMethods": [
+        "any",
+        "blocks",
+        "clear",
+        "for_each_candidate_cell",
+        "is_empty",
+        "is_finite",
+        "iter",
+        "len",
+        "length_squared",
+        "min",
+        "push",
+        "swap"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::step_leds": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::absorb_firefly",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::adapt_frequency",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::ms_affine",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::wrap_unit"
+      ],
+      "inherentMethod": true,
+      "name": "Swarm::step_leds",
+      "namedMethods": [
+        "absorb_firefly",
+        "any",
+        "blocks",
+        "is_empty",
+        "is_finite",
+        "iter",
+        "len",
+        "length_squared"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::cell_of": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::build",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::flat_y",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::inv_cell"
+      ],
+      "name": "cell_of",
+      "namedMethods": [
+        "floor"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs::hash_cell": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::build",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::SpatialIndex::for_each_candidate_cell_inner"
+      ],
+      "imports": [],
+      "name": "hash_cell",
+      "namedMethods": [
+        "wrapping_mul"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/presets.rs::build_swarm",
+        "crates/simbiguity-fireflies-wasm/src/tests.rs::build_reference_2d_swarm",
+        "crates/simbiguity-fireflies-wasm/src/tests.rs::firefly_glow_one_decay_time_after_flash",
+        "crates/simbiguity-fireflies-wasm/src/tests.rs::firelight_never_exceeds_light_slots",
+        "crates/simbiguity-rhythms-wasm/src/fireflies.rs::build_swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::new",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::with_phases",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::params",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::adapt_frequency",
+        "crates/simbiguity-rhythms/src/lib.rs::__file_root__",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::all_to_all_swarm_synchronises",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::fireflies_deterministic",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::firefly_entrains_to_led",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::ten_thousand_fireflies_step",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::uncoupled_swarm_stays_incoherent",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/error.rs::check_non_negative",
+        "crates/simbiguity-rhythms/src/error.rs::check_positive",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::adaptation_rate",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::concavity",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::default",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::epsilon",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::ermentrout",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::flash_decay_s",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::max_frequency_ratio",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::min_frequency_ratio",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::mirollo_strogatz",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::natural_period_s",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::period_spread",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::refractory_s",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::validate",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::visibility_radius"
+      ],
+      "name": "FireflyParams"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::adaptation_rate": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::default",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::ermentrout",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::validate",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::adapt_frequency"
+      ],
+      "imports": [],
+      "name": "FireflyParams::adaptation_rate"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::concavity": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::default",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::validate",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::inverse_state_function",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::ms_affine",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::state_function"
+      ],
+      "imports": [],
+      "name": "FireflyParams::concavity"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::default": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::ermentrout",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::mirollo_strogatz"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::adaptation_rate",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::concavity",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::epsilon",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::flash_decay_s",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::max_frequency_ratio",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::min_frequency_ratio",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::natural_period_s",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::period_spread",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::refractory_s",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::visibility_radius"
+      ],
+      "name": "FireflyParams::default"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::epsilon": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::default",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::ermentrout",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::mirollo_strogatz",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::validate"
+      ],
+      "imports": [],
+      "name": "FireflyParams::epsilon"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::ermentrout": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::adaptation_rate",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::default",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::epsilon"
+      ],
+      "inherentMethod": true,
+      "name": "FireflyParams::ermentrout",
+      "namedMethods": [
+        "default"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::flash_decay_s": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::default",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::validate"
+      ],
+      "imports": [],
+      "name": "FireflyParams::flash_decay_s"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::max_frequency_ratio": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::default",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::validate",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::adapt_frequency"
+      ],
+      "imports": [],
+      "name": "FireflyParams::max_frequency_ratio"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::min_frequency_ratio": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::default",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::validate",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::adapt_frequency"
+      ],
+      "imports": [],
+      "name": "FireflyParams::min_frequency_ratio"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::mirollo_strogatz": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::default",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::epsilon"
+      ],
+      "inherentMethod": true,
+      "name": "FireflyParams::mirollo_strogatz",
+      "namedMethods": [
+        "default"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::natural_period_s": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::default",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::validate"
+      ],
+      "imports": [],
+      "name": "FireflyParams::natural_period_s"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::period_spread": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::default",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::validate"
+      ],
+      "imports": [],
+      "name": "FireflyParams::period_spread"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::refractory_s": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::default",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::validate"
+      ],
+      "imports": [],
+      "name": "FireflyParams::refractory_s"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::validate": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/error.rs::check_non_negative",
+        "crates/simbiguity-rhythms/src/error.rs::check_positive",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::adaptation_rate",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::concavity",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::epsilon",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::flash_decay_s",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::max_frequency_ratio",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::min_frequency_ratio",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::natural_period_s",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::period_spread",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::refractory_s",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::visibility_radius"
+      ],
+      "inherentMethod": true,
+      "name": "FireflyParams::validate",
+      "namedMethods": [
+        "is_finite",
+        "is_nan"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::visibility_radius": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::default",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::validate"
+      ],
+      "imports": [],
+      "name": "FireflyParams::visibility_radius"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_led",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_led_at",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::apply",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::leds",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::leds",
+        "crates/simbiguity-rhythms/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::enabled",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::flash_intensity",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::period_s",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::phase",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::position",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::strength"
+      ],
+      "name": "LedSource"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::enabled": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::SetLedEnabled"
+      ],
+      "imports": [],
+      "name": "LedSource::enabled"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::flash_intensity": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource"
+      ],
+      "imports": [],
+      "name": "LedSource::flash_intensity"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::period_s": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::AddLed",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::SetLedPeriod"
+      ],
+      "imports": [],
+      "name": "LedSource::period_s"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::phase": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource"
+      ],
+      "imports": [],
+      "name": "LedSource::phase"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::position": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::AddLed"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "LedSource::position"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::strength": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::AddLed"
+      ],
+      "imports": [],
+      "name": "LedSource::strength"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/presets.rs::meadow_wall",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::wall_occluder",
+        "crates/simbiguity-fireflies-wasm/src/scene_build.rs::add_static_meadow_nodes",
+        "crates/simbiguity-fireflies-wasm/src/scene_build.rs::assemble_meadow_scene",
+        "crates/simbiguity-fireflies-wasm/src/terrain.rs::build_stone_wall_mesh",
+        "crates/simbiguity-fireflies-wasm/src/tests.rs::build_reference_2d_swarm",
+        "crates/simbiguity-rhythms-wasm/src/fireflies.rs::meadow_wall",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::add_occluder",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::AddOccluder",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::occluders",
+        "crates/simbiguity-rhythms/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder::blocks",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder::max",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder::min",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder::new"
+      ],
+      "name": "LineOccluder"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder::blocks": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder::max",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder::min"
+      ],
+      "inherentMethod": true,
+      "name": "LineOccluder::blocks",
+      "namedMethods": [
+        "abs",
+        "max",
+        "min",
+        "swap"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder::max": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder::blocks",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder::new"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "LineOccluder::max"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder::min": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder::blocks",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder::new"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "LineOccluder::min"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder::new": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder::max",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder::min"
+      ],
+      "inherentMethod": true,
+      "name": "LineOccluder::new",
+      "namedMethods": [
+        "is_finite",
+        "max",
+        "min",
+        "new"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::mesh_version",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::set_controls",
+        "crates/simbiguity-rhythms-wasm/src/fireflies.rs::rhythms_fireflies_live_step",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Input",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::apply",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::enabled",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::period_s",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::position",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::strength",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::AddLed",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::AddOccluder",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::ClearLeds",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::ClearOccluders",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::NudgePhase",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::SetAdaptationRate",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::SetEpsilon",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::SetLedEnabled",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::SetLedPeriod",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::SetVisibilityRadius"
+      ],
+      "name": "SwarmInput"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::AddLed": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::period_s",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::position",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::strength"
+      ],
+      "name": "SwarmInput::AddLed"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::AddOccluder": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder"
+      ],
+      "name": "SwarmInput::AddOccluder"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::ClearLeds": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput"
+      ],
+      "imports": [],
+      "name": "SwarmInput::ClearLeds"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::ClearOccluders": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput"
+      ],
+      "imports": [],
+      "name": "SwarmInput::ClearOccluders"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::NudgePhase": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput"
+      ],
+      "imports": [],
+      "name": "SwarmInput::NudgePhase"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::SetAdaptationRate": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput"
+      ],
+      "imports": [],
+      "name": "SwarmInput::SetAdaptationRate"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::SetEpsilon": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput"
+      ],
+      "imports": [],
+      "name": "SwarmInput::SetEpsilon"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::SetLedEnabled": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::enabled"
+      ],
+      "name": "SwarmInput::SetLedEnabled"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::SetLedPeriod": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource::period_s"
+      ],
+      "name": "SwarmInput::SetLedPeriod"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput::SetVisibilityRadius": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmInput"
+      ],
+      "imports": [],
+      "name": "SwarmInput::SetVisibilityRadius"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::State",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::flashes",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::frequencies",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::leds",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::natural_frequencies",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::occluders",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::params",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::phases",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::positions",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::time"
+      ],
+      "name": "SwarmState"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::flashes": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState"
+      ],
+      "imports": [],
+      "name": "SwarmState::flashes"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::frequencies": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState"
+      ],
+      "imports": [],
+      "name": "SwarmState::frequencies"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::leds": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LedSource"
+      ],
+      "name": "SwarmState::leds"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::natural_frequencies": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState"
+      ],
+      "imports": [],
+      "name": "SwarmState::natural_frequencies"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::occluders": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder"
+      ],
+      "name": "SwarmState::occluders"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::params": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::adapt_frequency"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams"
+      ],
+      "name": "SwarmState::params"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::phases": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState"
+      ],
+      "imports": [],
+      "name": "SwarmState::phases"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::positions": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "SwarmState::positions"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::time": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState"
+      ],
+      "imports": [],
+      "name": "SwarmState::time"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::adapt_frequency": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flash_torch",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::propagate_all_to_all",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::propagate_spatial",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::step_leds"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::adaptation_rate",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::max_frequency_ratio",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::min_frequency_ratio",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::SwarmState::params",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::clamp_f64"
+      ],
+      "name": "adapt_frequency",
+      "namedMethods": [
+        "sin"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::clamp_f64": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::adapt_frequency",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::inverse_state_function",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::state_function"
+      ],
+      "imports": [],
+      "name": "clamp_f64"
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::inverse_state_function": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::__file_root__",
+        "crates/simbiguity-rhythms/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::concavity",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::clamp_f64"
+      ],
+      "name": "inverse_state_function",
+      "namedMethods": [
+        "exp"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::ms_affine": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::flash_torch",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::propagate_all_to_all",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::propagate_spatial",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::step_leds"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::concavity"
+      ],
+      "name": "ms_affine",
+      "namedMethods": [
+        "exp"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::state_function": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::__file_root__",
+        "crates/simbiguity-rhythms/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::ln",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::FireflyParams::concavity",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs::clamp_f64"
+      ],
+      "name": "state_function",
+      "namedMethods": [
+        "exp",
+        "ln"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs::wrap_unit": {
+      "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::apply",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::state",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::step_core",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs::Swarm::step_leds"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::floor"
+      ],
+      "name": "wrap_unit",
+      "namedMethods": [
+        "contains",
+        "floor"
+      ]
+    }
+  },
+  "files": {
+    "crates/simbiguity-rhythms/src/fireflies/mod.rs": {
+      "declaredBy": [
+        "crates/simbiguity-rhythms/src/lib.rs"
+      ],
+      "declaresModules": [
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/determinism.rs",
+        "crates/simbiguity-fireflies-wasm/src/glow.rs",
+        "crates/simbiguity-fireflies-wasm/src/presets.rs",
+        "crates/simbiguity-fireflies-wasm/src/readouts.rs",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs",
+        "crates/simbiguity-fireflies-wasm/src/scene_build.rs",
+        "crates/simbiguity-fireflies-wasm/src/tests.rs",
+        "crates/simbiguity-rhythms-wasm/src/fireflies.rs",
+        "crates/simbiguity-rhythms/src/lib.rs",
+        "crates/simbiguity-rhythms/src/lib.rs",
+        "crates/simbiguity-rhythms/tests/acceptance.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-rhythms/src/error.rs",
+        "crates/simbiguity-rhythms/src/error.rs",
+        "crates/simbiguity-rhythms/src/error.rs",
+        "crates/simbiguity-rhythms/src/error.rs",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs",
+        "crates/simbiguity-rhythms/src/kuramoto.rs"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/spatial.rs": {
+      "declaredBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs",
+        "crates/simbiguity-rhythms/src/fireflies/types.rs",
+        "crates/simbiguity-rhythms/src/kuramoto.rs"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/fireflies/types.rs": {
+      "declaredBy": [
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/presets.rs",
+        "crates/simbiguity-fireflies-wasm/src/presets.rs",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs",
+        "crates/simbiguity-fireflies-wasm/src/scene_build.rs",
+        "crates/simbiguity-fireflies-wasm/src/terrain.rs",
+        "crates/simbiguity-fireflies-wasm/src/tests.rs",
+        "crates/simbiguity-fireflies-wasm/src/tests.rs",
+        "crates/simbiguity-rhythms-wasm/src/fireflies.rs",
+        "crates/simbiguity-rhythms-wasm/src/fireflies.rs",
+        "crates/simbiguity-rhythms-wasm/src/fireflies.rs",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+        "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+        "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+        "crates/simbiguity-rhythms/src/lib.rs",
+        "crates/simbiguity-rhythms/src/lib.rs",
+        "crates/simbiguity-rhythms/src/lib.rs",
+        "crates/simbiguity-rhythms/src/lib.rs",
+        "crates/simbiguity-rhythms/src/lib.rs",
+        "crates/simbiguity-rhythms/src/lib.rs",
+        "crates/simbiguity-rhythms/src/lib.rs",
+        "crates/simbiguity-rhythms/tests/acceptance.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-rhythms/src/error.rs",
+        "crates/simbiguity-rhythms/src/error.rs",
+        "crates/simbiguity-rhythms/src/error.rs"
+      ]
+    }
+  }
+}

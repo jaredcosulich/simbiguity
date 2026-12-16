@@ -1,0 +1,20 @@
+[package]
+name = "simbiguity-weather-wasm"
+description = "WebAssembly browser bridge for simbiguity-weather (moist air thermodynamics, parcel ascent and CAPE, nocturnal dew/frost/fog, and sealed-jar water cycle)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+simbiguity-core = { path = "../simbiguity-core" }
+simbiguity-math = { path = "../simbiguity-math", features = ["std"] }
+simbiguity-render = { path = "../simbiguity-render", default-features = false, features = ["std", "clouds"] }
+simbiguity-sky = { path = "../simbiguity-sky", features = ["std"] }
+simbiguity-weather = { path = "../simbiguity-weather" }

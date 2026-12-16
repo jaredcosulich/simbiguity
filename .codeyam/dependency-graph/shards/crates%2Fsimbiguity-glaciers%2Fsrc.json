@@ -1,0 +1,3515 @@
+{
+  "entities": {
+    "crates/simbiguity-glaciers/src/balance.rs::DEFAULT_BALANCE_GRADIENT_PER_YR": {
+      "filePath": "crates/simbiguity-glaciers/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::default",
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "DEFAULT_BALANCE_GRADIENT_PER_YR"
+    },
+    "crates/simbiguity-glaciers/src/balance.rs::DEFAULT_ELA_M": {
+      "filePath": "crates/simbiguity-glaciers/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::default",
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "DEFAULT_ELA_M"
+    },
+    "crates/simbiguity-glaciers/src/balance.rs::DEFAULT_LAPSE_RATE_C_PER_M": {
+      "filePath": "crates/simbiguity-glaciers/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::default",
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "DEFAULT_LAPSE_RATE_C_PER_M"
+    },
+    "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams": {
+      "filePath": "crates/simbiguity-glaciers/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/presets.rs::build_preset_glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_mass_balance_params",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::balance",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::default",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::pure_sia",
+        "crates/simbiguity-glaciers/src/tests.rs::mass_balance_linear_climate_clamps_and_uniform_override",
+        "crates/simbiguity-glaciers/src/tests.rs::setters_and_diagnostic_accessors_update_state",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::vialov_steady_profile",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/balance.rs::DEFAULT_BALANCE_GRADIENT_PER_YR",
+        "crates/simbiguity-glaciers/src/balance.rs::DEFAULT_ELA_M",
+        "crates/simbiguity-glaciers/src/balance.rs::DEFAULT_LAPSE_RATE_C_PER_M",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::balance_rate_m_per_s",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::balance_rate_m_per_yr",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::default",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::effective_ela",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::ela_m",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::gradient_per_year",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::lapse_rate_c_per_m",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::max_accumulation_m_per_yr",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::min_ablation_m_per_yr",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::precip_scale",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::temp_offset_c",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::uniform_balance_m_per_yr",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::validate",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/sia.rs::SECONDS_PER_YEAR",
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "name": "MassBalanceParams"
+    },
+    "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::balance_rate_m_per_s": {
+      "filePath": "crates/simbiguity-glaciers/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::balance_rate_m_per_yr",
+        "crates/simbiguity-glaciers/src/sia.rs::SECONDS_PER_YEAR"
+      ],
+      "inherentMethod": true,
+      "name": "MassBalanceParams::balance_rate_m_per_s",
+      "namedMethods": [
+        "balance_rate_m_per_yr"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::balance_rate_m_per_yr": {
+      "filePath": "crates/simbiguity-glaciers/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::balance_rate_m_per_s"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::effective_ela",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::gradient_per_year",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::max_accumulation_m_per_yr",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::min_ablation_m_per_yr",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::precip_scale",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::uniform_balance_m_per_yr",
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "inherentMethod": true,
+      "name": "MassBalanceParams::balance_rate_m_per_yr",
+      "namedMethods": [
+        "effective_ela"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::default": {
+      "filePath": "crates/simbiguity-glaciers/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/balance.rs::DEFAULT_BALANCE_GRADIENT_PER_YR",
+        "crates/simbiguity-glaciers/src/balance.rs::DEFAULT_ELA_M",
+        "crates/simbiguity-glaciers/src/balance.rs::DEFAULT_LAPSE_RATE_C_PER_M",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::ela_m",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::gradient_per_year",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::lapse_rate_c_per_m",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::max_accumulation_m_per_yr",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::min_ablation_m_per_yr",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::precip_scale",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::temp_offset_c",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::uniform_balance_m_per_yr"
+      ],
+      "name": "MassBalanceParams::default"
+    },
+    "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::effective_ela": {
+      "filePath": "crates/simbiguity-glaciers/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::balance_rate_m_per_yr"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::ela_m",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::lapse_rate_c_per_m",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::temp_offset_c"
+      ],
+      "inherentMethod": true,
+      "name": "MassBalanceParams::effective_ela"
+    },
+    "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::ela_m": {
+      "filePath": "crates/simbiguity-glaciers/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::default",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::effective_ela",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::validate"
+      ],
+      "imports": [],
+      "name": "MassBalanceParams::ela_m"
+    },
+    "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::gradient_per_year": {
+      "filePath": "crates/simbiguity-glaciers/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::balance_rate_m_per_yr",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::default",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::validate"
+      ],
+      "imports": [],
+      "name": "MassBalanceParams::gradient_per_year"
+    },
+    "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::lapse_rate_c_per_m": {
+      "filePath": "crates/simbiguity-glaciers/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::default",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::effective_ela",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::validate"
+      ],
+      "imports": [],
+      "name": "MassBalanceParams::lapse_rate_c_per_m"
+    },
+    "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::max_accumulation_m_per_yr": {
+      "filePath": "crates/simbiguity-glaciers/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::balance_rate_m_per_yr",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::default",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::validate"
+      ],
+      "imports": [],
+      "name": "MassBalanceParams::max_accumulation_m_per_yr"
+    },
+    "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::min_ablation_m_per_yr": {
+      "filePath": "crates/simbiguity-glaciers/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::balance_rate_m_per_yr",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::default",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::validate"
+      ],
+      "imports": [],
+      "name": "MassBalanceParams::min_ablation_m_per_yr"
+    },
+    "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::precip_scale": {
+      "filePath": "crates/simbiguity-glaciers/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::balance_rate_m_per_yr",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::default",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::validate"
+      ],
+      "imports": [],
+      "name": "MassBalanceParams::precip_scale"
+    },
+    "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::temp_offset_c": {
+      "filePath": "crates/simbiguity-glaciers/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::default",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::effective_ela",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::validate"
+      ],
+      "imports": [],
+      "name": "MassBalanceParams::temp_offset_c"
+    },
+    "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::uniform_balance_m_per_yr": {
+      "filePath": "crates/simbiguity-glaciers/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::balance_rate_m_per_yr",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::default",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::validate"
+      ],
+      "imports": [],
+      "name": "MassBalanceParams::uniform_balance_m_per_yr"
+    },
+    "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::validate": {
+      "filePath": "crates/simbiguity-glaciers/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::ela_m",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::gradient_per_year",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::lapse_rate_c_per_m",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::max_accumulation_m_per_yr",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::min_ablation_m_per_yr",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::precip_scale",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::temp_offset_c",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::uniform_balance_m_per_yr",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError"
+      ],
+      "inherentMethod": true,
+      "name": "MassBalanceParams::validate",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/error.rs::GlacierError": {
+      "filePath": "crates/simbiguity-glaciers/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/presets.rs::build_preset_glacier",
+        "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView",
+        "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::mesh_version",
+        "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::new",
+        "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::set_climate_params",
+        "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs::main",
+        "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs::run",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::validate",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::new",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_balance_gradient",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_bed",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_climate",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_ela",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_ice_temperature",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_mass_balance_params",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_rate_factor_a",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_sliding",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_thickness",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_uniform_balance",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params",
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::validate",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::validate",
+        "crates/simbiguity-glaciers/src/tests.rs::validation_rejects_bad_dimensions_slices_and_parameters",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError::InvalidCellValue",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError::InvalidDimensions",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError::InvalidParameter",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError::SliceLengthMismatch",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError::fmt"
+      ],
+      "name": "GlacierError",
+      "namedMethods": [
+        "error"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/error.rs::GlacierError::InvalidCellValue": {
+      "filePath": "crates/simbiguity-glaciers/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError::fmt"
+      ],
+      "imports": [],
+      "name": "GlacierError::InvalidCellValue"
+    },
+    "crates/simbiguity-glaciers/src/error.rs::GlacierError::InvalidDimensions": {
+      "filePath": "crates/simbiguity-glaciers/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError::fmt"
+      ],
+      "imports": [],
+      "name": "GlacierError::InvalidDimensions"
+    },
+    "crates/simbiguity-glaciers/src/error.rs::GlacierError::InvalidParameter": {
+      "filePath": "crates/simbiguity-glaciers/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError::fmt"
+      ],
+      "imports": [],
+      "name": "GlacierError::InvalidParameter"
+    },
+    "crates/simbiguity-glaciers/src/error.rs::GlacierError::SliceLengthMismatch": {
+      "filePath": "crates/simbiguity-glaciers/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError::fmt"
+      ],
+      "imports": [],
+      "name": "GlacierError::SliceLengthMismatch"
+    },
+    "crates/simbiguity-glaciers/src/error.rs::GlacierError::fmt": {
+      "filePath": "crates/simbiguity-glaciers/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError::InvalidCellValue",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError::InvalidDimensions",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError::InvalidParameter",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError::SliceLengthMismatch"
+      ],
+      "name": "GlacierError::fmt"
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::fingerprint_sim",
+        "crates/simbiguity-glaciers-wasm/src/geometry.rs::build_glacier_mesh",
+        "crates/simbiguity-glaciers-wasm/src/presets.rs::build_preset_glacier",
+        "crates/simbiguity-glaciers-wasm/src/readouts.rs::format_readouts",
+        "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView",
+        "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::glacier",
+        "crates/simbiguity-glaciers-wasm/src/textures.rs::bake_glacier_texture",
+        "crates/simbiguity-glaciers-wasm/src/valley.rs::apply_carving_step",
+        "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs::main",
+        "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs::run",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier",
+        "crates/simbiguity-glaciers/src/tests.rs::open_boundary_tracks_calving_volume",
+        "crates/simbiguity-glaciers/src/tests.rs::point_queries_interpolate_and_clamp",
+        "crates/simbiguity-glaciers/src/tests.rs::setters_and_diagnostic_accessors_update_state",
+        "crates/simbiguity-glaciers/src/tests.rs::snapshot_restore_and_lockstep_determinism",
+        "crates/simbiguity-glaciers/src/tests.rs::validation_rejects_bad_dimensions_slices_and_parameters",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::glacier_256x256_year",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::ice_volume_matches_mass_balance",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::raising_ela_retreats_terminus",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::slab_surface_velocity",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::vialov_steady_profile",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::apply",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::flux_x",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::flux_z",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::new",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::outflow",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::params",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::restore",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::rng",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::scale",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_balance_gradient",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_bed",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_climate",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_ela",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_ice_temperature",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_mass_balance_params",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_rate_factor_a",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_seed",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_sliding",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_thickness",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_uniform_balance",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::snapshot",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::step",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::step_years",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::surface",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params",
+        "crates/simbiguity-glaciers/src/glacier.rs::Input",
+        "crates/simbiguity-glaciers/src/glacier.rs::MAX_SUBSTEPS_PER_STEP",
+        "crates/simbiguity-glaciers/src/glacier.rs::Snapshot",
+        "crates/simbiguity-glaciers/src/glacier.rs::State",
+        "crates/simbiguity-glaciers/src/glacier.rs::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::state",
+        "crates/simbiguity-glaciers/src/params.rs::Boundary",
+        "crates/simbiguity-glaciers/src/params.rs::DEFAULT_SEED",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/sia.rs::SECONDS_PER_YEAR",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "name": "Glacier"
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::apply": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::rng",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_balance_gradient",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_bed",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_climate",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_ela",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_ice_temperature",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Input",
+        "crates/simbiguity-glaciers/src/glacier.rs::state",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput"
+      ],
+      "name": "Glacier::apply",
+      "namedMethods": [
+        "effective_ela",
+        "is_finite",
+        "len",
+        "next_f64",
+        "refresh_diagnostics",
+        "set_balance_gradient",
+        "set_bed",
+        "set_climate",
+        "set_ela",
+        "set_ice_temperature"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::restore",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::snapshot",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params",
+        "crates/simbiguity-glaciers/src/glacier.rs::boundary"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::flux_x",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::flux_z",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::new",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::outflow",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::params",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::rng",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::scale",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_seed",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::surface",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params",
+        "crates/simbiguity-glaciers/src/glacier.rs::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::state",
+        "crates/simbiguity-glaciers/src/params.rs::Boundary",
+        "crates/simbiguity-glaciers/src/params.rs::DEFAULT_SEED",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::boundary"
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::flux_x": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::restore",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params"
+      ],
+      "imports": [],
+      "name": "Glacier::flux_x"
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::flux_z": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::restore",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params"
+      ],
+      "imports": [],
+      "name": "Glacier::flux_z"
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::new": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_seed",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::new",
+      "namedMethods": [
+        "default",
+        "with_params"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::outflow": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::restore",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params"
+      ],
+      "imports": [],
+      "name": "Glacier::outflow"
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::params": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::restore",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_balance_gradient",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_climate",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_ela",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_ice_temperature",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_mass_balance_params",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_rate_factor_a",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_sliding",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_uniform_balance",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::snapshot",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams"
+      ],
+      "name": "Glacier::params"
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::restore": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::flux_x",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::flux_z",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::outflow",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::params",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::rng",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::scale",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::snapshot",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::surface",
+        "crates/simbiguity-glaciers/src/glacier.rs::Snapshot",
+        "crates/simbiguity-glaciers/src/glacier.rs::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::state"
+      ],
+      "name": "Glacier::restore",
+      "namedMethods": [
+        "clone",
+        "len",
+        "resize"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::rng": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::apply",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::restore",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_seed",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::snapshot",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng"
+      ],
+      "name": "Glacier::rng"
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::scale": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::restore",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params"
+      ],
+      "imports": [],
+      "name": "Glacier::scale"
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_balance_gradient": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::apply",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::params"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::set_balance_gradient",
+      "namedMethods": [
+        "is_finite",
+        "refresh_mass_balance_field"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_bed": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::apply",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::set_bed",
+      "namedMethods": [
+        "copy_from_slice",
+        "enumerate",
+        "is_finite",
+        "iter",
+        "len",
+        "refresh_diagnostics"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_boundary": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::boundary",
+        "crates/simbiguity-glaciers/src/params.rs::Boundary"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::set_boundary"
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_climate": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::apply",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::params"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::set_climate",
+      "namedMethods": [
+        "is_finite",
+        "refresh_mass_balance_field"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_ela": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::apply",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::params"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::set_ela",
+      "namedMethods": [
+        "is_finite",
+        "refresh_mass_balance_field"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_ice_temperature": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::apply",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::params"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::set_ice_temperature",
+      "namedMethods": [
+        "is_finite",
+        "refresh_diagnostics"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_mass_balance_params": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::params"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::set_mass_balance_params",
+      "namedMethods": [
+        "refresh_mass_balance_field",
+        "validate"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_rate_factor_a": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::params"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::set_rate_factor_a",
+      "namedMethods": [
+        "is_finite",
+        "refresh_diagnostics"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_seed": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::new",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::rng"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::set_seed",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_sliding": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::params",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::set_sliding",
+      "namedMethods": [
+        "refresh_diagnostics",
+        "validate"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_thickness": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::set_thickness",
+      "namedMethods": [
+        "copy_from_slice",
+        "enumerate",
+        "is_finite",
+        "iter",
+        "len",
+        "refresh_diagnostics",
+        "total_volume"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_uniform_balance": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::params"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::set_uniform_balance",
+      "namedMethods": [
+        "is_finite",
+        "refresh_mass_balance_field"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::snapshot": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::restore"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::params",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::rng",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Snapshot",
+        "crates/simbiguity-glaciers/src/glacier.rs::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::state",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot"
+      ],
+      "name": "Glacier::snapshot",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::apply",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::restore",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_bed",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_thickness",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::snapshot",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::step",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params",
+        "crates/simbiguity-glaciers/src/glacier.rs::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::apply",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::flux_x",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::flux_z",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::new",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::outflow",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::params",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::rng",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::scale",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_balance_gradient",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_bed",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_climate",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_ela",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_ice_temperature",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_mass_balance_params",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_rate_factor_a",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_seed",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_sliding",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_thickness",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_uniform_balance",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::step",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::step_years",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::surface",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params",
+        "crates/simbiguity-glaciers/src/glacier.rs::Input",
+        "crates/simbiguity-glaciers/src/glacier.rs::MAX_SUBSTEPS_PER_STEP",
+        "crates/simbiguity-glaciers/src/glacier.rs::State",
+        "crates/simbiguity-glaciers/src/glacier.rs::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::state",
+        "crates/simbiguity-glaciers/src/params.rs::Boundary",
+        "crates/simbiguity-glaciers/src/params.rs::DEFAULT_SEED",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/sia.rs::SECONDS_PER_YEAR",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "name": "Glacier::state"
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::step": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::step_years"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::MAX_SUBSTEPS_PER_STEP",
+        "crates/simbiguity-glaciers/src/glacier.rs::state"
+      ],
+      "name": "Glacier::step",
+      "namedMethods": [
+        "get",
+        "is_finite",
+        "max",
+        "refresh_diagnostics",
+        "run_substep"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::step_years": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::step",
+        "crates/simbiguity-glaciers/src/sia.rs::SECONDS_PER_YEAR"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::step_years",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::surface": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::restore",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params"
+      ],
+      "imports": [],
+      "name": "Glacier::surface"
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::new",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::flux_x",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::flux_z",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::new",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::outflow",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::params",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::rng",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::scale",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::surface",
+        "crates/simbiguity-glaciers/src/glacier.rs::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::state",
+        "crates/simbiguity-glaciers/src/params.rs::Boundary",
+        "crates/simbiguity-glaciers/src/params.rs::DEFAULT_SEED",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::with_params",
+      "namedMethods": [
+        "checked_mul",
+        "enumerate",
+        "is_finite",
+        "iter",
+        "len",
+        "new",
+        "ok_or",
+        "refresh_diagnostics",
+        "to_vec",
+        "validate"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Input": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::apply",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput"
+      ],
+      "name": "Input"
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::MAX_SUBSTEPS_PER_STEP": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::step"
+      ],
+      "imports": [],
+      "name": "MAX_SUBSTEPS_PER_STEP"
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::Snapshot": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::restore",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::snapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot"
+      ],
+      "name": "Snapshot"
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::State": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::state"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "name": "State"
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::boundary": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::restore",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::snapshot",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/params.rs::Boundary"
+      ],
+      "name": "boundary"
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs::state": {
+      "filePath": "crates/simbiguity-glaciers/src/glacier.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::apply",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::restore",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_bed",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_thickness",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::snapshot",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::step",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::State"
+      ],
+      "name": "state"
+    },
+    "crates/simbiguity-glaciers/src/lib.rs::__file_root__": {
+      "filePath": "crates/simbiguity-glaciers/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/balance.rs::DEFAULT_BALANCE_GRADIENT_PER_YR",
+        "crates/simbiguity-glaciers/src/balance.rs::DEFAULT_ELA_M",
+        "crates/simbiguity-glaciers/src/balance.rs::DEFAULT_LAPSE_RATE_C_PER_M",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/params.rs::Boundary",
+        "crates/simbiguity-glaciers/src/params.rs::DEFAULT_SEED",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/sia.rs::GLEN_N",
+        "crates/simbiguity-glaciers/src/sia.rs::GRAVITY",
+        "crates/simbiguity-glaciers/src/sia.rs::H_DRY",
+        "crates/simbiguity-glaciers/src/sia.rs::ICE_DENSITY",
+        "crates/simbiguity-glaciers/src/sia.rs::MELTING_TEMP_K",
+        "crates/simbiguity-glaciers/src/sia.rs::SECONDS_PER_YEAR",
+        "crates/simbiguity-glaciers/src/sia.rs::TEMPERATE_A",
+        "crates/simbiguity-glaciers/src/sia.rs::deformational_diffusivity",
+        "crates/simbiguity-glaciers/src/sia.rs::deformational_mean_velocity",
+        "crates/simbiguity-glaciers/src/sia.rs::driving_stress",
+        "crates/simbiguity-glaciers/src/sia.rs::rate_factor_a",
+        "crates/simbiguity-glaciers/src/sia.rs::sin_slope",
+        "crates/simbiguity-glaciers/src/sia.rs::slab_surface_velocity",
+        "crates/simbiguity-glaciers/src/sia.rs::vialov_dome_height",
+        "crates/simbiguity-glaciers/src/sia.rs::vialov_thickness",
+        "crates/simbiguity-glaciers/src/sliding.rs::DEFAULT_ABRASION_COEFF",
+        "crates/simbiguity-glaciers/src/sliding.rs::DEFAULT_SLIDING_COEFF",
+        "crates/simbiguity-glaciers/src/sliding.rs::DEFAULT_WEERTMAN_M",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams",
+        "crates/simbiguity-glaciers/src/sliding.rs::abrasion_rate",
+        "crates/simbiguity-glaciers/src/sliding.rs::basal_sliding_speed",
+        "crates/simbiguity-glaciers/src/sliding.rs::sliding_diffusivity",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState",
+        "crates/simbiguity-glaciers/src/state.rs::Terminus"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-glaciers/src/params.rs::Boundary": {
+      "filePath": "crates/simbiguity-glaciers/src/params.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/presets.rs::build_preset_glacier",
+        "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs::run",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params",
+        "crates/simbiguity-glaciers/src/glacier.rs::boundary",
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::is_open_boundary_cell",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot::boundary",
+        "crates/simbiguity-glaciers/src/tests.rs::open_boundary_tracks_calving_volume",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::glacier_256x256_year",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::ice_volume_matches_mass_balance",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::raising_ela_retreats_terminus",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::vialov_steady_profile",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/params.rs::Boundary::Closed",
+        "crates/simbiguity-glaciers/src/params.rs::Boundary::Open",
+        "crates/simbiguity-glaciers/src/params.rs::Boundary::OpenEnds"
+      ],
+      "name": "Boundary"
+    },
+    "crates/simbiguity-glaciers/src/params.rs::Boundary::Closed": {
+      "filePath": "crates/simbiguity-glaciers/src/params.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/params.rs::Boundary"
+      ],
+      "imports": [],
+      "name": "Boundary::Closed"
+    },
+    "crates/simbiguity-glaciers/src/params.rs::Boundary::Open": {
+      "filePath": "crates/simbiguity-glaciers/src/params.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/params.rs::Boundary"
+      ],
+      "imports": [],
+      "name": "Boundary::Open"
+    },
+    "crates/simbiguity-glaciers/src/params.rs::Boundary::OpenEnds": {
+      "filePath": "crates/simbiguity-glaciers/src/params.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/params.rs::Boundary"
+      ],
+      "imports": [],
+      "name": "Boundary::OpenEnds"
+    },
+    "crates/simbiguity-glaciers/src/params.rs::DEFAULT_SEED": {
+      "filePath": "crates/simbiguity-glaciers/src/params.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params",
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "DEFAULT_SEED"
+    },
+    "crates/simbiguity-glaciers/src/params.rs::GlacierParams": {
+      "filePath": "crates/simbiguity-glaciers/src/params.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/presets.rs::build_preset_glacier",
+        "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs::run",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::new",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::params",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params",
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::params",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot::params",
+        "crates/simbiguity-glaciers/src/tests.rs::setters_and_diagnostic_accessors_update_state",
+        "crates/simbiguity-glaciers/src/tests.rs::validation_rejects_bad_dimensions_slices_and_parameters",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::glacier_256x256_year",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::raising_ela_retreats_terminus",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::slab_surface_velocity",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::vialov_steady_profile",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::balance",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::default",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::effective_rate_factor_a",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::ice_temp_k",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::pure_sia",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::rate_factor_override",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::sliding",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::terminus_min_thickness",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::validate",
+        "crates/simbiguity-glaciers/src/sia.rs::MELTING_TEMP_K",
+        "crates/simbiguity-glaciers/src/sia.rs::TEMPERATE_A",
+        "crates/simbiguity-glaciers/src/sia.rs::rate_factor_a",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams"
+      ],
+      "name": "GlacierParams"
+    },
+    "crates/simbiguity-glaciers/src/params.rs::GlacierParams::balance": {
+      "filePath": "crates/simbiguity-glaciers/src/params.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::default",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::pure_sia",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::validate"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams"
+      ],
+      "name": "GlacierParams::balance"
+    },
+    "crates/simbiguity-glaciers/src/params.rs::GlacierParams::default": {
+      "filePath": "crates/simbiguity-glaciers/src/params.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::pure_sia"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::balance",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::ice_temp_k",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::rate_factor_override",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::sliding",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::terminus_min_thickness",
+        "crates/simbiguity-glaciers/src/sia.rs::MELTING_TEMP_K",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams"
+      ],
+      "name": "GlacierParams::default",
+      "namedMethods": [
+        "default"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/params.rs::GlacierParams::effective_rate_factor_a": {
+      "filePath": "crates/simbiguity-glaciers/src/params.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::ice_temp_k",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::rate_factor_override",
+        "crates/simbiguity-glaciers/src/sia.rs::rate_factor_a"
+      ],
+      "inherentMethod": true,
+      "name": "GlacierParams::effective_rate_factor_a",
+      "namedMethods": [
+        "unwrap_or_else"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/params.rs::GlacierParams::ice_temp_k": {
+      "filePath": "crates/simbiguity-glaciers/src/params.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::default",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::effective_rate_factor_a",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::pure_sia",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::validate"
+      ],
+      "imports": [],
+      "name": "GlacierParams::ice_temp_k"
+    },
+    "crates/simbiguity-glaciers/src/params.rs::GlacierParams::pure_sia": {
+      "filePath": "crates/simbiguity-glaciers/src/params.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::balance",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::default",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::ice_temp_k",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::rate_factor_override",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::sliding",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::terminus_min_thickness",
+        "crates/simbiguity-glaciers/src/sia.rs::MELTING_TEMP_K",
+        "crates/simbiguity-glaciers/src/sia.rs::TEMPERATE_A",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams"
+      ],
+      "inherentMethod": true,
+      "name": "GlacierParams::pure_sia",
+      "namedMethods": [
+        "default",
+        "none"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/params.rs::GlacierParams::rate_factor_override": {
+      "filePath": "crates/simbiguity-glaciers/src/params.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::default",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::effective_rate_factor_a",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::pure_sia",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::validate"
+      ],
+      "imports": [],
+      "name": "GlacierParams::rate_factor_override"
+    },
+    "crates/simbiguity-glaciers/src/params.rs::GlacierParams::sliding": {
+      "filePath": "crates/simbiguity-glaciers/src/params.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::default",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::pure_sia",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::validate"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams"
+      ],
+      "name": "GlacierParams::sliding"
+    },
+    "crates/simbiguity-glaciers/src/params.rs::GlacierParams::terminus_min_thickness": {
+      "filePath": "crates/simbiguity-glaciers/src/params.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::default",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::pure_sia",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::validate"
+      ],
+      "imports": [],
+      "name": "GlacierParams::terminus_min_thickness"
+    },
+    "crates/simbiguity-glaciers/src/params.rs::GlacierParams::validate": {
+      "filePath": "crates/simbiguity-glaciers/src/params.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::balance",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::ice_temp_k",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::rate_factor_override",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::sliding",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::terminus_min_thickness"
+      ],
+      "inherentMethod": true,
+      "name": "GlacierParams::validate",
+      "namedMethods": [
+        "is_finite",
+        "validate"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::abrasion_rate",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::abrasion_rate_at",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::basal_sliding",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::bed",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::bed_at",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::calving_outflow_volume",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::cell_size",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::cumulative_mass_balance_volume",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::effective_ela",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::elapsed_seconds",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::elapsed_years",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::glaciated_area",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::height",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::initial_volume",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::mass_balance",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::max_abrasion_rate",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::max_surface_speed",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::max_thickness",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::params",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::rate_factor",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::sample_bilinear",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::surface_elevation_at",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::surface_velocity_3d_at",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::surface_velocity_at",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::terminus",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::thickness",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::thickness_at",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::total_volume",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::width",
+        "crates/simbiguity-glaciers/src/sia.rs::H_DRY",
+        "crates/simbiguity-glaciers/src/sia.rs::SECONDS_PER_YEAR",
+        "crates/simbiguity-glaciers/src/state.rs::Terminus",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "Glacier"
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::abrasion_rate": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::abrasion_rate_at",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::max_abrasion_rate"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Glacier::abrasion_rate"
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::abrasion_rate_at": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::abrasion_rate",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::sample_bilinear"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::abrasion_rate_at",
+      "namedMethods": [
+        "sample_bilinear"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::basal_sliding": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Glacier::basal_sliding"
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::bed": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::bed_at",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::terminus"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Glacier::bed"
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::bed_at": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::surface_elevation_at"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::bed",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::sample_bilinear"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::bed_at",
+      "namedMethods": [
+        "sample_bilinear"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::calving_outflow_volume": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Glacier::calving_outflow_volume"
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::cell_size": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::glaciated_area",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::sample_bilinear",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::surface_velocity_3d_at",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::terminus",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::total_volume"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Glacier::cell_size"
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::cumulative_mass_balance_volume": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Glacier::cumulative_mass_balance_volume"
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::effective_ela": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::params"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::effective_ela",
+      "namedMethods": [
+        "effective_ela"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::elapsed_seconds": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Glacier::elapsed_seconds"
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::elapsed_years": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sia.rs::SECONDS_PER_YEAR"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::elapsed_years"
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::glaciated_area": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::cell_size",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::params",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::thickness",
+        "crates/simbiguity-glaciers/src/sia.rs::H_DRY"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::glaciated_area",
+      "namedMethods": [
+        "max"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::height": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::sample_bilinear",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::terminus"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Glacier::height"
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::initial_volume": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Glacier::initial_volume"
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::mass_balance": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Glacier::mass_balance"
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::max_abrasion_rate": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::abrasion_rate"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::max_abrasion_rate"
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::max_surface_speed": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::max_surface_speed",
+      "namedMethods": [
+        "iter",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::max_thickness": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::thickness"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::max_thickness"
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::params": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::effective_ela",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::glaciated_area",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::rate_factor",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::terminus"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::params"
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::rate_factor": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::params"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::rate_factor",
+      "namedMethods": [
+        "effective_rate_factor_a"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::sample_bilinear": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::abrasion_rate_at",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::bed_at",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::surface_velocity_at",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::thickness_at"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::cell_size",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::height",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::width",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::floor"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::sample_bilinear",
+      "namedMethods": [
+        "min"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::surface_elevation_at": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::surface_velocity_3d_at"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::bed_at",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::thickness_at"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::surface_elevation_at",
+      "namedMethods": [
+        "bed_at",
+        "thickness_at"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::surface_velocity_3d_at": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::cell_size",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::surface_elevation_at",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::surface_velocity_at",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::surface_velocity_3d_at",
+      "namedMethods": [
+        "new",
+        "surface_elevation_at",
+        "surface_velocity_at"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::surface_velocity_at": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::surface_velocity_3d_at"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::sample_bilinear",
+        "crates/simbiguity-math/src/vec.rs::Vec2"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::surface_velocity_at",
+      "namedMethods": [
+        "new",
+        "sample_bilinear"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::terminus": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::bed",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::cell_size",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::height",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::params",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::thickness",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::width",
+        "crates/simbiguity-glaciers/src/sia.rs::H_DRY",
+        "crates/simbiguity-glaciers/src/state.rs::Terminus"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::terminus",
+      "namedMethods": [
+        "max"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::thickness": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::glaciated_area",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::max_thickness",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::terminus",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::thickness_at",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::total_volume"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Glacier::thickness"
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::thickness_at": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::surface_elevation_at"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::sample_bilinear",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::thickness"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::thickness_at",
+      "namedMethods": [
+        "sample_bilinear"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::total_volume": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::cell_size",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::thickness"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::total_volume"
+    },
+    "crates/simbiguity-glaciers/src/queries.rs::Glacier::width": {
+      "filePath": "crates/simbiguity-glaciers/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::sample_bilinear",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::terminus"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Glacier::width"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::ARRHENIUS_A_STAR": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/sia.rs::rate_factor_a"
+      ],
+      "imports": [],
+      "name": "ARRHENIUS_A_STAR"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::ARRHENIUS_T_STAR": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/sia.rs::rate_factor_a"
+      ],
+      "imports": [],
+      "name": "ARRHENIUS_T_STAR"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::GAS_CONSTANT": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/sia.rs::rate_factor_a"
+      ],
+      "imports": [],
+      "name": "GAS_CONSTANT"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::GLEN_N": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/sia.rs::deformational_diffusivity",
+        "crates/simbiguity-glaciers/src/sia.rs::deformational_mean_velocity",
+        "crates/simbiguity-glaciers/src/sia.rs::slab_surface_velocity",
+        "crates/simbiguity-glaciers/src/sia.rs::vialov_dome_height",
+        "crates/simbiguity-glaciers/src/sia.rs::vialov_thickness"
+      ],
+      "imports": [],
+      "name": "GLEN_N"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::GRAVITY": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/sia.rs::deformational_diffusivity",
+        "crates/simbiguity-glaciers/src/sia.rs::deformational_mean_velocity",
+        "crates/simbiguity-glaciers/src/sia.rs::driving_stress",
+        "crates/simbiguity-glaciers/src/sia.rs::slab_surface_velocity",
+        "crates/simbiguity-glaciers/src/sia.rs::vialov_dome_height",
+        "crates/simbiguity-glaciers/src/sliding.rs::sliding_diffusivity"
+      ],
+      "imports": [],
+      "name": "GRAVITY"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::H_DRY": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::glaciated_area",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::terminus",
+        "crates/simbiguity-glaciers/src/sia.rs::deformational_diffusivity",
+        "crates/simbiguity-glaciers/src/sliding.rs::basal_sliding_speed",
+        "crates/simbiguity-glaciers/src/sliding.rs::sliding_diffusivity",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::compute_face_fluxes",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::refresh_diagnostics"
+      ],
+      "imports": [],
+      "name": "H_DRY"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::ICE_DENSITY": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/sia.rs::deformational_diffusivity",
+        "crates/simbiguity-glaciers/src/sia.rs::deformational_mean_velocity",
+        "crates/simbiguity-glaciers/src/sia.rs::driving_stress",
+        "crates/simbiguity-glaciers/src/sia.rs::slab_surface_velocity",
+        "crates/simbiguity-glaciers/src/sia.rs::vialov_dome_height",
+        "crates/simbiguity-glaciers/src/sliding.rs::sliding_diffusivity"
+      ],
+      "imports": [],
+      "name": "ICE_DENSITY"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::MELTING_TEMP_K": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::default",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::pure_sia",
+        "crates/simbiguity-glaciers/src/sia.rs::rate_factor_a",
+        "crates/simbiguity-glaciers/src/tests.rs::rate_factor_arrhenius_monotonic_and_clamped",
+        "crates/simbiguity-glaciers/tests/validation.rs::cuffey_paterson_rate_factor_table"
+      ],
+      "imports": [],
+      "name": "MELTING_TEMP_K"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::Q_COLD": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/sia.rs::rate_factor_a"
+      ],
+      "imports": [],
+      "name": "Q_COLD"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::Q_WARM": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/sia.rs::rate_factor_a"
+      ],
+      "imports": [],
+      "name": "Q_WARM"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::SECONDS_PER_YEAR": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-glaciers-wasm/src/readouts.rs::format_readouts",
+        "crates/simbiguity-glaciers-wasm/src/textures.rs::shade_glacial_ice",
+        "crates/simbiguity-glaciers-wasm/src/valley.rs::apply_carving_step",
+        "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs::run",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams::balance_rate_m_per_s",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::step_years",
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::elapsed_years",
+        "crates/simbiguity-glaciers/src/tests.rs::mass_balance_linear_climate_clamps_and_uniform_override",
+        "crates/simbiguity-glaciers/src/tests.rs::setters_and_diagnostic_accessors_update_state",
+        "crates/simbiguity-glaciers/src/tests.rs::sia_helpers_edge_cases_and_ratios",
+        "crates/simbiguity-glaciers/src/tests.rs::snapshot_restore_and_lockstep_determinism",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::glacier_256x256_year",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::slab_surface_velocity",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::vialov_steady_profile",
+        "crates/simbiguity-glaciers/tests/validation.rs::athabasca_deformation_velocity_ratio"
+      ],
+      "imports": [],
+      "name": "SECONDS_PER_YEAR"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::TEMPERATE_A": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs::run",
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::pure_sia",
+        "crates/simbiguity-glaciers/src/sia.rs::rate_factor_a",
+        "crates/simbiguity-glaciers/src/tests.rs::rate_factor_arrhenius_monotonic_and_clamped",
+        "crates/simbiguity-glaciers/src/tests.rs::setters_and_diagnostic_accessors_update_state",
+        "crates/simbiguity-glaciers/src/tests.rs::sia_helpers_edge_cases_and_ratios",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::slab_surface_velocity",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::vialov_steady_profile",
+        "crates/simbiguity-glaciers/tests/validation.rs::athabasca_deformation_velocity_ratio"
+      ],
+      "imports": [],
+      "name": "TEMPERATE_A"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::deformational_diffusivity": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::compute_face_fluxes",
+        "crates/simbiguity-glaciers/src/tests.rs::sia_helpers_edge_cases_and_ratios"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sia.rs::GLEN_N",
+        "crates/simbiguity-glaciers/src/sia.rs::GRAVITY",
+        "crates/simbiguity-glaciers/src/sia.rs::H_DRY",
+        "crates/simbiguity-glaciers/src/sia.rs::ICE_DENSITY",
+        "crates/simbiguity-glaciers/src/sia.rs::rate_factor_a",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "deformational_diffusivity"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::deformational_mean_velocity": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/tests.rs::sia_helpers_edge_cases_and_ratios"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sia.rs::GLEN_N",
+        "crates/simbiguity-glaciers/src/sia.rs::GRAVITY",
+        "crates/simbiguity-glaciers/src/sia.rs::ICE_DENSITY",
+        "crates/simbiguity-glaciers/src/sia.rs::rate_factor_a"
+      ],
+      "name": "deformational_mean_velocity"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::driving_stress": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/sliding.rs::basal_sliding_speed",
+        "crates/simbiguity-glaciers/src/tests.rs::sia_helpers_edge_cases_and_ratios"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sia.rs::GRAVITY",
+        "crates/simbiguity-glaciers/src/sia.rs::ICE_DENSITY"
+      ],
+      "name": "driving_stress"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::rate_factor_a": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::effective_rate_factor_a",
+        "crates/simbiguity-glaciers/src/sia.rs::deformational_diffusivity",
+        "crates/simbiguity-glaciers/src/sia.rs::deformational_mean_velocity",
+        "crates/simbiguity-glaciers/src/sia.rs::slab_surface_velocity",
+        "crates/simbiguity-glaciers/src/sia.rs::vialov_dome_height",
+        "crates/simbiguity-glaciers/src/sia.rs::vialov_thickness",
+        "crates/simbiguity-glaciers/src/tests.rs::rate_factor_arrhenius_monotonic_and_clamped",
+        "crates/simbiguity-glaciers/tests/validation.rs::cuffey_paterson_rate_factor_table",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sia.rs::ARRHENIUS_A_STAR",
+        "crates/simbiguity-glaciers/src/sia.rs::ARRHENIUS_T_STAR",
+        "crates/simbiguity-glaciers/src/sia.rs::GAS_CONSTANT",
+        "crates/simbiguity-glaciers/src/sia.rs::MELTING_TEMP_K",
+        "crates/simbiguity-glaciers/src/sia.rs::Q_COLD",
+        "crates/simbiguity-glaciers/src/sia.rs::Q_WARM",
+        "crates/simbiguity-glaciers/src/sia.rs::TEMPERATE_A",
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::exp"
+      ],
+      "name": "rate_factor_a",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::sin_slope": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/sliding.rs::sliding_diffusivity",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::refresh_diagnostics",
+        "crates/simbiguity-glaciers/src/tests.rs::sia_helpers_edge_cases_and_ratios",
+        "crates/simbiguity-glaciers/src/tests.rs::weertman_sliding_and_hallet_abrasion_laws"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "sin_slope"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::slab_surface_velocity": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs::run",
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::refresh_diagnostics",
+        "crates/simbiguity-glaciers/src/tests.rs::sia_helpers_edge_cases_and_ratios",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::slab_surface_velocity",
+        "crates/simbiguity-glaciers/tests/validation.rs::athabasca_deformation_velocity_ratio",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sia.rs::GLEN_N",
+        "crates/simbiguity-glaciers/src/sia.rs::GRAVITY",
+        "crates/simbiguity-glaciers/src/sia.rs::ICE_DENSITY",
+        "crates/simbiguity-glaciers/src/sia.rs::rate_factor_a"
+      ],
+      "name": "slab_surface_velocity"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::vialov_dome_height": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/sia.rs::vialov_thickness",
+        "crates/simbiguity-glaciers/src/tests.rs::sia_helpers_edge_cases_and_ratios",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sia.rs::GLEN_N",
+        "crates/simbiguity-glaciers/src/sia.rs::GRAVITY",
+        "crates/simbiguity-glaciers/src/sia.rs::ICE_DENSITY",
+        "crates/simbiguity-glaciers/src/sia.rs::rate_factor_a",
+        "crates/simbiguity-math/src/float.rs::powf",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "vialov_dome_height"
+    },
+    "crates/simbiguity-glaciers/src/sia.rs::vialov_thickness": {
+      "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/tests.rs::sia_helpers_edge_cases_and_ratios",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::vialov_steady_profile",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sia.rs::GLEN_N",
+        "crates/simbiguity-glaciers/src/sia.rs::rate_factor_a",
+        "crates/simbiguity-glaciers/src/sia.rs::vialov_dome_height",
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::powf"
+      ],
+      "name": "vialov_thickness"
+    },
+    "crates/simbiguity-glaciers/src/sliding.rs::DEFAULT_ABRASION_COEFF": {
+      "filePath": "crates/simbiguity-glaciers/src/sliding.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::default"
+      ],
+      "imports": [],
+      "name": "DEFAULT_ABRASION_COEFF"
+    },
+    "crates/simbiguity-glaciers/src/sliding.rs::DEFAULT_SLIDING_COEFF": {
+      "filePath": "crates/simbiguity-glaciers/src/sliding.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::default"
+      ],
+      "imports": [],
+      "name": "DEFAULT_SLIDING_COEFF"
+    },
+    "crates/simbiguity-glaciers/src/sliding.rs::DEFAULT_WEERTMAN_M": {
+      "filePath": "crates/simbiguity-glaciers/src/sliding.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::default",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::none"
+      ],
+      "imports": [],
+      "name": "DEFAULT_WEERTMAN_M"
+    },
+    "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams": {
+      "filePath": "crates/simbiguity-glaciers/src/sliding.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/presets.rs::build_preset_glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::set_sliding",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::default",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::pure_sia",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams::sliding",
+        "crates/simbiguity-glaciers/src/sliding.rs::abrasion_rate",
+        "crates/simbiguity-glaciers/src/sliding.rs::basal_sliding_speed",
+        "crates/simbiguity-glaciers/src/sliding.rs::sliding_diffusivity",
+        "crates/simbiguity-glaciers/src/tests.rs::setters_and_diagnostic_accessors_update_state",
+        "crates/simbiguity-glaciers/src/tests.rs::weertman_sliding_and_hallet_abrasion_laws",
+        "crates/simbiguity-glaciers/tests/acceptance.rs::glacier_256x256_year",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/sliding.rs::DEFAULT_ABRASION_COEFF",
+        "crates/simbiguity-glaciers/src/sliding.rs::DEFAULT_SLIDING_COEFF",
+        "crates/simbiguity-glaciers/src/sliding.rs::DEFAULT_WEERTMAN_M",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::abrasion_coeff",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::default",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::none",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::sliding_coeff",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::validate",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::weertman_m"
+      ],
+      "name": "SlidingParams"
+    },
+    "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::abrasion_coeff": {
+      "filePath": "crates/simbiguity-glaciers/src/sliding.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::default",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::none",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::validate",
+        "crates/simbiguity-glaciers/src/sliding.rs::abrasion_rate"
+      ],
+      "imports": [],
+      "name": "SlidingParams::abrasion_coeff"
+    },
+    "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::default": {
+      "filePath": "crates/simbiguity-glaciers/src/sliding.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sliding.rs::DEFAULT_ABRASION_COEFF",
+        "crates/simbiguity-glaciers/src/sliding.rs::DEFAULT_SLIDING_COEFF",
+        "crates/simbiguity-glaciers/src/sliding.rs::DEFAULT_WEERTMAN_M",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::abrasion_coeff",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::sliding_coeff",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::weertman_m"
+      ],
+      "name": "SlidingParams::default"
+    },
+    "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::none": {
+      "filePath": "crates/simbiguity-glaciers/src/sliding.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sliding.rs::DEFAULT_WEERTMAN_M",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::abrasion_coeff",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::sliding_coeff",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::weertman_m"
+      ],
+      "inherentMethod": true,
+      "name": "SlidingParams::none"
+    },
+    "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::sliding_coeff": {
+      "filePath": "crates/simbiguity-glaciers/src/sliding.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::default",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::none",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::validate",
+        "crates/simbiguity-glaciers/src/sliding.rs::basal_sliding_speed",
+        "crates/simbiguity-glaciers/src/sliding.rs::sliding_diffusivity"
+      ],
+      "imports": [],
+      "name": "SlidingParams::sliding_coeff"
+    },
+    "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::validate": {
+      "filePath": "crates/simbiguity-glaciers/src/sliding.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::abrasion_coeff",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::sliding_coeff",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::weertman_m"
+      ],
+      "inherentMethod": true,
+      "name": "SlidingParams::validate",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::weertman_m": {
+      "filePath": "crates/simbiguity-glaciers/src/sliding.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::default",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::none",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::validate",
+        "crates/simbiguity-glaciers/src/sliding.rs::basal_sliding_speed",
+        "crates/simbiguity-glaciers/src/sliding.rs::sliding_diffusivity"
+      ],
+      "imports": [],
+      "name": "SlidingParams::weertman_m"
+    },
+    "crates/simbiguity-glaciers/src/sliding.rs::abrasion_rate": {
+      "filePath": "crates/simbiguity-glaciers/src/sliding.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::refresh_diagnostics",
+        "crates/simbiguity-glaciers/src/tests.rs::weertman_sliding_and_hallet_abrasion_laws",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::abrasion_coeff"
+      ],
+      "name": "abrasion_rate"
+    },
+    "crates/simbiguity-glaciers/src/sliding.rs::basal_sliding_speed": {
+      "filePath": "crates/simbiguity-glaciers/src/sliding.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/sliding.rs::sliding_diffusivity",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::refresh_diagnostics",
+        "crates/simbiguity-glaciers/src/tests.rs::weertman_sliding_and_hallet_abrasion_laws",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sia.rs::H_DRY",
+        "crates/simbiguity-glaciers/src/sia.rs::driving_stress",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::sliding_coeff",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::weertman_m",
+        "crates/simbiguity-math/src/float.rs::powf"
+      ],
+      "name": "basal_sliding_speed",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/sliding.rs::sliding_diffusivity": {
+      "filePath": "crates/simbiguity-glaciers/src/sliding.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::compute_face_fluxes",
+        "crates/simbiguity-glaciers/src/tests.rs::weertman_sliding_and_hallet_abrasion_laws"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sia.rs::GRAVITY",
+        "crates/simbiguity-glaciers/src/sia.rs::H_DRY",
+        "crates/simbiguity-glaciers/src/sia.rs::ICE_DENSITY",
+        "crates/simbiguity-glaciers/src/sia.rs::sin_slope",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::sliding_coeff",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams::weertman_m",
+        "crates/simbiguity-glaciers/src/sliding.rs::basal_sliding_speed",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "sliding_diffusivity",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/solver.rs::DIFFUSION_CFL": {
+      "filePath": "crates/simbiguity-glaciers/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::run_substep"
+      ],
+      "imports": [],
+      "name": "DIFFUSION_CFL"
+    },
+    "crates/simbiguity-glaciers/src/solver.rs::Glacier": {
+      "filePath": "crates/simbiguity-glaciers/src/solver.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/params.rs::Boundary",
+        "crates/simbiguity-glaciers/src/sia.rs::H_DRY",
+        "crates/simbiguity-glaciers/src/sia.rs::deformational_diffusivity",
+        "crates/simbiguity-glaciers/src/sia.rs::sin_slope",
+        "crates/simbiguity-glaciers/src/sia.rs::slab_surface_velocity",
+        "crates/simbiguity-glaciers/src/sliding.rs::abrasion_rate",
+        "crates/simbiguity-glaciers/src/sliding.rs::basal_sliding_speed",
+        "crates/simbiguity-glaciers/src/sliding.rs::sliding_diffusivity",
+        "crates/simbiguity-glaciers/src/solver.rs::DIFFUSION_CFL",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::apply_flux_limiter_and_update",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::apply_mass_balance_and_calving",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::compute_face_fluxes",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::is_open_boundary_cell",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::refresh_diagnostics",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::refresh_mass_balance_field",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::run_substep",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "Glacier"
+    },
+    "crates/simbiguity-glaciers/src/solver.rs::Glacier::apply_flux_limiter_and_update": {
+      "filePath": "crates/simbiguity-glaciers/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::run_substep"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Glacier::apply_flux_limiter_and_update",
+      "namedMethods": [
+        "fill"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/solver.rs::Glacier::apply_mass_balance_and_calving": {
+      "filePath": "crates/simbiguity-glaciers/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::run_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::is_open_boundary_cell"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::apply_mass_balance_and_calving",
+      "namedMethods": [
+        "balance_rate_m_per_s",
+        "is_open_boundary_cell",
+        "max"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/solver.rs::Glacier::compute_face_fluxes": {
+      "filePath": "crates/simbiguity-glaciers/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::run_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sia.rs::H_DRY",
+        "crates/simbiguity-glaciers/src/sia.rs::deformational_diffusivity",
+        "crates/simbiguity-glaciers/src/sliding.rs::sliding_diffusivity"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::compute_face_fluxes",
+      "namedMethods": [
+        "effective_rate_factor_a",
+        "min",
+        "saturating_sub"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/solver.rs::Glacier::is_open_boundary_cell": {
+      "filePath": "crates/simbiguity-glaciers/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::apply_mass_balance_and_calving"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/params.rs::Boundary"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::is_open_boundary_cell"
+    },
+    "crates/simbiguity-glaciers/src/solver.rs::Glacier::refresh_diagnostics": {
+      "filePath": "crates/simbiguity-glaciers/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sia.rs::H_DRY",
+        "crates/simbiguity-glaciers/src/sia.rs::sin_slope",
+        "crates/simbiguity-glaciers/src/sia.rs::slab_surface_velocity",
+        "crates/simbiguity-glaciers/src/sliding.rs::abrasion_rate",
+        "crates/simbiguity-glaciers/src/sliding.rs::basal_sliding_speed",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::refresh_diagnostics",
+      "namedMethods": [
+        "balance_rate_m_per_s",
+        "effective_rate_factor_a",
+        "min",
+        "saturating_sub"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/solver.rs::Glacier::refresh_mass_balance_field": {
+      "filePath": "crates/simbiguity-glaciers/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Glacier::refresh_mass_balance_field",
+      "namedMethods": [
+        "balance_rate_m_per_s",
+        "len"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/solver.rs::Glacier::run_substep": {
+      "filePath": "crates/simbiguity-glaciers/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/solver.rs::DIFFUSION_CFL",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::apply_flux_limiter_and_update",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::apply_mass_balance_and_calving",
+        "crates/simbiguity-glaciers/src/solver.rs::Glacier::compute_face_fluxes"
+      ],
+      "inherentMethod": true,
+      "name": "Glacier::run_substep",
+      "namedMethods": [
+        "apply_flux_limiter_and_update",
+        "apply_mass_balance_and_calving",
+        "compute_face_fluxes",
+        "min"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierInput": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::apply",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Input",
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/tests.rs::snapshot_restore_and_lockstep_determinism",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput::PerturbSnow",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput::SetBalanceGradient",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput::SetBed",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput::SetClimate",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput::SetEla",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput::SetIceTemperature"
+      ],
+      "name": "GlacierInput"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierInput::PerturbSnow": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput"
+      ],
+      "imports": [],
+      "name": "GlacierInput::PerturbSnow"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierInput::SetBalanceGradient": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput"
+      ],
+      "imports": [],
+      "name": "GlacierInput::SetBalanceGradient"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierInput::SetBed": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput"
+      ],
+      "imports": [],
+      "name": "GlacierInput::SetBed"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierInput::SetClimate": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput"
+      ],
+      "imports": [],
+      "name": "GlacierInput::SetClimate"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierInput::SetEla": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput"
+      ],
+      "imports": [],
+      "name": "GlacierInput::SetEla"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierInput::SetIceTemperature": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput"
+      ],
+      "imports": [],
+      "name": "GlacierInput::SetIceTemperature"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::snapshot",
+        "crates/simbiguity-glaciers/src/glacier.rs::Snapshot",
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-glaciers/src/params.rs::Boundary",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot::boundary",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot::params",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot::rng",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot::state",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "name": "GlacierSnapshot"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot::boundary": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/params.rs::Boundary"
+      ],
+      "name": "GlacierSnapshot::boundary"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot::params": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams"
+      ],
+      "name": "GlacierSnapshot::params"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot::rng": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng"
+      ],
+      "name": "GlacierSnapshot::rng"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot::state": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "name": "GlacierSnapshot::state"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierState": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::boundary",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::state",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier::with_params",
+        "crates/simbiguity-glaciers/src/glacier.rs::State",
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierSnapshot::state",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::abrasion_rate",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::basal_sliding",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::bed",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::calving_outflow_volume_m3",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::cell_size",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::cumulative_mass_balance_m3",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::height",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::initial_volume_m3",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::mass_balance",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::substeps_last_step",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::surface_vx",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::surface_vz",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::thickness",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::time_s",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::width",
+        "crates/simbiguity-glaciers/src/state.rs::Terminus::thickness"
+      ],
+      "name": "GlacierState"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierState::abrasion_rate": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "imports": [],
+      "name": "GlacierState::abrasion_rate"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierState::basal_sliding": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "imports": [],
+      "name": "GlacierState::basal_sliding"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierState::bed": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "imports": [],
+      "name": "GlacierState::bed"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierState::calving_outflow_volume_m3": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "imports": [],
+      "name": "GlacierState::calving_outflow_volume_m3"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierState::cell_size": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "imports": [],
+      "name": "GlacierState::cell_size"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierState::cumulative_mass_balance_m3": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "imports": [],
+      "name": "GlacierState::cumulative_mass_balance_m3"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierState::height": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "imports": [],
+      "name": "GlacierState::height"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierState::initial_volume_m3": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "imports": [],
+      "name": "GlacierState::initial_volume_m3"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierState::mass_balance": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "imports": [],
+      "name": "GlacierState::mass_balance"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierState::substeps_last_step": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "imports": [],
+      "name": "GlacierState::substeps_last_step"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierState::surface_vx": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "imports": [],
+      "name": "GlacierState::surface_vx"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierState::surface_vz": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "imports": [],
+      "name": "GlacierState::surface_vz"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierState::thickness": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState",
+        "crates/simbiguity-glaciers/src/state.rs::Terminus",
+        "crates/simbiguity-glaciers/src/state.rs::Terminus::thickness"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/state.rs::Terminus::thickness"
+      ],
+      "name": "GlacierState::thickness"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierState::time_s": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "imports": [],
+      "name": "GlacierState::time_s"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::GlacierState::width": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState"
+      ],
+      "imports": [],
+      "name": "GlacierState::width"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::Terminus": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs::__file_root__",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier",
+        "crates/simbiguity-glaciers/src/queries.rs::Glacier::terminus",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::thickness",
+        "crates/simbiguity-glaciers/src/state.rs::Terminus::bed_elevation",
+        "crates/simbiguity-glaciers/src/state.rs::Terminus::ix",
+        "crates/simbiguity-glaciers/src/state.rs::Terminus::iz",
+        "crates/simbiguity-glaciers/src/state.rs::Terminus::surface_elevation",
+        "crates/simbiguity-glaciers/src/state.rs::Terminus::thickness",
+        "crates/simbiguity-glaciers/src/state.rs::Terminus::x",
+        "crates/simbiguity-glaciers/src/state.rs::Terminus::z"
+      ],
+      "name": "Terminus"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::Terminus::bed_elevation": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::Terminus"
+      ],
+      "imports": [],
+      "name": "Terminus::bed_elevation"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::Terminus::ix": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::Terminus"
+      ],
+      "imports": [],
+      "name": "Terminus::ix"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::Terminus::iz": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::Terminus"
+      ],
+      "imports": [],
+      "name": "Terminus::iz"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::Terminus::surface_elevation": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::Terminus"
+      ],
+      "imports": [],
+      "name": "Terminus::surface_elevation"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::Terminus::thickness": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::thickness",
+        "crates/simbiguity-glaciers/src/state.rs::Terminus"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/state.rs::GlacierState::thickness"
+      ],
+      "name": "Terminus::thickness"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::Terminus::x": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::Terminus"
+      ],
+      "imports": [],
+      "name": "Terminus::x"
+    },
+    "crates/simbiguity-glaciers/src/state.rs::Terminus::z": {
+      "filePath": "crates/simbiguity-glaciers/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/state.rs::Terminus"
+      ],
+      "imports": [],
+      "name": "Terminus::z"
+    },
+    "crates/simbiguity-glaciers/src/tests.rs::__file_root__": {
+      "filePath": "crates/simbiguity-glaciers/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-core/src/simulation.rs::Snapshot"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-glaciers/src/tests.rs::mass_balance_linear_climate_clamps_and_uniform_override": {
+      "filePath": "crates/simbiguity-glaciers/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/sia.rs::SECONDS_PER_YEAR"
+      ],
+      "name": "mass_balance_linear_climate_clamps_and_uniform_override",
+      "namedMethods": [
+        "abs",
+        "balance_rate_m_per_s",
+        "balance_rate_m_per_yr",
+        "default",
+        "effective_ela",
+        "ela_m",
+        "max_accumulation_m_per_yr",
+        "min_ablation_m_per_yr"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/tests.rs::open_boundary_tracks_calving_volume": {
+      "filePath": "crates/simbiguity-glaciers/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/params.rs::Boundary"
+      ],
+      "name": "open_boundary_tracks_calving_volume",
+      "namedMethods": [
+        "abs",
+        "calving_outflow_volume",
+        "cumulative_mass_balance_volume",
+        "expect",
+        "initial_volume",
+        "new",
+        "set_boundary",
+        "set_ela",
+        "set_thickness",
+        "step_years",
+        "total_volume"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/tests.rs::point_queries_interpolate_and_clamp": {
+      "filePath": "crates/simbiguity-glaciers/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier"
+      ],
+      "name": "point_queries_interpolate_and_clamp",
+      "namedMethods": [
+        "abrasion_rate_at",
+        "abs",
+        "bed_at",
+        "expect",
+        "glaciated_area",
+        "max_abrasion_rate",
+        "max_surface_speed",
+        "new",
+        "set_thickness",
+        "surface_elevation_at",
+        "surface_velocity_3d_at",
+        "thickness_at",
+        "x",
+        "y"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/tests.rs::rate_factor_arrhenius_monotonic_and_clamped": {
+      "filePath": "crates/simbiguity-glaciers/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sia.rs::MELTING_TEMP_K",
+        "crates/simbiguity-glaciers/src/sia.rs::TEMPERATE_A",
+        "crates/simbiguity-glaciers/src/sia.rs::rate_factor_a"
+      ],
+      "name": "rate_factor_arrhenius_monotonic_and_clamped",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/tests.rs::setters_and_diagnostic_accessors_update_state": {
+      "filePath": "crates/simbiguity-glaciers/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-glaciers/src/balance.rs::MassBalanceParams",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams",
+        "crates/simbiguity-glaciers/src/sia.rs::SECONDS_PER_YEAR",
+        "crates/simbiguity-glaciers/src/sia.rs::TEMPERATE_A",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams"
+      ],
+      "name": "setters_and_diagnostic_accessors_update_state",
+      "namedMethods": [
+        "abs",
+        "all",
+        "any",
+        "basal_sliding",
+        "default",
+        "effective_rate_factor_a",
+        "elapsed_seconds",
+        "expect",
+        "is_err",
+        "iter",
+        "mass_balance",
+        "pure_sia",
+        "rate_factor",
+        "set_mass_balance_params",
+        "set_sliding",
+        "set_thickness",
+        "step_years",
+        "with_params"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/tests.rs::sia_helpers_edge_cases_and_ratios": {
+      "filePath": "crates/simbiguity-glaciers/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sia.rs::SECONDS_PER_YEAR",
+        "crates/simbiguity-glaciers/src/sia.rs::TEMPERATE_A",
+        "crates/simbiguity-glaciers/src/sia.rs::deformational_diffusivity",
+        "crates/simbiguity-glaciers/src/sia.rs::deformational_mean_velocity",
+        "crates/simbiguity-glaciers/src/sia.rs::driving_stress",
+        "crates/simbiguity-glaciers/src/sia.rs::sin_slope",
+        "crates/simbiguity-glaciers/src/sia.rs::slab_surface_velocity",
+        "crates/simbiguity-glaciers/src/sia.rs::vialov_dome_height",
+        "crates/simbiguity-glaciers/src/sia.rs::vialov_thickness"
+      ],
+      "name": "sia_helpers_edge_cases_and_ratios",
+      "namedMethods": [
+        "abs",
+        "consts"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/tests.rs::snapshot_restore_and_lockstep_determinism": {
+      "filePath": "crates/simbiguity-glaciers/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/clock.rs::FixedClock",
+        "crates/simbiguity-core/src/lockstep.rs::Lockstep",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/sia.rs::SECONDS_PER_YEAR",
+        "crates/simbiguity-glaciers/src/state.rs::GlacierInput"
+      ],
+      "name": "snapshot_restore_and_lockstep_determinism",
+      "namedMethods": [
+        "advance",
+        "apply",
+        "as_slice",
+        "expect",
+        "new",
+        "restore",
+        "set_ela",
+        "set_seed",
+        "snapshot",
+        "step_years",
+        "steps",
+        "thickness",
+        "to_vec"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/tests.rs::validation_rejects_bad_dimensions_slices_and_parameters": {
+      "filePath": "crates/simbiguity-glaciers/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs::GlacierError",
+        "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
+        "crates/simbiguity-glaciers/src/params.rs::GlacierParams"
+      ],
+      "name": "validation_rejects_bad_dimensions_slices_and_parameters",
+      "namedMethods": [
+        "contains",
+        "expect",
+        "format",
+        "is_err",
+        "new",
+        "set_balance_gradient",
+        "set_bed",
+        "set_climate",
+        "set_ela",
+        "set_ice_temperature",
+        "set_rate_factor_a",
+        "set_thickness",
+        "set_uniform_balance",
+        "validate"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/tests.rs::weertman_sliding_and_hallet_abrasion_laws": {
+      "filePath": "crates/simbiguity-glaciers/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-glaciers/src/sia.rs::sin_slope",
+        "crates/simbiguity-glaciers/src/sliding.rs::SlidingParams",
+        "crates/simbiguity-glaciers/src/sliding.rs::abrasion_rate",
+        "crates/simbiguity-glaciers/src/sliding.rs::basal_sliding_speed",
+        "crates/simbiguity-glaciers/src/sliding.rs::sliding_diffusivity"
+      ],
+      "name": "weertman_sliding_and_hallet_abrasion_laws",
+      "namedMethods": [
+        "abrasion_coeff",
+        "abs",
+        "default",
+        "none"
+      ]
+    }
+  },
+  "files": {
+    "crates/simbiguity-glaciers/src/balance.rs": {
+      "declaredBy": [
+        "crates/simbiguity-glaciers/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/presets.rs",
+        "crates/simbiguity-glaciers/src/glacier.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/tests/acceptance.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/error.rs": {
+      "declaredBy": [
+        "crates/simbiguity-glaciers/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/presets.rs",
+        "crates/simbiguity-glaciers-wasm/src/scene.rs",
+        "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs",
+        "crates/simbiguity-glaciers/src/balance.rs",
+        "crates/simbiguity-glaciers/src/glacier.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": []
+    },
+    "crates/simbiguity-glaciers/src/glacier.rs": {
+      "declaredBy": [
+        "crates/simbiguity-glaciers/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs",
+        "crates/simbiguity-glaciers-wasm/src/geometry.rs",
+        "crates/simbiguity-glaciers-wasm/src/presets.rs",
+        "crates/simbiguity-glaciers-wasm/src/readouts.rs",
+        "crates/simbiguity-glaciers-wasm/src/scene.rs",
+        "crates/simbiguity-glaciers-wasm/src/textures.rs",
+        "crates/simbiguity-glaciers-wasm/src/valley.rs",
+        "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/queries.rs",
+        "crates/simbiguity-glaciers/src/solver.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/tests/acceptance.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-glaciers/src/balance.rs",
+        "crates/simbiguity-glaciers/src/error.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/state.rs",
+        "crates/simbiguity-glaciers/src/state.rs",
+        "crates/simbiguity-glaciers/src/state.rs"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/lib.rs": {
+      "declaresModules": [
+        "crates/simbiguity-glaciers/src/balance.rs",
+        "crates/simbiguity-glaciers/src/error.rs",
+        "crates/simbiguity-glaciers/src/glacier.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/queries.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/solver.rs",
+        "crates/simbiguity-glaciers/src/state.rs",
+        "crates/simbiguity-glaciers/src/tests.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/balance.rs",
+        "crates/simbiguity-glaciers/src/balance.rs",
+        "crates/simbiguity-glaciers/src/balance.rs",
+        "crates/simbiguity-glaciers/src/balance.rs",
+        "crates/simbiguity-glaciers/src/balance.rs",
+        "crates/simbiguity-glaciers/src/error.rs",
+        "crates/simbiguity-glaciers/src/error.rs",
+        "crates/simbiguity-glaciers/src/glacier.rs",
+        "crates/simbiguity-glaciers/src/glacier.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/queries.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/solver.rs",
+        "crates/simbiguity-glaciers/src/state.rs",
+        "crates/simbiguity-glaciers/src/state.rs",
+        "crates/simbiguity-glaciers/src/state.rs",
+        "crates/simbiguity-glaciers/src/state.rs",
+        "crates/simbiguity-glaciers/src/state.rs",
+        "crates/simbiguity-glaciers/src/tests.rs"
+      ],
+      "namedMethods": [
+        "expect_used",
+        "panic",
+        "unreachable",
+        "unwrap_used"
+      ],
+      "testGatedModules": [
+        "crates/simbiguity-glaciers/src/tests.rs"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/params.rs": {
+      "declaredBy": [
+        "crates/simbiguity-glaciers/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/presets.rs",
+        "crates/simbiguity-glaciers-wasm/src/presets.rs",
+        "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs",
+        "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs",
+        "crates/simbiguity-glaciers/src/glacier.rs",
+        "crates/simbiguity-glaciers/src/glacier.rs",
+        "crates/simbiguity-glaciers/src/glacier.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/queries.rs",
+        "crates/simbiguity-glaciers/src/solver.rs",
+        "crates/simbiguity-glaciers/src/state.rs",
+        "crates/simbiguity-glaciers/src/state.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/tests/acceptance.rs",
+        "crates/simbiguity-glaciers/tests/acceptance.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/balance.rs",
+        "crates/simbiguity-glaciers/src/error.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/queries.rs": {
+      "declaredBy": [
+        "crates/simbiguity-glaciers/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/glacier.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/state.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/sia.rs": {
+      "declaredBy": [
+        "crates/simbiguity-glaciers/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs",
+        "crates/simbiguity-glaciers-wasm/src/readouts.rs",
+        "crates/simbiguity-glaciers-wasm/src/textures.rs",
+        "crates/simbiguity-glaciers-wasm/src/valley.rs",
+        "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs",
+        "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs",
+        "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs",
+        "crates/simbiguity-glaciers/src/balance.rs",
+        "crates/simbiguity-glaciers/src/glacier.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/queries.rs",
+        "crates/simbiguity-glaciers/src/queries.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/solver.rs",
+        "crates/simbiguity-glaciers/src/solver.rs",
+        "crates/simbiguity-glaciers/src/solver.rs",
+        "crates/simbiguity-glaciers/src/solver.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/tests/acceptance.rs",
+        "crates/simbiguity-glaciers/tests/acceptance.rs",
+        "crates/simbiguity-glaciers/tests/acceptance.rs",
+        "crates/simbiguity-glaciers/tests/acceptance.rs",
+        "crates/simbiguity-glaciers/tests/validation.rs",
+        "crates/simbiguity-glaciers/tests/validation.rs",
+        "crates/simbiguity-glaciers/tests/validation.rs",
+        "crates/simbiguity-glaciers/tests/validation.rs",
+        "crates/simbiguity-glaciers/tests/validation.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/sliding.rs": {
+      "declaredBy": [
+        "crates/simbiguity-glaciers/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/presets.rs",
+        "crates/simbiguity-glaciers/src/glacier.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/solver.rs",
+        "crates/simbiguity-glaciers/src/solver.rs",
+        "crates/simbiguity-glaciers/src/solver.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity-glaciers/tests/acceptance.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/error.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/solver.rs": {
+      "declaredBy": [
+        "crates/simbiguity-glaciers/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-glaciers/src/glacier.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/state.rs": {
+      "declaredBy": [
+        "crates/simbiguity-glaciers/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-glaciers-wasm/src/determinism.rs",
+        "crates/simbiguity-glaciers/src/glacier.rs",
+        "crates/simbiguity-glaciers/src/glacier.rs",
+        "crates/simbiguity-glaciers/src/glacier.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/lib.rs",
+        "crates/simbiguity-glaciers/src/queries.rs",
+        "crates/simbiguity-glaciers/src/tests.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/params.rs"
+      ]
+    },
+    "crates/simbiguity-glaciers/src/tests.rs": {
+      "declaredBy": [
+        "crates/simbiguity-glaciers/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-glaciers/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/clock.rs",
+        "crates/simbiguity-core/src/lockstep.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-glaciers/src/balance.rs",
+        "crates/simbiguity-glaciers/src/error.rs",
+        "crates/simbiguity-glaciers/src/glacier.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/params.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sia.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/sliding.rs",
+        "crates/simbiguity-glaciers/src/state.rs"
+      ]
+    }
+  }
+}

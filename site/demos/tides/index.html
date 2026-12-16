@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tides: Equilibrium Bulges, Spring &amp; Neap, and Harmonic Prediction · simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f5f2;
+      --card: #ffffff;
+      --ink: #1b1f27;
+      --muted: #5b6170;
+      --border: #dfddd6;
+      --accent: #1d4ed8;
+      --teal: #0f766e;
+      --orange: #c2410c;
+    }
+    html { background: var(--bg); }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1200px;
+      margin: 0.7rem auto 1.4rem;
+      padding: 0 1.25rem;
+      line-height: 1.42;
+      color: var(--ink);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      margin-bottom: 0.2rem;
+    }
+    h1 { margin: 0; font-size: 1.42rem; letter-spacing: -0.02em; }
+    .back-link { color: var(--muted); text-decoration: none; font-size: 0.88rem; }
+    .back-link:hover { color: var(--ink); text-decoration: underline; }
+    .lede { color: var(--muted); margin: 0.1rem 0 0.55rem; max-width: 98ch; font-size: 0.89rem; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.45rem 0 0.65rem; }
+    button, select {
+      font: inherit;
+      font-size: 0.85rem;
+      padding: 0.36rem 0.82rem;
+      border-radius: 999px;
+      border: 1px solid #c9c6bd;
+      background: var(--card);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    select { border-radius: 6px; padding: 0.28rem 0.6rem; }
+    button:hover, select:hover { border-color: var(--ink); }
+    .tabs button[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+    .btn-subtle { border-radius: 6px; padding: 0.3rem 0.72rem; font-size: 0.82rem; }
+    .btn-primary {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      border-radius: 6px;
+      padding: 0.32rem 0.82rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.82rem 1rem;
+      margin-bottom: 0.78rem;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+    }
+    .panel h2 { margin: 0; font-size: 1rem; }
+    .panel h3 { margin: 0 0 0.4rem; font-size: 0.9rem; color: var(--ink); }
+    .preset-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+    .panel-note { color: var(--muted); font-size: 0.85rem; margin: 0 0 0.55rem; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.78rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.78rem; }
+    @media (max-width: 860px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    canvas {
+      width: 100%;
+      height: 280px;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    canvas.chart-wide { height: 235px; margin-top: 0.72rem; }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem 1.2rem;
+      margin-top: 0.65rem;
+      font-size: 0.84rem;
+    }
+    .slider-label {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex: 1 1 260px;
+    }
+    .slider-label input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .mono { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.81rem; }
+
+    .readout-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 1.4rem;
+      margin-top: 0.6rem;
+      padding-top: 0.55rem;
+      border-top: 1px solid #efede7;
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .readout-strip span { color: var(--muted); }
+    .readout-strip strong { color: var(--ink); margin-left: 0.25rem; }
+
+    .subcard {
+      background: #faf9f6;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.68rem 0.82rem;
+      margin-top: 0.72rem;
+    }
+    table.tide-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    table.tide-table th, table.tide-table td {
+      padding: 0.28rem 0.4rem;
+      border-bottom: 1px solid #eceae2;
+      text-align: left;
+    }
+    table.tide-table td.num, table.tide-table th.num { text-align: right; }
+    .tide-pill {
+      display: inline-block;
+      padding: 0.08rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .pill-high { background: #dbeafe; color: #1e40af; }
+    .pill-low { background: #ffedd5; color: #9a3412; }
+
+    .const-row {
+      display: grid;
+      grid-template-columns: 3.1rem 1fr 8.8rem;
+      align-items: center;
+      gap: 0.45rem;
+      margin-bottom: 0.34rem;
+      font-size: 0.79rem;
+    }
+    .const-code { font-weight: 600; color: var(--ink); }
+    .const-track { height: 10px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
+    .const-fill { height: 100%; border-radius: 999px; }
+    .bar-semidiurnal { background: var(--accent); }
+    .bar-diurnal { background: var(--orange); }
+    .const-val { color: var(--muted); text-align: right; }
+
+    #status-msg {
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      margin-bottom: 0.6rem;
+      font-size: 0.85rem;
+      background: #eef2ff;
+      color: #1e3a8a;
+    }
+    #status-msg.error { background: #fef2f2; color: #991b1b; }
+    .panel-section[hidden] { display: none; }
+    .source { color: var(--muted); font-size: 0.8rem; margin-top: 0.4rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Tides from the Moon and Sun: Equilibrium Bulges &amp; Harmonic Prediction</h1>
+    <a class="back-link" href="../../">← All simbiguity demos</a>
+  </header>
+  <p class="lede">
+    The Moon raises two opposite equilibrium bulges (~0.357 m crest) and the Sun adds a bulge 0.46× as large, driving the 14.765-day spring–neap cycle; real harbours follow harmonic constituents (M2, S2, K1, O1…) with 18.6-year Schureman nodal corrections.
+  </p>
+
+  <div id="status-msg">Loading sky tides WebAssembly engine…</div>
+
+  <div class="tabs" role="tablist" aria-label="Tides views">
+    <button type="button" role="tab" data-panel="month" aria-selected="true">Month &amp; Harbour Wall</button>
+    <button type="button" role="tab" data-panel="bulges" aria-selected="false">Equilibrium Bulges (Latitude)</button>
+    <button type="button" role="tab" data-panel="coasts" aria-selected="false">Diurnal vs Semidiurnal Coasts</button>
+  </div>
+
+  <p id="preset-summary" class="panel-note"></p>
+
+  <section class="panel panel-section" data-panel="month">
+    <div class="panel-head">
+      <h2>Earth–Moon–Sun Bulges &amp; NOAA Harbour Wall</h2>
+      <div class="preset-row">
+        <label for="station-select" class="mono">Station:</label>
+        <select id="station-select" aria-label="NOAA Station">
+          <option value="boston">Boston, MA (8443970 · Semidiurnal)</option>
+          <option value="san-francisco">San Francisco, CA (9414290 · Mixed)</option>
+          <option value="pensacola">Pensacola, FL (8729840 · Diurnal)</option>
+        </select>
+        <button type="button" class="btn-subtle" data-preset="spring-full">Full Moon Spring</button>
+        <button type="button" class="btn-subtle" data-preset="neap-quarter">Quarter Neap</button>
+        <button type="button" class="btn-primary play-toggle">Scrub month</button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <canvas id="month-orbit-canvas" aria-label="Earth Moon Sun orbital diagram with tidal bulges"></canvas>
+      <canvas id="harbour-canvas" aria-label="Harbour wall and tide staff water level gauge"></canvas>
+    </div>
+    <canvas id="month-chart-canvas" class="chart-wide" aria-label="30-day harmonic tide prediction curve"></canvas>
+    <div class="controls-row">
+      <label class="slider-label">
+        Scrub 30 days
+        <input id="hour-slider" type="range" min="0" max="720" step="1" value="228">
+        <span id="hour-val" class="mono">Day 9, 12:00</span>
+      </label>
+    </div>
+    <div class="readout-strip">
+      <div><span>UTC time:</span><strong id="ro-month-time">—</strong></div>
+      <div><span>Sea level:</span><strong id="ro-month-height">—</strong></div>
+      <div><span>Lunar cycle:</span><strong id="ro-month-phase">—</strong></div>
+      <div><span>Next high:</span><strong id="ro-month-next-high">—</strong></div>
+      <div><span>Next low:</span><strong id="ro-month-next-low">—</strong></div>
+      <div><span>Station:</span><strong id="ro-month-station">—</strong></div>
+    </div>
+    <div class="grid-2">
+      <div class="subcard">
+        <h3>Upcoming High &amp; Low Tide Table</h3>
+        <table class="tide-table">
+          <thead><tr><th>Tide</th><th>Time (UTC)</th><th class="num">Height (MLLW)</th></tr></thead>
+          <tbody id="tide-table-body"></tbody>
+        </table>
+      </div>
+      <div class="subcard">
+        <h3>Harmonic Constituents (Blue: Semidiurnal · Orange: Diurnal)</h3>
+        <div id="constituent-bars"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel panel-section" data-panel="bulges" hidden>
+    <div class="panel-head">
+      <h2>Equilibrium Tidal Bulges: Equator (0° N) vs High Latitude</h2>
+      <div class="preset-row">
+        <button type="button" class="btn-subtle" data-preset="equator-vs-polar">65° N vs Equator</button>
+        <button type="button" class="btn-subtle" data-preset="equator-peak">0° N Equator Peak</button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <canvas id="bulge-orbit-canvas" aria-label="Equilibrium tidal bulge cross-section at equator and high latitude"></canvas>
+      <canvas id="bulge-lat-canvas" aria-label="Equilibrium tide height vs longitude at equator and selected latitude"></canvas>
+    </div>
+    <div class="controls-row">
+      <label class="slider-label">
+        Observer latitude φ
+        <input id="lat-slider" type="range" min="0" max="85" step="1" value="65">
+        <span id="lat-val" class="mono">65° N</span>
+      </label>
+    </div>
+    <div class="readout-strip">
+      <div><span>Equator range (0° N):</span><strong id="ro-bulge-eq">—</strong></div>
+      <div><span>Selected latitude range:</span><strong id="ro-bulge-lat">—</strong></div>
+      <div><span>Attenuation:</span><strong id="ro-bulge-ratio">—</strong></div>
+      <div><span>Moon declination δ:</span><strong id="ro-bulge-dec">—</strong></div>
+      <div><span>Phase:</span><strong id="ro-bulge-phase">—</strong></div>
+    </div>
+  </section>
+
+  <section class="panel panel-section" data-panel="coasts" hidden>
+    <div class="panel-head">
+      <h2>Diurnal vs Semidiurnal Coastlines (Same 5-Day Astronomical Forcing)</h2>
+      <div class="preset-row">
+        <button type="button" class="btn-subtle" data-preset="coast-compare">Compare All 3 Coasts</button>
+      </div>
+    </div>
+    <canvas id="coasts-chart-canvas" class="chart-wide" aria-label="5-day sea-level anomaly comparing Boston, San Francisco, and Pensacola"></canvas>
+    <div class="readout-strip">
+      <div><span>Boston (8443970):</span><strong id="ro-coast-boston">—</strong></div>
+      <div><span>San Francisco (9414290):</span><strong id="ro-coast-sf">—</strong></div>
+      <div><span>Pensacola (8729840):</span><strong id="ro-coast-pensacola">—</strong></div>
+    </div>
+    <div class="grid-3">
+      <div class="subcard">
+        <h3>Boston, MA · M2-Dominated</h3>
+        <div id="coasts-boston-bars"></div>
+      </div>
+      <div class="subcard">
+        <h3>San Francisco, CA · Mixed</h3>
+        <div id="coasts-sf-bars"></div>
+      </div>
+      <div class="subcard">
+        <h3>Pensacola, FL · K1/O1-Dominated</h3>
+        <div id="coasts-pensacola-bars"></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="source">
+    Source: <code>crates/simbiguity-sky/src/tides.rs</code>, <code>crates/simbiguity-sky-wasm/src/lib.rs</code>, <code>site/js/engines/sky.js</code>.
+  </p>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+[[capability]]
+name = "Savage-Hutter shallow granular solver, entrainment & powder cloud"
+description = "2D positivity-preserving HLL finite-volume Savage-Hutter shallow granular solver with Rankine active/passive earth-pressure coefficient K_act/pass, basal snowpack entrainment, V-shaped earth deflection berm reflection, coupled suspended powder-snow cloud advection and Beer-Lambert optical opacity, implementing Simulation and Snapshot with bit-exact determinism."
+demo = "demos/avalanche/#preset=dry"
+model = "Savage-Hutter (1989) shallow granular conservation equations with donor-scaled HLL fluxes, basal erosion, and coupled powder suspension plume."
+assumptions = [
+    "Hydrostatic bed-normal stress with Rankine active/passive lateral earth pressure from internal friction φ and basal friction δ.",
+    "One-way aerodynamic suspension coupling from dense-core Froude number and speed into the overlying powder-snow cloud.",
+]
+valid_range = "Grid dimensions >= 2×2, finite positive cell size Δx, finite terrain elevations, and non-negative time steps."
+references = [
+    { title = "Savage & Hutter, The motion of a finite mass of granular material down a rough incline, J. Fluid Mech. 199 (1989)", url = "https://doi.org/10.1017/S0022112089000340" },
+    { title = "Christen, Kowalski & Bartelt, RAMMS: Numerical simulation of dense snow avalanches in three-dimensional terrain, Cold Reg. Sci. Technol. 63 (2010)", url = "https://doi.org/10.1016/j.coldregions.2010.04.005" },
+]
+proves = [
+    "tests/acceptance::avalanche_conserves_mass_without_entrainment",
+    "tests/acceptance::avalanche_entrainment_grows_mass_and_powder_cloud",
+    "tests/acceptance::avalanche_deterministic",
+]

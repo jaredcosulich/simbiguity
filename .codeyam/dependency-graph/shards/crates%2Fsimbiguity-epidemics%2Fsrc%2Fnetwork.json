@@ -1,0 +1,2369 @@
+{
+  "entities": {
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::build_network",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::pack_network_buffers",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::pick_initial_cases",
+        "crates/simbiguity-epidemics/src/interventions.rs::select_vaccination_targets",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::new",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::with_rng",
+        "crates/simbiguity-epidemics/src/network/sim.rs::network",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_2000_villagers_step",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::targeted_vaccination_beats_random",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::barabasi_albert",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::clustering_coefficient",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::contacts",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::degree",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::degree_second_moment",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::erdos_renyi",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::excess_degree",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_contact_lists",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::mean_degree",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::person_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::position",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::set_positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::top_hubs",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz",
+        "crates/simbiguity-epidemics/src/network/graph.rs::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::finalize_adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::positions",
+        "crates/simbiguity-epidemics/src/network/layout.rs::hub_radial_positions",
+        "crates/simbiguity-epidemics/src/network/layout.rs::relax_layout",
+        "crates/simbiguity-epidemics/src/network/layout.rs::ring_positions",
+        "crates/simbiguity-epidemics/src/network/layout.rs::sunflower_positions",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "ContactNetwork"
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::barabasi_albert",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::clustering_coefficient",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::contacts",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::degree_second_moment",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::erdos_renyi",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_contact_lists",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::mean_degree",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::person_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::set_positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::top_hubs",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz",
+        "crates/simbiguity-epidemics/src/network/graph.rs::finalize_adjacency"
+      ],
+      "imports": [],
+      "name": "ContactNetwork::adjacency"
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::barabasi_albert": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::positions",
+        "crates/simbiguity-epidemics/src/network/layout.rs::hub_radial_positions",
+        "crates/simbiguity-epidemics/src/network/layout.rs::relax_layout"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::barabasi_albert",
+      "namedMethods": [
+        "clear",
+        "contains",
+        "is_empty",
+        "len",
+        "min",
+        "new",
+        "push",
+        "range_u32",
+        "sort_unstable",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::clustering_coefficient": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::clustering_coefficient",
+      "namedMethods": [
+        "binary_search",
+        "index",
+        "is_empty",
+        "is_ok",
+        "len"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::contacts": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::degree",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_contact_lists",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::contacts",
+      "namedMethods": [
+        "as_slice",
+        "get",
+        "index",
+        "map_or"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::degree": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::contacts"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::degree",
+      "namedMethods": [
+        "contacts",
+        "len"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::degree_second_moment": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::excess_degree",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::degree_second_moment",
+      "namedMethods": [
+        "is_empty",
+        "iter",
+        "len",
+        "map",
+        "sum"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::barabasi_albert",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::erdos_renyi",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_contact_lists",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::mean_degree",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz",
+        "crates/simbiguity-epidemics/src/network/graph.rs::edge_count"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::barabasi_albert",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::contacts",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::erdos_renyi",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_contact_lists",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::mean_degree",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::person_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz",
+        "crates/simbiguity-epidemics/src/network/graph.rs::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::finalize_adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::positions",
+        "crates/simbiguity-epidemics/src/network/layout.rs::hub_radial_positions",
+        "crates/simbiguity-epidemics/src/network/layout.rs::relax_layout",
+        "crates/simbiguity-epidemics/src/network/layout.rs::ring_positions",
+        "crates/simbiguity-epidemics/src/network/layout.rs::sunflower_positions",
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::edge_count"
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edges": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::edge_count"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::edges",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "new",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::erdos_renyi": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::mean_degree",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::positions",
+        "crates/simbiguity-epidemics/src/network/layout.rs::relax_layout",
+        "crates/simbiguity-epidemics/src/network/layout.rs::sunflower_positions",
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::erdos_renyi",
+      "namedMethods": [
+        "chance",
+        "clamp_f64",
+        "is_finite",
+        "new",
+        "push"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::excess_degree": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::degree_second_moment",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::mean_degree"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::excess_degree",
+      "namedMethods": [
+        "degree_second_moment",
+        "mean_degree"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_contact_lists": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::contacts",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::finalize_adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::positions",
+        "crates/simbiguity-epidemics/src/network/layout.rs::sunflower_positions"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::from_contact_lists",
+      "namedMethods": [
+        "as_u32",
+        "enumerate",
+        "index",
+        "iter",
+        "len",
+        "new",
+        "push"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_edges": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::finalize_adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::positions",
+        "crates/simbiguity-epidemics/src/network/layout.rs::sunflower_positions"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::from_edges",
+      "namedMethods": [
+        "as_u32",
+        "index",
+        "new",
+        "push"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::mean_degree": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::erdos_renyi",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::excess_degree",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::edge_count"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::mean_degree",
+      "namedMethods": [
+        "is_empty",
+        "len"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::person_count": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::person_count",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::position": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::positions",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::position",
+      "namedMethods": [
+        "copied",
+        "get",
+        "index"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::barabasi_albert",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::erdos_renyi",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_contact_lists",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::position",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::set_positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz",
+        "crates/simbiguity-epidemics/src/network/graph.rs::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::barabasi_albert",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::clustering_coefficient",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::contacts",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::degree",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::degree_second_moment",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::erdos_renyi",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::excess_degree",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_contact_lists",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::mean_degree",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::person_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::top_hubs",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz",
+        "crates/simbiguity-epidemics/src/network/graph.rs::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::finalize_adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::positions",
+        "crates/simbiguity-epidemics/src/network/layout.rs::hub_radial_positions",
+        "crates/simbiguity-epidemics/src/network/layout.rs::relax_layout",
+        "crates/simbiguity-epidemics/src/network/layout.rs::ring_positions",
+        "crates/simbiguity-epidemics/src/network/layout.rs::sunflower_positions",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::positions"
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::set_positions": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::positions",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::set_positions",
+      "namedMethods": [
+        "clear",
+        "extend_from_slice",
+        "is_finite",
+        "len"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::top_hubs": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::top_hubs",
+      "namedMethods": [
+        "cmp",
+        "collect",
+        "enumerate",
+        "into_iter",
+        "iter",
+        "len",
+        "map",
+        "new",
+        "sort_by",
+        "take",
+        "then_with"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::finalize_adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::positions",
+        "crates/simbiguity-epidemics/src/network/layout.rs::ring_positions"
+      ],
+      "inherentMethod": true,
+      "name": "ContactNetwork::watts_strogatz",
+      "namedMethods": [
+        "chance",
+        "contains",
+        "is_finite",
+        "new",
+        "push",
+        "range_u32",
+        "retain",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::edge_count": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::barabasi_albert",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::erdos_renyi",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_contact_lists",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::mean_degree",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count"
+      ],
+      "name": "edge_count"
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::finalize_adjacency": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_contact_lists",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency"
+      ],
+      "name": "finalize_adjacency",
+      "namedMethods": [
+        "dedup",
+        "len",
+        "sort_unstable"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::positions": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::barabasi_albert",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::erdos_renyi",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_contact_lists",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::position",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::set_positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "positions"
+    },
+    "crates/simbiguity-epidemics/src/network/layout.rs::hub_radial_positions": {
+      "filePath": "crates/simbiguity-epidemics/src/network/layout.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::barabasi_albert",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "hub_radial_positions",
+      "namedMethods": [
+        "cmp",
+        "collect",
+        "enumerate",
+        "iter",
+        "len",
+        "map",
+        "new",
+        "sin_cos",
+        "sort_by",
+        "sqrt",
+        "then_with"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/layout.rs::relax_layout": {
+      "filePath": "crates/simbiguity-epidemics/src/network/layout.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::barabasi_albert",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::erdos_renyi",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "relax_layout",
+      "namedMethods": [
+        "abs",
+        "enumerate",
+        "fill",
+        "index",
+        "iter",
+        "iter_mut",
+        "len",
+        "max",
+        "min",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/layout.rs::ring_positions": {
+      "filePath": "crates/simbiguity-epidemics/src/network/layout.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "ring_positions",
+      "namedMethods": [
+        "new",
+        "push",
+        "sin_cos",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/layout.rs::sunflower_positions": {
+      "filePath": "crates/simbiguity-epidemics/src/network/layout.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::erdos_renyi",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_contact_lists",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_edges",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "sunflower_positions",
+      "namedMethods": [
+        "new",
+        "push",
+        "sin_cos",
+        "sqrt",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/mod.rs::HealthStatus": {
+      "filePath": "crates/simbiguity-epidemics/src/network/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::status_code",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::encode_status",
+        "crates/simbiguity-epidemics/src/interventions.rs::select_vaccination_targets",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/mod.rs::HealthStatus::Exposed",
+        "crates/simbiguity-epidemics/src/network/mod.rs::HealthStatus::Infected",
+        "crates/simbiguity-epidemics/src/network/mod.rs::HealthStatus::Recovered",
+        "crates/simbiguity-epidemics/src/network/mod.rs::HealthStatus::Susceptible",
+        "crates/simbiguity-epidemics/src/network/mod.rs::HealthStatus::Vaccinated"
+      ],
+      "name": "HealthStatus"
+    },
+    "crates/simbiguity-epidemics/src/network/mod.rs::HealthStatus::Exposed": {
+      "filePath": "crates/simbiguity-epidemics/src/network/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/mod.rs::HealthStatus"
+      ],
+      "imports": [],
+      "name": "HealthStatus::Exposed"
+    },
+    "crates/simbiguity-epidemics/src/network/mod.rs::HealthStatus::Infected": {
+      "filePath": "crates/simbiguity-epidemics/src/network/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/mod.rs::HealthStatus"
+      ],
+      "imports": [],
+      "name": "HealthStatus::Infected"
+    },
+    "crates/simbiguity-epidemics/src/network/mod.rs::HealthStatus::Recovered": {
+      "filePath": "crates/simbiguity-epidemics/src/network/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/mod.rs::HealthStatus"
+      ],
+      "imports": [],
+      "name": "HealthStatus::Recovered"
+    },
+    "crates/simbiguity-epidemics/src/network/mod.rs::HealthStatus::Susceptible": {
+      "filePath": "crates/simbiguity-epidemics/src/network/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/mod.rs::HealthStatus"
+      ],
+      "imports": [],
+      "name": "HealthStatus::Susceptible"
+    },
+    "crates/simbiguity-epidemics/src/network/mod.rs::HealthStatus::Vaccinated": {
+      "filePath": "crates/simbiguity-epidemics/src/network/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/mod.rs::HealthStatus"
+      ],
+      "imports": [],
+      "name": "HealthStatus::Vaccinated"
+    },
+    "crates/simbiguity-epidemics/src/network/mod.rs::PersonId": {
+      "filePath": "crates/simbiguity-epidemics/src/network/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::toggle_person",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::pack_network_buffers",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::pick_initial_cases",
+        "crates/simbiguity-epidemics/src/interventions.rs::select_vaccination_targets",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_2000_villagers_step",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::targeted_vaccination_beats_random",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/mod.rs::PersonId::as_u32",
+        "crates/simbiguity-epidemics/src/network/mod.rs::PersonId::index",
+        "crates/simbiguity-epidemics/src/network/mod.rs::PersonId::new"
+      ],
+      "name": "PersonId"
+    },
+    "crates/simbiguity-epidemics/src/network/mod.rs::PersonId::as_u32": {
+      "filePath": "crates/simbiguity-epidemics/src/network/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/mod.rs::PersonId"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "PersonId::as_u32"
+    },
+    "crates/simbiguity-epidemics/src/network/mod.rs::PersonId::index": {
+      "filePath": "crates/simbiguity-epidemics/src/network/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/mod.rs::PersonId"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "PersonId::index"
+    },
+    "crates/simbiguity-epidemics/src/network/mod.rs::PersonId::new": {
+      "filePath": "crates/simbiguity-epidemics/src/network/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/mod.rs::PersonId"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "PersonId::new"
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::Input": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput"
+      ],
+      "name": "Input"
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::fingerprint_sim",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::comparison",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::primary",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::apply_scene_preset",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_2000_villagers_step",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::targeted_vaccination_beats_random",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/interventions.rs::InterventionAction",
+        "crates/simbiguity-epidemics/src/interventions.rs::TimedIntervention",
+        "crates/simbiguity-epidemics/src/interventions.rs::coverage_to_count",
+        "crates/simbiguity-epidemics/src/interventions.rs::select_vaccination_targets",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/sim.rs::Input",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_exposed",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_infected",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply_action",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::collect_transmissions",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::commit_cases",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::effective_r",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::final_attack_rate",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::fire_due_interventions",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::infect_person",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::infection_pressure_at",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::is_active",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::is_isolated",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::maybe_isolate",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::nearest_person",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::new",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::restore",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::rng",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::scheduled",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::scratch_new_cases",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::snapshot",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::status_of",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::step",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::step_exposed_and_recoveries",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::vaccinate_person",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::with_rng",
+        "crates/simbiguity-epidemics/src/network/sim.rs::Snapshot",
+        "crates/simbiguity-epidemics/src/network/sim.rs::State",
+        "crates/simbiguity-epidemics/src/network/sim.rs::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::params",
+        "crates/simbiguity-epidemics/src/network/sim.rs::state",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "NetworkEpidemic"
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_exposed": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::commit_cases",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::restore",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::snapshot",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::step_exposed_and_recoveries",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::with_rng"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemic::active_exposed"
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_infected": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply_action",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::collect_transmissions",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::commit_cases",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::infect_person",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::infection_pressure_at",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::restore",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::snapshot",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::step_exposed_and_recoveries",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::with_rng"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemic::active_infected"
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/interventions.rs::InterventionAction",
+        "crates/simbiguity-epidemics/src/network/sim.rs::Input",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply_action",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::infect_person",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::scheduled",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::vaccinate_person",
+        "crates/simbiguity-epidemics/src/network/sim.rs::state",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput"
+      ],
+      "name": "NetworkEpidemic::apply",
+      "namedMethods": [
+        "apply_action",
+        "index",
+        "infect_person",
+        "is_finite",
+        "len",
+        "push",
+        "saturating_sub",
+        "vaccinate_person"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply_action": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::fire_due_interventions"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/interventions.rs::InterventionAction",
+        "crates/simbiguity-epidemics/src/interventions.rs::coverage_to_count",
+        "crates/simbiguity-epidemics/src/interventions.rs::select_vaccination_targets",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_infected",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::rng",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::vaccinate_person",
+        "crates/simbiguity-epidemics/src/network/sim.rs::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::state",
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::apply_action",
+      "namedMethods": [
+        "chance",
+        "clamp_f64",
+        "fill",
+        "index",
+        "is_finite",
+        "len",
+        "person_count",
+        "vaccinate_person"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::collect_transmissions": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::step"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_infected",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::rng",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::scratch_new_cases",
+        "crates/simbiguity-epidemics/src/network/sim.rs::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::collect_transmissions",
+      "namedMethods": [
+        "chance",
+        "clear",
+        "contacts",
+        "dedup",
+        "index",
+        "push",
+        "sort_unstable"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::commit_cases": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::step"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_exposed",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_infected",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::maybe_isolate",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::scratch_new_cases",
+        "crates/simbiguity-epidemics/src/network/sim.rs::params",
+        "crates/simbiguity-epidemics/src/network/sim.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::commit_cases",
+      "namedMethods": [
+        "index",
+        "len",
+        "maybe_isolate",
+        "push",
+        "saturating_sub"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::effective_r": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::params",
+        "crates/simbiguity-epidemics/src/network/sim.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::effective_r",
+      "namedMethods": [
+        "from",
+        "mean_degree"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::final_attack_rate": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::final_attack_rate",
+      "namedMethods": [
+        "from"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::fire_due_interventions": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::step"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply_action",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::scheduled",
+        "crates/simbiguity-epidemics/src/network/sim.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::fire_due_interventions",
+      "namedMethods": [
+        "apply_action",
+        "len",
+        "remove"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::infect_person": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_infected",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::maybe_isolate",
+        "crates/simbiguity-epidemics/src/network/sim.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::infect_person",
+      "namedMethods": [
+        "index",
+        "len",
+        "maybe_isolate",
+        "push",
+        "saturating_sub"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::infection_pressure_at": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_infected",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::is_isolated",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::params",
+        "crates/simbiguity-epidemics/src/network/sim.rs::state",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::infection_pressure_at",
+      "namedMethods": [
+        "is_finite",
+        "is_isolated",
+        "length_squared",
+        "position",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::is_active": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::step"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::is_active"
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::is_isolated": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::infection_pressure_at"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::is_isolated",
+      "namedMethods": [
+        "copied",
+        "get",
+        "index",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::maybe_isolate": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::commit_cases",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::infect_person"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::rng",
+        "crates/simbiguity-epidemics/src/network/sim.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::maybe_isolate",
+      "namedMethods": [
+        "chance"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::nearest_person": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::new",
+        "crates/simbiguity-epidemics/src/network/sim.rs::network",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::nearest_person",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "length_squared",
+        "map",
+        "new",
+        "positions",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply_action",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::collect_transmissions",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::effective_r",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::infection_pressure_at",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::nearest_person",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::new",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::with_rng",
+        "crates/simbiguity-epidemics/src/network/sim.rs::network"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/interventions.rs::TimedIntervention",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_exposed",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_infected",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::new",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::rng",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::scheduled",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::scratch_new_cases",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::with_rng",
+        "crates/simbiguity-epidemics/src/network/sim.rs::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::params",
+        "crates/simbiguity-epidemics/src/network/sim.rs::state",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::network"
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::new": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::nearest_person",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::step_exposed_and_recoveries",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::with_rng"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::with_rng",
+        "crates/simbiguity-epidemics/src/network/sim.rs::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::params",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::new",
+      "namedMethods": [
+        "new",
+        "with_rng"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::restore": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_exposed",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_infected",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::rng",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::scheduled",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::snapshot",
+        "crates/simbiguity-epidemics/src/network/sim.rs::Snapshot",
+        "crates/simbiguity-epidemics/src/network/sim.rs::params",
+        "crates/simbiguity-epidemics/src/network/sim.rs::state"
+      ],
+      "name": "NetworkEpidemic::restore",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::rng": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply_action",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::collect_transmissions",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::maybe_isolate",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::restore",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::snapshot",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::step_exposed_and_recoveries",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::with_rng"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng"
+      ],
+      "name": "NetworkEpidemic::rng"
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::scheduled": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::fire_due_interventions",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::restore",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::snapshot",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::with_rng"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/interventions.rs::TimedIntervention"
+      ],
+      "name": "NetworkEpidemic::scheduled"
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::scratch_new_cases": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::collect_transmissions",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::commit_cases",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::with_rng"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemic::scratch_new_cases"
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::snapshot": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::restore"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_exposed",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_infected",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::rng",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::scheduled",
+        "crates/simbiguity-epidemics/src/network/sim.rs::Snapshot",
+        "crates/simbiguity-epidemics/src/network/sim.rs::params",
+        "crates/simbiguity-epidemics/src/network/sim.rs::state",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot"
+      ],
+      "name": "NetworkEpidemic::snapshot",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::status_of": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::status_of",
+      "namedMethods": [
+        "copied",
+        "get",
+        "index"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::step": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::collect_transmissions",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::commit_cases",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::fire_due_interventions",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::is_active",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::step_exposed_and_recoveries",
+        "crates/simbiguity-epidemics/src/network/sim.rs::params",
+        "crates/simbiguity-epidemics/src/network/sim.rs::state",
+        "crates/simbiguity-math/src/float.rs::exp"
+      ],
+      "name": "NetworkEpidemic::step",
+      "namedMethods": [
+        "collect_transmissions",
+        "commit_cases",
+        "exp",
+        "fire_due_interventions",
+        "get",
+        "is_active",
+        "is_finite",
+        "step_exposed_and_recoveries"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::step_exposed_and_recoveries": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::step"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_exposed",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_infected",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::new",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::rng",
+        "crates/simbiguity-epidemics/src/network/sim.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::step_exposed_and_recoveries",
+      "namedMethods": [
+        "chance",
+        "index",
+        "is_empty",
+        "len",
+        "new",
+        "push",
+        "saturating_sub",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::vaccinate_person": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply_action"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::vaccinate_person",
+      "namedMethods": [
+        "index",
+        "len",
+        "saturating_sub"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::with_rng": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::new"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_exposed",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::active_infected",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::new",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::rng",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::scheduled",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::scratch_new_cases",
+        "crates/simbiguity-epidemics/src/network/sim.rs::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::params",
+        "crates/simbiguity-epidemics/src/network/sim.rs::state",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemic::with_rng",
+      "namedMethods": [
+        "as_u32",
+        "index",
+        "len",
+        "new",
+        "person_count",
+        "push",
+        "saturating_sub",
+        "sort_unstable"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::Snapshot": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::restore",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::snapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot"
+      ],
+      "name": "Snapshot"
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::State": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::state"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "name": "State"
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::network": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply_action",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::collect_transmissions",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::effective_r",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::infection_pressure_at",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::nearest_person",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::new",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::with_rng"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network"
+      ],
+      "name": "network"
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::params": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::commit_cases",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::effective_r",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::infection_pressure_at",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::new",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::restore",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::snapshot",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::step",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::with_rng"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams"
+      ],
+      "name": "params"
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs::state": {
+      "filePath": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply_action",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::collect_transmissions",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::commit_cases",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::effective_r",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::final_attack_rate",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::fire_due_interventions",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::infect_person",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::infection_pressure_at",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::is_active",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::is_isolated",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::maybe_isolate",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::restore",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::snapshot",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::status_of",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::step",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::step_exposed_and_recoveries",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::vaccinate_person",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::with_rng"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/sim.rs::State"
+      ],
+      "name": "state"
+    },
+    "crates/simbiguity-epidemics/src/network/tests.rs::SnapshotStateRef": {
+      "filePath": "crates/simbiguity-epidemics/src/network/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/tests.rs::SnapshotStateRef::state_ref",
+        "crates/simbiguity-epidemics/src/network/tests.rs::super::NetworkEpidemicSnapshot::state_ref"
+      ],
+      "name": "SnapshotStateRef"
+    },
+    "crates/simbiguity-epidemics/src/network/tests.rs::SnapshotStateRef::state_ref": {
+      "filePath": "crates/simbiguity-epidemics/src/network/tests.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/tests.rs::SnapshotStateRef",
+        "crates/simbiguity-epidemics/src/network/tests.rs::network_epidemic_seir_interventions_and_queries",
+        "crates/simbiguity-epidemics/src/network/tests.rs::super::NetworkEpidemicSnapshot::state_ref"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/tests.rs::super::NetworkEpidemicSnapshot::state_ref"
+      ],
+      "name": "SnapshotStateRef::state_ref"
+    },
+    "crates/simbiguity-epidemics/src/network/tests.rs::__file_root__": {
+      "filePath": "crates/simbiguity-epidemics/src/network/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-core/src/simulation.rs::Snapshot"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-epidemics/src/network/tests.rs::contact_network_constructors_metrics_and_positions": {
+      "filePath": "crates/simbiguity-epidemics/src/network/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "contact_network_constructors_metrics_and_positions",
+      "namedMethods": [
+        "barabasi_albert",
+        "clustering_coefficient",
+        "contacts",
+        "contains",
+        "degree",
+        "degree_second_moment",
+        "edge_count",
+        "edges",
+        "erdos_renyi",
+        "excess_degree",
+        "from_contact_lists",
+        "from_edges",
+        "len",
+        "mean_degree",
+        "new",
+        "person_count",
+        "position",
+        "positions",
+        "set_positions",
+        "top_hubs",
+        "unwrap",
+        "watts_strogatz"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/tests.rs::network_epidemic_seir_interventions_and_queries": {
+      "filePath": "crates/simbiguity-epidemics/src/network/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/interventions.rs::InterventionAction",
+        "crates/simbiguity-epidemics/src/interventions.rs::TimedIntervention",
+        "crates/simbiguity-epidemics/src/interventions.rs::VaccinationStrategy",
+        "crates/simbiguity-epidemics/src/network/tests.rs::SnapshotStateRef::state_ref",
+        "crates/simbiguity-epidemics/src/network/tests.rs::super::NetworkEpidemicSnapshot::state_ref",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "network_epidemic_seir_interventions_and_queries",
+      "namedMethods": [
+        "abs",
+        "apply",
+        "clone",
+        "collect",
+        "effective_r",
+        "from_r0",
+        "infection_pressure_at",
+        "is_active",
+        "is_isolated",
+        "isolated",
+        "map",
+        "nearest_person",
+        "new",
+        "params",
+        "restore",
+        "set_positions",
+        "snapshot",
+        "state",
+        "state_ref",
+        "status_of",
+        "step",
+        "transmission_scale",
+        "unwrap",
+        "vaccinated",
+        "watts_strogatz",
+        "with_isolation_reduction",
+        "with_latency"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/tests.rs::super::NetworkEpidemicSnapshot::state_ref": {
+      "filePath": "crates/simbiguity-epidemics/src/network/tests.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/tests.rs::SnapshotStateRef",
+        "crates/simbiguity-epidemics/src/network/tests.rs::SnapshotStateRef::state_ref",
+        "crates/simbiguity-epidemics/src/network/tests.rs::network_epidemic_seir_interventions_and_queries"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/tests.rs::SnapshotStateRef::state_ref"
+      ],
+      "name": "super::NetworkEpidemicSnapshot::state_ref"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::toggle_person",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::apply_scene_preset",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/network/sim.rs::Input",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::apply",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::targeted_vaccination_beats_random",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/interventions.rs::TimedIntervention",
+        "crates/simbiguity-epidemics/src/interventions.rs::VaccinationStrategy",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput::InfectPerson",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput::IsolatePerson",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput::Schedule",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput::SetDistancing",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput::SetIsolationRate",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput::Vaccinate",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput::VaccinatePerson"
+      ],
+      "name": "NetworkEpidemicInput"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput::InfectPerson": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicInput::InfectPerson"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput::IsolatePerson": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicInput::IsolatePerson"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput::Schedule": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/interventions.rs::TimedIntervention"
+      ],
+      "name": "NetworkEpidemicInput::Schedule"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput::SetDistancing": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicInput::SetDistancing"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput::SetIsolationRate": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicInput::SetIsolationRate"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput::Vaccinate": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/interventions.rs::VaccinationStrategy"
+      ],
+      "name": "NetworkEpidemicInput::Vaccinate"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput::VaccinatePerson": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicInput"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicInput::VaccinatePerson"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::new",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::with_rng",
+        "crates/simbiguity-epidemics/src/network/sim.rs::params",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot::params",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_2000_villagers_step",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::targeted_vaccination_beats_random",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::beta_per_contact",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::from_r0",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::gamma",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::isolation_reduction",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::new",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::sigma",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::with_isolation_reduction",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::with_latency"
+      ],
+      "name": "NetworkEpidemicParams"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::beta_per_contact": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::new"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicParams::beta_per_contact"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::from_r0": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::gamma",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::new"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemicParams::from_r0",
+      "namedMethods": [
+        "is_finite",
+        "new"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::gamma": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::from_r0",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::new"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicParams::gamma"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::isolation_reduction": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::new",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::with_isolation_reduction"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicParams::isolation_reduction"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::new": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::from_r0"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::beta_per_contact",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::gamma",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::isolation_reduction",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::sigma"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemicParams::new",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::sigma": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::new",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::with_latency"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicParams::sigma"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::with_isolation_reduction": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::isolation_reduction"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemicParams::with_isolation_reduction",
+      "namedMethods": [
+        "contains",
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::with_latency": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::sigma"
+      ],
+      "inherentMethod": true,
+      "name": "NetworkEpidemicParams::with_latency",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::snapshot",
+        "crates/simbiguity-epidemics/src/network/sim.rs::Snapshot",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-epidemics/src/interventions.rs::TimedIntervention",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot::active_exposed",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot::active_infected",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot::params",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot::rng",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot::scheduled",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot::state",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "name": "NetworkEpidemicSnapshot"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot::active_exposed": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicSnapshot::active_exposed"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot::active_infected": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicSnapshot::active_infected"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot::params": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams"
+      ],
+      "name": "NetworkEpidemicSnapshot::params"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot::rng": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng"
+      ],
+      "name": "NetworkEpidemicSnapshot::rng"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot::scheduled": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/interventions.rs::TimedIntervention"
+      ],
+      "name": "NetworkEpidemicSnapshot::scheduled"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot::state": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "name": "NetworkEpidemicSnapshot::state"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::network",
+        "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::with_rng",
+        "crates/simbiguity-epidemics/src/network/sim.rs::State",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicSnapshot::state",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::exposed",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::infected",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::isolated",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::isolated_flags",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::isolation_rate",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::peak_infected",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::recovered",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::statuses",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::susceptible",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::time",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::total_ever_infected",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::total_population",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::transmission_scale",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::vaccinated"
+      ],
+      "name": "NetworkEpidemicState"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::exposed": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicState::exposed"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::infected": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicState::infected"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::isolated": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicState::isolated"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::isolated_flags": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicState::isolated_flags"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::isolation_rate": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicState::isolation_rate"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::peak_infected": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicState::peak_infected"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::recovered": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicState::recovered"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::statuses": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicState::statuses"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::susceptible": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicState::susceptible"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::time": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicState::time"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::total_ever_infected": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicState::total_ever_infected"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::total_population": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicState::total_population"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::transmission_scale": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicState::transmission_scale"
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState::vaccinated": {
+      "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicState"
+      ],
+      "imports": [],
+      "name": "NetworkEpidemicState::vaccinated"
+    }
+  },
+  "files": {
+    "crates/simbiguity-epidemics/src/network/graph.rs": {
+      "declaredBy": [
+        "crates/simbiguity-epidemics/src/network/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs",
+        "crates/simbiguity-epidemics/src/interventions.rs",
+        "crates/simbiguity-epidemics/src/lib.rs",
+        "crates/simbiguity-epidemics/src/network/mod.rs",
+        "crates/simbiguity-epidemics/src/network/mod.rs",
+        "crates/simbiguity-epidemics/src/network/sim.rs",
+        "crates/simbiguity-epidemics/tests/acceptance.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-epidemics/src/error.rs",
+        "crates/simbiguity-epidemics/src/network/layout.rs",
+        "crates/simbiguity-epidemics/src/network/layout.rs",
+        "crates/simbiguity-epidemics/src/network/layout.rs",
+        "crates/simbiguity-epidemics/src/network/layout.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/layout.rs": {
+      "declaredBy": [
+        "crates/simbiguity-epidemics/src/network/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs",
+        "crates/simbiguity-epidemics/src/network/graph.rs",
+        "crates/simbiguity-epidemics/src/network/graph.rs",
+        "crates/simbiguity-epidemics/src/network/graph.rs",
+        "crates/simbiguity-epidemics/src/network/mod.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/mod.rs": {
+      "declaredBy": [
+        "crates/simbiguity-epidemics/src/lib.rs"
+      ],
+      "declaresModules": [
+        "crates/simbiguity-epidemics/src/network/graph.rs",
+        "crates/simbiguity-epidemics/src/network/layout.rs",
+        "crates/simbiguity-epidemics/src/network/sim.rs",
+        "crates/simbiguity-epidemics/src/network/tests.rs",
+        "crates/simbiguity-epidemics/src/network/types.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs",
+        "crates/simbiguity-epidemics/src/interventions.rs",
+        "crates/simbiguity-epidemics/src/interventions.rs",
+        "crates/simbiguity-epidemics/src/lib.rs",
+        "crates/simbiguity-epidemics/src/lib.rs",
+        "crates/simbiguity-epidemics/src/lib.rs",
+        "crates/simbiguity-epidemics/tests/acceptance.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/network/graph.rs",
+        "crates/simbiguity-epidemics/src/network/graph.rs",
+        "crates/simbiguity-epidemics/src/network/layout.rs",
+        "crates/simbiguity-epidemics/src/network/sim.rs",
+        "crates/simbiguity-epidemics/src/network/sim.rs",
+        "crates/simbiguity-epidemics/src/network/tests.rs",
+        "crates/simbiguity-epidemics/src/network/types.rs",
+        "crates/simbiguity-epidemics/src/network/types.rs",
+        "crates/simbiguity-epidemics/src/network/types.rs",
+        "crates/simbiguity-epidemics/src/network/types.rs",
+        "crates/simbiguity-epidemics/src/network/types.rs"
+      ],
+      "testGatedModules": [
+        "crates/simbiguity-epidemics/src/network/tests.rs"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/sim.rs": {
+      "declaredBy": [
+        "crates/simbiguity-epidemics/src/network/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs",
+        "crates/simbiguity-epidemics/src/lib.rs",
+        "crates/simbiguity-epidemics/src/network/mod.rs",
+        "crates/simbiguity-epidemics/src/network/mod.rs",
+        "crates/simbiguity-epidemics/tests/acceptance.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-epidemics/src/error.rs",
+        "crates/simbiguity-epidemics/src/interventions.rs",
+        "crates/simbiguity-epidemics/src/interventions.rs",
+        "crates/simbiguity-epidemics/src/interventions.rs",
+        "crates/simbiguity-epidemics/src/interventions.rs",
+        "crates/simbiguity-epidemics/src/network/graph.rs",
+        "crates/simbiguity-epidemics/src/network/types.rs",
+        "crates/simbiguity-epidemics/src/network/types.rs",
+        "crates/simbiguity-epidemics/src/network/types.rs",
+        "crates/simbiguity-epidemics/src/network/types.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/tests.rs": {
+      "declaredBy": [
+        "crates/simbiguity-epidemics/src/network/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/mod.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-epidemics/src/error.rs",
+        "crates/simbiguity-epidemics/src/interventions.rs",
+        "crates/simbiguity-epidemics/src/interventions.rs",
+        "crates/simbiguity-epidemics/src/interventions.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/network/types.rs": {
+      "declaredBy": [
+        "crates/simbiguity-epidemics/src/network/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/determinism.rs",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs",
+        "crates/simbiguity-epidemics/src/lib.rs",
+        "crates/simbiguity-epidemics/src/lib.rs",
+        "crates/simbiguity-epidemics/src/lib.rs",
+        "crates/simbiguity-epidemics/src/lib.rs",
+        "crates/simbiguity-epidemics/src/network/mod.rs",
+        "crates/simbiguity-epidemics/src/network/mod.rs",
+        "crates/simbiguity-epidemics/src/network/mod.rs",
+        "crates/simbiguity-epidemics/src/network/mod.rs",
+        "crates/simbiguity-epidemics/src/network/mod.rs",
+        "crates/simbiguity-epidemics/src/network/sim.rs",
+        "crates/simbiguity-epidemics/src/network/sim.rs",
+        "crates/simbiguity-epidemics/src/network/sim.rs",
+        "crates/simbiguity-epidemics/src/network/sim.rs",
+        "crates/simbiguity-epidemics/tests/acceptance.rs",
+        "crates/simbiguity-epidemics/tests/acceptance.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-epidemics/src/error.rs",
+        "crates/simbiguity-epidemics/src/interventions.rs",
+        "crates/simbiguity-epidemics/src/interventions.rs"
+      ]
+    }
+  }
+}

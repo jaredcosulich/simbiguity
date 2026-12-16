@@ -90,6 +90,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::compute_sky_lighting",
         "crates/simbiguity-sky/src/atmosphere.rs::sunlight",
+        "crates/simbiguity-surf-wasm/src/lighting.rs::apply_coastal_lighting",
         "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
         "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting"
       ],
@@ -101,6 +102,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::compute_sky_lighting",
         "crates/simbiguity-sky/src/atmosphere.rs::sunlight",
+        "crates/simbiguity-surf-wasm/src/lighting.rs::apply_coastal_lighting",
         "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
         "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting"
       ],
@@ -152,6 +154,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::compute_sky_lighting",
         "crates/simbiguity-sky/src/atmosphere.rs::sunlight",
+        "crates/simbiguity-surf-wasm/src/lighting.rs::apply_coastal_lighting",
         "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
         "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting"
       ],
@@ -171,10 +174,14 @@
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::cloud_over",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors",
+        "crates/simbiguity-rivers-wasm/src/scene.rs::apply_valley_lighting",
         "crates/simbiguity-sky/src/lib.rs::__file_root__",
         "crates/simbiguity-snow-wasm/src/presets.rs::sample_forcing",
+        "crates/simbiguity-surf-wasm/src/lighting.rs::apply_coastal_lighting",
         "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
-        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting"
+        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::set_parcel"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::exp",
@@ -317,7 +324,9 @@
     "crates/simbiguity-sky/src/coords.rs::apparent_sidereal_time": {
       "filePath": "crates/simbiguity-sky/src/coords.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_equilibrium_bulge_ring",
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd"
       ],
       "imports": [
         "crates/simbiguity-sky/src/coords.rs::greenwich_sidereal_time",
@@ -328,8 +337,10 @@
     "crates/simbiguity-sky/src/coords.rs::ecliptic_to_equatorial": {
       "filePath": "crates/simbiguity-sky/src/coords.rs",
       "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_equilibrium_bulge_ring",
         "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
-        "crates/simbiguity-sky/src/moon.rs::phase_from"
+        "crates/simbiguity-sky/src/moon.rs::phase_from",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::asin",
@@ -389,7 +400,8 @@
       "importedBy": [
         "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal",
         "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
-        "crates/simbiguity-sky/src/moon.rs::topocentric_shift"
+        "crates/simbiguity-sky/src/moon.rs::topocentric_shift",
+        "crates/simbiguity-sky/src/tides.rs::cos_zenith_angle"
       ],
       "imports": [
         "crates/simbiguity-sky/src/coords.rs::wrap_180",
@@ -403,6 +415,7 @@
     "crates/simbiguity-sky/src/coords.rs::julian_centuries": {
       "filePath": "crates/simbiguity-sky/src/coords.rs",
       "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_equilibrium_bulge_ring",
         "crates/simbiguity-sky/src/coords.rs::greenwich_sidereal_time",
         "crates/simbiguity-sky/src/moon.rs::moon_ecliptic",
         "crates/simbiguity-sky/src/moon.rs::moon_phase_jd",
@@ -410,7 +423,10 @@
         "crates/simbiguity-sky/src/moon.rs::sun_ecliptic",
         "crates/simbiguity-sky/src/stars.rs::Star",
         "crates/simbiguity-sky/src/stars.rs::precess_from_j2000",
-        "crates/simbiguity-sky/src/sun.rs::declination_and_eot"
+        "crates/simbiguity-sky/src/sun.rs::declination_and_eot",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
       ],
       "imports": [
         "crates/simbiguity-sky/src/sun.rs::DAYS_PER_CENTURY",
@@ -421,9 +437,11 @@
     "crates/simbiguity-sky/src/coords.rs::mean_obliquity": {
       "filePath": "crates/simbiguity-sky/src/coords.rs",
       "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_equilibrium_bulge_ring",
         "crates/simbiguity-sky/src/moon.rs::moon_phase_jd",
         "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
-        "crates/simbiguity-sky/src/sun.rs::declination_and_eot"
+        "crates/simbiguity-sky/src/sun.rs::declination_and_eot",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd"
       ],
       "imports": [],
       "name": "mean_obliquity"
@@ -431,8 +449,10 @@
     "crates/simbiguity-sky/src/coords.rs::nutation": {
       "filePath": "crates/simbiguity-sky/src/coords.rs",
       "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_equilibrium_bulge_ring",
         "crates/simbiguity-sky/src/moon.rs::moon_phase_jd",
-        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd"
       ],
       "imports": [
         "crates/simbiguity-sky/src/sun.rs::sin_cos_deg"
@@ -461,9 +481,11 @@
     "crates/simbiguity-sky/src/coords.rs::wrap_180": {
       "filePath": "crates/simbiguity-sky/src/coords.rs",
       "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_equilibrium_bulge_ring",
         "crates/simbiguity-sky/src/coords.rs::hour_angle",
         "crates/simbiguity-sky/src/moon.rs::MoonPhase",
-        "crates/simbiguity-sky/src/moon.rs::MoonPhase::name"
+        "crates/simbiguity-sky/src/moon.rs::MoonPhase::name",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::floor"
@@ -475,6 +497,13 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_scene",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky",
+        "crates/simbiguity-sky-wasm/src/lib.rs::set_error",
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_equilibrium_bulge_ring",
+        "crates/simbiguity-sky-wasm/src/lib.rs::station_by_index",
+        "crates/simbiguity-sky-wasm/src/lib.rs::write_sky_error",
+        "crates/simbiguity-sky/examples/sky_quickstart.rs::equinox_noon",
+        "crates/simbiguity-sky/examples/sky_quickstart.rs::main",
+        "crates/simbiguity-sky/examples/sky_quickstart.rs::run",
         "crates/simbiguity-sky/src/atmosphere.rs::sunlight",
         "crates/simbiguity-sky/src/error.rs::SkyError::fmt",
         "crates/simbiguity-sky/src/error.rs::in_range",
@@ -501,6 +530,15 @@
         "crates/simbiguity-sky/src/sun.rs::UtcDateTime::validate",
         "crates/simbiguity-sky/src/sun.rs::day_times",
         "crates/simbiguity-sky/src/sun.rs::solar_position",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::new",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::new",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide",
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range",
+        "crates/simbiguity-sky/src/tides.rs::julian_day_to_utc",
+        "crates/simbiguity-sky/src/tides.rs::next_high_low",
+        "crates/simbiguity-sky/src/tides.rs::predict",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -615,14 +653,31 @@
         "crates/simbiguity-sky/src/sun.rs::SolarPosition",
         "crates/simbiguity-sky/src/sun.rs::UtcDateTime",
         "crates/simbiguity-sky/src/sun.rs::day_times",
-        "crates/simbiguity-sky/src/sun.rs::solar_position"
+        "crates/simbiguity-sky/src/sun.rs::solar_position",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide",
+        "crates/simbiguity-sky/src/tides.rs::NextTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremumKind",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::constituent_period_hours",
+        "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide",
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range",
+        "crates/simbiguity-sky/src/tides.rs::next_high_low",
+        "crates/simbiguity-sky/src/tides.rs::pensacola_station",
+        "crates/simbiguity-sky/src/tides.rs::predict",
+        "crates/simbiguity-sky/src/tides.rs::san_francisco_station"
       ],
       "name": "__file_root__"
     },
     "crates/simbiguity-sky/src/moon.rs::AU_KM": {
       "filePath": "crates/simbiguity-sky/src/moon.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/moon.rs::sun_ecliptic"
+        "crates/simbiguity-sky/src/moon.rs::sun_ecliptic",
+        "crates/simbiguity-sky/src/tides.rs::mean_solar_equilibrium_amplitude"
       ],
       "imports": [],
       "name": "AU_KM"
@@ -646,7 +701,8 @@
     "crates/simbiguity-sky/src/moon.rs::EARTH_RADIUS_KM": {
       "filePath": "crates/simbiguity-sky/src/moon.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide_body"
       ],
       "imports": [],
       "name": "EARTH_RADIUS_KM"
@@ -749,7 +805,8 @@
     "crates/simbiguity-sky/src/moon.rs::MOON_MEAN_DISTANCE_KM": {
       "filePath": "crates/simbiguity-sky/src/moon.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic"
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic",
+        "crates/simbiguity-sky/src/tides.rs::mean_lunar_equilibrium_amplitude"
       ],
       "imports": [],
       "name": "MOON_MEAN_DISTANCE_KM"
@@ -1282,7 +1339,8 @@
     "crates/simbiguity-sky/src/moon.rs::lunar_arguments": {
       "filePath": "crates/simbiguity-sky/src/moon.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic"
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic",
+        "crates/simbiguity-sky/src/tides.rs::astro_angles"
       ],
       "imports": [
         "crates/simbiguity-sky/src/moon.rs::LunarArguments",
@@ -1298,8 +1356,10 @@
     "crates/simbiguity-sky/src/moon.rs::moon_ecliptic": {
       "filePath": "crates/simbiguity-sky/src/moon.rs",
       "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_equilibrium_bulge_ring",
         "crates/simbiguity-sky/src/moon.rs::moon_phase_jd",
-        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd"
       ],
       "imports": [
         "crates/simbiguity-sky/src/coords.rs::julian_centuries",
@@ -1520,8 +1580,11 @@
     "crates/simbiguity-sky/src/moon.rs::sun_ecliptic": {
       "filePath": "crates/simbiguity-sky/src/moon.rs",
       "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/tests.rs::earth_sun_direction_matches_simbiguity_sky_ephemeris",
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_equilibrium_bulge_ring",
         "crates/simbiguity-sky/src/moon.rs::moon_phase_jd",
-        "crates/simbiguity-sky/src/moon.rs::moon_position_jd"
+        "crates/simbiguity-sky/src/moon.rs::moon_position_jd",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd"
       ],
       "imports": [
         "crates/simbiguity-sky/src/coords.rs::julian_centuries",
@@ -1651,6 +1714,9 @@
     "crates/simbiguity-sky/src/night.rs::NIGHT_GLOW_LUX": {
       "filePath": "crates/simbiguity-sky/src/night.rs",
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/scene_build.rs::configure_look_and_lighting",
+        "crates/simbiguity-fireflies-wasm/src/sky.rs::meadow_ev100",
+        "crates/simbiguity-fireflies-wasm/src/sky.rs::sync_night_sky_to_scene",
         "crates/simbiguity-sky/src/night.rs::night_sky_jd"
       ],
       "imports": [],
@@ -1659,6 +1725,13 @@
     "crates/simbiguity-sky/src/night.rs::NightSky": {
       "filePath": "crates/simbiguity-sky/src/night.rs",
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/readouts.rs::swarm_fingerprint",
+        "crates/simbiguity-fireflies-wasm/src/readouts.rs::write_readouts_json",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::night",
+        "crates/simbiguity-fireflies-wasm/src/scene_build.rs::assemble_meadow_scene",
+        "crates/simbiguity-fireflies-wasm/src/scene_build.rs::configure_look_and_lighting",
+        "crates/simbiguity-fireflies-wasm/src/sky.rs::sync_night_sky_to_scene",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky::night",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::room_beam",
@@ -1829,6 +1902,8 @@
     "crates/simbiguity-sky/src/night.rs::night_sky": {
       "filePath": "crates/simbiguity-sky/src/night.rs",
       "importedBy": [
+        "crates/simbiguity-sky-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_night_sky",
         "crates/simbiguity-sky/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1846,6 +1921,10 @@
     "crates/simbiguity-sky/src/night.rs::night_sky_jd": {
       "filePath": "crates/simbiguity-sky/src/night.rs",
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::from_config",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::mesh_version",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::set_night",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky",
         "crates/simbiguity-sky/src/night.rs::night_sky"
       ],
@@ -1888,6 +1967,7 @@
     "crates/simbiguity-sky/src/preetham.rs::PreethamSky": {
       "filePath": "crates/simbiguity-sky/src/preetham.rs",
       "importedBy": [
+        "crates/simbiguity-avalanche-wasm/src/lighting.rs::build_alpine_ibl",
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::compute_sky_lighting",
         "crates/simbiguity-render-wasm/src/lighting_scenes.rs::outdoor_preetham_ibl",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::room_sky_ibl",
@@ -2391,6 +2471,9 @@
     "crates/simbiguity-sky/src/stars.rs::Star": {
       "filePath": "crates/simbiguity-sky/src/stars.rs",
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::stars",
+        "crates/simbiguity-fireflies-wasm/src/sky.rs::sync_night_sky_to_scene",
         "crates/simbiguity-sky/src/lib.rs::__file_root__",
         "crates/simbiguity-sky/src/stars.rs::VisibleStar",
         "crates/simbiguity-sky/src/stars.rs::VisibleStar::star",
@@ -2625,6 +2708,10 @@
     "crates/simbiguity-sky/src/stars.rs::bright_stars": {
       "filePath": "crates/simbiguity-sky/src/stars.rs",
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::from_config",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::add_bright_star_background",
         "crates/simbiguity-sky/src/lib.rs::__file_root__",
         "crates/simbiguity-sky/src/stars.rs::Star"
       ],
@@ -2737,7 +2824,9 @@
     },
     "crates/simbiguity-sky/src/stars.rs::stars_above_horizon": {
       "filePath": "crates/simbiguity-sky/src/stars.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/sky.rs::sync_night_sky_to_scene"
+      ],
       "imports": [
         "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal",
         "crates/simbiguity-sky/src/coords.rs::greenwich_sidereal_time",
@@ -2761,7 +2850,9 @@
     "crates/simbiguity-sky/src/sun.rs::DAYS_PER_CENTURY": {
       "filePath": "crates/simbiguity-sky/src/sun.rs",
       "importedBy": [
-        "crates/simbiguity-sky/src/coords.rs::julian_centuries"
+        "crates/simbiguity-sky/src/coords.rs::julian_centuries",
+        "crates/simbiguity-sky/src/tides.rs::HOURS_PER_CENTURY",
+        "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour"
       ],
       "imports": [],
       "name": "DAYS_PER_CENTURY"
@@ -2860,7 +2951,8 @@
     "crates/simbiguity-sky/src/sun.rs::GEOMETRIC_HORIZON": {
       "filePath": "crates/simbiguity-sky/src/sun.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky"
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky",
+        "crates/simbiguity-sky/examples/sky_quickstart.rs::equinox_noon"
       ],
       "imports": [],
       "name": "GEOMETRIC_HORIZON"
@@ -2879,10 +2971,20 @@
     "crates/simbiguity-sky/src/sun.rs::Place": {
       "filePath": "crates/simbiguity-sky/src/sun.rs",
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/presets.rs::smoky_mountains_place",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::place",
+        "crates/simbiguity-fireflies-wasm/src/sky.rs::sync_night_sky_to_scene",
         "crates/simbiguity-plants-wasm/src/presets.rs::compute_sun",
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::compute_sky_lighting",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors",
+        "crates/simbiguity-sky-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_night_sky",
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_equilibrium",
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_equilibrium_bulge_ring",
+        "crates/simbiguity-sky/examples/sky_quickstart.rs::equinox_noon",
+        "crates/simbiguity-sky/examples/sky_quickstart.rs::run",
         "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal",
         "crates/simbiguity-sky/src/coords.rs::hour_angle",
         "crates/simbiguity-sky/src/lib.rs::__file_root__",
@@ -2901,6 +3003,15 @@
         "crates/simbiguity-sky/src/sun.rs::day_times",
         "crates/simbiguity-sky/src/sun.rs::solar_position",
         "crates/simbiguity-sky/src/sun.rs::solar_position_jd",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::new",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::place",
+        "crates/simbiguity-sky/src/tides.rs::cos_zenith_angle",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide_jd",
+        "crates/simbiguity-sky/src/tides.rs::station_fixture",
+        "crates/simbiguity-sky/src/tides.rs::unreachable_safe_place",
         "crates/simbiguity-snow-wasm/src/presets.rs::sample_forcing",
         "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
         "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting",
@@ -3193,6 +3304,12 @@
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::compute_sky_lighting",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors",
+        "crates/simbiguity-sky-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_night_sky",
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_equilibrium",
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_equilibrium_bulge_ring",
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_station_predict",
+        "crates/simbiguity-sky/examples/sky_quickstart.rs::equinox_noon",
         "crates/simbiguity-sky/src/lib.rs::__file_root__",
         "crates/simbiguity-sky/src/moon.rs::moon_position",
         "crates/simbiguity-sky/src/moon.rs::moon_times",
@@ -3200,6 +3317,14 @@
         "crates/simbiguity-sky/src/sun.rs::UtcDateTime::new",
         "crates/simbiguity-sky/src/sun.rs::day_times",
         "crates/simbiguity-sky/src/sun.rs::solar_position",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum::when",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide",
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range",
+        "crates/simbiguity-sky/src/tides.rs::julian_day_to_utc",
+        "crates/simbiguity-sky/src/tides.rs::next_high_low",
+        "crates/simbiguity-sky/src/tides.rs::predict",
+        "crates/simbiguity-sky/tests/validation.rs::noaa_boston_july_2025_rms",
         "crates/simbiguity-snow-wasm/src/presets.rs::sample_forcing",
         "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
         "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting",
@@ -3344,6 +3469,7 @@
       "filePath": "crates/simbiguity-sky/src/sun.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky",
+        "crates/simbiguity-sky/examples/sky_quickstart.rs::equinox_noon",
         "crates/simbiguity-sky/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -3524,7 +3650,10 @@
         "crates/simbiguity-sky/src/sun.rs::day_times",
         "crates/simbiguity-sky/src/sun.rs::declination_and_eot",
         "crates/simbiguity-sky/src/sun.rs::horizon_coordinates",
-        "crates/simbiguity-sky/src/sun.rs::sun_orbit"
+        "crates/simbiguity-sky/src/sun.rs::sun_orbit",
+        "crates/simbiguity-sky/src/tides.rs::cos_zenith_angle",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction",
+        "crates/simbiguity-sky/src/tides.rs::predict_jd"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::sin_cos"
@@ -3539,6 +3668,7 @@
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/presets.rs::compute_sun",
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::compute_sky_lighting",
+        "crates/simbiguity-sky/examples/sky_quickstart.rs::equinox_noon",
         "crates/simbiguity-sky/src/lib.rs::__file_root__",
         "crates/simbiguity-snow-wasm/src/presets.rs::sample_forcing",
         "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
@@ -3616,12 +3746,1636 @@
         "crates/simbiguity-sky/src/stars.rs::precess_from_j2000",
         "crates/simbiguity-sky/src/sun.rs::declination_and_eot",
         "crates/simbiguity-sky/src/sun.rs::horizon_coordinates",
-        "crates/simbiguity-sky/src/sun.rs::solar_position_jd"
+        "crates/simbiguity-sky/src/sun.rs::solar_position_jd",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::new",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction",
+        "crates/simbiguity-sky/src/tides.rs::station_fixture"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::floor"
       ],
       "name": "wrap_360"
+    },
+    "crates/simbiguity-sky/src/tides.rs::AstroAngles": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::astro_angles"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::h",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::n",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::p",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::pp",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::s"
+      ],
+      "name": "AstroAngles"
+    },
+    "crates/simbiguity-sky/src/tides.rs::AstroAngles::h": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles",
+        "crates/simbiguity-sky/src/tides.rs::astro_angles",
+        "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg"
+      ],
+      "imports": [],
+      "name": "AstroAngles::h"
+    },
+    "crates/simbiguity-sky/src/tides.rs::AstroAngles::n": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles",
+        "crates/simbiguity-sky/src/tides.rs::astro_angles",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "imports": [],
+      "name": "AstroAngles::n"
+    },
+    "crates/simbiguity-sky/src/tides.rs::AstroAngles::p": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles",
+        "crates/simbiguity-sky/src/tides.rs::astro_angles",
+        "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg",
+        "crates/simbiguity-sky/src/tides.rs::unreachable_safe_place"
+      ],
+      "imports": [],
+      "name": "AstroAngles::p"
+    },
+    "crates/simbiguity-sky/src/tides.rs::AstroAngles::pp": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles",
+        "crates/simbiguity-sky/src/tides.rs::astro_angles",
+        "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg"
+      ],
+      "imports": [],
+      "name": "AstroAngles::pp"
+    },
+    "crates/simbiguity-sky/src/tides.rs::AstroAngles::s": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::spec",
+        "crates/simbiguity-sky/src/tides.rs::astro_angles",
+        "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg"
+      ],
+      "imports": [],
+      "name": "AstroAngles::s"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs::constituent_index",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::amplitude",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::form_number",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::id",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::new",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::constituent_period_hours",
+        "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction",
+        "crates/simbiguity-sky/src/tides.rs::pensacola_station",
+        "crates/simbiguity-sky/src/tides.rs::san_francisco_station",
+        "crates/simbiguity-sky/src/tides.rs::station_fixture"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::s",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::J1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::K1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::K2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::L2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::M2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::M4",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::M6",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::MS4",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Mf",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Mm",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Mu2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::N2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Nu2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::O1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::OO1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::P1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Q1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::S1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::S2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::S4",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Sa",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Ssa",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::T2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::TwoN2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::spec",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_h",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_p",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_pp",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_s",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_t",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::offset_deg",
+        "crates/simbiguity-sky/src/tides.rs::SPECS"
+      ],
+      "name": "ConstituentId"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::J1": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "imports": [],
+      "name": "ConstituentId::J1"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::K1": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::form_number",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction",
+        "crates/simbiguity-sky/src/tides.rs::pensacola_station",
+        "crates/simbiguity-sky/src/tides.rs::san_francisco_station"
+      ],
+      "imports": [],
+      "name": "ConstituentId::K1"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::K2": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction",
+        "crates/simbiguity-sky/src/tides.rs::san_francisco_station"
+      ],
+      "imports": [],
+      "name": "ConstituentId::K2"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::L2": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "imports": [],
+      "name": "ConstituentId::L2"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::M2": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::form_number",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction",
+        "crates/simbiguity-sky/src/tides.rs::pensacola_station",
+        "crates/simbiguity-sky/src/tides.rs::san_francisco_station"
+      ],
+      "imports": [],
+      "name": "ConstituentId::M2"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::M4": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction",
+        "crates/simbiguity-sky/src/tides.rs::san_francisco_station"
+      ],
+      "imports": [],
+      "name": "ConstituentId::M4"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::M6": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "imports": [],
+      "name": "ConstituentId::M6"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::MS4": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "imports": [],
+      "name": "ConstituentId::MS4"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::Mf": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "imports": [],
+      "name": "ConstituentId::Mf"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::Mm": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "imports": [],
+      "name": "ConstituentId::Mm"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::Mu2": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "imports": [],
+      "name": "ConstituentId::Mu2"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::N2": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction",
+        "crates/simbiguity-sky/src/tides.rs::pensacola_station",
+        "crates/simbiguity-sky/src/tides.rs::san_francisco_station"
+      ],
+      "imports": [],
+      "name": "ConstituentId::N2"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::Nu2": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "imports": [],
+      "name": "ConstituentId::Nu2"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::O1": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::form_number",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction",
+        "crates/simbiguity-sky/src/tides.rs::pensacola_station",
+        "crates/simbiguity-sky/src/tides.rs::san_francisco_station"
+      ],
+      "imports": [],
+      "name": "ConstituentId::O1"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::OO1": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "imports": [],
+      "name": "ConstituentId::OO1"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::P1": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction",
+        "crates/simbiguity-sky/src/tides.rs::pensacola_station",
+        "crates/simbiguity-sky/src/tides.rs::san_francisco_station"
+      ],
+      "imports": [],
+      "name": "ConstituentId::P1"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::Q1": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction",
+        "crates/simbiguity-sky/src/tides.rs::pensacola_station",
+        "crates/simbiguity-sky/src/tides.rs::san_francisco_station"
+      ],
+      "imports": [],
+      "name": "ConstituentId::Q1"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::S1": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "imports": [],
+      "name": "ConstituentId::S1"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::S2": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::form_number",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction",
+        "crates/simbiguity-sky/src/tides.rs::pensacola_station",
+        "crates/simbiguity-sky/src/tides.rs::san_francisco_station"
+      ],
+      "imports": [],
+      "name": "ConstituentId::S2"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::S4": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "imports": [],
+      "name": "ConstituentId::S4"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::Sa": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction",
+        "crates/simbiguity-sky/src/tides.rs::pensacola_station",
+        "crates/simbiguity-sky/src/tides.rs::san_francisco_station"
+      ],
+      "imports": [],
+      "name": "ConstituentId::Sa"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::Ssa": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction",
+        "crates/simbiguity-sky/src/tides.rs::pensacola_station",
+        "crates/simbiguity-sky/src/tides.rs::san_francisco_station"
+      ],
+      "imports": [],
+      "name": "ConstituentId::Ssa"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::T2": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "imports": [],
+      "name": "ConstituentId::T2"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::TwoN2": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::code",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "imports": [],
+      "name": "ConstituentId::TwoN2"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::code": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::J1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::K1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::K2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::L2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::M2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::M4",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::M6",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::MS4",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Mf",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Mm",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Mu2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::N2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Nu2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::O1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::OO1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::P1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Q1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::S1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::S2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::S4",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Sa",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Ssa",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::T2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::TwoN2"
+      ],
+      "inherentMethod": true,
+      "name": "ConstituentId::code"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentId::spec": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::s",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_h",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_p",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_pp",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_s",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_t",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::offset_deg",
+        "crates/simbiguity-sky/src/tides.rs::SPECS"
+      ],
+      "inherentMethod": true,
+      "name": "ConstituentId::spec",
+      "namedMethods": [
+        "from"
+      ]
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentSpec": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::spec"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_h",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_p",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_pp",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_s",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_t",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::offset_deg"
+      ],
+      "name": "ConstituentSpec"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_h": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::spec",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec",
+        "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour",
+        "crates/simbiguity-sky/src/tides.rs::cos_zenith_angle",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg"
+      ],
+      "imports": [],
+      "name": "ConstituentSpec::c_h"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_p": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::spec",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec",
+        "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg"
+      ],
+      "imports": [],
+      "name": "ConstituentSpec::c_p"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_pp": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::spec",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec",
+        "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg"
+      ],
+      "imports": [],
+      "name": "ConstituentSpec::c_pp"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_s": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::spec",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec",
+        "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg"
+      ],
+      "imports": [],
+      "name": "ConstituentSpec::c_s"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_t": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::spec",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec",
+        "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg"
+      ],
+      "imports": [],
+      "name": "ConstituentSpec::c_t"
+    },
+    "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::offset_deg": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::spec",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg"
+      ],
+      "imports": [],
+      "name": "ConstituentSpec::offset_deg"
+    },
+    "crates/simbiguity-sky/src/tides.rs::EquilibriumTide": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::elongation_deg",
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::lunar_m",
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::lunar_zenith_deg",
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::moon_distance_km",
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::solar_m",
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::solar_zenith_deg",
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::total_m"
+      ],
+      "name": "EquilibriumTide"
+    },
+    "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::elongation_deg": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd"
+      ],
+      "imports": [],
+      "name": "EquilibriumTide::elongation_deg"
+    },
+    "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::lunar_m": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd"
+      ],
+      "imports": [],
+      "name": "EquilibriumTide::lunar_m"
+    },
+    "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::lunar_zenith_deg": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd"
+      ],
+      "imports": [],
+      "name": "EquilibriumTide::lunar_zenith_deg"
+    },
+    "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::moon_distance_km": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd"
+      ],
+      "imports": [],
+      "name": "EquilibriumTide::moon_distance_km"
+    },
+    "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::solar_m": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd"
+      ],
+      "imports": [],
+      "name": "EquilibriumTide::solar_m"
+    },
+    "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::solar_zenith_deg": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd"
+      ],
+      "imports": [],
+      "name": "EquilibriumTide::solar_zenith_deg"
+    },
+    "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::total_m": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide_jd"
+      ],
+      "imports": [],
+      "name": "EquilibriumTide::total_m"
+    },
+    "crates/simbiguity-sky/src/tides.rs::HOURS_PER_CENTURY": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/sun.rs::DAYS_PER_CENTURY"
+      ],
+      "name": "HOURS_PER_CENTURY"
+    },
+    "crates/simbiguity-sky/src/tides.rs::INV_PHI": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::refine_extremum"
+      ],
+      "imports": [],
+      "name": "INV_PHI"
+    },
+    "crates/simbiguity-sky/src/tides.rs::LUNAR_INCLINATION_DEG": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "imports": [],
+      "name": "LUNAR_INCLINATION_DEG"
+    },
+    "crates/simbiguity-sky/src/tides.rs::MOON_EARTH_MASS_RATIO": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd",
+        "crates/simbiguity-sky/src/tides.rs::mean_lunar_equilibrium_amplitude"
+      ],
+      "imports": [],
+      "name": "MOON_EARTH_MASS_RATIO"
+    },
+    "crates/simbiguity-sky/src/tides.rs::NextTides": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/tides.rs::next_high_low"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::NextTides::next_high",
+        "crates/simbiguity-sky/src/tides.rs::NextTides::next_low",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum"
+      ],
+      "name": "NextTides"
+    },
+    "crates/simbiguity-sky/src/tides.rs::NextTides::next_high": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::NextTides",
+        "crates/simbiguity-sky/src/tides.rs::next_high_low"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum"
+      ],
+      "name": "NextTides::next_high"
+    },
+    "crates/simbiguity-sky/src/tides.rs::NextTides::next_low": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::NextTides",
+        "crates/simbiguity-sky/src/tides.rs::next_high_low"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum"
+      ],
+      "name": "NextTides::next_low"
+    },
+    "crates/simbiguity-sky/src/tides.rs::PortTides": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs::station_by_index",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range",
+        "crates/simbiguity-sky/src/tides.rs::next_high_low",
+        "crates/simbiguity-sky/src/tides.rs::pensacola_station",
+        "crates/simbiguity-sky/src/tides.rs::predict",
+        "crates/simbiguity-sky/src/tides.rs::predict_jd",
+        "crates/simbiguity-sky/src/tides.rs::refine_extremum",
+        "crates/simbiguity-sky/src/tides.rs::san_francisco_station",
+        "crates/simbiguity-sky/src/tides.rs::station_fixture"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/sun.rs::Place",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::K1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::M2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::O1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::S2",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::amplitude",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::constituents",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::datum_offset_m",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::form_number",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::new",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::place",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::amplitude_m",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::id",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::new",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::phase_deg"
+      ],
+      "name": "PortTides"
+    },
+    "crates/simbiguity-sky/src/tides.rs::PortTides::amplitude": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::form_number",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::new",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::new"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::constituents",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::amplitude_m",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::id"
+      ],
+      "inherentMethod": true,
+      "name": "PortTides::amplitude",
+      "namedMethods": [
+        "find",
+        "iter",
+        "map_or"
+      ]
+    },
+    "crates/simbiguity-sky/src/tides.rs::PortTides::constituents": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::amplitude",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::new",
+        "crates/simbiguity-sky/src/tides.rs::predict_jd",
+        "crates/simbiguity-sky/src/tides.rs::station_fixture"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent"
+      ],
+      "name": "PortTides::constituents"
+    },
+    "crates/simbiguity-sky/src/tides.rs::PortTides::datum_offset_m": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::new",
+        "crates/simbiguity-sky/src/tides.rs::predict_jd",
+        "crates/simbiguity-sky/src/tides.rs::station_fixture"
+      ],
+      "imports": [],
+      "name": "PortTides::datum_offset_m"
+    },
+    "crates/simbiguity-sky/src/tides.rs::PortTides::form_number": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::PortTides"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::K1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::M2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::O1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::S2",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::amplitude"
+      ],
+      "inherentMethod": true,
+      "name": "PortTides::form_number",
+      "namedMethods": [
+        "amplitude"
+      ]
+    },
+    "crates/simbiguity-sky/src/tides.rs::PortTides::new": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::new",
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range",
+        "crates/simbiguity-sky/src/tides.rs::julian_day_to_utc",
+        "crates/simbiguity-sky/src/tides.rs::station_fixture",
+        "crates/simbiguity-sky/src/tides.rs::unreachable_safe_place"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/sun.rs::Place",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::amplitude",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::constituents",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::datum_offset_m",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::place",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::amplitude_m",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::new",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::phase_deg"
+      ],
+      "inherentMethod": true,
+      "name": "PortTides::new",
+      "namedMethods": [
+        "is_empty",
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-sky/src/tides.rs::PortTides::place": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::new",
+        "crates/simbiguity-sky/src/tides.rs::cos_zenith_angle",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide_jd",
+        "crates/simbiguity-sky/src/tides.rs::station_fixture"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/sun.rs::Place"
+      ],
+      "name": "PortTides::place"
+    },
+    "crates/simbiguity-sky/src/tides.rs::SCHUREMAN_OBLIQUITY_DEG": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "imports": [],
+      "name": "SCHUREMAN_OBLIQUITY_DEG"
+    },
+    "crates/simbiguity-sky/src/tides.rs::SPECS": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::spec"
+      ],
+      "imports": [],
+      "name": "SPECS"
+    },
+    "crates/simbiguity-sky/src/tides.rs::SUN_EARTH_MASS_RATIO": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd",
+        "crates/simbiguity-sky/src/tides.rs::mean_solar_equilibrium_amplitude"
+      ],
+      "imports": [],
+      "name": "SUN_EARTH_MASS_RATIO"
+    },
+    "crates/simbiguity-sky/src/tides.rs::TidalConstituent": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::constituents",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::new",
+        "crates/simbiguity-sky/src/tides.rs::station_fixture"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/sun.rs::wrap_360",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::amplitude",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::new",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::amplitude_m",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::id",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::new",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::phase_deg"
+      ],
+      "name": "TidalConstituent"
+    },
+    "crates/simbiguity-sky/src/tides.rs::TidalConstituent::amplitude_m": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::amplitude",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::new",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::new",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide_body",
+        "crates/simbiguity-sky/src/tides.rs::predict_jd",
+        "crates/simbiguity-sky/src/tides.rs::station_fixture"
+      ],
+      "imports": [],
+      "name": "TidalConstituent::amplitude_m"
+    },
+    "crates/simbiguity-sky/src/tides.rs::TidalConstituent::id": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::amplitude",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::new",
+        "crates/simbiguity-sky/src/tides.rs::constituent_period_hours",
+        "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction",
+        "crates/simbiguity-sky/src/tides.rs::predict_jd",
+        "crates/simbiguity-sky/src/tides.rs::station_fixture"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId"
+      ],
+      "name": "TidalConstituent::id"
+    },
+    "crates/simbiguity-sky/src/tides.rs::TidalConstituent::new": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::new",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent",
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range",
+        "crates/simbiguity-sky/src/tides.rs::julian_day_to_utc",
+        "crates/simbiguity-sky/src/tides.rs::station_fixture",
+        "crates/simbiguity-sky/src/tides.rs::unreachable_safe_place"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/sun.rs::wrap_360",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::amplitude",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::new",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::amplitude_m",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::id",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::phase_deg"
+      ],
+      "inherentMethod": true,
+      "name": "TidalConstituent::new",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-sky/src/tides.rs::TidalConstituent::phase_deg": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::new",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::new",
+        "crates/simbiguity-sky/src/tides.rs::predict_jd",
+        "crates/simbiguity-sky/src/tides.rs::station_fixture"
+      ],
+      "imports": [],
+      "name": "TidalConstituent::phase_deg"
+    },
+    "crates/simbiguity-sky/src/tides.rs::TideExtremum": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/tides.rs::NextTides",
+        "crates/simbiguity-sky/src/tides.rs::NextTides::next_high",
+        "crates/simbiguity-sky/src/tides.rs::NextTides::next_low",
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/sun.rs::UtcDateTime",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum::height_m",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum::julian_day",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum::kind",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum::when",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremumKind"
+      ],
+      "name": "TideExtremum"
+    },
+    "crates/simbiguity-sky/src/tides.rs::TideExtremum::height_m": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum",
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range"
+      ],
+      "imports": [],
+      "name": "TideExtremum::height_m"
+    },
+    "crates/simbiguity-sky/src/tides.rs::TideExtremum::julian_day": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide",
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range",
+        "crates/simbiguity-sky/src/tides.rs::predict"
+      ],
+      "imports": [],
+      "name": "TideExtremum::julian_day"
+    },
+    "crates/simbiguity-sky/src/tides.rs::TideExtremum::kind": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum",
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range",
+        "crates/simbiguity-sky/src/tides.rs::next_high_low"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::TideExtremumKind"
+      ],
+      "name": "TideExtremum::kind"
+    },
+    "crates/simbiguity-sky/src/tides.rs::TideExtremum::when": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide",
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range",
+        "crates/simbiguity-sky/src/tides.rs::next_high_low",
+        "crates/simbiguity-sky/src/tides.rs::predict"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/sun.rs::UtcDateTime"
+      ],
+      "name": "TideExtremum::when"
+    },
+    "crates/simbiguity-sky/src/tides.rs::TideExtremumKind": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_station_predict",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum::kind",
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range",
+        "crates/simbiguity-sky/src/tides.rs::next_high_low"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::TideExtremumKind::High",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremumKind::Low"
+      ],
+      "name": "TideExtremumKind"
+    },
+    "crates/simbiguity-sky/src/tides.rs::TideExtremumKind::High": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::TideExtremumKind",
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range",
+        "crates/simbiguity-sky/src/tides.rs::next_high_low"
+      ],
+      "imports": [],
+      "name": "TideExtremumKind::High"
+    },
+    "crates/simbiguity-sky/src/tides.rs::TideExtremumKind::Low": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::TideExtremumKind",
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range",
+        "crates/simbiguity-sky/src/tides.rs::next_high_low"
+      ],
+      "imports": [],
+      "name": "TideExtremumKind::Low"
+    },
+    "crates/simbiguity-sky/src/tides.rs::astro_angles": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::lunar_arguments",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::h",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::n",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::p",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::pp",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::s"
+      ],
+      "name": "astro_angles"
+    },
+    "crates/simbiguity-sky/src/tides.rs::boston_station": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-sky-wasm/src/lib.rs::station_by_index",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/tests/validation.rs::noaa_boston_july_2025_rms"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::J1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::K1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::K2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::L2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::M2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::M4",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::M6",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Mu2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::N2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Nu2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::O1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::P1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Q1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::S2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Sa",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Ssa",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::T2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::TwoN2",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::station_fixture"
+      ],
+      "name": "boston_station"
+    },
+    "crates/simbiguity-sky/src/tides.rs::constituent_period_hours": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_station_constituents",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::id",
+        "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour"
+      ],
+      "name": "constituent_period_hours"
+    },
+    "crates/simbiguity-sky/src/tides.rs::constituent_speed_deg_per_hour": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/tides.rs::constituent_period_hours"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/sun.rs::DAYS_PER_CENTURY",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::h",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::p",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::pp",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::s",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::spec",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_h",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_p",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_pp",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_s",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_t",
+        "crates/simbiguity-sky/src/tides.rs::HOURS_PER_CENTURY",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::id",
+        "crates/simbiguity-sky/src/tides.rs::astro_angles"
+      ],
+      "name": "constituent_speed_deg_per_hour",
+      "namedMethods": [
+        "spec"
+      ]
+    },
+    "crates/simbiguity-sky/src/tides.rs::cos_zenith_angle": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::hour_angle",
+        "crates/simbiguity-sky/src/sun.rs::Place",
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_h",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::place"
+      ],
+      "name": "cos_zenith_angle",
+      "namedMethods": [
+        "clamp",
+        "latitude"
+      ]
+    },
+    "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::predict_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-sky/src/coords.rs::julian_centuries",
+        "crates/simbiguity-sky/src/sun.rs::wrap_360",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::h",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::p",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::pp",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::s",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::spec",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_h",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_p",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_pp",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_s",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::c_t",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentSpec::offset_deg",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::id",
+        "crates/simbiguity-sky/src/tides.rs::astro_angles"
+      ],
+      "name": "equilibrium_argument_deg",
+      "namedMethods": [
+        "spec"
+      ]
+    },
+    "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_equilibrium",
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_equilibrium_bulge_ring",
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_station_predict",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::acos",
+        "crates/simbiguity-sky/src/coords.rs::apparent_sidereal_time",
+        "crates/simbiguity-sky/src/coords.rs::ecliptic_to_equatorial",
+        "crates/simbiguity-sky/src/coords.rs::julian_centuries",
+        "crates/simbiguity-sky/src/coords.rs::mean_obliquity",
+        "crates/simbiguity-sky/src/coords.rs::nutation",
+        "crates/simbiguity-sky/src/moon.rs::moon_ecliptic",
+        "crates/simbiguity-sky/src/moon.rs::sun_ecliptic",
+        "crates/simbiguity-sky/src/sun.rs::Place",
+        "crates/simbiguity-sky/src/sun.rs::wrap_360",
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide",
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::elongation_deg",
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::lunar_m",
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::lunar_zenith_deg",
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::moon_distance_km",
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::solar_m",
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::solar_zenith_deg",
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::total_m",
+        "crates/simbiguity-sky/src/tides.rs::MOON_EARTH_MASS_RATIO",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::place",
+        "crates/simbiguity-sky/src/tides.rs::SUN_EARTH_MASS_RATIO",
+        "crates/simbiguity-sky/src/tides.rs::cos_zenith_angle",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide_body"
+      ],
+      "name": "equilibrium_components_jd",
+      "namedMethods": [
+        "to_degrees"
+      ]
+    },
+    "crates/simbiguity-sky/src/tides.rs::equilibrium_tide": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/sun.rs::Place",
+        "crates/simbiguity-sky/src/sun.rs::UtcDateTime",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::place",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum::julian_day",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum::when",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide_jd"
+      ],
+      "name": "equilibrium_tide",
+      "namedMethods": [
+        "julian_day"
+      ]
+    },
+    "crates/simbiguity-sky/src/tides.rs::equilibrium_tide_body": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd",
+        "crates/simbiguity-sky/src/tides.rs::mean_lunar_equilibrium_amplitude",
+        "crates/simbiguity-sky/src/tides.rs::mean_solar_equilibrium_amplitude"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::EARTH_RADIUS_KM",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::amplitude_m"
+      ],
+      "name": "equilibrium_tide_body"
+    },
+    "crates/simbiguity-sky/src/tides.rs::equilibrium_tide_jd": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/sun.rs::Place",
+        "crates/simbiguity-sky/src/tides.rs::EquilibriumTide::total_m",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::place",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_components_jd"
+      ],
+      "name": "equilibrium_tide_jd"
+    },
+    "crates/simbiguity-sky/src/tides.rs::high_low_in_range": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_station_predict",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__",
+        "crates/simbiguity-sky/src/tides.rs::next_high_low"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/sun.rs::UtcDateTime",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::new",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::new",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum::height_m",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum::julian_day",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum::kind",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum::when",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremumKind",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremumKind::High",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremumKind::Low",
+        "crates/simbiguity-sky/src/tides.rs::julian_day_to_utc",
+        "crates/simbiguity-sky/src/tides.rs::predict_jd",
+        "crates/simbiguity-sky/src/tides.rs::refine_extremum"
+      ],
+      "name": "high_low_in_range",
+      "namedMethods": [
+        "is_finite",
+        "julian_day",
+        "new",
+        "push"
+      ]
+    },
+    "crates/simbiguity-sky/src/tides.rs::julian_day_to_utc": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_station_predict",
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/sun.rs::UtcDateTime",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::new",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::new"
+      ],
+      "name": "julian_day_to_utc",
+      "namedMethods": [
+        "clamp",
+        "is_finite",
+        "new"
+      ]
+    },
+    "crates/simbiguity-sky/src/tides.rs::mean_lunar_equilibrium_amplitude": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_equilibrium"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::MOON_MEAN_DISTANCE_KM",
+        "crates/simbiguity-sky/src/tides.rs::MOON_EARTH_MASS_RATIO",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide_body"
+      ],
+      "name": "mean_lunar_equilibrium_amplitude"
+    },
+    "crates/simbiguity-sky/src/tides.rs::mean_solar_equilibrium_amplitude": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_equilibrium"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/moon.rs::AU_KM",
+        "crates/simbiguity-sky/src/tides.rs::SUN_EARTH_MASS_RATIO",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_tide_body"
+      ],
+      "name": "mean_solar_equilibrium_amplitude"
+    },
+    "crates/simbiguity-sky/src/tides.rs::next_high_low": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_station_predict",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/sun.rs::UtcDateTime",
+        "crates/simbiguity-sky/src/tides.rs::NextTides",
+        "crates/simbiguity-sky/src/tides.rs::NextTides::next_high",
+        "crates/simbiguity-sky/src/tides.rs::NextTides::next_low",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum::kind",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum::when",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremumKind",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremumKind::High",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremumKind::Low",
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range"
+      ],
+      "name": "next_high_low",
+      "namedMethods": [
+        "copied",
+        "find",
+        "iter",
+        "ok_or"
+      ]
+    },
+    "crates/simbiguity-sky/src/tides.rs::nodal_correction": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::predict_jd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::acos",
+        "crates/simbiguity-math/src/float.rs::atan2",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-sky/src/coords.rs::julian_centuries",
+        "crates/simbiguity-sky/src/coords.rs::wrap_180",
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg",
+        "crates/simbiguity-sky/src/sun.rs::wrap_360",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::n",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::J1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::K1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::K2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::L2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::M2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::M4",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::M6",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::MS4",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Mf",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Mm",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Mu2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::N2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Nu2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::O1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::OO1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::P1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Q1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::S1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::S2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::S4",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Sa",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Ssa",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::T2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::TwoN2",
+        "crates/simbiguity-sky/src/tides.rs::LUNAR_INCLINATION_DEG",
+        "crates/simbiguity-sky/src/tides.rs::SCHUREMAN_OBLIQUITY_DEG",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::id",
+        "crates/simbiguity-sky/src/tides.rs::astro_angles"
+      ],
+      "name": "nodal_correction",
+      "namedMethods": [
+        "clamp",
+        "to_degrees"
+      ]
+    },
+    "crates/simbiguity-sky/src/tides.rs::pensacola_station": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-sky-wasm/src/lib.rs::station_by_index",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::K1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::M2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::N2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::O1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::P1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Q1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::S2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Sa",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Ssa",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::station_fixture"
+      ],
+      "name": "pensacola_station"
+    },
+    "crates/simbiguity-sky/src/tides.rs::predict": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/error.rs::SkyError",
+        "crates/simbiguity-sky/src/sun.rs::UtcDateTime",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum::julian_day",
+        "crates/simbiguity-sky/src/tides.rs::TideExtremum::when",
+        "crates/simbiguity-sky/src/tides.rs::predict_jd"
+      ],
+      "name": "predict",
+      "namedMethods": [
+        "julian_day"
+      ]
+    },
+    "crates/simbiguity-sky/src/tides.rs::predict_jd": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-sky-wasm/src/lib.rs::sky_tides_station_predict",
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range",
+        "crates/simbiguity-sky/src/tides.rs::predict",
+        "crates/simbiguity-sky/src/tides.rs::refine_extremum",
+        "crates/simbiguity-sky/tests/validation.rs::noaa_boston_july_2025_rms"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/sun.rs::sin_cos_deg",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::constituents",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::datum_offset_m",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::amplitude_m",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::id",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::phase_deg",
+        "crates/simbiguity-sky/src/tides.rs::equilibrium_argument_deg",
+        "crates/simbiguity-sky/src/tides.rs::nodal_correction"
+      ],
+      "name": "predict_jd"
+    },
+    "crates/simbiguity-sky/src/tides.rs::refine_extremum": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::high_low_in_range"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::INV_PHI",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::predict_jd"
+      ],
+      "name": "refine_extremum"
+    },
+    "crates/simbiguity-sky/src/tides.rs::san_francisco_station": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-sky-wasm/src/lib.rs::station_by_index",
+        "crates/simbiguity-sky/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::K1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::K2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::M2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::M4",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::N2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::O1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::P1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Q1",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::S2",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Sa",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId::Ssa",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::station_fixture"
+      ],
+      "name": "san_francisco_station"
+    },
+    "crates/simbiguity-sky/src/tides.rs::station_fixture": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::boston_station",
+        "crates/simbiguity-sky/src/tides.rs::pensacola_station",
+        "crates/simbiguity-sky/src/tides.rs::san_francisco_station"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/sun.rs::Place",
+        "crates/simbiguity-sky/src/sun.rs::wrap_360",
+        "crates/simbiguity-sky/src/tides.rs::ConstituentId",
+        "crates/simbiguity-sky/src/tides.rs::PortTides",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::constituents",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::datum_offset_m",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::new",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::place",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::amplitude_m",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::id",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::new",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::phase_deg",
+        "crates/simbiguity-sky/src/tides.rs::unreachable_safe_place"
+      ],
+      "name": "station_fixture",
+      "namedMethods": [
+        "collect",
+        "iter",
+        "map",
+        "new",
+        "ok",
+        "unwrap_or_else"
+      ]
+    },
+    "crates/simbiguity-sky/src/tides.rs::unreachable_safe_place": {
+      "filePath": "crates/simbiguity-sky/src/tides.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/tides.rs::station_fixture"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/sun.rs::Place",
+        "crates/simbiguity-sky/src/tides.rs::AstroAngles::p",
+        "crates/simbiguity-sky/src/tides.rs::PortTides::new",
+        "crates/simbiguity-sky/src/tides.rs::TidalConstituent::new"
+      ],
+      "name": "unreachable_safe_place",
+      "namedMethods": [
+        "new"
+      ]
     }
   },
   "files": {
@@ -3642,6 +5396,7 @@
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
+        "crates/simbiguity-rivers-wasm/src/scene.rs",
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
@@ -3650,6 +5405,10 @@
         "crates/simbiguity-sky/src/night.rs",
         "crates/simbiguity-sky/src/preetham.rs",
         "crates/simbiguity-snow-wasm/src/presets.rs",
+        "crates/simbiguity-surf-wasm/src/lighting.rs",
+        "crates/simbiguity-surf-wasm/src/lighting.rs",
+        "crates/simbiguity-surf-wasm/src/lighting.rs",
+        "crates/simbiguity-surf-wasm/src/lighting.rs",
         "crates/simbiguity-terrain-wasm/src/sky.rs",
         "crates/simbiguity-terrain-wasm/src/sky.rs",
         "crates/simbiguity-terrain-wasm/src/sky.rs",
@@ -3661,7 +5420,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
         "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
         "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
-        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
+        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -3676,6 +5436,12 @@
         "crates/simbiguity-sky/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/moon.rs",
         "crates/simbiguity-sky/src/moon.rs",
@@ -3697,7 +5463,14 @@
         "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity-sky/src/sun.rs",
-        "crates/simbiguity-sky/src/sun.rs"
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -3720,6 +5493,8 @@
       ],
       "importedBy": [
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky/examples/sky_quickstart.rs",
         "crates/simbiguity-sky/src/atmosphere.rs",
         "crates/simbiguity-sky/src/atmosphere.rs",
         "crates/simbiguity-sky/src/lib.rs",
@@ -3731,6 +5506,7 @@
         "crates/simbiguity-sky/src/stars.rs",
         "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/tides.rs",
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": []
@@ -3744,7 +5520,8 @@
         "crates/simbiguity-sky/src/night.rs",
         "crates/simbiguity-sky/src/preetham.rs",
         "crates/simbiguity-sky/src/stars.rs",
-        "crates/simbiguity-sky/src/sun.rs"
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/tides.rs"
       ],
       "importedBy": [
         "crates/simbiguity/src/lib.rs"
@@ -3782,7 +5559,24 @@
         "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity-sky/src/sun.rs",
-        "crates/simbiguity-sky/src/sun.rs"
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs"
       ],
       "namedMethods": [
         "expect_used",
@@ -3796,8 +5590,11 @@
         "crates/simbiguity-sky/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/tests.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
@@ -3806,7 +5603,13 @@
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/night.rs",
-        "crates/simbiguity-sky/src/night.rs"
+        "crates/simbiguity-sky/src/night.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -3844,10 +5647,19 @@
         "crates/simbiguity-sky/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/readouts.rs",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs",
+        "crates/simbiguity-fireflies-wasm/src/scene_build.rs",
+        "crates/simbiguity-fireflies-wasm/src/scene_build.rs",
+        "crates/simbiguity-fireflies-wasm/src/sky.rs",
+        "crates/simbiguity-fireflies-wasm/src/sky.rs",
         "crates/simbiguity-render-wasm/src/sun.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
+        "crates/simbiguity-sky-wasm/src/determinism.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
@@ -3874,6 +5686,7 @@
         "crates/simbiguity-sky/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-avalanche-wasm/src/lighting.rs",
         "crates/simbiguity-render-wasm/src/landscape_scene.rs",
         "crates/simbiguity-render-wasm/src/lighting_scenes.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
@@ -3900,6 +5713,11 @@
         "crates/simbiguity-sky/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/scene.rs",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs",
+        "crates/simbiguity-fireflies-wasm/src/sky.rs",
+        "crates/simbiguity-fireflies-wasm/src/sky.rs",
+        "crates/simbiguity-orbits-wasm/src/scene_geometry.rs",
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
@@ -3932,6 +5750,9 @@
         "crates/simbiguity-sky/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/presets.rs",
+        "crates/simbiguity-fireflies-wasm/src/scene.rs",
+        "crates/simbiguity-fireflies-wasm/src/sky.rs",
         "crates/simbiguity-plants-wasm/src/presets.rs",
         "crates/simbiguity-plants-wasm/src/presets.rs",
         "crates/simbiguity-plants-wasm/src/presets.rs",
@@ -3949,6 +5770,15 @@
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
+        "crates/simbiguity-sky-wasm/src/determinism.rs",
+        "crates/simbiguity-sky-wasm/src/determinism.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky/examples/sky_quickstart.rs",
+        "crates/simbiguity-sky/examples/sky_quickstart.rs",
+        "crates/simbiguity-sky/examples/sky_quickstart.rs",
+        "crates/simbiguity-sky/examples/sky_quickstart.rs",
+        "crates/simbiguity-sky/examples/sky_quickstart.rs",
         "crates/simbiguity-sky/src/coords.rs",
         "crates/simbiguity-sky/src/coords.rs",
         "crates/simbiguity-sky/src/coords.rs",
@@ -3978,6 +5808,12 @@
         "crates/simbiguity-sky/src/stars.rs",
         "crates/simbiguity-sky/src/stars.rs",
         "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/src/tides.rs",
+        "crates/simbiguity-sky/tests/validation.rs",
         "crates/simbiguity-snow-wasm/src/presets.rs",
         "crates/simbiguity-snow-wasm/src/presets.rs",
         "crates/simbiguity-snow-wasm/src/presets.rs",
@@ -4006,6 +5842,77 @@
         "crates/simbiguity-sky/src/coords.rs",
         "crates/simbiguity-sky/src/error.rs",
         "crates/simbiguity-sky/src/error.rs"
+      ]
+    },
+    "crates/simbiguity-sky/src/tides.rs": {
+      "declaredBy": [
+        "crates/simbiguity-sky/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-sky-wasm/src/determinism.rs",
+        "crates/simbiguity-sky-wasm/src/determinism.rs",
+        "crates/simbiguity-sky-wasm/src/determinism.rs",
+        "crates/simbiguity-sky-wasm/src/determinism.rs",
+        "crates/simbiguity-sky-wasm/src/determinism.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky-wasm/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/tests/validation.rs",
+        "crates/simbiguity-sky/tests/validation.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/error.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs"
       ]
     }
   }

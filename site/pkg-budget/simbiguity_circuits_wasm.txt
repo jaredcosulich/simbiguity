@@ -1,0 +1,14 @@
+# The AC circuit support, diodes, Op-Amp, and VCVS added some weight;
+# then the render crate's SetLights opcode and PBR program (linked for plots);
+# then tungsten filament bulbs: temperature-dependent resistance,
+# Newton linearisation and the implicit thermal step for tungsten bulbs, +3.2 KB;
+# reason: batteries that run down: chemistry discharge tables, coulomb counting, drained/refused-charge diagnostics, cell exports (measured 163.2 KB), +4.3 KB
+# reason: the browser API's longer export names (circuit_*/sb_* became circuits_*) and the circuits_abi_version export (measured 163619 bytes), +0.3 KB
+# reason: hot-filament photometry (CIE 1931 ȳ table, tungsten emissivity curve, lumens/kelvin exports) (measured 169934 bytes), +6.3 KB (+3.8%)
+# reason: deterministic IEEE-754 scalar sqrt fallback in simbiguity-math (measured 170432 bytes), +0.5 KB (+0.3%)
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (measured 141118 bytes), -30.0 KB (-17.5%)
+# reason: determinism contract exports (circuits_fingerprint, circuits_det_probe, circuits_det_replay) and Snapshot replay (measured 146190 bytes)
+simbiguity_circuits_wasm.wasm 149500
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (measured 139612 bytes), -30.1 KB (-17.7%)
+# reason: SIMD build with determinism contract exports and Snapshot replay (measured 144635 bytes)
+simbiguity_circuits_wasm.simd.wasm 148000

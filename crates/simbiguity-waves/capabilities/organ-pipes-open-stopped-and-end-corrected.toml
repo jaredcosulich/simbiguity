@@ -1,0 +1,17 @@
+[[capability]]
+name = "Organ pipes: open, stopped and end-corrected"
+description = "An air column whose ends decide its notes: a stopped pipe sounds an octave lower with only odd harmonics, and a C4 pipe cut with the 0.61·r end correction measures 261.6 Hz."
+demo = "demos/waves/#view=pipe&pipe=closed"
+model = "Plane pressure waves in a pipe obey the same 1D wave equation as a string. An open end is a pressure node placed 0.61·r beyond the physical end; a closed end is a pressure antinode."
+assumptions = [
+    "Plane waves only: the pipe is much narrower than the wavelengths it plays.",
+    "The end correction is Levine and Schwinger's value for an unflanged pipe, 0.61 times the radius per open end.",
+    "Air at 20 °C, c = 343 m/s; losses to the walls and by radiation are one uniform damping rate.",
+    "How the pipe is blown is not modelled; it is struck with a single pressure pulse.",
+]
+valid_range = "Pipes whose radius is well under a wavelength of the highest harmonic of interest, and long enough for two grid cells at the audio sample rate."
+references = [
+    { title = "Levine & Schwinger, On the Radiation of Sound from an Unflanged Circular Pipe, Phys. Rev. 73, 383 (1948)", url = "https://doi.org/10.1103/PhysRev.73.383" },
+    { title = "Fletcher & Rossing, The Physics of Musical Instruments, 2nd ed. (Springer, 1998), ch. 8", url = "https://doi.org/10.1007/978-0-387-21603-4" },
+]
+proves = ["pipe::tests"]

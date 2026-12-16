@@ -27,6 +27,19 @@
 //!   delays, seeded noise currents via `simbiguity_core::Rng`, and a two-neuron
 //!   half-centre oscillator.
 //!
+//! # Quickstart
+//!
+//! See `examples/neurons_quickstart.rs` for the full stepped `Lif` interspike
+//! interval example (`cargo run -p simbiguity-neurons --example neurons_quickstart`).
+//!
+//! ```
+//! use simbiguity_neurons::LifParams;
+//!
+//! let params = LifParams::textbook();
+//! let isi_ms = 1000.0 / params.analytic_firing_rate_hz(2.0);
+//! assert!((isi_ms - 10.0 * 4.0_f64.ln()).abs() < 1e-9);
+//! ```
+//!
 //! ## Units
 //!
 //! All electrophysiology quantities use standard, stated units:

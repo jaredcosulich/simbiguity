@@ -1,0 +1,15 @@
+[[capability]]
+name = "Pond and lake ice growth by Stefan's law"
+description = "Standing water freezes from the top down at h = √(2·k_ice·ΔT·t / (ρ_ice·L_f)) — reaching 11.1 cm after one day at −10 °C and doubling when time quadruples — slowed by insulating snow cover on top and thawing in reverse above 0 °C."
+demo = "demos/winter/#scene=pond"
+model = "Exact analytical step of Stefan's conduction equation with Ashton (1986) snow insulation resistance R_s = k_ice·h_snow/k_snow: h₁ = √((h₀ + R_s)² + 2·k_ice·ΔT·dt/(ρ_ice·L_f)) − R_s."
+assumptions = [
+    "1D vertical conduction through a uniform lake-ice slab over water at 0 °C.",
+    "Water-to-ice heat flux from deep lake turnover is neglected.",
+]
+valid_range = "Any finite air temperature and non-negative snow depth and time step."
+references = [
+    { title = "Ashton, River and Lake Ice Engineering (Water Resources Publications, 1986), Chapter 5 (Stefan ice growth and snow insulation)", url = "https://books.google.com/books?id=w4xRAAAAMAAJ" },
+    { title = "Sturm, Holmgren, König & Morris, The thermal conductivity of seasonal snow, Journal of Glaciology 43 (1997)", url = "https://doi.org/10.3189/S0022143000002781" },
+]
+proves = ["tests::stefan_ice_after_one_day_minus_10c", "tests::ice_thickness_grows_as_sqrt_time", "tests::snow_deterministic"]

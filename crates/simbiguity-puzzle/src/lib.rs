@@ -11,6 +11,29 @@
 )]
 
 //! A generic puzzle engine over any `simbiguity_core` simulation.
+//!
+//! # Quickstart
+//!
+//! See `examples/puzzle_quickstart.rs` for the full stepped counter and
+//! `UndoStack` example (`cargo run -p simbiguity-puzzle --example puzzle_quickstart`).
+//!
+//! ```
+//! use simbiguity_core::{Seconds, Simulation};
+//! use simbiguity_puzzle::{check, Goal, Level};
+//! struct Counter(u32);
+//! impl Simulation for Counter {
+//!     type State = u32; type Input = ();
+//!     fn step(&mut self, _: Seconds) { self.0 += 1; }
+//!     fn apply(&mut self, (): ()) {}
+//!     fn state(&self) -> &u32 { &self.0 }
+//! }
+//! struct Reach(u32);
+//! impl Goal<Counter> for Reach { fn check(&self, s: &Counter) -> bool { *s.state() >= self.0 } }
+//! let level = Level { id: "count-3".into(), hint: "Step 3x".into(), goals: vec![Reach(3)] };
+//! let mut sim = Counter(0);
+//! for _ in 0..3 { sim.step(Seconds(1.0)); }
+//! assert!(check(&level, &sim));
+//! ```
 
 use simbiguity_core::{Simulation, Snapshot};
 

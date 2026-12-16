@@ -1,0 +1,17 @@
+[[capability]]
+name = "Paint mixing: why blue and yellow make a dull green"
+description = "Kubelka–Munk mixing of measured pigments: ultramarine and lead-tin yellow make a dull green; a tenth of Prussian blue in lead white tints far deeper than smalt; thin layers show their ground; a red lake fades lighter and vermilion darkens. A matcher finds the pigment proportions for a colour under a given light."
+demo = "demos/colour/#scene=mixing"
+model = "Two-constant Kubelka–Munk: K/S = (1 − R)²/2R from each measured masstone, K = (K/S)·S, K and S added in proportion; R∞ = 1 + K/S − √((K/S)² + 2K/S); Kubelka's finite-layer formula over a ground; Gauss–Newton colour matching."
+assumptions = [
+    "Each pigment's scattering S is an estimate (lead white = 1), not measured, and the same at every wavelength.",
+    "The measured masstones are treated as opaque (infinitely thick) layers.",
+    "No surface reflection correction (Saunderson): the gloss of the binder is ignored.",
+    "Diffuse light and diffuse viewing; no fluorescence.",
+]
+valid_range = "Mixtures and layers of the listed pigments; matches are accepted below ΔE00 0.5."
+references = [
+    { title = "Kubelka & Munk, Ein Beitrag zur Optik der Farbanstriche, Z. Tech. Phys. 12, 593 (1931)", url = "https://www.graphics.cornell.edu/~westin/pubs/kubelka.pdf" },
+    { title = "Kubelka, New contributions to the optics of intensely light-scattering materials, JOSA 38, 448 (1948)", url = "https://doi.org/10.1364/JOSA.38.000448" },
+]
+proves = ["paint::tests"]

@@ -20,6 +20,7 @@ pub(crate) struct ChartOutput {
 
 /// Renders one or more `(Series, rgba)` pairs over `axes_bounds = (x_min, x_max, y_min, y_max)`
 /// into a `width × height` WebGL2 command buffer.
+#[inline(never)]
 pub(crate) fn render_series_chart(
     series: &[(&Series, [f32; 4])],
     axes_bounds: (f64, f64, f64, f64),
@@ -55,6 +56,7 @@ pub(crate) fn render_series_chart(
 
 /// Computes `(min, max)` across all `(x, y)` points in `series_list`, padded
 /// by `pad_frac` so curves never touch the frame edge.
+#[inline(never)]
 pub(crate) fn auto_bounds(
     series_list: &[&Series],
     min_x_span: f64,
@@ -98,4 +100,125 @@ pub(crate) fn phase_bounds(orbit: &Series, eq_x: f64, eq_y: f64) -> (f64, f64, f
         }
     }
     (0.0, x_max * 1.12, 0.0, y_max * 1.12)
+}
+
+/// Renders Lotka–Volterra time series (`0`) or phase-plane orbit (`1`).
+pub(crate) fn draw_cycles_chart(
+    chart_id: u32,
+    series_a: &Series,
+    series_b: &Series,
+    phase_series: &Series,
+    eq_marker: &Series,
+    eq: (f64, f64),
+    size: (f64, f64),
+) -> Option<ChartOutput> {
+    let (width, height) = size;
+    match chart_id {
+        0 => {
+            let bounds = auto_bounds(&[series_a, series_b], 10.0, 6.0);
+            Some(render_series_chart(
+                &[
+                    (series_a, [0.14, 0.54, 0.34, 1.0]),
+                    (series_b, [0.82, 0.34, 0.16, 1.0]),
+                ],
+                bounds,
+                width,
+                height,
+            ))
+        }
+        1 => {
+            let bounds = phase_bounds(phase_series, eq.0, eq.1);
+            Some(render_series_chart(
+                &[
+                    (phase_series, [0.16, 0.44, 0.76, 1.0]),
+                    (eq_marker, [0.82, 0.34, 0.16, 0.85]),
+                ],
+                bounds,
+                width,
+                height,
+            ))
+        }
+        _ => None,
+    }
+}
+
+/// Renders Conservatory garden 90-day time series (`0`) or aphid–ladybird phase plane (`1`).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn draw_garden_chart(
+    chart_id: u32,
+    series_a: &Series,
+    series_b: &Series,
+    series_c: &Series,
+    phase_series: &Series,
+    eq_marker: &Series,
+    eq: (f64, f64),
+    size: (f64, f64),
+) -> Option<ChartOutput> {
+    let (width, height) = size;
+    match chart_id {
+        0 => {
+            let bounds = auto_bounds(&[series_a, series_b, series_c], 90.0, 80.0);
+            Some(render_series_chart(
+                &[
+                    (series_a, [0.18, 0.58, 0.32, 1.0]),
+                    (series_b, [0.84, 0.33, 0.15, 1.0]),
+                    (series_c, [0.18, 0.44, 0.78, 1.0]),
+                ],
+                bounds,
+                width,
+                height,
+            ))
+        }
+        1 => {
+            let bounds = phase_bounds(phase_series, eq.0, eq.1);
+            Some(render_series_chart(
+                &[
+                    (phase_series, [0.18, 0.58, 0.32, 1.0]),
+                    (eq_marker, [0.84, 0.33, 0.15, 0.85]),
+                ],
+                bounds,
+                width,
+                height,
+            ))
+        }
+        _ => None,
+    }
+}
+
+/// Renders Mendelian running fraction convergence (`0`) or expected-vs-observed bars (`1`).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn draw_cross_chart(
+    chart_id: u32,
+    series_a: &Series,
+    series_b: &Series,
+    series_c: &Series,
+    phase_series: &Series,
+    eq_marker: &Series,
+    n_max: f64,
+    cats: f64,
+    size: (f64, f64),
+) -> Option<ChartOutput> {
+    let (width, height) = size;
+    match chart_id {
+        0 => Some(render_series_chart(
+            &[
+                (series_a, [0.14, 0.54, 0.34, 1.0]),
+                (series_b, [0.83, 0.33, 0.15, 1.0]),
+                (series_c, [0.14, 0.41, 0.66, 0.85]),
+            ],
+            (0.0, n_max, 0.0, 1.05),
+            width,
+            height,
+        )),
+        1 => Some(render_series_chart(
+            &[
+                (phase_series, [0.16, 0.44, 0.76, 0.9]),
+                (eq_marker, [0.83, 0.33, 0.15, 1.0]),
+            ],
+            (0.0, cats + 0.8, 0.0, 1.05),
+            width,
+            height,
+        )),
+        _ => None,
+    }
 }

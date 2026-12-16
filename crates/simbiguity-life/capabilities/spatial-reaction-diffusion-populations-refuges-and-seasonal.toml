@@ -1,0 +1,21 @@
+[[capability]]
+name = "Spatial reaction–diffusion populations, refuges, and seasonal migration"
+description = "2D reaction–diffusion population engine on a plain-data habitat grid supporting Fisher–KPP invasion waves at speed 2√(rD), Rosenzweig–MacArthur predator–prey spirals and patches, predator-free prey refuges that prevent collapse, habitat-gradient migration, and seeded demographic noise."
+demo = "demos/life/#scene=spatial"
+model = "Explicit CFL-substepped conservative finite-volume diffusion and upwind carrying-capacity gradient advection coupled with local RK4 reaction laws (Fisher–KPP logistic, Lotka–Volterra, Rosenzweig–MacArthur Holling Type II, and Conservatory Garden) and optional PCG32 demographic noise."
+assumptions = [
+    "Closed zero-flux domain boundaries and impassable barriers with harmonic face conductance across variable movement costs.",
+    "Predator-free refuge cells zero out predator flux across refuge edges and suspend predation inside the sanctuary while allowing prey growth and spillover.",
+    "Habitat carrying capacity and movement cost are supplied as plain data per cell so external terrain or seasonal grazing fields couple without crate dependencies.",
+]
+valid_range = "Positive grid dimensions nx, nz >= 1 and cell_size > 0; carrying capacity K >= 0; movement cost >= 1.0 (or infinity for barriers); non-negative diffusion, advection, densities, and time steps."
+references = [
+    { title = "Fisher (1937), The wave of advance of advantageous genes, Annals of Eugenics 7: 355–369", url = "https://en.wikipedia.org/wiki/Fisher%27s_equation" },
+    { title = "Sherratt & Smith (2008), Periodic travelling waves in cyclic populations, J. R. Soc. Interface 5: 483–505", url = "https://doi.org/10.1098/rsif.2007.1327" },
+]
+proves = [
+    "tests/spatial_acceptance::no_diffusion_matches_point_model",
+    "tests/spatial_acceptance::fisher_invasion_wave_speed",
+    "tests/spatial_acceptance::populations_conserved_by_diffusion",
+    "tests/spatial_acceptance::refuge_raises_minimum_prey",
+]

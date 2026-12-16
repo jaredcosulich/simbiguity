@@ -38,6 +38,44 @@ export function formatReadoutRows(r, scene) {
       ["Carrying capacity K", "2 000 aphids"],
     ];
   }
+  if (scene === "daisyworld") {
+    const delta = Number(r.cooling_delta_c ?? 0);
+    const deltaSign = delta > 0 ? "+" : "";
+    const bPct = (Number(r.black_coverage ?? 0) * 100).toFixed(1);
+    const wPct = (Number(r.white_coverage ?? 0) * 100).toFixed(1);
+    const barePct = (Number(r.bare_ground ?? 1) * 100).toFixed(1);
+    return [
+      ["Star luminosity L", `${Number(r.luminosity).toFixed(2)}× S₀ (917 W/m²)`],
+      ["Planet temperature", `${Number(r.planet_temp_c).toFixed(1)} °C (${Number(r.planet_temp_k).toFixed(1)} K)`],
+      ["Lifeless bare planet", `${Number(r.bare_temp_c).toFixed(1)} °C (${Number(r.bare_temp_k).toFixed(1)} K)`],
+      ["Biological feedback ΔT", `${deltaSign}${delta.toFixed(1)} K`],
+      ["Planetary albedo Aₚ", Number(r.planetary_albedo).toFixed(3)],
+      ["Black / White / Bare", `${bPct}% / ${wPct}% / ${barePct}%`],
+      ["Viable star range", `L = ${Number(r.viable_l_min).toFixed(2)} → ${Number(r.viable_l_max).toFixed(2)}`],
+      ["Viable temp spread", `${Number(r.sweep_temp_spread_k).toFixed(1)} K (optimum 22.5 °C)`],
+    ];
+  }
+  if (scene === "spatial") {
+    const baseRows = [
+      ["Landscape preset", String(r.preset || "invasion")],
+      ["Time t", `${Number(r.time ?? 0).toFixed(1)} (${r.grid_nx ?? 64}×${r.grid_nz ?? 64} grid)`],
+      ["Spatial prey (rabbits)", `mean ${Number(r.mean_prey ?? 0).toFixed(3)} · total ${Number(r.total_prey ?? 0).toFixed(0)}`],
+      ["Spatial predators (foxes)", `mean ${Number(r.mean_predators ?? 0).toFixed(3)} · total ${Number(r.total_predators ?? 0).toFixed(0)}`],
+      ["Point-model baseline", `prey ${Number(r.point_prey ?? 0).toFixed(3)} · pred ${Number(r.point_predators ?? 0).toFixed(3)}`],
+      ["Central valley rabbits", `${Number(r.valley_prey ?? 0).toFixed(1)} individuals`],
+    ];
+    if (r.preset === "invasion") {
+      baseRows.push(["Wave speed vs 2√(rD)", `${Number(r.measured_wave_speed ?? 0).toFixed(2)} vs ${Number(r.expected_wave_speed ?? 0).toFixed(2)}`]);
+    } else if (r.preset === "refuge") {
+      baseRows.push(["Refuge rescue ratio", `${Number(r.refuge_ratio ?? 1).toFixed(2)}× min prey (${Number(r.refuge_pct ?? 0).toFixed(1)}% area)`]);
+    } else if (r.preset === "migration") {
+      baseRows.push(["Herd vs grazing latitude", `z = ${Number(r.herd_z ?? 0).toFixed(1)} vs ${Number(r.grazing_z ?? 0).toFixed(1)}`]);
+    } else {
+      baseRows.push(["Diffusion / Advection", `D = ${Number(r.diffusion ?? 0).toFixed(2)} · χ = ${Number(r.advection ?? 0).toFixed(2)}`]);
+    }
+    baseRows.push(["Demographic noise", r.stochastic ? "On (PCG32 seeded)" : "Off (deterministic)"]);
+    return baseRows;
+  }
 
   const isMendel1866 = Number(r.cross_mode) === 3;
   const modeLabel = isMendel1866
@@ -91,6 +129,22 @@ export function formatStatusBadge(r, scene) {
       hidden: false,
       text: `Pearson goodness-of-fit χ² = ${Number(r.chi_squared).toFixed(3)} against exact Punnett ratios`,
       tone: "ok",
+    };
+  }
+  if (scene === "daisyworld") {
+    const alive = !r.lifeless && Number(r.total_coverage ?? 0) > 0.01;
+    return {
+      hidden: false,
+      text: String(r.status || ""),
+      tone: alive ? "ok" : "warn",
+    };
+  }
+  if (scene === "spatial") {
+    const ok = Number(r.total_prey ?? 0) > 1.0;
+    return {
+      hidden: false,
+      text: String(r.status || ""),
+      tone: ok ? (r.preset === "refuge" ? "blue" : "ok") : "warn",
     };
   }
   return { hidden: true, text: "", tone: "" };

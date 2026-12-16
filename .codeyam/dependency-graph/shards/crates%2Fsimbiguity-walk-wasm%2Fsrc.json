@@ -1,5 +1,100 @@
 {
   "entities": {
+    "crates/simbiguity-walk-wasm/src/determinism.rs::fresh_view": {
+      "filePath": "crates/simbiguity-walk-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-walk-wasm/src/determinism.rs::probe"
+      ],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView"
+      ],
+      "name": "fresh_view",
+      "namedMethods": [
+        "borrow_mut",
+        "clone",
+        "is_none",
+        "new",
+        "ok",
+        "with"
+      ]
+    },
+    "crates/simbiguity-walk-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-walk-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-walk-wasm/src/determinism.rs::replay",
+        "crates/simbiguity-walk-wasm/src/lib.rs::walk_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-walk-wasm/src/determinism.rs::fresh_view"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "clamp",
+        "encode",
+        "f64",
+        "f64s",
+        "finish",
+        "from",
+        "is_err",
+        "len",
+        "look",
+        "min",
+        "new",
+        "readouts",
+        "set_ramp_wetness",
+        "step",
+        "to_radians",
+        "u32",
+        "usize"
+      ]
+    },
+    "crates/simbiguity-walk-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-walk-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-walk-wasm/src/lib.rs::walk_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/determinism.rs::probe"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "saturating_add"
+      ]
+    },
+    "crates/simbiguity-walk-wasm/src/lib.rs::walk_det_probe": {
+      "filePath": "crates/simbiguity-walk-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/determinism.rs::probe"
+      ],
+      "name": "walk_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-walk-wasm/src/lib.rs::walk_det_replay": {
+      "filePath": "crates/simbiguity-walk-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/determinism.rs::replay"
+      ],
+      "name": "walk_det_replay",
+      "namedMethods": [
+        "replay"
+      ]
+    },
+    "crates/simbiguity-walk-wasm/src/lib.rs::walk_fingerprint": {
+      "filePath": "crates/simbiguity-walk-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/walk.rs::fingerprint_handle"
+      ],
+      "name": "walk_fingerprint",
+      "namedMethods": [
+        "fingerprint_handle"
+      ]
+    },
     "crates/simbiguity-walk-wasm/src/props.rs::BOOKS": {
       "filePath": "crates/simbiguity-walk-wasm/src/props.rs",
       "importedBy": [
@@ -1053,6 +1148,7 @@
     "crates/simbiguity-walk-wasm/src/view.rs::WalkView": {
       "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
       "importedBy": [
+        "crates/simbiguity-walk-wasm/src/determinism.rs::fresh_view",
         "crates/simbiguity-walk-wasm/src/props_tests.rs::posed",
         "crates/simbiguity-walk-wasm/src/props_tests.rs::props_settle_and_sleep",
         "crates/simbiguity-walk-wasm/src/props_tests.rs::push_needs_a_prop_in_reach",
@@ -2675,6 +2771,35 @@
       ],
       "name": "__file_root__"
     },
+    "crates/simbiguity-walk-wasm/src/walk.rs::fingerprint_handle": {
+      "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+      "importedBy": [
+        "crates/simbiguity-walk-wasm/src/lib.rs::walk_fingerprint"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint::new",
+        "crates/simbiguity-walk-wasm/src/walk.rs::with"
+      ],
+      "name": "fingerprint_handle",
+      "namedMethods": [
+        "and_then",
+        "as_ref",
+        "borrow",
+        "checked_sub",
+        "f64",
+        "f64s",
+        "finish",
+        "get",
+        "len",
+        "new",
+        "readouts",
+        "u32",
+        "usize",
+        "with",
+        "words"
+      ]
+    },
     "crates/simbiguity-walk-wasm/src/walk.rs::physics_fail": {
       "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
       "importedBy": [
@@ -3087,6 +3212,7 @@
     "crates/simbiguity-walk-wasm/src/walk.rs::with": {
       "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
       "importedBy": [
+        "crates/simbiguity-walk-wasm/src/walk.rs::fingerprint_handle",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_advance",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_commands_ptr",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_encode",
@@ -3447,8 +3573,27 @@
     }
   },
   "files": {
+    "crates/simbiguity-walk-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-walk-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-walk-wasm/src/lib.rs",
+        "crates/simbiguity-walk-wasm/src/lib.rs",
+        "crates/simbiguity-walk-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-walk-wasm/src/view.rs"
+      ],
+      "namedMethods": [
+        "new"
+      ]
+    },
     "crates/simbiguity-walk-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-walk-wasm/src/determinism.rs",
         "crates/simbiguity-walk-wasm/src/props.rs",
         "crates/simbiguity-walk-wasm/src/props_tests.rs",
         "crates/simbiguity-walk-wasm/src/status.rs",
@@ -3459,11 +3604,15 @@
       ],
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-walk-wasm/src/determinism.rs",
+        "crates/simbiguity-walk-wasm/src/determinism.rs",
+        "crates/simbiguity-walk-wasm/src/determinism.rs",
         "crates/simbiguity-walk-wasm/src/props.rs",
         "crates/simbiguity-walk-wasm/src/props_tests.rs",
         "crates/simbiguity-walk-wasm/src/status.rs",
         "crates/simbiguity-walk-wasm/src/tests.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
+        "crates/simbiguity-walk-wasm/src/walk.rs",
         "crates/simbiguity-walk-wasm/src/walk.rs",
         "crates/simbiguity-walk-wasm/src/walk_level.rs"
       ],
@@ -3609,6 +3758,7 @@
         "crates/simbiguity-walk-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-walk-wasm/src/determinism.rs",
         "crates/simbiguity-walk-wasm/src/lib.rs",
         "crates/simbiguity-walk-wasm/src/props_tests.rs",
         "crates/simbiguity-walk-wasm/src/props_tests.rs",
@@ -3673,10 +3823,12 @@
       ],
       "importedBy": [
         "crates/simbiguity-walk-wasm/src/lib.rs",
+        "crates/simbiguity-walk-wasm/src/lib.rs",
         "crates/simbiguity-walk-wasm/src/props_tests.rs",
         "crates/simbiguity-walk-wasm/src/tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics/src/error.rs",
         "crates/simbiguity-render/src/mesh.rs",

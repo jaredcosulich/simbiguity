@@ -1,0 +1,15 @@
+[[capability]]
+name = "Evaporation by temperature and humidity (Magnus VPD)"
+description = "Damp plaster, paper and cloth dry at a rate set by the air's vapour-pressure deficit e_s(T)·(1 − RH): saturation pressure is 2.338 kPa at 20 °C (within 0.04 % of measured 2.339 kPa), so a warm dry room dries a damp plaster wall over ten times faster than a cold humid one."
+demo = "demos/moisture/#scene=plaster"
+model = "Magnus–Tetens saturation vapour pressure e_s(T) = 0.61078·exp(17.27·T/(T + 237.3)) kPa; flat-sheet evaporation flux E = k_m·e_s(T)·(1 − RH) with Stage-1 surface availability s/(s + 0.01) and perimeter vapour enhancement at wet/dry edges."
+assumptions = [
+    "Well-mixed ambient room air at fixed temperature and relative humidity (no evaporative cooling of the sheet).",
+    "Constant still-air external mass-transfer coefficient k_m unless overridden by the caller.",
+]
+valid_range = "Temperatures −60 to 120 °C, relative humidity 0–100 %, non-negative mass-transfer coefficient."
+references = [
+    { title = "Alduchov & Eskridge, Improved Magnus form approximation of saturation vapor pressure, J. Appl. Meteorol. 35 (1996)", url = "https://doi.org/10.1175/1520-0450(1996)035<0601:IMFAOS>2.0.CO;2" },
+    { title = "Hall & Hoff, Water Transport in Brick, Stone and Concrete, 3rd ed. (2021), Chapter 6 (evaporation and drying)", url = "https://www.routledge.com/Water-Transport-in-Brick-Stone-and-Concrete/Hall-Hoff/p/book/9780367189549" },
+]
+proves = ["tests::magnus_saturation_pressure_20c", "tests::warm_dry_plaster_dries_faster_than_cold_humid"]

@@ -7,6 +7,7 @@
 //! seasonal pigment dynamics.
 
 use crate::error::PlantError;
+pub use crate::root_traits::RootTraits;
 
 /// Named botanical species presets built into `simbiguity-plants`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -29,17 +30,21 @@ pub enum SpeciesKind {
     /// Hornbeam / boxwood hedge shrub: low, dense, multi-stemmed bushy crown
     /// with fine twigs from near ground level.
     Hedge,
+    /// European beech (*Fagus sylvatica*): shade-tolerant climax tree with
+    /// smooth silver-grey bark, dense dome crown, and copper-bronze autumn leaves.
+    Beech,
 }
 
 impl SpeciesKind {
-    /// All six built-in species in stable display order.
-    pub const ALL: [SpeciesKind; 6] = [
+    /// All seven built-in species in stable display order.
+    pub const ALL: [SpeciesKind; 7] = [
         SpeciesKind::Oak,
         SpeciesKind::Birch,
         SpeciesKind::Maple,
         SpeciesKind::Pine,
         SpeciesKind::Apple,
         SpeciesKind::Hedge,
+        SpeciesKind::Beech,
     ];
 
     /// Stable lowercase slug for URL hashes and UI labels.
@@ -51,6 +56,7 @@ impl SpeciesKind {
             SpeciesKind::Pine => "pine",
             SpeciesKind::Apple => "apple",
             SpeciesKind::Hedge => "hedge",
+            SpeciesKind::Beech => "beech",
         }
     }
 
@@ -63,6 +69,7 @@ impl SpeciesKind {
             SpeciesKind::Pine => "Pine",
             SpeciesKind::Apple => "Apple",
             SpeciesKind::Hedge => "Hedge shrub",
+            SpeciesKind::Beech => "Beech",
         }
     }
 
@@ -75,6 +82,7 @@ impl SpeciesKind {
             "pine" | "Pine" => Some(SpeciesKind::Pine),
             "apple" | "Apple" => Some(SpeciesKind::Apple),
             "hedge" | "Hedge" | "shrub" => Some(SpeciesKind::Hedge),
+            "beech" | "Beech" => Some(SpeciesKind::Beech),
             _ => None,
         }
     }
@@ -88,6 +96,7 @@ impl SpeciesKind {
             SpeciesKind::Pine => Species::pine(),
             SpeciesKind::Apple => Species::apple(),
             SpeciesKind::Hedge => Species::hedge(),
+            SpeciesKind::Beech => Species::beech(),
         }
     }
 }
@@ -155,6 +164,8 @@ pub struct Species {
     pub autumn_peak_doy: f64,
     /// Typical leaf-drop completion day of year (`1..=365`).
     pub leaf_drop_doy: f64,
+    /// Below-ground root architecture and water-uptake parameters.
+    pub roots: RootTraits,
 }
 
 impl Species {
@@ -189,6 +200,7 @@ impl Species {
             bud_break_doy: 108.0,
             autumn_peak_doy: 295.0,
             leaf_drop_doy: 325.0,
+            roots: RootTraits::oak(),
         }
     }
 
@@ -223,6 +235,7 @@ impl Species {
             bud_break_doy: 102.0,
             autumn_peak_doy: 286.0,
             leaf_drop_doy: 314.0,
+            roots: RootTraits::birch(),
         }
     }
 
@@ -257,6 +270,7 @@ impl Species {
             bud_break_doy: 105.0,
             autumn_peak_doy: 288.0,
             leaf_drop_doy: 318.0,
+            roots: RootTraits::maple(),
         }
     }
 
@@ -291,6 +305,7 @@ impl Species {
             bud_break_doy: 1.0,
             autumn_peak_doy: 300.0,
             leaf_drop_doy: 366.0,
+            roots: RootTraits::pine(),
         }
     }
 
@@ -324,6 +339,7 @@ impl Species {
             bud_break_doy: 98.0,
             autumn_peak_doy: 292.0,
             leaf_drop_doy: 320.0,
+            roots: RootTraits::apple(),
         }
     }
 
@@ -358,6 +374,43 @@ impl Species {
             bud_break_doy: 96.0,
             autumn_peak_doy: 296.0,
             leaf_drop_doy: 328.0,
+            roots: RootTraits::hedge(),
+        }
+    }
+
+    /// European beech (*Fagus sylvatica*): tall, smooth silver-barked, deeply
+    /// shade-tolerant climax tree casting a dense dome canopy with warm
+    /// copper-bronze autumn foliage.
+    pub const fn beech() -> Species {
+        Species {
+            kind: SpeciesKind::Beech,
+            crown: CrownEnvelope {
+                base_fraction: 0.24,
+                spread_ratio: 1.20,
+                shape_exponent: 0.82,
+                mature_height_m: 12.4,
+            },
+            segment_length_m: 0.43,
+            influence_radius_m: 2.5,
+            kill_distance_m: 0.56,
+            phototropism: 0.44,
+            apical_dominance: 0.26,
+            shade_tolerance: 0.14,
+            pipe_exponent: 2.0,
+            tip_radius_m: 0.013,
+            bark_color: [0.44, 0.43, 0.41],
+            leaf_size_m: 0.72,
+            leaves_per_shoot: 7,
+            evergreen: false,
+            summer_chl_a: 38.0,
+            summer_chl_b: 13.5,
+            carotenoid: 9.0,
+            autumn_anthocyanin: 6.0,
+            mesophyll_n: 1.48,
+            bud_break_doy: 112.0,
+            autumn_peak_doy: 298.0,
+            leaf_drop_doy: 332.0,
+            roots: RootTraits::maple(),
         }
     }
 
@@ -403,6 +456,7 @@ impl Species {
         if !(self.mesophyll_n.is_finite() && self.mesophyll_n >= 1.0) {
             return Err(PlantError::InvalidSpecies("mesophyll_n must be >= 1.0"));
         }
+        self.roots.validate()?;
         Ok(())
     }
 }

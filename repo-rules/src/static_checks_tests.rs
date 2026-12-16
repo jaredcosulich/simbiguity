@@ -46,28 +46,18 @@ fn over_budget_commit_refused() {
     assert!(
         build_site_src
             .lines()
-            .any(|l| l.trim() == "scripts/check-budgets.sh site/pkg-budget.txt site/pkg"),
-        "scripts/build-site.sh must invoke scripts/check-budgets.sh site/pkg-budget.txt site/pkg"
+            .any(|l| l.trim() == "scripts/check-budgets.sh site/pkg-budget site/pkg"),
+        "scripts/build-site.sh must invoke scripts/check-budgets.sh site/pkg-budget site/pkg"
     );
 
-    let real_budget_path = root.join("site/pkg-budget.txt");
-    let real_budget_src =
-        fs::read_to_string(&real_budget_path).expect("site/pkg-budget.txt must be readable");
+    let real_budget_path = crate::wasm_budget::default_budget_path(&root);
+    let real_entries = crate::wasm_budget::load_budget_entries(&real_budget_path)
+        .expect("site/pkg-budget must be readable");
     let target = "simbiguity_ciphers_wasm.wasm";
     let pkg_dir = TempFixtureDir::create("repo-rules-real-over-budget").unwrap();
     let mut target_budget = None;
-    for raw_line in real_budget_src.lines() {
-        let line = raw_line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        let mut parts = line.split_whitespace();
-        let artifact = parts.next().expect("budget artifact name");
-        let limit: usize = parts
-            .next()
-            .expect("budget byte limit")
-            .parse()
-            .expect("numeric byte limit");
+    for (artifact, limit) in real_entries {
+        let limit = usize::try_from(limit).expect("budget fits usize");
         let size = if artifact == target {
             target_budget = Some(limit);
             limit + 1
@@ -127,6 +117,18 @@ node --test "site/**/*.test.js"
         ]
     );
     assert!(extract_shell_commands("# only comment\n\nset -e\n").is_empty());
+
+    let with_opt_in = r#"
+set -e
+cargo test --workspace
+if [ "${SIMBIGUITY_E2E_SCAFFOLD:-0}" = "1" ]; then
+  cargo test -p xtask new_engine_end_to_end_builds_and_tests -- --ignored
+fi
+"#;
+    assert_eq!(
+        extract_shell_commands(with_opt_in),
+        vec!["cargo test --workspace"]
+    );
 }
 
 /// `invoked_shell_script` matches only two-token `sh <path>.sh` invocations so

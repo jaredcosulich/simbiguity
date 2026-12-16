@@ -11,6 +11,29 @@
 //! Time-varying currents come from the caller (for example neural or cardiac
 //! oscillators passed as plain SI numbers).
 //!
+//! # Quickstart
+//!
+//! See `examples/bioelectric_quickstart.rs` for the full cortical dipole and
+//! insulating-sphere example (`cargo run -p simbiguity-bioelectric --example bioelectric_quickstart`).
+//!
+//! ```
+//! use simbiguity_bioelectric::{
+//!     infinite_medium_potential, CurrentDipole, HomogeneousSphere, BRAIN_CONDUCTIVITY,
+//! };
+//! use simbiguity_math::Vec3;
+//!
+//! let dipole = CurrentDipole::new(Vec3::ZERO, Vec3::new(0.0, 10e-9, 0.0));
+//! let v = infinite_medium_potential(&dipole, Vec3::new(0.0, 0.07, 0.0), BRAIN_CONDUCTIVITY)
+//!     .unwrap();
+//! assert!((v * 1e6 - 0.4921).abs() / 0.4921 < 1e-3);
+//!
+//! let sphere = HomogeneousSphere::default_head();
+//! let r = Vec3::new(0.0, sphere.radius, 0.0);
+//! let ratio = sphere.surface_potential(&dipole, r).unwrap()
+//!     / infinite_medium_potential(&dipole, r, sphere.conductivity).unwrap();
+//! assert!((ratio - 3.0).abs() < 1e-9);
+//! ```
+//!
 //! ## Units
 //! - Positions and radii: metres (`m`)
 //! - Current dipole moments: ampere-metres (`A·m`; cortical dipoles are typically

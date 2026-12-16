@@ -1,0 +1,28 @@
+[package]
+name = "simbiguity-aeolian"
+description = "Wind-blown sand and snow transport: Bagnold threshold friction velocity and cube-law saltation flux, Werner cellular slab hopping, 15-degree lee shadow zones, and angle-of-repose avalanching for ripples, barchan dunes, and snow drifts."
+readme = "README.md"
+keywords = ["simulation", "aeolian", "dunes", "saltation", "no-std"]
+categories = ["simulation", "science", "no-std"]
+include = ["src/**", "examples/**", "Cargo.toml", "README.md"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[package.metadata.docs.rs]
+features = ["std"]
+
+[features]
+default = ["std"]
+std = ["simbiguity-math/std", "simbiguity-core/std"]
+
+[dependencies]
+simbiguity-math = { path = "../simbiguity-math", version = "0.3.0", default-features = false }
+simbiguity-core = { path = "../simbiguity-core", version = "0.3.0", default-features = false }
+
+[[example]]
+name = "aeolian_quickstart"
+test = true

@@ -26,6 +26,216 @@ error.rs: PlantError :: InvalidParameter(&'static str)
 error.rs: PlantError :: InvalidLightDirection
 error.rs: PlantError :: InvalidDayOfYear
 error.rs: PlantError :: InvalidSpecies(&'static str)
+fall/field.rs: pub enum FallInput
+fall/field.rs: FallInput :: SetWind(Vec3)
+fall/field.rs: FallInput :: SetGroundY(f64)
+fall/field.rs: FallInput :: SpawnPlate(FallingPlate)
+fall/field.rs: FallInput :: SpawnSamara(Samara)
+fall/field.rs: FallInput :: Clear
+fall/field.rs: pub struct FallState
+fall/field.rs: struct FallState :: pub elapsed_s: f64
+fall/field.rs: struct FallState :: pub plate_count: usize
+fall/field.rs: struct FallState :: pub airborne_plates: usize
+fall/field.rs: struct FallState :: pub samara_count: usize
+fall/field.rs: struct FallState :: pub airborne_samaras: usize
+fall/field.rs: struct FallState :: pub wind: Vec3
+fall/field.rs: struct FallState :: pub ground_y: f64
+fall/field.rs: pub struct FallSnapshot
+fall/field.rs: pub struct FallField
+fall/field.rs: impl FallField :: pub fn new(seed: u64) -> Self
+fall/field.rs: impl FallField :: pub fn spawn_leaf_canopy(&mut self, species: SpeciesKind, count: usize, origin: Vec3, radius_m: f64, height_span_m: f64)
+fall/field.rs: impl FallField :: pub fn spawn_samara_canopy(&mut self, count: usize, origin: Vec3, radius_m: f64, height_span_m: f64)
+fall/field.rs: impl FallField :: pub fn step_with(&mut self, dt: f64, wind_at: impl Fn(Vec3) -> Vec3)
+fall/field.rs: impl FallField :: pub fn plates(&self) -> &[FallingPlate]
+fall/field.rs: impl FallField :: pub fn plates_mut(&mut self) -> &mut [FallingPlate]
+fall/field.rs: impl FallField :: pub fn samaras(&self) -> &[Samara]
+fall/field.rs: impl FallField :: pub fn samaras_mut(&mut self) -> &mut [Samara]
+fall/field.rs: impl FallField :: pub fn mean_leaf_offset(&self, origin: Vec3) -> Vec3
+fall/field.rs: impl FallField :: pub fn mean_samara_offset(&self, origin: Vec3) -> Vec3
+fall/field.rs: impl FallField :: pub fn landed_count_near(&self, point: Vec3, radius_m: f64) -> usize
+fall/field.rs: impl FallField :: pub fn pack_instances(&self, out: &mut Vec<f32>)
+fall/plate.rs: pub enum FallingRegime
+fall/plate.rs: FallingRegime :: Flutter
+fall/plate.rs: FallingRegime :: Tumble
+fall/plate.rs: pub struct FallingPlate
+fall/plate.rs: impl FallingPlate :: pub fn leaf(species: SpeciesKind, seed: u64) -> Self
+fall/plate.rs: impl FallingPlate :: pub fn from_leaf(leaf: &Leaf, species: SpeciesKind, seed: u64) -> Self
+fall/plate.rs: impl FallingPlate :: pub fn custom(chord_m: f64, thickness_m: f64, span_m: f64, density_kg_m3: f64, position: Vec3, seed: u64) -> Result<Self, PlantError>
+fall/plate.rs: impl FallingPlate :: pub fn set_position(&mut self, position: Vec3)
+fall/plate.rs: impl FallingPlate :: pub fn set_heading(&mut self, heading_rad: f64)
+fall/plate.rs: impl FallingPlate :: pub fn set_angle(&mut self, angle_rad: f64)
+fall/plate.rs: impl FallingPlate :: pub fn set_ground_y(&mut self, ground_y: f64)
+fall/plate.rs: impl FallingPlate :: pub fn set_color(&mut self, color: [f32; 3])
+fall/plate.rs: impl FallingPlate :: pub fn dimensionless_inertia(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn thickness_ratio(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn mass_kg(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn area_m2(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn regime(&self) -> FallingRegime
+fall/plate.rs: impl FallingPlate :: pub fn position(&self) -> Vec3
+fall/plate.rs: impl FallingPlate :: pub fn velocity(&self) -> Vec3
+fall/plate.rs: impl FallingPlate :: pub fn angle_rad(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn angular_velocity(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn net_rotation_rad(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn heading_rad(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn scale(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn color(&self) -> [f32; 3]
+fall/plate.rs: impl FallingPlate :: pub fn is_landed(&self) -> bool
+fall/plate.rs: impl FallingPlate :: pub fn transform(&self) -> (Vec3, Quat)
+fall/plate.rs: impl FallingPlate :: pub fn step(&mut self, dt: f64, wind_at: impl Fn(Vec3) -> Vec3)
+fall/samara.rs: pub fn samara_descent_speed(mass_kg: f64, wing_span_m: f64, wing_chord_m: f64, coning_angle_rad: f64, air_density_kg_m3: f64) -> f64
+fall/samara.rs: pub struct Samara
+fall/samara.rs: impl Samara :: pub fn maple() -> Self
+fall/samara.rs: impl Samara :: pub fn maple_seeded(seed: u64) -> Self
+fall/samara.rs: impl Samara :: pub fn new(mass_kg: f64, wing_span_m: f64, wing_chord_m: f64, coning_angle_rad: f64, seed: u64) -> Result<Self, PlantError>
+fall/samara.rs: impl Samara :: pub fn set_position(&mut self, position: Vec3)
+fall/samara.rs: impl Samara :: pub fn set_ground_y(&mut self, ground_y: f64)
+fall/samara.rs: impl Samara :: pub fn descent_speed(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn equilibrium_spin_rate(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn spin_rate_rad_s(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn coning_angle_rad(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn azimuth_rad(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn mass_kg(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn wing_span_m(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn wing_chord_m(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn position(&self) -> Vec3
+fall/samara.rs: impl Samara :: pub fn velocity(&self) -> Vec3
+fall/samara.rs: impl Samara :: pub fn scale(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn color(&self) -> [f32; 3]
+fall/samara.rs: impl Samara :: pub fn is_landed(&self) -> bool
+fall/samara.rs: impl Samara :: pub fn transform(&self) -> (Vec3, Quat)
+fall/samara.rs: impl Samara :: pub fn step(&mut self, dt: f64, wind_at: impl Fn(Vec3) -> Vec3)
+fall.rs: pub use field::{FallField, FallInput, FallSnapshot, FallState}
+fall.rs: pub use plate::{FallingPlate, FallingRegime}
+fall.rs: pub use samara::{samara_descent_speed, Samara}
+fall.rs: pub const GRAVITY_M_S2: f64 = 9.806_65
+fall.rs: pub const APW_FLUTTER_TUMBLE_I_STAR: f64 = 0.45
+fall.rs: pub const MAPLE_SAMARA_CONING_RAD: f64 = 20.0 * PI / 180.0
+fall.rs: pub fn terminal_velocity_broadside(mass_kg: f64, area_m2: f64, drag_coeff: f64, air_density_kg_m3: f64) -> f64
+fall.rs: pub fn ballistic_dispersal_distance(release_height_m: f64, wind_speed_m_s: f64, descent_speed_m_s: f64) -> f64
+forest/canopy.rs: impl StandCanopy :: pub fn new(extent: [f64; 2]) -> Self
+forest/canopy.rs: impl StandCanopy :: pub fn cell_index(&self, ix: usize, iz: usize) -> usize
+forest/canopy.rs: impl StandCanopy :: pub fn position_to_cell(&self, x: f64, z: f64) -> (usize, usize)
+forest/canopy.rs: impl StandCanopy :: pub fn evaluate_stand(&mut self, trees: &mut [ForestTree], extinction_k: f64, light_dir: Vec3)
+forest/canopy.rs: impl StandCanopy :: pub fn light_at(&self, pos: Vec3, extinction_k: f64) -> f64
+forest/canopy.rs: impl StandCanopy :: pub fn local_basal_area_m2_ha(&self, ix: usize, iz: usize) -> f64
+forest/disturbance.rs: impl Forest :: pub fn disturb(&mut self, cells: &[(usize, usize)]) -> usize
+forest/disturbance.rs: impl Forest :: pub fn disturb_with_severity(&mut self, cells: &[(usize, usize)], severity: f64) -> usize
+forest/disturbance.rs: impl Forest :: pub fn windthrow(&mut self, center: Vec3, radius_m: f64, severity: f64) -> usize
+forest/disturbance.rs: impl Forest :: pub fn fell_tree(&mut self, tree_id: u32) -> bool
+forest/disturbance.rs: impl Forest :: pub fn fell_nearest(&mut self, pos: Vec3, max_radius_m: f64) -> Option<u32>
+forest/disturbance.rs: impl Forest :: pub fn to_plant(&self, tree_id: u32) -> Result<Plant, PlantError>
+forest/traits.rs: pub const DEFAULT_EXTINCTION_K: f64 = 0.5
+forest/traits.rs: pub const SPECIES_COUNT: usize = SpeciesKind::ALL.len()
+forest/traits.rs: pub struct ForestTraits
+forest/traits.rs: struct ForestTraits :: pub kind: SpeciesKind
+forest/traits.rs: struct ForestTraits :: pub is_pioneer: bool
+forest/traits.rs: struct ForestTraits :: pub is_shade_tolerant: bool
+forest/traits.rs: struct ForestTraits :: pub shade_tolerance: f64
+forest/traits.rs: struct ForestTraits :: pub max_diameter_cm: f64
+forest/traits.rs: struct ForestTraits :: pub max_height_m: f64
+forest/traits.rs: struct ForestTraits :: pub growth_rate: f64
+forest/traits.rs: struct ForestTraits :: pub max_age_years: u32
+forest/traits.rs: struct ForestTraits :: pub crown_radius_ratio: f64
+forest/traits.rs: struct ForestTraits :: pub max_crown_radius_m: f64
+forest/traits.rs: struct ForestTraits :: pub crown_depth_ratio: f64
+forest/traits.rs: struct ForestTraits :: pub crown_lai: f64
+forest/traits.rs: struct ForestTraits :: pub light_min_establish: f64
+forest/traits.rs: struct ForestTraits :: pub seed_rain_per_ha: f64
+forest/traits.rs: struct ForestTraits :: pub wood_density_kg_m3: f64
+forest/traits.rs: impl ForestTraits :: pub const fn for_species(kind: SpeciesKind) -> ForestTraits
+forest/traits.rs: pub const fn species_index(kind: SpeciesKind) -> usize
+forest/traits.rs: pub fn beer_lambert_light(k: f64, lai: f64) -> f64
+forest/traits.rs: pub fn height_from_dbh(diameter_cm: f64, traits: &ForestTraits) -> f64
+forest/traits.rs: pub fn crown_radius_from_dbh(diameter_cm: f64, traits: &ForestTraits) -> f64
+forest/traits.rs: pub fn crown_base_height(height_m: f64, traits: &ForestTraits) -> f64
+forest/traits.rs: pub fn crown_leaf_area_m2(crown_radius_m: f64, traits: &ForestTraits) -> f64
+forest/traits.rs: pub fn stem_basal_area_m2(diameter_cm: f64) -> f64
+forest/traits.rs: pub fn tree_biomass_kg(diameter_cm: f64, height_m: f64, traits: &ForestTraits) -> f64
+forest/traits.rs: pub fn optimal_dbh_increment_cm(diameter_cm: f64, height_m: f64, traits: &ForestTraits) -> f64
+forest/traits.rs: pub fn light_growth_modifier(light: f64, traits: &ForestTraits) -> f64
+forest/traits.rs: pub fn establishment_factor(floor_light: f64, traits: &ForestTraits) -> f64
+forest/traits.rs: pub fn self_thinning_slope(samples: &[(f64, f64)]) -> f64
+forest/types.rs: pub const DEFAULT_SUCCESSION_POOL: [SpeciesKind; 5] = [
+forest/types.rs: pub const FOREST_INSTANCE_STRIDE: usize = 10
+forest/types.rs: pub struct ForestTree
+forest/types.rs: struct ForestTree :: pub id: u32
+forest/types.rs: struct ForestTree :: pub species: SpeciesKind
+forest/types.rs: struct ForestTree :: pub position: Vec3
+forest/types.rs: struct ForestTree :: pub diameter_cm: f64
+forest/types.rs: struct ForestTree :: pub height_m: f64
+forest/types.rs: struct ForestTree :: pub crown_radius_m: f64
+forest/types.rs: struct ForestTree :: pub crown_base_m: f64
+forest/types.rs: struct ForestTree :: pub age_years: u32
+forest/types.rs: struct ForestTree :: pub birth_year: u32
+forest/types.rs: struct ForestTree :: pub light: f64
+forest/types.rs: struct ForestTree :: pub stress_years: u32
+forest/types.rs: pub struct FallenTree
+forest/types.rs: struct FallenTree :: pub id: u32
+forest/types.rs: struct FallenTree :: pub species: SpeciesKind
+forest/types.rs: struct FallenTree :: pub position: Vec3
+forest/types.rs: struct FallenTree :: pub diameter_cm: f64
+forest/types.rs: struct FallenTree :: pub height_m: f64
+forest/types.rs: struct FallenTree :: pub birth_year: u32
+forest/types.rs: struct FallenTree :: pub fell_year: u32
+forest/types.rs: struct FallenTree :: pub fall_angle_rad: f64
+forest/types.rs: pub struct ForestYearRecord
+forest/types.rs: struct ForestYearRecord :: pub year: u32
+forest/types.rs: struct ForestYearRecord :: pub basal_area_m2_ha: [f64; SPECIES_COUNT]
+forest/types.rs: struct ForestYearRecord :: pub stem_counts: [u32; SPECIES_COUNT]
+forest/types.rs: struct ForestYearRecord :: pub tree_count: u32
+forest/types.rs: struct ForestYearRecord :: pub density_per_ha: f64
+forest/types.rs: struct ForestYearRecord :: pub mean_mass_kg: f64
+forest/types.rs: struct ForestYearRecord :: pub mean_floor_light: f64
+forest/types.rs: struct ForestYearRecord :: pub mean_lai: f64
+forest/types.rs: pub struct ForestState
+forest/types.rs: struct ForestState :: pub year: u32
+forest/types.rs: struct ForestState :: pub tree_count: usize
+forest/types.rs: struct ForestState :: pub fallen_count: usize
+forest/types.rs: struct ForestState :: pub total_basal_area_m2_ha: f64
+forest/types.rs: struct ForestState :: pub mean_floor_light: f64
+forest/types.rs: struct ForestState :: pub mean_lai: f64
+forest/types.rs: struct ForestState :: pub basal_area_by_species: [f64; SPECIES_COUNT]
+forest/types.rs: struct ForestState :: pub stem_counts_by_species: [u32; SPECIES_COUNT]
+forest/types.rs: pub enum ForestInput
+forest/types.rs: ForestInput :: StepYears(u32)
+forest/types.rs: ForestInput :: PlantSeedling
+forest/types.rs: ForestInput :: DisturbCells(Vec<(usize, usize)>)
+forest/types.rs: ForestInput :: Windthrow
+forest/types.rs: ForestInput :: FellTree(u32)
+forest/types.rs: ForestInput :: SetRecruitment(bool)
+forest/types.rs: ForestInput :: SetLightDirection(Vec3)
+forest/types.rs: pub struct ForestSnapshot
+forest.rs: pub mod canopy
+forest.rs: pub mod dynamics
+forest.rs: pub mod traits
+forest.rs: pub use traits::{beer_lambert_light, crown_base_height, crown_leaf_area_m2, crown_radius_from_dbh, height_from_dbh, light_growth_modifier, optimal_dbh_increment_cm, self_thinning_slope, species_index, stem_basal_area_m2, tree_biomass_kg, ForestTraits, DEFAULT_EXTINCTION_K, SPECIES_COUNT}
+forest.rs: pub use types::{FallenTree, ForestInput, ForestSnapshot, ForestState, ForestTree, ForestYearRecord, DEFAULT_SUCCESSION_POOL, FOREST_INSTANCE_STRIDE}
+forest.rs: pub struct Forest
+forest.rs: impl Forest :: pub fn new(extent: [f64; 2], seed: u64) -> Result<Self, PlantError>
+forest.rs: impl Forest :: pub fn extent(&self) -> [f64; 2]
+forest.rs: impl Forest :: pub fn area_ha(&self) -> f64
+forest.rs: impl Forest :: pub fn seed(&self) -> u64
+forest.rs: impl Forest :: pub fn year(&self) -> u32
+forest.rs: impl Forest :: pub fn trees(&self) -> &[ForestTree]
+forest.rs: impl Forest :: pub fn fallen_trees(&self) -> &[FallenTree]
+forest.rs: impl Forest :: pub fn history(&self) -> &[ForestYearRecord]
+forest.rs: impl Forest :: pub fn grid_dims(&self) -> (usize, usize)
+forest.rs: impl Forest :: pub fn cell_for_position(&self, pos: Vec3) -> (usize, usize)
+forest.rs: impl Forest :: pub fn floor_light_grid(&self) -> &[f64]
+forest.rs: impl Forest :: pub fn set_recruitment(&mut self, enabled: bool)
+forest.rs: impl Forest :: pub fn set_species_pool(&mut self, pool: &[SpeciesKind])
+forest.rs: impl Forest :: pub fn set_extinction_k(&mut self, k: f64) -> Result<(), PlantError>
+forest.rs: impl Forest :: pub fn plant_seedling(&mut self, species: SpeciesKind, position: Vec3) -> Result<u32, PlantError>
+forest.rs: impl Forest :: pub fn plant_tree_with_dbh(&mut self, species: SpeciesKind, position: Vec3, diameter_cm: f64) -> Result<u32, PlantError>
+forest.rs: impl Forest :: pub fn step_year(&mut self)
+forest.rs: impl Forest :: pub fn step_years(&mut self, years: u32)
+forest.rs: impl Forest :: pub fn basal_area_by_species(&self) -> [(SpeciesKind, f64); SPECIES_COUNT]
+forest.rs: impl Forest :: pub fn stem_counts_by_species(&self) -> [(SpeciesKind, u32); SPECIES_COUNT]
+forest.rs: impl Forest :: pub fn pioneer_stem_share(&self) -> f64
+forest.rs: impl Forest :: pub fn shade_tolerant_basal_area_share(&self) -> f64
+forest.rs: impl Forest :: pub fn light_at(&self, pos: Vec3) -> f64
+forest.rs: impl Forest :: pub fn canopy_height_at(&self, x: f64, z: f64) -> f64
+forest.rs: impl Forest :: pub fn pack_instances(&self, out: &mut Vec<f32>)
 grass.rs: pub struct WindField
 grass.rs: impl WindField :: pub fn new(seed: u64) -> Self
 grass.rs: impl WindField :: pub fn set_wind(&mut self, mean_wind: Vec2, gust_speed: f64)
@@ -89,22 +299,30 @@ leaf_optics.rs: pub fn model_leaf_optics(pigments: &LeafPigments) -> LeafOptics
 leaf_optics.rs: pub fn seasonal_pigments(species: &Species, day_of_year: f64, temperature_c: f64) -> Result<SeasonState, PlantError>
 lib.rs: pub mod colonisation
 lib.rs: pub mod error
+lib.rs: pub mod fall
+lib.rs: pub mod forest
 lib.rs: pub mod grass
 lib.rs: pub mod leaf_optics
 lib.rs: pub mod light
 lib.rs: pub mod oscillator
 lib.rs: pub mod phyllotaxis
 lib.rs: pub mod pipe_model
+lib.rs: pub mod rings
+lib.rs: pub mod roots
 lib.rs: pub mod species
 lib.rs: pub mod sway
 lib.rs: pub use colonisation::{BranchSegment, Leaf, Plant, PlantInput, PlantSnapshot, PlantState}
 lib.rs: pub use error::PlantError
+lib.rs: pub use fall::{ballistic_dispersal_distance, samara_descent_speed, terminal_velocity_broadside, FallField, FallInput, FallSnapshot, FallState, FallingPlate, FallingRegime, Samara, APW_FLUTTER_TUMBLE_I_STAR, GRAVITY_M_S2, MAPLE_SAMARA_CONING_RAD}
+lib.rs: pub use forest::{beer_lambert_light, self_thinning_slope, FallenTree, Forest, ForestInput, ForestSnapshot, ForestState, ForestTraits, ForestTree, ForestYearRecord, DEFAULT_EXTINCTION_K, DEFAULT_SUCCESSION_POOL, FOREST_INSTANCE_STRIDE}
 lib.rs: pub use grass::{GrassBlade, GrassConfig, GrassField, WindField}
 lib.rs: pub use leaf_optics::{model_leaf_optics, seasonal_pigments, LeafOptics, LeafPigments, SeasonState}
 lib.rs: pub use light::{NeighbourCanopy, ShadowGrid}
 lib.rs: pub use phyllotaxis::{arrange_shoot_leaves, golden_angle_deg, golden_angle_rad, golden_ratio, LeafPlacement}
 lib.rs: pub use pipe_model::{area_conservation_residual, compute_tree_radii, parent_radius}
-lib.rs: pub use species::{CrownEnvelope, Species, SpeciesKind}
+lib.rs: pub use rings::{cross_date, latewood_fraction, latewood_fractions, pearson_correlation, ring_widths, standardise, RingClimate}
+lib.rs: pub use roots::{feddes_alpha, RootInput, RootSnapshot, RootState, RootSystem, SoilGrid, SoilRetention, MAX_ROOT_SEGMENTS, PERMANENT_WILTING_MPA}
+lib.rs: pub use species::{CrownEnvelope, RootTraits, Species, SpeciesKind}
 lib.rs: pub use sway::{cantilever_first_mode_hz, euler_bernoulli_drag_deflection_m, BranchModes, BranchTransform, ModalOscillator, WoodProperties, AIR_DENSITY_KG_M3, BRANCH_DRAG_COEFF, CANTILEVER_BETA1_L, LEAF_DRAG_COEFF}
 light.rs: pub struct NeighbourCanopy
 light.rs: struct NeighbourCanopy :: pub position: Vec3
@@ -153,6 +371,118 @@ phyllotaxis.rs: pub fn arrange_shoot_leaves(start: Vec3, end: Vec3, branch_radiu
 pipe_model.rs: pub fn parent_radius(child_radii: &[f64], exponent: f64, tip_radius: f64) -> f64
 pipe_model.rs: pub fn area_conservation_residual(parent_r: f64, child_radii: &[f64]) -> f64
 pipe_model.rs: pub fn compute_tree_radii(parents: &[Option<usize>], exponent: f64, tip_radius: f64) -> Vec<f64>
+rings.rs: pub struct RingClimate
+rings.rs: struct RingClimate :: pub growing_temp_c: f64
+rings.rs: struct RingClimate :: pub soil_moisture: f64
+rings.rs: impl RingClimate :: pub const fn new(growing_temp_c: f64, soil_moisture: f64) -> RingClimate
+rings.rs: pub fn ring_widths(species: &Species, years: &[RingClimate]) -> Vec<f64>
+rings.rs: pub fn latewood_fraction(species: &Species, climate: RingClimate) -> f64
+rings.rs: pub fn latewood_fractions(species: &Species, years: &[RingClimate]) -> Vec<f64>
+rings.rs: pub fn standardise(widths: &[f64]) -> Vec<f64>
+rings.rs: pub fn pearson_correlation(a: &[f64], b: &[f64]) -> f64
+rings.rs: pub fn cross_date(a: &[f64], b: &[f64]) -> (isize, f64)
+root_traits.rs: pub struct RootTraits
+root_traits.rs: struct RootTraits :: pub taproot_elongation_m_per_day: f64
+root_traits.rs: struct RootTraits :: pub lateral_elongation_ratio: f64
+root_traits.rs: struct RootTraits :: pub taproot_radius_m: f64
+root_traits.rs: struct RootTraits :: pub lateral_radius_ratio: f64
+root_traits.rs: struct RootTraits :: pub gravitropism: f64
+root_traits.rs: struct RootTraits :: pub hydrotropism: f64
+root_traits.rs: struct RootTraits :: pub branching_spacing_m: f64
+root_traits.rs: struct RootTraits :: pub apical_zone_m: f64
+root_traits.rs: struct RootTraits :: pub branch_angle_rad: f64
+root_traits.rs: struct RootTraits :: pub max_order: u32
+root_traits.rs: struct RootTraits :: pub order_lifespan_days: [f64; 4]
+root_traits.rs: struct RootTraits :: pub stress_onset_potential_mpa: f64
+root_traits.rs: struct RootTraits :: pub wilting_potential_mpa: f64
+root_traits.rs: struct RootTraits :: pub base_transpiration_m3_per_day: f64
+root_traits.rs: impl RootTraits :: pub const fn oak() -> RootTraits
+root_traits.rs: impl RootTraits :: pub const fn birch() -> RootTraits
+root_traits.rs: impl RootTraits :: pub const fn maple() -> RootTraits
+root_traits.rs: impl RootTraits :: pub const fn pine() -> RootTraits
+root_traits.rs: impl RootTraits :: pub const fn apple() -> RootTraits
+root_traits.rs: impl RootTraits :: pub const fn hedge() -> RootTraits
+root_traits.rs: impl RootTraits :: pub fn validate(&self) -> Result<(), PlantError>
+roots/growth.rs: pub const MAX_ROOT_SEGMENTS: usize = 2_400
+roots/retention.rs: pub const PERMANENT_WILTING_MPA: f64 = -1.5
+roots/retention.rs: pub struct SoilRetention
+roots/retention.rs: struct SoilRetention :: pub theta_residual: f64
+roots/retention.rs: struct SoilRetention :: pub theta_saturated: f64
+roots/retention.rs: struct SoilRetention :: pub psi_air_entry_mpa: f64
+roots/retention.rs: struct SoilRetention :: pub b_exponent: f64
+roots/retention.rs: impl SoilRetention :: pub const fn loam() -> SoilRetention
+roots/retention.rs: impl SoilRetention :: pub const fn sandy_loam() -> SoilRetention
+roots/retention.rs: impl SoilRetention :: pub const fn clay_loam() -> SoilRetention
+roots/retention.rs: impl SoilRetention :: pub fn validate(&self) -> Result<(), PlantError>
+roots/retention.rs: impl SoilRetention :: pub fn potential_from_content(&self, theta: f64) -> f64
+roots/retention.rs: impl SoilRetention :: pub fn content_from_potential(&self, psi_mpa: f64) -> f64
+roots/retention.rs: pub fn feddes_alpha(psi_mpa: f64, stress_onset_mpa: f64, wilting_mpa: f64) -> f64
+roots/soil.rs: pub struct SoilGrid
+roots/soil.rs: impl SoilGrid :: pub fn from_water_content(origin: Vec3, cell_size: f64, nx: usize, ny: usize, nz: usize, water_content: &[f64], retention: SoilRetention) -> Result<SoilGrid, PlantError>
+roots/soil.rs: impl SoilGrid :: pub fn from_water_potential(origin: Vec3, cell_size: f64, nx: usize, ny: usize, nz: usize, water_potential_mpa: &[f64], retention: SoilRetention) -> Result<SoilGrid, PlantError>
+roots/soil.rs: impl SoilGrid :: pub fn uniform_wet(origin: Vec3, cell_size: f64, nx: usize, ny: usize, nz: usize, water_content: f64) -> Result<SoilGrid, PlantError>
+roots/soil.rs: impl SoilGrid :: pub fn uniform_potential(origin: Vec3, cell_size: f64, nx: usize, ny: usize, nz: usize, psi_mpa: f64) -> Result<SoilGrid, PlantError>
+roots/soil.rs: impl SoilGrid :: pub fn origin(&self) -> Vec3
+roots/soil.rs: impl SoilGrid :: pub fn cell_size(&self) -> f64
+roots/soil.rs: impl SoilGrid :: pub fn cell_volume(&self) -> f64
+roots/soil.rs: impl SoilGrid :: pub fn dimensions(&self) -> (usize, usize, usize)
+roots/soil.rs: impl SoilGrid :: pub fn len(&self) -> usize
+roots/soil.rs: impl SoilGrid :: pub fn is_empty(&self) -> bool
+roots/soil.rs: impl SoilGrid :: pub fn retention(&self) -> SoilRetention
+roots/soil.rs: impl SoilGrid :: pub fn water_content(&self) -> &[f64]
+roots/soil.rs: impl SoilGrid :: pub fn water_potential_mpa(&self) -> &[f64]
+roots/soil.rs: impl SoilGrid :: pub fn set_water_content_slice(&mut self, values: &[f64]) -> Result<(), PlantError>
+roots/soil.rs: impl SoilGrid :: pub fn apply_uptake(&mut self, removed_volume_m3: &[f64]) -> Result<f64, PlantError>
+roots/soil.rs: impl SoilGrid :: pub fn add_water_sphere(&mut self, center: Vec3, radius_m: f64, volume_m3: f64)
+roots/soil.rs: impl SoilGrid :: pub fn flat_index(&self, ix: usize, iy: usize, iz: usize) -> usize
+roots/soil.rs: impl SoilGrid :: pub fn cell_center(&self, ix: usize, iy: usize, iz: usize) -> Vec3
+roots/soil.rs: impl SoilGrid :: pub fn cell_index(&self, pos: Vec3) -> Option<usize>
+roots/soil.rs: impl SoilGrid :: pub fn water_content_at(&self, pos: Vec3) -> f64
+roots/soil.rs: impl SoilGrid :: pub fn water_potential_at(&self, pos: Vec3) -> f64
+roots/soil.rs: impl SoilGrid :: pub fn moisture_gradient_at(&self, pos: Vec3) -> Vec3
+roots.rs: pub use growth::MAX_ROOT_SEGMENTS
+roots.rs: pub use retention::{feddes_alpha, SoilRetention, PERMANENT_WILTING_MPA}
+roots.rs: pub use soil::SoilGrid
+roots.rs: pub enum RootInput
+roots.rs: RootInput :: SetSoil(SoilGrid)
+roots.rs: RootInput :: SetDemand(f64)
+roots.rs: RootInput :: AddWater
+roots.rs: RootInput :: GrowDays(f64)
+roots.rs: pub struct RootState
+roots.rs: struct RootState :: pub age_days: f64
+roots.rs: struct RootState :: pub total_length_m: f64
+roots.rs: struct RootState :: pub taproot_length_m: f64
+roots.rs: struct RootState :: pub max_depth_m: f64
+roots.rs: struct RootState :: pub segment_count: usize
+roots.rs: struct RootState :: pub active_tip_count: usize
+roots.rs: struct RootState :: pub centroid: Vec3
+roots.rs: struct RootState :: pub last_uptake_m3: f64
+roots.rs: struct RootState :: pub last_demand_m3: f64
+roots.rs: struct RootState :: pub wilting_fraction: f64
+roots.rs: pub struct RootSnapshot
+roots.rs: pub struct RootSystem
+roots.rs: impl RootSystem :: pub fn new(species: Species, seed: u64) -> Result<RootSystem, PlantError>
+roots.rs: impl RootSystem :: pub fn new_at(species: Species, origin: Vec3, seed: u64) -> Result<RootSystem, PlantError>
+roots.rs: impl RootSystem :: pub fn species(&self) -> &Species
+roots.rs: impl RootSystem :: pub fn origin(&self) -> Vec3
+roots.rs: impl RootSystem :: pub fn seed(&self) -> u64
+roots.rs: impl RootSystem :: pub fn age_days(&self) -> f64
+roots.rs: impl RootSystem :: pub fn segments(&self) -> &[BranchSegment]
+roots.rs: impl RootSystem :: pub fn total_length(&self) -> f64
+roots.rs: impl RootSystem :: pub fn taproot_length(&self) -> f64
+roots.rs: impl RootSystem :: pub fn max_depth(&self) -> f64
+roots.rs: impl RootSystem :: pub fn active_tip_count(&self) -> usize
+roots.rs: impl RootSystem :: pub fn active_tip_positions(&self) -> Vec<Vec3>
+roots.rs: impl RootSystem :: pub fn root_centroid(&self) -> Vec3
+roots.rs: impl RootSystem :: pub fn root_length_density_at(&self, pos: Vec3, radius_m: f64) -> f64
+roots.rs: impl RootSystem :: pub fn nearest_root_distance(&self, pos: Vec3) -> f64
+roots.rs: impl RootSystem :: pub fn grow(&mut self, dt_days: f64, soil: &SoilGrid) -> Result<(), PlantError>
+roots.rs: impl RootSystem :: pub fn uptake(&self, soil: &SoilGrid, demand_m3: f64) -> Vec<f64>
+roots.rs: impl RootSystem :: pub fn uptake_into(&self, soil: &SoilGrid, demand_m3: f64, out: &mut [f64]) -> f64
+roots.rs: impl RootSystem :: pub fn mean_root_zone_potential(&self, soil: &SoilGrid) -> f64
+roots.rs: impl RootSystem :: pub fn wilting_fraction(&self) -> f64
+roots.rs: impl RootSystem :: pub fn record_uptake(&mut self, actual_m3: f64, demand_m3: f64)
+species.rs: pub use crate::root_traits::RootTraits
 species.rs: pub enum SpeciesKind
 species.rs: SpeciesKind :: Oak
 species.rs: SpeciesKind :: Birch
@@ -160,7 +490,8 @@ species.rs: SpeciesKind :: Maple
 species.rs: SpeciesKind :: Pine
 species.rs: SpeciesKind :: Apple
 species.rs: SpeciesKind :: Hedge
-species.rs: impl SpeciesKind :: pub const ALL: [SpeciesKind; 6] = [
+species.rs: SpeciesKind :: Beech
+species.rs: impl SpeciesKind :: pub const ALL: [SpeciesKind; 7] = [
 species.rs: impl SpeciesKind :: pub const fn slug(self) -> &'static str
 species.rs: impl SpeciesKind :: pub const fn name(self) -> &'static str
 species.rs: impl SpeciesKind :: pub fn from_slug(slug: &str) -> Option<SpeciesKind>
@@ -193,12 +524,14 @@ species.rs: struct Species :: pub mesophyll_n: f64
 species.rs: struct Species :: pub bud_break_doy: f64
 species.rs: struct Species :: pub autumn_peak_doy: f64
 species.rs: struct Species :: pub leaf_drop_doy: f64
+species.rs: struct Species :: pub roots: RootTraits
 species.rs: impl Species :: pub const fn oak() -> Species
 species.rs: impl Species :: pub const fn birch() -> Species
 species.rs: impl Species :: pub const fn maple() -> Species
 species.rs: impl Species :: pub const fn pine() -> Species
 species.rs: impl Species :: pub const fn apple() -> Species
 species.rs: impl Species :: pub const fn hedge() -> Species
+species.rs: impl Species :: pub const fn beech() -> Species
 species.rs: impl Species :: pub fn validate(&self) -> Result<(), PlantError>
 sway.rs: pub use crate::oscillator::{cantilever_first_mode_hz, euler_bernoulli_drag_deflection_m, ModalOscillator, WoodProperties, AIR_DENSITY_KG_M3, BRANCH_DRAG_COEFF, CANTILEVER_BETA1_L, LEAF_DRAG_COEFF}
 sway.rs: pub struct BranchTransform

@@ -1,0 +1,392 @@
+{
+  "timestamp": "2026-12-15T00:21:10Z",
+  "title": "Wildfire that spreads with wind, slope and dry fuel: Rothermel spread on a landscape",
+  "feature": "Wildfire that spreads with wind, slope and dry fuel: Rothermel spread on a landscape",
+  "type": "feature",
+  "userRequest": "## Summary\n\nA wildfire is where several existing engines meet: wind pushes the flames, slope\npreheats the fuel uphill, fuel moisture from the weather slows or stops the fire, and\nvegetation is the fuel. Fire science gives a standard model for it: **Rothermel's\n(1972) surface spread equation**, used in BehavePlus and FARSITE, with an elliptical\nfire shape whose length-to-breadth ratio grows with wind (Anderson 1983). This plan\nadds a new engine, **`simbiguity-wildfire`**. Fire spreads over a fuel map by minimum\ntravel time (Finney 2002), with fireline intensity and flame length from Byram's\nequations. A game or lesson can light a fire, cut a firebreak and watch the front\nmove.\n\n## Key Decisions\n\n- **Rothermel spread rate** with the standard fuel models (Anderson 1982's 13; Scott &\n  Burgan 2005's 40 as data), wind factor φw and slope factor φs; reference spread rates\n  pinned against published BehavePlus tables at execution.\n- **Minimum-travel-time spread** on the grid with elliptical expansion, so fire shapes\n  are right rather than diamond-shaped.\n- **All drivers are inputs**: wind per cell (from `simbiguity-wind` via the caller),\n  slope and aspect (from any heightfield), dead fuel moisture (from weather/moisture),\n  fuel model per cell (from vegetation). Outputs a caller can pass on: heat release\n  for `simbiguity-thermal`, smoke source for `simbiguity-fluids`, burned cells for the\n  forest model.\n- **Interventions**: ignite, firebreak (fuel removed), water drop (moisture raised).\n- **Usable alone or inside a game**: implements `Simulation` and `Snapshot` from `simbiguity-core` (fixed step, bit-exact save/restore for undo, replay and lockstep networking), is seeded through `Rng`, answers cheap point queries so a game can sample it without copying grids, and takes and returns plain numbers (slices, `Vec3`, closures) so a caller couples it to other engines without a crate dependency. A game-scale real-time budget test is added, marked `#[ignore = \"realtime_budget\"]` and listed in `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`).\n\n## Implementation\n\n### 1. New engine\n\n**New file**: `crates/simbiguity-wildfire/src/lib.rs`\n\nModules `rothermel.rs` (`spread_rate`, `FuelModel` table), `ellipse.rs`, `mtt.rs`\n(minimum travel time), `byram.rs` (`fireline_intensity`, `flame_length`), `error.rs`.\n`Wildfire::new(grid, fuel, seed)`, `set_wind`, `set_moisture`, `ignite(x, z)`,\n`step(dt)`, `burn_state_at(x, z)`, `front()`.\n\n### 2. Register the new engine\n\n**File**: `repo-rules/src/architecture_tests.rs`\n\nAdd `simbiguity-wildfire` to `LAYER_TABLE` as a layer-3 engine (path dependencies on\n`simbiguity-math` and `simbiguity-core` only, `#![no_std]` + `alloc`, opt-in `std`).\nAlso: the layer diagram and table in `ARCHITECTURE.md`; a `wildfire` feature (with\n`std` pass-through) in `crates/simbiguity/Cargo.toml` and a re-export plus prelude\ntypes in `crates/simbiguity/src/lib.rs`; `crates/simbiguity-wildfire/capabilities.toml` (new);\n`api/simbiguity-wildfire.txt` (new, from `cargo run -p xtask -- public-api`); an *Unreleased*\nentry in `CHANGELOG.md`; and a demo entry in `site/demos/manifest.json`.\n\n### 3. Bridge and demo\n\n**New file**: `crates/simbiguity-wildfire-wasm/src/lib.rs`\n\n**New file**: `site/demos/wildfire/index.html`\n\nA hillside of grass, shrub and timber from the terrain presets; click to ignite; wind\nfrom the wind engine; draw firebreaks; readouts of spread rate, intensity and flame\nlength.\n\n## Reused existing code\n\n- `Simulation`, `Snapshot` from `crates/simbiguity-core/src/simulation.rs`\n- `Rng` from `crates/simbiguity-core/src/rng.rs`\n- `Lockstep` from `crates/simbiguity-core/src/lockstep.rs` (stepping it beside other engines)\n- `measure_interleaved_ratio`, `check_ratio_budget` from `crates/simbiguity-core/src/timing.rs`\n- `Vec2`, `Vec3` from `crates/simbiguity-math/src/vec.rs`\n- `Heightfield` from `crates/simbiguity-terrain/src/state.rs` (demo slope source, passed as a slice)\n- The wind field's point query from the wind plan (this plan's `dependsOn`), used only in the demo's coupling code\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `byram_fireline_intensity` | 900 kW/m | ±1e-9 | required | H = 18000 kJ/kg, w = 0.5 kg/m², R = 0.1 m/s |\n| `byram_flame_length` | 1.771 m | ±0.005 | required | 0.0775·I^0.46, I = 900 kW/m |\n| `no_wind_flat_fire_is_circular` | 1.0 | ±0.05 | required | length-to-breadth ratio |\n| `fire_stops_at_moisture_of_extinction` | 0 | 0 | required | spread rate at dead fuel moisture ≥ M_x |\n| `fire_runs_faster_uphill` | > 1.0 | — | required | uphill ÷ downhill spread |\n| `fuel_model_1_spread_matches_behaveplus` | 1.0 | ±5% | target | spread rate ÷ BehavePlus value, pinned at execution |\n| `wildfire_512x512_step` | ≤ 4 ms | — | advisory | real-time budget |\n\n## Scenarios to Demonstrate\n\n- A grass fire on flat ground with no wind: a growing circle\n- The same fire in wind: a long ellipse\n- A fire racing uphill and slowing on the far side\n- A firebreak holding, and one the wind carries the fire across",
+  "description": "Implemented the simbiguity-wildfire Rothermel/MTT/Byram/spotting simulation engine (with 10 Anderson/Scott-Burgan fuel models, deterministic spotting, Snapshot/Lockstep support, and 11 acceptance + 512x512 realtime-budget tests), the simbiguity-wildfire-wasm scalar/SIMD bridge with 6 landscape presets, and the modular /demos/wildfire/ interactive demo covered by JS unit tests and 6 captured scenarios. Scope verdict: all 13 of 13 this-cycle deliverables DELIVERED (new engine, workspace/budget registration, WASM bridge and demo, 3 planned entry files, and all 7 pinned acceptance/timing values); none deferred. All 13 deliverable rows are marked decided by agent (verified autonomously under scheduled run with approvals off; Fast Commit mode defers whole-repo reconcile/finalize to session-finalize).\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/check_budgets_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 13 delivered, 0 partly, 0 missing — 88s, 187050 tokens\n  - `plan-1-9f9d-new-engine`: delivered (crates/simbiguity-wildfire/src/lib.rs:47)\n  - `plan-2-9f9d-register-the-new-engine`: delivered (repo-rules/src/architecture_tests.rs:73)\n  - `plan-3-9f9d-bridge-and-demo`: delivered (crates/simbiguity-wildfire-wasm/src/lib.rs:70)\n  - `plan-file-9f9d-crates-simbiguity-wildfire-src`: delivered (crates/simbiguity-wildfire/src/lib.rs:1)\n  - `plan-file-9f9d-crates-simbiguity-wildfire-wasm`: delivered (crates/simbiguity-wildfire-wasm/src/lib.rs:1)\n  - `plan-file-9f9d-site-demos-wildfire-index-html`: delivered (site/demos/wildfire/index.html:1)\n  - `plan-value-9f9d-byram-fireline-intensity`: delivered (crates/simbiguity-wildfire/tests/acceptance.rs:14)\n  - `plan-value-9f9d-byram-flame-length`: delivered (crates/simbiguity-wildfire/tests/acceptance.rs:28)\n  - `plan-value-9f9d-no-wind-flat-fire-is-circular`: delivered (crates/simbiguity-wildfire/tests/acceptance.rs:41)\n  - `plan-value-9f9d-fire-stops-at-moisture-of`: delivered (crates/simbiguity-wildfire/tests/acceptance.rs:64)\n  - `plan-value-9f9d-fire-runs-faster-uphill`: delivered (crates/simbiguity-wildfire/tests/acceptance.rs:98)\n  - `plan-value-9f9d-fuel-model-1-spread-matches`: delivered (crates/simbiguity-wildfire/tests/acceptance.rs:137)\n  - `plan-value-9f9d-wildfire-512x512-step`: delivered (crates/simbiguity-wildfire/tests/realtime_budget.rs:14)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/wildfire-that-spreads-with-wind-slope-and-dry-fuel-rothermel-spread-on-a-landscape.md\t.codeyam/plans/completed/wildfire-that-spreads-with-wind-slope-and-dry-fuel-rothermel-spread-on-a-landscape.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gemini/hooks/_step_metadata.py",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/wasm-size-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/wildfirepage.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/wildfire-firebreak-holding-in-light-wind.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/wildfire-flat-grass-circle-in-calm-air.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/wildfire-hillside-landscape-with-wind-grass-chaparral-and-timber.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/wildfire-racing-uphill-and-slowing-on-the-lee-side.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/wildfire-strong-wind-carrying-embers-across-firebreak.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/wildfire-wind-driven-elliptical-grass-fire.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-wildfire-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-wildfire.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire-wasm/src/presets.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire-wasm/src/scenes.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/byram.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/ellipse.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/fuel_models.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/interventions.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/mtt.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/rothermel.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/rothermel_weights.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/sim.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/spotting.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/step.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/types.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/tests/acceptance.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/tests/realtime_budget.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/components/canvas-tools.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/components/components.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/components/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/components/readouts-panel.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/components/scene-copy.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/components/tabs.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/copy.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/format.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/format.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/render.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/render.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wildfire/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/wildfire.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/wildfire.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 13,
+    "testCache": 18,
+    "dependencyGraph": 177
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Wildfire - Firebreak Holding in Light Wind",
+      "screenshotPath": "wildfire-firebreak-holding-in-light-wind--desktop.png"
+    },
+    {
+      "name": "Wildfire - Flat Grass Circle in Calm Air",
+      "screenshotPath": "wildfire-flat-grass-circle-in-calm-air--desktop.png"
+    },
+    {
+      "name": "Wildfire - Hillside Landscape with Wind, Grass, Chaparral and Timber",
+      "screenshotPath": "wildfire-hillside-landscape-with-wind-grass-chaparral-and-timber--desktop.png"
+    },
+    {
+      "name": "Wildfire - Racing Uphill and Slowing on the Lee Side",
+      "screenshotPath": "wildfire-racing-uphill-and-slowing-on-the-lee-side--desktop.png"
+    },
+    {
+      "name": "Wildfire - Strong Wind Carrying Embers Across Firebreak",
+      "screenshotPath": "wildfire-strong-wind-carrying-embers-across-firebreak--desktop.png"
+    },
+    {
+      "name": "Wildfire - Wind-Driven Elliptical Grass Fire",
+      "screenshotPath": "wildfire-wind-driven-elliptical-grass-fire--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2150,
+    "passed": 2122,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 93,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 2129,
+        "passed": 2122
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

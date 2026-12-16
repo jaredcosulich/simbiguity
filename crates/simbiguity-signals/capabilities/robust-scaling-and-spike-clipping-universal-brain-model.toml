@@ -1,0 +1,14 @@
+[[capability]]
+name = "Robust scaling and spike clipping (Universal Brain Model preprocessing)"
+description = "Centres each channel by its median, scales by its interquartile range (IQR), and clips extreme outlier spikes (such as ±20) without distorting the bulk distribution."
+demo = "demos/signals/#view=filter&hum=1.5&noise=1.2&notch=1&bandpass=1&robust=1"
+model = "Per-channel robust standardisation (x - median) / IQR followed by symmetric hard clipping at ±limit, matching Meta FAIR's Universal Brain Model preprocessing pipeline."
+assumptions = [
+    "Samples are finite real numbers.",
+    "Constant channels (IQR = 0) map safely to zero rather than NaN.",
+]
+valid_range = "Any non-empty finite signal and positive finite clip threshold."
+references = [
+    { title = "Meta FAIR Universal Brain Model preprocessing pipeline", url = "https://github.com/facebookresearch/universal-brain" },
+]
+proves = ["tests::robust_scaling_clips_a_spike", "tests::scaling_quantiles_and_error_display"]

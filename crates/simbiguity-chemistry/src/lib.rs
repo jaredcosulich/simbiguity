@@ -4,6 +4,19 @@
 //! the paper is warmed, paper that scorches if held there too long, paint
 //! that fades in sunlight, radium on an old dial decaying over centuries.
 //!
+//! # Quickstart
+//!
+//! See `examples/chemistry_quickstart.rs` for the full stepped `Reactions`
+//! example (`cargo run -p simbiguity-chemistry --example chemistry_quickstart`).
+//!
+//! ```
+//! use simbiguity_chemistry::rates::{rate_from_half_life, remaining_after};
+//!
+//! let rate = rate_from_half_life(10.0);
+//! let remaining = remaining_after(rate, 10.0);
+//! assert!((remaining - 0.5).abs() < 1e-12);
+//! ```
+//!
 //! Each change is tracked as a **progress** from 0 (untouched) to 1
 //! (complete), and moves on by a **first-order** rate law: in each moment a
 //! fixed share of what is left changes, so the untouched fraction falls as

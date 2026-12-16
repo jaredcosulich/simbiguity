@@ -419,8 +419,8 @@ fn rubber_ball_1000_tets_frame_cost() {
 
     // Warm up one frame, then compare 5 frames against a same-run reference loop.
     ball.step(DT, Vec3::new(0.0, -9.81, 0.0)).unwrap();
-    const REF_ITERS: u32 = 2_000_000;
-    const MAX_RATIO: f64 = 25.0;
+    const REF_ITERS: u32 = 3_000_000;
+    const MAX_RATIO: f64 = 5.0;
     let measurement = simbiguity_core::timing::measure_interleaved_ratio(
         5,
         || {

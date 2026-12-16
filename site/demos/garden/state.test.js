@@ -5,6 +5,7 @@ import {
   defaultSceneState,
   formatDayOfYear,
   hashFromState,
+  isFallScene,
   SCENE_META,
   stateFromHash,
 } from "./state.js";
@@ -64,10 +65,52 @@ describe("stateFromHash and hashFromState", () => {
       temp: 2.0,
       hour: 9.5,
       wind: 14.5,
+      drought: 0.75,
       still: true,
     };
     const hash = hashFromState(custom);
     assert.deepEqual(stateFromHash(hash), custom);
+
+    assert.equal(defaultSceneState("root-drought").drought, 0.95);
+    assert.equal(defaultSceneState("root-competition").competition, "pair");
+    assert.equal(stateFromHash("#scene=root-taproot&drought=0.6").drought, 0.6);
+  });
+
+  // Identifies autumn fall scenes and round-trips fall mode and probe kind hash overrides.
+  it("recognizes fall scenes and round-trips fall mode and probe hash params", () => {
+    assert.equal(isFallScene("autumn-fall"), true);
+    assert.equal(isFallScene("samara-dispersal"), true);
+    assert.equal(isFallScene("field-oak"), false);
+
+    const parsed = stateFromHash("#scene=autumn-fall&fall=compare&probe=heavy-leaf&wind=5.5&still=1");
+    assert.equal(parsed.scene, "autumn-fall");
+    assert.equal(parsed.fallMode, "compare");
+    assert.equal(parsed.probeKind, "heavy-leaf");
+    assert.equal(parsed.wind, 5.5);
+    assert.equal(parsed.still, true);
+    assert.deepEqual(stateFromHash(hashFromState(parsed)), parsed);
+    assert.equal(hashFromState(defaultSceneState("samara-dispersal")), "#scene=samara-dispersal");
+  });
+
+  // Parses, clamps, and round-trips cut-trunk parameters for view, drought window, severity, and shift.
+  it("parses clamps and round-trips cut-trunk hash parameters", () => {
+    const def = defaultSceneState("cut-trunk");
+    assert.equal(hashFromState(def), "#scene=cut-trunk");
+    const custom = {
+      ...def,
+      species: "pine",
+      trunkView: "cross-date",
+      droughtStart: 55,
+      droughtSeverity: 0.6,
+      sampleShift: 30,
+    };
+    assert.deepEqual(stateFromHash(hashFromState(custom)), custom);
+
+    const invalid = stateFromHash("#scene=cut-trunk&view=bogus&drought=200&sev=5&shift=99");
+    assert.equal(invalid.trunkView, "end-grain");
+    assert.equal(invalid.droughtStart, 40);
+    assert.equal(invalid.droughtSeverity, 0.85);
+    assert.equal(invalid.sampleShift, 24);
   });
 });
 

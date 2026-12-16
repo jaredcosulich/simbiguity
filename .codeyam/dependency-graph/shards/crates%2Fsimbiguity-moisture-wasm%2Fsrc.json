@@ -218,6 +218,116 @@
         "stain"
       ]
     },
+    "crates/simbiguity-moisture-wasm/src/determinism.rs::DT": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-moisture-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-moisture-wasm/src/determinism.rs::__file_root__": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/determinism.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-moisture-wasm/src/determinism.rs::build_sim": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-moisture-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-moisture/src/material.rs::SheetMaterial",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet"
+      ],
+      "name": "build_sim",
+      "namedMethods": [
+        "drip_solute",
+        "from",
+        "new",
+        "ok",
+        "porous"
+      ]
+    },
+    "crates/simbiguity-moisture-wasm/src/determinism.rs::fingerprint_sim": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-moisture-wasm/src/determinism.rs::replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-moisture-wasm/src/determinism.rs::mix_sheet",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet"
+      ],
+      "name": "fingerprint_sim",
+      "namedMethods": [
+        "finish",
+        "new"
+      ]
+    },
+    "crates/simbiguity-moisture-wasm/src/determinism.rs::mix_sheet": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/determinism.rs::fingerprint_sim",
+        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::fingerprint"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet"
+      ],
+      "name": "mix_sheet",
+      "namedMethods": [
+        "f64",
+        "f64s",
+        "mobile_solute_grid",
+        "moisture_grid",
+        "stain_grid",
+        "surface_solute_grid",
+        "surface_water_grid",
+        "time_s"
+      ]
+    },
+    "crates/simbiguity-moisture-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_det_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-moisture-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-moisture-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "step"
+      ]
+    },
+    "crates/simbiguity-moisture-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::replay_check",
+        "crates/simbiguity-moisture-wasm/src/determinism.rs::DT",
+        "crates/simbiguity-moisture-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-moisture-wasm/src/determinism.rs::fingerprint_sim"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "step",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-moisture-wasm/src/lib.rs::ABI_VERSION": {
       "filePath": "crates/simbiguity-moisture-wasm/src/lib.rs",
       "importedBy": [
@@ -280,6 +390,28 @@
         "null"
       ]
     },
+    "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_det_probe": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-moisture-wasm/src/determinism.rs::probe"
+      ],
+      "name": "moisture_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_det_replay": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-moisture-wasm/src/determinism.rs::replay"
+      ],
+      "name": "moisture_det_replay",
+      "namedMethods": [
+        "replay"
+      ]
+    },
     "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_drip": {
       "filePath": "crates/simbiguity-moisture-wasm/src/lib.rs",
       "importedBy": [],
@@ -329,6 +461,23 @@
         "encode",
         "len",
         "to_string"
+      ]
+    },
+    "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_fingerprint": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView"
+      ],
+      "name": "moisture_fingerprint",
+      "namedMethods": [
+        "and_then",
+        "as_ref",
+        "borrow",
+        "fingerprint",
+        "get",
+        "map_or",
+        "with"
       ]
     },
     "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_free": {
@@ -1231,6 +1380,7 @@
       "filePath": "crates/simbiguity-moisture-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-moisture-wasm/src/lib.rs::insert",
+        "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_fingerprint",
         "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_new",
         "crates/simbiguity-moisture-wasm/src/lib.rs::with_view",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::new"
@@ -1259,6 +1409,7 @@
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::drip_screen",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::drip_uv",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::encode",
+        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::fingerprint",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::format_readouts",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::kind",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::new",
@@ -1459,6 +1610,30 @@
         "words"
       ]
     },
+    "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::fingerprint": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint::new",
+        "crates/simbiguity-moisture-wasm/src/determinism.rs::mix_sheet",
+        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::kind",
+        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::new",
+        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::panels"
+      ],
+      "inherentMethod": true,
+      "name": "MoistureView::fingerprint",
+      "namedMethods": [
+        "finish",
+        "len",
+        "mix_sheet",
+        "new",
+        "u32",
+        "usize"
+      ]
+    },
     "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::format_readouts": {
       "filePath": "crates/simbiguity-moisture-wasm/src/scene.rs",
       "importedBy": [
@@ -1500,6 +1675,7 @@
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::advance",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::drip_on_panel",
+        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::fingerprint",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::format_readouts",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::new",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::rebake_textures"
@@ -1514,6 +1690,7 @@
       "importedBy": [
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::drip_on_panel",
+        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::fingerprint",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::set_air"
       ],
       "imports": [
@@ -1607,6 +1784,7 @@
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::drip_on_panel",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::drip_screen",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::drip_uv",
+        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::fingerprint",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::format_readouts",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::new",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::rebake_textures",
@@ -1882,9 +2060,31 @@
         "too_many_arguments"
       ]
     },
+    "crates/simbiguity-moisture-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-moisture-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/lib.rs",
+        "crates/simbiguity-moisture-wasm/src/lib.rs",
+        "crates/simbiguity-moisture-wasm/src/lib.rs",
+        "crates/simbiguity-moisture-wasm/src/scene.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-moisture/src/material.rs",
+        "crates/simbiguity-moisture/src/sheet.rs"
+      ]
+    },
     "crates/simbiguity-moisture-wasm/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-moisture-wasm/src/bake.rs",
+        "crates/simbiguity-moisture-wasm/src/determinism.rs",
         "crates/simbiguity-moisture-wasm/src/presets.rs",
         "crates/simbiguity-moisture-wasm/src/scene.rs",
         "crates/simbiguity-moisture-wasm/src/status.rs"
@@ -1892,6 +2092,9 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-moisture-wasm/src/bake.rs",
+        "crates/simbiguity-moisture-wasm/src/determinism.rs",
+        "crates/simbiguity-moisture-wasm/src/determinism.rs",
+        "crates/simbiguity-moisture-wasm/src/determinism.rs",
         "crates/simbiguity-moisture-wasm/src/presets.rs",
         "crates/simbiguity-moisture-wasm/src/presets.rs",
         "crates/simbiguity-moisture-wasm/src/presets.rs",
@@ -1983,6 +2186,7 @@
         "crates/simbiguity-moisture-wasm/src/lib.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/mat.rs",
@@ -1991,6 +2195,7 @@
         "crates/simbiguity-moisture-wasm/src/bake.rs",
         "crates/simbiguity-moisture-wasm/src/bake.rs",
         "crates/simbiguity-moisture-wasm/src/bake.rs",
+        "crates/simbiguity-moisture-wasm/src/determinism.rs",
         "crates/simbiguity-moisture-wasm/src/presets.rs",
         "crates/simbiguity-moisture-wasm/src/presets.rs",
         "crates/simbiguity-moisture-wasm/src/presets.rs",

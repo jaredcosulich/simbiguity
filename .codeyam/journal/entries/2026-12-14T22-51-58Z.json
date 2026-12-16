@@ -1,0 +1,376 @@
+{
+  "timestamp": "2026-12-14T22:51:58Z",
+  "title": "Lava flows that slow and freeze: a cooling Bingham gravity current over terrain",
+  "feature": "Lava flows that slow and freeze: a cooling Bingham gravity current over terrain",
+  "type": "feature",
+  "userRequest": "## Summary\n\nLava is a fluid that thickens as it cools and only moves when pushed hard enough: a\n**Bingham** fluid with a yield stress. A flow stops when it becomes thinner than a\ncritical depth, forms levées along its edges, grows a crust as it radiates heat, and\nglows from yellow to dull red as it cools. This plan adds a new engine,\n**`simbiguity-lava`**: depth-averaged viscous flow over a heightfield (Jeffreys\nvelocity profile) with a yield stress, temperature-dependent viscosity and radiative\nand conductive cooling. A game gets an eruption that buries a valley at a believable\npace and glows the right colour.\n\n## Key Decisions\n\n- **Depth-averaged, inertia-free** (lava is far too viscous for inertia to matter):\n  flux from the Bingham/Jeffreys relation, explicit with adaptive substeps.\n- **Cooling** by radiation (εσT⁴) and conduction to the ground; viscosity rises with\n  falling temperature (Giordano et al. 2008-style fit, cited), yield stress grows with\n  crystallinity.\n- **Temperature is an output** so the caller can colour it with `simbiguity-colour`'s\n  black-body spectrum and heat neighbours with `simbiguity-thermal`.\n- **Usable alone or inside a game**: implements `Simulation` and `Snapshot` from `simbiguity-core` (fixed step, bit-exact save/restore for undo, replay and lockstep networking), is seeded through `Rng`, answers cheap point queries so a game can sample it without copying grids, and takes and returns plain numbers (slices, `Vec3`, closures) so a caller couples it to other engines without a crate dependency. A game-scale real-time budget test is added, marked `#[ignore = \"realtime_budget\"]` and listed in `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`).\n\n## Implementation\n\n### 1. New engine\n\n**New file**: `crates/simbiguity-lava/src/lib.rs`\n\n`LavaFlow::new(bed, cell_size, lava: LavaKind)` (basalt, andesite presets),\n`set_vent(x, z, effusion_rate, temp)`, `step(dt)`, `thickness_at`, `temperature_at`,\n`crust_at`. Modules `bingham.rs`, `cooling.rs`, `rheology.rs`, `error.rs`.\n\n### 2. Register the new engine\n\n**File**: `repo-rules/src/architecture_tests.rs`\n\nAdd `simbiguity-lava` to `LAYER_TABLE` as a layer-3 engine (path dependencies on\n`simbiguity-math` and `simbiguity-core` only, `#![no_std]` + `alloc`, opt-in `std`).\nAlso: the layer diagram and table in `ARCHITECTURE.md`; a `lava` feature (with\n`std` pass-through) in `crates/simbiguity/Cargo.toml` and a re-export plus prelude\ntypes in `crates/simbiguity/src/lib.rs`; `crates/simbiguity-lava/capabilities.toml` (new);\n`api/simbiguity-lava.txt` (new, from `cargo run -p xtask -- public-api`); an *Unreleased*\nentry in `CHANGELOG.md`; and a demo entry in `site/demos/manifest.json`.\n\n### 3. Bridge and demo\n\n**New file**: `crates/simbiguity-lava-wasm/src/lib.rs`\n\n**New file**: `site/demos/lava/index.html`\n\nA volcano flank from the terrain presets: open a vent, watch the flow channel and\nlevée, cool from yellow to black; compare basalt and andesite runout.\n\n## Reused existing code\n\n- `Simulation`, `Snapshot` from `crates/simbiguity-core/src/simulation.rs`\n- `Rng` from `crates/simbiguity-core/src/rng.rs`\n- `Lockstep` from `crates/simbiguity-core/src/lockstep.rs` (stepping it beside other engines)\n- `measure_interleaved_ratio`, `check_ratio_budget` from `crates/simbiguity-core/src/timing.rs`\n- `Vec2`, `Vec3` from `crates/simbiguity-math/src/vec.rs`\n- Black-body spectrum from `crates/simbiguity-colour/src/spectrum.rs` (caller-side colouring in the demo)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `jeffreys_sheet_velocity` | 2.964 m/s | ±0.005 | required | ρgH²sinα/(3μ), H = 2 m, μ = 1000 Pa·s, α = 5° |\n| `flow_stops_at_yield_thickness` | 0.450 m | ±5% | target | τy/(ρg sinα), τy = 1000 Pa, ρ = 2600 |\n| `lava_volume_conserved` | 0 | ≤ 1e-9 relative | required | vent input − stored |\n| `higher_effusion_runs_farther` | > 1.0 | — | target | runout ratio, 2× effusion rate |\n| `lava_256x256_step` | ≤ 4 ms | — | advisory | real-time budget |\n\n## Scenarios to Demonstrate\n\n- A basalt flow channelling down a slope and forming levées\n- The flow front stalling as it cools\n- A runny vs a sticky lava side by side",
+  "description": "Built the Layer-3 no_std+alloc crate simbiguity-lava (depth-averaged Bingham-Jeffreys gravity-current solver, Giordano et al. 2008 VFT viscosity, Einstein-Roscoe crystallinity stiffening, Dragoni yield stress, two-component radiative/conductive cooling and shear-moderated crust growth, Simulation/Snapshot/Rng), registered it across workspace architecture rules, public API listings, realtime budget gates, docs, and WASM budgets, and shipped the simbiguity-lava-wasm bridge plus the interactive 3D volcanic flank Lava Flows showcase (site/demos/lava/) with three captured scenarios. Scope verdict: delivered all 11 cycle deliverables (plan-1-281f-new-engine, plan-2-281f-register-the-new-engine, plan-3-281f-bridge-and-demo, plan-file-281f-crates-simbiguity-lava-src-lib-rs, plan-file-281f-crates-simbiguity-lava-wasm-src, plan-file-281f-site-demos-lava-index-html, plan-value-281f-jeffreys-sheet-velocity, plan-value-281f-flow-stops-at-yield-thickness, plan-value-281f-lava-volume-conserved, plan-value-281f-higher-effusion-runs-farther, plan-value-281f-lava-256x256-step); none deferred. Note that all 11 rows are marked decided by agent via the waived Present check-in and independent plan review (user confirmation waived for this cycle).\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/check_budgets_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 11 delivered, 0 partly, 0 missing — 75s, 185652 tokens\n  - `plan-1-281f-new-engine`: delivered (crates/simbiguity-lava/src/lib.rs:105)\n  - `plan-2-281f-register-the-new-engine`: delivered (repo-rules/src/architecture_tests.rs:74)\n  - `plan-3-281f-bridge-and-demo`: delivered (crates/simbiguity-lava-wasm/src/lib.rs:64)\n  - `plan-file-281f-crates-simbiguity-lava-src-lib-rs`: delivered (crates/simbiguity-lava/src/lib.rs:1)\n  - `plan-file-281f-crates-simbiguity-lava-wasm-src`: delivered (crates/simbiguity-lava-wasm/src/lib.rs:1)\n  - `plan-file-281f-site-demos-lava-index-html`: delivered (site/demos/lava/index.html:1)\n  - `plan-value-281f-jeffreys-sheet-velocity`: delivered (crates/simbiguity-lava/tests/acceptance.rs:49)\n  - `plan-value-281f-flow-stops-at-yield-thickness`: delivered (crates/simbiguity-lava/tests/acceptance.rs:102)\n  - `plan-value-281f-lava-volume-conserved`: delivered (crates/simbiguity-lava/tests/acceptance.rs:165)\n  - `plan-value-281f-higher-effusion-runs-farther`: delivered (crates/simbiguity-lava/tests/acceptance.rs:200)\n  - `plan-value-281f-lava-256x256-step`: delivered (crates/simbiguity-lava/tests/acceptance.rs:283)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/lava-flows-that-slow-and-freeze-a-cooling-bingham-gravity-current-over-terrain.md\t.codeyam/plans/completed/lava-flows-that-slow-and-freeze-a-cooling-bingham-gravity-current-over-terrain.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gemini/hooks/_step_metadata.py",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/wasm-size-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-lava-index-html.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/lava-basalt-channel-and-levees.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/lava-basalt-vs-andesite-runout.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/lava-cooling-and-stalling-front.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-lava-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-lava.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/geometry.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/presets.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/readouts.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/status.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/textures.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/src/bingham.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/src/cooling.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/src/params.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/src/rheology.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/src/solver.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/src/state.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/src/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/tests/acceptance.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lava/controller.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lava/controller.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lava/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lava/controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lava/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lava/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lava/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lava/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lava/rheology-chart.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lava/rheology-chart.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lava/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lava/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/lava/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/lava-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/lava.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/lava.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/lava-bridge.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/lava-bridge.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 7,
+    "testCache": 26,
+    "dependencyGraph": 45
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Lava - Basalt Channel and Levees",
+      "screenshotPath": "lava-basalt-channel-and-levees--desktop.png"
+    },
+    {
+      "name": "Lava - Basalt vs Andesite Runout",
+      "screenshotPath": "lava-basalt-vs-andesite-runout--desktop.png"
+    },
+    {
+      "name": "Lava - Cooling and Stalling Front",
+      "screenshotPath": "lava-cooling-and-stalling-front--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2083,
+    "passed": 2056,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 21,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4097,
+        "passed": 4083
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

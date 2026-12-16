@@ -1,0 +1,21 @@
+[[capability]]
+name = "Seawater freezing, salinity crossover, and brine rejection"
+description = "UNESCO EOS-80 seawater density (Millero & Poisson 1981) and UNESCO (1983) freezing point (−1.922 °C at 35 psu), reproducing the ~24.7 psu crossover where T_ρmax meets T_f, Cox & Weeks (1988) bulk ice salinity with salt rejection into the column, and Frankenstein & Garner (1967) brine-volume fraction with Golden's 5% permeability rule of fives."
+demo = "demos/frozen-lake/#preset=polar-sea"
+model = "UNESCO EOS-80 density, UNESCO (1983) freezing point, Cox & Weeks (1988) segregation, and Frankenstein & Garner (1967) brine volume."
+assumptions = [
+    "Atmospheric pressure (p = 0 dbar) for surface freezing; pressure term supported up to arbitrary depth.",
+    "Salt rejected during congelation mixes into the top water cell and triggers haline convective adjustment.",
+]
+valid_range = "Salinity 0..45 psu, sea-ice temperature −22.9..−0.5 °C for Frankenstein & Garner brine volume."
+references = [
+    { title = "Millero & Poisson, International one-atmosphere equation of state of seawater, Deep-Sea Res. 28A (1981)", url = "https://doi.org/10.1016/0198-0149(81)90122-9" },
+    { title = "UNESCO, Algorithms for computation of fundamental properties of seawater, Tech. Pap. Mar. Sci. 44 (1983)", url = "https://unesdoc.unesco.org/ark:/48223/pf0000059832" },
+    { title = "Frankenstein & Garner, Equations for determining the brine volume of sea ice from −0.5° to −22.9°C, J. Glaciol. 6 (1967)", url = "https://doi.org/10.3189/S0022143000020244" },
+    { title = "Golden et al., The percolation phase transition in sea ice, Science 282 (1998)", url = "https://doi.org/10.1126/science.282.5397.2238" },
+]
+proves = [
+    "tests/acceptance::seawater_freezing_point_35_psu",
+    "tests/acceptance::max_density_meets_freezing_point",
+    "tests/acceptance::rule_of_fives_brine_volume",
+]

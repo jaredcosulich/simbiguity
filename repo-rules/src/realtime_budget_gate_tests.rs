@@ -124,18 +124,32 @@ fn realtime_budget_crates_from_scanned_filters_dedups_and_sorts() {
 }
 
 /// `realtime_budget_crates` discovers the real workspace crates owning
-/// `#[ignore = "realtime_budget"]` tests dynamically from the repository tree.
+/// `#[ignore = "realtime_budget"]` tests dynamically from the repository tree,
+/// returning a sorted, deduplicated list that includes the pinned core subset.
 #[test]
 fn realtime_budget_crates_discovers_workspace_crates() {
     let crates = realtime_budget_crates(&repo_root()).unwrap();
+    let mut sorted = crates.clone();
+    sorted.sort();
+    sorted.dedup();
     assert_eq!(
-        crates,
-        vec![
-            "simbiguity-house-wasm".to_string(),
-            "simbiguity-render".to_string(),
-            "simbiguity-render-wasm".to_string(),
-        ]
+        crates, sorted,
+        "realtime_budget_crates must be sorted and deduplicated"
     );
+    for pinned in [
+        "simbiguity-glaciers",
+        "simbiguity-house-wasm",
+        "simbiguity-hurricanes",
+        "simbiguity-optics",
+        "simbiguity-render",
+        "simbiguity-render-wasm",
+        "simbiguity-wildfire",
+    ] {
+        assert!(
+            crates.iter().any(|c| c == pinned),
+            "expected pinned realtime-budget crate `{pinned}` in {crates:?}"
+        );
+    }
 }
 
 /// `format_cargo_package_flags` and `format_crate_output` format package lists

@@ -1,0 +1,22 @@
+[[capability]]
+name = "CR3BP Lagrange points, Routh stability, and Hohmann transfers"
+description = "Exact Euler quintic solver for collinear Lagrange points L1-L3, analytic equilateral L4/L5, Routh linear stability criterion (mu < 0.03852), Jacobi integral, two-impulse coplanar Hohmann transfers, and synodic launch windows."
+demo = "demos/orbits/#preset=hohmann"
+model = "Circular restricted three-body problem (CR3BP) in rotating synodic coordinates and vis-viva coplanar minimum-energy two-burn transfer ellipses."
+assumptions = [
+    "CR3BP assumes circular primary-secondary orbit and negligible third-body mass.",
+    "Hohmann transfer assumes coplanar circular departure and arrival orbits with instantaneous impulses.",
+]
+valid_range = "Mass ratio mu in (0, 0.5] for CR3BP Lagrange points; strictly positive radii r1, r2 > 0 and GM > 0 for Hohmann transfers."
+references = [
+    { title = "Murray & Dermott, Solar System Dynamics (Cambridge University Press, 1999)", url = "https://doi.org/10.1017/CBO9781139174817" },
+    { title = "Bate, Mueller & White, Fundamentals of Astrodynamics (Dover, 1971)", url = "https://store.doverpublications.com/0486600610.html" },
+]
+proves = [
+    "tests/acceptance::sun_earth_l1_distance",
+    "tests/acceptance::jupiter_l4_trojan_stays_bound",
+    "tests/acceptance::l1_parked_particle_escapes",
+    "tests/acceptance::hohmann_earth_to_mars_dv",
+    "tests/acceptance::hohmann_transfer_time",
+    "tests/acceptance::integrated_hohmann_arrives_at_mars_radius",
+]

@@ -1,7 +1,72 @@
 // state.js — URL hash parsing and scene metadata for the Living Things demo.
 // Keeps hash state pure and unit-testable without a browser DOM.
 
-export const SCENE_SLUGS = Object.freeze(["cycles", "garden", "vines", "mendel"]);
+export const SCENE_SLUGS = Object.freeze([
+  "cycles",
+  "garden",
+  "vines",
+  "mendel",
+  "daisyworld",
+  "spatial",
+]);
+
+export const SPATIAL_PRESETS = Object.freeze({
+  invasion: {
+    code: 0,
+    diffusion: 0.25,
+    advection: 0.0,
+    stochastic: false,
+    tool: "rabbits",
+    label: "Rabbits invading empty island (wave)",
+  },
+  spirals: {
+    code: 1,
+    diffusion: 0.16,
+    advection: 0.0,
+    stochastic: false,
+    tool: "foxes",
+    label: "Foxes following (spirals & patches)",
+  },
+  refuge: {
+    code: 2,
+    diffusion: 0.18,
+    advection: 0.0,
+    stochastic: false,
+    tool: "refuge",
+    label: "Refuge saving prey from collapse",
+  },
+  migration: {
+    code: 3,
+    diffusion: 0.15,
+    advection: 2.2,
+    stochastic: false,
+    tool: "rabbits",
+    label: "Seasonal migration toward better grazing",
+  },
+});
+
+export const DAISYWORLD_PRESETS = Object.freeze({
+  brightening: {
+    luminosity: 1.0,
+    lifeless: false,
+    label: "Brightening star (black → white, L = 1.00)",
+  },
+  cool: {
+    luminosity: 0.72,
+    lifeless: false,
+    label: "Cool young star (black daisies warm, L = 0.72)",
+  },
+  lifeless: {
+    luminosity: 1.0,
+    lifeless: true,
+    label: "Lifeless planet (bare rock, L = 1.00)",
+  },
+  collapse: {
+    luminosity: 1.62,
+    lifeless: false,
+    label: "Thermal collapse (star too bright, L = 1.62)",
+  },
+});
 
 export const GARDEN_PRESETS = Object.freeze({
   balanced: { aphids: 520, ladybirds: 32, birds: 4, label: "Balanced season (520 / 32 / 4)" },
@@ -77,6 +142,35 @@ export const SCENE_META = Object.freeze({
     secondaryLegendA: "Expected Punnett ratio",
     secondaryLegendB: "Observed fraction",
   },
+  daisyworld: {
+    title: "Daisyworld — a planet whose life keeps its own temperature steady",
+    blurb:
+      "Watson & Lovelock (1983) coupled black daisies (albedo 0.25) and white daisies (albedo 0.75) to Stefan–Boltzmann radiation balance (S = 917 W/m², bare ground 0.50, optimum 22.5 °C). As the star brightens, black daisies warm a dim sun and white daisies cool a bright sun — holding climate nearly flat until the star grows too bright for any daisy.",
+    primaryPlotTitle: "Planet temperature vs star luminosity L",
+    primaryPlotCaption: "°C across L: 0.5 → 2.0",
+    primaryLegendA: "With daisies T(L)",
+    primaryLegendB: "Lifeless bare planet",
+    primaryLegendC: "Current star L",
+    secondaryPlotTitle: "Daisy coverage vs star luminosity L",
+    secondaryPlotCaption: "fraction of planet surface",
+    secondaryLegendA: "Black daisies (A = 0.25)",
+    secondaryLegendB: "White daisies (A = 0.75)",
+    secondaryLegendC: "Current star L",
+  },
+  spatial: {
+    title: "Predators and prey across a landscape — waves, refuges & seasonal migration",
+    blurb:
+      "Populations spread across a 64×64 habitat grid by reaction–diffusion and habitat-gradient migration. Release rabbits to watch a Fisher–KPP invasion wave move at 2√(rD), add foxes to form spirals and patches, paint predator-free refuges to prevent collapse, or track herds following seasonal grazing — compared directly against the well-mixed point model.",
+    primaryPlotTitle: "Spatial vs point model",
+    primaryPlotCaption: "mean density",
+    primaryLegendA: "Spatial prey (rabbits)",
+    primaryLegendB: "Spatial predators (foxes)",
+    primaryLegendC: "Point-model prey (D = 0)",
+    secondaryPlotTitle: "Phase plane (prey, pred)",
+    secondaryPlotCaption: "spatial vs point",
+    secondaryLegendA: "Spatial landscape mean",
+    secondaryLegendB: "Well-mixed point model",
+  },
 });
 
 /** Builds default state for a given scene slug. Pure. */
@@ -95,6 +189,14 @@ export function defaultSceneState(rawScene) {
     parentB: 1,
     count: 20,
     seed: 42,
+    daisyPreset: "brightening",
+    luminosity: DAISYWORLD_PRESETS.brightening.luminosity,
+    lifeless: DAISYWORLD_PRESETS.brightening.lifeless,
+    spatialPreset: "invasion",
+    diffusion: SPATIAL_PRESETS.invasion.diffusion,
+    advection: SPATIAL_PRESETS.invasion.advection,
+    stochastic: SPATIAL_PRESETS.invasion.stochastic,
+    spatialTool: SPATIAL_PRESETS.invasion.tool,
   };
 }
 
@@ -109,6 +211,16 @@ export function stateFromHash(hash) {
     : base.preset;
   const presetVals = GARDEN_PRESETS[preset];
 
+  const daisyPreset = presetParam && Object.hasOwn(DAISYWORLD_PRESETS, presetParam)
+    ? presetParam
+    : base.daisyPreset;
+  const daisyPresetVals = DAISYWORLD_PRESETS[daisyPreset];
+
+  const spatialPreset = presetParam && Object.hasOwn(SPATIAL_PRESETS, presetParam)
+    ? presetParam
+    : base.spatialPreset;
+  const spatialPresetVals = SPATIAL_PRESETS[spatialPreset];
+
   const num = (key, fallback, lo, hi) => {
     const raw = params.get(key);
     if (raw === null || raw === "") return fallback;
@@ -116,9 +228,25 @@ export function stateFromHash(hash) {
     return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fallback;
   };
 
+  const rawLifeless = params.get("lifeless");
+  const lifeless = rawLifeless === null
+    ? daisyPresetVals.lifeless
+    : rawLifeless === "1" || rawLifeless === "true";
+
+  const rawStochastic = params.get("stochastic");
+  const stochastic = rawStochastic === null
+    ? spatialPresetVals.stochastic
+    : rawStochastic === "1" || rawStochastic === "true";
+
+  const rawTool = params.get("tool");
+  const validTools = new Set(["rabbits", "foxes", "refuge", "erase"]);
+  const spatialTool = rawTool && validTools.has(rawTool) ? rawTool : spatialPresetVals.tool;
+
   return {
     ...base,
     preset,
+    daisyPreset,
+    spatialPreset,
     prey: num("prey", base.prey, 0.2, 16.0),
     predators: num("predators", base.predators, 0.2, 16.0),
     aphids: num("aphids", presetVals.aphids, 0, 2000),
@@ -129,6 +257,12 @@ export function stateFromHash(hash) {
     parentB: Math.round(num("pb", base.parentB, 0, 4)),
     count: Math.round(num("n", base.count, 1, 10000)),
     seed: Math.round(num("seed", base.seed, 1, 999999)),
+    luminosity: num("lum", daisyPresetVals.luminosity, 0.5, 2.0),
+    lifeless,
+    diffusion: num("d", spatialPresetVals.diffusion, 0.0, 0.6),
+    advection: num("adv", spatialPresetVals.advection, 0.0, 3.5),
+    stochastic,
+    spatialTool,
   };
 }
 
@@ -143,6 +277,20 @@ export function hashFromState(st) {
   if (scene === "vines" || scene === "mendel") {
     if (st.count !== 20) params.set("n", String(st.count));
     if (scene === "mendel" && st.crossMode !== 3) params.set("mode", String(st.crossMode));
+  }
+  if (scene === "daisyworld") {
+    if (st.daisyPreset && st.daisyPreset !== "brightening" && st.daisyPreset !== "custom") {
+      params.set("preset", st.daisyPreset);
+    } else if (st.daisyPreset === "custom") {
+      params.set("lum", Number(st.luminosity).toFixed(2));
+      if (st.lifeless) params.set("lifeless", "1");
+    }
+  }
+  if (scene === "spatial") {
+    if (st.spatialPreset && st.spatialPreset !== "invasion") {
+      params.set("preset", st.spatialPreset);
+    }
+    if (st.stochastic) params.set("stochastic", "1");
   }
   return `#${params.toString()}`;
 }

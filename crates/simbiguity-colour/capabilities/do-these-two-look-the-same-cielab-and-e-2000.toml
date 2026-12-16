@@ -1,0 +1,14 @@
+[[capability]]
+name = "Do these two look the same? CIELAB and ΔE 2000"
+description = "ΔE00 below 1 is invisible and above 5 obvious. The implementation reproduces the published CIEDE2000 test pairs to 4 decimals (for example 2.0425 and 27.1492), and the Bradford transform maps a lamp's white to daylight's white exactly."
+model = "CIELAB relative to the light's own white (an adapted eye); CIEDE2000 with kL = kC = kH = 1; Bradford chromatic adaptation."
+assumptions = [
+    "The eye is fully adapted to the light the colours are seen under.",
+    "Standard viewing: the parametric weights kL, kC, kH are 1.",
+]
+valid_range = "Surface colours; ΔE00 is most meaningful below about 10."
+references = [
+    { title = "Sharma, Wu & Dalal, The CIEDE2000 color-difference formula, Color Res. Appl. 30, 21 (2005)", url = "https://doi.org/10.1002/col.20070" },
+    { title = "Lam, Metamerism and colour constancy (PhD thesis, Bradford, 1985): the Bradford transform", url = "http://www.brucelindbloom.com/index.html?Eqn_ChromAdapt.html" },
+]
+proves = ["difference::tests"]

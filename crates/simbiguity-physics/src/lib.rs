@@ -6,6 +6,25 @@
 //! solver. Each call to [`World::step`] advances time by a fixed `dt` in
 //! seconds, so the same inputs always give bit-identical results.
 //!
+//! # Quickstart
+//!
+//! See `examples/physics_quickstart.rs` for the full free-fall example
+//! (`cargo run -p simbiguity-physics --example physics_quickstart`).
+//!
+//! ```
+//! use simbiguity_core::{Seconds, Simulation};
+//! use simbiguity_math::Vec3;
+//! use simbiguity_physics::World;
+//!
+//! let mut world = World::new();
+//! let ball = world.add_particle(1.0, Vec3::new(0.0, 10.0, 0.0), false).unwrap();
+//! for _ in 0..60 {
+//!     Simulation::step(&mut world, Seconds(1.0 / 60.0));
+//! }
+//! let fallen = 10.0 - world.particles[ball].position.y;
+//! assert!((fallen - 4.905).abs() < 1e-9);
+//! ```
+//!
 //! Units are SI throughout: metres, seconds, kilograms, newtons and joules.
 #![cfg_attr(
     not(test),

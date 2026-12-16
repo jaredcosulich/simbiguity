@@ -6,7 +6,7 @@ use core::f64::consts::TAU;
 use simbiguity_core::{Seconds, Simulation, Snapshot};
 use simbiguity_math::float::{ln, sqrt};
 
-use crate::error::LifeError;
+use crate::error::{check_all_pos, LifeError};
 
 /// Maximum internal RK4 substep size (in time units) so long steps conserve
 /// the Lotka–Volterra Hamiltonian invariant to better than `1e-9`.
@@ -43,18 +43,12 @@ impl LotkaVolterraParams {
 
     /// Validates that every rate constant is finite and strictly positive.
     pub fn validate(self) -> Result<Self, LifeError> {
-        if !self.alpha.is_finite() || self.alpha <= 0.0 {
-            return Err(LifeError::InvalidParameter("alpha"));
-        }
-        if !self.beta.is_finite() || self.beta <= 0.0 {
-            return Err(LifeError::InvalidParameter("beta"));
-        }
-        if !self.delta.is_finite() || self.delta <= 0.0 {
-            return Err(LifeError::InvalidParameter("delta"));
-        }
-        if !self.gamma.is_finite() || self.gamma <= 0.0 {
-            return Err(LifeError::InvalidParameter("gamma"));
-        }
+        check_all_pos(&[
+            (self.alpha, "alpha"),
+            (self.beta, "beta"),
+            (self.delta, "delta"),
+            (self.gamma, "gamma"),
+        ])?;
         Ok(self)
     }
 }

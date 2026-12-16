@@ -1,0 +1,14 @@
+[[capability]]
+name = "Travelling wind gusts and grass meadow waves"
+description = "A seeded multi-harmonic wind field advects gusts rigidly at the mean wind velocity across a 2D tile grid of damped grass oscillators, packing per-tile bend texels in Rust so GPU-instanced meadow blades ripple with waves travelling at the wind speed and rest upright in still air."
+demo = "demos/garden/#scene=meadow-gusts"
+model = "Advected multi-harmonic horizontal gust field driving a 2D grid of analytic damped oscillators with tanh-saturated quadratic drag and bilinear RGBA8 bend-texture packing."
+assumptions = [
+    "Gust turbulence advects by Taylor's frozen-turbulence hypothesis at the horizontal mean wind vector.",
+    "Grass blades are modelled as massless cantilevers sharing per-tile oscillator state sampled bilinearly on the GPU.",
+]
+valid_range = "Grid dimensions >= 2x2, positive span and blade frequency, non-negative damping, any 64-bit seed."
+references = [
+    { title = "Stam, Stochastic dynamics: simulating the effects of turbulence on flexible structures, Eurographics 1997", url = "https://doi.org/10.1111/1467-8659.00150" },
+]
+proves = ["tests::gust_travels_at_wind_speed"]

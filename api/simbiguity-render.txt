@@ -374,14 +374,18 @@ clouds.rs: struct CloudLayer :: pub sky_nits: f64
 clouds.rs: struct CloudLayer :: pub volume_id: u32
 clouds.rs: struct CloudLayer :: pub shadow_extent_m: f64
 clouds.rs: struct CloudLayer :: pub frame_index: u32
+clouds.rs: struct CloudLayer :: pub coverage_map: Option<(TextureId, [f64; 4])>
 clouds.rs: impl CloudLayer :: pub fn clear() -> CloudLayer
 clouds.rs: impl CloudLayer :: pub fn cumulus(base_m: f64, cover: f64) -> CloudLayer
 clouds.rs: impl CloudLayer :: pub fn is_active(&self) -> bool
 clouds.rs: impl CloudLayer :: pub fn thickness_m(&self) -> f64
 clouds.rs: impl CloudLayer :: pub fn density_at(&self, pos: Vec3, volume: &CloudNoiseVolume) -> f64
+clouds.rs: impl CloudLayer :: pub fn density_at_with_textures(&self, pos: Vec3, volume: &CloudNoiseVolume, textures: &[Texture]) -> f64
+clouds.rs: impl CloudLayer :: pub fn sample_coverage_map(&self, pos: Vec3, textures: &[Texture]) -> f64
 clouds.rs: impl CloudLayer :: pub fn extinction_at(&self, pos: Vec3, volume: &CloudNoiseVolume) -> f64
 clouds.rs: impl CloudLayer :: pub fn uniforms(&self) -> [[f32; 4]; CLOUD_UNIFORM_COUNT]
 clouds.rs: impl CloudLayer :: pub fn shadow_uniform(&self, anchor: Vec3) -> [f32; 4]
+clouds.rs: impl CloudLayer :: pub fn coverage_uniform(&self) -> [f32; 4]
 clouds.rs: pub struct CloudNoiseVolume
 clouds.rs: struct CloudNoiseVolume :: pub size: u32
 clouds.rs: struct CloudNoiseVolume :: pub data: Vec<u8>
@@ -423,6 +427,7 @@ commands.rs: Program :: Ocean = 25
 commands.rs: Program :: Dof = 26
 commands.rs: Program :: MotionBlur = 27
 commands.rs: Program :: Velocity = 28
+commands.rs: Program :: InstancedDepth = 29
 commands.rs: impl Program :: pub fn is_fullscreen(self) -> bool
 commands.rs: pub enum Uniform
 commands.rs: Uniform :: ViewProj = 0
@@ -526,7 +531,8 @@ commands.rs: Uniform :: BakedWeight4 = 97
 commands.rs: Uniform :: BakedWeight5 = 98
 commands.rs: Uniform :: BakedWeight6 = 99
 commands.rs: Uniform :: BakedWeight7 = 100
-commands.rs: impl Uniform :: pub const COUNT: u32 = 101
+commands.rs: Uniform :: CloudCoverage = 101
+commands.rs: impl Uniform :: pub const COUNT: u32 = 102
 commands.rs: impl Uniform :: pub const BAKED_SCENE: [Uniform; 7] = [
 commands.rs: impl Uniform :: pub const BAKED_WEIGHTS: [Uniform; crate::bake::MAX_BAKED_LIGHTS] = [
 commands.rs: impl Uniform :: pub const SKY_SH: [Uniform; 7] = [
@@ -1374,6 +1380,7 @@ scene.rs: struct Material :: pub fresnel_lut: Option<TextureId>
 scene.rs: struct Material :: pub film_thickness_nm: f32
 scene.rs: struct Material :: pub film_max_thickness_nm: f32
 scene.rs: struct Material :: pub film_variation_nm: f32
+scene.rs: struct Material :: pub film_thickness_map: Option<TextureId>
 scene.rs: struct Material :: pub film_ior: f32
 scene.rs: struct Material :: pub optical_metal: Option<&'static str>
 scene.rs: struct Material :: pub subsurface: Subsurface
@@ -1419,6 +1426,7 @@ scene.rs: impl Material :: pub const fn with_fresnel_lut(mut self, lut: TextureI
 scene.rs: impl Material :: pub const fn with_optical_metal(mut self, metal_id: &'static str, lut: TextureId) -> Material
 scene.rs: impl Material :: pub fn with_thin_film(mut self, lut: TextureId, thickness_nm: f32, film_ior: f32, max_thickness_nm: f32) -> Material
 scene.rs: impl Material :: pub fn with_film_variation(mut self, variation_nm: f32) -> Material
+scene.rs: impl Material :: pub const fn with_film_thickness_map(mut self, map: TextureId) -> Material
 scene.rs: impl Material :: pub fn with_snow(mut self, coverage: f32, albedo: f32, glint: f32, use_mask: bool) -> Material
 scene.rs: impl Material :: pub fn emissive(color: [f32; 3], roughness: f32, strength: f32) -> Material
 scene.rs: impl Material :: pub fn debug_pbr(color: [f32; 3], roughness: f32, metallic: f32) -> Material
@@ -1489,6 +1497,7 @@ scene.rs: struct InstanceSet :: pub material: Material
 scene.rs: struct InstanceSet :: pub transforms: Vec<InstanceTransform>
 scene.rs: struct InstanceSet :: pub lods: Vec<LodLevel>
 scene.rs: struct InstanceSet :: pub impostor: Option<Impostor>
+scene.rs: struct InstanceSet :: pub casts_shadow: bool
 scene.rs: impl InstanceSet :: pub fn lod_index_for(&self, pixels: f64) -> usize
 scene.rs: impl InstanceSet :: pub fn uses_impostor(&self, pixels: f64) -> bool
 scene.rs: pub struct GrassLayer

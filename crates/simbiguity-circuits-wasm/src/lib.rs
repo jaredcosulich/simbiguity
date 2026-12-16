@@ -30,7 +30,8 @@
 
 pub mod alloc;
 pub mod bulb;
-pub mod golden;
+mod determinism;
+pub use determinism::{circuits_det_probe, circuits_det_replay, circuits_fingerprint};
 pub mod issues;
 mod slot;
 pub mod status;

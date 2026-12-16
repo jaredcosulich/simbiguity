@@ -1,0 +1,17 @@
+[[capability]]
+name = "V1 cortical retinotopy, lesions, scotomas and blind spot"
+description = "Complex-log visual-field-to-V1 mapping with Horton & Hoyt cortical magnification (17.3 / (E + 0.75) mm/deg), forward lesion-to-scotoma and inverse scotoma-to-lesion recovery, equivalent lesions producing the same blind patch, and the physiological blind spot."
+demo = "demos/perception/#view=retinotopy&preset=occipital-pole"
+model = "Complex-log monopole map w = A·ln((z + a)/a) with A = 17.3 mm, a = 0.75° (Horton & Hoyt 1991), contralateral and vertically inverted between visual field and calcarine banks."
+assumptions = [
+    "Idealised 2D V1 sheet only, symmetric between left and right hemispheres without sulcal folding or individual anatomical variability.",
+    "Circular cortical lesions evaluated on the flat V1 coordinate plane.",
+]
+valid_range = "Visual eccentricities in [0°, 90°] and cortical coordinates inside the V1 vertical-meridian boundary."
+references = [
+    { title = "Horton & Hoyt, The Representation of the Visual Field in Human Striate Cortex, Arch. Ophthalmol. 109(6):816-824 (1991)", url = "https://doi.org/10.1001/archopht.1991.01080060080030" },
+]
+proves = [
+    "tests/acceptance::cortical_distance_central_ten_degrees",
+    "tests/acceptance::retinotopy_lesions_blind_spot_and_equivalent_solutions",
+]

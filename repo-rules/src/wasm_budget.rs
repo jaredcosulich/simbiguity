@@ -1,10 +1,16 @@
 //! WASM size budget ratcheting and per-release growth-cap rules.
 //!
 //! Mirrors the policy enforced by `scripts/check-budgets.sh` over
-//! `site/pkg-budget.txt` and `site/pkg-baseline.txt` so repository-rule tests
-//! can verify both the exact arithmetic formulas and the live release baseline.
+//! `site/pkg-budget/*.txt` (or a legacy single `site/pkg-budget.txt`) and
+//! `site/pkg-baseline.txt` so repository-rule tests can verify both the exact
+//! arithmetic formulas and the live release baseline.
 
 use std::collections::BTreeMap;
+
+pub use crate::wasm_budget_files::{
+    default_budget_path, load_budget_entries, load_budget_source, migrate_budget_file,
+    split_budget_file,
+};
 
 /// Target name for approving a total scalar WASM budget sum above the default
 /// 10% per-release growth cap in `site/pkg-baseline.txt`.

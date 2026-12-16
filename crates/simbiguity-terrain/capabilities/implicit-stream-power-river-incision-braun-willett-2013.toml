@@ -1,0 +1,16 @@
+[[capability]]
+name = "Implicit stream-power river incision (Braun & Willett 2013)"
+description = "Uplifted terrain is carved into branching valley networks by the stream-power law ∂h/∂t = U − K·A^m·S^n, solved with the unconditionally stable O(n) implicit upstream-to-downstream scheme so thousand-year time steps converge cleanly to the analytical slope-area scaling S ∝ A^(−m/n)."
+demo = "demos/landscape/#world=plateau&years=1000000"
+model = "Braun & Willett (2013) O(n) fastscape topological stack over D8 steepest-descent receivers with closed-form implicit solve for n = 1 and Newton-Raphson for general n."
+assumptions = [
+    "Detachment-limited bedrock incision in geological mode (transport-limited sediment is handled in storm pipe mode).",
+    "Fixed base-level boundary elevation on the grid perimeter.",
+    "Uniform precipitation intensity is folded into the cited rock erodibility coefficient K.",
+]
+valid_range = "Grid sizes >= 3x3, positive cell spacing, finite positive dt, m > 0, n > 0, K >= 0."
+references = [
+    { title = "Whipple & Tucker, Dynamics of the stream-power river incision model, J. Geophys. Res. 104 (1999)", url = "https://doi.org/10.1029/1999JB900120" },
+    { title = "Braun & Willett, A very efficient O(n), implicit and parallel method to solve the stream power equation governing fluvial incision and landscape evolution, Geomorphology 180-181 (2013)", url = "https://doi.org/10.1016/j.geomorph.2012.10.008" },
+]
+proves = ["tests/acceptance::steady_state_slope_area_exponent", "tests/acceptance::landscape_deterministic"]

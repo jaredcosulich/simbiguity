@@ -30,7 +30,30 @@
 //! - Calls that can fail return `i32 < 0` with a message at
 //!   `house_last_error_ptr()/house_last_error_len()`.
 
+mod determinism;
 mod furnishing;
 pub mod house;
 pub mod house_scene;
 pub mod status;
+
+/// Bit-exact 64-bit FNV-1a fingerprint of the house view behind handle `h`, or
+/// `0` if `h` is not a live handle.
+#[no_mangle]
+pub extern "C" fn house_fingerprint(h: u32) -> u64 {
+    determinism::fingerprint_handle(h)
+}
+
+/// Runs a fixed seeded house walk for `steps` steps, encodes a portal-culled
+/// `64 × 64` frame, and returns its canonical 64-bit FNV-1a fingerprint.
+#[no_mangle]
+pub extern "C" fn house_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Verifies deterministic repeatability of the house probe at `steps + k`
+/// steps and returns its canonical 64-bit FNV-1a fingerprint (or `0` on
+/// mismatch).
+#[no_mangle]
+pub extern "C" fn house_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
+}

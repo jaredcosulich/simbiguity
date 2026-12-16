@@ -1,0 +1,28 @@
+[package]
+name = "simbiguity-lava"
+description = "Cooling Bingham gravity-current lava flow over terrain: depth-averaged Jeffreys/Bingham viscous flow with yield stress, Giordano et al. (2008) temperature-dependent viscosity, crystal suspension stiffening, radiative and conductive cooling, and crust growth."
+readme = "README.md"
+keywords = ["simulation", "lava", "volcanology", "rheology", "no-std"]
+categories = ["simulation", "science", "no-std"]
+include = ["src/**", "examples/**", "Cargo.toml", "README.md"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[package.metadata.docs.rs]
+features = ["std"]
+
+[features]
+default = ["std"]
+std = ["simbiguity-math/std", "simbiguity-core/std"]
+
+[dependencies]
+simbiguity-math = { path = "../simbiguity-math", version = "0.3.0", default-features = false }
+simbiguity-core = { path = "../simbiguity-core", version = "0.3.0", default-features = false }
+
+[[example]]
+name = "lava_quickstart"
+test = true

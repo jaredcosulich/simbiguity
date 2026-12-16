@@ -177,11 +177,9 @@ pub fn check_real_budget_refuses_artifact(
     target_artifact: &str,
     over_bytes: usize,
 ) -> Result<bool, String> {
-    let real_budget_path = root.join("site/pkg-budget.txt");
+    let real_budget_path = wasm_budget::default_budget_path(root);
     let real_build_script = root.join("scripts/build-site.sh");
-    let budget_src = fs::read_to_string(&real_budget_path)
-        .map_err(|e| format!("failed to read {}: {e}", real_budget_path.display()))?;
-    let entries = wasm_budget::parse_budget_entries(&budget_src)?;
+    let entries = wasm_budget::load_budget_entries(&real_budget_path)?;
 
     let pkg_dir = TempFixtureDir::create("repo-rules-render-budget")?;
     write_real_budget_fixture(pkg_dir.path(), &entries, target_artifact, over_bytes)?;

@@ -1,0 +1,19 @@
+[[capability]]
+name = "Thin-film speleothem stalactite and stalagmite growth"
+description = "Dreybrodt (1999) and Baker et al. (1998) thin-film calcite precipitation model for cave drip water degassing from soil P_CO2 to cave-air P_CO2, growing lathe-ready stalactite and stalagmite radius profiles at ~0.1 mm/yr and halting identically when cave P_CO2 >= soil P_CO2."
+demo = "demos/caves/#preset=chamber"
+model = "Dreybrodt thin-film precipitation velocity R = alpha(T, delta) * max(c - c_eq,cave, 0) * M / rho with drip-interval mixing efficiency and equilibrium stalagmite radius."
+assumptions = [
+    "Drip water arrives equilibrated at soil P_CO2 and degasses rapidly upon entering the cave chamber air.",
+    "Axisymmetric stalactite and stalagmite growth profiles capped by chamber ceiling-to-floor clearance.",
+]
+valid_range = "Positive soil and cave P_CO2, positive drip interval, film thickness, drop volume, and chamber height."
+references = [
+    { title = "Dreybrodt, Chemical kinetics, speleothem growth and climate, Boreas 28 (1999)", url = "https://doi.org/10.1111/j.1502-3885.1999.tb00224.x" },
+    { title = "Baker, Genty, Dreybrodt, Barnes, Mockler & Grapes, Testing theoretically predicted stalagmite growth rate with Recent annually laminated samples, Geochim. Cosmochim. Acta 62 (1998)", url = "https://doi.org/10.1016/S0016-7037(97)00343-8" },
+]
+proves = [
+    "tests/acceptance::stalagmite_growth_rate",
+    "tests/acceptance::no_growth_when_cave_pco2_matches_soil",
+    "tests/acceptance::groundwater_deterministic_replay",
+]

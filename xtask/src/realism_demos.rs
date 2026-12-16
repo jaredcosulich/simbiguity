@@ -7,11 +7,16 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use simbiguity_circuits_view::CircuitView;
+use simbiguity_fireflies_wasm::{MeadowScene, PresetKind as FireflyPreset};
 use simbiguity_house_wasm::house::HouseView;
+use simbiguity_locomotion::Species as LocomotionSpecies;
+use simbiguity_locomotion_wasm::PaddockView;
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_physics::constraints::Ground;
 use simbiguity_physics::{RigidBody, Shape, World};
 use simbiguity_physics_view::PhysicsView;
+use simbiguity_plants_wasm::{ForestPreset, ForestView};
+use simbiguity_quakes_wasm::QuakesView3d;
 use simbiguity_render::camera::Camera;
 use simbiguity_render::scene::Scene;
 use simbiguity_render::OrbitCamera;
@@ -251,6 +256,53 @@ pub fn build_demo(slug: &str) -> Option<CanonicalDemo> {
             })
         }
         "physics" => Some(build_physics_demo()),
+        "fireflies" => {
+            let mut v = MeadowScene::new(FireflyPreset::Dusk, 0).ok()?;
+            // Advance to the first unison flash crest at eye level under full moon.
+            let _ = v.advance(40.2);
+            v.set_eye_level(true);
+            Some(CanonicalDemo {
+                slug: "fireflies",
+                title: "Firefly Meadow at Night",
+                scene: v.scene,
+                camera: DemoCamera::FirstPerson(v.eye_cam),
+            })
+        }
+        "quakes" => {
+            let mut v = QuakesView3d::new();
+            v.configure_for_scene(4);
+            Some(CanonicalDemo {
+                slug: "quakes",
+                title: "3D Earthquakes & Building Resonance",
+                scene: v.scene,
+                camera: DemoCamera::Orbit(v.camera),
+            })
+        }
+        "gaits" => {
+            let mut v = PaddockView::new(LocomotionSpecies::Horse, 0, 42).ok()?;
+            let _ = v.set_speed(3.8);
+            v.advance(2.6);
+            Some(CanonicalDemo {
+                slug: "gaits",
+                title: "3D Walking & Running Animals",
+                scene: v.scene,
+                camera: DemoCamera::Orbit(v.camera),
+            })
+        }
+        "forest" => {
+            let mut v = ForestView::new(ForestPreset::StormGap, 42).ok()?;
+            v.set_year(260);
+            let _ = v.set_sun_hour_3d(16.5);
+            let _ = v.set_season_3d(185.0, 21.0);
+            let _ = v.encode_3d(320, 200);
+            let sc = v.scene_3d()?;
+            Some(CanonicalDemo {
+                slug: "forest",
+                title: "3D Forest Succession & Gap Dynamics",
+                scene: sc.scene.clone(),
+                camera: DemoCamera::Orbit(sc.camera),
+            })
+        }
         "gallery" | "material-library" => {
             let v = GalleryView::new(GalleryMode::Gallery, 1, 64).ok()?;
             Some(CanonicalDemo {
@@ -275,6 +327,10 @@ pub const CANONICAL_DEMO_SLUGS: &[&str] = &[
     "camera",
     "circuit-3d",
     "physics",
+    "fireflies",
+    "quakes",
+    "gaits",
+    "forest",
 ];
 
 /// Parsed ceiling limits for one demo from `site/realism-floor.txt`.

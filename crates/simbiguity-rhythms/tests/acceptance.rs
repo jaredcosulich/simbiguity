@@ -5,10 +5,12 @@
 
 use core::f64::consts::{FRAC_PI_6, PI, TAU};
 
-use simbiguity_core::{Seconds, Simulation, Snapshot};
+use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
+use simbiguity_math::Vec3;
 use simbiguity_rhythms::{
-    peak_frequency_hz, power_spectrum, FrequencyDistribution, JansenRit, JansenRitInput,
-    JansenRitParams, Pair, PairMode, PhaseNetwork, WilsonCowan, WilsonCowanParams,
+    peak_frequency_hz, power_spectrum, FireflyParams, FrequencyDistribution, JansenRit,
+    JansenRitInput, JansenRitParams, Pair, PairMode, PhaseNetwork, Swarm, WilsonCowan,
+    WilsonCowanParams,
 };
 use simbiguity_signals::{
     baseline_correct, default_welch_segment_len, peak_frequency_in_band, welch_psd,
@@ -339,5 +341,177 @@ fn spectrum_code_in_rhythms() {
         hits.len(),
         0,
         "custom FFT/PSD code still present in simbiguity-rhythms: {hits:?}"
+    );
+}
+
+/// Verifies Mirollo–Strogatz (1990) all-to-all pulse-coupled firefly synchrony:
+/// N = 50 fireflies with ε = 0.05 reach order parameter r >= 0.99 within 50 cycles.
+#[test]
+fn all_to_all_swarm_synchronises() {
+    let mut rng = Rng::new(2025);
+    let positions: Vec<Vec3> = (0..50)
+        .map(|_| {
+            Vec3::new(
+                rng.range(-20.0, 20.0),
+                rng.range(0.5, 2.0),
+                rng.range(-20.0, 20.0),
+            )
+        })
+        .collect();
+    let params = FireflyParams::mirollo_strogatz(0.05);
+    let mut swarm = Swarm::new(positions, params, 42).expect("valid firefly swarm");
+    let dt = Seconds(0.01);
+    for _ in 0..5000 {
+        swarm.step(dt);
+    }
+    let r = swarm.order().r;
+    assert!(
+        (1.0 - r).abs() <= 0.01 && r >= 0.99,
+        "expected all-to-all swarm order parameter r = 1.0 (r >= 0.99) after 50 cycles, got {r:.4}"
+    );
+}
+
+/// Verifies that an uncoupled (ε = 0) swarm of N = 200 fireflies with random
+/// initial phases remains incoherent (r < 0.3).
+#[test]
+fn uncoupled_swarm_stays_incoherent() {
+    let mut rng = Rng::new(77);
+    let positions: Vec<Vec3> = (0..200)
+        .map(|_| {
+            Vec3::new(
+                rng.range(-30.0, 30.0),
+                rng.range(0.5, 2.0),
+                rng.range(-30.0, 30.0),
+            )
+        })
+        .collect();
+    let params = FireflyParams::mirollo_strogatz(0.0);
+    let mut swarm = Swarm::new(positions, params, 123).expect("valid uncoupled swarm");
+    let dt = Seconds(0.02);
+    for _ in 0..500 {
+        swarm.step(dt);
+    }
+    let r = swarm.order().r;
+    assert!(
+        r < 0.3,
+        "expected uncoupled swarm to stay incoherent (r < 0.3), got {r:.4}"
+    );
+}
+
+/// Verifies Ermentrout (1991) frequency adaptation: a firefly entrains to an
+/// external periodic LED whose period lies inside its adaptive frequency range.
+#[test]
+fn firefly_entrains_to_led() {
+    let led_period = 1.22; // 0.8197 Hz, inside [0.65, 1.50] Hz range
+    let target_hz = 1.0 / led_period;
+    let params = FireflyParams::ermentrout(0.05, 0.14);
+    let mut swarm =
+        Swarm::with_phases(vec![Vec3::ZERO], vec![0.4], params, 9).expect("valid single firefly");
+    swarm.add_led(led_period).expect("valid periodic LED");
+
+    let dt = Seconds(0.01);
+    for _ in 0..4000 {
+        swarm.step(dt);
+    }
+    let freq_hz = swarm.mean_frequency_hz();
+    let led_phase = swarm.leds()[0].phase;
+    let ff_phase = swarm.phases()[0];
+    let mut phase_diff = (ff_phase - led_phase).abs();
+    if phase_diff > 0.5 {
+        phase_diff = 1.0 - phase_diff;
+    }
+    assert!(
+        (freq_hz - target_hz).abs() < 0.03,
+        "expected firefly frequency near LED {target_hz:.4} Hz, got {freq_hz:.4} Hz"
+    );
+    assert!(
+        phase_diff < 0.08,
+        "expected firefly phase locked to LED within 0.08 cycles, got {phase_diff:.4}"
+    );
+}
+
+/// Verifies bit-exact determinism across repeated seeded runs and Snapshot
+/// save/restore of a spatially coupled firefly swarm with LED and occluder.
+#[test]
+fn fireflies_deterministic() {
+    let make_swarm = || {
+        let mut rng = Rng::new(555);
+        let positions: Vec<Vec3> = (0..80)
+            .map(|_| {
+                Vec3::new(
+                    rng.range(-25.0, 25.0),
+                    rng.range(0.4, 2.2),
+                    rng.range(-25.0, 25.0),
+                )
+            })
+            .collect();
+        let mut params = FireflyParams::ermentrout(0.02, 0.06);
+        params.period_spread = 0.04;
+        params.visibility_radius = 12.0;
+        let mut s = Swarm::new(positions, params, 888).expect("valid swarm");
+        s.add_led(1.15).expect("valid LED");
+        s
+    };
+
+    let mut a = make_swarm();
+    let mut b = make_swarm();
+    let dt = Seconds(0.02);
+    for _ in 0..100 {
+        a.step(dt);
+        b.step(dt);
+    }
+    let snap = a.snapshot();
+    for _ in 0..150 {
+        a.step(dt);
+        b.step(dt);
+    }
+    assert_eq!(a.state(), b.state());
+
+    let after = a.state().clone();
+    a.restore(&snap);
+    for _ in 0..150 {
+        a.step(dt);
+    }
+    assert_eq!(a.state(), &after);
+}
+
+/// Real-time budget: one 60 Hz step of 10,000 spatially coupled fireflies
+/// completes within 1 ms at p99.
+#[test]
+#[ignore = "realtime_budget"]
+fn ten_thousand_fireflies_step() {
+    let mut rng = Rng::new(42);
+    let positions: Vec<Vec3> = (0..10_000)
+        .map(|_| {
+            Vec3::new(
+                rng.range(-100.0, 100.0),
+                rng.range(0.4, 2.2),
+                rng.range(-100.0, 100.0),
+            )
+        })
+        .collect();
+    let mut params = FireflyParams::mirollo_strogatz(0.02);
+    params.visibility_radius = 6.0;
+    let mut swarm = Swarm::new(positions, params, 42).expect("valid 10k firefly swarm");
+    let dt = Seconds::from_hz(60.0);
+
+    // Warm up caches.
+    for _ in 0..5 {
+        swarm.step(dt);
+    }
+
+    let iterations = 60;
+    let mut samples_ms = Vec::with_capacity(iterations);
+    for _ in 0..iterations {
+        let start = std::time::Instant::now();
+        swarm.step(dt);
+        samples_ms.push(start.elapsed().as_secs_f64() * 1000.0);
+    }
+    samples_ms.sort_by(|a, b| a.total_cmp(b));
+    let p99_idx = ((samples_ms.len() * 99) / 100).min(samples_ms.len() - 1);
+    let p99_ms = samples_ms[p99_idx];
+    assert!(
+        p99_ms <= 1.0,
+        "10,000 fireflies step p99 took {p99_ms:.3} ms (budget <= 1.0 ms)"
     );
 }

@@ -22,6 +22,24 @@
 //! [`MlpTrainer`]) implement [`simbiguity_core::Simulation`] and
 //! [`simbiguity_core::Snapshot`], stepping one deterministic gradient update
 //! per [`Simulation::step`](simbiguity_core::Simulation::step).
+//!
+//! # Quickstart
+//!
+//! See `examples/learn_quickstart.rs` for the full OLS and stepped
+//! `LogisticTrainer` example (`cargo run -p simbiguity-learn --example learn_quickstart`).
+//!
+//! ```
+//! use simbiguity_learn::least_squares;
+//! use simbiguity_math::mat::DenseMatrix;
+//!
+//! let xs = [-3.0, -1.0, 0.0, 2.0, 4.5, 7.0];
+//! let ys: Vec<f64> = xs.iter().map(|&x| 2.0 * x + 1.0).collect();
+//! let x = DenseMatrix::from_row_major(xs.len(), 1, xs.to_vec()).unwrap();
+//! let model = least_squares(&x, &ys).unwrap();
+//! assert!((model.weights[0] - 2.0).abs() < 1e-12);
+//! assert!((model.bias - 1.0).abs() < 1e-12);
+//! assert!((model.predict_one(&[3.0]).unwrap() - 7.0).abs() < 1e-12);
+//! ```
 
 #![no_std]
 #![forbid(unsafe_code)]

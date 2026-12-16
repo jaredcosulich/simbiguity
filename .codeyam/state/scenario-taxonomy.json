@@ -28,6 +28,97 @@
         "status": "added"
       }
     },
+    "AntsPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Stigmergy simulations always initialise with a populated colony, slime swarm, or corridor maze; no empty collection state exists."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "The page renders one interactive simulation canvas at a time rather than a variable-length list of items."
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "covered"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local WebAssembly module loads and renders before data-ready fires; no persistent loading screen is capturable."
+      },
+      "edge": {
+        "status": "n-a",
+        "reason": "No free-text inputs; URL hash parameters and slider bounds clamp deterministically and are unit-tested in state.test.js and format.test.js."
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "WebAssembly load errors use the shared boot.js banner covered by existing demos; no ants-specific error view exists."
+      },
+      "key-interaction": {
+        "status": "covered"
+      }
+    },
+    "AuroraPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Continuous deterministic physics simulation always renders a live 3D WebGL2 scene; there is no empty-list state"
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "Continuous field/curtain simulation has no discrete 1-item list cardinality"
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "covered"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WASM module instantiates synchronously before first frame with no remote fetch spinner"
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "All URL/slider parameters clamp into valid physical ranges in state.js and Rust, preventing UI error states"
+      },
+      "key-interaction": {
+        "status": "covered"
+      }
+    },
+    "AvalanchePage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Continuous deterministic geophysical avalanche simulation always renders a live 3D alpine terrain scene; there is no empty-list state"
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "Continuous depth-averaged terrain flow has no discrete single-item list cardinality"
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "added"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WASM module instantiates before first frame with no remote fetch loading spinner"
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "All URL and slider parameters clamp into valid physical ranges in state.js and Rust, preventing UI error states"
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
     "BioelectricPage": {
       "empty": {
         "status": "n-a",
@@ -117,6 +208,65 @@
         "status": "added"
       }
     },
+    "CausticsPage": {
+      "empty": {
+        "status": "added"
+      },
+      "single": {
+        "status": "added"
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "n-a",
+        "reason": "Single fixed 128x128 pool grid with four presets; there is no unbounded list or collection that can overflow."
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WebAssembly module loads immediately before first paint; there is no sustained loading screen to capture."
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "All sliders and URL hash parameters clamp to valid physical bounds and invalid WASM inputs are unit-tested in caustics.rs and optics.test.js."
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "CavesPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Continuous deterministic groundwater and karst 3D physics simulation always renders a live WebGL2 scene; there is no empty-list state."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "The page renders one interactive 3D hydrogeology preset and 2D cross-section at a time rather than a variable-length collection."
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "covered"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WASM module instantiates before first frame with no remote fetch loading screen; capture waits for ready state."
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "All URL hash and slider parameters clamp into valid physical ranges in state.js and Rust, and WASM load errors use the shared boot banner."
+      },
+      "key-interaction": {
+        "status": "covered"
+      }
+    },
     "Circuit3DPage": {
       "empty": {
         "status": "covered"
@@ -143,6 +293,37 @@
       },
       "key-interaction": {
         "status": "added"
+      }
+    },
+    "CloudsPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Stateless thermodynamic simulator always evaluates an active sounding, nocturnal balance or closed jar preset; no empty collection state exists."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "Fixed three-panel simulator with no item list whose count varies between one and many."
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "n-a",
+        "reason": "Each panel shows one physical column, meadow or sealed jar at a time; no scrollable collection can overflow."
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WebAssembly module initializes immediately before first render; no persistent loading skeleton is shown."
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "WASM bridge errors surface via the status banner and are unit-tested in weather.test.js; all slider and hash inputs clamp deterministically."
+      },
+      "key-interaction": {
+        "status": "covered"
       }
     },
     "ColourPage": {
@@ -176,6 +357,35 @@
         "status": "added"
       }
     },
+    "DunesPage": {
+      "empty": {
+        "status": "added"
+      },
+      "single": {
+        "status": "added"
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "n-a",
+        "reason": "Fixed 128x128 simulation heightfield with four preset scenes; there is no unbounded list or overflowing collection to paginate."
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Synchronous local WASM initialization on a static page with no remote API requests or async data fetching."
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "Deterministic local WASM simulation with bounded slider inputs; error handling is covered by unit tests in site/demos/dunes/controller.test.js and site/js/aeolian-bridge.test.js."
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
     "EngineStatusPage": {
       "empty": {
         "status": "added"
@@ -199,6 +409,96 @@
       },
       "error": {
         "status": "covered"
+      },
+      "key-interaction": {
+        "status": "covered"
+      }
+    },
+    "EvolutionPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Continuous population-genetics simulation always initializes with a live 3D woodland and 400 instanced moths; no empty-list state exists"
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "Renders one interactive 3D woodland showcase and synchronized allele chart rather than a variable-length list"
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "added"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WebAssembly module instantiates synchronously before first frame with no remote fetch spinner"
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "All URL hash and slider parameters clamp into valid biological ranges in state.js and Rust, preventing UI error states"
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "FilmsPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Continuous deterministic soap-film physics simulation always renders a live 3D WebGL2 scene; there is no empty-list state."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "Continuous 3D thin-film and foam physics showcase has no discrete single-item list cardinality."
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "covered"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WASM module instantiates before first frame with no async fetch spinner."
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "All URL hash and slider parameters clamp into valid physical ranges in state.js and Rust, preventing UI error states."
+      },
+      "key-interaction": {
+        "status": "covered"
+      }
+    },
+    "FirefliesPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Every firefly meadow preset initializes 160-240 pulse-coupled oscillators (SwarmConfig rejects zero fireflies); there is no empty-list state."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "Pulse-coupled synchrony requires a multi-oscillator swarm (presets construct 160-240 fireflies with no single-firefly mode)."
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "covered"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "WASM and WebGL2 shaders compile and render the initial frame before data-ready and first settled capture; there is no persistent loading skeleton UI."
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "Local static WASM bridge validates presets deterministically and WebGL2 is always present in supported browsers; error banner only triggers on missing WebGL2."
       },
       "key-interaction": {
         "status": "covered"
@@ -263,6 +563,96 @@
         "status": "added"
       }
     },
+    "ForestPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Year-0 bare clearing is a transient pre-recruitment state reachable via the Bare clearing button; scenarios capture active pioneer colonization, climax succession, storm gaps, and self-thinning."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "Individual-based forest stand simulates multi-tree light competition across a 40x40 to 60x60 m patch rather than a single-item collection."
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "covered"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WebAssembly module loads and renders before first settled paint; there is no separate loading skeleton state."
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "WASM load failures use the shared boot.js error panel covered by other demos; hash parameters clamp deterministically in state.js."
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "FrozenLakePage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Continuous deterministic lake and sea-ice physics simulation always renders a live 3D cutaway scene with no empty-list state"
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "Continuous water-column and pack-ice simulation has no discrete 1-item list cardinality"
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "added"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WebAssembly module instantiates before first frame with no remote fetch loading spinner"
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "All URL hash and slider parameters clamp deterministically into valid physical ranges in state.js and Rust"
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "GaitsPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Stateless locomotion simulation page always renders an active animal or 4-gait comparison; no empty collection state exists."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "Each animal tab simulates one animal and the Footfall Diagrams tab always compares all four gaits; no 1-vs-many list exists."
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "covered"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WebAssembly module loads before capture settles; no persistent loading skeleton exists."
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "WASM errors render in the shared status banner; parameter validation and incompatible gait overrides are covered by unit and integration tests."
+      },
+      "key-interaction": {
+        "status": "covered"
+      }
+    },
     "GardenPage": {
       "empty": {
         "status": "added"
@@ -289,6 +679,38 @@
       },
       "key-interaction": {
         "status": "added"
+      }
+    },
+    "GlaciersPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Fixed 3D alpine terrain and glacier presets built in Rust; there is no empty list or data collection on this view."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "No item collection; each preset renders one 3D mountain massif and valley glacier."
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "n-a",
+        "reason": "Fixed three-scenario showcase with bounded telemetry rows and a single 2D profile canvas; no list that can overflow."
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "WASM and WebGL2 initialize before data-ready and first paint; there is no visible pending or skeleton state."
+      },
+      "edge": {
+        "status": "n-a",
+        "reason": "No free-text inputs; hash parameters and slider bounds clamp deterministically and are unit-tested in state.test.js."
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "WASM and WebGL2 boot errors use the shared boot.js error panel covered by other demos; no glacier-specific error screen exists."
+      },
+      "key-interaction": {
+        "status": "covered"
       }
     },
     "GranularPage": {
@@ -380,6 +802,65 @@
         "status": "added"
       }
     },
+    "HurricanesPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Continuous deterministic tropical-cyclone simulation always renders a live 3D ocean, coast, and cloud volume; there is no empty collection state."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "Continuous atmospheric and ocean field simulation renders one live storm over a coastline rather than a variable-length list of items."
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "added"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WASM module instantiates synchronously before first frame and data-ready fires; no persistent loading screen is capturable."
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "All URL hash and slider parameters clamp into valid physical ranges in state.js and Rust, preventing UI error states; WASM load failures use the shared boot banner."
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "LandingPage": {
+      "empty": {
+        "status": "added"
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "Manifest ships 76 demos; single-item filtering and partial metric bounds are unit-tested in gallery.test.js and stats.test.js."
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "added"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Static JSON fetches resolve immediately from the local server before capture settle, with no persistent loading spinner."
+      },
+      "edge": {
+        "status": "n-a",
+        "reason": "Missing-field and boundary inputs for manifest, hash, and report JSON are covered by unit tests in featured.test.js, categories.test.js, gallery.test.js, and stats.test.js."
+      },
+      "error": {
+        "status": "added"
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
     "LandscapePage": {
       "empty": {
         "status": "added"
@@ -403,6 +884,36 @@
       },
       "error": {
         "status": "added"
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "LavaPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Each preset opens pre-warmed with an active volcanic flank flow so users immediately see Bingham levées, stalling crust, or basalt-vs-andesite contrast."
+      },
+      "single": {
+        "status": "added"
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "n-a",
+        "reason": "Fixed 48x48 volcanic flank heightfield with three preset scenes; there is no unbounded list or overflowing collection to paginate."
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Synchronous local WASM initialization on a static page with no remote API requests or async data fetching."
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "Deterministic local WASM simulation with clamped slider inputs; error handling is covered by unit tests in site/demos/lava/controller.test.js and site/js/lava-bridge.test.js."
       },
       "key-interaction": {
         "status": "added"
@@ -463,6 +974,35 @@
       "error": {
         "status": "n-a",
         "reason": "Numeric parameters are clamped by sliders and state.js hash validation; engine or WebGL boot errors use the shared boot.js banner."
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "LightningPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Stateless dielectric breakdown simulator always builds a seeded scene and grows a discharge; no empty collection state exists."
+      },
+      "single": {
+        "status": "added"
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "added"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WebAssembly module loads and renders before data-ready is set; there is no persistent loading screen to capture."
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "Client-side WASM demo clamps URL hash parameters and falls back to valid scene defaults; no network or server error state exists."
       },
       "key-interaction": {
         "status": "added"
@@ -614,6 +1154,37 @@
         "status": "added"
       }
     },
+    "PatternsPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Reaction-diffusion simulation canvas page has no empty list or data collection; uniform decayed state is shown in the closing-the-Turing-band scenario."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "Page always renders the fixed body-and-tail simulation panels rather than a variable-length item list."
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "n-a",
+        "reason": "Fixed five-canvas simulation layout with six preset pills; no unbounded collection that could overflow."
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WebAssembly module loads and warms up before first paint; no visible async loading skeleton."
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "WASM load errors surface in the inline status line; parameter validation and error paths are unit-tested in morphogenesis.test.js and unit.rs."
+      },
+      "key-interaction": {
+        "status": "covered"
+      }
+    },
     "PerceptionPage": {
       "empty": {
         "status": "n-a",
@@ -638,6 +1209,35 @@
       "error": {
         "status": "n-a",
         "reason": "Interactive controls clamp inputs in state.js; invalid WASM parameter error paths are unit-tested in perception-wasm.test.js."
+      },
+      "key-interaction": {
+        "status": "covered"
+      }
+    },
+    "QuakesPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Deterministic client-side WASM physics showcase always initializes a live fault or wave scene; there is no empty-list state."
+      },
+      "single": {
+        "status": "covered"
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "covered"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "WASM module loads locally in milliseconds before data-ready=true; no persistent async network loading state."
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "Error status banner only appears if WASM fails to instantiate; invalid WASM ABI rejection is covered in site/js/engines/quakes.test.js."
       },
       "key-interaction": {
         "status": "covered"
@@ -671,6 +1271,38 @@
       },
       "key-interaction": {
         "status": "covered"
+      }
+    },
+    "RiversPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Physics demo always renders one of four shallow-water terrain presets; there is no empty list or data collection."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "The view always displays a single live 2D shallow-water grid rather than a variable-count item list."
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "n-a",
+        "reason": "Fixed four-tab preset bar and single canvas; no variable-length collection that can overflow."
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "WASM loads synchronously before data-ready and first paint; there is no visible pending skeleton state."
+      },
+      "edge": {
+        "status": "n-a",
+        "reason": "No free-text inputs; URL hash parameters clamp deterministically and are unit-tested in state.test.js."
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "WASM load failures use the shared boot.js error panel already covered by other demos; no rivers-specific error screen."
+      },
+      "key-interaction": {
+        "status": "added"
       }
     },
     "SandboxApp": {
@@ -819,6 +1451,65 @@
         "status": "added"
       }
     },
+    "SurfPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Continuous coastal surf simulation always renders a live 3D ocean, beach, and breaking wave field; no empty-list state exists."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "Continuous 2D hydrodynamic wave and current grid has no discrete single-item list cardinality."
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "covered"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WASM module instantiates and renders before data-ready fires; no persistent loading screen is capturable."
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "All URL hash and slider parameters clamp into valid physical ranges in state.js and Rust; WebGL/WASM errors use the shared boot.js banner."
+      },
+      "key-interaction": {
+        "status": "covered"
+      }
+    },
+    "TidesPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Stateless astronomical and harmonic tide calculator always renders a bundled NOAA station or equilibrium bulge; no empty collection state exists."
+      },
+      "single": {
+        "status": "added"
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "added"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WebAssembly module loads before data-ready and first paint; there is no persistent loading state to capture."
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "No free-text or network API inputs; URL hash parameters clamp deterministically in state.js and invalid WASM inputs are unit-tested in sky.test.js and tides.rs."
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
     "TurbidPage": {
       "empty": {
         "status": "n-a",
@@ -906,6 +1597,64 @@
       "error": {
         "status": "n-a",
         "reason": "The only failure view is the no-WebGL2 explanation, which the capture browser cannot trigger; the no-float fallback renders normally."
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "WildfirePage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Every preset initializes a full 96x72 terrain and fuel grid with an active ignition; there is no empty collection state."
+      },
+      "single": {
+        "status": "covered"
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "covered"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WebAssembly module loads and warms before data-ready is set; no visible pending skeleton is capturable."
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "WASM boot failures use the shared boot.js banner covered by other demos; hash parameters clamp deterministically."
+      },
+      "key-interaction": {
+        "status": "covered"
+      }
+    },
+    "WindFieldPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Fixed 3D landscape presets built in Rust; there is no empty list or data collection on this view."
+      },
+      "single": {
+        "status": "added"
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "added"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "WASM and WebGL2 initialize before data-ready and first paint; there is no visible pending screen."
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "WebGL2 or WASM load errors use the shared boot.js banner covered by boot.test.js; no wind-specific error screen."
       },
       "key-interaction": {
         "status": "added"
@@ -1059,6 +1808,36 @@
       },
       "error": {
         "status": "added"
+      },
+      "key-interaction": {
+        "status": "covered"
+      }
+    },
+    "site/demos/orbits/demo.js": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Continuous deterministic solar-system simulation always renders a live 3D WebGL2 orbital scene; no empty-list state exists"
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "Always renders multi-body planetary systems rather than a variable-length 1-item collection"
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "covered"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WebAssembly module instantiates before data-ready fires; no persistent loading screen is capturable"
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "All URL hash and slider parameters clamp or fall back safely in state.js and Rust, preventing UI error screens"
       },
       "key-interaction": {
         "status": "covered"

@@ -1,4 +1,5 @@
-//! Read a crate's `capabilities.toml`: what the engine can do, which demo
+//! Read a crate's capability manifests (`capabilities/*.toml`, falling back to
+//! the legacy single `capabilities.toml`): what the engine can do, which demo
 //! shows it, and which tests prove it.
 //!
 //! Only the TOML subset the manifests need is understood, so `repo-rules` and
@@ -40,6 +41,10 @@
 //!
 //! Simulation crates (see [`needs_model_card`]) must give every capability
 //! a `model`, at least one assumption and at least one reference.
+
+pub use crate::capabilities_store::{
+    has_manifest, load_crate, migrate_all, migrate_crate, slug_for_name, split_manifest_blocks,
+};
 
 /// One `[[capability]]` table.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -136,7 +141,7 @@ fn err(line: usize, message: String) -> ManifestError {
 }
 
 /// Drop a `#` comment that is not inside a string.
-fn strip_comment(line: &str) -> &str {
+pub(crate) fn strip_comment(line: &str) -> &str {
     let mut in_str = false;
     let mut escaped = false;
     for (i, c) in line.char_indices() {
@@ -154,7 +159,7 @@ fn strip_comment(line: &str) -> &str {
 }
 
 /// A basic `"..."` string with `\"`, `\\`, `\n` and `\t` escapes.
-fn string(value: &str) -> Result<String, String> {
+pub(crate) fn string(value: &str) -> Result<String, String> {
     let (s, rest) = take_string(value.trim())?;
     if !rest.trim().is_empty() {
         return Err(format!("unexpected text after string: `{}`", rest.trim()));
@@ -378,12 +383,10 @@ pub fn dangling_proves(crates_dir: &std::path::Path) -> Result<Vec<String>, Stri
     dirs.sort();
     let mut out = Vec::new();
     for dir in dirs {
-        let path = dir.join("capabilities.toml");
-        let Ok(text) = std::fs::read_to_string(&path) else {
+        if !has_manifest(&dir) {
             continue;
-        };
-        let caps =
-            parse(&text).map_err(|e| format!("{}:{}: {}", path.display(), e.line, e.message))?;
+        }
+        let caps = load_crate(&dir)?;
         let krate = dir
             .file_name()
             .unwrap_or_default()

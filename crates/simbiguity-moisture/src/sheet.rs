@@ -317,6 +317,33 @@ impl Sheet {
         Ok(())
     }
 
+    /// Removes liquid water volumes (m³ per cell, row-major) from the porous
+    /// grid—for example, a root water-uptake sink computed by an external plant
+    /// model—clamping each cell at `0.0` and returning the total volume (m³)
+    /// actually removed.
+    pub fn apply_sink(&mut self, removed_volume_m3: &[f64]) -> Result<f64, MoistureError> {
+        if removed_volume_m3.len() != self.state.moisture.len() {
+            return Err(MoistureError::InvalidParameter("sink length mismatch"));
+        }
+        if !self.material.is_porous() {
+            return Ok(0.0);
+        }
+        let cell_vol = self.state.cell_size * self.state.cell_size * self.material.thickness;
+        let mut total_removed = 0.0;
+        for (theta, &vol) in self.state.moisture.iter_mut().zip(removed_volume_m3.iter()) {
+            if !vol.is_finite() || vol < 0.0 {
+                return Err(MoistureError::InvalidParameter("sink volume"));
+            }
+            if vol == 0.0 {
+                continue;
+            }
+            let d_theta = (vol / cell_vol).min(*theta);
+            *theta = (*theta - d_theta).max(0.0);
+            total_removed += d_theta * cell_vol;
+        }
+        Ok(total_removed)
+    }
+
     /// Volumetric moisture content `θ` (`0..=θ_sat`) at grid cell `(x, y)`, or
     /// `0.0` if out of bounds.
     pub fn moisture_content(&self, x: usize, y: usize) -> f64 {

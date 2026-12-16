@@ -1,0 +1,23 @@
+[[entry]]
+file = "src/trace/tests.rs"
+test = "photo_step_respects_time_budget"
+kind = "RealtimeBudget"
+guards = "progressive photo renderer respects 16 ms interactive frame budget"
+
+[[entry]]
+file = "src/probes.rs"
+test = "probe_update_cost"
+kind = "SameRunRatio"
+guards = "per-rotation probe averaging ratio vs pre-fix single-rotation update"
+
+[[entry]]
+file = "src/frame.rs"
+test = "ten_thousand_instances_encode_cost"
+kind = "SameRunRatio"
+guards = "10000-instance culling/LOD encode ratio vs reference work loop"
+
+[[entry]]
+file = "src/pipeline.rs"
+test = "dof_and_blur_cost_1080p"
+kind = "SameRunRatio"
+guards = "1080p velocity/motion-blur/DOF encode ratio vs reference work loop"

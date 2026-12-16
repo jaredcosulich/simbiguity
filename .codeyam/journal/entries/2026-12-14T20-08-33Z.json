@@ -1,0 +1,296 @@
+{
+  "timestamp": "2026-12-14T20:08:33Z",
+  "title": "Falling leaves and spinning seeds: flutter, tumble and maple samara autorotation",
+  "feature": "Falling leaves and spinning seeds: flutter, tumble and the maple samara's helicopter descent",
+  "type": "feature",
+  "userRequest": "## Summary\n\nA falling leaf doesn't drop straight down. It flutters side to side or tumbles end\nover end, and which one depends on its shape and weight. A maple seed (samara)\nautorotates like a helicopter rotor and falls slowly enough for the wind to carry it\nfar. This plan adds a `fall` module to `simbiguity-plants`: the quasi-steady\nfalling-plate model of Andersen, Pesavento & Wang (2005) for leaves, an autorotation\nmodel for samaras, and simple seed-dispersal kernels. A game gets autumn leaves that\nfall believably and seeds that spread trees downwind.\n\n## Key Decisions\n\n- **2.5D rigid plate with quasi-steady lift, drag and rotational lift** (APW 2005) for\n  leaves; the flutter-or-tumble regime follows from the plate's thickness-to-width\n  ratio and density, checked against their phase diagram.\n- **Samara by blade-element momentum**: descent speed from disc loading, plus the\n  measured stable coning angle, with cited measurements (Norberg 1973; Azuma &\n  Yasuda 1989).\n- **Wind is a closure** `wind_at(Vec3) -> Vec3`, the same seam `GrassField::step_with`\n  uses, so the wind engine or a constant drives it.\n- **Dispersal kernel** (ballistic: distance ≈ H·U/v_t) for whole-tree seed rain,\n  feeding `forest` recruitment through the caller.\n- **Usable alone or inside a game**: implements `Simulation` and `Snapshot` from `simbiguity-core` (fixed step, bit-exact save/restore for undo, replay and lockstep networking), is seeded through `Rng`, answers cheap point queries so a game can sample it without copying grids, and takes and returns plain numbers (slices, `Vec3`, closures) so a caller couples it to other engines without a crate dependency. A game-scale real-time budget test is added, marked `#[ignore = \"realtime_budget\"]` and listed in `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`).\n\n## Implementation\n\n### 1. Fall module\n\n**New file**: `crates/simbiguity-plants/src/fall.rs`\n\n`FallingPlate::leaf(species, seed)`, `Samara::maple()`, `step(dt, wind_at)`,\n`transform()`; `terminal_velocity_broadside`, `samara_descent_speed`,\n`ballistic_dispersal_distance`. Export, list in `crates/simbiguity-plants/capabilities.toml`,\nregenerate `api/simbiguity-plants.txt`, note in `CHANGELOG.md`.\n\n### 2. Bridge and demo\n\n**File**: `crates/simbiguity-plants-wasm/src/lib.rs`\n\nExports for a batch of falling leaves and samaras as an instance buffer.\n\n**File**: `site/demos/garden/index.html`\n\nAn autumn scene in the garden demo: leaves fluttering and tumbling from the tree,\nsamaras spinning down; a panel dropping one leaf at a time with its trajectory drawn.\n\n## Reused existing code\n\n- `GrassField::step_with` closure pattern from `crates/simbiguity-plants/src/grass.rs`\n- `Leaf` from `crates/simbiguity-plants/src/types.rs`\n- `Vec3`, `Quat` from `crates/simbiguity-math`\n- `Rng` from `crates/simbiguity-core/src/rng.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `broadside_terminal_velocity` | 1.827 m/s | ±0.005 | required | m = 1.5 g, A = 0.006 m², Cd = 1.2, ρ = 1.225 |\n| `thick_plate_tumbles_thin_plate_flutters` | 1 | — | required | regimes either side of the APW boundary |\n| `maple_samara_descent_speed` | 1.0 m/s | ±0.3 | target | measured Acer samaras |\n| `ballistic_dispersal_distance` | 100 m | ±1e-9 | required | H = 20 m, U = 5 m/s, v_t = 1 m/s |\n| `leaves_drift_downwind` | > 0 | — | required | mean landing offset · wind direction |\n| `thousand_leaves_step` | ≤ 1 ms | — | advisory | real-time budget |\n\n## Scenarios to Demonstrate\n\n- A still day: leaves fluttering down beneath the tree\n- A windy day: leaves streaming away downwind\n- A heavy leaf tumbling vs a light one fluttering\n- A maple dropping samaras that spin away across a field",
+  "description": "Added the #![no_std] fall module to simbiguity-plants (crates/simbiguity-plants/src/fall.rs and fall/{plate,samara,field,tests}.rs) implementing the Andersen, Pesavento & Wang (2005) 2.5D falling-plate model (FallingPlate, FallingRegime), blade-element momentum autorotating maple samaras at a 20 deg coning angle (Samara, samara_descent_speed; Norberg 1973, Azuma & Yasuda 1989), terminal_velocity_broadside, ballistic_dispersal_distance, and FallField (Simulation + Snapshot + pack_instances + landed_count_near). Added 8 plants_fall_* WASM C ABI exports, sculpted single-leaf and maple-samara meshes, and two new Botanical Garden scenes (autumn-fall, samara-dispersal) with a 2D single-leaf drop trajectory panel, 4 captured desktop scenarios, updated capabilities.toml, regenerated api/simbiguity-plants*.txt, and CHANGELOG.md. Scope verdict: delivered all 9 cycle deliverables (plan-1-8dc7-fall-module, plan-2-8dc7-bridge-and-demo, plan-file-8dc7-crates-simbiguity-plants-src, plan-value-8dc7-broadside-terminal-velocity, plan-value-8dc7-thick-plate-tumbles-thin-plate, plan-value-8dc7-maple-samara-descent-speed, plan-value-8dc7-ballistic-dispersal-distance, plan-value-8dc7-leaves-drift-downwind, and plan-value-8dc7-thousand-leaves-step); none deferred. Disclosures: split fall.rs into submodules plus fall_probe.rs, view_fall.rs, and site/demos/garden/render.js to stay within the 500-line file and 150-line function size budgets, and updated site/pkg-budget.txt for simbiguity_plants_wasm.wasm (298000 -> 330000, measured 323551 B) and simbiguity_plants_wasm.simd.wasm (294000 -> 326000, measured 319445 B), both ~19% below the v0.2.0 baseline.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-baseline.txt — absolute timing budget, checked by repo-rules/src/wasm_budget_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/check_budgets_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/wasm_budget_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini): 9 delivered, 0 partly, 0 missing — 56s, 134909 tokens\n  - `plan-1-8dc7-fall-module`: delivered (crates/simbiguity-plants/src/fall.rs:1)\n  - `plan-2-8dc7-bridge-and-demo`: delivered (crates/simbiguity-plants-wasm/src/lib.rs:229)\n  - `plan-file-8dc7-crates-simbiguity-plants-src`: delivered (crates/simbiguity-plants/src/fall.rs:1)\n  - `plan-value-8dc7-broadside-terminal-velocity`: delivered (crates/simbiguity-plants/src/fall/tests.rs:17)\n  - `plan-value-8dc7-thick-plate-tumbles-thin-plate`: delivered (crates/simbiguity-plants/src/fall/tests.rs:34)\n  - `plan-value-8dc7-maple-samara-descent-speed`: delivered (crates/simbiguity-plants/src/fall/tests.rs:114)\n  - `plan-value-8dc7-ballistic-dispersal-distance`: delivered (crates/simbiguity-plants/src/fall/tests.rs:160)\n  - `plan-value-8dc7-leaves-drift-downwind`: delivered (crates/simbiguity-plants/src/fall/tests.rs:182)\n  - `plan-value-8dc7-thousand-leaves-step`: delivered (crates/simbiguity-plants/src/fall/tests.rs:302)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-onboard/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/capture.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/falling-leaves-and-spinning-seeds-flutter-tumble-and-the-maple-samara-s-helicopter-descent.md\t.codeyam/plans/completed/falling-leaves-and-spinning-seeds-flutter-tumble-and-the-maple-samara-s-helicopter-descent.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-capture-clock.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-plants-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-plants.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/hud.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/meshes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/presets.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/scene_build.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/wind.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/handlers.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/handlers.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/wind-loop.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/wind-loop.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/plants.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/plants-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/plants-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/garden-autumn-leaf-fall-still-day.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/garden-autumn-leaf-fall-windy-day.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/garden-heavy-tumble-vs-light-flutter.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/garden-maple-samaras-dispersal.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/fall.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/fall_probe.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/view_fall.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/fall.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/fall/field.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/fall/plate.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/fall/samara.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/fall/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/render.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/render.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/trajectory.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/trajectory.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 14,
+    "dependencyGraph": 95
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Garden - Autumn Leaf Fall Still Day",
+      "screenshotPath": "garden-autumn-leaf-fall-still-day--desktop.png"
+    },
+    {
+      "name": "Garden - Autumn Leaf Fall Windy Day",
+      "screenshotPath": "garden-autumn-leaf-fall-windy-day--desktop.png"
+    },
+    {
+      "name": "Garden - Heavy Tumble vs Light Flutter",
+      "screenshotPath": "garden-heavy-tumble-vs-light-flutter--desktop.png"
+    },
+    {
+      "name": "Garden - Maple Samaras Dispersal",
+      "screenshotPath": "garden-maple-samaras-dispersal--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1996,
+    "passed": 1973,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 18,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3948,
+        "passed": 3934
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

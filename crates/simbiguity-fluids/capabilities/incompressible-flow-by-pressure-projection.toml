@@ -1,0 +1,17 @@
+[[capability]]
+name = "Incompressible flow by pressure projection"
+description = "After every step the solver finds the pressure that makes the flow divergence-free, so whatever flows into a cell flows out again. Stir the tank and every push spreads into swirls and back-flows; the largest leftover divergence stays below 10⁻⁸ per second."
+demo = "demos/fluids/#view=tank&swirl=1&warm=3"
+model = "Stam's stable fluids on a staggered (MAC) grid: semi-Lagrangian advection with a midpoint backtrace, then the pressure Poisson equation ∇²φ = ∇·u solved by conjugate gradient with a modified incomplete Cholesky (MIC(0)) preconditioner, warm-started from the last step's pressure."
+assumptions = [
+    "The fluid is incompressible: fine for air and water moving well below the speed of sound.",
+    "Semi-Lagrangian advection is stable at any time step but blurs sharp features and is not exactly conservative; smoke and dye drift by a few percent per hundred steps.",
+    "Walls and solid cells are aligned with the grid (staircased), one cell at a time.",
+]
+valid_range = "Grids from 2 × 2 to tens of thousands of cells, 2D (one cell deep) or 3D, with walls, open sides, inflows and periodic sides."
+references = [
+    { title = "Stam, Stable Fluids, SIGGRAPH 1999", url = "https://doi.org/10.1145/311535.311548" },
+    { title = "Harlow & Welch, Numerical Calculation of Time-Dependent Viscous Incompressible Flow of Fluid with Free Surface, Phys. Fluids 8, 2182 (1965)", url = "https://doi.org/10.1063/1.1761178" },
+    { title = "Bridson, Fluid Simulation for Computer Graphics, 2nd ed. (CRC Press, 2015), ch. 5", url = "https://doi.org/10.1201/9781315266008" },
+]
+proves = ["poisson::tests", "poisson::cg::tests", "grid::tests"]

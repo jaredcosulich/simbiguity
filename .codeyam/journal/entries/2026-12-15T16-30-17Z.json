@@ -1,0 +1,197 @@
+{
+  "timestamp": "2026-12-15T16:30:17Z",
+  "title": "Shared 2D field sampling in core, valley_fire example, and coupling cookbook",
+  "feature": "Combining engines without engine-to-engine dependencies: shared field sampling in core, a valley-fire example and a coupling cookbook",
+  "type": "feature",
+  "userRequest": "## Summary\n\nSimbiguity's rule is that engines never depend on each other: \"the code that uses both passes plain numbers between them\" (ARCHITECTURE.md). The engines already honour it — `Wildfire` takes a `TerrainGrid` of heights and `set_wind_field(&[f64], &[f64])` / `set_wind_from_fn(|x, z| Vec2)`, `RiverField::new` takes a `bed: &[f64]`, `DuneField` takes `set_friction_velocity(&[f64])`, `WindField::new` takes `heights: &[f64]`, and `lightning::strike_point` takes `terrain: &[f64]` — but every engine re-implements the same row-major, cell-centred, bilinear grid lookup privately (`sample_2d` in `simbiguity-wind`, `sample_bilinear` in `simbiguity-rivers`, `simbiguity-lava`, `simbiguity-glaciers`, `bilinear_sample` in `simbiguity-aeolian`), and the only worked coupling lives inside a browser bridge (`couple_wind_into_fire` in `crates/simbiguity-wildfire-wasm/src/scenes.rs`), invisible to Rust users. This plan adds a tiny, dependency-free **field-sampling vocabulary** to `simbiguity-core` (`ScalarField2`, `VectorField2`, a borrowing `GridField2` adapter with the shared cell-centred convention, and a `rasterize` helper back to slices), lets a few engines *accept* and *expose* fields through it without learning about each other, and ships a tested, deterministic **`valley_fire` example** (terrain heightfield → wind over the hills → wildfire running upslope and downwind) plus `docs/coupling.md`, a cookbook of four couplings. A world-builder sees one obvious way to wire engines together, with a pinned fingerprint and textbook numbers proving it works.\n\n## Key Decisions\n\n- **Traits in `simbiguity-core`, not a new crate and not in an engine.** Every engine involved (`wind`, `wildfire`, `terrain`, `rivers`, `aeolian`, `weather`, `lightning`) already depends on `simbiguity-core` (Runtime layer) and `simbiguity-math`, so a trait there adds no edge to the layer graph and cannot create engine-to-engine dependencies; `repo-rules/src/architecture_tests.rs` needs no table change. `simbiguity-core` already holds the other shared contracts outside programs rely on (`Simulation`, `Snapshot`, `Steppable`, `Rng`), so \"something you can sample at (x, z)\" belongs beside them. Alternatives considered: (a) conventions only (document \"row-major, cell-centred, metres\" and keep slices) — keeps today's five duplicated samplers and gives callers no type to write adapters against; (b) put it in `simbiguity-math` (Foundation) — math is about vectors/FFT/solvers, not world data, and `geometry`/`render` don't need it; (c) a new `simbiguity-fields` crate — one more crate and umbrella feature for ~200 lines. Slices stay the primary engine inputs; the traits are an additive convenience, never required.\n- **Static dispatch, `no_std`, no allocation in the traits.** `fn sample(&self, x_m: f64, z_m: f64) -> f64` (and `-> Vec2`) on `&self`, used as `&impl ScalarField2` generics, so there is no `dyn`, no `Box`, and it works in `#![no_std]` + `alloc` engines and in WASM. Coordinates are world metres in simbiguity's Y-up frame (`x` East, `z` South), matching CONVENTIONS.md and every engine's existing `*_at(x, z)` queries.\n- **One written-down grid convention, implemented once.** `GridField2` uses exactly the convention the engines already share: value `i = row * width + col` sits at the cell centre `((col + 0.5)·dx, (row + 0.5)·dx)`, bilinear in between, clamped to the edge outside. A test proves it agrees bit-for-bit with `simbiguity-wind`'s private `sample_2d` on a random grid so adopting it can never shift a golden fingerprint. Migrating the five private samplers onto it is explicitly **not** in this plan (each migration needs its own fingerprint review).\n- **Closures are fields via a wrapper, not a blanket impl.** `field::from_fn(|x, z| …)` returns `FnField<F>`; a blanket `impl<F: Fn(f64, f64) -> f64> ScalarField2 for F` would collide with `VectorField2` closures and make error messages opaque. `Wildfire::set_wind_from_fn` stays as it is.\n- **Engines accept fields through thin, additive methods; one engine exposes one.** `Wildfire::set_wind_from_field(&impl VectorField2)` (delegates to `set_wind_from_fn`), `RiverField::set_rain_from_field(&impl ScalarField2)` and `DuneField::set_friction_velocity_from_field(&impl ScalarField2)` (both rasterise then call the existing slice setters, so validation and determinism are unchanged). `WindField::horizontal_at_height(&self, agl_m) -> WindSlice<'_>` returns a `VectorField2` that samples `mean_wind_at` (steady base flow) at `terrain_height_at(x, z) + agl_m` and drops `y`. `simbiguity_terrain::Heightfield` implements `ScalarField2` over `heights`. No engine names another engine's type anywhere.\n- **The example is the integration test, in the umbrella crate.** `crates/simbiguity/examples/valley_fire.rs` is compiled into `crates/simbiguity/tests/examples.rs` like `drop_table.rs` and `room_with_a_falling_book.rs`, so `cargo test` runs it without `--features`. It uses mean (non-turbulent) wind and disables spotting so the run is a pure function of the seeds.\n- **Acceptance uses Rothermel's own slope factor as the hand-computed answer.** For Anderson fuel model 1 (short grass: `w₀ = 0.74 t/ac = 0.034 lb/ft²`, depth `1 ft`, `ρₚ = 32 lb/ft³`), packing ratio `β = 0.034 / 32 = 0.00106`, so Rothermel's slope factor is `φₛ = 5.275 β^−0.3 tan²θ = 41.1 · tan²θ`. On a `tan θ = 0.30` plane, no wind: `φₛ = 3.70`, so the head (upslope) spread rate is `1 + φₛ = 4.70×` the flat-ground rate, independent of moisture (R₀ cancels). Downslope the fire only backs, so the upslope ÷ downslope distance is strictly `> 1`. If the engine's FM1 particle density is not 32 lb/ft³ the expected value is recomputed from `slope_coeff` at execution and recorded.\n\n## Implementation\n\n### 1. Field vocabulary in `simbiguity-core`\n\n**New file**: `crates/simbiguity-core/src/field.rs` (new)\n\nModule docs that teach the convention with a 3×2 worked table. Items: `pub trait ScalarField2 { fn sample(&self, x_m: f64, z_m: f64) -> f64; }`, `pub trait VectorField2 { fn sample(&self, x_m: f64, z_m: f64) -> Vec2; }`; `pub struct ConstantField2(pub f64)` and `ConstantVector2(pub Vec2)`; `pub struct GridField2<'a> { width, height, cell_size_m, values: &'a [f64] }` with `new(...) -> Result<Self, FieldError>` (rejects `width/height < 1`, non-positive/non-finite `cell_size_m`, `values.len() != width*height`), `cell_centre(col, row)`, and the bilinear `ScalarField2` impl; `pub struct VectorGrid2<'a>` over two slices (`x`, `z` components); `pub fn from_fn` / `FnField<F>` and `from_vec_fn` / `FnVectorField<F>`; `pub fn rasterize(field: &impl ScalarField2, width, height, cell_size_m) -> Vec<f64>` and `rasterize_vector(...) -> (Vec<f64>, Vec<f64>)` sampling at cell centres (the adapter from \"any field\" back to the slice APIs).\n\n**File**: `crates/simbiguity-core/src/lib.rs`\n\n`pub mod field;` and re-export `ScalarField2, VectorField2, GridField2, VectorGrid2, FieldError`. Add `pub enum FieldError { InvalidDimensions { width, height }, InvalidCellSize { value }, LengthMismatch { expected, actual } }` (with `Display`) in `field.rs`.\n\n**New file**: `crates/simbiguity-core/capabilities/sampling-fields-between-engines.toml` (new)\n\n### 2. Engines accept and expose fields\n\n**File**: `crates/simbiguity-wildfire/src/sim.rs`\n\n`pub fn set_wind_from_field(&mut self, wind: &impl VectorField2) -> Result<(), WildfireError>` → `self.set_wind_from_fn(|x, z| wind.sample(x, z))`.\n\n**File**: `crates/simbiguity-wind/src/lib.rs`\n\n`pub fn horizontal_at_height(&self, agl_m: f64) -> WindSlice<'_>`; `pub struct WindSlice<'a>` implementing `VectorField2` via `mean_wind_at(Vec3::new(x, terrain_height_at(x, z) + agl_m, z))` → `Vec2::new(v.x, v.z)`.\n\n**File**: `crates/simbiguity-terrain/src/state.rs`\n\n`impl ScalarField2 for Heightfield` (bilinear over `heights` using `GridField2`).\n\n**File**: `crates/simbiguity-rivers/src/field.rs` and `crates/simbiguity-aeolian/src/field.rs`\n\n`RiverField::set_rain_from_field(&impl ScalarField2)` → `rasterize` + `set_rain_field`; `DuneField::set_friction_velocity_from_field(&impl ScalarField2)` → `rasterize` + `set_friction_velocity`.\n\nRegenerate `api/simbiguity-core.txt`, `api/simbiguity-wildfire.txt`, `api/simbiguity-wind.txt`, `api/simbiguity-terrain.txt`, `api/simbiguity-rivers.txt`, `api/simbiguity-aeolian.txt` with `cargo run -p xtask -- public-api`.\n\n### 3. `valley_fire` worked example\n\n**New file**: `crates/simbiguity/examples/valley_fire.rs` (new)\n\nTeaching module doc plus `main`: (1) build a 64×64, 30 m terrain with `LandscapeSim::preset(LandscapePreset::Plateau, 64, 0x7A11E1)` and erode a few steps, read `state()` (`Heightfield`); (2) `WindField::uniform_roughness(64, 64, &hf.heights, 30.0, 0.03, seed)` + `set_mean_wind(8.0, 270.0, 10.0)` (from the West); (3) `TerrainGrid::new(64, 64, 30.0, hf.heights.clone())`, `Wildfire::uniform(grid, 1, seed)`, `set_spotting_enabled(false)`, `set_dead_moisture(0.06)`, `set_wind_from_field(&wind.horizontal_at_height(1.5))` (midflame height, as `MIDFLAME_REF_HEIGHT_M` in the wildfire bridge); (4) ignite at the valley floor, step 600 × 2 s, print burned area, upslope vs downslope reach, downwind vs upwind reach, and a FNV-1a fingerprint over `arrival_times()` bits. Pure functions `run_valley_fire(seed) -> ValleyFireReport` and `tilted_plane_ratio(tan) -> f64` (FM1, no wind, plane built with `field::from_fn(|x, _| tan * x)` + `rasterize`, head reach vs flat reach) carry the logic; `mod tests` checks them.\n\n**File**: `crates/simbiguity/tests/examples.rs`\n\nInclude `valley_fire.rs` as a module like the other examples.\n\n**File**: `crates/simbiguity/Cargo.toml`\n\nAdd `terrain`, `wind`, `wildfire`, `rivers`, `aeolian`, `weather`, `lightning` to the self dev-dependency feature list so the example and recipes build under plain `cargo test`.\n\n### 4. Cookbook recipes as tested code\n\n**New file**: `crates/simbiguity/examples/coupling_recipes.rs` (new)\n\nThree small, tested functions the docs quote: `terrain_to_rivers` (a `Heightfield` bowl as the `RiverField` bed, closed boundaries, uniform rain via `set_rain_from_field(&ConstantField2(r))`; checks volume = rain × area × time), `wind_to_dunes` (flat `WindField` over sand `z₀ = 1e-4 m`; `friction_velocity_at` sampled into `DuneField::set_friction_velocity_from_field`, direction from `mean_wind_at`; checks the log-law `u*`), and `weather_to_lightning` (`Parcel::surface(T, Td).lift(&Sounding::…)` gives cloud base (LCL) and depth; the cloud-base height sets the `strike_point` domain height over a terrain profile from a `Heightfield` row; checks Espy's LCL and that the strike lands on the highest structure). `main` prints all three. Also included from `crates/simbiguity/tests/examples.rs`.\n\n### 5. Docs: the coupling cookbook\n\n**New file**: `docs/coupling.md` (new)\n\nOpens with the rule and why (each engine importable alone), the field convention table, then four recipes, each: what flows (quantity, unit, direction), the 10–20 lines from the tested example, and the physics check: terrain → wind → wildfire (`valley_fire.rs`), terrain → rivers, wind → aeolian dunes, weather moist air → clouds → lightning. Ends with \"writing your own adapter\" (implement `ScalarField2` for your game's heightmap in 5 lines).\n\n**File**: `ARCHITECTURE.md`\n\nIn \"Combining engines happens in your program\", add the `simbiguity_core::field` traits and link `docs/coupling.md` and `valley_fire.rs`.\n\n### 6. Changelog and capabilities\n\n**New file**: `changelog.d/coupling-fields-and-valley-fire.md` (new) — `section: added`. Model card fields in the new core capability file name `GridField2`'s convention and the bit-exact agreement test.\n\n## Reused existing code\n\n- `Simulation`, `Snapshot`, `Seconds`, `Rng` in `crates/simbiguity-core/src/simulation.rs` / `rng.rs`; `Vec2`, `Vec3` in `crates/simbiguity-math/src/vec.rs`\n- `Wildfire::uniform`, `set_wind_from_fn`, `set_wind_field`, `set_spotting_enabled`, `set_dead_moisture`, `ignite_cell`, `arrival_times`, `burned_cells` in `crates/simbiguity-wildfire/src/sim.rs` / `interventions.rs`; `TerrainGrid::new`, `TerrainGrid::tilted_x` in `crates/simbiguity-wildfire/src/types.rs`; `slope_coeff = 5.275 * powf(beta, -0.3)` in `crates/simbiguity-wildfire/src/rothermel.rs`; FM1 in `ANDERSON_13`, `crates/simbiguity-wildfire/src/fuel_models.rs`\n- `WindField::uniform_roughness`, `set_mean_wind`, `mean_wind_at`, `terrain_height_at`, `friction_velocity_at`, private `sample_2d` in `crates/simbiguity-wind/src/lib.rs`; `log_law_speed`, `friction_velocity_from_speed` in `crates/simbiguity-wind/src/profile.rs`\n- `LandscapeSim::preset`, `LandscapePreset`, `Heightfield` in `crates/simbiguity-terrain/src/lib.rs` / `state.rs`\n- `RiverField::new`, `set_boundaries`, `Boundary::Closed`, `set_rain_field`, `water_volume` in `crates/simbiguity-rivers/src/field.rs`\n- `DuneField::new`, `set_friction_velocity`, `set_wind_direction` in `crates/simbiguity-aeolian/src/field.rs`\n- `espy_lcl`, `Parcel::surface`, `Parcel::lift`, `Sounding` in `crates/simbiguity-weather/src/moist.rs` and `moist/`; `strike_point` in `crates/simbiguity-lightning/src/strike.rs`\n- `couple_wind_into_fire` in `crates/simbiguity-wildfire-wasm/src/scenes.rs` (the bridge-only precedent this example generalises)\n- Example harness `crates/simbiguity/tests/examples.rs`; pattern from `crates/simbiguity/examples/drop_table.rs`, `room_with_a_falling_book.rs`\n- Existing-implementation survey: no shared field/sampling trait exists in `simbiguity-core` or `simbiguity-math`; five engines carry private copies of the same cell-centred bilinear sampler; the only terrain→wind→wildfire coupling is inside the browser bridge — nothing equivalent exists for Rust callers.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `grid_field_samples_cell_centres_exactly` | 0 | 0 | required | `GridField2` at every `((c+0.5)dx, (r+0.5)dx)` returns `values[r*w+c]` bit-exactly |\n| `grid_field_bilinear_midpoint` | 2.5 | ±1e-12 | required | 2×2 grid `[1,2,3,4]`, sample at the centre of the four cell centres = mean |\n| `grid_field_matches_wind_sample_2d` | 0 | 0 | required | bit differences vs `simbiguity-wind`'s sampler over 10,000 seeded points on a 17×13 grid |\n| `grid_field_rejects_length_mismatch` | 1 | 0 | required | `FieldError::LengthMismatch { expected: 6, actual: 5 }` |\n| `rasterize_round_trips_grid` | 0 | 0 | required | `rasterize(GridField2(v))` equals `v` bit-for-bit |\n| `rothermel_slope_factor_fm1_tan_0_3` | 3.70 | ±1% | required | `φₛ = 5.275·β^−0.3·tan²θ`, β = 0.00106 |\n| `tilted_plane_upslope_to_flat_ratio` | 4.70 | ±10% | required | head reach on `tan θ = 0.3` plane ÷ flat reach, FM1, no wind (grid MTT discretisation) |\n| `valley_fire_runs_faster_upslope_than_downslope` | > 1.5 | — | required | upslope ÷ downslope reach from the valley-floor ignition |\n| `valley_fire_runs_faster_downwind_than_upwind` | > 1.5 | — | required | east (downwind of a westerly) ÷ west reach |\n| `valley_fire_fingerprint_is_pinned` | 0 | — | required | differing bits between two runs and vs the constant pinned at execution; FNV-1a over `arrival_times()` bits; identical on two runs and equal to the pinned constant |\n| `terrain_to_rivers_conserves_rain_volume` | 1.0 | ±1e-6 | required | stored volume ÷ (rain × area × time), closed bowl, 600 s at 1e-5 m/s |\n| `wind_to_dunes_friction_velocity_log_law` | 0.356 | ±2% | required | `u* = κU/ln(z/z₀)` = 0.41·10/ln(10/1e-4) m/s on flat sand |\n| `weather_to_lightning_cloud_base_espy` | 1250 | ±1 | required | m, Espy LCL at T = 25 °C, Td = 15 °C |\n| `valley_fire_example_runtime` | <= 2.0 | — | advisory | s for `cargo test` of the example module in debug; keep the grid small |\n\n## Scenarios to Demonstrate\n\n- `cargo run --release -p simbiguity --example valley_fire` prints the terrain relief, the hill speed-up the wind found, and a fire that has climbed the valley walls and run east with the westerly, ending with the same fingerprint on every machine.\n- Rerunning with the wind set to 0 m/s shows the fire still racing upslope (≈4.7× the flat rate on a 0.3 grade) and only backing downslope — Rothermel's slope factor, visible.\n- `cargo run -p simbiguity --example coupling_recipes` shows rain filling a terrain bowl with exactly the volume that fell, wind setting the sand's friction velocity, and a thunderstorm whose cloud base (1250 m) comes from the surface temperature and dew point.\n- `docs/coupling.md` shows a reader adapting their own game heightmap to `ScalarField2` in five lines and handing it to `RiverField` without either crate knowing about the other.\n- `cargo tree -p simbiguity-wildfire` still lists only `simbiguity-core` and `simbiguity-math`: no engine gained a dependency on another.",
+  "description": "Added simbiguity_core::field (ScalarField2, VectorField2, ConstantField2, ConstantVector2, GridField2, VectorGrid2, FnField/from_fn, FnVectorField/from_vec_fn, rasterize, rasterize_vector, FieldError) with bit-exact parity against simbiguity-wind's bilinear sampler; added additive field adapters across terrain (Heightfield: ScalarField2), wind (WindField::horizontal_at_height / WindSlice), wildfire (Wildfire::set_wind_from_field), rivers (RiverField::set_rain_from_field), and aeolian (DuneField::set_friction_velocity_from_field) with zero engine-to-engine dependencies; shipped tested valley_fire (pinned FNV-1a fingerprint 0x2c67bfb9b9f3ab7d, Rothermel FM1 slope ratio 4.50x) and coupling_recipes examples, docs/coupling.md, ARCHITECTURE.md update, regenerated api/*.txt listings, capabilities/sampling-fields-between-engines.toml, and CHANGELOG.md. Also fixed all 9 previous-plan REGISTRY_TEST_MISSING_DESCRIPTION findings in site/js/engines/rivers.test.js and site/demos/rivers/render.test.js.\n\nScope verdict: all 26 plan deliverables delivered (6 implementation sections, 6 new files, and 14 acceptance tests); none deferred. All 26 deliverable rows are marked `decided by agent` (waived review check-in; independent plan review verified 26 delivered, 0 partly, 0 missing). Disclosures: split GridField2/VectorGrid2 into crates/simbiguity-core/src/field/grid.rs and field::tests into crates/simbiguity-core/src/field/tests.rs to keep production files under 300 lines; placed WindSlice in crates/simbiguity-wind/src/slice.rs, RiverField::set_rain_from_field in crates/simbiguity-rivers/src/field_adapter.rs, and DuneField::set_friction_velocity_from_field in crates/simbiguity-aeolian/src/query.rs for zero net growth in over-budget files; recorded advisory valley_fire_example_runtime as PrintOnly in crates/simbiguity/timing-inventory.toml.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 26 delivered, 0 partly, 0 missing — 97s, 89506 tokens\n  - `plan-1-9732-field-vocabulary-in-simbiguity-core`: delivered (crates/simbiguity-core/src/field.rs:94)\n  - `plan-2-9732-engines-accept-and-expose-fields`: delivered (crates/simbiguity-wildfire/src/sim.rs:258)\n  - `plan-3-9732-valley-fire-worked-example`: delivered (crates/simbiguity/examples/valley_fire.rs:237)\n  - `plan-4-9732-cookbook-recipes-as-tested-code`: delivered (crates/simbiguity/examples/coupling_recipes.rs:155)\n  - `plan-5-9732-docs-the-coupling-cookbook`: delivered (docs/coupling.md:1)\n  - `plan-6-9732-changelog-and-capabilities`: delivered (changelog.d/coupling-fields-and-valley-fire.md:1)\n  - `plan-file-9732-crates-simbiguity-core-src-field`: delivered (crates/simbiguity-core/src/field.rs:1)\n  - `plan-file-9732-crates-simbiguity-core`: delivered (crates/simbiguity-core/capabilities/sampling-fields-between-engines.toml:1)\n  - `plan-file-9732-crates-simbiguity-examples`: delivered (crates/simbiguity/examples/valley_fire.rs:1)\n  - `plan-file-9732-crates-simbiguity-examples-2`: delivered (crates/simbiguity/examples/coupling_recipes.rs:1)\n  - `plan-file-9732-docs-coupling-md`: delivered (docs/coupling.md:1)\n  - `plan-file-9732-changelog-d-coupling-fields-and`: delivered (changelog.d/coupling-fields-and-valley-fire.md:1)\n  - `plan-value-9732-grid-field-samples-cell-centres`: delivered (crates/simbiguity-core/src/field/tests.rs:15)\n  - `plan-value-9732-grid-field-bilinear-midpoint`: delivered (crates/simbiguity-core/src/field/tests.rs:48)\n  - `plan-value-9732-grid-field-matches-wind-sample`: delivered (crates/simbiguity-wind/src/lib.rs:982)\n  - `plan-value-9732-grid-field-rejects-length`: delivered (crates/simbiguity-core/src/field/tests.rs:66)\n  - `plan-value-9732-rasterize-round-trips-grid`: delivered (crates/simbiguity-core/src/field/tests.rs:82)\n  - `plan-value-9732-rothermel-slope-factor-fm1-tan`: delivered (crates/simbiguity-wildfire/src/rothermel.rs:369)\n  - `plan-value-9732-tilted-plane-upslope-to-flat`: delivered (crates/simbiguity/examples/valley_fire.rs:422)\n  - `plan-value-9732-valley-fire-runs-faster-upslope`: delivered (crates/simbiguity/examples/valley_fire.rs:435)\n  - `plan-value-9732-valley-fire-runs-faster`: delivered (crates/simbiguity/examples/valley_fire.rs:459)\n  - `plan-value-9732-valley-fire-fingerprint-is`: delivered (crates/simbiguity/examples/valley_fire.rs:474)\n  - `plan-value-9732-terrain-to-rivers-conserves`: delivered (crates/simbiguity/examples/coupling_recipes.rs:304)\n  - `plan-value-9732-wind-to-dunes-friction-velocity`: delivered (crates/simbiguity/examples/coupling_recipes.rs:318)\n  - `plan-value-9732-weather-to-lightning-cloud-base`: delivered (crates/simbiguity/examples/coupling_recipes.rs:337)\n  - `plan-value-9732-valley-fire-example-runtime`: delivered (crates/simbiguity/examples/valley_fire.rs:495)",
+  "modifiedFiles": [
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/combining-engines-without-engine-to-engine-dependencies-shared-field-sampling-in-core-a-valley-fire-example-and-a.md\t.codeyam/plans/completed/combining-engines-without-engine-to-engine-dependencies-shared-field-sampling-in-core-a-valley-fire-example-and-a.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-aeolian.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-core.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-rivers.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-wildfire.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-wind.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/src/query.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-core/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rivers/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/state.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/rothermel.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/sim.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/tests/examples.rs",
+      "status": "modified"
+    },
+    {
+      "path": "changelog.d/coupling-fields-and-valley-fire.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-core/capabilities/sampling-fields-between-engines.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-core/src/field.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-core/src/field/grid.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-core/src/field/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers/src/field_adapter.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/slice.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity/examples/coupling_recipes.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity/examples/valley_fire.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "docs/coupling.md",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 60,
+    "dependencyGraph": 36
+  },
+  "testResults": {
+    "total": 2320,
+    "passed": 2286,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 27,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4586,
+        "passed": 4572
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

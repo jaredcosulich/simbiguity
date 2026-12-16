@@ -1,0 +1,14 @@
+[[capability]]
+name = "A seeded, reproducible RNG"
+description = "PCG32, pinned bit for bit to the reference sequence, so a seeded run is identical across platforms."
+model = "PCG32 (PCG-XSH-RR 64/32): a 64-bit linear congruential generator whose output is scrambled by an xorshift and a data-dependent rotation."
+assumptions = [
+    "Pseudo-random, not random: the same seed always gives the same sequence, which is the point.",
+    "Not cryptographically secure; never use it for secrets.",
+    "Every draw comes from an explicitly seeded generator stored in the simulation's state; there is no global RNG.",
+]
+valid_range = "Any 64-bit seed and stream; the sequence repeats only after 2^64 draws."
+references = [
+    { title = "O'Neill, PCG: A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation (2014)", url = "https://www.pcg-random.org/paper.html" },
+]
+proves = ["rng::tests"]

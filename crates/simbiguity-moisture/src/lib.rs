@@ -13,6 +13,23 @@
 //! nonlinear Richards diffusion, Magnus evaporation to room air, and
 //! dissolved solute transport that produces the coffee-ring effect naturally.
 //!
+//! # Quickstart
+//!
+//! See `examples/moisture_quickstart.rs` for the full Magnus–Tetens and stepped
+//! Hall & Hoff sorptivity `Sheet` example
+//! (`cargo run -p simbiguity-moisture --example moisture_quickstart`).
+//!
+//! ```
+//! use simbiguity_moisture::{
+//!     saturation_vapour_pressure_kpa, vapour_pressure_deficit_kpa, AmbientAir,
+//! };
+//!
+//! let es_20c = saturation_vapour_pressure_kpa(20.0);
+//! let vpd_room = vapour_pressure_deficit_kpa(AmbientAir::ROOM);
+//! assert!((es_20c - 2.339).abs() / 2.339 <= 0.005);
+//! assert!(vpd_room > 0.0);
+//! ```
+//!
 //! ## Physical model
 //!
 //! - **Capillary uptake & spreading.** A porous sheet holds volumetric
@@ -401,5 +418,36 @@ mod tests {
         assert!(glass.surface_water_volume() < 1e-12);
         let deposited: f64 = glass.stain_grid().iter().sum();
         assert!((deposited - initial_solute).abs() < 1e-9);
+    }
+
+    /// `Sheet::apply_sink` removes per-cell pore water volume accurately, clamps at
+    /// zero without going negative, and rejects mismatched lengths or negative sinks.
+    #[test]
+    fn apply_sink_removes_pore_water_clamps_and_validates() {
+        let mat = SheetMaterial::porous(0.45, 0.5e-3, 0.45, 0.2).unwrap();
+        let mut sheet = Sheet::new(4, 3, 0.1, mat).unwrap().with_evaporation(false);
+        sheet.wet_uniform(0.8).unwrap();
+        let before_vol = sheet.absorbed_water_volume();
+        let mut sink = alloc::vec![0.0; 12];
+        sink[0] = 0.0002;
+        sink[5] = 0.0003;
+        let removed = sheet.apply_sink(&sink).unwrap();
+        assert!((removed - 0.0005).abs() < 1e-12);
+        assert!((sheet.absorbed_water_volume() - (before_vol - 0.0005)).abs() < 1e-12);
+
+        // Requesting more than a cell holds clamps at zero cleanly.
+        let mut huge = alloc::vec![0.0; 12];
+        huge[0] = 10.0;
+        let clamped_removed = sheet.apply_sink(&huge).unwrap();
+        assert!(clamped_removed > 0.0);
+        assert_eq!(sheet.moisture_content(0, 0), 0.0);
+
+        // Rejects wrong length and negative/NaN values.
+        assert!(sheet.apply_sink(&[0.0; 3]).is_err());
+        let mut neg = alloc::vec![0.0; 12];
+        neg[1] = -0.01;
+        assert!(sheet.apply_sink(&neg).is_err());
+        neg[1] = f64::NAN;
+        assert!(sheet.apply_sink(&neg).is_err());
     }
 }

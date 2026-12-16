@@ -3,6 +3,8 @@
 // golden-angle phyllotaxis, PROSPECT leaf optics and 3D scene encoding live in
 // Rust; this module only reads typed views from WASM memory.
 
+export { ForestStand, readForestMeshes, readForestTextures } from "./forest-stand-bridge.js";
+
 const utf8 = new TextDecoder();
 
 /** Scene codes matching `SceneKind` in `crates/simbiguity-plants-wasm`. */
@@ -14,6 +16,36 @@ export const SCENES = Object.freeze({
   "birch-breeze": 4,
   "storm-sapling": 5,
   "meadow-gusts": 6,
+  "autumn-fall": 7,
+  "samara-dispersal": 8,
+  "root-taproot": 9,
+  "root-hydrotropism": 10,
+  "root-drought": 11,
+  "root-competition": 12,
+});
+
+/** Fall batch mode codes matching `FallMode` in `crates/simbiguity-plants-wasm`. */
+export const FALL_MODES = Object.freeze({
+  mixed: 0,
+  leaves: 1,
+  samaras: 2,
+  compare: 3,
+});
+
+/** Single-drop trajectory probe codes matching `ProbeKind`. */
+export const PROBE_KINDS = Object.freeze({
+  "light-leaf": 0,
+  "heavy-leaf": 1,
+  samara: 2,
+  compare: 3,
+});
+
+/** Root-and-soil preset codes matching `RootMode` in `crates/simbiguity-plants-wasm`. */
+export const ROOT_MODES = Object.freeze({
+  taproot: 0,
+  hydrotropism: 1,
+  drought: 2,
+  competition: 3,
 });
 
 /** Species codes matching `species_from_code` in `crates/simbiguity-plants-wasm`. */
@@ -24,6 +56,14 @@ export const SPECIES = Object.freeze({
   pine: 3,
   apple: 4,
   hedge: 5,
+  beech: 6,
+});
+
+/** Forest gap-dynamics preset codes matching `ForestPreset` in `crates/simbiguity-plants-wasm`. */
+export const FOREST_PRESETS = Object.freeze({
+  succession: 0,
+  "storm-gap": 1,
+  plantation: 2,
 });
 
 /** Competition mode codes matching `CompetitionMode` in `crates/simbiguity-plants-wasm`. */
@@ -160,6 +200,81 @@ export class GardenScene {
     return this.check(this.w.plants_step_wind(this.handle, dt));
   }
 
+  stepFall(dt) {
+    return this.check(this.w.plants_fall_step(this.handle, dt));
+  }
+
+  setFallMode(mode) {
+    const code = typeof mode === "number" ? mode : (FALL_MODES[mode] ?? 0);
+    return this.check(this.w.plants_fall_set_mode(this.handle, code));
+  }
+
+  dropSingle(kind) {
+    const code = typeof kind === "number" ? kind : (PROBE_KINDS[kind] ?? 0);
+    return this.check(this.w.plants_fall_drop_single(this.handle, code));
+  }
+
+  fallInstanceCount() {
+    return this.w.plants_fall_instance_count(this.handle);
+  }
+
+  fallInstances() {
+    const len = this.w.plants_fall_instances_len(this.handle);
+    if (!len) return new Float32Array(0);
+    return new Float32Array(
+      this.w.memory.buffer,
+      this.w.plants_fall_instances_ptr(this.handle),
+      len,
+    ).slice();
+  }
+
+  fallTrajectory() {
+    const len = this.w.plants_fall_trajectory_len(this.handle);
+    if (!len) return new Float32Array(0);
+    return new Float32Array(
+      this.w.memory.buffer,
+      this.w.plants_fall_trajectory_ptr(this.handle),
+      len,
+    ).slice();
+  }
+
+  stepRoots(dtDays) {
+    return this.check(this.w.plants_step_roots(this.handle, dtDays));
+  }
+
+  waterSoil(xFrac, depthFrac, amount = 1.0) {
+    return this.check(this.w.plants_water_soil(this.handle, xFrac, depthFrac, amount));
+  }
+
+  setDrought(drought) {
+    return this.check(this.w.plants_set_drought(this.handle, drought));
+  }
+
+  resetRoots(mode) {
+    const code = typeof mode === "number" ? mode : (ROOT_MODES[mode] ?? 0);
+    return this.check(this.w.plants_reset_roots(this.handle, code));
+  }
+
+  soilGrid() {
+    const dims = this.w.plants_soil_dims(this.handle) >>> 0;
+    const nx = dims >>> 16;
+    const ny = dims & 0xffff;
+    const ptr = this.w.plants_soil_moisture_ptr(this.handle);
+    const len = this.w.plants_soil_moisture_len(this.handle);
+    const moisture = len > 0
+      ? new Float32Array(this.w.memory.buffer, ptr, len).slice()
+      : new Float32Array(0);
+    return { nx, ny, moisture };
+  }
+
+  rootSegments() {
+    const ptr = this.w.plants_root_segments_ptr(this.handle);
+    const len = this.w.plants_root_segments_len(this.handle);
+    return len > 0
+      ? new Float32Array(this.w.memory.buffer, ptr, len).slice()
+      : new Float32Array(0);
+  }
+
   orbit(dYaw, dPitch) {
     return this.check(this.w.plants_orbit(this.handle, dYaw, dPitch));
   }
@@ -191,6 +306,57 @@ export class GardenScene {
 
   readouts() {
     return readReadoutsJson(this.w, this.handle, (c) => this.check(c));
+  }
+
+  /**
+   * Computes a deterministic valley climate chronology and cross-dates a
+   * shifted companion tree, returning the parsed ring-chronology JSON.
+   */
+  computeRings({
+    species = "oak",
+    years = 100,
+    droughtStart = 40,
+    droughtLen = 10,
+    droughtSeverity = 0.85,
+    sampleOffset = 24,
+    seed = 42,
+  } = {}) {
+    const spCode = typeof species === "number" ? species : (SPECIES[species] ?? 0);
+    const len = this.check(
+      this.w.plants_rings_compute(
+        this.handle,
+        spCode,
+        years,
+        droughtStart,
+        droughtLen,
+        droughtSeverity,
+        sampleOffset,
+        seed,
+      ),
+    );
+    return JSON.parse(
+      utf8.decode(new Uint8Array(this.w.memory.buffer, this.w.plants_text_ptr(this.handle), len)),
+    );
+  }
+
+  /** Bakes the concentric end-grain disc RGBA8 pixel buffer (`size × size × 4`). */
+  bakeEndGrain(size = 320) {
+    const len = this.check(this.w.plants_rings_bake_end_grain(this.handle, size));
+    return new Uint8ClampedArray(
+      this.w.memory.buffer,
+      this.w.plants_rings_pixels_ptr(this.handle),
+      len,
+    ).slice();
+  }
+
+  /** Bakes the sawn plank grain RGBA8 pixel buffer (`size × size × 4`). */
+  bakePlank(size = 320) {
+    const len = this.check(this.w.plants_rings_bake_plank(this.handle, size));
+    return new Uint8ClampedArray(
+      this.w.memory.buffer,
+      this.w.plants_rings_pixels_ptr(this.handle),
+      len,
+    ).slice();
   }
 
   free() {

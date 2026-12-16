@@ -1,0 +1,176 @@
+//! Shallow-ice approximation (SIA) physics: Glen's flow law (`n = 3`),
+//! Cuffey & Paterson (2010) Arrhenius rate factor `A(T)`, inclined-slab
+//! analytical velocity, nonlinear ice diffusivity, and the Vialov (1958)
+//! steady-state ice-cap profile.
+
+use simbiguity_math::float::{abs, clamp_f64, exp, powf, sqrt};
+
+/// Standard density of glacial ice `ρ`, `kg/m³` (Cuffey & Paterson 2010).
+pub const ICE_DENSITY: f64 = 917.0;
+
+/// Standard gravitational acceleration `g`, `m/s²`.
+pub const GRAVITY: f64 = 9.81;
+
+/// Glen's flow law stress exponent `n` (Glen 1955; Cuffey & Paterson 2010).
+pub const GLEN_N: f64 = 3.0;
+
+/// Recommended Glen rate factor `A` for temperate ice at `0 °C` (`273.15 K`),
+/// in `Pa⁻³ s⁻¹` (Cuffey & Paterson 2010, Table 3.4).
+pub const TEMPERATE_A: f64 = 2.4e-24;
+
+/// Seconds in one Julian year (`365.25 * 86400`), `s/yr`.
+pub const SECONDS_PER_YEAR: f64 = 31_557_600.0;
+
+/// Minimum thickness below which a cell is treated as ice-free, `m`.
+pub const H_DRY: f64 = 1e-6;
+
+/// Ice melting point at standard atmospheric pressure, `K`.
+pub const MELTING_TEMP_K: f64 = 273.15;
+
+/// Transition temperature `T*` (`-10 °C`) in the Cuffey & Paterson (2010)
+/// piecewise Arrhenius relation, `K`.
+const ARRHENIUS_T_STAR: f64 = 263.15;
+
+/// Reference rate factor `A*` at `T* = 263.15 K`, `Pa⁻³ s⁻¹`
+/// (Cuffey & Paterson 2010, Table 3.4 & eq. 3.35).
+const ARRHENIUS_A_STAR: f64 = 3.5e-25;
+
+/// Activation energy `Q_-` for `T <= -10 °C`, `J/mol` (Cuffey & Paterson 2010).
+const Q_COLD: f64 = 6.0e4;
+
+/// Activation energy `Q_+` for `T > -10 °C`, `J/mol` (Cuffey & Paterson 2010).
+const Q_WARM: f64 = 1.15e5;
+
+/// Ideal gas constant `R`, `J/(mol·K)`.
+const GAS_CONSTANT: f64 = 8.314_462_618;
+
+/// Computes the Glen flow-law rate factor `A(T)` in `Pa⁻³ s⁻¹` for ice at
+/// temperature `temp_k` (Kelvin), following Cuffey & Paterson (2010, eq. 3.35
+/// & Table 3.4).
+///
+/// Temperatures above `273.15 K` are clamped to `273.15 K` (`0 °C`), where
+/// `A ≈ 2.4 × 10⁻²⁴ Pa⁻³ s⁻¹`; temperatures below `150 K` are clamped to
+/// `150 K`.
+#[inline]
+pub fn rate_factor_a(temp_k: f64) -> f64 {
+    let t = clamp_f64(temp_k, 150.0, MELTING_TEMP_K);
+    if (t - MELTING_TEMP_K).abs() < 1e-12 {
+        return TEMPERATE_A;
+    }
+    let q = if t > ARRHENIUS_T_STAR { Q_WARM } else { Q_COLD };
+    let exponent = -(q / GAS_CONSTANT) * (1.0 / t - 1.0 / ARRHENIUS_T_STAR);
+    ARRHENIUS_A_STAR * exp(exponent)
+}
+
+/// Converts a surface gradient magnitude `|∇s| = tan α` into `sin α` without
+/// inverse trig: `sin α = |∇s| / √(1 + |∇s|²)`.
+#[inline]
+pub fn sin_slope(grad_mag: f64) -> f64 {
+    if grad_mag <= 0.0 {
+        return 0.0;
+    }
+    grad_mag / sqrt(1.0 + grad_mag * grad_mag)
+}
+
+/// Basal driving stress `τ_d = ρ g H sin α`, in Pascals (`Pa`).
+#[inline]
+pub fn driving_stress(thickness_m: f64, sin_alpha: f64) -> f64 {
+    if thickness_m <= 0.0 || sin_alpha <= 0.0 {
+        return 0.0;
+    }
+    ICE_DENSITY * GRAVITY * thickness_m * sin_alpha
+}
+
+/// Analytical Glen-law (`n = 3`) surface deformational velocity of a parallel-sided
+/// inclined ice slab of thickness `thickness_m` (m) on slope `sin_alpha`:
+///
+/// `u_s = [2 A / (n + 1)] · (ρ g sin α)^n · H^(n + 1)` (in `m/s`).
+#[inline]
+pub fn slab_surface_velocity(thickness_m: f64, sin_alpha: f64, rate_factor_a: f64) -> f64 {
+    if thickness_m <= 0.0 || sin_alpha <= 0.0 || rate_factor_a <= 0.0 {
+        return 0.0;
+    }
+    let rg_s = ICE_DENSITY * GRAVITY * sin_alpha;
+    let h2 = thickness_m * thickness_m;
+    let h4 = h2 * h2;
+    (2.0 * rate_factor_a / (GLEN_N + 1.0)) * (rg_s * rg_s * rg_s) * h4
+}
+
+/// Depth-averaged deformational velocity of an inclined ice slab (`n = 3`):
+///
+/// `ū_d = [2 A / (n + 2)] · (ρ g sin α)^n · H^(n + 1)` (in `m/s`).
+#[inline]
+pub fn deformational_mean_velocity(thickness_m: f64, sin_alpha: f64, rate_factor_a: f64) -> f64 {
+    if thickness_m <= 0.0 || sin_alpha <= 0.0 || rate_factor_a <= 0.0 {
+        return 0.0;
+    }
+    let rg_s = ICE_DENSITY * GRAVITY * sin_alpha;
+    let h2 = thickness_m * thickness_m;
+    let h4 = h2 * h2;
+    (2.0 * rate_factor_a / (GLEN_N + 2.0)) * (rg_s * rg_s * rg_s) * h4
+}
+
+/// Nonlinear SIA deformational diffusivity `D_d` (`m²/s`) such that the
+/// depth-integrated deformational flux is `q_d = -D_d ∇s`:
+///
+/// `D_d = [2 A / (n + 2)] · (ρ g)^3 · H^5 · |∇s|² / (1 + |∇s|²)^(3/2)`.
+///
+/// Uses `grad_sq = |∇s|²` directly so there is no `0/0` singularity at a flat
+/// ice divide (`|∇s| = 0`).
+#[inline]
+pub fn deformational_diffusivity(thickness_m: f64, grad_sq: f64, rate_factor_a: f64) -> f64 {
+    if thickness_m <= H_DRY || grad_sq <= 0.0 || rate_factor_a <= 0.0 {
+        return 0.0;
+    }
+    let rg = ICE_DENSITY * GRAVITY;
+    let rg3 = rg * rg * rg;
+    let h2 = thickness_m * thickness_m;
+    let h5 = h2 * h2 * thickness_m;
+    let one_plus_g2 = 1.0 + grad_sq;
+    let denom = one_plus_g2 * sqrt(one_plus_g2);
+    (2.0 * rate_factor_a / (GLEN_N + 2.0)) * rg3 * h5 * (grad_sq / denom)
+}
+
+/// Analytical Vialov (1958) divide thickness `H_0` (metres) for a steady-state
+/// isothermal (`n = 3`) ice cap on a flat bed over `[-L, L]` with uniform
+/// accumulation rate `accum_m_per_s` (`m/s`) and zero basal sliding:
+///
+/// `H_0 = 2^(3/8) · [5 a / (2 A (ρ g)^3)]^(1/8) · L^(1/2)`.
+pub fn vialov_dome_height(half_span_m: f64, accum_m_per_s: f64, rate_factor_a: f64) -> f64 {
+    if half_span_m <= 0.0 || accum_m_per_s <= 0.0 || rate_factor_a <= 0.0 {
+        return 0.0;
+    }
+    let rg = ICE_DENSITY * GRAVITY;
+    let rg3 = rg * rg * rg;
+    let c = (GLEN_N + 2.0) * accum_m_per_s / (2.0 * rate_factor_a * rg3);
+    let two_pow = powf(2.0, GLEN_N / (2.0 * GLEN_N + 2.0));
+    let c_pow = powf(c, 1.0 / (2.0 * GLEN_N + 2.0));
+    two_pow * c_pow * sqrt(half_span_m)
+}
+
+/// Analytical Vialov (1958) steady-state thickness `H(x)` (metres) at distance
+/// `x_from_divide_m` from the centre of a flat-bed ice cap of half-span
+/// `half_span_m` (`L`), uniform accumulation `accum_m_per_s` (`m/s`), and rate
+/// factor `rate_factor_a` (`Pa⁻³ s⁻¹`):
+///
+/// `H(x) = H_0 · [1 - (|x| / L)^(4/3)]^(3/8)`.
+pub fn vialov_thickness(
+    x_from_divide_m: f64,
+    half_span_m: f64,
+    accum_m_per_s: f64,
+    rate_factor_a: f64,
+) -> f64 {
+    if half_span_m <= 0.0 || accum_m_per_s <= 0.0 || rate_factor_a <= 0.0 {
+        return 0.0;
+    }
+    let r = abs(x_from_divide_m) / half_span_m;
+    if r >= 1.0 {
+        return 0.0;
+    }
+    let h0 = vialov_dome_height(half_span_m, accum_m_per_s, rate_factor_a);
+    let inner = 1.0 - powf(r, (GLEN_N + 1.0) / GLEN_N);
+    if inner <= 0.0 {
+        return 0.0;
+    }
+    h0 * powf(inner, GLEN_N / (2.0 * GLEN_N + 2.0))
+}

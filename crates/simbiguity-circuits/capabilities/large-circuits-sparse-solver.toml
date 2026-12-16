@@ -1,0 +1,19 @@
+[[capability]]
+name = "Large circuits (sparse solver)"
+description = "Fast left-looking LU factorization with partial pivoting and fill-reducing ordering, automatically chosen for large node counts."
+model = "The same MNA equations, factored by a sparse left-looking LU (Gilbert–Peierls) after a fill-reducing reordering, so only the non-zero entries are stored and touched."
+assumptions = [
+    "Islands with 64 or more unknowns use the sparse solver; smaller ones use dense LU, and both give the same answer (dense_and_sparse_agree).",
+    "Partial pivoting keeps the factorisation stable for the well-conditioned systems node merging produces.",
+]
+valid_range = "Thousands of nodes per island; tested up to a 1,000-rung ladder and a 32×32 mesh."
+references = [
+    { title = "Gilbert & Peierls, Sparse Partial Pivoting in Time Proportional to Arithmetic Operations (SIAM J. Sci. Stat. Comput., 1988)", url = "https://doi.org/10.1137/0909058" },
+    { title = "Davis, Direct Methods for Sparse Linear Systems (SIAM, 2006)", url = "https://doi.org/10.1137/1.9780898718881" },
+]
+proves = [
+  "tests/large::thousand_rung_ladder_draws_one_over_phi_amps",
+  "tests/large::mesh_32x32_kcl_and_symmetry",
+  "tests/large::lc_chain_200_section_delay",
+  "invariants_tests::tests::dense_and_sparse_agree"
+]

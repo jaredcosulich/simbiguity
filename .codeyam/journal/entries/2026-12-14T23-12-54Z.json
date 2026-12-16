@@ -1,0 +1,340 @@
+{
+  "timestamp": "2026-12-14T23:12:54Z",
+  "title": "Trails that organise a crowd: ant foraging and slime-mould networks through stigmergy",
+  "feature": "Trails that organise a crowd: ant foraging and slime-mould networks through stigmergy",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAnts find the shortest way to food with no leader: each ant lays pheromone, follows\nstronger trails, and shorter paths are reinforced faster (Deneubourg's double-bridge\nexperiment, Goss et al. 1989). The slime mould *Physarum* builds networks between food\nsources that rival railway planners (Tero et al. 2010). Both coordinate by changing\ntheir environment, which is called **stigmergy**. This plan adds a new engine,\n**`simbiguity-stigmergy`**, with two models over one shared trail field: ant colonies\n(agents that forage, lay and follow pheromone that evaporates and diffuses) and\nPhysarum (Jones 2010 agent model for the look, Tero 2007 tube-adaptation flow model for\nexact shortest paths).\n\n## Key Decisions\n\n- **One trail field** (deposit, diffuse, evaporate) shared by both models; a game can\n  read it as a texture or drive NPC paths from it.\n- **Ants**: nest, food sources, obstacles, two pheromones (to-food, to-nest), the\n  Deneubourg choice rule `(k+A)ⁿ/((k+A)ⁿ+(k+B)ⁿ)`.\n- **Physarum two ways**: Jones agents for organic visuals; Tero's conductance\n  adaptation on a graph, which provably converges to the shortest path in a maze.\n- **Usable alone or inside a game**: implements `Simulation` and `Snapshot` from `simbiguity-core` (fixed step, bit-exact save/restore for undo, replay and lockstep networking), is seeded through `Rng`, answers cheap point queries so a game can sample it without copying grids, and takes and returns plain numbers (slices, `Vec3`, closures) so a caller couples it to other engines without a crate dependency. A game-scale real-time budget test is added, marked `#[ignore = \"realtime_budget\"]` and listed in `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`).\n\n## Implementation\n\n### 1. New engine\n\n**New file**: `crates/simbiguity-stigmergy/src/lib.rs`\n\nModules `trail.rs` (`TrailField`), `ants.rs` (`Colony`), `physarum_agents.rs`\n(`SlimeMould`), `physarum_flow.rs` (`TubeNetwork`), `error.rs`. Point queries:\n`trail_at(x, z)`, `ants()`, `food_remaining()`.\n\n### 2. Register the new engine\n\n**File**: `repo-rules/src/architecture_tests.rs`\n\nAdd `simbiguity-stigmergy` to `LAYER_TABLE` as a layer-3 engine (path dependencies on\n`simbiguity-math` and `simbiguity-core` only, `#![no_std]` + `alloc`, opt-in `std`).\nAlso: the layer diagram and table in `ARCHITECTURE.md`; a `stigmergy` feature (with\n`std` pass-through) in `crates/simbiguity/Cargo.toml` and a re-export plus prelude\ntypes in `crates/simbiguity/src/lib.rs`; `crates/simbiguity-stigmergy/capabilities.toml` (new);\n`api/simbiguity-stigmergy.txt` (new, from `cargo run -p xtask -- public-api`); an *Unreleased*\nentry in `CHANGELOG.md`; and a demo entry in `site/demos/manifest.json`.\n\n### 3. Bridge and demo\n\n**New file**: `crates/simbiguity-stigmergy-wasm/src/lib.rs`\n\n**New file**: `site/demos/ants/index.html`\n\nThe double bridge with two branch lengths; a colony foraging around obstacles you\ndraw; a slime mould connecting oat flakes placed on a map; a maze solved by tubes.\n\n## Reused existing code\n\n- `Simulation`, `Snapshot` from `crates/simbiguity-core/src/simulation.rs`\n- `Rng` from `crates/simbiguity-core/src/rng.rs`\n- `Lockstep` from `crates/simbiguity-core/src/lockstep.rs` (stepping it beside other engines)\n- `measure_interleaved_ratio`, `check_ratio_budget` from `crates/simbiguity-core/src/timing.rs`\n- `Vec2`, `Vec3` from `crates/simbiguity-math/src/vec.rs`\n- `SparseMatrix`, `SparseLu` from `crates/simbiguity-math/src/sparse.rs` (Tero flow solve)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `equal_trails_give_even_choice` | 0.5 | ±1e-12 | required | Deneubourg rule, A = B |\n| `double_bridge_short_branch_wins` | > 0.8 | — | target | share of ants on the short branch, branch ratio 2 |\n| `trail_decay_exact` | 1.0 | ±1e-9 | required | total pheromone ÷ M₀(1−ρ)ⁿ, no deposit, periodic box |\n| `tube_network_solves_maze` | 1.0 | ±1e-6 | required | converged path length ÷ Dijkstra shortest path |\n| `stigmergy_deterministic` | 0 | 0 | required | same seed → identical trails |\n| `colony_2000_ants_step` | ≤ 2 ms | — | advisory | real-time budget |\n\n## Scenarios to Demonstrate\n\n- The double bridge: random at first, then the short branch dominates\n- Moving the food: the old trail fades and a new one forms\n- A slime mould network between scattered food\n- A maze solved by the tube model",
+  "description": "Added the no_std layer-3 simbiguity-stigmergy engine with a shared diffusing and evaporating TrailField, Deneubourg double-bridge and foraging ant Colony, Jones Physarum SlimeMould swarm, and Tero sparse-LU TubeNetwork maze solver implementing Simulation and Snapshot. Registered the crate across LAYER_TABLE, ARCHITECTURE.md, the simbiguity umbrella crate, CHANGELOG.md, README.md, capabilities.toml, public API listings, WASM size budgets/report, and realtime-budget inventory, alongside the simbiguity-stigmergy-wasm bridge and interactive site/demos/ants/ showcase with four captured scenarios. Scope verdict: delivered all 12 plan deliverables including the new engine, workspace registration, WASM bridge and demo, and all 6 acceptance tests; none deferred.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/check_budgets_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini): 12 delivered, 0 partly, 0 missing — 61s, 166017 tokens\n  - `plan-1-d7ff-new-engine`: delivered (crates/simbiguity-stigmergy/src/lib.rs:37)\n  - `plan-2-d7ff-register-the-new-engine`: delivered (repo-rules/src/architecture_tests.rs:76)\n  - `plan-3-d7ff-bridge-and-demo`: delivered (crates/simbiguity-stigmergy-wasm/src/lib.rs:101)\n  - `plan-file-d7ff-crates-simbiguity-stigmergy-src`: delivered (crates/simbiguity-stigmergy/src/lib.rs:1)\n  - `plan-file-d7ff-crates-simbiguity-stigmergy-wasm`: delivered (crates/simbiguity-stigmergy-wasm/src/lib.rs:1)\n  - `plan-file-d7ff-site-demos-ants-index-html`: delivered (site/demos/ants/index.html:1)\n  - `plan-value-d7ff-equal-trails-give-even-choice`: delivered (crates/simbiguity-stigmergy/tests/acceptance.rs:33)\n  - `plan-value-d7ff-double-bridge-short-branch-wins`: delivered (crates/simbiguity-stigmergy/tests/acceptance.rs:75)\n  - `plan-value-d7ff-trail-decay-exact`: delivered (crates/simbiguity-stigmergy/tests/acceptance.rs:117)\n  - `plan-value-d7ff-tube-network-solves-maze`: delivered (crates/simbiguity-stigmergy/tests/acceptance.rs:157)\n  - `plan-value-d7ff-stigmergy-deterministic`: delivered (crates/simbiguity-stigmergy/tests/acceptance.rs:192)\n  - `plan-value-d7ff-colony-2000-ants-step`: delivered (crates/simbiguity-stigmergy/tests/acceptance.rs:447)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-onboard/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/trails-that-organise-a-crowd-ant-foraging-and-slime-mould-networks-through-stigmergy.md\t.codeyam/plans/completed/trails-that-organise-a-crowd-ant-foraging-and-slime-mould-networks-through-stigmergy.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/wasm-size-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/ants-double-bridge-short-branch-dominates.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/ants-maze-solved-by-adaptive-flow-tubes.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/ants-moving-food-trail-fades-and-reroutes.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/ants-slime-mould-network-between-oat-flakes.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/antspage.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-stigmergy-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-stigmergy.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy-wasm/src/state.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/src/ants.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/src/ants/presets.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/src/ants/step.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/src/ants/types.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/src/physarum_agents.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/src/physarum_flow.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/src/physarum_flow/maze.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/src/trail.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/tests/acceptance.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/ants/components/canvas-stage.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/ants/components/components.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/ants/components/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/ants/components/readouts-panel.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/ants/components/scene-copy.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/ants/components/tabs.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/ants/copy.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/ants/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/ants/format.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/ants/format.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/ants/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/ants/render.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/ants/render.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/ants/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/ants/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/ants/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/stigmergy.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/stigmergy.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 18,
+    "dependencyGraph": 144
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Ants - Double Bridge Short Branch Dominates",
+      "screenshotPath": "ants-double-bridge-short-branch-dominates--desktop.png"
+    },
+    {
+      "name": "Ants - Maze Solved by Adaptive Flow Tubes",
+      "screenshotPath": "ants-maze-solved-by-adaptive-flow-tubes--desktop.png"
+    },
+    {
+      "name": "Ants - Moving Food Trail Fades and Reroutes",
+      "screenshotPath": "ants-moving-food-trail-fades-and-reroutes--desktop.png"
+    },
+    {
+      "name": "Ants - Slime Mould Network Between Oat Flakes",
+      "screenshotPath": "ants-slime-mould-network-between-oat-flakes--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2120,
+    "passed": 2094,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 92,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 2101,
+        "passed": 2094
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

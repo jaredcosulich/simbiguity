@@ -3,6 +3,19 @@
 //! Geometric optics: where lenses, pinholes and mirrors form images, how
 //! big the images are, how bright, and how sharp.
 //!
+//! # Quickstart
+//!
+//! See `examples/optics_quickstart.rs` for the full 2f thin-lens example
+//! (`cargo run -p simbiguity-optics --example optics_quickstart`).
+//!
+//! ```
+//! use simbiguity_optics::ThinLens;
+//!
+//! let img = ThinLens::new(0.05).unwrap().image(0.10).unwrap();
+//! assert!((img.distance - 0.10).abs() < 1e-12);
+//! assert!((img.magnification + 1.0).abs() < 1e-12);
+//! ```
+//!
 //! ## The models, simplest first
 //!
 //! - **Thin lenses** ([`lens::ThinLens`]): `1/u + 1/v = 1/f`. Enough for
@@ -20,6 +33,9 @@
 //!   cones that un-stretch anamorphic pictures.
 //! - **The camera obscura** ([`obscura::CameraObscura`]): all of the
 //!   above for a dark room with a hole in the wall.
+//! - **Pool-floor caustics** ([`caustics`]): sunlight refracted through a wavy
+//!   water surface with Fresnel transmission loss, conserving energy across the
+//!   floor light map.
 //!
 //! ## Units and conventions
 //!
@@ -49,14 +65,22 @@ extern crate alloc;
 extern crate std;
 
 pub mod aperture;
+pub mod caustics;
 pub mod error;
 pub mod lens;
 pub mod mirror;
 pub mod obscura;
 pub mod ray_matrix;
+mod spectral;
 pub mod trace;
 
 pub use aperture::{f_number, image_illuminance, rayleigh_optimum, Pinhole, GREEN};
+pub use caustics::{
+    caustic_irradiance, caustic_irradiance_grid, caustic_irradiance_grid_rgb,
+    caustic_irradiance_rgb, fresnel_transmittance, water_dispersion_indices,
+    water_lens_focal_depth, water_lens_heights, CausticMap, SpectralCausticMap,
+    WATER_DISPERSION_RGB, WATER_REFRACTIVE_INDEX,
+};
 pub use error::OpticsError;
 pub use lens::{lensmaker, Image, ThinLens};
 pub use mirror::{reflect, ConeMirror, CylinderMirror, PlaneMirror, SphericalMirror};

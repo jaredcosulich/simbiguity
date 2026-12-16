@@ -3,7 +3,7 @@
 
 use simbiguity_core::{Seconds, Simulation, Snapshot};
 
-use crate::error::LifeError;
+use crate::error::{check_all_pos, LifeError};
 
 /// Minimum viable population: any species falling strictly below `1.0`
 /// individual is extinct and clamped permanently to `0.0`.
@@ -71,30 +71,16 @@ impl GardenParams {
 
     /// Validates that every rate and the carrying capacity are finite and strictly positive.
     pub fn validate(self) -> Result<Self, LifeError> {
-        if !self.aphid_growth_rate.is_finite() || self.aphid_growth_rate <= 0.0 {
-            return Err(LifeError::InvalidParameter("aphid_growth_rate"));
-        }
-        if !self.aphid_capacity.is_finite() || self.aphid_capacity <= 0.0 {
-            return Err(LifeError::InvalidParameter("aphid_capacity"));
-        }
-        if !self.ladybird_predation.is_finite() || self.ladybird_predation <= 0.0 {
-            return Err(LifeError::InvalidParameter("ladybird_predation"));
-        }
-        if !self.ladybird_conversion.is_finite() || self.ladybird_conversion <= 0.0 {
-            return Err(LifeError::InvalidParameter("ladybird_conversion"));
-        }
-        if !self.ladybird_mortality.is_finite() || self.ladybird_mortality <= 0.0 {
-            return Err(LifeError::InvalidParameter("ladybird_mortality"));
-        }
-        if !self.bird_predation.is_finite() || self.bird_predation <= 0.0 {
-            return Err(LifeError::InvalidParameter("bird_predation"));
-        }
-        if !self.bird_conversion.is_finite() || self.bird_conversion <= 0.0 {
-            return Err(LifeError::InvalidParameter("bird_conversion"));
-        }
-        if !self.bird_mortality.is_finite() || self.bird_mortality <= 0.0 {
-            return Err(LifeError::InvalidParameter("bird_mortality"));
-        }
+        check_all_pos(&[
+            (self.aphid_growth_rate, "aphid_growth_rate"),
+            (self.aphid_capacity, "aphid_capacity"),
+            (self.ladybird_predation, "ladybird_predation"),
+            (self.ladybird_conversion, "ladybird_conversion"),
+            (self.ladybird_mortality, "ladybird_mortality"),
+            (self.bird_predation, "bird_predation"),
+            (self.bird_conversion, "bird_conversion"),
+            (self.bird_mortality, "bird_mortality"),
+        ])?;
         Ok(self)
     }
 }

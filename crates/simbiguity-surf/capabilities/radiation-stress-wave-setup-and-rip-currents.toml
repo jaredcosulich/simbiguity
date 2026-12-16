@@ -1,0 +1,18 @@
+[[capability]]
+name = "Radiation stress, wave setup, longshore drift, rip currents, and swash wetness"
+description = "Longuet-Higgins & Stewart radiation stress gradients driving wave set-down, wave set-up, oblique longshore currents, and concentrated offshore rip jets through sandbar channels, coupled to passive whitewater foam/dye advection and swash-zone beach wetness."
+demo = "demos/surf/#preset=rip"
+model = "Longuet-Higgins & Stewart (1964) radiation stress tensor driving 2D depth-averaged shallow-water momentum and continuity with wave-enhanced quadratic bottom drag, lateral eddy viscosity, and positive-preserving upwind scalar transport."
+assumptions = [
+    "Mean circulation is wave-averaged over the swell period while instantaneous crests and swash run-up ride on top of the mean setup surface.",
+    "Alongshore domain boundaries are periodic to support steady oblique longshore drift without artificial side-wall ponding.",
+]
+valid_range = "Any finite 2D bathymetry grid of at least 4 × 4 cells with positive cell spacing and positive bottom friction."
+references = [
+    { title = "Longuet-Higgins & Stewart, Radiation stresses in water waves: a physical discussion, with applications, Deep-Sea Res. 11 (1964)", url = "https://doi.org/10.1016/0011-7471(64)90001-4" },
+    { title = "MacMahan, Thornton & Reniers, Rip current review, Coastal Engineering 53 (2006)", url = "https://doi.org/10.1016/j.coastaleng.2005.10.009" },
+]
+proves = [
+    "tests/acceptance::rip_channel_generates_offshore_jet",
+    "tests/acceptance::surf_zone_128x128_step",
+]

@@ -55,6 +55,7 @@ pub mod stone;
 pub mod wallpaper;
 pub mod weathering;
 pub mod wood;
+mod wood_rings;
 
 pub use calibrated::{CalibratedMaterial, Citation};
 pub use image::Image;

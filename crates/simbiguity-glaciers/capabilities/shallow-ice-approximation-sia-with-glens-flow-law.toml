@@ -1,0 +1,22 @@
+[[capability]]
+name = "Shallow-ice approximation (SIA) with Glen's flow law"
+description = "Non-linear viscous ice deformation (Glen exponent n = 3) with Cuffey & Paterson (2010) Arrhenius temperature-dependent rate factor A(T), reproducing the analytical inclined-slab surface velocity 2A/(n+1)·(ρg sin α)^n·H^(n+1) and Vialov steady-state ice-cap profile over arbitrary bed heightfields."
+demo = "demos/glaciers/#scene=grow"
+model = "Mahaffy (1976) staggered-grid finite-volume Shallow-Ice Approximation (SIA) with Glen's flow law (n = 3) and adaptive CFL substepping."
+assumptions = [
+    "Small ice-sheet aspect ratio (thickness H << horizontal span L) so longitudinal stress gradients are neglected relative to basal shear.",
+    "Isothermal effective rate factor A(T) per simulation step using Cuffey & Paterson (2010) Table 3.4.",
+]
+valid_range = "Any finite heightfield of at least 2 × 2 cells, positive cell spacing, non-negative ice thickness, and ice temperature below 273.15 K."
+references = [
+    { title = "Cuffey & Paterson, The Physics of Glaciers, 4th ed. (Academic Press, 2010)", url = "https://www.sciencedirect.com/book/9780123694614/the-physics-of-glaciers" },
+    { title = "Vialov, Regularities of glacial shields movement and the theory of plastic viscous flow, IAHS Publ. 47 (1958)", url = "https://iahs.info/uploads/dms/047031.pdf" },
+    { title = "Mahaffy, A three-dimensional numerical model of ice sheets: tests on the Barnes Ice Cap, J. Geophys. Res. 81 (1976)", url = "https://doi.org/10.1029/JC081i006p01059" },
+    { title = "Raymond, Flow in a transverse section of Athabasca Glacier, Alberta, Canada, J. Glaciol. 10(58):55-84 (1971)", url = "https://doi.org/10.3189/S0022143000012995" },
+    { title = "Nye, The flow of a glacier in a channel of rectangular, elliptic, or parabolic cross-section, J. Glaciol. 5(41):661-690 (1965)", url = "https://doi.org/10.3189/S0022143000018670" },
+]
+proves = [
+    "tests/acceptance::slab_surface_velocity",
+    "tests/acceptance::vialov_steady_profile",
+    "tests/acceptance::ice_volume_matches_mass_balance",
+]

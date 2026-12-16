@@ -1,0 +1,348 @@
+{
+  "timestamp": "2026-12-15T00:45:46Z",
+  "title": "Epidemics on contact networks: SIR spread, R0, herd immunity and vaccination strategies",
+  "feature": "Epidemics on contact networks: SIR spread, R0, herd immunity and vaccination strategies",
+  "type": "feature",
+  "userRequest": "## Summary\n\nHow a disease spreads is one of the most useful simulations a learner can meet. It\nexplains why R0 matters, why an epidemic peaks before everyone is infected, why\nherd immunity needs 1 − 1/R0 of the population immune, and why vaccinating\nwell-connected people works better than vaccinating at random. This plan adds a new\nengine, **`simbiguity-epidemics`**: deterministic SIR/SEIR compartments, a stochastic\nseeded Gillespie version for small towns, and spread over contact networks. A game\ncan give each villager a contact list and watch an illness move through it.\n\n## Key Decisions\n\n- **Three views of one model**: ODE compartments (exact final-size checks), stochastic\n  (chance fade-outs), network (structure matters).\n- **Networks**: random (Erdős–Rényi), scale-free (Barabási–Albert), small-world\n  (Watts–Strogatz) and caller-supplied contact lists by id; written in-crate.\n- **Interventions as inputs**: vaccination (random, targeted by degree, ring),\n  isolation, distancing (lower transmission), over time.\n- **Usable alone or inside a game**: implements `Simulation` and `Snapshot` from `simbiguity-core` (fixed step, bit-exact save/restore for undo, replay and lockstep networking), is seeded through `Rng`, answers cheap point queries so a game can sample it without copying grids, and takes and returns plain numbers (slices, `Vec3`, closures) so a caller couples it to other engines without a crate dependency. A game-scale real-time budget test is added, marked `#[ignore = \"realtime_budget\"]` and listed in `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`).\n\n## Implementation\n\n### 1. New engine\n\n**New file**: `crates/simbiguity-epidemics/src/lib.rs`\n\nModules `compartments.rs` (`Sir`, `Seir`, `final_size`, `herd_immunity_threshold`),\n`gillespie.rs`, `network.rs` (`ContactNetwork` builders, `NetworkEpidemic`),\n`interventions.rs`, `error.rs`. Ids are newtypes (`PersonId`).\n\n### 2. Register the new engine\n\n**File**: `repo-rules/src/architecture_tests.rs`\n\nAdd `simbiguity-epidemics` to `LAYER_TABLE` as a layer-3 engine (path dependencies on\n`simbiguity-math` and `simbiguity-core` only, `#![no_std]` + `alloc`, opt-in `std`).\nAlso: the layer diagram and table in `ARCHITECTURE.md`; a `epidemics` feature (with\n`std` pass-through) in `crates/simbiguity/Cargo.toml` and a re-export plus prelude\ntypes in `crates/simbiguity/src/lib.rs`; `crates/simbiguity-epidemics/capabilities.toml` (new);\n`api/simbiguity-epidemics.txt` (new, from `cargo run -p xtask -- public-api`); an *Unreleased*\nentry in `CHANGELOG.md`; and a demo entry in `site/demos/manifest.json`.\n\n### 3. Bridge and demo\n\n**New file**: `crates/simbiguity-epidemics-wasm/src/lib.rs`\n\n**New file**: `site/demos/epidemics/index.html`\n\nA village of dots joined by contacts; set R0 and press start; compare the epidemic\ncurve with the ODE; vaccinate at random vs the hubs and compare total infected.\n\n## Reused existing code\n\n- `Simulation`, `Snapshot` from `crates/simbiguity-core/src/simulation.rs`\n- `Rng` from `crates/simbiguity-core/src/rng.rs`\n- `Lockstep` from `crates/simbiguity-core/src/lockstep.rs` (stepping it beside other engines)\n- `measure_interleaved_ratio`, `check_ratio_budget` from `crates/simbiguity-core/src/timing.rs`\n- `Vec2`, `Vec3` from `crates/simbiguity-math/src/vec.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `sir_final_size_r0_two` | 0.7968 | ±1e-4 | required | z = 1 − e^(−R0·z) |\n| `herd_immunity_threshold_r0_two` | 0.5 | ±1e-12 | required | 1 − 1/R0 |\n| `sir_population_conserved` | 0 | ≤ 1e-12 relative | required | S + I + R = N |\n| `epidemic_peaks_when_s_equals_n_over_r0` | 1.0 | ±1% | required | S at the peak ÷ N/R0, ODE |\n| `targeted_vaccination_beats_random` | < 1.0 | — | target | final size ratio, scale-free network, same coverage |\n| `epidemics_deterministic` | 0 | 0 | required | same seed → same outbreak |\n\n## Scenarios to Demonstrate\n\n- An outbreak in a well-mixed town vs the ODE curve\n- R0 just above 1: some outbreaks fizzle by chance\n- Vaccinating hubs vs random people\n- Distancing flattening the curve",
+  "description": "Built the layer-3 no_std+alloc crate simbiguity-epidemics (deterministic Kermack-McKendrick SIR and SEIR compartmental ODEs with exact final_size and herd_immunity_threshold solvers, seeded stochastic GillespieSir, Erdős-Rényi / Barabási-Albert / Watts-Strogatz / caller-supplied ContactNetwork, NetworkEpidemic with random, hub-targeted, and ring vaccination, case isolation, timed distancing, point queries, Simulation/Snapshot/Rng, and the 2000-villager realtime budget test), registered it across workspace architecture rules, public API listings, realtime budget gates, changelog/README generators, docs, and WASM budgets, and shipped the 21-export simbiguity-epidemics-wasm bridge plus the interactive four-scene Epidemics showcase (site/demos/epidemics/) with four captured application scenarios. Scope verdict: delivered all 12 cycle deliverables (plan-1-db31-new-engine, plan-2-db31-register-the-new-engine, plan-3-db31-bridge-and-demo, plan-file-db31-crates-simbiguity-epidemics-src, plan-file-db31-crates-simbiguity-epidemics-wasm, plan-file-db31-site-demos-epidemics-index-html, plan-value-db31-sir-final-size-r0-two, plan-value-db31-herd-immunity-threshold-r0-two, plan-value-db31-sir-population-conserved, plan-value-db31-epidemic-peaks-when-s-equals-n, plan-value-db31-targeted-vaccination-beats, plan-value-db31-epidemics-deterministic); none deferred. Note that all 12 rows are marked decided by agent via the waived Present check-in and independent plan review (user confirmation waived for this cycle).\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/check_budgets_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 12 delivered, 0 partly, 0 missing — 79s, 177904 tokens\n  - `plan-1-db31-new-engine`: delivered (crates/simbiguity-epidemics/src/lib.rs:34)\n  - `plan-2-db31-register-the-new-engine`: delivered (repo-rules/src/architecture_tests.rs:50)\n  - `plan-3-db31-bridge-and-demo`: delivered (crates/simbiguity-epidemics-wasm/src/lib.rs:124)\n  - `plan-file-db31-crates-simbiguity-epidemics-src`: delivered (crates/simbiguity-epidemics/src/lib.rs:1)\n  - `plan-file-db31-crates-simbiguity-epidemics-wasm`: delivered (crates/simbiguity-epidemics-wasm/src/lib.rs:1)\n  - `plan-file-db31-site-demos-epidemics-index-html`: delivered (site/demos/epidemics/index.html:1)\n  - `plan-value-db31-sir-final-size-r0-two`: delivered (crates/simbiguity-epidemics/tests/acceptance.rs:19)\n  - `plan-value-db31-herd-immunity-threshold-r0-two`: delivered (crates/simbiguity-epidemics/tests/acceptance.rs:46)\n  - `plan-value-db31-sir-population-conserved`: delivered (crates/simbiguity-epidemics/tests/acceptance.rs:83)\n  - `plan-value-db31-epidemic-peaks-when-s-equals-n`: delivered (crates/simbiguity-epidemics/tests/acceptance.rs:120)\n  - `plan-value-db31-targeted-vaccination-beats`: delivered (crates/simbiguity-epidemics/tests/acceptance.rs:178)\n  - `plan-value-db31-epidemics-deterministic`: delivered (crates/simbiguity-epidemics/tests/acceptance.rs:204)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/epidemics-on-contact-networks-sir-spread-r0-herd-immunity-and-vaccination-strategies.md\t.codeyam/plans/completed/epidemics-on-contact-networks-sir-spread-r0-herd-immunity-and-vaccination-strategies.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/wasm-size-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/epidemics-distancing-flattens-curve.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/epidemics-hub-vs-random-vaccination.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/epidemics-r0-near-1-fizzles.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/epidemics-well-mixed-vs-ode.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-epidemics-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-epidemics.txt",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/epidemics.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics-wasm/src/scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics-wasm/src/setup.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics-wasm/src/status.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics-wasm/src/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/src/compartments/mod.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/src/compartments/seir.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/src/compartments/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/src/gillespie.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/src/interventions.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/src/network/layout.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/src/network/mod.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/src/network/sim.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/src/network/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/src/network/types.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-epidemics/tests/acceptance.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/epidemics/chart-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/epidemics/chart-view.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/epidemics/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/epidemics/controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/epidemics/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/epidemics/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/epidemics/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/epidemics/network-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/epidemics/network-view.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/epidemics/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/epidemics/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/epidemics/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/epidemics/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/epidemics/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/epidemics.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/epidemics.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 20,
+    "dependencyGraph": 38
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Epidemics - Distancing Flattens Curve",
+      "screenshotPath": "epidemics-distancing-flattens-curve--desktop.png"
+    },
+    {
+      "name": "Epidemics - Hub vs Random Vaccination",
+      "screenshotPath": "epidemics-hub-vs-random-vaccination--desktop.png"
+    },
+    {
+      "name": "Epidemics - R0 Near 1 Fizzles",
+      "screenshotPath": "epidemics-r0-near-1-fizzles--desktop.png"
+    },
+    {
+      "name": "Epidemics - Well-Mixed vs ODE",
+      "screenshotPath": "epidemics-well-mixed-vs-ode--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2172,
+    "passed": 2143,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 88,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 2150,
+        "passed": 2143
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

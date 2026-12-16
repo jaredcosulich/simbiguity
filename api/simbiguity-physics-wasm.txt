@@ -30,6 +30,9 @@ breakage.rs: mod abi :: pub extern "C" fn physics_breakage_free(h: u32) -> i32
 check2.rs: pub fn foo()
 cloth.rs: pub extern "C" fn physics_new_cloth_scene(kind: u32) -> u32
 cloth.rs: pub extern "C" fn physics_set_wind(h: u32, speed: f64) -> i32
+determinism.rs: pub extern "C" fn physics_det_probe(scenario: u32, seed: u32, steps: u32) -> u64
+determinism.rs: pub extern "C" fn physics_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64
+determinism.rs: pub extern "C" fn physics_fingerprint(h: u32) -> u64
 granular.rs: pub use simbiguity_physics_view::granular::{GranularDemo, GranularMaterialKind, GranularPreset, GranularReadouts}
 granular.rs: pub mod abi
 granular.rs: mod abi :: pub extern "C" fn physics_granular_new() -> u32
@@ -79,6 +82,7 @@ hands.rs: mod abi :: pub extern "C" fn physics_hands_mesh_indices_len(h: u32, i:
 hands.rs: mod abi :: pub extern "C" fn physics_hands_free(h: u32) -> i32
 lib.rs: pub mod breakage
 lib.rs: pub mod cloth
+lib.rs: pub use determinism::{physics_det_probe, physics_det_replay, physics_fingerprint}
 lib.rs: pub mod granular
 lib.rs: pub mod hands
 lib.rs: pub mod mechanisms

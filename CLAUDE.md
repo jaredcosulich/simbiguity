@@ -20,7 +20,10 @@ education. Work is driven by the plans in `.codeyam/plans/` (run them in their
 - **No `wasm-bindgen`, no bundler, no npm dependencies.** The web interface is a
   hand-written `extern "C"` ABI over shared memory (`*-wasm` bridge crates) plus
   small handwritten ES modules in `site/js/`. Bridge exports are plain Rust
-  functions and are unit-tested natively.
+  functions and are unit-tested natively. Bridge exports must use only the
+  C-mappable types listed in `repo-rules/src/bridge_headers.rs`, and
+  `cargo run -p xtask -- headers` regenerates their C headers (alongside
+  `cargo run -p xtask -- exports`).
 - **Rendering is from scratch:** Rust builds a draw-command buffer; a thin JS
   WebGL2 executor replays it. Keep logic out of the JS.
 
@@ -54,8 +57,8 @@ education. Work is driven by the plans in `.codeyam/plans/` (run them in their
   cargo test -p simbiguity-render -p simbiguity-render-wasm -p simbiguity-house-wasm -- --ignored --test-threads=1
   ```
 - Every test that asserts on `Instant::now` or `CpuStopwatch` must be listed in
-  `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`), enforced by
-  `cargo test -p repo-rules`.
+  its owning crate's `timing-inventory.toml` (`crates/<crate>/timing-inventory.toml`
+  or `xtask/timing-inventory.toml`), enforced by `cargo test -p repo-rules`.
 - **Open performance note (ocean 256²):** `ocean_256_step_cost`
   (`crates/simbiguity-waves/src/cascades.rs`) now guards against regressions
   via a ratio against a 6 × 256² reference 2D IFFT loop. Its original 2.0 ms
@@ -67,7 +70,7 @@ education. Work is driven by the plans in `.codeyam/plans/` (run them in their
 
 The crate layers and their rules are in `ARCHITECTURE.md` and enforced by
 `repo-rules/src/architecture_tests.rs` (`cargo test -p repo-rules`); a new crate
-must be added to its layer table.
+must be added to its layer table. Start a new engine with `cargo xtask new-engine <name>`.
 
 - `crates/simbiguity`: umbrella crate re-exporting engines behind features.
 - `crates/simbiguity-<engine>`: one engine per crate; `*-wasm` crates are its

@@ -1,6 +1,9 @@
-// Parsing site/pkg-budget.txt, computing growth vs baseline, and selecting audit targets.
+// Parsing site/pkg-budget/*.txt (or legacy site/pkg-budget.txt), computing growth vs baseline, and selecting audit targets.
 
-/** Parse `site/pkg-budget.txt` text into ordered `{ file, budgetBytes }` entries. */
+import fs from "node:fs";
+import path from "node:path";
+
+/** Parse budget text into ordered `{ file, budgetBytes }` entries. */
 export function parseBudgetFile(text) {
   if (typeof text !== "string") {
     throw new TypeError("Budget file content must be a string");
@@ -16,6 +19,30 @@ export function parseBudgetFile(text) {
     entries.push({ file: parts[0], budgetBytes: Number(parts[1]) });
   }
   return entries;
+}
+
+/**
+ * Load ordered `{ file, budgetBytes }` entries from either a directory of
+ * per-bundle `*.txt` files (sorted by filename) or a single budget file.
+ */
+export function loadBudgetEntries(budgetPath) {
+  const stat = fs.statSync(budgetPath);
+  if (stat.isDirectory()) {
+    const files = fs
+      .readdirSync(budgetPath)
+      .filter((name) => name.endsWith(".txt"))
+      .sort();
+    if (files.length === 0) {
+      throw new Error(`No budget files found in ${budgetPath}`);
+    }
+    const entries = [];
+    for (const file of files) {
+      const text = fs.readFileSync(path.join(budgetPath, file), "utf8");
+      entries.push(...parseBudgetFile(text));
+    }
+    return entries;
+  }
+  return parseBudgetFile(fs.readFileSync(budgetPath, "utf8"));
 }
 
 /** Compute byte and percentage growth between `currentBytes` and `baselineBytes`. */

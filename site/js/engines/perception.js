@@ -1,34 +1,15 @@
 // perception.js — browser API for simbiguity-perception-wasm.
 
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./perception.exports.js";
+
+export { EXPORTS };
 
 /** Export prefix of the perception bridge. */
 export const ENGINE = "perception";
 
 /** Browser ABI version spoken by this module (`perception_abi_version`). */
 export const ABI_VERSION = 1;
-
-/** Every export of `simbiguity_perception_wasm.wasm`, checked at load time. */
-export const EXPORTS = Object.freeze([
-  "perception_abi_version",
-  "perception_alloc_f64",
-  "perception_donders_from_samples",
-  "perception_free_f64",
-  "perception_last_error_len",
-  "perception_last_error_ptr",
-  "perception_out_len",
-  "perception_out_ptr",
-  "perception_reaction_eval",
-  "perception_retinotopy_compare",
-  "perception_retinotopy_forward",
-  "perception_retinotopy_inverse",
-  "perception_retinotopy_point",
-  "perception_sdt_eval",
-  "perception_sdt_from_rates",
-  "perception_staircase_replay",
-  "perception_staircase_run",
-  "perception_weber_eval",
-]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 

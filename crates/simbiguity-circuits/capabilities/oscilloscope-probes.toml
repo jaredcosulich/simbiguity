@@ -1,0 +1,16 @@
+[[capability]]
+name = "Oscilloscope probes"
+description = "Fixed-capacity ring buffers that record voltage and current over time for plotting."
+model = "A probe samples one voltage or current once per simulation step into a ring buffer of fixed capacity, keeping the most recent samples."
+assumptions = [
+    "Probes are ideal meters: measuring never changes the circuit.",
+    "The sample rate is the step rate, so a signal faster than half of it is aliased.",
+]
+valid_range = "Signals slower than half the step rate; the window lasts capacity × dt seconds."
+references = [
+    { title = "Shannon, Communication in the Presence of Noise (Proceedings of the IRE, 1949)", url = "https://doi.org/10.1109/JRPROC.1949.232969" },
+]
+proves = [
+  "tests/ac::series_rlc_at_resonance_draws_r_limited_current",
+  "sim::tests::probe_ring_buffer_keeps_the_newest_samples_oldest_first"
+]

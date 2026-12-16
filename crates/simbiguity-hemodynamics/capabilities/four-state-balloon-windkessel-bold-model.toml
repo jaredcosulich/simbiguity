@@ -1,0 +1,23 @@
+[[capability]]
+name = "Four-state Balloon-Windkessel BOLD model"
+description = "Nonlinear neurovascular coupling turning neural activity into vasodilatory signal s, cerebral blood flow f, venous blood volume v (Grubb exponent alpha = 0.32), deoxyhaemoglobin q, Stephan (2007) BOLD signal at stated field strength B0, and blood volume change in millilitres."
+demo = "demos/hemodynamics/#preset=block"
+model = "Four-state ODE (Buxton 1998; Friston 2000) integrated with fixed-step RK4, coupled to the Stephan et al. (2007) BOLD observation equation and delta_V = (v - 1) * V_rest_ml."
+assumptions = [
+    "Single homogeneous venous balloon compartment; no venous blooming, macrovascular inflow or draining-vein spatial offset.",
+    "Passive venous compliance governed solely by Grubb's steady-state power law v = f^alpha (no viscoelastic stress relaxation).",
+    "Fixed resting oxygen extraction fraction E0 and constant cerebral metabolic rate coupling E(f) = 1 - (1 - E0)^(1/f).",
+]
+valid_range = "Positive time constants (kappa, gamma, tau_0_s), E0 in (0, 1), and RK4 steps up to 0.25 * min(alpha*tau_0, tau_0, 1/kappa, 1/sqrt(gamma))."
+references = [
+    { title = "Buxton, Wong & Frank, Dynamics of blood flow and oxygenation changes during brain activation: The Balloon model, Magnetic Resonance in Medicine 39(6):855-864 (1998)", url = "https://doi.org/10.1002/mrm.1910390602" },
+    { title = "Friston et al., Nonlinear responses in fMRI: The Balloon model, Volterra kernels, and other hemodynamics, NeuroImage 12(4):466-477 (2000)", url = "https://doi.org/10.1006/nimg.2000.0630" },
+    { title = "Sandrone et al., Weighing brain activity with the balance: Angelo Mosso's original manuscripts come to light, Brain 137(2):621-633 (2014)", url = "https://doi.org/10.1093/brain/awt091" },
+]
+proves = [
+    "tests::balloon_rests_at_zero_bold",
+    "tests::balloon_steady_volume_follows_grubb",
+    "tests::balloon_mosso_volume_change_in_millilitres",
+    "tests::balloon_field_strength_and_snapshot_replay",
+    "tests::same_inputs_same_response",
+]

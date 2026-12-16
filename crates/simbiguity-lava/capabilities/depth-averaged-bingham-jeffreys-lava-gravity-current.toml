@@ -1,0 +1,20 @@
+[[capability]]
+name = "Depth-averaged Bingham–Jeffreys lava gravity current"
+description = "Lubrication-theory depth-averaged viscous sheet flow (Jeffreys velocity ρgH²sinα/(3μ)) with a yield stress τy that halts thin layers below critical yield thickness hc = τy/(ρg sinα), forming self-confined levées and stalling fronts."
+demo = "demos/lava/#scene=channel"
+model = "Hulme (1974) / Griffiths (2000) depth-averaged Bingham plastic gravity current over arbitrary terrain heightfields with explicit CFL-guarded finite-volume conservation."
+assumptions = [
+    "Inertia-free laminar creeping flow (Reynolds number Re << 1) with hydrostatic pressure normal to the bed.",
+    "Depth-averaged core temperature and effective rheology per grid cell.",
+]
+valid_range = "Any finite heightfield of at least 2 × 2 cells, positive cell spacing, positive density and viscosity, non-negative yield stress."
+references = [
+    { title = "Jeffreys, The flow of water in an inclined channel of rectangular section, Phil. Mag. 49 (1925)", url = "https://doi.org/10.1080/14786442508634662" },
+    { title = "Hulme, The interpretation of lava flow morphology, Geophys. J. R. Astron. Soc. 39 (1974)", url = "https://doi.org/10.1111/j.1365-246X.1974.tb05460.x" },
+    { title = "Griffiths, The dynamics of lava flows, Annu. Rev. Fluid Mech. 32 (2000)", url = "https://doi.org/10.1146/annurev.fluid.32.1.477" },
+]
+proves = [
+    "tests/acceptance::jeffreys_sheet_velocity",
+    "tests/acceptance::flow_stops_at_yield_thickness",
+    "tests/acceptance::lava_volume_conserved",
+]

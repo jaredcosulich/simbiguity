@@ -1,0 +1,28 @@
+[package]
+name = "simbiguity-epidemics"
+description = "Epidemic spread on contact networks and populations: deterministic SIR and SEIR compartments, exact Kermack-McKendrick final size and herd immunity threshold, seeded stochastic Gillespie SIR, Erdős-Rényi / Barabási-Albert / Watts-Strogatz contact networks, and vaccination, isolation and distancing interventions."
+readme = "README.md"
+keywords = ["simulation", "epidemics", "sir", "seir", "no-std"]
+categories = ["simulation", "science", "no-std"]
+include = ["src/**", "examples/**", "Cargo.toml", "README.md"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[package.metadata.docs.rs]
+features = ["std"]
+
+[features]
+default = ["std"]
+std = ["simbiguity-math/std", "simbiguity-core/std"]
+
+[dependencies]
+simbiguity-math = { path = "../simbiguity-math", version = "0.3.0", default-features = false }
+simbiguity-core = { path = "../simbiguity-core", version = "0.3.0", default-features = false }
+
+[[example]]
+name = "epidemics_quickstart"
+test = true

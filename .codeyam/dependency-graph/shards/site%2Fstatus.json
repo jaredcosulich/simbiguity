@@ -217,6 +217,16 @@
     "site/status/dom.js::el": {
       "filePath": "site/status/dom.js",
       "importedBy": [
+        "site/js/home/gallery.js::mountGallery",
+        "site/js/home/gallery.js::renderEmptyGalleryState",
+        "site/js/home/gallery.js::renderSubjectChips",
+        "site/js/home/gallery.js::renderSubjectGroupSection",
+        "site/js/home/hero.js::createHeroLiveFrame",
+        "site/js/home/hero.js::mountHero",
+        "site/js/home/hero.js::renderHeroControls",
+        "site/js/home/hero.js::renderHeroDots",
+        "site/js/home/hero.js::renderHeroSlides",
+        "site/js/home/stats.js::renderStatStrip",
         "site/status/assumption-list.js::renderAssumptionList",
         "site/status/bench-section.js::renderBench",
         "site/status/bench-section.js::renderBenchRow",
@@ -250,7 +260,11 @@
         "site/status/tests-section.js::renderTests",
         "site/status/tests-table.js::renderTestsTable",
         "site/status/unproven-note.js::renderUnprovenNote",
-        "site/status/valid-range.js::renderValidRange"
+        "site/status/valid-range.js::renderValidRange",
+        "site/status/validation-section.js::renderCurveDetails",
+        "site/status/validation-section.js::renderSource",
+        "site/status/validation-section.js::renderValidationRow",
+        "site/status/validation-section.js::renderValidationTable"
       ],
       "imports": [],
       "name": "el"
@@ -306,6 +320,7 @@
     "site/status/lazy-demos.js::observeDemo": {
       "filePath": "site/status/lazy-demos.js",
       "importedBy": [
+        "site/js/home/hero.js::mountHero",
         "site/status/demo-embed.js::renderDemo"
       ],
       "imports": [
@@ -391,7 +406,8 @@
         "site/status/card-header.js::renderCardHeader",
         "site/status/crate-row.js::renderCrateRow",
         "site/status/realism-section.js::renderRealismRow",
-        "site/status/test-row.js::renderTestRow"
+        "site/status/test-row.js::renderTestRow",
+        "site/status/validation-section.js::renderValidationRow"
       ],
       "imports": [
         "site/status/dom.js::el"
@@ -439,7 +455,11 @@
       "importedBy": [
         "site/status/realism-section.js::formatFlip",
         "site/status/realism-section.js::renderComparison",
-        "site/status/realism-section.js::renderRealismRow"
+        "site/status/realism-section.js::renderRealismRow",
+        "site/status/validation-section.js::formatError",
+        "site/status/validation-section.js::formatMeasured",
+        "site/status/validation-section.js::formatPublished",
+        "site/status/validation-section.js::renderCurveDetails"
       ],
       "imports": [],
       "name": "formatFixed"
@@ -499,7 +519,9 @@
     },
     "site/status/realism-section.js::renderRealismComparisons": {
       "filePath": "site/status/realism-section.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/home/home.js::renderRealismTeaser"
+      ],
       "imports": [
         "site/status/dom.js::el",
         "site/status/realism-section.js::renderComparison"
@@ -604,6 +626,7 @@
     "site/status/report-view.js::demoEmbedUrl": {
       "filePath": "site/status/report-view.js",
       "importedBy": [
+        "site/js/home/hero.js::heroEmbedUrl",
         "site/status/demo-embed.js::renderDemo",
         "site/status/report-view.test.js::__file_root__"
       ],
@@ -768,7 +791,8 @@
         "site/status/capabilities-section.js::renderCapabilities",
         "site/status/crates-section.js::renderCrates",
         "site/status/realism-section.js::__file_root__",
-        "site/status/tests-section.js::renderTests"
+        "site/status/tests-section.js::renderTests",
+        "site/status/validation-section.js::renderValidation"
       ],
       "imports": [
         "site/status/dom.js::el"
@@ -819,7 +843,8 @@
         "site/status/report-view.js::parseFilters",
         "site/status/report-view.js::reportUrl",
         "site/status/status.js::root",
-        "site/status/tests-section.js::renderTests"
+        "site/status/tests-section.js::renderTests",
+        "site/status/validation-section.js::renderValidation"
       ],
       "name": "main"
     },
@@ -924,6 +949,156 @@
         "site/status/dom.js::el"
       ],
       "name": "renderValidRange"
+    },
+    "site/status/validation-section.js::__file_root__": {
+      "filePath": "site/status/validation-section.js",
+      "importedBy": [
+        "site/status/validation-section.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/status/validation-section.js::datasetHref": {
+      "filePath": "site/status/validation-section.js",
+      "importedBy": [
+        "site/status/validation-section.js::renderValidationRow"
+      ],
+      "imports": [],
+      "name": "datasetHref"
+    },
+    "site/status/validation-section.js::formatError": {
+      "filePath": "site/status/validation-section.js",
+      "importedBy": [
+        "site/status/validation-section.js::renderValidationRow"
+      ],
+      "imports": [
+        "site/status/realism-section.js::formatFixed"
+      ],
+      "name": "formatError"
+    },
+    "site/status/validation-section.js::formatMeasured": {
+      "filePath": "site/status/validation-section.js",
+      "importedBy": [
+        "site/status/validation-section.js::renderValidationRow"
+      ],
+      "imports": [
+        "site/status/realism-section.js::formatFixed",
+        "site/status/validation-section.js::unitSuffix"
+      ],
+      "name": "formatMeasured"
+    },
+    "site/status/validation-section.js::formatPublished": {
+      "filePath": "site/status/validation-section.js",
+      "importedBy": [
+        "site/status/validation-section.js::renderSource"
+      ],
+      "imports": [
+        "site/status/realism-section.js::formatFixed",
+        "site/status/validation-section.js::unitSuffix"
+      ],
+      "name": "formatPublished"
+    },
+    "site/status/validation-section.js::isValidationEntry": {
+      "filePath": "site/status/validation-section.js",
+      "importedBy": [
+        "site/status/validation-section.js::loadValidation"
+      ],
+      "imports": [],
+      "name": "isValidationEntry"
+    },
+    "site/status/validation-section.js::loadValidation": {
+      "filePath": "site/status/validation-section.js",
+      "importedBy": [],
+      "imports": [
+        "site/status/validation-section.js::isValidationEntry"
+      ],
+      "name": "loadValidation"
+    },
+    "site/status/validation-section.js::pillForValidation": {
+      "filePath": "site/status/validation-section.js",
+      "importedBy": [
+        "site/status/validation-section.js::renderValidationRow"
+      ],
+      "imports": [],
+      "name": "pillForValidation"
+    },
+    "site/status/validation-section.js::renderCurveDetails": {
+      "filePath": "site/status/validation-section.js",
+      "importedBy": [
+        "site/status/validation-section.js::renderValidationRow"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/realism-section.js::formatFixed"
+      ],
+      "name": "renderCurveDetails"
+    },
+    "site/status/validation-section.js::renderSource": {
+      "filePath": "site/status/validation-section.js",
+      "importedBy": [
+        "site/status/validation-section.js::renderValidationRow"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/validation-section.js::formatPublished"
+      ],
+      "name": "renderSource"
+    },
+    "site/status/validation-section.js::renderValidation": {
+      "filePath": "site/status/validation-section.js",
+      "importedBy": [
+        "site/status/status.js::main"
+      ],
+      "imports": [
+        "site/status/section-intro.js::renderSectionIntro",
+        "site/status/validation-section.js::renderValidationTable"
+      ],
+      "name": "renderValidation"
+    },
+    "site/status/validation-section.js::renderValidationRow": {
+      "filePath": "site/status/validation-section.js",
+      "importedBy": [
+        "site/status/validation-section.js::renderValidationTable"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/pill.js::renderPill",
+        "site/status/validation-section.js::datasetHref",
+        "site/status/validation-section.js::formatError",
+        "site/status/validation-section.js::formatMeasured",
+        "site/status/validation-section.js::pillForValidation",
+        "site/status/validation-section.js::renderCurveDetails",
+        "site/status/validation-section.js::renderSource"
+      ],
+      "name": "renderValidationRow"
+    },
+    "site/status/validation-section.js::renderValidationTable": {
+      "filePath": "site/status/validation-section.js",
+      "importedBy": [
+        "site/status/validation-section.js::renderValidation"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/validation-section.js::renderValidationRow"
+      ],
+      "name": "renderValidationTable"
+    },
+    "site/status/validation-section.js::unitSuffix": {
+      "filePath": "site/status/validation-section.js",
+      "importedBy": [
+        "site/status/validation-section.js::formatMeasured",
+        "site/status/validation-section.js::formatPublished"
+      ],
+      "imports": [],
+      "name": "unitSuffix"
+    },
+    "site/status/validation-section.test.js::__file_root__": {
+      "filePath": "site/status/validation-section.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/status/validation-section.js::__file_root__"
+      ],
+      "name": "__file_root__"
     }
   },
   "files": {
@@ -1047,6 +1222,9 @@
     },
     "site/status/dom.js": {
       "importedBy": [
+        "site/js/home/gallery.js",
+        "site/js/home/hero.js",
+        "site/js/home/stats.js",
         "site/status/assumption-list.js",
         "site/status/bench-section.js",
         "site/status/build-line.js",
@@ -1075,7 +1253,8 @@
         "site/status/tests-section.js",
         "site/status/tests-table.js",
         "site/status/unproven-note.js",
-        "site/status/valid-range.js"
+        "site/status/valid-range.js",
+        "site/status/validation-section.js"
       ],
       "imports": []
     },
@@ -1103,6 +1282,7 @@
     },
     "site/status/lazy-demos.js": {
       "importedBy": [
+        "site/js/home/hero.js",
         "site/status/demo-embed.js"
       ],
       "imports": []
@@ -1160,7 +1340,8 @@
         "site/status/card-header.js",
         "site/status/crate-row.js",
         "site/status/realism-section.js",
-        "site/status/test-row.js"
+        "site/status/test-row.js",
+        "site/status/validation-section.js"
       ],
       "imports": [
         "site/status/dom.js"
@@ -1188,8 +1369,10 @@
     },
     "site/status/realism-section.js": {
       "importedBy": [
+        "site/js/home/home.js",
         "site/status/realism-section.test.js",
-        "site/status/status.js"
+        "site/status/status.js",
+        "site/status/validation-section.js"
       ],
       "imports": [
         "site/status/dom.js",
@@ -1215,6 +1398,7 @@
     },
     "site/status/report-view.js": {
       "importedBy": [
+        "site/js/home/hero.js",
         "site/status/build-line.js",
         "site/status/capabilities-section.js",
         "site/status/capability-card.js",
@@ -1244,7 +1428,8 @@
         "site/status/capabilities-section.js",
         "site/status/crates-section.js",
         "site/status/realism-section.js",
-        "site/status/tests-section.js"
+        "site/status/tests-section.js",
+        "site/status/validation-section.js"
       ],
       "imports": [
         "site/status/dom.js"
@@ -1280,7 +1465,8 @@
         "site/status/load-report.js",
         "site/status/realism-section.js",
         "site/status/report-view.js",
-        "site/status/tests-section.js"
+        "site/status/tests-section.js",
+        "site/status/validation-section.js"
       ]
     },
     "site/status/test-description.js": {
@@ -1349,6 +1535,24 @@
       "imports": [
         "site/status/card-section.js",
         "site/status/dom.js"
+      ]
+    },
+    "site/status/validation-section.js": {
+      "importedBy": [
+        "site/status/status.js",
+        "site/status/validation-section.test.js"
+      ],
+      "imports": [
+        "site/status/dom.js",
+        "site/status/pill.js",
+        "site/status/realism-section.js",
+        "site/status/section-intro.js"
+      ]
+    },
+    "site/status/validation-section.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/status/validation-section.js"
       ]
     }
   }

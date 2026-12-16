@@ -1,0 +1,16 @@
+[[capability]]
+name = "Stochastic Gillespie SIR for finite populations"
+description = "Seeded exact continuous-time Markov chain SIR (modified next-reaction Gillespie algorithm) capturing early stochastic fade-outs near R0 = 1 and outbreak-size variability in small towns."
+demo = "demos/epidemics/#scene=fizzle"
+model = "Gillespie (1977) / Gibson & Bruck (2000) exact continuous-time Markov chain SIR driven by simbiguity-core's deterministic PCG32 Rng."
+assumptions = [
+    "Well-mixed discrete individuals with exponentially distributed inter-event waiting times.",
+]
+valid_range = "Positive integer population N >= 1, non-negative beta, positive gamma."
+references = [
+    { title = "Gillespie, Exact stochastic simulation of coupled chemical reactions, J. Phys. Chem. 81 (1977)", url = "https://doi.org/10.1021/j100540a008" },
+]
+proves = [
+    "tests/acceptance::gillespie_outbreaks_fizzle_near_threshold",
+    "tests/acceptance::epidemics_deterministic",
+]

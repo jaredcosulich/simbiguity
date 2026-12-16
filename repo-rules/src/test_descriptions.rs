@@ -53,8 +53,14 @@ pub fn scan_source(
     let mut pending_test = false;
     let mut pending_path: Option<String> = None;
     let mut test_attr_line = 0;
+    let mut raw_hashes: Option<usize> = None;
 
     for (i, raw) in lines.iter().enumerate() {
+        let was_in_raw = raw_hashes.is_some();
+        update_raw_string_state(raw, &mut raw_hashes);
+        if was_in_raw {
+            continue;
+        }
         let line = raw.trim();
         if let Some(p) = path_attribute(line) {
             pending_path = Some(p);
@@ -283,6 +289,80 @@ fn brace_delta(line: &str) -> i32 {
         }
     }
     delta
+}
+
+/// Advances multiline raw-string (`r#"..."#`) state across one source line so
+/// `#[test]` / `mod` lines inside raw-string test fixtures are not scanned as
+/// real declarations.
+fn update_raw_string_state(line: &str, raw_hashes: &mut Option<usize>) {
+    let bytes = line.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if let Some(h) = *raw_hashes {
+            if let Some(end) = find_raw_close(bytes, i, h) {
+                *raw_hashes = None;
+                i = end;
+            } else {
+                return;
+            }
+            continue;
+        }
+        if bytes[i] == b'/' && bytes.get(i + 1) == Some(&b'/') {
+            return;
+        }
+        if bytes[i] == b'"' {
+            i += 1;
+            while i < bytes.len() {
+                if bytes[i] == b'\\' {
+                    i += 2;
+                } else if bytes[i] == b'"' {
+                    i += 1;
+                    break;
+                } else {
+                    i += 1;
+                }
+            }
+            continue;
+        }
+        if bytes[i] == b'r' && is_raw_prefix_start(bytes, i) {
+            let mut j = i + 1;
+            while j < bytes.len() && bytes[j] == b'#' {
+                j += 1;
+            }
+            if bytes.get(j) == Some(&b'"') {
+                *raw_hashes = Some(j - (i + 1));
+                i = j + 1;
+                continue;
+            }
+        }
+        i += 1;
+    }
+}
+
+fn is_raw_prefix_start(bytes: &[u8], r_idx: usize) -> bool {
+    let is_ident = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
+    if r_idx == 0 {
+        return true;
+    }
+    let prev = bytes[r_idx - 1];
+    if prev == b'b' {
+        return r_idx == 1 || !is_ident(bytes[r_idx - 2]);
+    }
+    !is_ident(prev)
+}
+
+fn find_raw_close(bytes: &[u8], start: usize, hashes: usize) -> Option<usize> {
+    let mut i = start;
+    while i < bytes.len() {
+        if bytes[i] == b'"'
+            && i + 1 + hashes <= bytes.len()
+            && bytes[i + 1..i + 1 + hashes].iter().all(|&b| b == b'#')
+        {
+            return Some(i + 1 + hashes);
+        }
+        i += 1;
+    }
+    None
 }
 
 #[cfg(test)]

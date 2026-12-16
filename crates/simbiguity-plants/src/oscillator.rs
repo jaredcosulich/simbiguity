@@ -114,6 +114,11 @@ impl WoodProperties {
                 density_kg_m3: 600.0,
                 damping_ratio: 0.11,
             },
+            SpeciesKind::Beech => Self {
+                youngs_modulus_pa: 13.8e9,
+                density_kg_m3: 710.0,
+                damping_ratio: 0.08,
+            },
         }
     }
 }

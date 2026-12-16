@@ -1,0 +1,15 @@
+[[capability]]
+name = "Sampling fields between engines"
+description = "Engines exchange spatial 2D scalar and vector fields through shared static-dispatch traits and a single cell-centred bilinear grid convention, without ever depending on each other."
+model = "Row-major cell-centred grids where index row * width + col sits at world coordinates ((col + 0.5) * cell_size_m, (row + 0.5) * cell_size_m), bilinearly interpolated between centres and clamped outside, with rasterize helpers bridging back to plain slices."
+assumptions = [
+    "Horizontal coordinates are world metres in simbiguity's Y-up frame (+X East, +Z South).",
+    "GridField2 matches simbiguity-wind's bilinear sampler bit-for-bit across the domain, so adopting the shared adapter never shifts a golden fingerprint.",
+    "Fields use static dispatch (&impl ScalarField2 / &impl VectorField2) with no dynamic allocation in sample(), keeping every engine #![no_std] + alloc and WASM-friendly.",
+]
+valid_range = "Any grid with width >= 1, height >= 1, finite positive cell_size_m, and values.len() == width * height; out-of-bounds world coordinates clamp to edge cell centres."
+references = [
+    { title = "Simbiguity Architecture and Layering Rules", url = "https://github.com/jaredcosulich/simbiguity/blob/main/ARCHITECTURE.md" },
+    { title = "Simbiguity Engine Coupling Cookbook", url = "https://github.com/jaredcosulich/simbiguity/blob/main/docs/coupling.md" },
+]
+proves = ["field::tests"]

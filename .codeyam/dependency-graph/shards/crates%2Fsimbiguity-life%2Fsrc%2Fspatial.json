@@ -1,0 +1,1746 @@
+{
+  "entities": {
+    "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/spatial_view/presets.rs::build_preset",
+        "crates/simbiguity-life/src/lib.rs::__file_root__",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::dynamics",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::new",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::with_dynamics",
+        "crates/simbiguity-life/src/spatial.rs::SpatialState",
+        "crates/simbiguity-life/src/spatial.rs::SpatialState::dynamics",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::validate",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::step_reaction_only",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::fisher_invasion_wave_speed",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::garden_spatial_match_and_validation_errors",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::no_diffusion_matches_point_model",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::populations_conserved_by_diffusion",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::refuge_raises_minimum_prey",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::seasonal_migration_follows_habitat_gradient",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/garden.rs::GardenParams",
+        "crates/simbiguity-life/src/populations.rs::LotkaVolterraParams",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::DiffusionOnly",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::Garden",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::Logistic",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::LotkaVolterra",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::RosenzweigMacArthur",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::validate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::validate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::validate"
+      ],
+      "name": "LocalDynamics"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::DiffusionOnly": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::validate"
+      ],
+      "imports": [],
+      "name": "LocalDynamics::DiffusionOnly"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::Garden": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::validate"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/garden.rs::GardenParams"
+      ],
+      "name": "LocalDynamics::Garden"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::Logistic": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::validate"
+      ],
+      "imports": [],
+      "name": "LocalDynamics::Logistic"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::LotkaVolterra": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::validate"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/populations.rs::LotkaVolterraParams"
+      ],
+      "name": "LocalDynamics::LotkaVolterra"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::RosenzweigMacArthur": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::validate"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams"
+      ],
+      "name": "LocalDynamics::RosenzweigMacArthur"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::validate": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::validate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::validate"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::DiffusionOnly",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::Garden",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::Logistic",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::LotkaVolterra",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::RosenzweigMacArthur",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::validate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::validate"
+      ],
+      "inherentMethod": true,
+      "name": "LocalDynamics::validate",
+      "namedMethods": [
+        "is_finite",
+        "validate"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/spatial_view/presets.rs::PointBaseline",
+        "crates/simbiguity-life-wasm/src/spatial_view/presets.rs::PointBaseline::rm",
+        "crates/simbiguity-life-wasm/src/spatial_view/presets.rs::build_preset",
+        "crates/simbiguity-life/src/lib.rs::__file_root__",
+        "crates/simbiguity-life/src/spatial.rs::__file_root__",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::RosenzweigMacArthur",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::rm_rk4",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::garden_spatial_match_and_validation_errors",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::refuge_raises_minimum_prey",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/error.rs::check_all_pos",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::validate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::conversion",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::equilibrium",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::half_saturation",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::predation_rate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::predator_mortality",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::prey_growth",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::spirals",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::validate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::validate"
+      ],
+      "name": "RosenzweigMacArthurParams"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::conversion": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::equilibrium",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::spirals",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::validate"
+      ],
+      "imports": [],
+      "name": "RosenzweigMacArthurParams::conversion"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::equilibrium": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::conversion",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::half_saturation",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::predation_rate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::predator_mortality",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::prey_growth"
+      ],
+      "inherentMethod": true,
+      "name": "RosenzweigMacArthurParams::equilibrium"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::half_saturation": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::equilibrium",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::spirals",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::validate"
+      ],
+      "imports": [],
+      "name": "RosenzweigMacArthurParams::half_saturation"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::predation_rate": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::equilibrium",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::spirals",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::validate"
+      ],
+      "imports": [],
+      "name": "RosenzweigMacArthurParams::predation_rate"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::predator_mortality": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::equilibrium",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::spirals",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::validate"
+      ],
+      "imports": [],
+      "name": "RosenzweigMacArthurParams::predator_mortality"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::prey_growth": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::equilibrium",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::spirals",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::validate"
+      ],
+      "imports": [],
+      "name": "RosenzweigMacArthurParams::prey_growth"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::spirals": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::conversion",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::half_saturation",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::predation_rate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::predator_mortality",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::prey_growth"
+      ],
+      "inherentMethod": true,
+      "name": "RosenzweigMacArthurParams::spirals"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::validate": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::validate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::validate"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/error.rs::check_all_pos",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::validate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::conversion",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::half_saturation",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::predation_rate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::predator_mortality",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::prey_growth",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::validate"
+      ],
+      "inherentMethod": true,
+      "name": "RosenzweigMacArthurParams::validate"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/spatial_view/presets.rs::build_preset",
+        "crates/simbiguity-life/src/lib.rs::__file_root__",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::new",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::species",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::with_dynamics",
+        "crates/simbiguity-life/src/spatial.rs::SpatialState",
+        "crates/simbiguity-life/src/spatial.rs::SpatialState::species",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_stochastic_substep",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_transport_substep",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::fisher_invasion_wave_speed",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::garden_spatial_match_and_validation_errors",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::no_diffusion_matches_point_model",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::populations_conserved_by_diffusion",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::refuge_raises_minimum_prey",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::seasonal_migration_follows_habitat_gradient",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::stochastic_noise_determinism_queries_and_traits"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/error.rs::check_non_neg",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::validate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::validate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::advection",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::diffusion",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::initial_density",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::new",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::predator",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::prey",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::role",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::validate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole::Predator",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole::Prey"
+      ],
+      "name": "SpeciesConfig"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::advection": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::new",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::predator",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::prey",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::validate"
+      ],
+      "imports": [],
+      "name": "SpeciesConfig::advection"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::diffusion": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::new",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::predator",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::prey",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::validate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::fisher_wave_speed"
+      ],
+      "imports": [],
+      "name": "SpeciesConfig::diffusion"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::initial_density": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::new",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::predator",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::prey",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::validate"
+      ],
+      "imports": [],
+      "name": "SpeciesConfig::initial_density"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::new": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::validate"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/error.rs::check_non_neg",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::advection",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::diffusion",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::initial_density",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::role",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole"
+      ],
+      "inherentMethod": true,
+      "name": "SpeciesConfig::new"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::predator": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::advection",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::diffusion",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::initial_density",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::role",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole::Predator"
+      ],
+      "inherentMethod": true,
+      "name": "SpeciesConfig::predator"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::prey": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::advection",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::diffusion",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::initial_density",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::role",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole::Prey"
+      ],
+      "inherentMethod": true,
+      "name": "SpeciesConfig::prey"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::role": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::new",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::predator",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::prey",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::validate"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole"
+      ],
+      "name": "SpeciesConfig::role"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::validate": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::validate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::validate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::validate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams::validate",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::advection",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::diffusion",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::initial_density",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::new",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::role"
+      ],
+      "inherentMethod": true,
+      "name": "SpeciesConfig::validate",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/spatial_view/render.rs::render_rgba",
+        "crates/simbiguity-life/src/lib.rs::__file_root__",
+        "crates/simbiguity-life/src/spatial.rs::__file_root__",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::new",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::predator",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::prey",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::role",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::add_refuge",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::release",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::release_patch",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::set_cell_density",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_stochastic_substep",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_transport_substep",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::garden_spatial_match_and_validation_errors"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole::Predator",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole::Prey",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole::TopPredator"
+      ],
+      "name": "SpeciesRole"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole::Predator": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::predator",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole"
+      ],
+      "imports": [],
+      "name": "SpeciesRole::Predator"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole::Prey": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::prey",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole"
+      ],
+      "imports": [],
+      "name": "SpeciesRole::Prey"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole::TopPredator": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole"
+      ],
+      "imports": [],
+      "name": "SpeciesRole::TopPredator"
+    },
+    "crates/simbiguity-life/src/spatial/dynamics.rs::fisher_wave_speed": {
+      "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/spatial_view/readouts.rs::write_spatial_readouts",
+        "crates/simbiguity-life/src/lib.rs::__file_root__",
+        "crates/simbiguity-life/src/spatial.rs::__file_root__",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::fisher_invasion_wave_speed"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::diffusion",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "fisher_wave_speed",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/spatial_view/presets.rs::build_preset",
+        "crates/simbiguity-life-wasm/src/spatial_view/presets.rs::seasonal_habitat",
+        "crates/simbiguity-life/src/lib.rs::__file_root__",
+        "crates/simbiguity-life/src/spatial.rs::SpatialInput",
+        "crates/simbiguity-life/src/spatial.rs::SpatialInput::SetHabitat",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::habitat",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::new",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::with_dynamics",
+        "crates/simbiguity-life/src/spatial.rs::SpatialState",
+        "crates/simbiguity-life/src/spatial.rs::SpatialState::habitat",
+        "crates/simbiguity-life/src/spatial/habitat.rs::face_conductance",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::set_habitat",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::update_habitat_with",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_garden_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_logistic_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_lv_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::step_reaction_only",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::rebuild",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_axis_fluxes",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_stochastic_substep",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_transport_substep",
+        "crates/simbiguity-life/src/spatial/transport.rs::rebuild_axis",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::fisher_invasion_wave_speed",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::garden_spatial_match_and_validation_errors",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::no_diffusion_matches_point_model",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::populations_conserved_by_diffusion",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::refuge_raises_minimum_prey",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::seasonal_migration_follows_habitat_gradient",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::stochastic_noise_determinism_queries_and_traits"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::barrier",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::carrying_capacity",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::is_barrier",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::movement_cost",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::new",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::uniform",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::validate",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::new"
+      ],
+      "name": "HabitatCell"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::barrier": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::carrying_capacity",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::movement_cost"
+      ],
+      "inherentMethod": true,
+      "name": "HabitatCell::barrier"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::carrying_capacity": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::barrier",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::new",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::uniform",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::validate"
+      ],
+      "imports": [],
+      "name": "HabitatCell::carrying_capacity"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::is_barrier": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/habitat.rs::face_conductance"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::movement_cost"
+      ],
+      "inherentMethod": true,
+      "name": "HabitatCell::is_barrier",
+      "namedMethods": [
+        "is_infinite"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::movement_cost": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::barrier",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::is_barrier",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::new",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::uniform",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::validate",
+        "crates/simbiguity-life/src/spatial/habitat.rs::face_conductance"
+      ],
+      "imports": [],
+      "name": "HabitatCell::movement_cost"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::new": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::validate",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::new"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::carrying_capacity",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::movement_cost",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::new"
+      ],
+      "inherentMethod": true,
+      "name": "HabitatCell::new",
+      "namedMethods": [
+        "is_finite",
+        "is_nan"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::uniform": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::carrying_capacity",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::movement_cost"
+      ],
+      "inherentMethod": true,
+      "name": "HabitatCell::uniform"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::validate": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::carrying_capacity",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::movement_cost",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::new",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::new"
+      ],
+      "inherentMethod": true,
+      "name": "HabitatCell::validate",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/spatial_view/presets.rs::build_preset",
+        "crates/simbiguity-life-wasm/src/spatial_view/presets.rs::grazing_peak_z",
+        "crates/simbiguity-life-wasm/src/spatial_view/presets.rs::seasonal_habitat",
+        "crates/simbiguity-life/src/lib.rs::__file_root__",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::grid",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::new",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::with_dynamics",
+        "crates/simbiguity-life/src/spatial.rs::SpatialState",
+        "crates/simbiguity-life/src/spatial.rs::SpatialState::grid",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::rebuild",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_transport_substep",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::fisher_invasion_wave_speed",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::garden_spatial_match_and_validation_errors",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::no_diffusion_matches_point_model",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::populations_conserved_by_diffusion",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::refuge_raises_minimum_prey",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::seasonal_migration_follows_habitat_gradient",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::stochastic_noise_determinism_queries_and_traits"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::new",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::cell_area",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::cell_center",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::cell_size",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::depth",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::index",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::is_empty",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::len",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::new",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::nx",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::nz",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::origin_x",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::origin_z",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::width",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::with_origin",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::world_to_cell"
+      ],
+      "name": "HabitatGrid"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::cell_area": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::cell_size"
+      ],
+      "inherentMethod": true,
+      "name": "HabitatGrid::cell_area"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::cell_center": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::cell_size",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::origin_x",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::origin_z"
+      ],
+      "inherentMethod": true,
+      "name": "HabitatGrid::cell_center"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::cell_size": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::cell_area",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::cell_center",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::depth",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::new",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::width",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::world_to_cell"
+      ],
+      "imports": [],
+      "name": "HabitatGrid::cell_size"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::depth": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::cell_size",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::nz"
+      ],
+      "inherentMethod": true,
+      "name": "HabitatGrid::depth"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::index": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::nx",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::nz"
+      ],
+      "inherentMethod": true,
+      "name": "HabitatGrid::index"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::is_empty": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::nx",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::nz"
+      ],
+      "inherentMethod": true,
+      "name": "HabitatGrid::is_empty"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::len": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::nx",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::nz"
+      ],
+      "inherentMethod": true,
+      "name": "HabitatGrid::len"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::new": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::new",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::validate",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::new",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::cell_size",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::nx",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::nz",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::origin_x",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::origin_z"
+      ],
+      "inherentMethod": true,
+      "name": "HabitatGrid::new",
+      "namedMethods": [
+        "checked_mul",
+        "is_finite",
+        "is_none"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::nx": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::index",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::is_empty",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::len",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::new",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::width",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::world_to_cell"
+      ],
+      "imports": [],
+      "name": "HabitatGrid::nx"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::nz": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::depth",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::index",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::is_empty",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::len",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::new",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::world_to_cell"
+      ],
+      "imports": [],
+      "name": "HabitatGrid::nz"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::origin_x": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::cell_center",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::new",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::with_origin",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::world_to_cell"
+      ],
+      "imports": [],
+      "name": "HabitatGrid::origin_x"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::origin_z": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::cell_center",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::new",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::with_origin",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::world_to_cell"
+      ],
+      "imports": [],
+      "name": "HabitatGrid::origin_z"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::width": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::cell_size",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::nx"
+      ],
+      "inherentMethod": true,
+      "name": "HabitatGrid::width"
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::with_origin": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::origin_x",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::origin_z"
+      ],
+      "inherentMethod": true,
+      "name": "HabitatGrid::with_origin",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::world_to_cell": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::cell_size",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::nx",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::nz",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::origin_x",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid::origin_z"
+      ],
+      "inherentMethod": true,
+      "name": "HabitatGrid::world_to_cell",
+      "namedMethods": [
+        "is_finite",
+        "min"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs::face_conductance": {
+      "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/transport.rs::rebuild_axis"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::is_barrier",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell::movement_cost"
+      ],
+      "name": "face_conductance",
+      "namedMethods": [
+        "is_barrier"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations": {
+      "filePath": "crates/simbiguity-life/src/spatial/queries.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::add_refuge",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::clear_refuge",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::density_at",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::density_at_vec3",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::mean_density",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::population_in_circle",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::release",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::release_patch",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::set_cell_density",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::set_habitat",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::total",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::update_habitat_with",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "SpatialPopulations"
+    },
+    "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::add_refuge": {
+      "filePath": "crates/simbiguity-life/src/spatial/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole"
+      ],
+      "inherentMethod": true,
+      "name": "SpatialPopulations::add_refuge",
+      "namedMethods": [
+        "enumerate",
+        "index",
+        "iter",
+        "rebuild_faces"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::clear_refuge": {
+      "filePath": "crates/simbiguity-life/src/spatial/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "SpatialPopulations::clear_refuge",
+      "namedMethods": [
+        "index",
+        "rebuild_faces"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::density_at": {
+      "filePath": "crates/simbiguity-life/src/spatial/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::density_at_vec3"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "inherentMethod": true,
+      "name": "SpatialPopulations::density_at",
+      "namedMethods": [
+        "get",
+        "is_finite",
+        "min"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::density_at_vec3": {
+      "filePath": "crates/simbiguity-life/src/spatial/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::density_at",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "SpatialPopulations::density_at_vec3",
+      "namedMethods": [
+        "density_at"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::mean_density": {
+      "filePath": "crates/simbiguity-life/src/spatial/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "SpatialPopulations::mean_density",
+      "namedMethods": [
+        "copied",
+        "get",
+        "is_empty",
+        "iter",
+        "len",
+        "sum"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::population_in_circle": {
+      "filePath": "crates/simbiguity-life/src/spatial/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "SpatialPopulations::population_in_circle",
+      "namedMethods": [
+        "cell_area",
+        "get",
+        "is_finite",
+        "max",
+        "min"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::release": {
+      "filePath": "crates/simbiguity-life/src/spatial/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole"
+      ],
+      "inherentMethod": true,
+      "name": "SpatialPopulations::release",
+      "namedMethods": [
+        "cell_area",
+        "is_barrier",
+        "is_finite",
+        "len",
+        "world_to_cell"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::release_patch": {
+      "filePath": "crates/simbiguity-life/src/spatial/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole"
+      ],
+      "inherentMethod": true,
+      "name": "SpatialPopulations::release_patch",
+      "namedMethods": [
+        "cell_area",
+        "is_barrier",
+        "is_finite",
+        "len"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::set_cell_density": {
+      "filePath": "crates/simbiguity-life/src/spatial/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole"
+      ],
+      "inherentMethod": true,
+      "name": "SpatialPopulations::set_cell_density",
+      "namedMethods": [
+        "index",
+        "is_barrier",
+        "is_finite",
+        "len"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::set_habitat": {
+      "filePath": "crates/simbiguity-life/src/spatial/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::update_habitat_with"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell"
+      ],
+      "inherentMethod": true,
+      "name": "SpatialPopulations::set_habitat",
+      "namedMethods": [
+        "enumerate",
+        "is_barrier",
+        "iter",
+        "len",
+        "rebuild_faces",
+        "validate"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::total": {
+      "filePath": "crates/simbiguity-life/src/spatial/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "SpatialPopulations::total",
+      "namedMethods": [
+        "cell_area",
+        "copied",
+        "get",
+        "iter",
+        "sum"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::update_habitat_with": {
+      "filePath": "crates/simbiguity-life/src/spatial/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs::LifeError",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::set_habitat"
+      ],
+      "inherentMethod": true,
+      "name": "SpatialPopulations::update_habitat_with",
+      "namedMethods": [
+        "len",
+        "push",
+        "set_habitat",
+        "validate",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::POINT_GARDEN_MAX_SUBSTEP_DT": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::step_reaction_only"
+      ],
+      "imports": [],
+      "name": "POINT_GARDEN_MAX_SUBSTEP_DT"
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::POINT_LV_MAX_SUBSTEP_DT": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::step_reaction_only"
+      ],
+      "imports": [],
+      "name": "POINT_LV_MAX_SUBSTEP_DT"
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::SPATIAL_MAX_REACTION_DT": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion",
+        "crates/simbiguity-life/src/spatial/reactions.rs::step_reaction_only"
+      ],
+      "imports": [],
+      "name": "SPATIAL_MAX_REACTION_DT"
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::absorb_garden_extinction": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::step_reaction_only"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/garden.rs::EXTINCTION_THRESHOLD"
+      ],
+      "name": "absorb_garden_extinction"
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::apply_garden_substep": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/garden.rs::GardenParams",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/reactions.rs::garden_rk4"
+      ],
+      "name": "apply_garden_substep",
+      "namedMethods": [
+        "is_barrier",
+        "len",
+        "max"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::apply_logistic_substep": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell"
+      ],
+      "name": "apply_logistic_substep",
+      "namedMethods": [
+        "is_barrier",
+        "len",
+        "max"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::apply_lv_substep": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/populations.rs::LotkaVolterraParams",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/reactions.rs::lv_rk4"
+      ],
+      "name": "apply_lv_substep",
+      "namedMethods": [
+        "is_barrier",
+        "len",
+        "max"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion",
+        "crates/simbiguity-life/src/spatial/reactions.rs::step_reaction_only"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_garden_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_logistic_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_lv_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep"
+      ],
+      "name": "apply_reaction_substep",
+      "namedMethods": [
+        "split_at_mut"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/reactions.rs::batch_inv4",
+        "crates/simbiguity-life/src/spatial/reactions.rs::rm_rk4"
+      ],
+      "name": "apply_rm_substep",
+      "namedMethods": [
+        "is_barrier",
+        "len",
+        "max"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::batch_inv4": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep"
+      ],
+      "imports": [],
+      "name": "batch_inv4"
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::garden_deriv": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::garden_rk4"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/garden.rs::GardenParams"
+      ],
+      "name": "garden_deriv",
+      "namedMethods": [
+        "max"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::garden_rk4": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_garden_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/garden.rs::GardenParams",
+        "crates/simbiguity-life/src/spatial/reactions.rs::garden_deriv"
+      ],
+      "name": "garden_rk4"
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::lv_rk4": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_lv_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/populations.rs::LotkaVolterraParams",
+        "crates/simbiguity-life/src/spatial/reactions.rs::rk4_2d"
+      ],
+      "name": "lv_rk4"
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::rk4_2d": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::lv_rk4",
+        "crates/simbiguity-life/src/spatial/reactions.rs::rm_rk4"
+      ],
+      "imports": [],
+      "name": "rk4_2d"
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::rm_rk4": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams",
+        "crates/simbiguity-life/src/spatial/reactions.rs::rk4_2d"
+      ],
+      "name": "rm_rk4",
+      "namedMethods": [
+        "max"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::step_reaction_only": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::try_step"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/reactions.rs::POINT_GARDEN_MAX_SUBSTEP_DT",
+        "crates/simbiguity-life/src/spatial/reactions.rs::POINT_LV_MAX_SUBSTEP_DT",
+        "crates/simbiguity-life/src/spatial/reactions.rs::SPATIAL_MAX_REACTION_DT",
+        "crates/simbiguity-life/src/spatial/reactions.rs::absorb_garden_extinction",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep"
+      ],
+      "name": "step_reaction_only",
+      "namedMethods": [
+        "iter_mut",
+        "saturating_add"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::faces",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::with_dynamics",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_transport_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::empty",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::max_k_diff",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::pred_uniform_one",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::pred_x",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::pred_z",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_uniform_one",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_x",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_z",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::rebuild",
+        "crates/simbiguity-life/src/spatial/transport.rs::rebuild_axis"
+      ],
+      "name": "FaceConductances"
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::empty": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::max_k_diff",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::pred_uniform_one",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::pred_x",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::pred_z",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_uniform_one",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_x",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_z"
+      ],
+      "inherentMethod": true,
+      "name": "FaceConductances::empty",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::max_k_diff": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::empty",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::rebuild",
+        "crates/simbiguity-life/src/spatial/transport.rs::rebuild_axis"
+      ],
+      "imports": [],
+      "name": "FaceConductances::max_k_diff"
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::pred_uniform_one": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::empty",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::rebuild",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_transport_substep"
+      ],
+      "imports": [],
+      "name": "FaceConductances::pred_uniform_one"
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::pred_x": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::empty",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::rebuild",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_transport_substep"
+      ],
+      "imports": [],
+      "name": "FaceConductances::pred_x"
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::pred_z": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::empty",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::rebuild",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_transport_substep"
+      ],
+      "imports": [],
+      "name": "FaceConductances::pred_z"
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_uniform_one": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::empty",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::rebuild",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_transport_substep"
+      ],
+      "imports": [],
+      "name": "FaceConductances::prey_uniform_one"
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_x": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::empty",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::rebuild",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_transport_substep"
+      ],
+      "imports": [],
+      "name": "FaceConductances::prey_x"
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_z": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::empty",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::rebuild",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_transport_substep"
+      ],
+      "imports": [],
+      "name": "FaceConductances::prey_z"
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::rebuild": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::max_k_diff",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::pred_uniform_one",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::pred_x",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::pred_z",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_uniform_one",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_x",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_z",
+        "crates/simbiguity-life/src/spatial/transport.rs::rebuild_axis"
+      ],
+      "inherentMethod": true,
+      "name": "FaceConductances::rebuild",
+      "namedMethods": [
+        "all",
+        "iter",
+        "saturating_sub"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::STOCHASTIC_EXTINCTION_FLOOR": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_stochastic_substep"
+      ],
+      "imports": [],
+      "name": "STOCHASTIC_EXTINCTION_FLOOR"
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::apply_axis_fluxes": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_transport_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell"
+      ],
+      "name": "apply_axis_fluxes",
+      "namedMethods": [
+        "split_at_mut"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::apply_stochastic_substep": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/transport.rs::STOCHASTIC_EXTINCTION_FLOOR",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "apply_stochastic_substep",
+      "namedMethods": [
+        "enumerate",
+        "is_barrier",
+        "iter_mut",
+        "normal"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::apply_transport_substep": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::pred_uniform_one",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::pred_x",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::pred_z",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_uniform_one",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_x",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_z",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_axis_fluxes"
+      ],
+      "name": "apply_transport_substep",
+      "namedMethods": [
+        "copy_from_slice",
+        "enumerate",
+        "iter",
+        "swap"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::rebuild_axis": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::rebuild"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/habitat.rs::face_conductance",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::max_k_diff"
+      ],
+      "name": "rebuild_axis",
+      "namedMethods": [
+        "abs",
+        "clear",
+        "push",
+        "reserve"
+      ]
+    }
+  },
+  "files": {
+    "crates/simbiguity-life/src/spatial/dynamics.rs": {
+      "declaredBy": [
+        "crates/simbiguity-life/src/spatial.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/spatial_view/presets.rs",
+        "crates/simbiguity-life-wasm/src/spatial_view/presets.rs",
+        "crates/simbiguity-life-wasm/src/spatial_view/presets.rs",
+        "crates/simbiguity-life-wasm/src/spatial_view/readouts.rs",
+        "crates/simbiguity-life-wasm/src/spatial_view/render.rs",
+        "crates/simbiguity-life/src/lib.rs",
+        "crates/simbiguity-life/src/lib.rs",
+        "crates/simbiguity-life/src/lib.rs",
+        "crates/simbiguity-life/src/lib.rs",
+        "crates/simbiguity-life/src/lib.rs",
+        "crates/simbiguity-life/src/spatial.rs",
+        "crates/simbiguity-life/src/spatial.rs",
+        "crates/simbiguity-life/src/spatial.rs",
+        "crates/simbiguity-life/src/spatial.rs",
+        "crates/simbiguity-life/src/spatial.rs",
+        "crates/simbiguity-life/src/spatial.rs",
+        "crates/simbiguity-life/src/spatial/queries.rs",
+        "crates/simbiguity-life/src/spatial/reactions.rs",
+        "crates/simbiguity-life/src/spatial/reactions.rs",
+        "crates/simbiguity-life/src/spatial/transport.rs",
+        "crates/simbiguity-life/src/spatial/transport.rs",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs",
+        "crates/simbiguity-life/src/error.rs",
+        "crates/simbiguity-life/src/error.rs",
+        "crates/simbiguity-life/src/garden.rs",
+        "crates/simbiguity-life/src/populations.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/habitat.rs": {
+      "declaredBy": [
+        "crates/simbiguity-life/src/spatial.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/spatial_view/presets.rs",
+        "crates/simbiguity-life-wasm/src/spatial_view/presets.rs",
+        "crates/simbiguity-life/src/lib.rs",
+        "crates/simbiguity-life/src/lib.rs",
+        "crates/simbiguity-life/src/spatial.rs",
+        "crates/simbiguity-life/src/spatial.rs",
+        "crates/simbiguity-life/src/spatial.rs",
+        "crates/simbiguity-life/src/spatial/queries.rs",
+        "crates/simbiguity-life/src/spatial/reactions.rs",
+        "crates/simbiguity-life/src/spatial/transport.rs",
+        "crates/simbiguity-life/src/spatial/transport.rs",
+        "crates/simbiguity-life/src/spatial/transport.rs",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/queries.rs": {
+      "declaredBy": [
+        "crates/simbiguity-life/src/spatial.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/error.rs",
+        "crates/simbiguity-life/src/spatial/dynamics.rs",
+        "crates/simbiguity-life/src/spatial/habitat.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs": {
+      "declaredBy": [
+        "crates/simbiguity-life/src/spatial.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial.rs",
+        "crates/simbiguity-life/src/spatial.rs",
+        "crates/simbiguity-life/src/spatial.rs",
+        "crates/simbiguity-life/src/spatial.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/garden.rs",
+        "crates/simbiguity-life/src/garden.rs",
+        "crates/simbiguity-life/src/populations.rs",
+        "crates/simbiguity-life/src/spatial/dynamics.rs",
+        "crates/simbiguity-life/src/spatial/dynamics.rs",
+        "crates/simbiguity-life/src/spatial/habitat.rs"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs": {
+      "declaredBy": [
+        "crates/simbiguity-life/src/spatial.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial.rs",
+        "crates/simbiguity-life/src/spatial.rs",
+        "crates/simbiguity-life/src/spatial.rs",
+        "crates/simbiguity-life/src/spatial.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-life/src/spatial/dynamics.rs",
+        "crates/simbiguity-life/src/spatial/dynamics.rs",
+        "crates/simbiguity-life/src/spatial/habitat.rs",
+        "crates/simbiguity-life/src/spatial/habitat.rs",
+        "crates/simbiguity-life/src/spatial/habitat.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    }
+  }
+}

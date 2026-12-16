@@ -1,0 +1,2064 @@
+{
+  "timestamp": "2026-12-15T03:21:14Z",
+  "title": "Split capabilities, timing inventory, size budgets, and bridge export lists into per-entry files",
+  "feature": "Capabilities, timing inventory, size budgets and bridge export lists live in one file per entry, so parallel plans stop conflicting on them",
+  "type": "feature",
+  "userRequest": "## Summary\n\nFour code registries are single shared lists that every engine plan edits, so parallel plans on one branch conflict on them in nearly every sync: each crate's `capabilities.toml` (several plans add capabilities to the same engine), `repo-rules/src/timing_budget.rs`'s `TIMING_TEST_INVENTORY` array (every budget test is listed by hand), `site/pkg-budget.txt` (every WebAssembly bundle's size budget plus a running \"reason\" history), and each `site/js/engines/<engine>.js` `EXPORTS` list (every export of the bridge, hand-sorted). On 2026-12-14 `simbiguity-5`'s syncs stopped twice on \"RESOLVE NOW\" over `crates/simbiguity-plants/capabilities.toml`, `repo-rules/src/timing_budget.rs`, `site/pkg-budget.txt` and `site/js/engines/plants.js`, and every hand-merge then owed a test run. This plan gives each entry its own file, or derives the list from the code it describes, so two plans adding two things touch two different files.\n\n## Key Decisions\n\n- **Capabilities: one file per capability.** `crates/<crate>/capabilities/<slug>.toml` (one `[[capability]]` each). `repo-rules/src/capabilities.rs` (`parse`, `dangling_proves`) and `xtask site-report` read the directory, falling back to `capabilities.toml` while a crate still has one; a one-time migration splits the existing files.\n- **Timing inventory: one file per crate, next to the tests.** `crates/<crate>/timing-inventory.toml` lists that crate's entries (file, test, kind, guards); `TIMING_TEST_INVENTORY` becomes a loader over those files (or a build-generated table), and `find_uninventoried_timing_tests` keeps checking that every scanned timing test is inventoried.\n- **Size budgets: one file per bundle.** `site/pkg-budget/<bundle>.txt` with that bundle's budget and its own reason history; `scripts/wasm-size/budget.js`, `scripts/build-site.sh`, `repo-rules/src/wasm_budget_tests.rs` and `repo-rules/src/render_budget_gate.rs` read the directory.\n- **Bridge export lists: derived, not hand-kept.** Each `site/js/engines/<engine>.js` `EXPORTS` is generated from the bridge crate's `#[no_mangle]` exports (an `xtask exports` step writing `site/js/engines/<engine>.exports.js`, imported by the module), with a staleness test; `engines.test.js` keeps checking the ABI export is present.\n\n- **Generated listings are regenerated, not merged.** `api/<crate>.txt` (the public-API listings `cargo run -p xtask -- public-api` writes, checked by `repo-rules/src/public_api.rs`) is already one file per crate, but several plans change the same crate's API (most often the umbrella `simbiguity` crate), so `api/simbiguity.txt` still conflicts — `simbiguity-3`'s sync at 22:21Z on 2026-12-14: \"api/simbiguity.txt needs a hand merge — both sides changed the same lines\". Declare a regenerate merge rule for `api/*.txt` (command `cargo run -p xtask -- public-api`) in `.codeyam/editor.json` once codeyam-editor supports project merge rules (plan `commit--projects-declare-merge-rules-for-generated-and-append-only-files-so-shared-branch-syncs-stop-needing-hand-merges` there); until then, the agent resolves such a conflict by regenerating rather than hand-merging.\n\n## Implementation\n\n### 1. Capabilities directory\n\n**File**: `repo-rules/src/capabilities.rs` — read `capabilities/*.toml` (and the legacy single file); update `dangling_proves` and `model_card_gaps` callers. **File**: `xtask/src/main.rs` — `site-report` reads the same. Migrate each `crates/*/capabilities.toml`.\n\n### 2. Per-crate timing inventory\n\n**File**: `repo-rules/src/timing_budget.rs` — replace the inline `TIMING_TEST_INVENTORY` entries with a loader over `crates/*/timing-inventory.toml`; keep `InventoryEntry`, `find_uninventoried_timing_tests` and `find_absolute_ms_regression_guards`.\n\n### 3. Per-bundle size budgets\n\n**File**: `scripts/wasm-size/budget.js` and **File**: `scripts/build-site.sh` — read `site/pkg-budget/*.txt`. **File**: `repo-rules/src/wasm_budget_tests.rs`, **File**: `repo-rules/src/render_budget_gate.rs` — same. Split `site/pkg-budget.txt` by bundle, keeping each bundle's reason lines.\n\n### 4. Generated export lists\n\n**File**: `site/js/engines/plants.js` (and each engine module) — import `EXPORTS` from a generated `<engine>.exports.js`; add the `xtask exports` generator and a staleness check in `site/js/engines/engines.test.js`.\n\n## Reused existing code\n\n- `parse`, `dangling_proves`, `model_card_gaps` in `repo-rules/src/capabilities.rs`; `capabilities_tests.rs`.\n- `InventoryEntry`, `scan_workspace_timing_tests`, `find_uninventoried_timing_tests` in `repo-rules/src/timing_budget.rs`.\n- `scripts/wasm-size/budget.js`, `scripts/wasm-size.js`, `repo-rules/src/wasm_budget_tests.rs`, `repo-rules/src/render_budget_gate.rs` — today's readers of `site/pkg-budget.txt`.\n- `site/js/engines/bridge.js` (`loadBridge` checks `EXPORTS` at load) and `site/js/engines/engines.test.js`.\n- Existing-implementation survey: no per-capability, per-crate inventory, per-bundle budget or generated export file exists today.\n\n## Investigation\n\ncodeyam-fleet's `simbiguity-5`, 2026-12-14, `.codeyam/state/command-output/runs/pre-commit-sync-*.txt`: 21:13:47Z `RESOLVE NOW` over `.codeyam/data-structure.json`, `README.md`, `crates/simbiguity-plants/capabilities.toml`, `repo-rules/src/timing_budget.rs`, `site/js/engines/plants.js`, `site/pkg-budget.txt`; 21:20:13Z again over `repo-rules/src/timing_budget.rs`. In this tree: `repo-rules/src/timing_budget.rs` is 705 lines with `pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[` at line 63; `site/pkg-budget.txt` is 407 lines; `site/js/engines/` holds 40+ engine modules (7,261 lines), `plants.js` with a hand-sorted `EXPORTS` array; `crates/` has 81 crates.\n\n## Scenarios to Demonstrate\n\n- Two plans each adding a capability to `simbiguity-plants`, a timing test, a bundle budget and an export: both sync with no conflict.\n- A new timing test with no inventory entry: `find_uninventoried_timing_tests` still fails, naming the crate's `timing-inventory.toml`.\n- A bridge export added in Rust without regenerating: the staleness check fails and names `xtask exports`.",
+  "description": "Replaced four monolithic shared registries with per-entry or derived files so parallel plans stop conflicting during branch syncs: (1) migrated 56 crates' capabilities.toml files into 250 per-capability files under crates/*/capabilities/<slug>.toml via repo-rules/src/capabilities_store.rs (with legacy fallback and xtask split-capabilities); (2) replaced TIMING_TEST_INVENTORY with 28 per-crate timing-inventory.toml files (27 crates + xtask) loaded via repo-rules/src/timing_inventory.rs; (3) split site/pkg-budget.txt into 42 per-bundle files under site/pkg-budget/<bundle>.txt via repo-rules/src/wasm_budget_files.rs, scripts/wasm-size/budget.js, scripts/check-budgets.sh, and scripts/build-site.sh; (4) generated 42 site/js/engines/<engine>.exports.js files via repo-rules/src/bridge_exports.rs and xtask exports, updating all 42 site/js/engines/<engine>.js wrappers to import EXPORTS with Rust and Node freshness checks. Also fixed previous-plan hygiene items (descriptive comment in site/js/engines/stigmergy.test.js). Scope verdict: all 4 deliverables delivered (plan-1-23fc-capabilities-directory, plan-2-23fc-per-crate-timing-inventory, plan-3-23fc-per-bundle-size-budgets, plan-4-23fc-generated-export-lists; all 4 marked decided by agent under waived check-ins with verified file and green-test evidence), none deferred. Disclosures: extracted companion modules capabilities_store.rs, timing_inventory.rs, and wasm_budget_files.rs to keep every file under the 500-line budget; Rust-vs-JS export staleness lives in repo-rules/src/bridge_api_tests.rs due to node_tests_read_only_site_sources while engines.test.js verifies generated *.exports.js files and imports.",
+  "modifiedFiles": [
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/capabilities-timing-inventory-size-budgets-and-bridge-export-lists-live-in-one-file-per-entry-so-parallel-plans-stop.md\t.codeyam/plans/completed/capabilities-timing-inventory-size-budgets-and-bridge-export-lists-live-in-one-file-per-entry-so-parallel-plans-stop.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "CLAUDE.md",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-anim/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-audio/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-bioelectric/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-ciphers-wasm/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-ciphers/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-circuits-wasm/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-colour/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-core/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-flocks/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-fluids/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-geometry/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-hemodynamics/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-lava/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-learn/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-life/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-lightning/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-materials/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-math/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-moisture/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-neurons/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-optics/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-perception/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-plants/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-plot/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-props/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-puzzle/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-reference/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/ground_truth.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-rivers/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-signals/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-sky/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-snow/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-terrain/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-texture/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-thermal/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-turbid/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-waves/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-weather/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-wind/capabilities.toml",
+      "status": "deleted"
+    },
+    {
+      "path": "repo-rules/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/bridge_api_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/capabilities.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/capabilities_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/pkg_budget_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/render_budget_gate.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/repo_hygiene_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/static_checks.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/static_checks_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/wasm_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/wasm_budget_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/check-budgets.sh",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/wasm-size.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/wasm-size/budget.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/wasm-size.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/webgpu-photo-parity.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/aeolian.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/audio.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/bioelectric.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/chemistry.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/ciphers.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/circuits-view.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/circuits.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/colour.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/engines.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/flocks.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/fluids.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/hemodynamics.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/house.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/lava.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/learn.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/life.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/lightning.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/locomotion.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/moisture.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/morphogenesis.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/neurons.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/optics.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/perception.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/physics.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/plants.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/rhythms.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/rivers.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/signals.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/sky.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/snow.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/stigmergy.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/stigmergy.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/terrain.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/thermal.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/turbid.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/walk.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/waves.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/weather.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/wildfire.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/wind.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "deleted"
+    },
+    {
+      "path": "xtask/src/budget_restore.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/wasm_size_reduction.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/capabilities/bagnold-saltation-threshold-and-cube-law-transport-flux.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/capabilities/werner-cellular-dune-transport-15-lee-shadow-zones-and.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-anim/capabilities/easing-curves-and-tweens.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-anim/capabilities/keyframe-tracks-and-timelines.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-anim/capabilities/springs.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio/capabilities/contacts-drive-the-modes-hertz-impacts-rolling-and-scraping.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio/capabilities/distance-the-inverse-square-law-and-the-reverberant-field.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio/capabilities/impulse-responses-and-impact-sounds.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio/capabilities/reverberation-time-from-the-room-sabine-and-eyring.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio/capabilities/sound-through-walls-and-doorways.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio/capabilities/struck-objects-ring-at-their-modes-modal-synthesis.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-bioelectric/capabilities/current-dipole-potentials-in-infinite-and-spherical-conductors.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-bioelectric/capabilities/heart-dipole-einthovens-triangle-ecg-limb-leads-and-lead-swaps.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-bioelectric/capabilities/lead-field-inverse-localisation-and-helmholtz-silent-null-space.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-bioelectric/capabilities/meg-magnetic-fields-by-the-sarvas-formula.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/capabilities/burning-down-a-candle-as-a-clock.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/capabilities/flame-plume-temperature-and-radiant-heat.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/capabilities/flames-as-sources-of-heat-light-and-smoke.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/capabilities/flames-bend-and-gutter-in-a-draught.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/capabilities/flicker-from-buoyancy.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/capabilities/half-lives-and-first-order-change.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/capabilities/light-fades-colours-dose-and-reciprocity.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/capabilities/temperature-speeds-reactions-arrhenius.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/capabilities/visible-changes-and-replayable-progress.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-ciphers-wasm/capabilities/classical-ciphers-bridge.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-ciphers/capabilities/classical-ciphers-engine.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/capabilities/every-level-is-verified-solvable.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/capabilities/free-build-sandbox.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/capabilities/plain-text-level-format.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/capabilities/shareable-solutions.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/capabilities/undo-redo-and-reset.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/capabilities/3d-views-in-the-browser.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view/capabilities/a-board-you-can-orbit-and-click.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view/capabilities/a-bulb-that-warms-up-and-cools-down.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view/capabilities/charge-flowing-as-fast-as-the-current.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view/capabilities/deterministic-animation.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view/capabilities/draws-any-circuit-on-a-board.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-wasm/capabilities/the-circuits-engine-in-the-browser.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities/ac-signal-sources-and-resonance.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities/batteries-that-run-down.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities/bulbs-that-blow.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities/circuits-that-change-over-time.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities/deterministic-snapshot-able-simulation.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities/diagnostics-a-learner-can-understand.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities/diodes-and-leds-nonlinear-solving.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities/large-circuits-sparse-solver.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities/light-from-a-hot-filament.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities/modified-nodal-analysis-solver.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities/ohms-law-series-and-parallel.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities/op-amps-and-controlled-sources.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities/oscilloscope-probes.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities/real-batteries-and-bridge-circuits.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities/switches-and-bulb-brightness.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities/tungsten-filament-bulbs.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-colour/capabilities/do-these-two-look-the-same-cielab-and-e-2000.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-colour/capabilities/eight-bands-for-the-renderer.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-colour/capabilities/from-a-spectrum-to-the-colour-the-eye-sees.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-colour/capabilities/historical-pigments-measured.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-colour/capabilities/metamerism-two-greens-that-match-by-lamplight.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-colour/capabilities/paint-mixing-why-blue-and-yellow-make-a-dull-green.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-colour/capabilities/photometry-watts-of-light-into-lumens.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-core/capabilities/a-fixed-timestep-clock.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-core/capabilities/a-seeded-reproducible-rng.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-core/capabilities/snapshots-and-replay.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-core/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-flocks/capabilities/deterministic-simulation-with-wind-and-obstacles.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-flocks/capabilities/predator-avoidance-and-flash-expansion-waves.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-flocks/capabilities/topological-boids-murmuration-reynolds-1987-ballerini-2008.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-flocks/capabilities/vicsek-phase-transition-order-parameter-vs-noise.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-flocks/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/capabilities/hot-air-rises-smoke-and-steam-by-buoyancy.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/capabilities/incompressible-flow-by-pressure-projection.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/capabilities/liquid-water-with-a-free-surface.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/capabilities/viscous-channel-flow-plane-poiseuille.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-geometry/capabilities/one-triangle-mesh-for-every-engine.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-geometry/capabilities/placing-shapes-in-the-world.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-geometry/capabilities/rays-boxes-and-a-bvh.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-geometry/capabilities/surface-area-volume-and-centroid.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-geometry/capabilities/the-sbmesh-model-file.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hemodynamics/capabilities/arterial-windkessel-pulse-pressure.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hemodynamics/capabilities/canonical-hemodynamic-response-and-convolution.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hemodynamics/capabilities/four-state-balloon-windkessel-bold-model.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/capabilities/walk-through-a-ten-room-house.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/capabilities/depth-averaged-bingham-jeffreys-lava-gravity-current.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/capabilities/temperature-dependent-magma-rheology-cooling-and-crust-growth.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/capabilities/k-means-clustering-residual-vector-quantisation-and-pca.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/capabilities/least-squares-ridge-and-logistic-regression.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/capabilities/masked-reconstruction-of-hidden-channels.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/capabilities/mean-pooled-linear-probe-vs-attentive-probe.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/capabilities/two-layer-mlp-held-out-evaluation-and-power-law-scaling.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/capabilities/daisyworld-planetary-climate-regulation-watson-lovelock-1983.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/capabilities/lotka-volterra-predator-prey-cycles.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/capabilities/mendelian-inheritance-punnett-squares-and-seeded-crosses.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/capabilities/spatial-reaction-diffusion-populations-refuges-and-seasonal.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/capabilities/three-species-garden-food-chain-with-logistic-prey-and.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/capabilities/lightning-dbm-fractal.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/capabilities/lightning-laplace-solver.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/capabilities/lightning-strike-rolling-sphere.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/capabilities/lightning-thunder-timing.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lightning/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/capabilities/coupled-central-pattern-generator-cpg-and-hildebrand-gait.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/capabilities/inverted-pendulum-walking-and-froude-number-gait-transitions.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/capabilities/spring-loaded-inverted-pendulum-slip-running-and-energy.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/capabilities/two-link-leg-inverse-kinematics-over-uneven-terrain.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials/capabilities/derived-quantities-from-the-catalog.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials/capabilities/friction-pairs-finishes-and-wet-surfaces.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials/capabilities/one-cited-catalog-of-real-materials.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/capabilities/a-dense-linear-solver.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/capabilities/deterministic-float-functions.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/capabilities/vectors-matrices-and-quaternions.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-moisture/capabilities/capillary-uptake-by-sorptivity-i-s-t.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-moisture/capabilities/evaporation-by-temperature-and-humidity-magnus-vpd.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-moisture/capabilities/non-porous-surfaces-shed-water-beading-on-glass.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-moisture/capabilities/solute-advection-and-coffee-rings.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/capabilities/morphogenesis-domain-tail-stripes.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/capabilities/morphogenesis-reaction-diffusion-models.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/capabilities/morphogenesis-stability-dispersion.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-neurons/capabilities/alpha-synapses-and-deterministic-spiking-networks.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-neurons/capabilities/axon-conduction-myelin-saltatory-conduction-and-helmholtz-timing.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-neurons/capabilities/hodgkin-huxley-action-potential-and-temperature-scaling.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-neurons/capabilities/leaky-integrate-and-fire-membrane-and-f-i-curve.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-neurons/capabilities/passive-cable-equation-and-compartmental-axial-currents.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/capabilities/a-pinholes-brightness-and-sharpness-and-rayleighs-best-hole.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/capabilities/exact-ray-tracing-snells-law-and-spherical-aberration.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/capabilities/lens-systems-as-ray-transfer-matrices.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/capabilities/mirrors-plane-spherical-and-anamorphic-cylinders-and-cones.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/capabilities/pool-floor-caustics-from-refracted-sunlight.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/capabilities/where-a-lens-forms-an-image-and-how-big.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/capabilities/equal-variance-gaussian-signal-detection-theory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/capabilities/ex-gaussian-reaction-times-donders-subtraction-and-hicks-law.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/capabilities/psychometric-functions-and-levitt-adaptive-staircases.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/capabilities/v1-cortical-retinotopy-lesions-scotomas-and-blind-spot.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/capabilities/webers-law-fechners-scale-and-stevenss-power-law.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/brittle-fracture.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/cloth-and-rope.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/collisions-and-restitution.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/continuous-collision.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/damped-and-driven-oscillators-resonance.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/first-person-character-controller.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/friction.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/granular-materials-and-deformable-ground.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/gravity-and-orbits-kepler-checked.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/integrators.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/joints.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/mechanisms.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/rigid-bodies.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/rigid-body-contacts.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/ropes-over-pulleys.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/springs-and-rods.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/triangle-mesh-colliders.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/capabilities/annual-growth-rings-and-dendrochronology-cross-dating.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/capabilities/archisimple-root-architecture-and-feddes-soil-water-uptake.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/capabilities/falling-leaves-autorotating-maple-samaras-and-ballistic-seed.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/capabilities/golden-angle-spiral-phyllotaxis.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/capabilities/individual-based-forest-gap-dynamics-and-ecological-succession.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/capabilities/leonardos-pipe-model-for-branch-thickening.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/capabilities/modal-branch-wind-sway-euler-bernoulli-cantilevers.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/capabilities/prospect-style-seasonal-leaf-colour-from-pigment-spectra.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/capabilities/space-colonisation-growth-with-phototropism-and-light.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/capabilities/travelling-wind-gusts-and-grass-meadow-waves.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plot/capabilities/time-series-plotter.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-props/capabilities/architectural-mouldings-and-room-shells.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-props/capabilities/fixtures-and-room-clutter.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-props/capabilities/parametric-furniture-with-turned-parts-and-seeded-imperfection.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-puzzle/capabilities/levels-goals-and-undo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-reference/capabilities/cpu-live-renderer-and-path-traced-reference.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-reference/capabilities/flip-perceptual-image-difference.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-reference/capabilities/physical-ground-truth-calibration-cornell-box-colorchecker.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/capabilities/3d-scenes-in-the-browser.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities/a-projected-image-light-a-picture-thrown-onto-the-scene.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities/first-person-camera-and-level-of-detail.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities/frustum-and-portal-culling.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities/indirect-light-that-updates-live.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities/light-in-the-air.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities/meshes-paths-and-an-orbit-camera.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities/night-vision.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities/outdoor-worlds-to-the-horizon.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities/picking-with-rays.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities/renderer-agnostic-draw-commands.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities/spectral-shading-and-physical-colour-calibration.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities/volumetric-clouds-shaped-by-the-weather.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/capabilities/jansen-rit-cortical-column-and-eeg-alpha-rhythm.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/capabilities/kuramoto-coupled-phase-oscillators-and-synchrony-transition.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/capabilities/spatial-pulse-coupled-fireflies-mirollo-strogatz-and-ermentrout.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/capabilities/two-oscillator-adler-locking-anti-phase-opposition-and-beating.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/capabilities/wilson-cowan-excitatory-inhibitory-neural-population-dynamics.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers/capabilities/rivers-shallow-water-dam-break.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers/capabilities/rivers-shallow-water-hydraulic-jump.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers/capabilities/rivers-shallow-water-manning-friction.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/capabilities/rbj-biquad-filters-butterworth-cascades-and-zero-phase-filtfilt.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/capabilities/robust-scaling-and-spike-clipping-universal-brain-model.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/capabilities/sampling-nyquist-folding-and-windowed-sinc-resampling.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/capabilities/synchrony-cross-correlation-coherence-hilbert-analytic-signal.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/capabilities/trial-epoching-baseline-correction-and-n-averaging.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/capabilities/welch-power-spectral-density-and-band-power.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/capabilities/moonlight-and-the-dark-of-a-moonless-night.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/capabilities/sunlight-through-the-atmosphere.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/capabilities/the-bright-stars.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/capabilities/the-colour-of-the-clear-sky.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/capabilities/tides-from-the-moon-and-sun.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/capabilities/where-the-moon-is-and-how-much-of-it-is-lit.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-sky/capabilities/where-the-sun-is-for-any-date-time-and-place.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow/capabilities/hexagonal-snow-crystal-growth-on-the-nakaya-libbrecht.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow/capabilities/pond-and-lake-ice-growth-by-stefans-law.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow/capabilities/snowfall-accumulation-by-exposure-slope-shedding-and-wind-drift.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow/capabilities/snowpack-density-and-swe-conserving-compaction.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow/capabilities/surface-energy-balance-snowmelt-and-albedo-aging.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-snow/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/capabilities/ant-colony-foraging-and-deneubourg-double-bridge-path-selection.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/capabilities/physarum-slime-mould-networks-jones-agents-and-tero-tube.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/capabilities/shared-diffusing-and-evaporating-pheromone-trail-field.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/capabilities/hillslope-diffusion-talus-slumping-and-layered-bedrock-ledges.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/capabilities/implicit-stream-power-river-incision-braun-willett-2013.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/capabilities/priority-flood-depression-filling-lakes-and-d8-mfd-flow.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/capabilities/shallow-water-virtual-pipe-storm-gully-erosion-mei-decaudin-hu.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-texture/capabilities/a-procedural-material-library.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-texture/capabilities/material-maps.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-texture/capabilities/photograph-calibrated-material-statistics.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-texture/capabilities/physically-motivated-weathering.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-texture/capabilities/seeded-tileable-noise.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-texture/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-thermal/capabilities/conduction-through-walls-and-layers.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-thermal/capabilities/heat-is-a-circuit.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-thermal/capabilities/radiation-and-convection.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-thermal/capabilities/things-cool-and-warm-over-time.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-turbid/capabilities/diffusion-theory-effective-attenuation-dipole-reflectance-and.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-turbid/capabilities/modified-beer-lambert-fnirs-spectroscopy-and-cited-chromophore.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-turbid/capabilities/seeded-multi-layer-monte-carlo-photon-transport-mcml.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/capabilities/open-sea-and-lakes-spectral-fft-waves-foam-and-buoyancy.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/capabilities/organ-pipes-open-stopped-and-end-corrected.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/capabilities/refusing-unstable-time-steps-cfl.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/capabilities/ripple-tank-interference.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/capabilities/vibrating-strings-and-their-harmonics.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-weather/capabilities/a-day-of-weather-from-one-seed.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-weather/capabilities/closed-jar-evaporation-and-cold-lid-condensation.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-weather/capabilities/cloud-damp-chill-and-falling-rain.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-weather/capabilities/nocturnal-radiative-cooling-dew-hoar-frost-and-radiation-fog.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-weather/capabilities/rising-air-parcels-lifting-condensation-level-and-cumulus-cloud.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-weather/capabilities/scripted-weather-for-puzzles-and-stories.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-weather/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/capabilities/byram-fireline-intensity-flame-length-and-firefighting.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/capabilities/elliptical-minimum-travel-time-spread-over-wind-and-terrain.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/capabilities/rothermel-1972-surface-fire-spread-and-standard-fuel-models.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/capabilities/logarithmic-boundary-layer-wind-profile-and-surface-roughness.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/capabilities/mass-consistent-3d-wind-projection-over-hills-and-valleys.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/capabilities/seeded-kaimal-spectral-turbulence-and-travelling-gusts.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/bridge_exports.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/bridge_exports_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/capabilities_store.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/timing_inventory.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/wasm_budget_files.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/aeolian.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/audio.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/bioelectric.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/chemistry.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/ciphers.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/circuits-view.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/circuits.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/colour.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/flocks.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/fluids.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/hemodynamics.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/house.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/lava.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/learn.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/life.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/lightning.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/locomotion.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/moisture.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/morphogenesis.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/neurons.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/optics.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/perception.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/physics.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/plants.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/render.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/rhythms.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/rivers.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/signals.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/sky.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/snow.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/stigmergy.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/terrain.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/thermal.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/turbid.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/walk.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/waves.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/weather.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/wildfire.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/wind.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_aeolian_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_audio_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_bioelectric_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_chemistry_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_ciphers_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_circuits_view_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_circuits_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_colour_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_flocks_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_fluids_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_hemodynamics_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_house_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_lava_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_learn_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_life_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_lightning_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_locomotion_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_moisture_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_morphogenesis_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_neurons_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_optics_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_perception_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_physics_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_plants_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_render_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_rhythms_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_rivers_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_signals_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_sky_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_snow_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_stigmergy_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_terrain_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_thermal_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_turbid_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_walk_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_waves_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_weather_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_wildfire_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_wind_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "xtask/timing-inventory.toml",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 25,
+    "dependencyGraph": 66
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Ants - Double Bridge Short Branch Dominates",
+      "screenshotPath": "ants-double-bridge-short-branch-dominates--desktop.png"
+    },
+    {
+      "name": "Ants - Maze Solved by Adaptive Flow Tubes",
+      "screenshotPath": "ants-maze-solved-by-adaptive-flow-tubes--desktop.png"
+    },
+    {
+      "name": "Ants - Moving Food Trail Fades and Reroutes",
+      "screenshotPath": "ants-moving-food-trail-fades-and-reroutes--desktop.png"
+    },
+    {
+      "name": "Ants - Slime Mould Network Between Oat Flakes",
+      "screenshotPath": "ants-slime-mould-network-between-oat-flakes--desktop.png"
+    },
+    {
+      "name": "Bioelectric Head - Radial Dipole MEG Blind",
+      "screenshotPath": "bioelectric-head-radial-dipole-meg-blind--desktop.png"
+    },
+    {
+      "name": "Bioelectric Head - Tangential Dipole EEG and MEG",
+      "screenshotPath": "bioelectric-head-tangential-dipole-eeg-and-meg--desktop.png"
+    },
+    {
+      "name": "Bioelectric Heart - Arm Swap Inverts Lead I",
+      "screenshotPath": "bioelectric-heart-arm-swap-inverts-lead-i--desktop.png"
+    },
+    {
+      "name": "Bioelectric Heart - Left Axis Deviation",
+      "screenshotPath": "bioelectric-heart-left-axis-deviation--desktop.png"
+    },
+    {
+      "name": "Bioelectric Heart - Mislabelled ECG Caught by Einthoven",
+      "screenshotPath": "bioelectric-heart-mislabelled-ecg-caught-by-einthoven--desktop.png"
+    },
+    {
+      "name": "Bioelectric Silent Source - Helmholtz Non-Uniqueness",
+      "screenshotPath": "bioelectric-silent-source-helmholtz-non-uniqueness--desktop.png"
+    },
+    {
+      "name": "Box Drop - Refuses a wasm from another release",
+      "screenshotPath": "box-drop-refuses-a-wasm-from-another-release--desktop.png"
+    },
+    {
+      "name": "Box Drop - Running from release files",
+      "screenshotPath": "box-drop-running-from-release-files--desktop.png"
+    },
+    {
+      "name": "Caustics - Gentle Ripples",
+      "screenshotPath": "caustics-gentle-ripples--desktop.png"
+    },
+    {
+      "name": "Caustics - Single Drop Ring",
+      "screenshotPath": "caustics-single-drop-ring--desktop.png"
+    },
+    {
+      "name": "Caustics - Still Pool",
+      "screenshotPath": "caustics-still-pool--desktop.png"
+    },
+    {
+      "name": "Caustics - Water Lens Blurred at 2m Depth",
+      "screenshotPath": "caustics-water-lens-blurred-at-2m-depth--desktop.png"
+    },
+    {
+      "name": "Caustics - Water Lens Focus at 1m",
+      "screenshotPath": "caustics-water-lens-focus-at-1m--desktop.png"
+    },
+    {
+      "name": "Ciphers Demo",
+      "screenshotPath": "ciphers-demo--desktop.png"
+    },
+    {
+      "name": "Clouds Jar - Warm Water and Misting Cold Lid",
+      "screenshotPath": "clouds-jar-warm-water-and-misting-cold-lid--desktop.png"
+    },
+    {
+      "name": "Clouds Night - Clear Calm Night Dew and Fog",
+      "screenshotPath": "clouds-night-clear-calm-night-dew-and-fog--desktop.png"
+    },
+    {
+      "name": "Clouds Parcel - Fair-Weather Cumulus",
+      "screenshotPath": "clouds-parcel-fair-weather-cumulus--desktop.png"
+    },
+    {
+      "name": "Clouds Parcel - Hot Humid Thunderhead",
+      "screenshotPath": "clouds-parcel-hot-humid-thunderhead--desktop.png"
+    },
+    {
+      "name": "Dunes - Below Threshold",
+      "screenshotPath": "dunes-below-threshold--desktop.png"
+    },
+    {
+      "name": "Dunes - Sand Sea to Barchans",
+      "screenshotPath": "dunes-sand-sea-to-barchans--desktop.png"
+    }
+  ],
+  "scenarioScreenshotsOmitted": 167,
+  "testResults": {
+    "total": 2241,
+    "passed": 2209,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 90,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4432,
+        "passed": 4418
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -66,7 +66,7 @@ pub struct HouseView {
     size: (u32, u32),
     look: Look,
     buf: FrameBuf,
-    out: CommandBuffer,
+    pub(crate) out: CommandBuffer,
 }
 
 impl Default for HouseView {
@@ -720,6 +720,18 @@ pub extern "C" fn house_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
 #[no_mangle]
 pub extern "C" fn house_texture_pixels_len(h: u32, i: u32) -> i32 {
     with_texture(h, i, |t| t.pixels.len() as i32)
+}
+
+/// Runs `f` with a shared reference to live house view handle `h`.
+pub(crate) fn with_view_ref<R>(h: u32, f: impl FnOnce(&HouseView) -> R) -> Option<R> {
+    VIEWS.with(|t| {
+        let t = t.borrow();
+        (h as usize)
+            .checked_sub(1)
+            .and_then(|i| t.get(i))
+            .and_then(Option::as_ref)
+            .map(|(v, _)| f(v))
+    })
 }
 
 #[cfg(test)]

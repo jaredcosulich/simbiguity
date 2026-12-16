@@ -38,6 +38,7 @@
 //!   `circuits_view_last_error_ptr()/circuits_view_last_error_len()`.
 #![deny(missing_docs)]
 
+mod determinism;
 pub mod memory;
 pub mod meshes;
 pub mod part_codes;
@@ -263,4 +264,26 @@ pub extern "C" fn circuits_view_readouts_ptr(h: u32) -> *const f64 {
         OK
     });
     ptr
+}
+
+/// Bit-exact 64-bit FNV-1a fingerprint of the 3D circuit view behind handle
+/// `h`, or `0` if `h` is not a live handle.
+#[no_mangle]
+pub extern "C" fn circuits_view_fingerprint(h: u32) -> u64 {
+    slot::fingerprint(h)
+}
+
+/// Runs a fixed seeded 3D circuit view for `steps` animation steps, encodes a
+/// `64 × 64` frame, and returns its canonical 64-bit FNV-1a fingerprint.
+#[no_mangle]
+pub extern "C" fn circuits_view_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Verifies deterministic repeatability of the 3D circuit view probe at
+/// `steps + k` steps and returns its canonical 64-bit FNV-1a fingerprint (or
+/// `0` on mismatch).
+#[no_mangle]
+pub extern "C" fn circuits_view_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
 }

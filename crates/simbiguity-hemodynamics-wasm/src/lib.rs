@@ -14,6 +14,7 @@ use simbiguity_hemodynamics::{
 };
 use simbiguity_math::float;
 
+mod determinism;
 #[cfg(test)]
 mod error_tests;
 
@@ -365,4 +366,33 @@ pub unsafe extern "C" fn hemodynamics_windkessel_simulate(
     ];
     OUT_BUF = out;
     n as i32
+}
+
+/// Runs determinism scenario `scenario` with `seed` for `steps` fixed steps
+/// and returns its FNV-1a 64-bit state fingerprint.
+#[no_mangle]
+pub extern "C" fn hemodynamics_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    determinism::probe(scenario, seed, steps)
+}
+
+/// Runs determinism scenario `scenario` with `seed` for `steps` steps, then
+/// verifies snapshot/restore replay over `k` additional steps (returning `0`
+/// on mismatch).
+#[no_mangle]
+pub extern "C" fn hemodynamics_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
+    determinism::replay(scenario, seed, steps, k)
+}
+
+/// Returns the FNV-1a 64-bit fingerprint of the current hemodynamics output
+/// and summary metrics buffers, or `0` when no simulation has run yet.
+#[no_mangle]
+pub extern "C" fn hemodynamics_fingerprint() -> u64 {
+    unsafe {
+        if OUT_BUF.is_empty() {
+            return 0;
+        }
+        let mut fp = simbiguity_core::Fingerprint::new();
+        fp.usize(OUT_BUF.len()).f64s(&OUT_BUF).f64s(&METRICS_BUF);
+        fp.finish()
+    }
 }

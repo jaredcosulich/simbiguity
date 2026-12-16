@@ -95,6 +95,7 @@ mod brdf_layers;
 pub mod camera;
 pub mod catalog_material;
 pub mod clipmap;
+mod cloud_coverage;
 pub mod clouds;
 pub mod commands;
 pub mod cull;
@@ -124,6 +125,8 @@ pub mod screen_gi;
 pub mod shadow;
 mod shadow_cascades;
 mod shadow_filter;
+#[cfg(feature = "instanced-shadows")]
+mod shadow_instances;
 pub mod shadow_pass;
 pub mod spectral;
 pub mod subsurface;

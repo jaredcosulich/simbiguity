@@ -9,22 +9,15 @@
 
 import { ThermalScene } from "../thermal-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./thermal.exports.js";
+
+export { EXPORTS };
 
 /** The export prefix of this bridge. */
 export const ENGINE = "thermal";
 
 /** The browser API version this module speaks (`thermal_abi_version`). */
 export const ABI_VERSION = 1;
-
-/** Every export of simbiguity_thermal_wasm.wasm; checked when it loads. */
-export const EXPORTS = Object.freeze([
-  "thermal_abi_version", "thermal_advance", "thermal_commands_len", "thermal_commands_ptr",
-  "thermal_draw", "thermal_free", "thermal_labels_len", "thermal_labels_ptr",
-  "thermal_last_error_len", "thermal_last_error_ptr", "thermal_mesh_count",
-  "thermal_mesh_indices_len", "thermal_mesh_indices_ptr", "thermal_mesh_vertices_len",
-  "thermal_mesh_vertices_ptr", "thermal_new", "thermal_readouts", "thermal_set_heater",
-  "thermal_text_ptr",
-]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 

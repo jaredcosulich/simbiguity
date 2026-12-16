@@ -3,108 +3,207 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>simbiguity — An open source simulation engine by The Ambiguity Project</title>
-  <style>
-    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
-    body { max-width: 44rem; margin: 4rem auto; padding: 0 1.5rem; line-height: 1.6; }
-    h1 { margin-bottom: 0.25rem; }
-    .tagline { margin-top: 0; opacity: 0.75; }
-    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; }
-    .card { border: 1px solid color-mix(in srgb, CanvasText 20%, Canvas); border-radius: 0.5rem; overflow: hidden; display: flex; flex-direction: column; text-decoration: none; color: inherit; }
-    .card img { width: 100%; aspect-ratio: 480/300; object-fit: cover; display: block; border-bottom: 1px solid color-mix(in srgb, CanvasText 20%, Canvas); }
-    .card-content { padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }
-    .card-content h3 { margin: 0; font-size: 1.1rem; }
-    .card-content p { margin: 0; font-size: 0.9rem; opacity: 0.8; }
-    .tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: auto; }
-    .tag { font-size: 0.75rem; background: color-mix(in srgb, CanvasText 10%, Canvas); padding: 0.2rem 0.4rem; border-radius: 0.25rem; color: inherit; text-decoration: none; position: relative; z-index: 2; }
-    .tag:hover { background: color-mix(in srgb, CanvasText 20%, Canvas); }
-    .realism-section { margin-top: 2.5rem; }
-    .realism-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-bottom: 1rem; }
-    .realism-table th, .realism-table td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid color-mix(in srgb, CanvasText 18%, Canvas); }
-    .realism-table td.num, .realism-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
-    .realism-badge { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.1rem 0.45rem; border-radius: 999px; color: #fff; background: #2f9e44; }
-    .realism-badge.fail { background: #e03131; }
-    .pill { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.08rem 0.5rem; border-radius: 999px; color: #fff; white-space: nowrap; }
-    .pill.passing { background: #2f9e44; }
-    .pill.failing { background: #e03131; }
-    .realism-comparisons { display: grid; gap: 0.6rem; }
-    .realism-detail { border: 1px solid color-mix(in srgb, CanvasText 18%, Canvas); border-radius: 0.5rem; padding: 0.45rem 0.7rem; }
-    .realism-compare { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin-top: 0.6rem; }
-    .realism-compare figure { margin: 0; }
-    .realism-compare img { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 0.35rem; border: 1px solid color-mix(in srgb, CanvasText 20%, Canvas); display: block; }
-    .realism-compare figcaption { font-size: 0.75rem; opacity: 0.75; text-align: center; margin-top: 0.2rem; }
-  </style>
+  <title>simbiguity — Simulations you can read, run and build on</title>
+  <meta name="description" content="Small, from-scratch Rust crates for physics, light, life and earth — running natively and in the browser with zero external dependencies.">
+  <link rel="stylesheet" href="home.css">
 </head>
 <body>
-  <h1>simbiguity</h1>
-  <p class="tagline">An open source simulation engine by The Ambiguity Project</p>
-  <p class="status-link"><a href="status/"><strong>See what it can do, and how it's tested →</strong></a><br>
-    Every capability with a live demo, and every test that proves it, from the latest build.</p>
-  <h2>Demos</h2>
-  <div id="gallery" class="gallery"></div>
-  <section id="realism" class="realism-section" hidden>
-    <h2>Realism</h2>
-    <p class="tagline">Live renderer scored against the native path-traced reference (FLIP) and plausibility checks — <a href="status/#realism">full status report →</a></p>
-    <div id="realism-body"></div>
-  </section>
+  <header class="site-header">
+    <div class="wrap nav-bar">
+      <a class="wordmark" href="./">
+        <span class="wordmark-dot" aria-hidden="true"></span>
+        <span>simbiguity</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#demos">Demos</a>
+        <a href="#use-it">Use it</a>
+        <a href="status/">Status</a>
+        <a href="docs/">Docs</a>
+        <a href="https://github.com/jaredcosulich/simbiguity">GitHub</a>
+      </nav>
+    </div>
+  </header>
 
-  <script type="module">
-    import {
-      loadRealism,
-      renderRealismComparisons,
-      renderRealismTable,
-    } from './status/realism-section.js';
-
-    function renderRealismSection(entries) {
-      if (!entries.length) return;
-      const section = document.getElementById('realism');
-      const body = document.getElementById('realism-body');
-      section.hidden = false;
-      const children = [renderRealismTable(entries, { demoBase: 'demos/' })];
-      const comparisons = renderRealismComparisons(entries, { imageBase: 'status/' });
-      if (comparisons) children.push(comparisons);
-      body.replaceChildren(...children);
-    }
-
-    async function init() {
-      const [response, realism] = await Promise.all([
-        fetch('demos/manifest.json'),
-        loadRealism('status/report.json'),
-      ]);
-      const manifests = await response.json();
-      const realismBySlug = new Map(realism.map(r => [r.slug, r]));
-      
-      const gallery = document.getElementById('gallery');
-      const included = ["hello-circuit", "circuit-3d", "physics", "waves"];
-      
-      const toShow = manifests.filter(m => included.includes(m.slug));
-      
-      for (const m of toShow) {
-        const card = document.createElement('a');
-        card.className = 'card';
-        card.href = `demos/${m.slug}/`;
-        
-        const tags = m.capabilities.map(cap => `<object><a class="tag" href="status/#capability=${encodeURIComponent(cap)}">${cap}</a></object>`).join('');
-        const score = realismBySlug.get(m.slug);
-        const realismLine = score
-          ? `<p><span class="realism-badge${score.passed ? '' : ' fail'}">FLIP ${score.flip.toFixed(3)}</span></p>`
-          : '';
-        
-        card.innerHTML = `
-          <img src="demos/${m.thumbnail}" alt="${m.title} thumbnail">
-          <div class="card-content">
-            <h3>${m.title}</h3>
-            <p>${m.description}</p>
-            ${realismLine}
-            <div class="tags">${tags}</div>
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <h1>Simulations you can read, run and build on</h1>
+          <p class="hero-subhead">
+            Small, from-scratch Rust crates for physics, light, life and earth — running natively and in the browser with zero external dependencies.
+          </p>
+          <div class="hero-ctas">
+            <a class="btn btn-primary" href="#demos">Explore the demos</a>
+            <a class="btn btn-secondary" href="#use-it">Use the engines</a>
           </div>
-        `;
-        gallery.appendChild(card);
-      }
+        </div>
 
-      renderRealismSection(realism);
-    }
-    init().catch(console.error);
-  </script>
+        <div id="hero-stage" class="hero-stage" aria-label="Featured simulation preview"></div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="what-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2 id="what-heading">What it is</h2>
+            <p class="section-lede">
+              A family of small simulation engines written for learners, teachers and builders — readable line by line and checked against textbook physics.
+            </p>
+          </div>
+        </div>
+
+        <div class="value-grid">
+          <article class="value-tile">
+            <h3>From scratch</h3>
+            <p>Zero external dependencies in the engine crates and a hand-built WebGL2 renderer — nothing hidden behind black-box frameworks.</p>
+          </article>
+          <article class="value-tile">
+            <h3>Take only what you need</h3>
+            <p>One focused crate per engine. Pull in just circuits, just waves, or compose several worlds in lockstep on one clock.</p>
+          </article>
+          <article class="value-tile">
+            <h3>Deterministic</h3>
+            <p>Fixed timesteps and seeded randomness give bit-identical runs everywhere, so puzzles, replay and undo work reliably.</p>
+          </article>
+          <article class="value-tile">
+            <h3>Checked</h3>
+            <p>Textbook answers live in the test suite, paired with real-world validation data and path-traced rendering references.</p>
+          </article>
+        </div>
+
+        <div id="live-stats" class="live-stats-wrap" hidden></div>
+
+        <div id="realism-teaser" class="realism-teaser" hidden>
+          <p class="realism-teaser-line">
+            <strong>Checked against references:</strong> the live WebGL2 renderer is scored pixel-by-pixel against a native path tracer using FLIP —
+            <a href="status/#realism">see the full realism report →</a>
+          </p>
+          <div id="realism-teaser-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="featured-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2 id="featured-heading">Featured simulations</h2>
+            <p class="section-lede">
+              Click any scene to run it live in WebAssembly right in your browser.
+            </p>
+          </div>
+        </div>
+
+        <div class="featured-group">
+          <h3 class="featured-subhead">Photoreal</h3>
+          <p class="featured-lede">Physically based light, atmosphere, water and materials rendered in real units.</p>
+          <div id="featured-photoreal" class="featured-grid"></div>
+        </div>
+
+        <div class="featured-group">
+          <h3 class="featured-subhead">Strange and wonderful</h3>
+          <p class="featured-lede">Emergent patterns, invisible fields and slow geological forces you can scrub in seconds.</p>
+          <div id="featured-unusual" class="featured-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="use-it" class="section" aria-labelledby="use-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2 id="use-heading">How to use it</h2>
+            <p class="section-lede">
+              Embed one engine in Rust, drop a prebuilt WebAssembly module into a web page or game, or use the interactive demos in class.
+            </p>
+          </div>
+        </div>
+
+        <div class="use-grid">
+          <article class="use-card">
+            <h3>In Rust</h3>
+            <p>Depend on <code>simbiguity</code> and switch on only the engines your program needs.</p>
+            <pre><code>[dependencies]
+simbiguity = { version = "0.3",
+  default-features = false,
+  features = ["physics", "render",
+    "geometry", "materials"] }</code></pre>
+            <pre><code>use simbiguity::prelude::*;</code></pre>
+            <div class="use-links">
+              <a href="https://github.com/jaredcosulich/simbiguity/blob/main/crates/simbiguity/examples/room_with_a_falling_book.rs">Read room_with_a_falling_book.rs →</a>
+            </div>
+          </article>
+
+          <article class="use-card">
+            <h3>In the browser or a game</h3>
+            <p>Plain ES modules and hand-written WASM bridges — no bundler or <code>wasm-bindgen</code> required.</p>
+            <pre><code>import { loadPhysics } from "./js/engines/physics.js";
+import { WebGL2Executor } from "./js/webgl2-executor.js";
+
+const physics = await loadPhysics("./pkg/simbiguity_physics_wasm.wasm");
+const world = physics.World.create("box_drop");
+world.step(1 / 60);</code></pre>
+            <div class="use-links">
+              <a href="docs/">Browser API guide →</a>
+              <a href="examples/box-drop/">Box-drop example →</a>
+            </div>
+          </article>
+
+          <article class="use-card">
+            <h3>To teach and learn</h3>
+            <p>Every demo is interactive and deterministic, and every automated test is written as a readable worked example proving a physical law.</p>
+            <pre><code># Run every worked-example test locally
+cargo test --workspace
+
+# Inspect every capability &amp; proof online</code></pre>
+            <div class="use-links">
+              <a href="status/">Live status &amp; proof report →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="demos" class="section" aria-labelledby="demos-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2 id="demos-heading">All demos</h2>
+            <p class="section-lede">
+              Browse every simulation by subject or search by topic, equation or phenomenon.
+            </p>
+          </div>
+        </div>
+
+        <div class="gallery-toolbar">
+          <div class="gallery-search-row">
+            <label class="search-wrap">
+              <span class="sr-only">Search simulations</span>
+              <input id="gallery-search" type="search" placeholder="Search simulations (e.g. waves, neural, snow, optics)…" autocomplete="off">
+            </label>
+            <p id="gallery-count" class="gallery-count" aria-live="polite"></p>
+          </div>
+          <div id="subject-chips" class="chip-row" role="group" aria-label="Filter by subject"></div>
+        </div>
+
+        <div id="gallery-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>simbiguity — An open source simulation engine by The Ambiguity Project · Licensed under Apache-2.0 or MIT.</p>
+      <div class="footer-links">
+        <a href="status/">Status</a>
+        <a href="docs/">Docs</a>
+        <a href="examples/box-drop/">Examples</a>
+        <a href="https://github.com/jaredcosulich/simbiguity">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="js/home/home.js"></script>
 </body>
 </html>

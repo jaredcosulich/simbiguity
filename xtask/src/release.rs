@@ -11,20 +11,66 @@
 //!
 //! 1. the version is `MAJOR.MINOR.PATCH`;
 //! 2. it is the version in the workspace `Cargo.toml` (every crate shares it);
-//! 3. `CHANGELOG.md` has a non-empty `## [<version>]` section saying what
+//! 3. `CHANGELOG.md` has a non-empty `## [<version>]` section (or
+//!    `changelog.d/` fragments that fold into it on release) saying what
 //!    changed, including every breaking change;
 //! 4. the public-API listings in `api/` match the source, so the changelog
 //!    was written against the API actually being released;
 //! 5. the working tree is clean and the tag doesn't exist yet.
 //!
-//! It never pushes: it prints the `git push` line for a person to run.
+//! When `changelog.d/` contains fragments, a non-dry-run release folds them
+//! into `## [<version>]`, deletes the fragment files, and commits that update
+//! before creating the annotated tag. It never pushes: it prints the
+//! `git push` line for a person to run.
 
-use std::path::Path;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::public_api;
+use crate::{changelog, public_api, publish_rules, readme_demos};
 
-/// Runs every check and, unless `--dry-run`, creates the annotated tag.
+/// `readme`: regenerates the `<!-- demos:start -->` .. `<!-- demos:end -->`
+/// region of `README.md` from `site/demos/*/demo.toml`.
+pub fn readme(root: &Path) -> Result<(), String> {
+    let changed = readme_demos::write_readme(root)?;
+    report_regeneration("readme", "README.md", changed);
+    Ok(())
+}
+
+/// `manifest`: regenerates `site/demos/manifest.json` from
+/// `site/demos/*/demo.toml`.
+pub fn manifest(root: &Path) -> Result<(), String> {
+    let changed = readme_demos::write_manifest(root)?;
+    report_regeneration("manifest", "site/demos/manifest.json", changed);
+    Ok(())
+}
+
+/// `demos`: regenerates both `README.md`'s Demos region and
+/// `site/demos/manifest.json` from `site/demos/*/demo.toml`.
+pub fn demos(root: &Path) -> Result<(), String> {
+    readme(root)?;
+    manifest(root)
+}
+
+/// `changelog`: regenerates `## [Unreleased]` in `CHANGELOG.md` from
+/// `changelog.d/*.md`.
+pub fn changelog(root: &Path) -> Result<(), String> {
+    let changed = changelog::write_unreleased(root)?;
+    report_regeneration("changelog", "CHANGELOG.md", changed);
+    Ok(())
+}
+
+fn report_regeneration(cmd: &str, target: &str, changed: bool) {
+    if changed {
+        eprintln!("{cmd}: updated {target}");
+    } else {
+        eprintln!("{cmd}: {target} is already up to date");
+    }
+}
+
+/// Runs every check, folds any `changelog.d/` fragments into
+/// `## [<version>]` (removing the fragment files), and unless `--dry-run`,
+/// commits the folded changelog and creates the annotated tag.
 pub fn run(root: &Path, args: &[String]) -> Result<(), String> {
     let (version, dry_run) = parse_args(args)?;
     let version = version.as_str();
@@ -33,21 +79,67 @@ pub fn run(root: &Path, args: &[String]) -> Result<(), String> {
     let manifest = read(root, "Cargo.toml")?;
     check_workspace_version(&manifest, version)?;
 
-    let changelog = read(root, "CHANGELOG.md")?;
-    let notes = changelog_section(&changelog, version)?;
+    let (effective_changelog, fragment_files, notes) = prepare_release_changelog(root, version)?;
 
     check_listings_current(&public_api::differences(root)?)?;
+    check_publish_ready(root, version)?;
 
     let tag = format!("v{version}");
     check_tree_ready(root, &tag)?;
 
     if dry_run {
+        if !fragment_files.is_empty() {
+            eprintln!(
+                "release: would fold {} changelog fragment(s) into ## [{version}] and remove them",
+                fragment_files.len()
+            );
+        }
         eprintln!("release: {tag} is ready (dry run, no tag made). Notes:\n{notes}");
         return Ok(());
+    }
+    if !fragment_files.is_empty() {
+        commit_folded_changelog(root, &tag, &effective_changelog, &fragment_files)?;
     }
     let message = format!("simbiguity {version}\n\n{notes}");
     git(root, &["tag", "-a", &tag, "-m", &message])?;
     eprintln!("release: tagged {tag}. Publish it with:\n  git push origin {tag}");
+    Ok(())
+}
+
+/// Load `changelog.d/` fragments, fold them into `CHANGELOG.md` if present,
+/// and return `(effective_changelog, fragment_paths, release_notes)`.
+fn prepare_release_changelog(
+    root: &Path,
+    version: &str,
+) -> Result<(String, Vec<PathBuf>, String), String> {
+    let fragments = changelog::load_fragments(root)?;
+    let fragment_files = changelog::fragment_paths(root)?;
+    let raw_changelog = read(root, "CHANGELOG.md")?;
+    let effective_changelog = if fragments.is_empty() {
+        raw_changelog
+    } else {
+        changelog::fold_release(&raw_changelog, version, &fragments)?
+    };
+    let notes = changelog_section(&effective_changelog, version)?;
+    Ok((effective_changelog, fragment_files, notes))
+}
+
+/// Write the folded `CHANGELOG.md`, delete the consumed fragment files, and
+/// commit both paths so the upcoming release tag points at the clean result.
+fn commit_folded_changelog(
+    root: &Path,
+    tag: &str,
+    effective_changelog: &str,
+    fragment_files: &[PathBuf],
+) -> Result<(), String> {
+    fs::write(root.join("CHANGELOG.md"), effective_changelog)
+        .map_err(|e| format!("writing CHANGELOG.md: {e}"))?;
+    for path in fragment_files {
+        fs::remove_file(path).map_err(|e| format!("removing {}: {e}", path.display()))?;
+    }
+    git(root, &["add", "-A", "--", "CHANGELOG.md", "changelog.d"])?;
+    let commit_msg = format!("release: fold changelog fragments for {tag}");
+    git(root, &["commit", "-m", &commit_msg])?;
     Ok(())
 }
 
@@ -91,6 +183,28 @@ pub fn check_listings_current(stale: &[String]) -> Result<(), String> {
          review the diff and note it in CHANGELOG.md):\n  {}",
         stale.join("\n  ")
     ))
+}
+
+/// Refuses when any publishable manifest violates crates.io publish rules or
+/// any crate README is missing or out of date.
+pub fn check_publish_ready(root: &Path, version: &str) -> Result<(), String> {
+    let (_ws_ver, packages) =
+        publish_rules::load_workspace_packages(root).map_err(|e| e.to_string())?;
+    let violations = publish_rules::metadata_violations(&packages, version);
+    if !violations.is_empty() {
+        return Err(format!(
+            "manifests are not ready to publish to crates.io:\n  {}",
+            violations.join("\n  ")
+        ));
+    }
+    let stale_readmes = publish_rules::crate_readme_diffs(root).map_err(|e| e.to_string())?;
+    if !stale_readmes.is_empty() {
+        return Err(format!(
+            "crate READMEs are out of date (run `cargo run -p xtask -- crate-readmes`):\n  {}",
+            stale_readmes.join("\n  ")
+        ));
+    }
+    Ok(())
 }
 
 /// Refuses when the working tree has uncommitted changes (the tag would

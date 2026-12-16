@@ -1,0 +1,19 @@
+[[capability]]
+name = "Struck objects ring at their modes (modal synthesis)"
+description = "A free steel bar 10 cm long and 6 mm thick rings first at 22.37/(2π·0.1²) × √(200 GPa/7850 kg/m³) × 0.006/√12 = 3113 Hz; a 1 kHz mode in oak (loss factor 0.01) fades 60 dB in 6.908/(π·1000·0.01) = 0.22 s, while steel rings for seconds. A key, a coin and a book each sound like what they are made of."
+demo = "demos/acoustics/"
+model = "Each object is a sum of exponentially decaying sines, one per mode. Frequencies from Euler–Bernoulli bars (free–free or clamped–free), simply supported Kirchhoff plates and thin rings, using Young's modulus, Poisson's ratio and density from the material catalog; decay e^(−π·f·η·t) from the catalog's loss factor η; amplitudes from each mode's shape at the strike point."
+assumptions = [
+    "Vibration is linear: no rattles, buzzes, pitch glides or contact chatter.",
+    "Shapes are simplified to thin bars, rectangular plates with simply supported edges and thin rings; real keys, coins and cups are approximated by the nearest one.",
+    "The loss factor is the same at every frequency, and radiation damping and how well each mode radiates are ignored.",
+    "Wood is treated as isotropic with its along-the-grain modulus.",
+    "Many elastic constants and loss factors are estimates or transcribed from handbooks without re-checking; each cites its source in the catalog.",
+]
+valid_range = "Objects thin compared with their length or width (thickness under about a tenth), modes from 20 Hz to 20 kHz."
+references = [
+    { title = "van den Doel & Pai, The Sounds of Physical Shapes, Presence 7(4), 382 (1998)", url = "https://doi.org/10.1162/105474698565703" },
+    { title = "Cremer, Heckl & Petersson, Structure-Borne Sound, 3rd ed. (Springer 2005)", url = "https://doi.org/10.1007/b137728" },
+    { title = "Blevins, Formulas for Natural Frequency and Mode Shape (Krieger, 1979)", url = "https://www.worldcat.org/search?q=Blevins+Formulas+for+Natural+Frequency+and+Mode+Shape" },
+]
+proves = ["modal::tests"]

@@ -1,0 +1,25 @@
+[[capability]]
+name = "AC signal sources and resonance"
+description = "Sine, square, and triangle waveforms that drive transient analyses, including RLC resonance."
+model = "Ideal voltage sources whose EMF follows a sine, square or triangle wave, solved step by step in the time domain; resonance and filtering emerge from the transient solution rather than from phasor formulas."
+assumptions = [
+    "Sources are ideal: no output impedance unless a resistor is added.",
+    "The waveform is sampled once per step, so a step must be much shorter than the period; backward Euler visibly damps a resonance (backward_euler_damps_resonance).",
+    "Amplitudes are measured after the start-up transient has settled.",
+]
+valid_range = "Frequencies whose period spans at least a few dozen time steps."
+references = [
+    { title = "OpenStax University Physics Vol. 2, 15.1 AC Sources", url = "https://openstax.org/books/university-physics-volume-2/pages/15-1-ac-sources" },
+    { title = "OpenStax University Physics Vol. 2, 15.5 Resonance in an AC Circuit", url = "https://openstax.org/books/university-physics-volume-2/pages/15-5-resonance-in-an-ac-circuit" },
+]
+proves = [
+  "tests/ac::series_rlc_at_resonance_draws_r_limited_current",
+  "tests/ac::series_rlc_at_2f0",
+  "tests/ac::series_rlc_at_half_f0",
+  "tests/ac::rc_low_pass_at_fc",
+  "tests/ac::rc_low_pass_at_10fc",
+  "tests/ac::half_wave_rectifier",
+  "tests/ac::square_wave_into_rc",
+  "tests/ac::backward_euler_damps_resonance",
+  "tests/ac::ac_snapshot_restore_is_bit_identical"
+]

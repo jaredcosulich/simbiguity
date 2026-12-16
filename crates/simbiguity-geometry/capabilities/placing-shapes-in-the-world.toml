@@ -1,0 +1,12 @@
+[[capability]]
+name = "Placing shapes in the world"
+description = "Position, rotation and scale, with normals transformed by the inverse-transpose rule and mirrored meshes re-wound so they still face outward."
+model = "world = T · R · S · local. Points are scaled, rotated by a unit quaternion and moved; normals are divided by the scale (the inverse transpose of the linear part) so they stay perpendicular to the surface; a scale with an odd number of negative axes swaps each triangle's winding."
+assumptions = [
+    "Scale is along the mesh's own axes (no shear).",
+    "The rotation quaternion has unit length.",
+]
+references = [
+    { title = "Akenine-Möller, Haines, Hoffman et al., Real-Time Rendering, 4th ed. (CRC Press, 2018), §4.1.7 Normal Transform", url = "https://www.realtimerendering.com/" },
+]
+proves = ["transform::tests", "trimesh::tests"]

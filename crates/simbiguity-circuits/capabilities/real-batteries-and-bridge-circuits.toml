@@ -1,0 +1,19 @@
+[[capability]]
+name = "Real batteries and bridge circuits"
+description = "Internal resistance that sags the terminal voltage, balanced and unbalanced Wheatstone bridges, and batteries of different EMF fighting in parallel."
+model = "A real battery is an ideal EMF in series with a fixed internal resistance r, so its terminal voltage is EMF − I·r. Bridges are solved by Kirchhoff's laws over the whole network."
+assumptions = [
+    "Internal resistance is constant: the battery never runs down or warms up (for one that does run down, see \"Batteries that run down\").",
+    "A battery's EMF does not depend on the current drawn from it.",
+]
+valid_range = "Internal resistance ≥ 0 (0 means an ideal battery); DC conditions."
+references = [
+    { title = "OpenStax University Physics Vol. 2, 10.1 Electromotive Force", url = "https://openstax.org/books/university-physics-volume-2/pages/10-1-electromotive-force" },
+    { title = "OpenStax University Physics Vol. 2, 10.3 Kirchhoff's Rules", url = "https://openstax.org/books/university-physics-volume-2/pages/10-3-kirchhoffs-rules" },
+]
+proves = [
+  "tests/analysis::internal_resistance_sags_terminal_voltage",
+  "tests/analysis::balanced_wheatstone_bridge_carries_no_bridge_current",
+  "tests/analysis::unbalanced_wheatstone_bridge_carries_known_current",
+  "tests/analysis::parallel_batteries_with_different_emfs_circulate_current",
+]

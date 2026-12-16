@@ -4,64 +4,21 @@ mod tests {
     use std::path::{Path, PathBuf};
     use std::process::{Command, Output};
 
-    const ALL_SITE_BRIDGES: &[&str] = &[
-        "simbiguity_circuits_wasm.wasm",
-        "simbiguity_circuits_wasm.simd.wasm",
-        "simbiguity_circuits_view_wasm.wasm",
-        "simbiguity_circuits_view_wasm.simd.wasm",
-        "simbiguity_render_wasm.wasm",
-        "simbiguity_render_wasm.simd.wasm",
-        "simbiguity_physics_wasm.wasm",
-        "simbiguity_physics_wasm.simd.wasm",
-        "simbiguity_waves_wasm.wasm",
-        "simbiguity_waves_wasm.simd.wasm",
-        "simbiguity_house_wasm.wasm",
-        "simbiguity_house_wasm.simd.wasm",
-        "simbiguity_ciphers_wasm.wasm",
-        "simbiguity_ciphers_wasm.simd.wasm",
-        "simbiguity_audio_wasm.wasm",
-        "simbiguity_audio_wasm.simd.wasm",
-        "simbiguity_thermal_wasm.wasm",
-        "simbiguity_thermal_wasm.simd.wasm",
-        "simbiguity_walk_wasm.wasm",
-        "simbiguity_walk_wasm.simd.wasm",
-        "simbiguity_fluids_wasm.wasm",
-        "simbiguity_fluids_wasm.simd.wasm",
-        "simbiguity_chemistry_wasm.wasm",
-        "simbiguity_chemistry_wasm.simd.wasm",
-        "simbiguity_colour_wasm.wasm",
-        "simbiguity_colour_wasm.simd.wasm",
-        "simbiguity_moisture_wasm.wasm",
-        "simbiguity_moisture_wasm.simd.wasm",
-        "simbiguity_flocks_wasm.wasm",
-        "simbiguity_flocks_wasm.simd.wasm",
-        "simbiguity_terrain_wasm.wasm",
-        "simbiguity_terrain_wasm.simd.wasm",
-        "simbiguity_plants_wasm.wasm",
-        "simbiguity_plants_wasm.simd.wasm",
-        "simbiguity_snow_wasm.wasm",
-        "simbiguity_snow_wasm.simd.wasm",
-        "simbiguity_life_wasm.wasm",
-        "simbiguity_life_wasm.simd.wasm",
-        "simbiguity_bioelectric_wasm.wasm",
-        "simbiguity_bioelectric_wasm.simd.wasm",
-        "simbiguity_hemodynamics_wasm.wasm",
-        "simbiguity_hemodynamics_wasm.simd.wasm",
-        "simbiguity_signals_wasm.wasm",
-        "simbiguity_signals_wasm.simd.wasm",
-        "simbiguity_neurons_wasm.wasm",
-        "simbiguity_neurons_wasm.simd.wasm",
-        "simbiguity_perception_wasm.wasm",
-        "simbiguity_perception_wasm.simd.wasm",
-        "simbiguity_rhythms_wasm.wasm",
-        "simbiguity_rhythms_wasm.simd.wasm",
-        "simbiguity_learn_wasm.wasm",
-        "simbiguity_learn_wasm.simd.wasm",
-        "simbiguity_turbid_wasm.wasm",
-        "simbiguity_turbid_wasm.simd.wasm",
-    ];
-
+    use crate::bridge_exports::discover_bridges;
     use crate::repo_root;
+
+    fn all_site_bridges() -> Vec<String> {
+        discover_bridges(&repo_root())
+            .expect("bridge crates are readable")
+            .into_iter()
+            .flat_map(|b| {
+                [
+                    format!("simbiguity_{}_wasm.wasm", b.engine),
+                    format!("simbiguity_{}_wasm.simd.wasm", b.engine),
+                ]
+            })
+            .collect()
+    }
 
     fn check_budgets_script() -> PathBuf {
         repo_root().join("scripts/check-budgets.sh")
@@ -193,9 +150,9 @@ mod tests {
         (bin_dir, log_path)
     }
 
-    fn all_bridges_budget_content(limit: usize) -> String {
+    fn all_bridges_budget_content(bridges: &[String], limit: usize) -> String {
         let mut out = String::from("# Leading comment\n\n");
-        for name in ALL_SITE_BRIDGES {
+        for name in bridges {
             out.push_str(&format!(
                 "# reason: test fixture for {name}\n{name} {limit}\n\n"
             ));
@@ -232,18 +189,19 @@ mod tests {
     /// ignored, and every artifact fits within its limit.
     #[test]
     fn test_check_budgets_passes_for_all_build_site_bridges_with_comments() {
-        let artifacts: Vec<(&str, usize)> = ALL_SITE_BRIDGES.iter().map(|n| (*n, 20)).collect();
+        let bridges = all_site_bridges();
+        let artifacts: Vec<(&str, usize)> = bridges.iter().map(|n| (n.as_str(), 20)).collect();
         let fixture = BudgetFixture::new(
             "all-pass",
             None,
-            &all_bridges_budget_content(40),
+            &all_bridges_budget_content(&bridges, 40),
             &artifacts,
         );
 
         let output = fixture.run();
         assert!(
             output.status.success(),
-            "should succeed when all 12 bridges are under budget: {}",
+            "should succeed when all bridges are under budget: {}",
             combined_output(&output)
         );
     }
@@ -253,22 +211,19 @@ mod tests {
     /// `scripts/build-site.sh`.
     #[test]
     fn test_check_budgets_fails_when_newly_covered_bridges_exceed_budget() {
+        let bridges = all_site_bridges();
+        let budget = all_bridges_budget_content(&bridges, 40);
         for target in [
             "simbiguity_ciphers_wasm.wasm",
             "simbiguity_thermal_wasm.wasm",
             "simbiguity_chemistry_wasm.wasm",
             "simbiguity_colour_wasm.wasm",
         ] {
-            let artifacts: Vec<(&str, usize)> = ALL_SITE_BRIDGES
+            let artifacts: Vec<(&str, usize)> = bridges
                 .iter()
-                .map(|n| (*n, if *n == target { 41 } else { 20 }))
+                .map(|n| (n.as_str(), if n == target { 41 } else { 20 }))
                 .collect();
-            let fixture = BudgetFixture::new(
-                &format!("over-{target}"),
-                None,
-                &all_bridges_budget_content(40),
-                &artifacts,
-            );
+            let fixture = BudgetFixture::new(&format!("over-{target}"), None, &budget, &artifacts);
 
             let output = fixture.run();
             assert!(
@@ -660,5 +615,95 @@ mod tests {
             !fail_output.status.success(),
             "check-budgets.sh should fail when check-realism exits non-zero"
         );
+    }
+
+    /// Verifies `scripts/check-budgets.sh` accepts a per-bundle `pkg-budget/`
+    /// directory, passes when within budget, refuses over-budget artifacts,
+    /// refuses empty directories, and cleans up its temporary merged budget file.
+    #[test]
+    fn test_check_budgets_supports_per_bundle_directory_and_cleans_tmp() {
+        let dir = std::env::temp_dir().join(format!(
+            "check-budgets-{}-per-bundle-dir",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        let budget_dir = dir.join("pkg-budget");
+        let tmp_dir = dir.join("tmp");
+        fs::create_dir_all(&budget_dir).unwrap();
+        fs::create_dir_all(&tmp_dir).unwrap();
+
+        fs::write(
+            budget_dir.join("simbiguity_alpha_wasm.txt"),
+            "# reason: alpha\nsimbiguity_alpha_wasm.wasm 50000\n",
+        )
+        .unwrap();
+        fs::write(
+            budget_dir.join("simbiguity_beta_wasm.txt"),
+            "# reason: beta\nsimbiguity_beta_wasm.wasm 60000\n",
+        )
+        .unwrap();
+        fs::write(dir.join("simbiguity_alpha_wasm.wasm"), vec![0u8; 49_000]).unwrap();
+        fs::write(dir.join("simbiguity_beta_wasm.wasm"), vec![0u8; 59_000]).unwrap();
+
+        let build_script = dir.join("build-site.sh");
+        fs::write(
+            &build_script,
+            "#!/usr/bin/env sh\nbridges=\"simbiguity-alpha-wasm simbiguity-beta-wasm\"\n",
+        )
+        .unwrap();
+
+        // Passing run over directory leaves zero temp files in TMPDIR.
+        let out = std::process::Command::new("sh")
+            .env("TMPDIR", &tmp_dir)
+            .arg(repo_root().join("scripts/check-budgets.sh"))
+            .arg(&budget_dir)
+            .arg(&dir)
+            .arg(&build_script)
+            .output()
+            .expect("run check-budgets.sh");
+        assert!(
+            out.status.success(),
+            "directory budget check should pass: {}",
+            combined_output(&out)
+        );
+        assert_eq!(
+            fs::read_dir(&tmp_dir).unwrap().count(),
+            0,
+            "check-budgets.sh must clean up temporary merged budget file"
+        );
+
+        // Over-budget artifact fails and still cleans up TMPDIR.
+        fs::write(dir.join("simbiguity_beta_wasm.wasm"), vec![0u8; 60_001]).unwrap();
+        let fail_out = std::process::Command::new("sh")
+            .env("TMPDIR", &tmp_dir)
+            .arg(repo_root().join("scripts/check-budgets.sh"))
+            .arg(&budget_dir)
+            .arg(&dir)
+            .arg(&build_script)
+            .output()
+            .expect("run check-budgets.sh over budget");
+        assert!(!fail_out.status.success());
+        assert!(combined_output(&fail_out).contains("exceeds budget"));
+        assert_eq!(
+            fs::read_dir(&tmp_dir).unwrap().count(),
+            0,
+            "failed check-budgets.sh must still clean up temporary merged budget file"
+        );
+
+        // Empty budget directory fails cleanly.
+        let empty_budget_dir = dir.join("empty-budget");
+        fs::create_dir_all(&empty_budget_dir).unwrap();
+        let empty_out = std::process::Command::new("sh")
+            .env("TMPDIR", &tmp_dir)
+            .arg(repo_root().join("scripts/check-budgets.sh"))
+            .arg(&empty_budget_dir)
+            .arg(&dir)
+            .arg(&build_script)
+            .output()
+            .expect("run check-budgets.sh on empty dir");
+        assert!(!empty_out.status.success());
+        assert!(combined_output(&empty_out).contains("No budget files found"));
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

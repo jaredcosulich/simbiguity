@@ -1,0 +1,14 @@
+[[capability]]
+name = "Byram fireline intensity, flame length, and firefighting interventions"
+description = "Computes Byram's fireline intensity I = H·w·R and flame length L = 0.0775·I^0.46, supports interactive ignition, cleared firebreaks, water drops, wind-driven ember spotting across narrow breaks, and cheap point queries for thermal/smoke coupling."
+demo = "demos/wildfire/#preset=firebreak-hold"
+model = "Byram (1959) fireline intensity and flame length equations paired with impermeable firebreak stencil checks and Albini-scaled seeded ember lofting."
+assumptions = [
+    "Ember spotting activates above 2.5 m/s midflame wind and 1.0 m flame length using deterministic Rng draws.",
+]
+valid_range = "Non-negative heat yield (kJ/kg), fuel consumed (kg/m²), spread rate (m/s), and fireline intensity (kW/m)."
+references = [
+    { title = "Byram, Combustion of forest fuels, in Forest Fire: Control and Use (McGraw-Hill, 1959)", url = "https://www.fs.usda.gov/research/treesearch/32711" },
+    { title = "Albini, Spot fire distance from burning trees, USDA FS GTR-INT-56 (1979)", url = "https://doi.org/10.2737/INT-GTR-56" },
+]
+proves = ["tests/acceptance::byram_fireline_intensity", "tests/acceptance::byram_flame_length"]

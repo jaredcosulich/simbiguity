@@ -37,7 +37,9 @@ use alloc::vec::Vec;
 use simbiguity_core::Rng;
 use simbiguity_math::{float, Vec3};
 
+use crate::cloud_coverage;
 use crate::media::{henyey_greenstein, transmittance, Scatter};
+use crate::scene::{Texture, TextureId};
 
 /// Espy's approximation constant: metres of cloud-base altitude per °C of
 /// temperature–dew-point spread (`T − T_d`).
@@ -252,6 +254,10 @@ pub struct CloudLayer {
     pub shadow_extent_m: f64,
     /// Temporal jitter counter (advanced each frame for TAA reprojection).
     pub frame_index: u32,
+    /// Optional 2D horizontal cloud coverage map `(texture_id, [xmin, zmin, xmax, zmax])`
+    /// in world coordinates. Multiplied into cloud coverage when present; `None`
+    /// keeps uniform noise-thresholded cover identical to earlier behaviour.
+    pub coverage_map: Option<(TextureId, [f64; 4])>,
 }
 
 impl Default for CloudLayer {
@@ -280,6 +286,7 @@ impl CloudLayer {
             volume_id: CLOUD_VOLUME_ID,
             shadow_extent_m: 3500.0,
             frame_index: 0,
+            coverage_map: None,
         }
     }
 
@@ -317,6 +324,34 @@ impl CloudLayer {
     ///
     /// Returns `0.0` outside `[base_m, top_m]` or when `cover == 0.0`.
     pub fn density_at(&self, pos: Vec3, volume: &CloudNoiseVolume) -> f64 {
+        self.density_at_modulated(pos, volume, 1.0)
+    }
+
+    /// Cloud extinction density `0..=1` at world point `pos`, sampling
+    /// `self.coverage_map` from `textures` when present and multiplying it into
+    /// the horizontal coverage term (matching `site/js/shaders/clouds.frag`).
+    pub fn density_at_with_textures(
+        &self,
+        pos: Vec3,
+        volume: &CloudNoiseVolume,
+        textures: &[Texture],
+    ) -> f64 {
+        let map_cov = self.sample_coverage_map(pos, textures);
+        if map_cov <= 0.005 {
+            return 0.0;
+        }
+        self.density_at_modulated(pos, volume, map_cov)
+    }
+
+    /// Samples `self.coverage_map` bilinearly at world horizontal coordinates
+    /// `(pos.x, pos.z)` from `textures`, returning `1.0` when no coverage map
+    /// is configured, or `0.0` outside the map's `[xmin, zmin, xmax, zmax]`
+    /// world extent.
+    pub fn sample_coverage_map(&self, pos: Vec3, textures: &[Texture]) -> f64 {
+        cloud_coverage::sample_coverage_map(self.coverage_map, pos, textures)
+    }
+
+    fn density_at_modulated(&self, pos: Vec3, volume: &CloudNoiseVolume, map_cov: f64) -> f64 {
         let cover = clamp01(self.cover);
         if cover <= 0.0 || self.top_m <= self.base_m {
             return 0.0;
@@ -346,7 +381,7 @@ impl CloudLayer {
             (threshold + 0.30).min(1.0),
             0.0,
             1.0,
-        );
+        ) * clamp01(map_cov);
         if coverage <= 0.0 {
             return 0.0;
         }
@@ -431,6 +466,13 @@ impl CloudLayer {
         }
         let span = 2.0 * self.shadow_extent_m.max(500.0);
         [anchor.x as f32, anchor.z as f32, (1.0 / span) as f32, 1.0]
+    }
+
+    /// Uniform `u_cloudCoverage` for `clouds.frag` and `cloud_shadow.frag`:
+    /// `[xmin, zmin, 1 / (xmax - xmin), 1 / (zmax - zmin)]`, or `[0.0; 4]` when
+    /// `coverage_map` is `None` or degenerate.
+    pub fn coverage_uniform(&self) -> [f32; 4] {
+        cloud_coverage::coverage_uniform(self.coverage_map)
     }
 }
 
@@ -1122,5 +1164,110 @@ mod tests {
         assert_eq!(su[1], -3.0);
         assert!((su[2] - (1.0 / 7000.0) as f32).abs() < 1e-8);
         assert_eq!(su[3], 1.0);
+    }
+
+    /// Plan acceptance value (required): when `coverage_map` is `None`,
+    /// `CloudLayer::uniforms` emits the exact byte-for-byte 5-vec4 uniform layout
+    /// with zero diff vs pre-coverage-map scenes, and `coverage_uniform()` is all zeros.
+    #[test]
+    fn cloud_layer_without_map_unchanged() {
+        let mut layer = CloudLayer::cumulus(1250.0, 0.6);
+        layer.wind = [5.0, -2.0];
+        layer.time_s = 120.0;
+        assert!(layer.coverage_map.is_none());
+        assert_eq!(layer.coverage_uniform(), [0.0; 4]);
+
+        let actual = layer.uniforms();
+        let expected: [[f32; 4]; CLOUD_UNIFORM_COUNT] = [
+            [1250.0, 2850.0, 0.6, CloudType::Cumulus as u32 as f32],
+            [5.0, -2.0, 120.0, EXTINCTION_CUMULUS as f32],
+            [
+                layer.sun_direction.x as f32,
+                layer.sun_direction.y as f32,
+                layer.sun_direction.z as f32,
+                layer.sun_lux as f32,
+            ],
+            [
+                layer.sun_color[0],
+                layer.sun_color[1],
+                layer.sun_color[2],
+                layer.sky_nits as f32,
+            ],
+            [
+                layer.sky_color[0],
+                layer.sky_color[1],
+                layer.sky_color[2],
+                layer.shadow_extent_m as f32,
+            ],
+        ];
+
+        let mut byte_diff = 0usize;
+        for (a, b) in actual.iter().zip(expected.iter()) {
+            for (&fa, &fb) in a.iter().zip(b.iter()) {
+                if fa.to_bits() != fb.to_bits() {
+                    byte_diff += 4;
+                }
+            }
+        }
+        assert_eq!(
+            byte_diff, 0,
+            "CloudLayer::uniforms must be byte-identical when coverage_map is None"
+        );
+    }
+
+    /// Optional 2D `coverage_map` packs `u_cloudCoverage`, zeros density outside
+    /// bounds or in clear pixels (such as a hurricane eye), and matches unmapped
+    /// density where the map value is 255.
+    #[test]
+    fn cloud_layer_coverage_map_modulates_density_and_uniform() {
+        let vol = CloudNoiseVolume::generate(7, 16);
+        // 2x2 RGBA8 coverage texture: (0,0)=0, (1,0)=255, (0,1)=255, (1,1)=255.
+        let tex = Texture {
+            width: 2,
+            height: 2,
+            pixels: vec![
+                0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+            ],
+            srgb: false,
+        };
+        let mut layer = CloudLayer::cumulus(1000.0, 0.95);
+        layer.coverage_map = Some((TextureId(0), [-1000.0, -1000.0, 1000.0, 1000.0]));
+
+        let cu = layer.coverage_uniform();
+        assert_eq!(cu[0], -1000.0);
+        assert_eq!(cu[1], -1000.0);
+        assert!((cu[2] - 0.0005).abs() < 1e-7);
+        assert!((cu[3] - 0.0005).abs() < 1e-7);
+
+        // Outside bounds -> zero coverage & zero density.
+        assert_eq!(
+            layer.sample_coverage_map(Vec3::new(2000.0, 1500.0, 0.0), core::slice::from_ref(&tex)),
+            0.0
+        );
+        assert_eq!(
+            layer.density_at_with_textures(
+                Vec3::new(2000.0, 1500.0, 0.0),
+                &vol,
+                core::slice::from_ref(&tex)
+            ),
+            0.0
+        );
+        // Clear texel at (-750, -750) -> zero density.
+        assert_eq!(
+            layer.density_at_with_textures(
+                Vec3::new(-750.0, 1500.0, -750.0),
+                &vol,
+                core::slice::from_ref(&tex)
+            ),
+            0.0
+        );
+        // Full texel at (750, 750) -> matches unmapped density_at.
+        let p_full = Vec3::new(750.0, 1500.0, 750.0);
+        let d_mapped = layer.density_at_with_textures(p_full, &vol, &[tex]);
+        let d_plain = layer.density_at(p_full, &vol);
+        assert!(
+            (d_mapped - d_plain).abs() < 1e-9,
+            "full coverage texel must match plain density: {d_mapped} vs {d_plain}"
+        );
     }
 }

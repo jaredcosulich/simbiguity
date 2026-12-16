@@ -4,6 +4,20 @@
 //! raining and how hard, which way the wind blows and how it gusts, how
 //! warm and how damp the air is, and how all of that changes through a day.
 //!
+//! # Quickstart
+//!
+//! See `examples/weather_quickstart.rs` for the full Magnus dew-point, Espy
+//! cloud-base, and stepped `ClosedJar` saturation example
+//! (`cargo run -p simbiguity-weather --example weather_quickstart`).
+//!
+//! ```
+//! use simbiguity_weather::{dew_point, espy_lcl, lifting_condensation_level};
+//!
+//! assert!((dew_point(20.0, 0.5) - 9.26).abs() <= 0.05);
+//! assert!((espy_lcl(25.0, 15.0) - 1250.0).abs() <= 1e-9);
+//! assert!((lifting_condensation_level(25.0, 15.0) - 1250.0).abs() <= 60.0);
+//! ```
+//!
 //! ## What the numbers mean
 //!
 //! - **Cloud cover** is the fraction of the sky hidden by cloud, `0..=1`
@@ -60,6 +74,7 @@ pub mod climate;
 pub mod derived;
 pub mod error;
 pub mod evolve;
+pub mod moist;
 pub mod noise;
 
 pub use climate::{Climate, Keyframe, WeatherInput};
@@ -69,6 +84,13 @@ pub use derived::{
 };
 pub use error::WeatherError;
 pub use evolve::WeatherSim;
+pub use moist::{
+    dry_lapse_rate, espy_lcl, fog_visibility_m, latent_heat_vapourisation,
+    lifting_condensation_level, moist_lapse_rate, saturation_mixing_ratio, virtual_temperature_k,
+    ClosedJar, ClosedJarConfig, ClosedJarInput, ClosedJarState, NightSurface, NightSurfaceConfig,
+    NightSurfaceInput, NightSurfaceState, Parcel, ParcelPoint, ParcelResult, Sounding,
+    SoundingLevel,
+};
 pub use noise::{Gusts, SmoothNoise};
 
 use simbiguity_math::float::{atan2, sqrt};

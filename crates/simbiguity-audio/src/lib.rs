@@ -17,6 +17,21 @@
 //! that needs recorded reverb or hand-tuned effects: it follows from the
 //! size of each room and what its surfaces are made of.
 //!
+//! # Quickstart
+//!
+//! See `examples/audio_quickstart.rs` for the full 10 × 8 × 4 m classroom
+//! reverberation example (`cargo run -p simbiguity-audio --example audio_quickstart`).
+//!
+//! ```
+//! use simbiguity_audio::{eyring_rt60, sabine_rt60};
+//!
+//! let sabine = sabine_rt60(320.0, 40.6).unwrap();
+//! let eyring = eyring_rt60(320.0, 304.0, 40.6 / 304.0).unwrap();
+//! assert!((sabine - 1.269).abs() < 1e-3);
+//! assert!((eyring - 1.182).abs() < 1e-3);
+//! assert!(eyring < sabine);
+//! ```
+//!
 //! ## What this crate computes
 //!
 //! - [`acoustics`]: how long a room rings. Every surface soaks up a fraction

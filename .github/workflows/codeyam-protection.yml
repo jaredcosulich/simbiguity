@@ -1,0 +1,45 @@
+# codeyam-managed: deferred-finalize protection.
+# Drop into `.github/workflows/codeyam-protection.yml`. The check
+# refuses to mark a PR mergeable when any commit in the branch
+# carries the `Codeyam-Finalize: deferred` trailer without a
+# matching `session-finalize` covering it.
+#
+# Required status check: make this job a required status check on
+# the protected branch in repository settings → Branches.
+
+name: codeyam-protection
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Skip on plan-only edits so doc commits don't queue CI.
+# Adjust the patterns to match the project's `[skip ci]` convention.
+jobs:
+  verify-no-deferred-finalize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install codeyam-editor
+        run: npm install -g @codeyam-editor/codeyam-editor
+      - name: Verify no deferred-finalize commits
+        run: |
+          codeyam-editor editor verify-no-deferred-finalize \
+            --base origin/main \
+            --head HEAD \
+            --format text
+      # Merge gate: refuse the PR unless HEAD is covered by a full
+      # branch-wide `session-finalize`. The deferred-finalize check above
+      # only catches trailered commits; this catches a branch that simply
+      # never ran a full finalize, so whole-repo debt invisible to the
+      # diff-only Fast Commit gate never reaches the protected branch.
+      - name: Verify a full branch-wide finalize covers HEAD
+        run: |
+          codeyam-editor editor verify-full-finalize --format text

@@ -10,6 +10,10 @@ use simbiguity_plot::json::{labels_json, push_fixed, push_sci, push_u64};
 use simbiguity_plot::{flip_winding, Axes, Chart, Series};
 use simbiguity_render::{Command, CommandBuffer, Mesh, Program};
 
+use crate::fall::FallReadouts;
+
+use crate::roots_sim::RootReadouts;
+
 /// Built spectrum chart geometry, commands and JSON tick labels.
 pub(crate) struct ChartOutput {
     pub meshes: Vec<Mesh>,
@@ -71,7 +75,7 @@ pub(crate) struct SwayReadouts {
 }
 
 /// Appends `,"key":<fixed>` to a JSON object body without `core::fmt`.
-fn push_kv_fixed(out: &mut String, key: &str, value: f64, decimals: u32) {
+pub(crate) fn push_kv_fixed(out: &mut String, key: &str, value: f64, decimals: u32) {
     out.push_str(",\"");
     out.push_str(key);
     out.push_str("\":");
@@ -79,7 +83,7 @@ fn push_kv_fixed(out: &mut String, key: &str, value: f64, decimals: u32) {
 }
 
 /// Appends `,"key":<u64>` to a JSON object body without `core::fmt`.
-fn push_kv_u64(out: &mut String, key: &str, value: u64) {
+pub(crate) fn push_kv_u64(out: &mut String, key: &str, value: u64) {
     out.push_str(",\"");
     out.push_str(key);
     out.push_str("\":");
@@ -99,7 +103,7 @@ fn push_rgb3(out: &mut String, key: &str, rgb: [f32; 3]) {
     out.push(']');
 }
 
-/// Writes the live botanical, optical, and wind-sway measurements as a compact JSON object.
+/// Writes the live botanical, optical, wind-sway, and root-uptake measurements as a compact JSON object.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn write_readouts_json(
     out: &mut String,
@@ -111,6 +115,8 @@ pub(crate) fn write_readouts_json(
     sun_azimuth_deg: f64,
     sun_hour_utc: f64,
     sway: &SwayReadouts,
+    fall: &FallReadouts,
+    roots: &RootReadouts,
 ) {
     out.clear();
     let optics = plant.leaf_optics();
@@ -166,6 +172,48 @@ pub(crate) fn write_readouts_json(
     }
     push_kv_fixed(out, "grassMeanBend", sway.grass_mean_bend, 2);
     push_kv_fixed(out, "grassWaveSpeedMs", sway.grass_wave_speed_m_s, 1);
+    if fall.active {
+        out.push_str(",\"fallActive\":true,\"fallMode\":\"");
+        out.push_str(fall.mode_slug);
+        out.push('"');
+        push_kv_u64(out, "fallLeafCount", fall.leaf_count as u64);
+        push_kv_u64(out, "fallSamaraCount", fall.samara_count as u64);
+        push_kv_u64(out, "fallAirborne", fall.airborne_count as u64);
+        push_kv_fixed(out, "fallMeanDriftM", fall.mean_drift_m, 2);
+        push_kv_fixed(out, "fallBallisticM", fall.ballistic_m, 1);
+        push_kv_fixed(out, "fallSamaraDescentMs", fall.samara_descent_m_s, 2);
+        out.push_str(",\"probeKind\":\"");
+        out.push_str(fall.probe_kind_slug);
+        out.push_str("\",\"probeRegime\":\"");
+        out.push_str(fall.probe_regime_slug);
+        out.push('"');
+        push_kv_fixed(out, "probeIStar", fall.probe_i_star, 2);
+        push_kv_fixed(out, "probeDescentMs", fall.probe_descent_m_s, 2);
+        push_kv_fixed(out, "probeDriftM", fall.probe_drift_m, 2);
+        push_kv_fixed(out, "probeRevolutions", fall.probe_revolutions, 1);
+        out.push_str(",\"compareRegime\":\"");
+        out.push_str(fall.compare_regime_slug);
+        out.push('"');
+        push_kv_fixed(out, "compareIStar", fall.compare_i_star, 2);
+        push_kv_fixed(out, "compareRevolutions", fall.compare_revolutions, 1);
+    }
+    out.push_str(",\"rootMode\":\"");
+    out.push_str(roots.mode_slug);
+    out.push('"');
+    push_kv_fixed(out, "rootDays", roots.age_days, 1);
+    push_kv_fixed(out, "rootTotalLengthM", roots.total_length_m, 2);
+    push_kv_fixed(out, "taprootLengthM", roots.taproot_length_m, 2);
+    push_kv_fixed(out, "rootMaxDepthM", roots.max_depth_m, 2);
+    push_kv_fixed(out, "rootCentroidShiftCm", roots.centroid_shift_cm, 1);
+    push_kv_fixed(out, "soilPotentialMpa", roots.mean_potential_mpa, 2);
+    push_kv_fixed(out, "uptakeLDay", roots.uptake_l_day, 2);
+    push_kv_fixed(out, "demandLDay", roots.demand_l_day, 2);
+    push_kv_fixed(out, "uptakeFraction", roots.uptake_fraction, 3);
+    push_kv_fixed(out, "wiltingFraction", roots.wilting_fraction, 3);
+    push_kv_fixed(out, "droughtLevel", roots.drought_level, 2);
+    push_kv_u64(out, "competingPlants", u64::from(roots.competing_plants));
+    push_kv_u64(out, "rootSegments", roots.segment_count as u64);
+    push_kv_u64(out, "rootActiveTips", roots.active_tips as u64);
     out.push('}');
 }
 

@@ -1,0 +1,17 @@
+[[capability]]
+name = "Impulse responses and impact sounds"
+description = "Each room gets a convolution reverb built from its own band reverberation times, and measuring the response back with Schroeder's method gives the same T60; a book dropped on oak cracks, the same book on carpet thuds."
+demo = "demos/acoustics/"
+model = "Late reverberation as octave-band filtered, seeded noise with envelope e^(−6.91·t/T60) per band, read back by Schroeder backward integration and a T30 fit (ISO 3382); impacts as the time derivative of a half-sine contact force lasting τ = π·√(m/k)."
+assumptions = [
+    "Only the late, diffuse part of the response is modelled; individual early reflections are not.",
+    "A floor's stiffness under a falling object is an estimate (hard floors 10⁷ N/m, carpet 6 × 10⁵ N/m).",
+    "The impact radiates in proportion to how fast the contact force changes.",
+]
+valid_range = "Reverberation times from 0.1 s to the 5 s the demo's responses are capped at."
+references = [
+    { title = "Schroeder, New Method of Measuring Reverberation Time, J. Acoust. Soc. Am. 37, 409 (1965)", url = "https://doi.org/10.1121/1.1909343" },
+    { title = "ISO 3382-2:2008, Measurement of room acoustic parameters, Part 2", url = "https://www.iso.org/standard/36201.html" },
+    { title = "Bristow-Johnson, Audio EQ Cookbook (W3C note)", url = "https://www.w3.org/TR/audio-eq-cookbook/" },
+]
+proves = ["impulse::tests", "impact::tests"]

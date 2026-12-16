@@ -1,5 +1,53 @@
 {
   "entities": {
+    "crates/simbiguity-colour-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-colour-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-colour-wasm/src/determinism.rs::replay",
+        "crates/simbiguity-colour-wasm/src/lib.rs::colour_det_probe",
+        "crates/simbiguity-colour-wasm/src/lib.rs::colour_fingerprint"
+      ],
+      "imports": [
+        "crates/simbiguity-colour-wasm/src/scenes.rs::blackbody",
+        "crates/simbiguity-colour-wasm/src/scenes.rs::fading",
+        "crates/simbiguity-colour-wasm/src/scenes.rs::metamerism",
+        "crates/simbiguity-colour-wasm/src/scenes.rs::mixing",
+        "crates/simbiguity-colour-wasm/src/scenes.rs::palette",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "as_bytes",
+        "blackbody",
+        "bytes",
+        "clamp",
+        "fading",
+        "finish",
+        "from",
+        "len",
+        "metamerism",
+        "min",
+        "mixing",
+        "new",
+        "palette",
+        "saturating_add",
+        "u32",
+        "usize"
+      ]
+    },
+    "crates/simbiguity-colour-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-colour-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-colour-wasm/src/lib.rs::colour_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-colour-wasm/src/determinism.rs::probe"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "saturating_add"
+      ]
+    },
     "crates/simbiguity-colour-wasm/src/json.rs::HEX": {
       "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
       "importedBy": [
@@ -244,6 +292,28 @@
         "blackbody"
       ]
     },
+    "crates/simbiguity-colour-wasm/src/lib.rs::colour_det_probe": {
+      "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-colour-wasm/src/determinism.rs::probe"
+      ],
+      "name": "colour_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-colour-wasm/src/lib.rs::colour_det_replay": {
+      "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-colour-wasm/src/determinism.rs::replay"
+      ],
+      "name": "colour_det_replay",
+      "namedMethods": [
+        "replay"
+      ]
+    },
     "crates/simbiguity-colour-wasm/src/lib.rs::colour_error_message": {
       "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
       "importedBy": [
@@ -270,6 +340,29 @@
       "name": "colour_fading",
       "namedMethods": [
         "fading"
+      ]
+    },
+    "crates/simbiguity-colour-wasm/src/lib.rs::colour_fingerprint": {
+      "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-colour-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-colour-wasm/src/lib.rs::text",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint::new"
+      ],
+      "name": "colour_fingerprint",
+      "namedMethods": [
+        "as_bytes",
+        "borrow",
+        "bytes",
+        "finish",
+        "is_empty",
+        "len",
+        "new",
+        "probe",
+        "usize",
+        "with"
       ]
     },
     "crates/simbiguity-colour-wasm/src/lib.rs::colour_metamerism": {
@@ -333,6 +426,7 @@
     "crates/simbiguity-colour-wasm/src/lib.rs::text": {
       "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-colour-wasm/src/lib.rs::colour_fingerprint",
         "crates/simbiguity-colour-wasm/src/lib.rs::reply"
       ],
       "imports": [],
@@ -374,6 +468,7 @@
     "crates/simbiguity-colour-wasm/src/scenes.rs::blackbody": {
       "filePath": "crates/simbiguity-colour-wasm/src/scenes.rs",
       "importedBy": [
+        "crates/simbiguity-colour-wasm/src/determinism.rs::probe",
         "crates/simbiguity-colour-wasm/src/lib.rs::colour_blackbody"
       ],
       "imports": [
@@ -398,6 +493,7 @@
     "crates/simbiguity-colour-wasm/src/scenes.rs::fading": {
       "filePath": "crates/simbiguity-colour-wasm/src/scenes.rs",
       "importedBy": [
+        "crates/simbiguity-colour-wasm/src/determinism.rs::probe",
         "crates/simbiguity-colour-wasm/src/lib.rs::colour_fading"
       ],
       "imports": [
@@ -427,6 +523,7 @@
     "crates/simbiguity-colour-wasm/src/scenes.rs::metamerism": {
       "filePath": "crates/simbiguity-colour-wasm/src/scenes.rs",
       "importedBy": [
+        "crates/simbiguity-colour-wasm/src/determinism.rs::probe",
         "crates/simbiguity-colour-wasm/src/lib.rs::colour_metamerism"
       ],
       "imports": [
@@ -456,6 +553,7 @@
     "crates/simbiguity-colour-wasm/src/scenes.rs::mixing": {
       "filePath": "crates/simbiguity-colour-wasm/src/scenes.rs",
       "importedBy": [
+        "crates/simbiguity-colour-wasm/src/determinism.rs::probe",
         "crates/simbiguity-colour-wasm/src/lib.rs::colour_mixing"
       ],
       "imports": [
@@ -487,6 +585,7 @@
     "crates/simbiguity-colour-wasm/src/scenes.rs::palette": {
       "filePath": "crates/simbiguity-colour-wasm/src/scenes.rs",
       "importedBy": [
+        "crates/simbiguity-colour-wasm/src/determinism.rs::probe",
         "crates/simbiguity-colour-wasm/src/lib.rs::colour_palette"
       ],
       "imports": [
@@ -511,6 +610,27 @@
     }
   },
   "files": {
+    "crates/simbiguity-colour-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-colour-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-colour-wasm/src/lib.rs",
+        "crates/simbiguity-colour-wasm/src/lib.rs",
+        "crates/simbiguity-colour-wasm/src/lib.rs",
+        "crates/simbiguity-colour-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-colour-wasm/src/scenes.rs",
+        "crates/simbiguity-colour-wasm/src/scenes.rs",
+        "crates/simbiguity-colour-wasm/src/scenes.rs",
+        "crates/simbiguity-colour-wasm/src/scenes.rs",
+        "crates/simbiguity-colour-wasm/src/scenes.rs",
+        "crates/simbiguity-colour-wasm/src/scenes.rs",
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs"
+      ]
+    },
     "crates/simbiguity-colour-wasm/src/json.rs": {
       "declaredBy": [
         "crates/simbiguity-colour-wasm/src/lib.rs"
@@ -539,11 +659,16 @@
     },
     "crates/simbiguity-colour-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-colour-wasm/src/determinism.rs",
         "crates/simbiguity-colour-wasm/src/json.rs",
         "crates/simbiguity-colour-wasm/src/scenes.rs"
       ],
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-colour-wasm/src/determinism.rs",
+        "crates/simbiguity-colour-wasm/src/determinism.rs",
+        "crates/simbiguity-colour-wasm/src/determinism.rs",
+        "crates/simbiguity-colour-wasm/src/determinism.rs",
         "crates/simbiguity-colour-wasm/src/json.rs",
         "crates/simbiguity-colour-wasm/src/json.rs",
         "crates/simbiguity-colour-wasm/src/scenes.rs",
@@ -552,7 +677,8 @@
         "crates/simbiguity-colour-wasm/src/scenes.rs",
         "crates/simbiguity-colour-wasm/src/scenes.rs",
         "crates/simbiguity-colour-wasm/src/scenes.rs",
-        "crates/simbiguity-colour/src/error.rs"
+        "crates/simbiguity-colour/src/error.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs"
       ],
       "namedMethods": [
         "as_ptr",
@@ -572,6 +698,12 @@
         "crates/simbiguity-colour-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-colour-wasm/src/determinism.rs",
+        "crates/simbiguity-colour-wasm/src/determinism.rs",
+        "crates/simbiguity-colour-wasm/src/determinism.rs",
+        "crates/simbiguity-colour-wasm/src/determinism.rs",
+        "crates/simbiguity-colour-wasm/src/determinism.rs",
+        "crates/simbiguity-colour-wasm/src/determinism.rs",
         "crates/simbiguity-colour-wasm/src/lib.rs",
         "crates/simbiguity-colour-wasm/src/lib.rs",
         "crates/simbiguity-colour-wasm/src/lib.rs",

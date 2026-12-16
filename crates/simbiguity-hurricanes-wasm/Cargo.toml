@@ -1,0 +1,20 @@
+[package]
+name = "simbiguity-hurricanes-wasm"
+description = "WASM bindings for simbiguity-hurricanes: 3D tropical cyclone over ocean with volumetric spiral rainbands, eye stadium view, landfall decay, and storm surge."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+simbiguity-core = { path = "../simbiguity-core", version = "0.3.0", features = ["std"] }
+simbiguity-hurricanes = { path = "../simbiguity-hurricanes", version = "0.3.0", features = ["std"] }
+simbiguity-math = { path = "../simbiguity-math", version = "0.3.0", features = ["std"] }
+simbiguity-render = { path = "../simbiguity-render", version = "0.3.0", default-features = false, features = ["std", "clouds", "outdoor"] }
+simbiguity-weather = { path = "../simbiguity-weather", version = "0.3.0", features = ["std"] }

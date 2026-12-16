@@ -1,0 +1,22 @@
+[[capability]]
+name = "triangle-mesh colliders"
+description = "Static level geometry (floors, walls, stairs) as triangle meshes that rays, spheres and capsules collide with, indexed by the shared bounding-volume hierarchy."
+model = "Exact geometry: a ray cast finds the first triangle along a half-line; closest points use Ericson's seven-region triangle test; a capsule sweep uses conservative advancement (move by the measured gap, measure again) so it can never tunnel through a thin wall."
+assumptions = [
+    "Colliders are static: they never move or deform.",
+    "Triangles with almost no area (under 1e-12 m²) are refused, because they have no facing to push along.",
+    "Sweeps stop within a skin width (1 mm for the character) of a surface, not exactly on it.",
+    "A capsule skimming a surface at a very shallow angle may stop after 32 measuring rounds a little short of where it could have reached.",
+]
+valid_range = "Rooms of tens of thousands of triangles; motions of any length per step (a 10 m move in one step is still stopped by a wall)."
+references = [
+    { title = "Ericson, Real-Time Collision Detection (Morgan Kaufmann, 2005), §5.1.5 Closest point on triangle to point and §9.5 Conservative advancement", url = "https://realtimecollisiondetection.net/" },
+    { title = "Möller & Trumbore, Fast, Minimum Storage Ray/Triangle Intersection (Journal of Graphics Tools, 1997)", url = "https://doi.org/10.1080/10867651.1997.10487468" },
+]
+proves = [
+    "mesh_collider_tests::ray_hits_nearest_triangle",
+    "mesh_collider_tests::bvh_matches_brute_force",
+    "mesh_collider_tests::sphere_dropped_on_a_floor_stops_on_it",
+    "mesh_collider_tests::fast_sweep_does_not_tunnel_through_a_wall",
+    "mesh_collider_tests::degenerate_triangle_is_refused"
+]

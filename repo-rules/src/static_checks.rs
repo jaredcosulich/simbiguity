@@ -20,26 +20,36 @@ pub const REQUIRED_BUILD_SITE_INPUTS: &[&str] = &[
     "**/Cargo.lock",
     "scripts/build-site.sh",
     "scripts/check-budgets.sh",
-    "site/pkg-budget.txt",
+    "site/pkg-budget/**",
     "site/pkg-baseline.txt",
     "site/bench-budget.txt",
     "site/realism-floor.txt",
 ];
 
 /// Extracts every executable command line from a POSIX shell script, skipping
-/// blank lines, `#` comments, and `set -...` option lines.
+/// blank lines, `#` comments, `set -...` option lines, and opt-in env-flag
+/// blocks of the form `if [ "${VAR:-0}" = "1" ]; then ... fi`.
 pub fn extract_shell_commands(script: &str) -> Vec<String> {
-    script
-        .lines()
-        .map(str::trim)
-        .filter(|line| {
-            !line.is_empty()
-                && !line.starts_with('#')
-                && !line.starts_with("set -")
-                && *line != "set"
-        })
-        .map(str::to_string)
-        .collect()
+    let mut out = Vec::new();
+    let mut in_opt_in_if = false;
+    for raw in script.lines() {
+        let line = raw.trim();
+        if in_opt_in_if {
+            if line == "fi" {
+                in_opt_in_if = false;
+            }
+            continue;
+        }
+        if line.starts_with("if [ \"${") && line.contains(":-0}\" = \"1\" ]; then") {
+            in_opt_in_if = true;
+            continue;
+        }
+        if line.is_empty() || line.starts_with('#') || line.starts_with("set -") || line == "set" {
+            continue;
+        }
+        out.push(line.to_string());
+    }
+    out
 }
 
 /// If `cmd` invokes a repo-local shell script as `sh <path>.sh`, returns

@@ -17,6 +17,17 @@ codegen-units = 1
 panic = "abort"
 strip = true
 
+# Speed-optimised profile for native game-engine libraries (cdylib / staticlib).
+# Differs from `[profile.release]`, which optimises for `.wasm` download size
+# (`opt-level = "z"`) and strips symbols: native builds optimise for speed
+# (`opt-level = 3`) and strip only debuginfo so the exported C symbol table
+# stays intact while keeping `lto = true`, `codegen-units = 1`, and
+# `panic = "abort"` (a Rust panic can never unwind across the C ABI boundary).
+[profile.native]
+inherits = "release"
+opt-level = 3
+strip = "debuginfo"
+
 # The wave engine's tests step large grids (a two-slit tank is ~10⁸ cell
 # updates, and a three-cascade 256² FFT ocean transforms millions of complex
 # butterflies); optimise math and waves in dev builds so tests stay quick.
@@ -24,6 +35,11 @@ strip = true
 opt-level = 3
 
 [profile.dev.package.simbiguity-waves]
+opt-level = 3
+
+# The caustics solver refracts 256x256 height grids within a 2 ms real-time budget;
+# optimise simbiguity-optics in dev/test builds so budget checks match release speed.
+[profile.dev.package.simbiguity-optics]
 opt-level = 3
 
 # The fluid solver steps tens of thousands of cells every frame (a 3D smoke
@@ -88,6 +104,14 @@ opt-level = 3
 [profile.dev.package.simbiguity-turbid]
 opt-level = 3
 
+# The rivers engine steps 2D finite-volume shallow-water grids across hundreds
+# of substeps; optimise for speed in dev/test builds (release WASM keeps "z").
+[profile.dev.package.simbiguity-rivers]
+opt-level = 3
+
+[profile.dev.package.simbiguity-locomotion]
+opt-level = 3
+
 # The path tracer and irradiance probe baker trace millions of BVH rays across
 # the flagship room during realism acceptance tests; optimise geometry and
 # render in dev/test builds so tests stay quick (release WASM keeps "z").
@@ -98,4 +122,131 @@ opt-level = 3
 opt-level = 3
 
 [profile.dev.package.simbiguity-reference]
+opt-level = 3
+
+# The wind engine solves a 3D Sherman mass-consistent Poisson grid and synthesises
+# Kaimal FFT turbulence; optimise for speed in dev/test and release WASM builds.
+[profile.dev.package.simbiguity-wind]
+opt-level = 3
+
+[profile.release.package.simbiguity-wind]
+opt-level = 3
+
+# The lightning engine solves 2D/3D Laplace grids with multigrid V-cycles and
+# red-black SOR across hundreds of DBM growth steps; optimise for speed in dev/test builds.
+[profile.dev.package.simbiguity-lightning]
+opt-level = 3
+
+# The aeolian engine steps Werner slab hopping, shadow sweeps and avalanching
+# over up to 256x256 dune fields; optimise for speed in dev/test and release WASM.
+[profile.dev.package.simbiguity-aeolian]
+opt-level = 3
+
+[profile.release.package.simbiguity-aeolian]
+opt-level = 3
+
+# The lava engine steps 2D depth-averaged Bingham gravity currents with adaptive
+# substeps over up to 256x256 terrain heightfields; optimise in dev/test and WASM.
+[profile.dev.package.simbiguity-lava]
+opt-level = 3
+
+[profile.release.package.simbiguity-lava]
+opt-level = 3
+
+# The morphogenesis engine steps 2D reaction-diffusion PDEs over up to 256x256
+# grids; optimise for speed in dev/test and release WASM.
+[profile.dev.package.simbiguity-morphogenesis]
+opt-level = 3
+
+[profile.release.package.simbiguity-morphogenesis]
+opt-level = 3
+
+# The stigmergy engine steps 2 000+ ants or Physarum agents across a shared
+# diffusing trail grid and solves sparse Kirchhoff tube networks; optimise for
+# speed in dev/test builds (release WASM keeps workspace "z").
+[profile.dev.package.simbiguity-stigmergy]
+opt-level = 3
+
+# The wildfire engine runs 48-neighbor MTT spread and Rothermel evaluations over
+# up to 512x512 landscapes; optimise for speed in dev/test builds.
+[profile.dev.package.simbiguity-wildfire]
+opt-level = 3
+
+# The epidemics engine steps contact-network SIR/SEIR outbreaks over thousands
+# of villagers and stochastic Gillespie ensembles; optimise in dev/test builds.
+[profile.dev.package.simbiguity-epidemics]
+opt-level = 3
+
+# The quakes engine steps 2D OFC cellular faults over tens of thousands of
+# avalanches and sub-stepped Burridge-Knopoff block chains; optimise for speed
+# in dev/test builds (release WASM keeps workspace "z").
+[profile.dev.package.simbiguity-quakes]
+opt-level = 3
+
+# The glaciers engine steps 2D shallow-ice approximation (SIA) grids with adaptive
+# substeps over up to 256x256 terrain heightfields; optimise in dev/test and WASM.
+[profile.dev.package.simbiguity-glaciers]
+opt-level = 3
+
+[profile.release.package.simbiguity-glaciers]
+opt-level = 3
+
+# The aurora engine runs 10 000-step Boris gyro-orbits and 256-ray Kelvin-Helmholtz
+# curtain updates; optimise in dev/test builds (release WASM keeps workspace "z").
+[profile.dev.package.simbiguity-aurora]
+opt-level = 3
+
+# The avalanche engine steps 2D HLL Savage-Hutter shallow granular grids and
+# coupled powder clouds over up to 128x128 terrain fields; optimise in dev/test and WASM.
+[profile.dev.package.simbiguity-avalanche]
+opt-level = 3
+
+[profile.release.package.simbiguity-avalanche]
+opt-level = 3
+
+# The surf engine steps 2D coastal shallow-water circulation, wave phase, and
+# foam/dye advection over up to 128x128 grids within a 3 ms real-time budget.
+[profile.dev.package.simbiguity-surf]
+opt-level = 3
+
+[profile.release.package.simbiguity-surf]
+opt-level = 3
+
+# The evolution engine steps 10 000 Wright-Fisher replicate lines via exact
+# BINV/BTPE binomial sampling within a 2 ms real-time budget; optimise for
+# speed in dev/test builds (release WASM keeps workspace "z").
+[profile.dev.package.simbiguity-evolution]
+opt-level = 3
+
+# The ice engine steps 1D convective-adjustment water columns and 2D 256x256
+# sea-ice pack drift/ridging grids within a 4 ms real-time budget.
+[profile.dev.package.simbiguity-ice]
+opt-level = 3
+
+[profile.release.package.simbiguity-ice]
+opt-level = 3
+
+# The groundwater engine solves 256x256 2D finite-volume Darcy aquifers via
+# geometric multigrid-preconditioned CG within a 20 ms real-time budget;
+# optimise in dev/test builds (release WASM keeps workspace "z").
+[profile.dev.package.simbiguity-groundwater]
+opt-level = 3
+
+# The orbits engine integrates multi-century symplectic n-body runs and 1 000
+# test-particle swarms within a 2 ms real-time budget; optimise in dev/test
+# builds so long integration tests stay fast (release WASM keeps workspace "z").
+[profile.dev.package.simbiguity-orbits]
+opt-level = 3
+
+# The hurricanes engine updates 256x256 Holland wind, pressure, rain, and spiral
+# cloud-coverage grids within a 2 ms real-time budget.
+[profile.dev.package.simbiguity-hurricanes]
+opt-level = 3
+
+[profile.release.package.simbiguity-hurricanes]
+opt-level = 3
+
+# The 3D quakes bridge updates a 128x128 terrain heave mesh and 30 Newmark-beta
+# buildings each frame within a 16.7 ms real-time budget; optimise in dev/test builds.
+[profile.dev.package.simbiguity-quakes-wasm]
 opt-level = 3

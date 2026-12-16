@@ -1,0 +1,200 @@
+{
+  "timestamp": "2026-12-15T15:32:09Z",
+  "title": "Photorealistic 3D rivers, floods and whitewater hydraulic jumps",
+  "feature": "Photorealistic 3D rivers, floods and whitewater hydraulic jumps",
+  "type": "feature",
+  "userRequest": "## Summary\n\n`site/demos/rivers/` currently displays shallow-water flow (`simbiguity-rivers`) as a top-down 2D Canvas heatmap (`site/demos/rivers/render.js`). Because `simbiguity-rivers` already solves full 2D well-balanced Audusse-HLL shallow-water flow with bed elevation, water depth `h`, velocity `(u, v)`, and Froude number `Fr`, upgrading the bridge and demo to `simbiguity-render` + `WebGL2Executor` transforms it into a photorealistic 3D canyon and floodplain with Fresnel reflective water, depth-dependent turquoise-to-silt absorption, wet-darkened riverbanks, and aerated whitewater foam at dam-break bores and standing hydraulic jumps.\n\n## Key Decisions\n\n- **Build a dual-mesh 3D valley + dynamic water surface in `simbiguity-rivers-wasm`.**\n  - **Terrain mesh**: 3D heightfield built from the `RiverField` bed elevation `z(x, y)` with procedural rock/gravel/grass PBR textures. Cells that are wet or recently submerged darken and drop roughness via `simbiguity_render::rain::wet_material` so floodplains visibly glisten as water recedes.\n  - **Dynamic water mesh**: 3D displaced surface at `y = z + h` (masked smoothly where `h <= H_DRY`), with normals computed from `∇(z + h)` plus flow-advected micro-ripple detail normals driven by local `(u, v)`.\n  - **Optical realism**: Fresnel sky/terrain reflections (`SkyIbl` + `ScreenGi` SSR), Beer-Lambert depth tinting (clear shallow pebble-visible water over shoals transitioning to deep teal/glacial-blue in pools), and procedural whitewater foam opacity driven by local Froude number (`froude_number`), hydraulic-jump depth gradient, and surface shear (`Fr ≥ 1` supercritical chutes and jump rollers foam brightly).\n- **Keep interactive sculpting and presets intact.** Clicking/dragging on the 3D terrain via ray-picking lets users raise a weir/dam, breach a dam wall, or inject a rainstorm/flood pulse directly in 3D, alongside the existing Valley Narrows, Dam Break, Hydraulic Jump over a Weir, and Basin Fill presets plus cross-section/Froude readouts.\n\n## Implementation\n\n### 1. Wire `simbiguity-rivers-wasm` to `simbiguity-render`\n\n**File**: `crates/simbiguity-rivers-wasm/Cargo.toml`\n\nAdd `simbiguity-render` (`default-features = false, features = [\"std\"]`) and `simbiguity-sky` (for physical sun/sky IBL matching the valley lighting).\n\n**File**: `crates/simbiguity-rivers-wasm/src/lib.rs`\n\nAdd orbit/zoom camera controls, terrain ray-picking, and `rivers_render_frame` command-buffer exports while preserving existing physics query exports and determinism (`rivers_fingerprint`).\n\n**New file**: `crates/simbiguity-rivers-wasm/src/scene.rs`\n\nAssemble the 3D `Scene`: bed terrain mesh with wet-bank roughness/albedo map updated from max-submerged history, dynamic water-surface mesh from `z + h` with flow-advected normal perturbation, Beer-Lambert depth colour, Froude-driven whitewater foam albedo/roughness, directional sun with cascaded shadows (`Shadow`), `SkyIbl`, and `HdrPipeline` under `Look::realistic()`.\n\n### 2. Upgrade `site/demos/rivers/` to `WebGL2Executor`\n\n**File**: `site/demos/rivers/index.html`\n\nConfigure the primary WebGL2 3D viewport alongside the existing preset tabs, flow/weir/dam controls, Froude readout badge, and optional compact longitudinal water-surface profile plot.\n\n**File**: `site/demos/rivers/demo.js`\n\nBoot `WebGL2Executor.create(gl)` and `bindOrbitZoom`, dispatch 3D frames from `simbiguity-rivers-wasm`, and support click-to-breach/sculpt on the 3D canyon.\n\n**File**: `site/demos/rivers/render.js`\n\nReplace the 2D `putImageData` terrain/water rasterizer with lightweight HUD/profile helpers and update `site/demos/rivers/render.test.js` to match.\n\n**File**: `site/js/engines/rivers.js`\n\nUpdate bridge wrapper exports (`cargo run -p xtask -- exports`) and update `site/pkg-budget/simbiguity_rivers_wasm.txt` if needed.\n\n## Reused existing code\n\n- `RiverField`, `froude_number`, `recover_velocity`, `H_DRY` from `crates/simbiguity-rivers/src/lib.rs`\n- `Look` (`Look::realistic`) from `crates/simbiguity-render/src/look.rs`\n- `Scene`, `Mesh`, `HdrPipeline`, `SkyIbl`, `ScreenGi`, `Shadow`, `OrbitCamera`, `encode_frame` from `crates/simbiguity-render/src/lib.rs`\n- `wet_material` from `crates/simbiguity-render/src/rain.rs`\n- `WebGL2Executor` from `site/js/webgl2-executor.js` (glossary entry: `WebGL2Executor`)\n- `bindOrbitZoom` from `site/js/orbit-input.js`\n- Existing-implementation survey: `crates/simbiguity-rivers-wasm/Cargo.toml` does not depend on `simbiguity-render`, and `site/demos/rivers/render.js` currently uses 2D Canvas shading.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `rivers_3d_frame_emits_water_and_bed_draws` | >= 2 | — | required | both terrain bed and water surface draw calls encoded |\n| `rivers_hydraulic_jump_foam_exceeds_subcritical` | >= 0.4 | — | required | foam factor at `Fr > 1` hydraulic jump exceeds calm subcritical pool |\n| `rivers_wet_bank_reduces_roughness` | <= 0.35 | — | target | wetted riverbank roughness drops relative to dry soil (`>= 0.75`) |\n\n## Scenarios to Demonstrate\n\n- **Dam break surge down a dry 3D canyon**: churning whitewater bore racing between sunlit rocky canyon walls with wet-darkened banks trailing behind.\n- **Standing hydraulic jump below a weir**: glossy accelerated supercritical sheet plunging into a foaming turbulent roller with deep reflective subcritical tailwater downstream.\n- **Valley narrows acceleration & floodplain fill**: water squeezing through a gorge with visible depth-dependent turquoise-to-deep-blue absorption and sky reflections.",
+  "description": "Upgraded simbiguity-rivers-wasm and site/demos/rivers/ from a 2D Canvas heatmap to photorealistic 3D WebGL2 PBR rendering via simbiguity-render (Look::realistic, simbiguity-sky daylight + SkyIbl, dual terrain/water meshes with flow-advected micro-ripples, wet_material wet-bank darkening and roughness, Beer-Lambert depth tinting, Froude/hydraulic-jump whitewater foam, ray-pick click interaction, orbit/zoom, and a live longitudinal centerline profile chart). Disclosure: split Rust 3D rendering across geometry.rs, textures.rs, and scene.rs, extracted site/demos/rivers/controller.js from demo.js to stay within size budgets, and updated WASM budgets to 179000/175500 B. Scope verdict: delivered all 6 plan deliverables (wire simbiguity-rivers-wasm to simbiguity-render, upgrade site/demos/rivers/ to WebGL2Executor, new scene.rs, and all 3 acceptance tests — rivers_3d_frame_emits_water_and_bed_draws, rivers_hydraulic_jump_foam_exceeds_subcritical, rivers_wet_bank_reduces_roughness); none deferred; all 6 rows were decided by agent under the waived check-in.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 6 delivered, 0 partly, 0 missing — 61s, 94347 tokens\n  - `plan-1-8245-wire-simbiguity-rivers-wasm-to`: delivered (crates/simbiguity-rivers-wasm/src/scene.rs:143)\n  - `plan-2-8245-upgrade-site-demos-rivers-to`: delivered (site/demos/rivers/demo.js:25)\n  - `plan-file-8245-crates-simbiguity-rivers-wasm`: delivered (crates/simbiguity-rivers-wasm/src/scene.rs:1)\n  - `plan-value-8245-rivers-3d-frame-emits-water-and`: delivered (crates/simbiguity-rivers-wasm/src/tests.rs:34)\n  - `plan-value-8245-rivers-hydraulic-jump-foam`: delivered (crates/simbiguity-rivers-wasm/src/tests.rs:87)\n  - `plan-value-8245-rivers-wet-bank-reduces`: delivered (crates/simbiguity-rivers-wasm/src/tests.rs:114)",
+  "modifiedFiles": [
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/photorealistic-3d-rivers-floods-and-whitewater-hydraulic-jumps.md\t.codeyam/plans/completed/photorealistic-3d-rivers-floods-and-whitewater-hydraulic-jumps.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/rivers-dam-break-flooding-a-plain.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/rivers-heavy-rain-filling-a-basin-until-it-spills.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/rivers-hydraulic-jump-below-a-weir.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/rivers-steady-valley-river.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-rivers-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rivers/copy.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rivers/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rivers/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rivers/render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rivers/render.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/rivers.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/rivers.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/rivers.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_rivers_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/riverspage.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/geometry.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/textures.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/controller.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/controller.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 8,
+    "testCache": 13,
+    "dependencyGraph": 202
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Rivers - Dam Break Flooding a Plain",
+      "screenshotPath": "rivers-dam-break-flooding-a-plain--desktop.png"
+    },
+    {
+      "name": "Rivers - Heavy Rain Filling a Basin Until It Spills",
+      "screenshotPath": "rivers-heavy-rain-filling-a-basin-until-it-spills--desktop.png"
+    },
+    {
+      "name": "Rivers - Hydraulic Jump Below a Weir",
+      "screenshotPath": "rivers-hydraulic-jump-below-a-weir--desktop.png"
+    },
+    {
+      "name": "Rivers - Steady Valley River",
+      "screenshotPath": "rivers-steady-valley-river--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2309,
+    "passed": 2273,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 94,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4560,
+        "passed": 4546
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

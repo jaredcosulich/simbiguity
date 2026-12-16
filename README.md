@@ -35,11 +35,11 @@ engine: see [ARCHITECTURE.md](ARCHITECTURE.md). Those rules are checked by
 
 ## Use it from your own Rust program
 
-Depend on a release tag and turn on the engines you need:
+Depend on `simbiguity` from crates.io and turn on the engines you need:
 
 ```toml
 [dependencies]
-simbiguity = { git = "https://github.com/jaredcosulich/simbiguity", tag = "v0.1.0", default-features = false, features = ["physics", "render", "geometry", "materials"] }
+simbiguity = { version = "0.3", default-features = false, features = ["physics", "render", "geometry", "materials"] }
 ```
 
 ```rust
@@ -50,6 +50,7 @@ Then read
 [`room_with_a_falling_book.rs`](crates/simbiguity/examples/room_with_a_falling_book.rs),
 a small world built from several engines (run it with
 `cargo run -p simbiguity --all-features --example room_with_a_falling_book`).
+Every engine has a headless quickstart: `cargo run -p simbiguity-<engine> --example <engine>_quickstart`.
 Every public item is documented (`cargo doc --open -p simbiguity --all-features`),
 the habits every crate shares are in [ARCHITECTURE.md](ARCHITECTURE.md#api-habits),
 and the versioning promise is in [CHANGELOG.md](CHANGELOG.md).
@@ -72,6 +73,7 @@ and the versioning promise is in [CHANGELOG.md](CHANGELOG.md).
 Interactive demos live in [`site/`](site/) and are published to GitHub Pages. They
 double as the reference for how your own project can embed the engines.
 
+<!-- demos:start -->
 - [Flagship period room](site/demos/flagship-room/) — one furnished period room built
   entirely from [`crates/simbiguity-props`](crates/simbiguity-props) with real architectural
   dimensions (2.04 × 0.82 m panelled oak door, 0.75 m writing table, 0.45 m turned-leg
@@ -163,6 +165,7 @@ double as the reference for how your own project can embed the engines.
   Henyey–Greenstein phase function say how much light is lost and scattered toward you,
   and seeded dust motes sparkle only inside the beam
   ([`crates/simbiguity-render/src/media.rs`](crates/simbiguity-render/src/media.rs)).
+  Switch the air off to compare. Needs a browser that can render into floating-point images.
 - [Night vision](site/demos/night/) — a colour chart dimmed from office light to
   starlight, a lamp in a moonlit room and a walk in from a lit hall. The tone-map pass
   sees the scene's absolute luminance through a human eye: the CIE 191 mesopic blend of
@@ -171,7 +174,6 @@ double as the reference for how your own project can embed the engines.
   ([`crates/simbiguity-render/src/vision.rs`](crates/simbiguity-render/src/vision.rs),
   [`eye.rs`](crates/simbiguity-render/src/eye.rs)). Needs a browser that can render into
   floating-point images.
-  Switch the air off to compare. Needs a browser that can render into floating-point images.
 - [Camera obscura](site/demos/obscura/) — a dark room with a hole in the shutter, and the
   garden outside painted upside down on a screen. Open the hole and the picture brightens
   by E = L·πd²/(4f²) but blurs; shrink it and diffraction blurs it again; Lord Rayleigh's
@@ -212,14 +214,35 @@ double as the reference for how your own project can embed the engines.
   shadow-voxel light competition, thickened by Leonardo's pipe model (`r² = Σrᵢ²`), clothed
   with golden-angle phyllotaxis leaves (137.508°), and coloured through the seasons from
   PROSPECT chlorophyll, carotenoid and anthocyanin spectra with back-lit PBR diffuse
-  translucency and a live 380–780 nm `simbiguity-plot` reflectance curve (`simbiguity-plants`
-  via [`crates/simbiguity-plants-wasm`](crates/simbiguity-plants-wasm)).
-- [Winter garden: snow & freezing ponds](site/demos/winter/) — a cottage, steep shed, fence
-  and garden pond through winter weather. [`crates/simbiguity-snow`](crates/simbiguity-snow)
-  accumulates snow by upward exposure `max(0, n·up)` below `+1 °C`, sheds slopes steeper
-  than `50°`, compacts snowpack while conserving SWE (Hedstrom–Pomeroy & Anderson), melts
-  south-facing roofs first by surface energy balance (`L_f = 334 kJ/kg`), and freezes the
-  pond by Stefan's law (bridge: [`crates/simbiguity-snow-wasm`](crates/simbiguity-snow-wasm)).
+  translucency, modal branch wind sway, ArchiSimple roots that bend toward wetter soil
+  (hydrotropism) and draw Feddes water uptake from a coupled `simbiguity-moisture` Richards
+  cut-away profile (wilting below −1.5 MPa), and a live 380–780 nm `simbiguity-plot`
+  reflectance curve (`simbiguity-plants` via
+  [`crates/simbiguity-plants-wasm`](crates/simbiguity-plants-wasm)).
+- [Forests over centuries: gap dynamics & succession](site/demos/forest/) — photoreal 3D stand, sun shafts through gaps, seasonal colour — individual-based
+  JABOWA / SORTIE forest gap model (`simbiguity-plants::forest` via
+  [`crates/simbiguity-plants-wasm`](crates/simbiguity-plants-wasm)): scrub 500 years as
+  pioneer birch and Scots pine flood a clearing, shade-tolerant beech overtake basal area
+  under Beer–Lambert canopy extinction (`I/I₀ = exp(−k·LAI)`) with instanced sun shadows,
+  froxel sun shafts, PROSPECT seasonal leaf colour, storm windthrow gaps with mossy logs,
+  Yoda's −3/2 self-thinning, and on-demand `Forest::to_plant(id)` expansion.
+- [Winter garden: snow, freezing ponds & six-armed snowflakes](site/demos/winter/) — a cottage, steep shed, fence,
+  garden pond, and interactive snowflake crystal studio through winter weather.
+  [`crates/simbiguity-snow`](crates/simbiguity-snow) accumulates snow by upward exposure
+  `max(0, n·up)` below `+1 °C`, sheds slopes steeper than `50°`, compacts snowpack while
+  conserving SWE (Hedstrom–Pomeroy & Anderson), melts south-facing roofs first by surface
+  energy balance (`L_f = 334 kJ/kg`), freezes the pond by Stefan's law, and grows six-fold
+  symmetric snow crystals by temperature and supersaturation via Reiter (2005) and
+  Gravner–Griffeath (2009) along the Nakaya–Libbrecht morphology diagram
+  (bridge: [`crates/simbiguity-snow-wasm`](crates/simbiguity-snow-wasm)).
+- [Moist air: dew, fog, rising parcels & cumulus clouds](site/demos/clouds/) — drag surface
+  temperature and dew point on a skew-T diagram to watch a lifted parcel cool at `9.77 K/km`
+  dry and `~4.3 K/km` moist above its LCL (`125 m/°C` Espy rule), growing a shallow
+  fair-weather cumulus under an inversion cap or a towering cumulonimbus anvil with large CAPE;
+  step a clear calm night from dew before midnight (or hoar frost below `0 °C`) to radiation fog
+  by dawn; and watch a sealed jar evaporate to `100%` RH and mist a cold lid
+  ([`crates/simbiguity-weather/src/moist`](crates/simbiguity-weather/src/moist);
+  bridge: [`crates/simbiguity-weather-wasm`](crates/simbiguity-weather-wasm)).
 - [Sand, gravel and soil](site/demos/granular/) — dry sand pouring through an hourglass at
   a steady Beverloo rate regardless of fill height, cones piling at their static angle of
   repose, damp sandcastles held steeply by moisture-scaled capillary bridges, volume-conserving
@@ -253,6 +276,145 @@ double as the reference for how your own project can embed the engines.
   cross-checked against `simbiguity-materials`
   ([`crates/simbiguity-turbid`](crates/simbiguity-turbid);
   bridge: [`crates/simbiguity-turbid-wasm`](crates/simbiguity-turbid-wasm)).
+- [Wind field: boundary layer, ridge speed-up & travelling gusts](site/demos/wind/) — explore a
+  seeded 3D mass-consistent wind field over a valley, ridge, and forest edge with the neutral
+  logarithmic boundary layer (`u(z) = (u*/κ)·ln((z − d)/z₀)`), Sherman variational projection
+  (`∇·v ≤ 10⁻⁶ s⁻¹`, Taylor–Lee crest speed-up `ΔS ≈ 1.6·H/L`), Kaimal-spectrum frozen turbulence
+  rolling across swaying meadow grass via `GrassField::step_with`, and a live vertical speed
+  profile chart
+  ([`crates/simbiguity-wind`](crates/simbiguity-wind);
+  bridge: [`crates/simbiguity-wind-wasm`](crates/simbiguity-wind-wasm)).
+- [Caustics: dancing light on a pool floor](site/demos/caustics/) — touch or drag a live
+  `simbiguity-waves` ripple tank to watch each wave crest refract sunlight by Snell's law
+  (`n = 1.333`) with Fresnel transmission (`97.96%` at normal incidence) into bright moving
+  caustic nets while conserving total floor power (`1.000×` mean irradiance), or switch to a
+  single-bump spherical water lens (`R = 0.25 m`) to watch light focus sharply at
+  `f = nR/(n−1) = 1.00 m` and blur beyond it
+  ([`crates/simbiguity-optics/src/caustics.rs`](crates/simbiguity-optics/src/caustics.rs);
+  bridge: [`crates/simbiguity-optics-wasm`](crates/simbiguity-optics-wasm)).
+- [Wind-blown sand and snow: saltation, ripples & migrating dunes](site/demos/dunes/) — watch a
+  flat desert sand sheet self-organise under Werner (1995) slab saltation, 15° lee shadow zones,
+  and angle-of-repose slip-face avalanching into migrating barchan crescents whose speed scales
+  inversely with height (`c ∝ Q / H`); drop wind below Bagnold's threshold (`u*t ≈ 0.22 m/s`)
+  for zero transport; place a snow fence to grow a steep lee drift; or reverse wind 180° to
+  watch crests invert, paired with a live Bagnold `Q ∝ (u* − u*t)³` flux chart
+  ([`crates/simbiguity-aeolian`](crates/simbiguity-aeolian);
+  bridge: [`crates/simbiguity-aeolian-wasm`](crates/simbiguity-aeolian-wasm)).
+- [Lava flows that slow and freeze: cooling Bingham gravity currents](site/demos/lava/) — open a
+  volcanic flank vent to watch hot tholeiitic basalt channel downslope under depth-averaged
+  Jeffreys/Bingham flow (`uJ = ρgH²sinα/(3μ)`), cool by `εσT⁴` radiation and ground conduction
+  into dark raised levées, shut off the vent to watch the glowing front cool from yellow to black
+  and stall at its yield depth (`hc = τy/(ρg sin α)`), or compare runny basalt beside sticky
+  andesite at identical effusion rates
+  ([`crates/simbiguity-lava`](crates/simbiguity-lava);
+  bridge: [`crates/simbiguity-lava-wasm`](crates/simbiguity-lava-wasm)).
+- [Trails that organise a crowd: ant foraging & slime-mould networks](site/demos/ants/) — watch
+  foraging ants solve Deneubourg's asymmetric double bridge (`> 80%` traffic on the short branch
+  at 2:1 length ratio via `(k+A)ⁿ/((k+A)ⁿ+(k+B)ⁿ)`), paint obstacles or relocate food so old
+  pheromone trails evaporate and reroute, drop oat flakes for 2,400 Jones (2010) *Physarum*
+  agents to weave protoplasmic veins, and watch Tero (2007) adaptive Poiseuille tubes prune
+  Nakagaki's maze to Dijkstra's exact shortest path (`1.000×`)
+  ([`crates/simbiguity-stigmergy`](crates/simbiguity-stigmergy);
+  bridge: [`crates/simbiguity-stigmergy-wasm`](crates/simbiguity-stigmergy-wasm)).
+- [Epidemics on contact networks: SIR spread, R0, herd immunity & vaccination](site/demos/epidemics/) — watch an illness spread across a village of contacts beside the exact Kermack–McKendrick
+  SIR differential equation (`z = 1 − exp(−R0 z)`, herd immunity `1 − 1/R0`), set `R0` just
+  above 1 to see seeded Gillespie stochastic fade-outs vs full outbreaks, vaccinate hubs vs
+  random villagers on a Barabási–Albert scale-free network, and flatten the peak with
+  distancing and case isolation
+  ([`crates/simbiguity-epidemics`](crates/simbiguity-epidemics);
+  bridge: [`crates/simbiguity-epidemics-wasm`](crates/simbiguity-epidemics-wasm)).
+- [Glaciers that flow and carve: shallow-ice flow, mass balance & valley carving](site/demos/glaciers/) — grow an alpine valley glacier from high-altitude snowfields under Glen's flow law
+  (`n = 3`, Cuffey & Paterson rate factor `A(T)`) and linear elevation mass balance
+  around the equilibrium-line altitude (ELA), warm the climate across a century to watch
+  the glacier tongue retreat past dated historical moraine markers, and fast-forward
+  millennia of Weertman basal sliding and bedrock abrasion to carve a steep V-shaped
+  river valley into a broad U-shaped glacial trough
+  ([`crates/simbiguity-glaciers`](crates/simbiguity-glaciers);
+  bridge: [`crates/simbiguity-glaciers-wasm`](crates/simbiguity-glaciers-wasm)).
+- [Animal coat patterns: Turing stripes, spots & ringed tails](site/demos/patterns/) — watch
+  Schnakenberg, Gray–Scott, and Gierer–Meinhardt reaction–diffusion patterns self-organise from
+  uniform noise into leopard spots whose 2D-FFT wavelength matches linear stability theory
+  (`λ* = 2π / k_peak`); compare a spotted wide body against a tapering tail cylinder where
+  circumferential modes exit the unstable band to force Murray's (1981) transverse rings; click
+  the Pearson (1993) `(F, k)` map to explore dividing mitosis droplets, zebra stripes, pufferfish
+  mazes, and giraffe polygons; or lower the diffusion ratio below `d_c` to watch the dispersion
+  band close and spots dissolve back to uniform
+  ([`crates/simbiguity-morphogenesis`](crates/simbiguity-morphogenesis);
+  bridge: [`crates/simbiguity-morphogenesis-wasm`](crates/simbiguity-morphogenesis-wasm)).
+- [Polar aurora & magnetospheric curtains: dipole particle trapping & spectral emission](site/demos/aurora/) — watch solar-wind electrons spiral along Earth's magnetic dipole field lines under
+  the energy-conserving Boris pusher, mirror or precipitate through the analytical
+  loss cone (`sin² α_lc = B_eq / B_atm`), and excite altitude-stratified atomic
+  oxygen (`557.7 nm` green, collisionally quenched `630.0 nm` crimson) and molecular
+  nitrogen (`427.8 nm` violet) aurora curtains folded by Kelvin-Helmholtz shear waves
+  and reflected across a calm nocturnal arctic fjord
+  ([`crates/simbiguity-aurora`](crates/simbiguity-aurora);
+  bridge: [`crates/simbiguity-aurora-wasm`](crates/simbiguity-aurora-wasm)).
+- [Photorealistic 3D earthquakes: fault cutaway, P/S wavefronts & resonating buildings](site/demos/quakes/) — orbit a photoreal 3D cutaway crust block beneath a sunlit valley town where 2-, 6- and
+  20-storey buildings sway as Newmark-β SDOF oscillators (`T_n ≈ 0.1·N s`) so mid-rise rows
+  resonate hardest under the 1.6 Hz S-wave carrier, watch slipping OFC fault patches flash
+  and radiate P/S wavefronts (`Vp = 6.0`, `Vs = 3.5 km/s`), triangulate epicentres from
+  three hillside seismographs, and compare Joyner–Boore attenuation across distance
+  ([`crates/simbiguity-quakes`](crates/simbiguity-quakes);
+  bridge: [`crates/simbiguity-quakes-wasm`](crates/simbiguity-quakes-wasm)).
+- [Breaking ocean surf, rip currents & coastal swash](site/demos/surf/) — watch incoming ocean swell shoal over a 3D sloping beach under exact gravity-wave
+  dispersion (`ω² = g·k·tanh(k·h)`) and Snell's law refraction, pitch into spilling
+  or translucent backlit turquoise plunging barrels governed by the Iribarren number,
+  drive radiation-stress wave setup and offshore rip-current jets through sandbar
+  gaps (click the water to drop fluorescent Rhodamine dye and drifter buoys), and
+  wash up glistening wet sand along the swash zone
+  ([`crates/simbiguity-surf`](crates/simbiguity-surf);
+  bridge: [`crates/simbiguity-surf-wasm`](crates/simbiguity-surf-wasm)).
+- [Snow avalanches & granular debris flows: Voellmy-Salm & Savage-Hutter](site/demos/avalanche/) — trigger a crisp snow-slab crown fracture on a sunlit 38° alpine mountain face and watch
+  depth-averaged Voellmy-Salm and Savage-Hutter shallow granular flow accelerate down a
+  couloir, entrain basal snowpack, loft a billowing backlit powder-snow suspension cloud,
+  split around clickable V-shaped village deflection berms, and arrest cleanly on the
+  gentle valley runout fan
+  ([`crates/simbiguity-avalanche`](crates/simbiguity-avalanche);
+  bridge: [`crates/simbiguity-avalanche-wasm`](crates/simbiguity-avalanche-wasm)).
+- [Wildfire: Rothermel spread with wind, slope & dry fuel](site/demos/wildfire/) — ignite a hillside of grass, chaparral, and timber driven by Rothermel's (1972) surface
+  spread equation, Anderson's (1983) elliptical expansion, Finney's (2002) minimum travel
+  time, and Byram's flame length — compare still-air circles, wind-driven ellipses, uphill
+  runs, and firebreaks holding or breached by wind-borne embers
+  ([`crates/simbiguity-wildfire`](crates/simbiguity-wildfire);
+  bridge: [`crates/simbiguity-wildfire-wasm`](crates/simbiguity-wildfire-wasm)).
+- [Evolution & Peppered Moth](site/demos/evolution/) — Population genetics in a 3D woodland: Hardy-Weinberg equilibrium, exact Wright-Fisher genetic drift, Kimura fixation, mutation-selection balance, spatial clines, and the peppered moth (*Biston betularia*) darkening on soot-blackened bark
+  ([`crates/simbiguity-evolution`](crates/simbiguity-evolution);
+  bridge: [`crates/simbiguity-evolution-wasm`](crates/simbiguity-evolution-wasm)).
+- [Soap films and bubbles](site/demos/films/) — watch an iridescent soap bubble drain under gravity and capillary suction through
+  exact Airy interference colours down to a 30 nm black film before popping, stretch
+  a minimal-surface catenoid between two rings until it snaps to two flat discs at
+  `h/R ≈ 1.3255`, inspect six tetrahedral films relaxing to Plateau's `120°` and
+  `109.47°` laws, and watch a 2D foam coarsen under von Neumann's law
+  `dA/dt = (π/3)κ(n − 6)`
+  ([`crates/simbiguity-films`](crates/simbiguity-films);
+  bridge: [`crates/simbiguity-films-wasm`](crates/simbiguity-films-wasm)).
+- [Caves and groundwater: Darcy flow, wells and springs, karst dissolution & stalactites](site/demos/caves/) — infiltrate rain into a 3D cutaway limestone hillside to watch a Dupuit water-table
+  mound rise and feed hill-foot springs, pump a well to pull down a logarithmic Thiem
+  cone of depression, fast-forward ten thousand years of Dreybrodt–Palmer carbonate
+  dissolution until one fracture breaks through into a cave passage, and explore a
+  headlamp-lit cavern growing dripping stalactites and stalagmites over millennia
+  ([`crates/simbiguity-groundwater`](crates/simbiguity-groundwater);
+  bridge: [`crates/simbiguity-groundwater-wasm`](crates/simbiguity-groundwater-wasm)).
+- [Freezing lakes and sea ice: 4 °C turnover, brine, safe loads, ridges & leads](site/demos/frozen-lake/) — watch a freshwater lake turn over at its 3.98 °C density maximum (Tanaka 2001) into
+  inverse stratification under clear glassy black ice with trapped bubble strings and cracks,
+  blanket the ice with insulating snow until negative freeboard floods into white snow-ice,
+  slide ice thickness past Gold's safe-load limits (`P = A h²`) for a walker, snowmobile,
+  and car, and switch to a 35 psu polar sea freezing at −1.92 °C (UNESCO 1983) with
+  sinking brine plumes, wind-piled pressure ridges, and steaming open leads
+  ([`crates/simbiguity-ice`](crates/simbiguity-ice);
+  bridge: [`crates/simbiguity-ice-wasm`](crates/simbiguity-ice-wasm)).
+- [Hurricanes: Coriolis, Holland eyewall, potential intensity, landfall decay & storm surge](site/demos/hurricanes/) — spin up a Category 4 tropical cyclone over a 3D sunlit Caribbean sea from first-principles
+  Coriolis rotation, gradient-wind balance, and the Holland (1980) radial profile; drop into
+  the calm eye stadium under blue sky; sweep sea-surface and outflow temperature to shift
+  Emanuel potential intensity coupled via `simbiguity-weather`; cross the equator to flip spin;
+  and steer the storm ashore to watch Kaplan–DeMaria (1995) landfall decay and first-order
+  coastal storm surge climb
+  ([`crates/simbiguity-hurricanes`](crates/simbiguity-hurricanes);
+  bridge: [`crates/simbiguity-hurricanes-wasm`](crates/simbiguity-hurricanes-wasm)).
+- [Orbits & the solar system: Kepler's laws, symplectic n-body, Lagrange points, Hohmann transfers & resonances](site/demos/orbits/) — integrate the solar system with symplectic leapfrog, Yoshida4, and Wisdom-Holman integrators, watch Mercury sweep equal areas, fly a Hohmann transfer to Mars, park Trojans at Jupiter's L4/L5, and watch Pluto's 3:2 resonance protect it from Neptune
+  ([`crates/simbiguity-orbits`](crates/simbiguity-orbits);
+  bridge: [`crates/simbiguity-orbits-wasm`](crates/simbiguity-orbits-wasm)).
+<!-- demos:end -->
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:
@@ -304,7 +466,7 @@ codeyam-editor start
 ```
 <!-- codeyam:run-and-edit:end -->
 
-<!-- codeyam:scenario-gallery:start d=7e561c1f62ea -->
+<!-- codeyam:scenario-gallery:start d=34e8f0bd9704 -->
 ## Scenario gallery
 
 States captured as runnable scenarios with codeyam-editor:
@@ -333,27 +495,27 @@ Analogies demo heavily damped (c = 5).
 
 Demonstrates physics features
 
+### Ants - Double Bridge Short Branch Dominates
+
+<img src=".codeyam/scenarios/screenshots/ants-double-bridge-short-branch-dominates--desktop.png" alt="Ants - Double Bridge Short Branch Dominates" width="280">
+
+Goss & Deneubourg (1989) asymmetric double-bridge experiment (2:1 branch ratio): outbound and returning ants self-organise over the shared TrailField until >80% of traffic converges onto the upper short branch while the longer detour fades.
+
+### Aurora - Dipole Magnetic Bottle
+
+<img src=".codeyam/scenarios/screenshots/aurora-dipole-magnetic-bottle--desktop.png" alt="Aurora - Dipole Magnetic Bottle" width="280">
+
+3D Earth magnetic dipole field-line cage (L = 3.5, 4.8, 6.2) with glowing polar auroral ovals, live Boris-integrated trapped electrons mirroring between hemispheres, and loss-cone electrons precipitating into the polar caps.
+
+### Avalanche - Dry-Snow Slab and Powder Cloud
+
+<img src=".codeyam/scenarios/screenshots/avalanche-dry-snow-slab-and-powder-cloud--desktop.png" alt="Avalanche - Dry-Snow Slab and Powder Cloud" width="280">
+
+Crisp snow-slab fracture crown opening on a sunlit 38-degree alpine mountain face as a fast Voellmy-Salm dense core (mu = 0.155, xi = 2000 m/s^2) entrains basal snowpack and lofts a billowing backlit volumetric powder-snow suspension cloud toward the valley floor.
+
 ### Ball pit settled
 
 <img src=".codeyam/scenarios/screenshots/ball-pit-settled--desktop.png" alt="Ball pit settled" width="280">
 
 Ball pit settled.
-
-### Bioelectric Head - Radial Dipole MEG Blind
-
-<img src=".codeyam/scenarios/screenshots/bioelectric-head-radial-dipole-meg-blind--desktop.png" alt="Bioelectric Head - Radial Dipole MEG Blind" width="280">
-
-Rotating the cortical dipole purely radial (0°): EEG still sees a strong scalp potential peak, while the Sarvas MEG field collapses identically to 0.00 fT.
-
-### Bioelectric Heart - Arm Swap Inverts Lead I
-
-<img src=".codeyam/scenarios/screenshots/bioelectric-heart-arm-swap-inverts-lead-i--desktop.png" alt="Bioelectric Heart - Arm Swap Inverts Lead I" width="280">
-
-Heart dipole at normal +60° axis with LA and RA arm electrodes swapped: Lead I inverts by exactly -1x, Leads II and III exchange, and apparent axis shifts to +120°.
-
-### Bioelectric Silent Source - Helmholtz Non-Uniqueness
-
-<img src=".codeyam/scenarios/screenshots/bioelectric-silent-source-helmholtz-non-uniqueness--desktop.png" alt="Bioelectric Silent Source - Helmholtz Non-Uniqueness" width="280">
-
-Two dramatically different internal dipole configurations inside a 32-electrode glass globe produce identical scalp potentials (max difference < 1e-14 uV), illustrating Helmholtz (1853).
 <!-- codeyam:scenario-gallery:end -->

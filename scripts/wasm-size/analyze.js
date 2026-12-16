@@ -99,6 +99,7 @@ export function detectUnusedCodeFlags(fileName, analysis) {
     fileName.includes("_rhythms_wasm") ||
     fileName.includes("_learn_wasm") ||
     fileName.includes("_turbid_wasm") ||
+    fileName.includes("_sky_wasm") ||
     fileName.includes("_ciphers_wasm");
 
   const renderBytes = crateMap.get("simbiguity_render") || 0;

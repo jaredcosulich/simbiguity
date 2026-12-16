@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Soap Films and Bubbles — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 22%, Canvas);
+      --line-strong: color-mix(in srgb, CanvasText 58%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 5%, Canvas);
+      --active: color-mix(in srgb, CanvasText 16%, Canvas);
+      --accent: #0284c7;
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 76rem; margin: 1.5rem auto; padding: 0 1.5rem; line-height: 1.55; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; margin: 0; }
+    h1 { margin: 0.25rem 0 0.35rem; font-size: 1.85rem; }
+    .lede { margin: 0; color: var(--muted); max-width: 62rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 21.5rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 58rem) { .stage { grid-template-columns: 1fr; } }
+    #view { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #090d16; cursor: grab; touch-action: none; outline: none; }
+    #view:active { cursor: grabbing; }
+    .newton-box { margin-top: 0.75rem; background: #0f1522; color: #e2e8f0; border-radius: 0.6rem; padding: 0.6rem 0.8rem; }
+    .newton-head { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 0.35rem; opacity: 0.9; }
+    #newton-strip { width: 100%; height: 46px; display: block; border-radius: 0.35rem; }
+    .caption { font-size: 0.9rem; margin: 0.5rem 0 0; }
+    .hint { font-size: 0.84rem; color: var(--muted); margin: 0.3rem 0 0; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.2rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.28rem 0.75rem; margin: 0; font-size: 0.87rem; font-variant-numeric: tabular-nums; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .foam-plot-box { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
+    .foam-plot-box h2 { font-size: 0.88rem; margin: 0 0 0.35rem; }
+    #foam-plot { width: 100%; height: 112px; display: block; border-radius: 0.45rem; }
+    .legend { display: flex; gap: 0.65rem; font-size: 0.78rem; color: var(--muted); margin-top: 0.35rem; }
+    .swatch { display: inline-block; width: 0.65rem; height: 0.65rem; border-radius: 2px; margin-right: 0.25rem; vertical-align: -1px; }
+    .controls { margin-top: 0.9rem; border-top: 1px solid var(--line); padding-top: 0.75rem; }
+    .controls h2 { font-size: 0.9rem; margin: 0.75rem 0 0.35rem; }
+    .controls h2:first-child { margin-top: 0; }
+    .btn-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.4rem; }
+    .controls button { font: inherit; font-size: 0.84rem; padding: 0.42rem 0.5rem; border-radius: 0.45rem; border: 1px solid var(--line-strong); background: Canvas; color: inherit; cursor: pointer; text-align: center; }
+    .controls button[aria-pressed="true"] { background: var(--active); font-weight: 600; border-color: var(--accent); }
+    .slider-head { display: flex; justify-content: space-between; font-size: 0.86rem; margin-top: 0.45rem; font-variant-numeric: tabular-nums; }
+    .slider-ticks { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); margin-top: -0.15rem; }
+    .controls input[type="range"] { width: 100%; margin: 0.15rem 0 0.25rem; }
+    .explain { margin-top: 1.5rem; max-width: 62rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.25rem; }
+    .explain h2 { font-size: 1rem; margin: 0 0 0.25rem; }
+    .explain p { margin: 0; font-size: 0.92rem; color: var(--muted); }
+    .source { margin-top: 1.5rem; font-size: 0.86rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Soap films and bubbles</h1>
+  <p class="lede">
+    Thin-film drainage to a 30 nm black film, exact Airy interference colours across
+    <strong>Newton's sequence</strong> (<code>0–1500 nm</code>), minimal-surface
+    <strong>catenoid pinch-off</strong> at <code>h/R ≈ 1.3255</code>, <strong>Plateau's laws</strong>
+    (<code>120°</code> film dihedrals and <code>109.47°</code> tetrahedral borders), and 2D foam
+    coarsening under <strong>von Neumann's law</strong> <code>dA/dt = (π/3)κ(n − 6)</code>.
+  </p>
+
+  <div class="stage">
+    <div>
+      <canvas id="view" tabindex="0" aria-label="Interactive 3D studio soap films and bubbles: iridescent draining soap bubble, stretched catenoid minimal surface, tetrahedral Plateau frame, and 2D foam coarsening."></canvas>
+
+      <div id="newton-box" class="newton-box">
+        <div class="newton-head">
+          <span>Newton's interference sequence (Airy D65, n = 1.33)</span>
+          <span>White line = bubble cap thickness</span>
+        </div>
+        <canvas id="newton-strip" width="640" height="46"></canvas>
+      </div>
+
+      <p id="scene-caption" class="caption">Loading…</p>
+      <p class="hint">Drag to orbit, scroll to zoom. Switch scenes on the right to inspect drainage, minimal surfaces, Plateau junctions, or 2D foam coarsening.</p>
+    </div>
+
+    <div class="panel">
+      <dl id="readouts" class="readouts"></dl>
+
+      <div id="foam-plot-box" class="foam-plot-box" hidden>
+        <h2>Mean bubble area ⟨A⟩(t)</h2>
+        <canvas id="foam-plot" width="300" height="112"></canvas>
+        <div class="legend">
+          <span><i class="swatch" style="background:#38bdf8"></i>n &lt; 6 shrinks</span>
+          <span><i class="swatch" style="background:#64748b"></i>n = 6 holds</span>
+          <span><i class="swatch" style="background:#e5943c"></i>n &gt; 6 grows</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <h2>Experiments</h2>
+        <div class="btn-row">
+          <button type="button" data-scene="bubble" aria-pressed="true">Iridescent Bubble</button>
+          <button type="button" data-scene="catenoid" aria-pressed="false">Catenoid Snap</button>
+          <button type="button" data-scene="plateau" aria-pressed="false">Plateau's Laws</button>
+          <button type="button" data-scene="foam" aria-pressed="false">2D Foam</button>
+        </div>
+
+        <div id="bubble-controls">
+          <h2>Bubble drainage</h2>
+          <div class="slider-head">
+            <label for="evap">Evaporation rate</label>
+            <output id="evap-out">3.5 nm/s</output>
+          </div>
+          <input type="range" id="evap" min="0" max="30" step="0.5" value="3.5">
+          <div class="btn-row" style="margin-top:0.45rem;">
+            <button type="button" id="blow-fresh">Blow fresh bubble</button>
+            <button type="button" id="pop-bubble">Pop bubble</button>
+          </div>
+        </div>
+
+        <div id="catenoid-controls" hidden>
+          <h2>Ring separation</h2>
+          <div class="slider-head">
+            <label for="ratio">Separation h / R</label>
+            <output id="ratio-out">1.00</output>
+          </div>
+          <input type="range" id="ratio" min="0.30" max="1.50" step="0.01" value="1.00">
+          <div class="slider-ticks">
+            <span>0.30</span>
+            <span>Goldschmidt 1.06</span>
+            <span>Snap 1.33</span>
+            <span>1.50</span>
+          </div>
+        </div>
+
+        <h2>Playback &amp; camera</h2>
+        <div class="btn-row">
+          <button type="button" id="toggle-pause" aria-pressed="false">Pause</button>
+          <button type="button" id="reset-view">Reset view</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <div>
+      <h2>Drainage &amp; black film</h2>
+      <p>
+        Gravity and Plateau-border capillary suction drain liquid down the bubble meridian
+        (<code>q = ρg sinθ h³ / 12μ</code>) until electrostatic disjoining pressure halts thinning
+        at the common black film (~30 nm). With a π phase flip on the front air-soap interface,
+        films much thinner than visible wavelengths reflect almost zero light before rupturing.
+      </p>
+    </div>
+    <div>
+      <h2>Minimal surfaces &amp; Plateau's laws</h2>
+      <p>
+        Surface tension drives soap films to minimise area. Between two coaxial rings the unique
+        stable minimal surface is a catenoid <code>r(z) = a cosh(z/a)</code>, which vanishes past
+        <code>h/R ≈ 1.3255</code> and snaps to two flat discs. On a tetrahedral wire frame, six
+        films relax to meet three-at-a-time at <code>120°</code> and four borders at
+        <code>arccos(−1/3) ≈ 109.47°</code>.
+      </p>
+    </div>
+    <div>
+      <h2>Von Neumann foam coarsening</h2>
+      <p>
+        In a 2D foam, circular-arc edges carry Laplace pressure jumps <code>Δp = γκ</code> and meet
+        at 120° vertices. By Gauss–Bonnet, gas diffusion across curved walls changes every cell's
+        area at <code>dA/dt = (π/3)κ(n − 6)</code>, driving T1 neighbour swaps, T2 vanishings, and
+        linear growth of mean area <code>⟨A⟩(t)</code>.
+      </p>
+    </div>
+  </section>
+
+  <p class="source">
+    Source: <code>crates/simbiguity-films/src/</code>,
+    <code>crates/simbiguity-films-wasm/src/</code>,
+    <code>site/js/engines/films.js</code>,
+    <code>site/demos/films/</code>.
+  </p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

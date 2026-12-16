@@ -1,0 +1,18 @@
+[[capability]]
+name = "Spring-Loaded Inverted Pendulum (SLIP) running and energy conservation"
+description = "Point-mass spring-leg running dynamics with allometric leg stiffness k = 715 * M^0.67 N/m, sub-0.5 running duty factors, and conservative RK4 stance integration."
+demo = "demos/gaits/#panel=horse&speed=8.5&t=3.0"
+model = "SLIP stance equations m * p'' = k * (L0 - r) * r_hat - m * g * y_hat integrated with fine RK4 substeps."
+assumptions = [
+    "Massless linear axial leg spring with constant rest length L0 and stiffness k.",
+    "No aerodynamic drag or ground slip during stance.",
+]
+valid_range = "Positive mass, rest length, stiffness and gravity; touchdown angle in (0.1, pi/2) rad; positive dt."
+references = [
+    { title = "Blickhan, The spring-mass model for running and hopping, Journal of Biomechanics 22(11-12):1217-1227 (1989)", url = "https://doi.org/10.1016/0021-9290(89)90224-8" },
+    { title = "Farley, Glasheen & McMahon, Running springs: speed and animal size, Journal of Experimental Biology 185:71-86 (1993)", url = "https://doi.org/10.1242/jeb.185.1.71" },
+]
+proves = [
+    "tests/acceptance::slip_stance_conserves_energy",
+    "tests/acceptance::running_duty_factor_below_half",
+]

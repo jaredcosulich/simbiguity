@@ -1,0 +1,30 @@
+# Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
+# then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
+# then shadow maps in every frame it encodes, and the render bridge's sh_* exports it links, +7.4 KB;
+# then the smooth_* Smoothness demo (fixed clock, interpolated drawing, staircase scene, TAA frames) (measured 149.3 KB), +15 KB;
+# then cloth and rope (XPBD solver, chain solver, drag, colliders, four house scenes, deforming-mesh drawing) (measured 171.8 KB), +22.5 KB;
+# then light in the air in the shared frame encoder it links (measured 174.3 KB), +2.5 KB;
+# reason: shapes built once in simbiguity-geometry, narrowed to f32 for drawing (measured 175.5 KB), +1 KB
+# reason: the physics engine now depends on simbiguity-geometry and its error enum gained the mesh-collider variants (measured 176075 bytes), +0.3 KB
+# reason: rigid-body contacts: GJK + EPA, contact manifolds with clipping, the sub-stepped soft-contact impulse solver with patch friction, warm starting and sleeping islands (measured 243546 bytes), +66 KB (+38%)
+# reason: joints (hinge, slider, ball, weld with limits, implicit spring-dampers and motors, solved in the impulse solver), body pushes at a point, and the physics_mech_* Mechanisms demo room (measured 277489 bytes), +33 KB (+14%)
+# reason: the projected-image light in the shared frame encoder it links (measured 278547 bytes), +0.5 KB
+# reason: continuous collision so keys, coins and pins never pass through paper: speculative sweep margins, the turning sweep, kept contact sides and the implicit gyroscopic step (measured 289574 bytes), +11 KB (+4%)
+# reason: hands: look-ray picking against physics colliders, the force- and torque-limited grip solved in the impulse solver, precision mode, and the physics_hands_* Hands demo room (measured 321039 bytes), +31 KB (+11%)
+# reason: mechanisms in the solver every World::step runs: couplings (gears, racks, ratchets, cams), lock stumps and the anchor escapement, with unwrapped hinge angles (measured 299652 bytes before hands; 330854 bytes with hands), +9.8 KB (+3%)
+# reason: indirect light in the shared frame encoder it links (probe atlas upload, GTAO and indirect-light passes) (measured 333694 bytes), +2.8 KB (0.9%)
+# reason: static and kinetic friction (μs/μk) in simbiguity-materials and stick-slip contact/torsional friction in simbiguity-physics (measured 334531 bytes), +0.8 KB (0.2%)
+# reason: SIMD XPBD graph-coloured batch projection and SIMD GJK support search in simbiguity-physics (measured 349269 bytes), +14.7 KB (+4.4%)
+# reason: shared frame encoder transmission pass and 5 new transmissive catalog materials in simbiguity-materials (measured 360931 bytes), +11.6 KB
+# reason: brittle fracture: shared Hertz contact + Griffith/Irwin math and cited Strength catalog in simbiguity-materials, 3D Voronoi convex polyhedron clipping & fracture solver in simbiguity-physics, and the 5-scene Breakage view/WASM demo (measured 498762 bytes), +76.4 KB
+# reason: shared frame encoder SSS pass + 5 new translucent catalog materials (candle-wax, skin, milk, jade, soap) and subsurface citations in simbiguity-materials (measured 507042 bytes), +8.3 KB (+1.6%)
+# reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 520052 bytes), +9.9 KB
+# reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, MaterialCache procedural textures, bevelled primitives and Uniform::Triplanar in physics-view (measured 746105 bytes)
+# reason: ropes over pulleys: tension-only rope constraint, capstan friction, breaking tension, and Mechanisms demo Atwood machine, counterweighted sash window, and four-fall block and tackle (measured 774017 bytes), +27.9 KB (+3.7%)
+# reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 759645 bytes)
+# reason: de-monomorphized frame::encode, compact draw_order heapsort, and replaced core::slice::sort::stable instantiations in simbiguity-physics (measured 718857 bytes), -40.8 KB
+# reason: remove dynamic f64::clamp float formatting from WASM release paths (combined measured 698681 bytes)
+simbiguity_physics_wasm.wasm 713000
+# reason: WebAssembly SIMD (simd128) build of physics bridge after frame::encode and physics sort de-duplication (measured 707026 bytes), -40.5 KB
+# reason: WebAssembly SIMD (simd128) build after removing dynamic f64::clamp float formatting (combined measured 686850 bytes)
+simbiguity_physics_wasm.simd.wasm 701000

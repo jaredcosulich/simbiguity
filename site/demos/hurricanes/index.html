@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hurricanes: Coriolis, Holland eyewall, potential intensity, landfall decay &amp; storm surge · simbiguity</title>
+  <style>
+    :root { color-scheme: light; --muted: #505d6e; --ink: #17212c; --card: #fff; --bg: #f1f5f9; --border: #d5dfe9; --accent: #155e8a; --warn: #b45309; }
+    html { background: var(--bg); }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 1100px; margin: 1.4rem auto; padding: 0 1rem; line-height: 1.45; color: var(--ink); }
+    h1 { margin: 0 0 0.25rem; font-size: 1.72rem; }
+    .lede { color: var(--muted); margin: 0 0 0.9rem; max-width: 90ch; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.8rem 0 1rem; }
+    button { font: inherit; padding: 0.36rem 0.85rem; border-radius: 6px; border: 1px solid #bfcddb; background: #fff; color: var(--ink); cursor: pointer; }
+    button:hover { background: #e8f1f8; }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.primary:hover { background: #104a6e; }
+    button[aria-pressed="true"] { background: #b45309; color: #fff; border-color: #b45309; }
+    .tabs button { border-radius: 999px; }
+    .tabs button[aria-selected="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+    section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; margin: 1rem 0; }
+    section h2 { margin: 0 0 0.3rem; font-size: 1.15rem; }
+    section > p.blurb { margin: 0 0 0.85rem; color: var(--muted); font-size: 0.94rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 1.1rem; align-items: start; }
+    #view { display: block; width: 100%; aspect-ratio: 4 / 3; background: #0d2b48; border-radius: 8px; touch-action: none; cursor: grab; }
+    #view:active { cursor: grabbing; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.5rem 0.65rem; align-items: center; margin-top: 0.75rem; }
+    .param-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem 1rem; margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid #e3ebf3; font-size: 0.88rem; }
+    .param-controls label { display: flex; flex-direction: column; gap: 0.22rem; }
+    .param-controls input[type="range"] { width: 100%; }
+    .caption { font-size: 0.82rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .sidebar { display: flex; flex-direction: column; gap: 0.8rem; }
+    .chart-card { background: #f8fbfe; border: 1px solid #dce6f0; border-radius: 8px; padding: 0.7rem 0.8rem; }
+    .chart-card h3 { margin: 0 0 0.4rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    #profile-plot { display: block; width: 100%; height: auto; border-radius: 4px; background: #fbfdff; }
+    .readouts { display: flex; flex-direction: column; gap: 0.32rem; font-size: 0.85rem; font-variant-numeric: tabular-nums; background: #f8fbfe; border: 1px solid #dce6f0; border-radius: 8px; padding: 0.8rem 0.9rem; }
+    .readouts h3 { margin: 0.4rem 0 0.1rem; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .readouts h3:first-child { margin-top: 0; }
+    .row { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid #e7eff7; padding-bottom: 0.18rem; }
+    .row:last-of-type { border-bottom: none; padding-bottom: 0; }
+    .row b { font-weight: 600; text-align: right; white-space: nowrap; }
+    .surge-note { font-size: 0.76rem; color: var(--muted); margin: 0.25rem 0 0; }
+    @media (max-width: 840px) { .stage { grid-template-columns: 1fr; } .param-controls { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Hurricanes: Coriolis, Holland eyewall, potential intensity &amp; storm surge</h1>
+  <p class="lede">A parametric tropical-cyclone engine (<code>simbiguity-hurricanes</code>) coupled to
+    <code>simbiguity-weather</code> moist thermodynamics and rendered over a 3D spectral ocean with a
+    generic volumetric cloud coverage map in <code>simbiguity-render</code>: gradient-wind balance,
+    Holland (1980) pressure &amp; wind profiles, Emanuel potential intensity, Kaplan–DeMaria (1995)
+    landfall decay, and first-order coastal storm surge.</p>
+
+  <nav class="tabs" role="tablist" aria-label="Hurricane scenarios">
+    <button role="tab" data-preset="orbit">From orbit (Cat 4)</button>
+    <button role="tab" data-preset="eye">Inside the eye</button>
+    <button role="tab" data-preset="sst-warm">SST sweep (31 °C)</button>
+    <button role="tab" data-preset="landfall">Landfall &amp; surge</button>
+    <button role="tab" data-preset="southern">Southern Hem. (−20°)</button>
+    <button role="tab" data-preset="equator">Equator (0°)</button>
+  </nav>
+
+  <section>
+    <h2 id="scene-title">Category 4 hurricane from orbit</h2>
+    <p id="scene-blurb" class="blurb"></p>
+
+    <div class="stage">
+      <div>
+        <canvas id="view"></canvas>
+        <p id="scene-caption" class="caption"></p>
+
+        <div class="controls">
+          <button id="toggle-view" class="primary">Drop into the eye</button>
+          <button id="steer-ashore">Steer ashore</button>
+          <button id="step-hours">+6 h step</button>
+          <button id="pause">Pause</button>
+          <button id="restart">Restart</button>
+        </div>
+
+        <div class="param-controls">
+          <label>
+            <span>Sea-surface temperature (SST): <b id="sst-val">29.0 °C</b></span>
+            <input id="sst-slider" type="range" min="24.0" max="33.0" step="0.5" value="29.0">
+          </label>
+          <label>
+            <span>Outflow temperature T<sub>o</sub>: <b id="outflow-val">-55.3 °C</b></span>
+            <input id="outflow-slider" type="range" min="-80.0" max="-45.0" step="0.5" value="-55.3">
+          </label>
+          <label>
+            <span>Latitude φ (flips spin at 0°): <b id="lat-val">20.0° N</b></span>
+            <input id="lat-slider" type="range" min="-35.0" max="35.0" step="1.0" value="20.0">
+          </label>
+          <label>
+            <span>Forward speed: <b id="speed-val">4.5 m/s</b></span>
+            <input id="speed-slider" type="range" min="0.0" max="14.0" step="0.5" value="4.5">
+          </label>
+        </div>
+      </div>
+
+      <aside class="sidebar" aria-label="Radial profile chart and hurricane readouts">
+        <div class="chart-card">
+          <h3>Holland radial profile V(r) &amp; p(r)</h3>
+          <canvas id="profile-plot" width="310" height="162"></canvas>
+        </div>
+
+        <div class="readouts">
+          <h3>Storm Intensity</h3>
+          <div class="row"><span>Saffir–Simpson</span><b id="val-category">—</b></div>
+          <div class="row"><span>Central pressure p<sub>c</sub></span><b id="val-pressure">—</b></div>
+          <div class="row"><span>Max wind V<sub>max</sub></span><b id="val-vmax">—</b></div>
+          <div class="row"><span>Potential intensity PI</span><b id="val-pi">—</b></div>
+          <div class="row"><span>Radius of max wind R<sub>max</sub></span><b id="val-rmax">—</b></div>
+          <div class="row"><span>Calm eye wind (0.08 R<sub>m</sub>)</span><b id="val-eyewind">—</b></div>
+
+          <h3>Dynamics &amp; Thermodynamics</h3>
+          <div class="row"><span>Coriolis f = 2Ω sin φ</span><b id="val-coriolis">—</b></div>
+          <div class="row"><span>SST &amp; enthalpy Δk</span><b id="val-sst">—</b></div>
+          <div class="row"><span>Tropopause T<sub>o</sub></span><b id="val-outflow">—</b></div>
+          <div class="row"><span>Track status</span><b id="val-status">—</b></div>
+
+          <h3>Storm Surge at Coastal Town (1st-order)</h3>
+          <div class="row"><span>Total surge Δη</span><b id="val-surge-total">—</b></div>
+          <div class="row"><span>Inverse barometer</span><b id="val-surge-ib">—</b></div>
+          <div class="row"><span>Shelf wind setup</span><b id="val-surge-wind">—</b></div>
+          <div class="row"><span>Wind at coastal town</span><b id="val-surge-townwind">—</b></div>
+          <p class="surge-note">First-order estimate (100 km shelf, 20 m depth, Powell C<sub>d</sub> cap 2.5×10⁻³).</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

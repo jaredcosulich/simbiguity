@@ -1,0 +1,14 @@
+[[capability]]
+name = "Flicker from buoyancy"
+description = "A flame puffs at a frequency set by its size alone, f ≈ 1.5/√D: about 10 Hz for a candle, under 3 Hz for a log fire. Gusts are drawn from a seeded generator, so the same seed gives the same flicker bit for bit."
+demo = "demos/flames/#scene=door"
+model = "An oscillator at the puffing frequency; brightness 1 + depth·sin(phase); when the step is longer than half a period the average is shown instead (the Nyquist limit)."
+assumptions = [
+    "Still-air flicker depth of 2 %, deepening with the draught (chosen, not measured).",
+    "Gusts are an Ornstein–Uhlenbeck process at 15 % turbulence intensity with a 0.3 s correlation time.",
+]
+valid_range = "Flame base diameters from millimetres to metres; steps under half a period to see the flicker."
+references = [
+    { title = "Cetegen & Ahmed, Experiments on the periodic instability of buoyant plumes and pool fires, Combustion and Flame 93 (1993)", url = "https://doi.org/10.1016/0010-2180(93)90084-E" },
+]
+proves = ["flicker::tests", "flames::tests"]

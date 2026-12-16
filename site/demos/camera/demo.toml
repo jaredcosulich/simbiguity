@@ -1,0 +1,19 @@
+title = "A camera in a dark room"
+order = 100
+crates = ["simbiguity-render", "simbiguity-render-wasm"]
+blurb = """
+one bulb, a sunlit window, depth props
+and a spinning fan, seen through a physical camera's aperture, shutter, ISO and focus
+distance ([`crates/simbiguity-render/src/physical_camera.rs`](crates/simbiguity-render/src/physical_camera.rs)).
+The scene is drawn in high dynamic range, then thin-lens depth of field, shutter-scaled
+per-pixel motion blur, energy-preserving bloom
+([`crates/simbiguity-render/src/bloom.rs`](crates/simbiguity-render/src/bloom.rs)),
+natural cos⁴ + aperture vignetting, a filmic tone curve, a 32³ 3D colour-grading LUT and
+deterministic ISO-scaled film grain
+([`crates/simbiguity-render/src/tonemap.rs`](crates/simbiguity-render/src/tonemap.rs)) map
+it to the screen. Expose for the room and the window blows out, or hold exposure constant
+while trading bokeh, fan blur and grain. Needs a browser that can render into floating-point images.
+"""
+manifest_order = 70
+capabilities = ["render.hdr.exposure", "render.hdr.tonemap", "render.hdr.bloom", "render.webgl.3d"]
+description = "Aperture, shutter and ISO expose an HDR room; a filmic curve and bloom fit it on screen."

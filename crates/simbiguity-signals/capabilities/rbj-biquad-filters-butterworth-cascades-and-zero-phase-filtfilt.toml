@@ -1,0 +1,15 @@
+[[capability]]
+name = "RBJ biquad filters, Butterworth cascades and zero-phase filtfilt"
+description = "Deterministic low-pass, high-pass, band-pass and notch biquad filters from the RBJ Audio EQ Cookbook, cascaded for higher-order Butterworth responses, with odd-reflected forward-backward zero-phase filtering."
+demo = "demos/signals/#view=filter&hum=1.5&noise=1.2&notch=1&bandpass=1"
+model = "Direct Form II Transposed second-order IIR sections (RBJ Audio EQ Cookbook) using deterministic simbiguity-math trig, cascaded for even-order Butterworth poles, with forward-backward filtering for zero phase distortion."
+assumptions = [
+    "Signals are uniformly sampled and finite.",
+    "Biquad sections are linear time-invariant (LTI).",
+    "Zero-phase filtfilt applies the filter twice, squaring its magnitude response while cancelling phase lag.",
+]
+valid_range = "Cutoff frequencies strictly between 0 Hz and Nyquist (fs / 2); positive finite quality factor Q."
+references = [
+    { title = "Bristow-Johnson, Cookbook formulae for audio equalizer biquad filter coefficients (W3C Audio EQ Cookbook)", url = "https://www.w3.org/TR/audio-eq-cookbook/" },
+]
+proves = ["tests::butterworth_gain_at_cutoff", "tests::notch_removes_mains_hum", "tests::notch_keeps_alpha", "tests::filtfilt_has_zero_phase"]

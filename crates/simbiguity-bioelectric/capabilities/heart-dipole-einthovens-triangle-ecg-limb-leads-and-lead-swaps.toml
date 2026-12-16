@@ -1,0 +1,20 @@
+[[capability]]
+name = "Heart dipole, Einthoven's triangle, ECG limb leads and lead swaps"
+description = "A rotating cardiac dipole in a conducting torso yields limb leads I, II and III plus augmented leads aVR, aVL and aVF obeying Einthoven's law (I + III − II = 0) at every axis; swapping the left and right arm electrodes inverts Lead I by exactly −1."
+demo = "demos/bioelectric/#view=heart&axis=60&swap=ra-la"
+model = "Single equivalent cardiac current dipole in a homogeneous spherical torso (σ = 0.22 S/m) sampled at the equilateral vertices of Einthoven's triangle (RA, LA, LL), with first-class electrode swap operations."
+assumptions = [
+    "Single point cardiac dipole representing aggregate ventricular/atrial depolarisation.",
+    "Homogeneous isotropic torso neglecting lung inhomogeneity and torso shape eccentricity.",
+    "Quasi-static volume conduction.",
+]
+valid_range = "Any frontal-plane heart electrical axis and any electrode permutation."
+references = [
+    { title = "Einthoven's triangle (Wikipedia)", url = "https://en.wikipedia.org/wiki/Einthoven%27s_triangle" },
+    { title = "Malmivuo & Plonsey, Bioelectromagnetism (Oxford, 1995), ch. 15–16", url = "https://www.bem.fi/book/" },
+]
+proves = [
+    "tests::einthoven_law",
+    "tests::arm_swap_inverts_lead_one",
+    "tests::mislabeled_ecg_breaks_einthoven_law_and_pqrst_cycle_holds",
+]

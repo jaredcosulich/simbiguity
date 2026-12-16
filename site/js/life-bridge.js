@@ -10,6 +10,24 @@ export const SCENES = Object.freeze({
   garden: 1,
   vines: 2,
   mendel: 3,
+  daisyworld: 4,
+  spatial: 5,
+});
+
+/** Built-in presets for the spatial landscape scene. */
+export const SPATIAL_PRESETS_CODE = Object.freeze({
+  invasion: 0,
+  spirals: 1,
+  refuge: 2,
+  migration: 3,
+});
+
+/** Interactive brush tools for the spatial landscape canvas. */
+export const SPATIAL_TOOLS = Object.freeze({
+  rabbits: 0,
+  foxes: 1,
+  refuge: 2,
+  erase: 3,
 });
 
 /** Cross modes for `setCross`. */
@@ -113,6 +131,40 @@ export class LifeScene {
     return this.check(
       this.w.life_set_cross(this.handle, mode, parentA, parentB, count, seed),
     );
+  }
+
+  setDaisyworld(luminosity, lifeless = false) {
+    return this.check(
+      this.w.life_set_daisyworld(this.handle, luminosity, lifeless ? 1 : 0),
+    );
+  }
+
+  setSpatial(preset, diffusion = 0.25, advection = 0.0, stochastic = false) {
+    const code =
+      typeof preset === "number" ? preset : (SPATIAL_PRESETS_CODE[preset] ?? 0);
+    return this.check(
+      this.w.life_set_spatial(
+        this.handle,
+        code,
+        diffusion,
+        advection,
+        stochastic ? 1 : 0,
+      ),
+    );
+  }
+
+  spatialAction(tool, u, v, radius = 0.1) {
+    const code = typeof tool === "number" ? tool : (SPATIAL_TOOLS[tool] ?? 0);
+    return this.check(
+      this.w.life_spatial_action(this.handle, code, u, v, radius),
+    );
+  }
+
+  spatialRgba() {
+    const ptr = this.w.life_spatial_rgba_ptr(this.handle);
+    const len = this.w.life_spatial_rgba_len(this.handle);
+    if (!ptr || !len) return new Uint8ClampedArray(0);
+    return new Uint8ClampedArray(this.w.memory.buffer, ptr, len).slice();
   }
 
   chart(which, width, height) {

@@ -1,0 +1,19 @@
+# New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
+# reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)
+# reason: liquid water with a free surface: the FLIP/PIC particle solver, the ghost-fluid pressure system, taps, drains and splashes, the particle density field, and the three pool scenes' raster (measured 214956 bytes), +48 KB (+29%)
+# reason: the projected-image light in the shared frame encoder (measured 216451 bytes), +0.5 KB
+# reason: indirect light in the shared frame encoder (probe atlas upload, GTAO and indirect-light passes) (measured 219346 bytes), +2.9 KB (1.3%)
+# reason: SIMD Poisson Laplacian/CG/divergence/gradient kernels and row-vectorised semi-Lagrangian advection in simbiguity-fluids (measured 246364 bytes), +27.0 KB (+12.3%)
+# reason: shared frame encoder transmission pass (Program::Transmission, SetCull, Uniform::Volume) (measured 256656 bytes), +9.0 KB
+# reason: layered-surface uniforms (u_coat, u_sheen) and BindLut in the shared frame encoder, +0.4 KB (+0.2%)
+# reason: MGPCG geometric multigrid preconditioner, narrow-band FLIP with interior boundary flux conservation and sparse sub-grid pressure solve, and scaled/debug fluids WASM exports (measured 327708 bytes), +70.6 KB
+# reason: shared frame encoder volumetric cloud passes (Program::Clouds/CloudApply/CloudShadow, BindCloudShadow) (measured 335186 bytes), +7.5 KB
+# reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 344543 bytes), +9.4 KB
+# reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials and Uniform::Triplanar in 3D fluid rooms (measured 473060 bytes)
+# reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 458262 bytes)
+# reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 449191 bytes), -9.1 KB
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (combined measured 418751 bytes)
+simbiguity_fluids_wasm.wasm 427500
+# reason: WebAssembly SIMD (simd128) build of fluids bridge after frame::encode de-monomorphization and draw_order heapsort (measured 454314 bytes), -9.1 KB
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (combined measured 423836 bytes)
+simbiguity_fluids_wasm.simd.wasm 432500

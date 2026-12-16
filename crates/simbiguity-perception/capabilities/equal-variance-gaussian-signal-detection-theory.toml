@@ -1,0 +1,20 @@
+[[capability]]
+name = "Equal-variance Gaussian signal detection theory"
+description = "Sensitivity d', response criterion c, likelihood ratio β, ROC curves, 2AFC conversion, and deterministic double-precision normal CDF and inverse normal CDF."
+demo = "demos/perception/#view=detection&preset=cautious-vs-bold"
+model = "Equal-variance Gaussian noise N(-d'/2, 1) and signal N(+d'/2, 1) decision variables; Acklam rational approximation with Halley refinement for Φ⁻¹(p)."
+assumptions = [
+    "Equal-variance Gaussian signal and noise distributions (symmetric ROC curves around the minor diagonal).",
+    "Independent, identically distributed trials with stationary sensitivity d' and criterion c.",
+]
+valid_range = "Hit rates, false-alarm rates and quantiles strictly in (0, 1); finite d' and criterion c."
+references = [
+    { title = "Macmillan & Creelman, Detection Theory: A User's Guide (2nd ed., 2005)", url = "https://doi.org/10.4324/9781410611147" },
+]
+proves = [
+    "tests/acceptance::inverse_normal_accuracy",
+    "tests/acceptance::d_prime_from_rates",
+    "tests/acceptance::unbiased_criterion_is_zero",
+    "tests/acceptance::sdt_roc_and_two_afc_identities",
+    "tests/acceptance::same_seed_same_trials",
+]

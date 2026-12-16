@@ -1,0 +1,17 @@
+[[capability]]
+name = "First-order coastal storm surge estimator"
+description = "First-order coastal storm-surge estimate combining static inverse-barometer sea-level rise Δp/(ρ_w g) with steady onshore continental-shelf wind setup τL/(ρ_w g h) using Powell et al. (2003) high-wind drag saturation (C_d capped at 2.5×10⁻³)."
+demo = "demos/hurricanes/#preset=landfall"
+model = "Static inverse barometer plus 1D steady momentum balance over a uniform continental shelf of width L and depth h; callers requiring full 2D surge dynamics can couple wind stress and pressure slices into simbiguity-rivers."
+assumptions = [
+    "First-order equilibrium coastal estimate neglecting transient shelf waves, bathymetric funneling, and astronomical tide phase.",
+    "Air–sea surface drag follows Large & Pond (1981) at moderate winds and saturates at C_d = 2.5×10⁻³ in hurricane-force winds.",
+]
+valid_range = "Positive shelf width L > 0, positive shelf depth h > 0, finite pressure drop and wind speed."
+references = [
+    { title = "Powell, Vickery & Reinhold, Reduced drag coefficient for high wind speeds in tropical cyclones, Nature 422 (2003)", url = "https://doi.org/10.1038/nature01481" },
+]
+proves = [
+    "tests/acceptance::inverse_barometer_50_hpa",
+    "tests/acceptance::wind_setup_on_shelf",
+]

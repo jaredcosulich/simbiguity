@@ -1,0 +1,21 @@
+[[capability]]
+name = "Dreybrodt–Palmer limestone dissolution and karst conduit breakthrough"
+description = "Two-regime calcite dissolution kinetics (linear far from equilibrium switching to fourth-order slowdown above 0.9 c_eq) coupled to a seeded 2D cubic-law fracture network (Q proportional to a^3) with exact analytical segment calcium integration, reproducing >1000x single-conduit karst breakthrough."
+demo = "demos/caves/#preset=karst"
+model = "Sparse-LU nodal fracture hydraulics (cubic law) + descending-head topological calcium transport + analytical two-regime Dreybrodt–Palmer wall retreat."
+assumptions = [
+    "Smooth parallel-plate laminar flow in fractures before ceiling collapse (capped at max_aperture_m).",
+    "Complete conservative calcium mixing at fracture junctions with steady hydraulics on each adaptive geological substep.",
+]
+valid_range = "Any fracture network with nx >= 2, ny >= 1, positive apertures and lengths, and inlet saturation in [0, 1)."
+references = [
+    { title = "Dreybrodt, The role of dissolution kinetics in the development of karst aquifers in limestone, J. Geol. 98 (1990)", url = "https://doi.org/10.1086/629431" },
+    { title = "Palmer, Origin and morphology of limestone caves, Geol. Soc. Am. Bull. 103 (1991)", url = "https://doi.org/10.1130/0016-7606(1991)103<0001:OAMOLC>2.3.CO;2" },
+    { title = "Dreybrodt, Principles of early development of karst conduits under natural and man-made conditions, Water Resour. Res. 32 (1996)", url = "https://doi.org/10.1029/96WR01332" },
+]
+proves = [
+    "tests/acceptance::cubic_law_doubling_aperture",
+    "tests/acceptance::wall_retreat_from_flux",
+    "tests/acceptance::fourth_order_kinetics_slow_near_saturation",
+    "tests/acceptance::karst_breakthrough_flow_gain",
+]

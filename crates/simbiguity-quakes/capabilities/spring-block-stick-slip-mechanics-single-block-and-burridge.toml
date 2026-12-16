@@ -1,0 +1,17 @@
+[[capability]]
+name = "Spring-block stick-slip mechanics (single block and Burridge-Knopoff chain)"
+description = "Exact analytical single spring-block stick-slip oscillator reproducing T = 2(Fs - Fd)/(k * v), alongside a 1D Burridge-Knopoff / Carlson-Langer coupled block chain with velocity-weakening friction F_d + (F_s - F_d)/(1 + v/v_c) and interactive loader dragging."
+demo = "demos/quakes/#scene=block"
+model = "Analytical piecewise-harmonic single spring-block stick-slip plus Burridge-Knopoff (1967) / Carlson-Langer (1989) 1D chain with velocity-weakening friction."
+assumptions = [
+    "Static friction strictly exceeds dynamic friction (Fs > Fd >= 0) with no backward slip.",
+    "Positive spring stiffness and block mass (or mass = 0 for the exact quasi-static stick-slip limit).",
+]
+valid_range = "Any positive stiffness k, Fs > Fd >= 0, non-negative driver velocity v, and chain length >= 1."
+references = [
+    { title = "Burridge & Knopoff, Model and Theoretical Seismicity, Bull. Seismol. Soc. Am. 57(3) (1967)", url = "https://doi.org/10.1785/BSSA0570030341" },
+    { title = "Carlson & Langer, Mechanical Model of an Earthquake Fault, Phys. Rev. A 40 (1989)", url = "https://doi.org/10.1103/PhysRevA.40.6470" },
+]
+proves = [
+    "tests/acceptance::single_block_stick_slip_period",
+]

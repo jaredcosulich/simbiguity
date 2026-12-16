@@ -3,12 +3,17 @@ name = "simbiguity-circuits"
 description = "A DC circuit engine for education: batteries, resistors, bulbs, switches and wires, solved by Modified Nodal Analysis, with diagnostics a learner can understand."
 keywords = ["circuits", "simulation", "electronics", "education", "no-std"]
 categories = ["simulation", "science", "no-std"]
+readme = "README.md"
+include = ["src/**", "examples/**", "Cargo.toml", "README.md"]
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
 rust-version.workspace = true
+
+[package.metadata.docs.rs]
+features = ["std"]
 
 [features]
 default = []
@@ -18,3 +23,7 @@ std = ["simbiguity-math/std", "simbiguity-core/std", "simbiguity-colour/std"]
 simbiguity-math = { path = "../simbiguity-math", version = "0.3.0" }
 simbiguity-core = { path = "../simbiguity-core", version = "0.3.0" }
 simbiguity-colour = { path = "../simbiguity-colour", version = "0.3.0" }
+
+[[example]]
+name = "circuits_quickstart"
+test = true

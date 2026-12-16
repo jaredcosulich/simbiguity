@@ -1,0 +1,153 @@
+{
+  "timestamp": "2026-12-14T16:23:35Z",
+  "title": "perf -- Run the reference-convergence renders in their own CI step",
+  "feature": "perf -- Run the reference-convergence renders in their own CI step",
+  "type": "feature",
+  "userRequest": "## Summary\n\nTwo xtask tests, `flagship_reference_has_converged` and `house_reference_has_converged` (`xtask/src/realism_tests.rs`), each render two full path-traced references with different seeds. That is 1536 samples per pixel at 64×40 for the flagship, and 10240 at 32×20 for the house. They run in every plain `cargo test --workspace`, so they dominate xtask's test time. Under `cargo llvm-cov` instrumentation they run so long that codeyam's per-partition coverage run for `xtask` never finishes (it timed out at 900 s and again at 2400 s on fast-sim-5). The only way to collect xtask coverage was a ~1h45m full-workspace coverage bootstrap. This plan keeps both convergence checks enforced in CI but moves them out of the default parallel suite, so normal test and coverage runs stay fast.\n\n## Key Decisions\n\n- **Keep the check, move where it runs.** Mirror the existing `#[ignore = \"realtime_budget\"]` pattern: mark both tests `#[ignore = \"reference_convergence\"]` and run that group in its own CI step. The convergence guarantee (two-seed FLIP ≤ 0.01) is unchanged; only scheduling changes. This is not a loosening: the thresholds and sample counts stay as they are.\n- **Considered, rejected for now: caching seed renders.** Reusing `render_reference_cached` for seed 0 would halve the cost, but a convergence test whose input comes from a cache can go stale silently. If the CI step proves too slow, revisit with a cache keyed by `scene_cache_hash` plus the sample count.\n- **Measure before and after.** Record each test's native and coverage-instrumented wall time at execution. \"Too slow\" is a measurement here, not an assumption.\n\n## Implementation\n\n### 1. Ignore-gate the two convergence tests\n\n**File**: `xtask/src/realism_tests.rs`\n\nAdd `#[ignore = \"reference_convergence\"]` to `flagship_reference_has_converged` and `house_reference_has_converged`. Extend their `///` descriptions with one sentence saying why they run in their own group (the cost of a full reference render), keeping the learner tone.\n\n### 2. Run the group in CI\n\n**File**: `.github/workflows/ci.yml`\n\nAdd a step after \"Real-time budgets (serial)\" that runs `cargo test -p xtask --release -- --ignored reference_convergence` (or an equivalent name filter). Release mode keeps it fast. A small script in `scripts/` would match `scripts/check-realtime-budgets.sh`.\n\n### 3. Keep repo rules consistent\n\n**File**: `repo-rules/src/realtime_budget_gate.rs`\n\nCheck whether the realtime-budget gate audits `#[ignore = \"...\"]` reasons or CI steps. If it does, register the new `reference_convergence` group the same way, so an ignored test cannot silently stop running anywhere.\n\n### 4. Tell codeyam about the group\n\nMake sure the editor's test runners still execute these tests somewhere (the way `realtime-budget` has its own runner), so the registry does not flag them as unrun. Declaring the runner under a partition also addresses the existing \"runner 'realtime-budget' is owned by no declared partition\" notice.\n\n## Reused existing code\n\n- `render_reference_with_seed`, `flip` from `simbiguity-reference` (via `xtask/src/realism_render.rs`)\n- The `realtime_budget` ignore-group pattern and `scripts/check-realtime-budgets.sh`\n- `audit_workspace_realtime_budget_gates` in `repo-rules/src/realtime_budget_gate.rs`, as the model for gating a named ignore group\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `flagship_reference_has_converged` | ≤ 0.01 | — | required | two-seed FLIP, unchanged |\n| `house_reference_has_converged` | ≤ 0.01 | — | required | two-seed FLIP, unchanged |\n\nTarget (not a pinned test): `refresh-tests --partition xtask --with-coverage` finishes within the default 900 s runner floor.\n\n## Scenarios to Demonstrate\n\n- `cargo test --workspace` no longer runs either convergence render, and xtask's default test time drops measurably.\n- The new CI step runs both tests and fails if either two-seed FLIP exceeds 0.01. Demonstrate by temporarily lowering the sample count locally.\n- `codeyam-editor editor refresh-tests --partition xtask --with-coverage` completes and ingests xtask coverage without the full-workspace bootstrap.",
+  "description": "Separated flagship_reference_has_converged and house_reference_has_converged in xtask/src/realism_tests.rs behind #[ignore = \"reference_convergence\"] while preserving their exact sample counts and <= 0.01 FLIP thresholds. Added scripts/check-reference-convergence.sh, wired it into .github/workflows/ci.yml and scripts/check-all.sh, registered dedicated reference-convergence and realtime-budget test partitions/runners in .codeyam/editor.json, and added repo-rules/src/reference_convergence_gate.rs (with 7 unit/workspace tests) so every #[ignore = \"reference_convergence\"] test is audited across CI, check-all.sh, and editor.json including filter matching. Scope verdict: delivered all 6 cycle deliverables (ignore-gate both convergence tests, CI step, repo-rules consistency gate, editor runner/partitions, flagship_reference_has_converged <= 0.01, house_reference_has_converged <= 0.01); none deferred. Disclosures: scripts/check-reference-convergence.sh omits --release because workspace [profile.release] uses opt-level = \"z\", lto = true, and panic = \"abort\" for WASM size (failing native xtask linking against cdylib dependencies), whereas [profile.dev.package.*] already compiles simbiguity-reference, simbiguity-render, and simbiguity-geometry at opt-level = 3, and filters by test-name substring reference_has_converged (not ignore reason reference_convergence, which matches 0 tests). Native wall times measured under reference-convergence: flagship_reference_has_converged 1m00s, house_reference_has_converged 1m43s (1m48s total); default xtask skips both; a separate coverage-instrumented xtask timing run was not executed in this resumed pass.\n\nIndependent review: plan review (gemini): 6 delivered, 0 partly, 0 missing — 61s, 65472 tokens\n  - `plan-1-1e05-ignore-gate-the-two-convergence`: delivered (xtask/src/realism_tests.rs:813)\n  - `plan-2-1e05-run-the-group-in-ci`: delivered (.github/workflows/ci.yml:44)\n  - `plan-3-1e05-keep-repo-rules-consistent`: delivered (repo-rules/src/reference_convergence_gate.rs:346)\n  - `plan-4-1e05-tell-codeyam-about-the-group`: delivered (.codeyam/editor.json:2047)\n  - `plan-value-1e05-flagship-reference-has-converged`: delivered (xtask/src/realism_tests.rs:814)\n  - `plan-value-1e05-house-reference-has-converged`: delivered (xtask/src/realism_tests.rs:911)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/capture.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--run-the-reference-convergence-renders-in-their-own-ci-step.md\t.codeyam/plans/completed/perf--run-the-reference-convergence-renders-in-their-own-ci-step.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-capture-clock.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gemini/hooks/_step_metadata.py",
+      "status": "modified"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "status": "modified"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/check-all.sh",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/reference_convergence_gate.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/reference_convergence_gate_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "scripts/check-reference-convergence.sh",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 8,
+    "dependencyGraph": 169
+  },
+  "testResults": {
+    "total": 1877,
+    "passed": 1858,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 12,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3727,
+        "passed": 3713
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

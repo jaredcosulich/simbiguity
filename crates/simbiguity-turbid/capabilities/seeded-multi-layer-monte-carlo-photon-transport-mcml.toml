@@ -1,0 +1,19 @@
+[[capability]]
+name = "Seeded multi-layer Monte Carlo photon transport (MCML)"
+description = "Traces bounded, PCG32-seeded photon packets with Henyey-Greenstein scattering, exact unpolarized Fresnel layer boundaries, and Russian roulette across multi-layer planar slabs; agrees with diffusion reflectance at ρ = 10-30 mm and proves an 8 mm fNIRS short channel sees >= 90% scalp and skull."
+demo = "demos/turbid/#panel=hand&preset=candle-finger&thick=10"
+model = "Variance-reduced photon packet Monte Carlo in multi-layer planar media (Wang, Jacques & Zheng 1995, MCML) with Henyey-Greenstein phase function and implicit absorption weighting."
+assumptions = [
+    "Planar homogeneous layers with smooth dielectric interfaces.",
+    "Incoherent radiative transport; no wave interference, fluorescence, or polarisation.",
+    "Finite photon budget introduces stochastic variance scaling as 1/√N, made bit-reproducible by explicit PCG32 seeding.",
+]
+valid_range = "Any non-empty stack of planar layers with finite positive optical coefficients, g in (-1, 1), and n >= 1."
+references = [
+    { title = "Wang, Jacques & Zheng, MCML - Monte Carlo modeling of light transport in multi-layered tissues, Comput. Methods Programs Biomed. 47:131-146 (1995)", url = "https://omlc.org/software/mc/" },
+]
+proves = [
+    "monte_carlo::tests::diffusion_matches_monte_carlo",
+    "monte_carlo::tests::short_channel_sees_only_scalp",
+    "monte_carlo::tests::same_seed_same_photons",
+]

@@ -1,0 +1,19 @@
+[[capability]]
+name = "Lake stratification and autumn turnover"
+description = "1D finite-volume water column using Tanaka et al. (2001) freshwater density with its 3.983 °C maximum, implicit vertical diffusion, and stack-merge convective adjustment producing full autumn turnover at 4 °C and inverse stratification (0 °C under ice, 3.98 °C at the bed)."
+demo = "demos/frozen-lake/#preset=turnover"
+model = "Tanaka et al. (2001, CIPM) pure-water density, implicit tridiagonal vertical diffusion, and Rahmstorf (1993) stack-merge convective adjustment."
+assumptions = [
+    "Horizontally uniform 1D water column with zero-flux bed and ice-base phase boundary at T_f.",
+    "Molecular thermal diffusivity under ice; wind-enhanced eddy diffusivity during open-water cooling.",
+]
+valid_range = "Water temperature −10..+40 °C, column depth > 0, at least 2 layers."
+references = [
+    { title = "Tanaka et al., Recommended table for the density of water between 0 °C and 40 °C based on recent experimental reports, Metrologia 38 (2001)", url = "https://doi.org/10.1088/0026-1394/38/4/3" },
+    { title = "Leppäranta, Freezing of Lakes and the Evolution of their Ice Cover (Springer, 2015)", url = "https://doi.org/10.1007/978-3-642-29081-7" },
+]
+proves = [
+    "tests/acceptance::fresh_water_density_maximum",
+    "tests/acceptance::autumn_cooling_turns_over_column",
+    "tests/acceptance::ice_covered_lake_inverse_stratification",
+]

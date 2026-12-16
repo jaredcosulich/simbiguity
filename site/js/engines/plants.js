@@ -3,53 +3,17 @@
 //   const plants = await loadPlants("./simbiguity_plants_wasm.wasm");
 //   const garden = plants.scene("field-oak"); // field-oak, crowded-stand, birch-seasons, autumn-maple
 
-import { COMPETITION, GardenScene, SCENES, SPECIES } from "../plants-bridge.js";
+import { COMPETITION, FOREST_PRESETS, ForestStand, GardenScene, ROOT_MODES, SCENES, SPECIES } from "../plants-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./plants.exports.js";
+
+export { EXPORTS };
 
 /** The export prefix of this bridge. */
 export const ENGINE = "plants";
 
 /** The browser API version this module speaks (`plants_abi_version`). */
 export const ABI_VERSION = 1;
-
-/** Every export of simbiguity_plants_wasm.wasm; checked when it loads. */
-export const EXPORTS = Object.freeze([
-  "plants_abi_version",
-  "plants_chart_commands_len",
-  "plants_chart_commands_ptr",
-  "plants_chart_draw",
-  "plants_chart_labels_len",
-  "plants_chart_labels_ptr",
-  "plants_chart_mesh_count",
-  "plants_chart_mesh_indices_len",
-  "plants_chart_mesh_indices_ptr",
-  "plants_chart_mesh_vertices_len",
-  "plants_chart_mesh_vertices_ptr",
-  "plants_commands_ptr",
-  "plants_encode",
-  "plants_free",
-  "plants_grow_year",
-  "plants_last_error_len",
-  "plants_last_error_ptr",
-  "plants_mesh_count",
-  "plants_mesh_indices_len",
-  "plants_mesh_indices_ptr",
-  "plants_mesh_version",
-  "plants_mesh_vertices_len",
-  "plants_mesh_vertices_ptr",
-  "plants_new",
-  "plants_orbit",
-  "plants_readouts",
-  "plants_set_age",
-  "plants_set_competition",
-  "plants_set_season",
-  "plants_set_species",
-  "plants_set_sun_hour",
-  "plants_set_wind",
-  "plants_step_wind",
-  "plants_text_ptr",
-  "plants_zoom",
-]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 
@@ -72,11 +36,18 @@ function plantsApi(bridge) {
     SCENES,
     SPECIES,
     COMPETITION,
-    /** Builds a garden scene by slug ("field-oak", "crowded-stand", "birch-seasons", "autumn-maple", "birch-breeze", "storm-sapling", "meadow-gusts") or numeric code. */
+    ROOT_MODES,
+    FOREST_PRESETS,
+    /** Builds a garden scene by slug ("field-oak", "crowded-stand", "birch-seasons", "autumn-maple", "birch-breeze", "storm-sapling", "meadow-gusts", "autumn-fall", "samara-dispersal", "root-taproot", "root-hydrotropism", "root-drought", "root-competition") or numeric code. */
     scene: (which, { species = 0xffffffff, age = 0, seed = 42 } = {}) => {
       const code = typeof which === "number" ? which : (SCENES[which] ?? SCENES["field-oak"]);
       const spCode = typeof species === "string" ? (SPECIES[species] ?? 0xffffffff) : species;
       return new GardenScene(bridge.exports, code, spCode, age, seed);
+    },
+    /** Builds an individual-based forest gap model by preset slug ("succession", "storm-gap", "plantation") or code. */
+    forest: (which = "succession", { seed = 42 } = {}) => {
+      const code = typeof which === "number" ? which : (FOREST_PRESETS[which] ?? FOREST_PRESETS.succession);
+      return new ForestStand(bridge.exports, code, seed);
     },
   };
 }

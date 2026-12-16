@@ -123,5 +123,86 @@ describe("writeReadouts", () => {
     assert.equal(els.get("r-wind").textContent, "24.0 m/s (gust +5.2)");
     assert.equal(els.get("r-bend").textContent, "oak 1.8° · sapling 42.5°");
     assert.equal(els.get("r-grass").textContent, "88% bend · 24.0 m/s");
+
+    writeReadouts(doc, {
+      ...base,
+      rootDays: 55,
+      rootTotalLengthM: 1.84,
+      taprootLengthM: 0.55,
+      rootMaxDepthM: 0.54,
+      rootCentroidShiftCm: 11.2,
+      soilPotentialMpa: -1.72,
+      uptakeLDay: 0,
+      demandLDay: 0.2,
+      uptakeFraction: 0,
+      wiltingFraction: 1.0,
+    });
+    assert.equal(els.get("r-root-len").textContent, "1.84 m (55 d)");
+    assert.equal(els.get("r-taproot").textContent, "0.55 m · depth 0.54 m");
+    assert.equal(els.get("r-hydro").textContent, "+11.2 cm");
+    assert.equal(els.get("r-soil-psi").textContent, "-1.72 MPa");
+    assert.equal(els.get("r-uptake").textContent, "0.0 / 0.2 L/d (0%)");
+    assert.equal(els.get("r-wilt").textContent, "Wilted (uptake stopped)");
+  });
+
+  // Populates falling leaf batch, drift, samara descent, and single-drop probe summary readouts.
+  it("formats falling leaf samara and probe summary readouts", () => {
+    const els = new Map();
+    const doc = {
+      getElementById: (id) => {
+        if (!els.has(id)) els.set(id, { textContent: "", style: {} });
+        return els.get(id);
+      },
+    };
+    const base = {
+      speciesName: "Maple",
+      ageYears: 30,
+      heightM: 10.0,
+      crownWidthM: 7.0,
+      aspectRatio: 1.43,
+      trunkRadiusCm: 16.0,
+      branchCount: 220,
+      leafCount: 2400,
+      pipeResidual: 0,
+      dayOfYear: 292,
+      temperatureC: 7.5,
+      chlA: 10,
+      chlB: 4,
+      carotenoid: 10,
+      anthocyanin: 12,
+      peakNm: 620,
+      transmissionDiffuse: 0.45,
+      sunElevationDeg: 24,
+      sunAzimuthDeg: 220,
+      reflectanceRgb: [0.7, 0.2, 0.1],
+      transmittanceRgb: [0.6, 0.15, 0.08],
+      fallActive: true,
+      fallLeafCount: 76,
+      fallSamaraCount: 34,
+      fallAirborne: 90,
+      fallMeanDriftM: 3.45,
+      fallBallisticM: 28.4,
+      fallSamaraDescentMs: 1.04,
+      probeKind: "compare",
+      probeRegime: "flutter",
+      probeIStar: 0.14,
+      probeDescentMs: 0.85,
+      probeDriftM: 0.2,
+      probeRevolutions: 0.1,
+      compareRegime: "tumble",
+      compareIStar: 1.52,
+      compareRevolutions: 4.3,
+    };
+    writeReadouts(doc, base);
+    assert.equal(els.get("r-fall-batch").textContent, "76 leaves · 34 samaras (90 aloft)");
+    assert.equal(els.get("r-fall-drift").textContent, "3.45 m · ballistic 28.4 m");
+    assert.equal(els.get("r-samara-vt").textContent, "1.04 m/s");
+    assert.match(els.get("r-probe-summary").textContent, /flutter.*tumble/);
+
+    writeReadouts(doc, { ...base, probeKind: "samara", probeDescentMs: 1.05, probeRevolutions: 9.2, probeDriftM: 6.4 });
+    assert.match(els.get("r-probe-summary").textContent, /autorotate.*1\.05 m\/s/);
+
+    writeReadouts(doc, { ...base, probeKind: "light-leaf" });
+    assert.match(els.get("r-probe-summary").textContent, /flutter.*I\*=0\.14/);
   });
 });

@@ -5,44 +5,15 @@
 
 import { LIQUIDS, MoistureScene, SCENES } from "../moisture-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./moisture.exports.js";
+
+export { EXPORTS };
 
 /** The export prefix of this bridge. */
 export const ENGINE = "moisture";
 
 /** The browser API version this module speaks (`moisture_abi_version`). */
 export const ABI_VERSION = 1;
-
-/** Every export of simbiguity_moisture_wasm.wasm; checked when it loads. */
-export const EXPORTS = Object.freeze([
-  "moisture_abi_version",
-  "moisture_advance",
-  "moisture_commands_ptr",
-  "moisture_drip",
-  "moisture_drip_screen",
-  "moisture_encode",
-  "moisture_free",
-  "moisture_last_error_len",
-  "moisture_last_error_ptr",
-  "moisture_mesh_count",
-  "moisture_mesh_indices_len",
-  "moisture_mesh_indices_ptr",
-  "moisture_mesh_surface_len",
-  "moisture_mesh_surface_ptr",
-  "moisture_mesh_vertices_len",
-  "moisture_mesh_vertices_ptr",
-  "moisture_new",
-  "moisture_orbit",
-  "moisture_readouts",
-  "moisture_set_air",
-  "moisture_text_ptr",
-  "moisture_texture_count",
-  "moisture_texture_height",
-  "moisture_texture_pixels_len",
-  "moisture_texture_pixels_ptr",
-  "moisture_texture_srgb",
-  "moisture_texture_width",
-  "moisture_zoom",
-]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 

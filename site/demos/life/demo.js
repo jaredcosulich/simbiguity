@@ -1,18 +1,38 @@
 // demo.js — thin orchestration for Living Things: predators, prey, the Conservatory
-// predator garden, and Mendelian crosses.
+// predator garden, Mendelian crosses, Daisyworld, and spatial landscapes.
 
 import { boot } from "../../js/boot.js";
 import { drawChart, makeChart } from "../../js/chart-canvas.js";
 import { loadLife } from "../../js/engines/life.js";
 import { bindControls, lvPresetValues, syncControls } from "./controls.js";
 import { writeCrossArtifacts } from "./cross-panel.js";
+import { drawDaisyworldGlobe } from "./daisyworld-globe.js";
 import { writeReadouts } from "./readouts.js";
+import { bindSpatialCanvasBrush, createSpatialController } from "./spatial-controller.js";
+import { drawSpatialMap } from "./spatial-map.js";
 import {
+  DAISYWORLD_PRESETS,
   defaultSceneState,
   GARDEN_PRESETS,
   hashFromState,
   stateFromHash,
 } from "./state.js";
+
+function applySceneState(sim, state) {
+  if (state.scene === "cycles") {
+    sim.setCycles(state.prey, state.predators, 1.1, 0.4, 0.1, 0.4);
+  } else if (state.scene === "garden") {
+    sim.setGarden(state.aphids, state.ladybirds, state.birds);
+  } else if (state.scene === "daisyworld") {
+    sim.setDaisyworld(state.luminosity, state.lifeless);
+  } else if (state.scene === "spatial") {
+    sim.setSpatial(state.spatialPreset, state.diffusion, state.advection, state.stochastic);
+  } else if (state.scene === "vines") {
+    sim.setCross(0, state.parentA, state.parentB, state.count, state.seed);
+  } else {
+    sim.setCross(state.crossMode, state.parentA, state.parentB, state.count, state.seed);
+  }
+}
 
 async function main() {
   const life = await loadLife(
@@ -31,24 +51,32 @@ async function main() {
     const r = sim.readouts();
     writeReadouts(document, r, state.scene);
     writeCrossArtifacts(document, r, state.scene);
+    if (state.scene === "daisyworld") {
+      drawDaisyworldGlobe(document.getElementById("daisyworld-globe"), r);
+    }
+    if (state.scene === "spatial") {
+      drawSpatialMap(document.getElementById("spatial-map"), sim.spatialRgba(), r);
+    }
   };
 
   const applyStateToSim = () => {
     if (!sim) return;
-    if (state.scene === "cycles") {
-      sim.setCycles(state.prey, state.predators, 1.1, 0.4, 0.1, 0.4);
-    } else if (state.scene === "garden") {
-      sim.setGarden(state.aphids, state.ladybirds, state.birds);
-    } else if (state.scene === "vines") {
-      sim.setCross(0, state.parentA, state.parentB, state.count, state.seed);
-    } else {
-      sim.setCross(state.crossMode, state.parentA, state.parentB, state.count, state.seed);
-    }
+    applySceneState(sim, state);
     syncControls(document, state);
     draw();
   };
 
+  const spatialCtrl = createSpatialController(document, {
+    getState: () => state,
+    getSim: () => sim,
+    applyStateToSim,
+    syncOnly: () => syncControls(document, state),
+    draw,
+    replaceHash: (hash) => history.replaceState(null, "", hash),
+  });
+
   const rebuild = () => {
+    spatialCtrl.stopPlay();
     sim?.free();
     sim = life.scene(state.scene, { seed: state.seed });
     applyStateToSim();
@@ -114,11 +142,38 @@ async function main() {
       if (state.scene === "mendel" && state.crossMode === 3) state.crossMode = 1;
       applyStateToSim();
     },
+    onDaisyPreset: (key) => {
+      const preset = DAISYWORLD_PRESETS[key] || DAISYWORLD_PRESETS.brightening;
+      state.daisyPreset = key;
+      state.luminosity = preset.luminosity;
+      state.lifeless = preset.lifeless;
+      history.replaceState(null, "", hashFromState(state));
+      applyStateToSim();
+    },
+    onLuminosity: (lum) => {
+      state.luminosity = lum;
+      state.daisyPreset = "custom";
+      applyStateToSim();
+    },
+    onDaisyLifeless: (lifeless) => {
+      state.lifeless = Boolean(lifeless);
+      state.daisyPreset = "custom";
+      applyStateToSim();
+    },
+    ...spatialCtrl.handlers,
+  });
+
+  const spatialCanvas = document.getElementById("spatial-map");
+  bindSpatialCanvasBrush(spatialCanvas, {
+    getState: () => state,
+    getSim: () => sim,
+    draw,
   });
 
   const resize = new ResizeObserver(draw);
   resize.observe(primaryChart.plot);
   resize.observe(secondaryChart.plot);
+  if (spatialCanvas) resize.observe(spatialCanvas);
 
   window.addEventListener("hashchange", () => {
     state = stateFromHash(location.hash);

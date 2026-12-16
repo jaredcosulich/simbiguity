@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Freezing lakes &amp; sea ice: 4 °C turnover, brine, safe loads, ridges &amp; leads · simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --muted: #505d6e;
+      --ink: #17212c;
+      --card: #fff;
+      --bg: #eef4f9;
+      --border: #d5dfe9;
+      --accent: #145e93;
+      --safe-bg: #dcfce7;
+      --safe-ink: #166534;
+      --safe-border: #86efac;
+      --unsafe-bg: #fee2e2;
+      --unsafe-ink: #991b1b;
+      --unsafe-border: #fca5a5;
+    }
+    html { background: var(--bg); }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 1120px; margin: 1.3rem auto; padding: 0 1rem; line-height: 1.45; color: var(--ink); }
+    h1 { margin: 0 0 0.25rem; font-size: 1.72rem; }
+    .lede { color: var(--muted); margin: 0 0 0.85rem; max-width: 90ch; font-size: 0.96rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.75rem 0 0.95rem; }
+    button, select { font: inherit; padding: 0.36rem 0.82rem; border-radius: 6px; border: 1px solid #bfcddb; background: #fff; color: var(--ink); cursor: pointer; }
+    button:hover { background: #e8f1f8; }
+    .tabs button { border-radius: 999px; font-size: 0.9rem; }
+    .tabs button[aria-selected="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+    section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; margin: 0.9rem 0; }
+    section h2 { margin: 0 0 0.3rem; font-size: 1.14rem; }
+    section > p.blurb { margin: 0 0 0.8rem; color: var(--muted); font-size: 0.92rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 334px; gap: 1.1rem; align-items: start; }
+    #view { display: block; width: 100%; aspect-ratio: 4 / 3; background: #9bc2e8; border-radius: 8px; touch-action: none; cursor: grab; }
+    #view:active { cursor: grabbing; }
+    .badges { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.65rem; }
+    .badge { font-size: 0.82rem; font-weight: 600; padding: 0.24rem 0.65rem; border-radius: 999px; border: 1px solid var(--border); background: #f8fafc; }
+    .badge[data-status="safe"] { background: var(--safe-bg); color: var(--safe-ink); border-color: var(--safe-border); }
+    .badge[data-status="unsafe"] { background: var(--unsafe-bg); color: var(--unsafe-ink); border-color: var(--unsafe-border); }
+    .disclaimer { font-size: 0.78rem; color: #7c2d12; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; padding: 0.32rem 0.6rem; margin: 0.5rem 0 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.5rem 0.65rem; align-items: center; margin-top: 0.7rem; }
+    .pack-actions { display: inline-flex; gap: 0.45rem; }
+    .pack-actions[hidden] { display: none; }
+    .ice-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem 0.95rem; margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid #e3ebf3; font-size: 0.86rem; }
+    .ice-controls label { display: flex; flex-direction: column; gap: 0.2rem; }
+    .ice-controls input[type="range"] { width: 100%; }
+    .caption { font-size: 0.82rem; color: var(--muted); margin: 0.42rem 0 0; }
+    .sidebar { display: flex; flex-direction: column; gap: 0.75rem; }
+    .chart-card { background: #f8fbfe; border: 1px solid #dce6f0; border-radius: 8px; padding: 0.68rem 0.78rem; }
+    .chart-card h3 { margin: 0 0 0.38rem; font-size: 0.77rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    #profile-plot { display: block; width: 100%; height: auto; border-radius: 4px; background: #fbfdff; }
+    .readouts { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.84rem; font-variant-numeric: tabular-nums; background: #f8fbfe; border: 1px solid #dce6f0; border-radius: 8px; padding: 0.76rem 0.86rem; }
+    .readouts h3 { margin: 0.35rem 0 0.08rem; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .readouts h3:first-child { margin-top: 0; }
+    .row { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid #e7eff7; padding-bottom: 0.18rem; }
+    .row:last-of-type { border-bottom: none; padding-bottom: 0; }
+    .row b { font-weight: 600; text-align: right; white-space: nowrap; }
+    .polar-box[hidden] { display: none; }
+    @media (max-width: 860px) { .stage { grid-template-columns: 1fr; } .ice-controls { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Freezing lakes &amp; sea ice: 4 °C turnover, brine, safe loads, ridges &amp; leads</h1>
+  <p class="lede">Driven by <code>simbiguity-ice</code> + <code>simbiguity-snow</code> + <code>simbiguity-render</code>:
+    freshwater density maximum at 3.98 °C (Tanaka 2001) and UNESCO EOS-80 seawater freezing at −1.92 °C,
+    Stefan / Anderson / Lebedev ice growth under insulating snow and snow-ice flooding, Gold's safe-load rule
+    (<code>P = A·h²</code>), and 2D wind-driven sea-ice pack ridges and steaming leads.</p>
+
+  <nav class="tabs" role="tablist" aria-label="Frozen lake and sea ice presets">
+    <button role="tab" data-preset="turnover">Autumn turnover</button>
+    <button role="tab" data-preset="black-ice">First black ice</button>
+    <button role="tab" data-preset="snow-flood">Snow on the ice</button>
+    <button role="tab" data-preset="safe-load">Is it safe? (Gold's rule)</button>
+    <button role="tab" data-preset="polar-sea">Polar sea: ridges &amp; leads</button>
+  </nav>
+
+  <section>
+    <h2 id="scene-title">First black ice — clear congelation ice, trapped bubbles &amp; Stefan growth</h2>
+    <p id="scene-blurb" class="blurb"></p>
+
+    <div class="stage">
+      <div>
+        <canvas id="view"></canvas>
+        <p id="scene-caption" class="caption"></p>
+
+        <div class="badges" aria-label="Gold safe-load indicators">
+          <span id="badge-walker" class="badge">Walker (~10 cm): –</span>
+          <span id="badge-sled" class="badge">Snowmobile (~13 cm): –</span>
+          <span id="badge-car" class="badge">Car (20 cm): –</span>
+        </div>
+        <p id="r-disclaimer" class="disclaimer">Educational physics model (Gold 1971) — not real-world ice safety advice.</p>
+
+        <div class="controls">
+          <button id="step-days">+3 days</button>
+          <button id="pause">Pause</button>
+          <button id="restart">Restart</button>
+          <span id="pack-wind-actions" class="pack-actions" hidden>
+            <button id="onshore-burst">Onshore wind (ridges)</button>
+            <button id="offshore-burst">Offshore wind (open leads)</button>
+          </span>
+          <label style="margin-left:auto; display:inline-flex; align-items:center; gap:0.4rem; font-size:0.86rem;">
+            <span>Load:</span>
+            <select id="load-select">
+              <option value="all">All objects</option>
+              <option value="person">Walker (350 kg)</option>
+              <option value="snowmobile">Snowmobile (600 kg)</option>
+              <option value="car">Car (1,400 kg)</option>
+              <option value="truck">Light truck (2,500 kg)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="ice-controls">
+          <label>
+            <span>Air temperature: <b id="temp-val">-12.0 °C</b></span>
+            <input id="temp-slider" type="range" min="-30" max="6" step="0.5" value="-12">
+          </label>
+          <label>
+            <span>Wind (on/offshore): <b id="wind-val">+2.0 m/s</b></span>
+            <input id="wind-slider" type="range" min="-18" max="18" step="0.5" value="2">
+          </label>
+          <label>
+            <span>Snowfall rate: <b id="snow-val">0.0 cm/day</b></span>
+            <input id="snow-slider" type="range" min="0" max="12" step="0.5" value="0">
+          </label>
+          <label>
+            <span>Salinity: <b id="salinity-val">0.0 psu</b></span>
+            <input id="salinity-slider" type="range" min="0" max="40" step="1" value="0">
+          </label>
+          <label>
+            <span>Ice thickness (Gold test): <b id="thickness-val">15.0 cm</b></span>
+            <input id="thickness-slider" type="range" min="0" max="45" step="0.5" value="15">
+          </label>
+          <label>
+            <span>Time speed: <b id="speed-val">1.0×</b></span>
+            <input id="speed-slider" type="range" min="0.5" max="6" step="0.5" value="1">
+          </label>
+        </div>
+      </div>
+
+      <aside class="sidebar" aria-label="Water column profile and ice physics readouts">
+        <div class="chart-card">
+          <h3 id="chart-title">Water-column temperature profile (0–12 m)</h3>
+          <canvas id="profile-plot" width="306" height="196"></canvas>
+        </div>
+
+        <div class="readouts">
+          <h3>Water column &amp; turnover</h3>
+          <div class="row"><span>Elapsed time</span><b id="r-days">0.0 days</b></div>
+          <div class="row"><span>Freezing degree-days</span><b id="r-fdd">0 °C·d</b></div>
+          <div class="row"><span>Freezing point T_f</span><b id="r-tf">0.00 °C</b></div>
+          <div class="row"><span>Water under ice</span><b id="r-tsurf">–</b></div>
+          <div class="row"><span>Bed temperature (12 m)</span><b id="r-tbed">–</b></div>
+
+          <h3>Ice cover &amp; snow blanket</h3>
+          <div class="row"><span>Total thickness</span><b id="r-total-ice">–</b></div>
+          <div class="row"><span>Black / snow ice</span><b><span id="r-black-ice">–</span> / <span id="r-snow-ice">–</span></b></div>
+          <div class="row"><span>Teaching fits</span><b id="r-refs">–</b></div>
+          <div class="row"><span>Snow depth</span><b id="r-snow">–</b></div>
+          <div class="row"><span>Snow insulation</span><b id="r-snow-eq">–</b></div>
+          <div class="row"><span>Freeboard</span><b id="r-freeboard">–</b></div>
+          <div class="row"><span>Flood threshold</span><b id="r-flood-thresh">–</b></div>
+
+          <h3>Gold safe-load rule (A = 3.5)</h3>
+          <div class="row"><span>Effective bearing ice</span><b id="r-eff-ice">–</b></div>
+          <div class="row"><span>Allowable load</span><b id="r-safe-kg">–</b></div>
+          <div class="row"><span>Max load class</span><b id="r-load-class">–</b></div>
+
+          <div id="polar-box" class="polar-box" hidden>
+            <h3>Polar sea ice, brine &amp; pack</h3>
+            <div class="row"><span>Bulk ice salinity</span><b id="r-ice-sal">–</b></div>
+            <div class="row"><span>Brine volume (5% rule)</span><b id="r-brine-vol">–</b></div>
+            <div class="row"><span>Rejected salt</span><b id="r-brine-rej">–</b></div>
+            <div class="row"><span>Open-water leads</span><b id="r-leads">–</b></div>
+            <div class="row"><span>Peak pressure ridge</span><b id="r-ridge">–</b></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

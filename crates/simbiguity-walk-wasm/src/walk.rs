@@ -344,6 +344,41 @@ pub extern "C" fn walk_texture_pixels_len(h: u32, i: u32) -> i32 {
     with_texture(h, i, |t| t.pixels.len() as i32)
 }
 
+/// Canonical 64-bit FNV-1a fingerprint of live walk view handle `h`, or `0`
+/// if `h` is not a live handle.
+pub(crate) fn fingerprint_handle(h: u32) -> u64 {
+    VIEWS.with(|t| {
+        let t = t.borrow();
+        let Some((v, _)) = (h as usize)
+            .checked_sub(1)
+            .and_then(|i| t.get(i))
+            .and_then(Option::as_ref)
+        else {
+            return 0;
+        };
+        let mut fp = simbiguity_core::Fingerprint::new();
+        let readouts = v.readouts();
+        fp.f64s(&readouts)
+            .f64(v.ramp_wetness)
+            .f64(v.held.0)
+            .f64(v.held.1)
+            .usize(v.world.bodies.len())
+            .usize(v.out.words().len());
+        for b in &v.world.bodies {
+            fp.f64(b.position.x)
+                .f64(b.position.y)
+                .f64(b.position.z)
+                .f64(b.linear_velocity.x)
+                .f64(b.linear_velocity.y)
+                .f64(b.linear_velocity.z);
+        }
+        for &w in v.out.words() {
+            fp.u32(w);
+        }
+        fp.finish()
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,8 +1,8 @@
 #[cfg(test)]
 mod tests {
     use crate::release::{
-        changelog_section, check_listings_current, check_tree_ready, check_workspace_version,
-        parse_args, parse_semver, workspace_version,
+        changelog_section, check_listings_current, check_publish_ready, check_tree_ready,
+        check_workspace_version, parse_args, parse_semver, workspace_version,
     };
 
     fn args(list: &[&str]) -> Vec<String> {
@@ -194,6 +194,299 @@ mod tests {
 
         let again = crate::release::run(&dir, &args(&["0.3.0"])).unwrap_err();
         assert!(again.contains("already exists"), "{again}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// When `changelog.d/` holds fragments, `release --dry-run` validates and
+    /// previews without mutating `CHANGELOG.md` or deleting fragments; a dirty
+    /// tree refuses without touching fragments; a real `release` folds all
+    /// fragments into `## [<version>]`, empties `## [Unreleased]`, deletes the
+    /// fragment files, commits those changes, and creates the annotated tag.
+    #[test]
+    fn release_folds_changelog_fragments_and_removes_them() {
+        let dir =
+            std::env::temp_dir().join(format!("xtask-release-fragments-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("crates")).expect("crates dir");
+        std::fs::create_dir_all(dir.join("changelog.d")).expect("changelog.d dir");
+        git(&dir, &["init", "-q"]);
+        git(&dir, &["config", "user.name", "t"]);
+        git(&dir, &["config", "user.email", "t@t"]);
+        git(&dir, &["config", "tag.gpgSign", "false"]);
+        std::fs::write(
+            dir.join("Cargo.toml"),
+            "[workspace.package]\nversion = \"0.4.0\"\n",
+        )
+        .expect("write Cargo.toml");
+        std::fs::write(
+            dir.join("CHANGELOG.md"),
+            "# Changelog\n\n## [Unreleased]\n\n### Added\n- Added feature A.\n\n### Fixed\n- Fixed bug B.\n\n## [0.3.0]\n\n- Earlier.\n",
+        )
+        .expect("write CHANGELOG.md");
+        std::fs::write(dir.join("changelog.d/README.md"), "# Fragments\n").expect("write README");
+        std::fs::write(
+            dir.join("changelog.d/feature-a.md"),
+            "---\nsection: added\n---\n- Added feature A.\n",
+        )
+        .expect("write fragment a");
+        std::fs::write(
+            dir.join("changelog.d/bug-b.md"),
+            "---\nsection: fixed\n---\n- Fixed bug B.\n",
+        )
+        .expect("write fragment b");
+        git(&dir, &["add", "."]);
+        git(&dir, &["commit", "-q", "-m", "initial"]);
+
+        // Dry run leaves fragments, CHANGELOG.md, and tags untouched.
+        crate::release::run(&dir, &args(&["0.4.0", "--dry-run"])).expect("dry run passes");
+        assert!(dir.join("changelog.d/feature-a.md").is_file());
+        assert!(dir.join("changelog.d/bug-b.md").is_file());
+        assert_eq!(git_out(&dir, &["tag", "--list", "v0.4.0"]).trim(), "");
+
+        // Dirty tree fails before mutating CHANGELOG.md or removing fragments.
+        std::fs::write(dir.join("stray.txt"), "wip").expect("write stray");
+        let err = crate::release::run(&dir, &args(&["0.4.0"])).unwrap_err();
+        assert!(err.contains("uncommitted"), "{err}");
+        assert!(dir.join("changelog.d/feature-a.md").is_file());
+        assert!(dir.join("changelog.d/bug-b.md").is_file());
+        std::fs::remove_file(dir.join("stray.txt")).expect("remove stray");
+
+        // Real release folds fragments into ## [0.4.0], deletes fragments,
+        // keeps changelog.d/README.md, commits cleanly, and tags v0.4.0.
+        crate::release::run(&dir, &args(&["0.4.0"])).expect("release passes");
+        assert!(!dir.join("changelog.d/feature-a.md").exists());
+        assert!(!dir.join("changelog.d/bug-b.md").exists());
+        assert!(dir.join("changelog.d/README.md").is_file());
+        assert_eq!(git_out(&dir, &["status", "--porcelain"]).trim(), "");
+
+        let updated = std::fs::read_to_string(dir.join("CHANGELOG.md")).expect("read CHANGELOG");
+        assert!(
+            updated.contains("## [Unreleased]\n\n## [0.4.0]\n"),
+            "{updated}"
+        );
+        assert!(
+            updated.contains("### Added\n- Added feature A.\n"),
+            "{updated}"
+        );
+        assert!(updated.contains("### Fixed\n- Fixed bug B.\n"), "{updated}");
+        assert!(updated.contains("## [0.3.0]\n\n- Earlier.\n"), "{updated}");
+
+        let tag_msg = git_out(&dir, &["tag", "-l", "--format=%(contents)", "v0.4.0"]);
+        assert!(tag_msg.contains("simbiguity 0.4.0"), "{tag_msg}");
+        assert!(tag_msg.contains("- Added feature A."), "{tag_msg}");
+        assert!(tag_msg.contains("- Fixed bug B."), "{tag_msg}");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Two parallel git branches each adding their own `site/demos/<slug>/demo.toml`
+    /// and `changelog.d/<slug>.md` merge cleanly with zero conflicts, and running
+    /// `release::readme` + `release::changelog` renders both entries into
+    /// `README.md` and `CHANGELOG.md`.
+    #[test]
+    fn parallel_demo_and_changelog_branches_merge_without_conflict() {
+        let dir = std::env::temp_dir().join(format!("xtask-parallel-merge-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("site/demos")).expect("demos dir");
+        std::fs::create_dir_all(dir.join("changelog.d")).expect("changelog.d dir");
+        git(&dir, &["init", "-q", "-b", "main"]);
+        git(&dir, &["config", "user.name", "t"]);
+        git(&dir, &["config", "user.email", "t@t"]);
+        std::fs::write(
+            dir.join("README.md"),
+            "# Simbiguity\n\n<!-- demos:start -->\n<!-- demos:end -->\n",
+        )
+        .expect("write README");
+        std::fs::write(
+            dir.join("CHANGELOG.md"),
+            "# Changelog\n\n## [Unreleased]\n\n## [0.1.0]\n\n- Base.\n",
+        )
+        .expect("write CHANGELOG");
+        std::fs::write(dir.join("changelog.d/README.md"), "# Fragments\n").expect("write README");
+        git(&dir, &["add", "."]);
+        git(&dir, &["commit", "-q", "-m", "base"]);
+
+        // Plan A on branch-a adds demo-a + fragment-a.
+        git(&dir, &["checkout", "-q", "-b", "branch-a"]);
+        std::fs::create_dir_all(dir.join("site/demos/aurora")).unwrap();
+        std::fs::write(
+            dir.join("site/demos/aurora/demo.toml"),
+            "title = \"Aurora\"\nblurb = \"Solar wind curtains.\"\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("changelog.d/aurora.md"),
+            "---\nsection: added\n---\n- Added Aurora demo.\n",
+        )
+        .unwrap();
+        git(&dir, &["add", "."]);
+        git(&dir, &["commit", "-q", "-m", "plan a"]);
+
+        // Plan B on branch-b (from main) adds demo-b + fragment-b.
+        git(&dir, &["checkout", "-q", "main"]);
+        git(&dir, &["checkout", "-q", "-b", "branch-b"]);
+        std::fs::create_dir_all(dir.join("site/demos/geyser")).unwrap();
+        std::fs::write(
+            dir.join("site/demos/geyser/demo.toml"),
+            "title = \"Geyser\"\nblurb = \"Boiling conduit eruptions.\"\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("changelog.d/geyser.md"),
+            "---\nsection: added\n---\n- Added Geyser demo.\n",
+        )
+        .unwrap();
+        git(&dir, &["add", "."]);
+        git(&dir, &["commit", "-q", "-m", "plan b"]);
+
+        // Merging branch-a into branch-b succeeds with zero conflicts.
+        git(&dir, &["merge", "-q", "--no-edit", "branch-a"]);
+
+        // Regenerate README.md and CHANGELOG.md: both entries appear cleanly.
+        crate::release::readme(&dir).expect("readme generation");
+        crate::release::readme(&dir).expect("readme second pass idempotent");
+        crate::release::changelog(&dir).expect("changelog generation");
+        crate::release::changelog(&dir).expect("changelog second pass idempotent");
+
+        let readme = std::fs::read_to_string(dir.join("README.md")).unwrap();
+        assert!(
+            readme.contains("[Aurora](site/demos/aurora/) — Solar wind curtains."),
+            "{readme}"
+        );
+        assert!(
+            readme.contains("[Geyser](site/demos/geyser/) — Boiling conduit eruptions."),
+            "{readme}"
+        );
+
+        let changelog = std::fs::read_to_string(dir.join("CHANGELOG.md")).unwrap();
+        assert!(changelog.contains("- Added Aurora demo."), "{changelog}");
+        assert!(changelog.contains("- Added Geyser demo."), "{changelog}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// `release::manifest` and `release::demos` regenerate `site/demos/manifest.json`
+    /// and `README.md` from `site/demos/*/demo.toml` idempotently (including
+    /// `readme = false` demos in `manifest.json` only) and refuse to overwrite
+    /// `manifest.json` when a demo directory containing `index.html` lacks `demo.toml`.
+    #[test]
+    fn manifest_and_demos_regenerate_manifest_json_and_readme_idempotently() {
+        let dir = std::env::temp_dir().join(format!("xtask-demos-manifest-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("site/demos/wildfire")).unwrap();
+        std::fs::create_dir_all(dir.join("site/demos/hidden-lab")).unwrap();
+        std::fs::write(
+            dir.join("README.md"),
+            "# Simbiguity\n\n<!-- demos:start -->\n<!-- demos:end -->\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("site/demos/wildfire/index.html"),
+            "<!doctype html>",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("site/demos/wildfire/demo.toml"),
+            "title = \"Wildfire\"\nblurb = \"Surface spread.\"\norder = 10\ncapabilities = [\"wildfire.rothermel.spread\"]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("site/demos/hidden-lab/index.html"),
+            "<!doctype html>",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("site/demos/hidden-lab/demo.toml"),
+            "title = \"Hidden Lab\"\nblurb = \"Gallery only.\"\nreadme = false\norder = 20\n",
+        )
+        .unwrap();
+
+        crate::release::demos(&dir).expect("demos generates README and manifest");
+        crate::release::manifest(&dir).expect("manifest is idempotent");
+
+        let readme = std::fs::read_to_string(dir.join("README.md")).unwrap();
+        assert!(
+            readme.contains("[Wildfire](site/demos/wildfire/)"),
+            "{readme}"
+        );
+        assert!(!readme.contains("Hidden Lab"), "{readme}");
+
+        let manifest = std::fs::read_to_string(dir.join("site/demos/manifest.json")).unwrap();
+        assert!(manifest.contains("\"slug\": \"wildfire\""), "{manifest}");
+        assert!(manifest.contains("\"slug\": \"hidden-lab\""), "{manifest}");
+
+        // Adding a demo dir with index.html and no demo.toml fails and leaves
+        // the previously generated manifest.json intact.
+        std::fs::create_dir_all(dir.join("site/demos/orphan")).unwrap();
+        std::fs::write(dir.join("site/demos/orphan/index.html"), "<!doctype html>").unwrap();
+        let err = crate::release::manifest(&dir).unwrap_err();
+        assert!(err.contains("orphan/demo.toml"), "{err}");
+        assert_eq!(
+            std::fs::read_to_string(dir.join("site/demos/manifest.json")).unwrap(),
+            manifest
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// `release::check_publish_ready` refuses a workspace with a missing crate
+    /// README or broken manifest metadata, and passes once both are valid.
+    #[test]
+    fn release_check_publish_ready_refuses_bad_manifest_and_stale_readme() {
+        let dir =
+            std::env::temp_dir().join(format!("xtask-release-publish-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("crates/simbiguity-math/src")).expect("create math crate");
+        std::fs::write(
+            dir.join("Cargo.toml"),
+            "[workspace.package]\nversion = \"0.3.0\"\nrepository = \"https://example.com/simbiguity\"\n",
+        )
+        .expect("write root manifest");
+        std::fs::write(
+            dir.join("crates/simbiguity-math/Cargo.toml"),
+            r#"[package]
+name = "simbiguity-math"
+description = "Math primitives."
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["math", "simulation"]
+categories = ["mathematics", "no-std"]
+include = ["src/**", "Cargo.toml", "README.md"]
+
+[package.metadata.docs.rs]
+features = ["std"]
+"#,
+        )
+        .expect("write crate manifest");
+        std::fs::write(
+            dir.join("crates/simbiguity-math/src/lib.rs"),
+            "//! Deterministic vectors and matrices.\n",
+        )
+        .expect("write lib.rs");
+
+        // Initially missing README -> refused.
+        let stale_err = check_publish_ready(&dir, "0.3.0").unwrap_err();
+        assert!(
+            stale_err.contains("crate READMEs are out of date"),
+            "{stale_err}"
+        );
+
+        // Generating crate READMEs makes the workspace pass the release gate.
+        crate::publish::crate_readmes(&dir).expect("generate readmes");
+        check_publish_ready(&dir, "0.3.0").expect("healthy workspace passes publish gate");
+
+        // Setting publish = false on a publishable crate is refused.
+        std::fs::write(
+            dir.join("crates/simbiguity-math/Cargo.toml"),
+            "[package]\nname = \"simbiguity-math\"\npublish = false\n",
+        )
+        .expect("mark publishable crate publish=false");
+        let meta_err = check_publish_ready(&dir, "0.3.0").unwrap_err();
+        assert!(
+            meta_err.contains("manifests are not ready to publish to crates.io"),
+            "{meta_err}"
+        );
+
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

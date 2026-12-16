@@ -1,0 +1,20 @@
+[[capability]]
+name = "2D foam coarsening under von Neumann's law"
+description = "Periodic circular-arc vertex foam solver enforcing 120 deg Plateau vertices and Young-Laplace cell pressures, reproducing von Neumann's exact growth law dA/dt = (pi/3)*kappa*(n - 6), T1 neighbour swaps, T2 cell disappearances, and linear scaling of mean bubble area <A>(t)."
+demo = "demos/films/#scene=foam"
+model = "Weaire-Kermode circular-arc equilibrium network on a periodic torus with Fickian edge-curvature gas diffusion and discrete T1/T2 topological transitions."
+assumptions = [
+    "Dry 2D foam limit with vanishing Plateau-border area fraction and trivalent 120 deg vertices.",
+    "Periodic domain eliminates wall boundary defects so Euler's theorem holds with <n> = 6.",
+]
+valid_range = "At least 9 initial Voronoi cells, positive line tension, and non-negative gas diffusivity kappa."
+references = [
+    { title = "von Neumann, Metal Interfaces (ASM, 1952), p. 108", url = "https://en.wikipedia.org/wiki/Von_Neumann%27s_law" },
+    { title = "Weaire & Hutzler, The Physics of Foams (Oxford University Press, 1999)", url = "https://doi.org/10.1093/oso/9780198505518.001.0001" },
+]
+proves = [
+    "tests/acceptance::von_neumann_rate_per_cell",
+    "tests/acceptance::hexagons_hold_area",
+    "tests/acceptance::foam_mean_area_grows_linearly",
+    "tests/acceptance::films_snapshot_bit_exact",
+]

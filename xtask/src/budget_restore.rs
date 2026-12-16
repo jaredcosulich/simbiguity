@@ -178,12 +178,15 @@ pub fn find_loosened_budgets(baseline: &BudgetSnapshot, current: &BudgetSnapshot
 pub fn load_budget_snapshot_from_worktree(root: &Path) -> Result<BudgetSnapshot, String> {
     let read =
         |rel: &str| fs::read_to_string(root.join(rel)).map_err(|e| format!("reading {rel}: {e}"));
+    let pkg_budget = repo_rules::wasm_budget::load_budget_source(
+        &repo_rules::wasm_budget::default_budget_path(root),
+    )?;
     parse_budget_snapshot(
         &read("crates/simbiguity-render-wasm/src/flagship.rs")?,
         &read("xtask/src/walk_path.rs")?,
         &read("crates/simbiguity-render-wasm/src/indirect.rs")?,
         &read("site/realism-floor.txt")?,
-        &read("site/pkg-budget.txt")?,
+        &pkg_budget,
     )
 }
 
@@ -407,27 +410,20 @@ mod tests {
     #[test]
     fn thermal_wasm_size() {
         let root = repo_root();
-        let content =
-            fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
-        let scalar_limit: u64 = 130 * 1_000;
-        let simd_limit: u64 = 129 * 1_000;
-        let scalar_budget =
-            parse_pkg_budget_bytes(&content, "simbiguity_thermal_wasm.wasm").unwrap();
-        let simd_budget =
-            parse_pkg_budget_bytes(&content, "simbiguity_thermal_wasm.simd.wasm").unwrap();
-        assert!(
-            scalar_budget <= scalar_limit,
-            "simbiguity_thermal_wasm.wasm budget {scalar_budget} exceeds {scalar_limit}"
-        );
-        assert!(
-            simd_budget <= simd_limit,
-            "simbiguity_thermal_wasm.simd.wasm budget {simd_budget} exceeds {simd_limit}"
-        );
+        let content = repo_rules::wasm_budget::load_budget_source(
+            &repo_rules::wasm_budget::default_budget_path(&root),
+        )
+        .expect("read site/pkg-budget");
 
-        for (artifact, budget) in [
-            ("simbiguity_thermal_wasm.wasm", scalar_budget),
-            ("simbiguity_thermal_wasm.simd.wasm", simd_budget),
+        for (artifact, limit) in [
+            ("simbiguity_thermal_wasm.wasm", 130_000u64),
+            ("simbiguity_thermal_wasm.simd.wasm", 129_000u64),
         ] {
+            let budget = parse_pkg_budget_bytes(&content, artifact).unwrap();
+            assert!(
+                parse_pkg_budget_bytes(&content, artifact).unwrap() <= limit,
+                "{artifact} budget {budget} exceeds {limit}"
+            );
             let wasm_path = root.join("site/pkg").join(artifact);
             if wasm_path.exists() {
                 let actual = fs::metadata(&wasm_path).unwrap().len();

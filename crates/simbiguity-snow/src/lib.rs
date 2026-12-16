@@ -3,6 +3,28 @@
 //! Snowfall accumulation, snowpack densification, energy-balance snowmelt,
 //! clear-night hoarfrost, and Stefan's law lake/pond ice growth.
 //!
+//! # Quickstart
+//!
+//! See `examples/snow_quickstart.rs` for the full stepped `SnowCover`
+//! Stefan's-law lake ice example
+//! (`cargo run -p simbiguity-snow --example snow_quickstart`).
+//!
+//! ```
+//! use simbiguity_snow::{
+//!     stefan_thickness, DEFAULT_ICE_CONDUCTIVITY, DEFAULT_ICE_DENSITY,
+//!     LATENT_HEAT_FUSION_J_PER_KG,
+//! };
+//!
+//! let h_cm = stefan_thickness(
+//!     10.0,
+//!     86_400.0,
+//!     DEFAULT_ICE_CONDUCTIVITY,
+//!     DEFAULT_ICE_DENSITY,
+//!     LATENT_HEAT_FUSION_J_PER_KG,
+//! ) * 100.0;
+//! assert!((h_cm - 11.141).abs() < 0.01);
+//! ```
+//!
 //! ## Physical models
 //!
 //! - **Accumulation & shedding** ([`accumulate`]): each surface element
@@ -21,6 +43,10 @@
 //! - **Pond & lake ice** ([`ice`]): grows by Stefan's law
 //!   `h = √(2 · k_ice · ΔT · t / (ρ_ice · L_f))` with Ashton (1986) snow
 //!   insulation and thaws in reverse above `0 °C`.
+//! - **Snow crystals** ([`crystal`]): hexagonal crystal growth by temperature
+//!   and humidity via Reiter's (2005) fast cellular automaton and the
+//!   Gravner–Griffeath (2009) diffusion-limited model, with bit-exact 60°
+//!   symmetry and Nakaya–Libbrecht morphology mapping.
 //!
 //! Every function uses only the deterministic IEEE-754 float math in
 //! `simbiguity-math`, so native and WASM builds agree bit-for-bit.
@@ -42,6 +68,7 @@ extern crate alloc;
 extern crate std;
 
 pub mod accumulate;
+pub mod crystal;
 mod element;
 pub mod error;
 pub mod ice;
@@ -51,6 +78,11 @@ pub mod pack;
 pub use accumulate::{
     is_snow_temperature, slope_retention, upward_exposure, CRITICAL_SLOPE_COS,
     CRITICAL_SLOPE_DEGREES, DRIFT_THRESHOLD_M_S, RAIN_SNOW_THRESHOLD_C,
+};
+pub use crystal::{
+    axial_to_xy, nakaya_conditions, xy_to_axial, Crystal, CrystalHabit, CrystalInput, CrystalModel,
+    CrystalState, GravnerGriffeathParams, NakayaConditions, DEFAULT_CRYSTAL_RADIUS,
+    DEFAULT_STEP_DT_S, MAX_CRYSTAL_RADIUS, MIN_CRYSTAL_RADIUS,
 };
 pub use element::{SnowElement, WeatherInputs};
 pub use error::SnowError;

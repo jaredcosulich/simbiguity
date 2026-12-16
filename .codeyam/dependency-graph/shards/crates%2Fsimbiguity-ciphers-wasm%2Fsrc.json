@@ -1,9 +1,70 @@
 {
   "entities": {
+    "crates/simbiguity-ciphers-wasm/src/determinism.rs::SAMPLE_TEXT": {
+      "filePath": "crates/simbiguity-ciphers-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers-wasm/src/determinism.rs::probe"
+      ],
+      "imports": [],
+      "name": "SAMPLE_TEXT"
+    },
+    "crates/simbiguity-ciphers-wasm/src/determinism.rs::probe": {
+      "filePath": "crates/simbiguity-ciphers-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers-wasm/src/determinism.rs::replay",
+        "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_det_probe",
+        "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_fingerprint"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers-wasm/src/determinism.rs::SAMPLE_TEXT",
+        "crates/simbiguity-ciphers/src/analysis.rs::column_fit",
+        "crates/simbiguity-ciphers/src/analysis.rs::estimate_key_length",
+        "crates/simbiguity-ciphers/src/analysis.rs::index_of_coincidence",
+        "crates/simbiguity-ciphers/src/frequency.rs::english_fit",
+        "crates/simbiguity-ciphers/src/keyword.rs::decipher",
+        "crates/simbiguity-ciphers/src/keyword.rs::encipher",
+        "crates/simbiguity-ciphers/src/shift.rs::decipher",
+        "crates/simbiguity-ciphers/src/shift.rs::encipher",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint"
+      ],
+      "name": "probe",
+      "namedMethods": [
+        "as_bytes",
+        "bytes",
+        "column_fit",
+        "decipher",
+        "encipher",
+        "english_fit",
+        "estimate_key_length",
+        "f64",
+        "f64s",
+        "finish",
+        "from",
+        "index_of_coincidence",
+        "min",
+        "new",
+        "usize",
+        "wrapping_add"
+      ]
+    },
+    "crates/simbiguity-ciphers-wasm/src/determinism.rs::replay": {
+      "filePath": "crates/simbiguity-ciphers-wasm/src/determinism.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_det_replay"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers-wasm/src/determinism.rs::probe"
+      ],
+      "name": "replay",
+      "namedMethods": [
+        "saturating_add"
+      ]
+    },
     "crates/simbiguity-ciphers-wasm/src/lib.rs::FITS_BUF": {
       "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_column_fit",
+        "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_fingerprint",
         "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_fits_ptr"
       ],
       "imports": [],
@@ -16,6 +77,7 @@
         "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_decipher_shift",
         "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_encipher_keyword",
         "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_encipher_shift",
+        "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_fingerprint",
         "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_out_len",
         "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_out_ptr",
         "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_recover_key"
@@ -73,6 +135,28 @@
         "into_bytes"
       ]
     },
+    "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_det_probe": {
+      "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-ciphers-wasm/src/determinism.rs::probe"
+      ],
+      "name": "ciphers_det_probe",
+      "namedMethods": [
+        "probe"
+      ]
+    },
+    "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_det_replay": {
+      "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-ciphers-wasm/src/determinism.rs::replay"
+      ],
+      "name": "ciphers_det_replay",
+      "namedMethods": [
+        "replay"
+      ]
+    },
     "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_encipher_keyword": {
       "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
       "importedBy": [],
@@ -127,6 +211,31 @@
         "estimate_key_length",
         "from_raw_parts",
         "from_utf8_unchecked"
+      ]
+    },
+    "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_fingerprint": {
+      "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-ciphers-wasm/src/determinism.rs::probe",
+        "crates/simbiguity-ciphers-wasm/src/lib.rs::FITS_BUF",
+        "crates/simbiguity-ciphers-wasm/src/lib.rs::OUT_BUF",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint::new"
+      ],
+      "name": "ciphers_fingerprint",
+      "namedMethods": [
+        "any",
+        "as_slice",
+        "bytes",
+        "f64s",
+        "finish",
+        "is_empty",
+        "iter",
+        "len",
+        "new",
+        "probe",
+        "usize"
       ]
     },
     "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_fits_ptr": {
@@ -192,13 +301,40 @@
     }
   },
   "files": {
-    "crates/simbiguity-ciphers-wasm/src/lib.rs": {
-      "importedBy": [],
+    "crates/simbiguity-ciphers-wasm/src/determinism.rs": {
+      "declaredBy": [
+        "crates/simbiguity-ciphers-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-ciphers-wasm/src/lib.rs",
+        "crates/simbiguity-ciphers-wasm/src/lib.rs",
+        "crates/simbiguity-ciphers-wasm/src/lib.rs",
+        "crates/simbiguity-ciphers-wasm/src/lib.rs"
+      ],
       "imports": [
         "crates/simbiguity-ciphers/src/analysis.rs",
         "crates/simbiguity-ciphers/src/frequency.rs",
         "crates/simbiguity-ciphers/src/keyword.rs",
-        "crates/simbiguity-ciphers/src/shift.rs"
+        "crates/simbiguity-ciphers/src/shift.rs",
+        "crates/simbiguity-core/src/determinism/golden.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs"
+      ]
+    },
+    "crates/simbiguity-ciphers-wasm/src/lib.rs": {
+      "declaresModules": [
+        "crates/simbiguity-ciphers-wasm/src/determinism.rs"
+      ],
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-ciphers-wasm/src/determinism.rs",
+        "crates/simbiguity-ciphers-wasm/src/determinism.rs",
+        "crates/simbiguity-ciphers-wasm/src/determinism.rs",
+        "crates/simbiguity-ciphers-wasm/src/determinism.rs",
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/frequency.rs",
+        "crates/simbiguity-ciphers/src/keyword.rs",
+        "crates/simbiguity-ciphers/src/shift.rs",
+        "crates/simbiguity-core/src/determinism/mod.rs"
       ],
       "namedMethods": [
         "as_mut_ptr",

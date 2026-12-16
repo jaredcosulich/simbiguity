@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Animal Locomotion: 3D Paddock Gaits, Undulating Fish &amp; Flapping Flight · simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f5f2;
+      --card: #ffffff;
+      --ink: #1b1f27;
+      --muted: #5b6170;
+      --border: #dfddd6;
+      --accent: #1d4ed8;
+    }
+    html { background: var(--bg); }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1200px;
+      margin: 0.7rem auto 1.25rem;
+      padding: 0 1.25rem;
+      line-height: 1.42;
+      color: var(--ink);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      margin-bottom: 0.2rem;
+    }
+    h1 { margin: 0; font-size: 1.42rem; letter-spacing: -0.02em; }
+    .back-link { color: var(--muted); text-decoration: none; font-size: 0.88rem; }
+    .back-link:hover { color: var(--ink); text-decoration: underline; }
+    .lede { color: var(--muted); margin: 0.1rem 0 0.55rem; max-width: 98ch; font-size: 0.89rem; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.45rem 0 0.65rem; }
+    button, select {
+      font: inherit;
+      font-size: 0.85rem;
+      padding: 0.36rem 0.86rem;
+      border-radius: 999px;
+      border: 1px solid #c9c6bd;
+      background: var(--card);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    select { border-radius: 6px; padding: 0.28rem 0.65rem; font-size: 0.82rem; }
+    button:hover { border-color: var(--ink); }
+    .tabs button[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+    .btn-subtle { border-radius: 6px; padding: 0.3rem 0.72rem; font-size: 0.82rem; }
+    .btn-subtle[aria-pressed="true"] {
+      background: #e2e8f0;
+      border-color: #475569;
+      font-weight: 600;
+    }
+    .btn-primary {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      border-radius: 6px;
+      padding: 0.32rem 0.82rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.78rem 1rem;
+      margin-bottom: 0.72rem;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+    }
+    .panel h2 { margin: 0; font-size: 1rem; }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+    .panel-note { color: var(--muted); font-size: 0.84rem; margin: 0 0 0.55rem; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 0.78rem; }
+    .grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 0.78rem; }
+    @media (max-width: 860px) {
+      .grid-2, .grid-2-eq { grid-template-columns: 1fr; }
+    }
+
+    .paddock-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .viewport-3d {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #7da7d8;
+    }
+    .paddock-canvas {
+      width: 100%;
+      height: 410px;
+      display: block;
+      border: 0;
+      border-radius: 0;
+      cursor: grab;
+      touch-action: none;
+    }
+    .paddock-canvas:active { cursor: grabbing; }
+    .hud-overlay {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .hud-badge {
+      background: #1d4ed8;
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.24rem 0.72rem;
+      border-radius: 999px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+    }
+    .hud-pill {
+      background: rgba(15, 23, 42, 0.68);
+      color: #f8fafc;
+      font-size: 0.76rem;
+      padding: 0.22rem 0.64rem;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+    }
+    .hud-pill[data-crossed="true"] {
+      background: rgba(180, 83, 9, 0.85);
+    }
+    .hud-hint {
+      position: absolute;
+      bottom: 8px;
+      right: 12px;
+      background: rgba(15, 23, 42, 0.52);
+      color: #e2e8f0;
+      font-size: 0.73rem;
+      padding: 0.16rem 0.55rem;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    canvas {
+      width: 100%;
+      height: 330px;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .footfall-strip { height: 175px; }
+    .diagram-canvas { height: 225px; }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem 1.1rem;
+      margin-top: 0.6rem;
+      font-size: 0.84rem;
+    }
+    .slider-block {
+      flex: 1 1 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+    .slider-label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex: 1 1 260px;
+    }
+    .slider-label input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .speed-ticks {
+      position: relative;
+      height: 18px;
+      margin: 0 6px 0 88px;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .speed-tick {
+      position: absolute;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      border-left: 1px solid #94a3b8;
+      padding-left: 3px;
+      line-height: 1.2;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.82rem; }
+    .check-label { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+    .cam-group { display: inline-flex; align-items: center; gap: 0.25rem; }
+
+    .readout-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.4rem;
+      margin-top: 0.6rem;
+      padding-top: 0.55rem;
+      border-top: 1px solid #efede7;
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .readout-strip span { color: var(--muted); }
+    .readout-strip strong { color: var(--ink); margin-left: 0.25rem; }
+
+    #status-msg {
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      margin-bottom: 0.6rem;
+      font-size: 0.85rem;
+      background: #eef2ff;
+      color: #1e3a8a;
+    }
+    #status-msg.error { background: #fef2f2; color: #991b1b; }
+    .panel-section[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Photorealistic 3D Walking &amp; Running Animals, Swimming &amp; Flight</h1>
+    <a class="back-link" href="../../">← All simbiguity demos</a>
+  </header>
+  <p class="lede">
+    Rigid-segment horse, human and dog driven by spring-mass legs, coupled CPG oscillators, Froude-number gait transitions (Fr = v²/gL) and two-link leg IK over a sunlit 3D paddock with hoof contact shadows and touchdown dust — paired with live Hildebrand footfall bars, undulating fish (Strouhal band) and flapping birds.
+  </p>
+
+  <div id="status-msg">Loading locomotion WebAssembly engine…</div>
+
+  <div class="tabs" role="tablist" aria-label="Locomotion views">
+    <button type="button" role="tab" data-panel="horse" aria-selected="true">Horse 3D Paddock</button>
+    <button type="button" role="tab" data-panel="human" aria-selected="false">Human Walk → Run</button>
+    <button type="button" role="tab" data-panel="dog" aria-selected="false">Dog on Bumpy Hills</button>
+    <button type="button" role="tab" data-panel="diagrams" aria-selected="false">Footfall Diagrams</button>
+    <button type="button" role="tab" data-panel="swim" aria-selected="false">Swimming (Strouhal)</button>
+    <button type="button" role="tab" data-panel="fly" aria-selected="false">Flapping Flight</button>
+  </div>
+
+  <p id="preset-summary" class="panel-note"></p>
+
+  <section class="panel panel-section" data-panel="horse">
+    <div class="panel-head">
+      <h2>Bay Horse in 3D Paddock: Walk, Trot, Canter, Gallop &amp; Pace</h2>
+      <div class="preset-row">
+        <button type="button" class="btn-subtle" data-horse-preset="walk">Walk</button>
+        <button type="button" class="btn-subtle" data-horse-preset="trot">Trot</button>
+        <button type="button" class="btn-subtle" data-horse-preset="canter">Canter</button>
+        <button type="button" class="btn-subtle" data-horse-preset="gallop">Gallop</button>
+        <button type="button" class="btn-subtle" data-horse-preset="slowmo-gallop">0.25× Gallop + Dust</button>
+        <button type="button" class="btn-subtle" data-horse-preset="pace">Pace (Rear)</button>
+        <button type="button" class="btn-primary play-toggle">Play live</button>
+      </div>
+    </div>
+    <div class="paddock-stack">
+      <div class="viewport-3d">
+        <canvas id="horse-scene" class="paddock-canvas" aria-label="Photorealistic 3D bay horse on sunlit dirt paddock track with spring-mass legs"></canvas>
+        <div class="hud-overlay">
+          <span id="horse-hud-badge" class="hud-badge">TROT · Fr = 1.09</span>
+          <span id="horse-hud-froude" class="hud-pill" data-crossed="true">Fr ≥ 0.50 (bouncing spring-mass)</span>
+        </div>
+        <div class="hud-hint">Drag to orbit · Scroll to zoom</div>
+      </div>
+      <canvas id="horse-chart" class="footfall-strip" aria-label="Horse Hildebrand footfall strip and Froude gauge"></canvas>
+    </div>
+    <div class="controls-row">
+      <div class="slider-block">
+        <label class="slider-label">
+          Target speed
+          <input id="horse-speed" type="range" min="0.0" max="15.0" step="0.1" value="3.8">
+          <span id="horse-speed-val" class="mono">3.80 m/s</span>
+        </label>
+        <div class="speed-ticks" aria-hidden="true">
+          <span class="speed-tick" style="left: 17.15%">Fr 0.5 (2.57)</span>
+          <span class="speed-tick" style="left: 32.55%">Canter (4.88)</span>
+          <span class="speed-tick" style="left: 40.59%">Gallop (6.09)</span>
+        </div>
+      </div>
+      <label>
+        CPG gait
+        <select id="horse-gait">
+          <option value="auto">Auto (Froude)</option>
+          <option value="walk">Walk</option>
+          <option value="trot">Trot</option>
+          <option value="pace">Pace</option>
+          <option value="canter">Canter</option>
+          <option value="gallop">Gallop</option>
+        </select>
+      </label>
+      <label class="check-label"><input id="horse-bumpy" type="checkbox"> Bumpy hills</label>
+      <label class="check-label"><input id="horse-slowmo" type="checkbox"> 0.25× slow-mo</label>
+      <label class="check-label"><input id="horse-follow" type="checkbox" checked> Follow</label>
+      <div class="cam-group" role="group" aria-label="Camera angle">
+        <button type="button" class="btn-subtle" data-cam-preset="side" aria-pressed="true">Side 3/4</button>
+        <button type="button" class="btn-subtle" data-cam-preset="low" aria-pressed="false">Hoof Low</button>
+        <button type="button" class="btn-subtle" data-cam-preset="rear" aria-pressed="false">Rear</button>
+      </div>
+    </div>
+    <div class="readout-strip">
+      <div><span>Gait</span><strong id="horse-gait-val">—</strong></div>
+      <div><span>Froude Fr</span><strong id="horse-froude">—</strong></div>
+      <div><span>Duty factor β</span><strong id="horse-duty">—</strong></div>
+      <div><span>Stride freq</span><strong id="horse-freq">—</strong></div>
+      <div><span>Pendulum limit √gL</span><strong id="horse-vmax">—</strong></div>
+      <div><span>Model</span><strong id="horse-mech">—</strong></div>
+    </div>
+  </section>
+
+  <section class="panel panel-section" data-panel="human" hidden>
+    <div class="panel-head">
+      <h2>Human Biped in 3D: Inverted-Pendulum Walk → SLIP Run (Fr = 0.5)</h2>
+      <div class="preset-row">
+        <button type="button" class="btn-subtle" data-human-preset="stroll">Stroll (1.3 m/s)</button>
+        <button type="button" class="btn-subtle" data-human-preset="brisk-walk">Brisk walk (1.9 m/s)</button>
+        <button type="button" class="btn-subtle" data-human-preset="run">Run (3.2 m/s)</button>
+        <button type="button" class="btn-subtle" data-human-preset="sprint">Sprint (5.2 m/s)</button>
+        <button type="button" class="btn-primary play-toggle">Play live</button>
+      </div>
+    </div>
+    <div class="paddock-stack">
+      <div class="viewport-3d">
+        <canvas id="human-scene" class="paddock-canvas" aria-label="Photorealistic 3D human biped walking and running on sunlit dirt track"></canvas>
+        <div class="hud-overlay">
+          <span id="human-hud-badge" class="hud-badge">RUN · Fr = 1.16</span>
+          <span id="human-hud-froude" class="hud-pill" data-crossed="true">Fr ≥ 0.50 (bouncing spring-mass)</span>
+        </div>
+        <div class="hud-hint">Drag to orbit · Scroll to zoom</div>
+      </div>
+      <canvas id="human-chart" class="footfall-strip" aria-label="Human bipedal footfall strip and Froude threshold"></canvas>
+    </div>
+    <div class="controls-row">
+      <div class="slider-block">
+        <label class="slider-label">
+          Target speed
+          <input id="human-speed" type="range" min="0.0" max="8.5" step="0.1" value="3.2">
+          <span id="human-speed-val" class="mono">3.20 m/s</span>
+        </label>
+        <div class="speed-ticks" aria-hidden="true">
+          <span class="speed-tick" style="left: 24.72%">Fr 0.5 Run (2.10)</span>
+          <span class="speed-tick" style="left: 34.95%">√gL (2.97)</span>
+        </div>
+      </div>
+      <label class="check-label"><input id="human-bumpy" type="checkbox"> Bumpy hills</label>
+      <label class="check-label"><input id="human-slowmo" type="checkbox"> 0.25× slow-mo</label>
+      <label class="check-label"><input id="human-follow" type="checkbox" checked> Follow</label>
+      <div class="cam-group" role="group" aria-label="Camera angle">
+        <button type="button" class="btn-subtle" data-cam-preset="side" aria-pressed="true">Side 3/4</button>
+        <button type="button" class="btn-subtle" data-cam-preset="low" aria-pressed="false">Low</button>
+        <button type="button" class="btn-subtle" data-cam-preset="rear" aria-pressed="false">Rear</button>
+      </div>
+    </div>
+    <div class="readout-strip">
+      <div><span>Gait</span><strong id="human-gait-val">—</strong></div>
+      <div><span>Froude Fr</span><strong id="human-froude">—</strong></div>
+      <div><span>Duty factor β</span><strong id="human-duty">—</strong></div>
+      <div><span>Stride freq</span><strong id="human-freq">—</strong></div>
+      <div><span>Pendulum limit √gL</span><strong id="human-vmax">—</strong></div>
+      <div><span>Model</span><strong id="human-mech">—</strong></div>
+    </div>
+  </section>
+
+  <section class="panel panel-section" data-panel="dog" hidden>
+    <div class="panel-head">
+      <h2>Dog Crossing Bumpy 3D Hills: Shared Ground Closure &amp; Two-Link Leg IK</h2>
+      <div class="preset-row">
+        <button type="button" class="btn-subtle" data-dog-preset="bumpy-trot">Bumpy trot</button>
+        <button type="button" class="btn-subtle" data-dog-preset="bumpy-gallop">Bumpy gallop</button>
+        <button type="button" class="btn-subtle" data-dog-preset="flat-trot">Flat trot</button>
+        <button type="button" class="btn-primary play-toggle">Play live</button>
+      </div>
+    </div>
+    <div class="paddock-stack">
+      <div class="viewport-3d">
+        <canvas id="dog-scene" class="paddock-canvas" aria-label="Photorealistic 3D dog trotting over sunlit bumpy hills with two-link leg IK"></canvas>
+        <div class="hud-overlay">
+          <span id="dog-hud-badge" class="hud-badge">TROT · Fr = 1.10</span>
+          <span id="dog-hud-froude" class="hud-pill" data-crossed="true">Fr ≥ 0.50 (bouncing spring-mass)</span>
+        </div>
+        <div class="hud-hint">Drag to orbit · Scroll to zoom</div>
+      </div>
+      <canvas id="dog-chart" class="footfall-strip" aria-label="Dog footfall strip and Froude gauge"></canvas>
+    </div>
+    <div class="controls-row">
+      <div class="slider-block">
+        <label class="slider-label">
+          Target speed
+          <input id="dog-speed" type="range" min="0.0" max="12.0" step="0.1" value="2.2">
+          <span id="dog-speed-val" class="mono">2.20 m/s</span>
+        </label>
+        <div class="speed-ticks" aria-hidden="true">
+          <span class="speed-tick" style="left: 12.38%">Fr 0.5 (1.49)</span>
+          <span class="speed-tick" style="left: 23.49%">Canter (2.82)</span>
+          <span class="speed-tick" style="left: 29.30%">Gallop (3.52)</span>
+        </div>
+      </div>
+      <label class="check-label"><input id="dog-bumpy" type="checkbox" checked> Bumpy hills</label>
+      <label class="check-label"><input id="dog-slowmo" type="checkbox"> 0.25× slow-mo</label>
+      <label class="check-label"><input id="dog-follow" type="checkbox" checked> Follow</label>
+      <div class="cam-group" role="group" aria-label="Camera angle">
+        <button type="button" class="btn-subtle" data-cam-preset="side" aria-pressed="true">Side 3/4</button>
+        <button type="button" class="btn-subtle" data-cam-preset="low" aria-pressed="false">Low</button>
+        <button type="button" class="btn-subtle" data-cam-preset="rear" aria-pressed="false">Rear</button>
+      </div>
+    </div>
+    <div class="readout-strip">
+      <div><span>Gait</span><strong id="dog-gait-val">—</strong></div>
+      <div><span>Froude Fr</span><strong id="dog-froude">—</strong></div>
+      <div><span>Duty factor β</span><strong id="dog-duty">—</strong></div>
+      <div><span>Stride freq</span><strong id="dog-freq">—</strong></div>
+      <div><span>Pendulum limit √gL</span><strong id="dog-vmax">—</strong></div>
+      <div><span>Model</span><strong id="dog-mech">—</strong></div>
+    </div>
+  </section>
+
+  <section class="panel panel-section" data-panel="diagrams" hidden>
+    <div class="panel-head">
+      <h2>Hildebrand Footfall Diagrams: Walk, Trot, Pace &amp; Gallop Side by Side</h2>
+    </div>
+    <div class="grid-2-eq">
+      <canvas id="diag-walk" class="diagram-canvas" aria-label="Walk Hildebrand footfall diagram"></canvas>
+      <canvas id="diag-trot" class="diagram-canvas" aria-label="Trot Hildebrand footfall diagram"></canvas>
+      <canvas id="diag-pace" class="diagram-canvas" aria-label="Pace Hildebrand footfall diagram"></canvas>
+      <canvas id="diag-gallop" class="diagram-canvas" aria-label="Gallop Hildebrand footfall diagram"></canvas>
+    </div>
+  </section>
+
+  <section class="panel panel-section" data-panel="swim" hidden>
+    <div class="panel-head">
+      <h2>Undulating Fish: Lighthill Thrust &amp; the Strouhal Number (St = fA / U)</h2>
+      <div class="preset-row">
+        <button type="button" class="btn-subtle" data-swim-preset="trout-vs-eel">Trout vs Eel</button>
+        <button type="button" class="btn-subtle" data-swim-preset="trout-sprint">Trout: Cruise vs Sprint</button>
+        <button type="button" class="btn-subtle" data-swim-preset="eel-wave">Eel Whole-Body Wave</button>
+        <button type="button" class="btn-subtle" data-swim-preset="tuna-cruise">Tuna vs Trout</button>
+        <button type="button" class="btn-primary play-toggle">Play live</button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <canvas id="swim-scene" aria-label="Top-down undulating trout and eel tank with travelling midline waves"></canvas>
+      <canvas id="swim-chart" aria-label="Strouhal number cruising band and spine amplitude envelopes"></canvas>
+    </div>
+    <div class="controls-row">
+      <label class="slider-label">
+        Primary tail-beat frequency
+        <input id="swim-freq" type="range" min="0.0" max="12.0" step="0.2" value="4.0">
+        <span id="swim-freq-val" class="mono">4.0 Hz</span>
+      </label>
+      <label class="slider-label">
+        Tail excursion A
+        <input id="swim-amp" type="range" min="0.0" max="0.24" step="0.005" value="0.060">
+        <span id="swim-amp-val" class="mono">6.0 cm</span>
+      </label>
+    </div>
+    <div class="readout-strip">
+      <div><span>Top fish speed</span><strong id="swim-p-speed">—</strong></div>
+      <div><span>Top fish St</span><strong id="swim-p-st">—</strong></div>
+      <div><span>Bottom fish speed</span><strong id="swim-s-speed">—</strong></div>
+      <div><span>Bottom fish St</span><strong id="swim-s-st">—</strong></div>
+      <div><span>Lighthill thrust</span><strong id="swim-thrust">—</strong></div>
+      <div><span>Power / η</span><strong id="swim-power">—</strong></div>
+    </div>
+  </section>
+
+  <section class="panel panel-section" data-panel="fly" hidden>
+    <div class="panel-head">
+      <h2>Flapping Flight: Wing Loading, Minimum Speed V<sub>min</sub> &amp; Pennycuick Scaling</h2>
+      <div class="preset-row">
+        <button type="button" class="btn-subtle" data-fly-preset="pigeon-sequence">Takeoff → Cruise → Stall</button>
+        <button type="button" class="btn-subtle" data-fly-preset="pigeon-cruise">Pigeon Cruise</button>
+        <button type="button" class="btn-subtle" data-fly-preset="pigeon-stall">Pigeon Stall</button>
+        <button type="button" class="btn-subtle" data-fly-preset="hummingbird-hover">Hummingbird Hover</button>
+        <button type="button" class="btn-subtle" data-fly-preset="gull-cruise">Gull (3.6 Hz)</button>
+        <button type="button" class="btn-primary play-toggle">Play live</button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <canvas id="fly-scene" aria-label="Flapping bird side view with articulated wings, flight trajectory and lift versus weight"></canvas>
+      <canvas id="fly-chart" aria-label="Airspeed versus minimum flight speed threshold and Pennycuick wingbeat frequency comparison"></canvas>
+    </div>
+    <div class="controls-row">
+      <label>
+        Species
+        <select id="fly-species">
+          <option value="pigeon">Pigeon (0.4 kg)</option>
+          <option value="gull">Herring Gull (1.0 kg)</option>
+          <option value="hummingbird">Hummingbird (3.2 g)</option>
+        </select>
+      </label>
+      <label class="slider-label">
+        Target airspeed
+        <input id="fly-speed" type="range" min="0.0" max="20.0" step="0.2" value="13.5">
+        <span id="fly-speed-val" class="mono">13.5 m/s</span>
+      </label>
+      <label class="slider-label">
+        Flap throttle
+        <input id="fly-throttle" type="range" min="0.0" max="1.4" step="0.05" value="1.0">
+        <span id="fly-throttle-val" class="mono">1.00</span>
+      </label>
+    </div>
+    <div class="readout-strip">
+      <div><span>Regime</span><strong id="fly-regime">—</strong></div>
+      <div><span>Airspeed V</span><strong id="fly-airspeed">—</strong></div>
+      <div><span>Min speed V<sub>min</sub></span><strong id="fly-vmin">—</strong></div>
+      <div><span>Pennycuick f</span><strong id="fly-hz">—</strong></div>
+      <div><span>Wing loading W/S</span><strong id="fly-loading">—</strong></div>
+      <div><span>Power</span><strong id="fly-power">—</strong></div>
+    </div>
+  </section>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

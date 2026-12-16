@@ -54,6 +54,9 @@ function fakeMoistureExports() {
     moisture_commands_ptr: () => 512,
     moisture_readouts: () => jsonBytes.length,
     moisture_text_ptr: () => 64,
+    moisture_fingerprint: () => 1n,
+    moisture_det_probe: () => 1n,
+    moisture_det_replay: () => 1n,
   };
   return { w, calls };
 }
@@ -64,7 +67,7 @@ describe("moistureFromExports", () => {
     const { w, calls } = fakeMoistureExports();
     const api = moistureFromExports(w);
     assert.equal(ENGINE, "moisture");
-    assert.equal(EXPORTS.length, 28);
+    assert.equal(EXPORTS.length, 31);
     assert.equal(api.SCENES.cloth, 1);
     assert.equal(api.LIQUIDS.ink, 3);
     const s = api.scene("plaster");

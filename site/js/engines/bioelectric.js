@@ -1,19 +1,11 @@
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { EXPORTS } from "./bioelectric.exports.js";
+
+export { EXPORTS };
 
 export const ENGINE = "bioelectric";
 export const EXPORT_PREFIX = "bioelectric_";
 export const ABI_VERSION = 1;
-
-export const EXPORTS = Object.freeze([
-  "bioelectric_abi_version",
-  "bioelectric_head_eval",
-  "bioelectric_heart_eval",
-  "bioelectric_last_error_len",
-  "bioelectric_last_error_ptr",
-  "bioelectric_out_len",
-  "bioelectric_out_ptr",
-  "bioelectric_silent_eval",
-]);
 
 const MODEL_IDS = Object.freeze({
   infinite: 0,

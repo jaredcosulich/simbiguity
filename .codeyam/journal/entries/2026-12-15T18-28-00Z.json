@@ -1,0 +1,400 @@
+{
+  "timestamp": "2026-12-15T18:28:00Z",
+  "title": "Snow avalanches and granular debris flows (Voellmy-Salm & Savage-Hutter)",
+  "feature": "Snow avalanches and granular debris flows: Voellmy-Salm and Savage-Hutter flow with powder clouds",
+  "type": "feature",
+  "userRequest": "## Summary\n\nSimbiguity has winter snow accumulation (`simbiguity-snow`), mountain terrain (`simbiguity-terrain`), and slow century-scale glaciers (`simbiguity-glaciers`), but no fast geophysical mass-wasting simulation. This plan adds a new engine, **`simbiguity-avalanche`**, solving depth-averaged **Voellmy-Salm and Savage-Hutter** shallow granular flow over 3D terrain—modeling slab fracture release, Coulomb basal friction $\\mu$, turbulent collisional drag $\\xi$, active/passive earth-pressure spreading, basal snowpack entrainment, runout stopping, and a coupled suspended powder-snow cloud. Its photorealistic 3D alpine showcase (`site/demos/avalanche/`) renders in `simbiguity-render` + `WebGL2Executor` with crisp sunlit fracture crowns, flowing granular debris lobes, and billowing backlit volumetric powder clouds racing down a mountain face.\n\n## Key Decisions\n\n- **Real geophysical avalanche & landslide mechanics in a `#![no_std]` + `alloc` Layer-3 engine (`crates/simbiguity-avalanche`).**\n  - **Voellmy-Salm / Savage-Hutter shallow granular equations**: depth-averaged conservation of mass and momentum on a 2D terrain grid with basal shear resistance $\\tau_b = \\mu \\rho g h \\cos\\theta + \\rho g \\|\\mathbf{u}\\|^2 / \\xi$ (Coulomb dry friction $\\mu$ plus Chézy/Voellmy turbulent drag $\\xi$), Rankine active/passive earth-pressure coefficient $K_{\\text{act/pass}}$ from internal friction angle $\\phi$ and basal friction angle $\\delta$, and exact stick-stop clamping so lobes arrest cleanly at physical runout angles rather than creeping forever.\n  - **Slab release, entrainment & debris-flow modes**: user-triggerable crown fracture on a steep snowpack (with slab stability factor of safety $F_s = (\\tau_c + \\rho g h \\cos\\theta \\tan\\phi_w) / (\\rho g h \\sin\\theta)$), optional basal snow entrainment that grows avalanche mass downslope, and parameter presets spanning **Dry-Snow Slab Avalanche** (low $\\mu$, high $\\xi$, strong powder cloud), **Wet-Snow / Slush Flow** (higher $\\mu$, dense lobate tongues), and **Rocky Debris Landslide** (high internal friction, steep levee deposits).\n  - **Coupled powder-snow suspension cloud**: entrainment of fine snow into an overlying buoyancy/advection plume driven by dense-core front velocity and Froude number, giving physically scaled cloud height and optical density.\n  - Implements `Simulation` and `Snapshot` from `simbiguity-core`, `Rng`-seeded, with cheap point queries (depth, speed, impact pressure $\\frac{1}{2} \\rho v^2$, powder density) and a `#[ignore = \"realtime_budget\"]` timing test.\n- **Photorealistic 3D alpine rendering via `simbiguity-render` + `WebGL2Executor`.**\n  - Crisp snow-covered mountain chute (`simbiguity-terrain` style heightfield with rock outcrops and shadowed gully), visible recessed fracture crown wall where the slab released, displaced granular flow mesh with ruffled snow-clump normal detail, billowing backlit volumetric powder cloud (`Medium::fog` / `DensityVolume` + instanced cloud puffs), dynamic protection-wall/deflector placement via 3D ray-picking, and low-angle alpine sunlight with cascaded shadows (`Shadow`) under `Look::realistic()`.\n\n## Implementation\n\n### 1. New Layer-3 engine `simbiguity-avalanche`\n\n**New file**: `crates/simbiguity-avalanche/Cargo.toml`\n\nLayer-3 `#![no_std]` + `alloc` crate with opt-in `std`, depending only on `simbiguity-math` and `simbiguity-core`.\n\n**New file**: `crates/simbiguity-avalanche/src/lib.rs`\n\nModules: `voellmy.rs` (Voellmy-Salm basal friction, steady terminal velocity $v_\\infty = \\sqrt{\\xi h (\\sin\\theta - \\mu \\cos\\theta)}$, runout stopping criterion), `savage_hutter.rs` (Rankine earth-pressure coefficient $K_{\\text{act/pass}}$, well-balanced HLL shallow granular solver, entrainment, mass conservation), `powder.rs` (coupled suspended powder-cloud plume advection and optical density), `sim.rs` (`AvalancheField` implementing `Simulation` + `Snapshot`, impact pressure query), and `error.rs`.\n\n**New file**: `crates/simbiguity-avalanche/tests/acceptance.rs`\n\nPin analytical Voellmy terminal speed, runout stopping angle ($\\tan\\theta < \\mu$), mass conservation (without entrainment), and entrainment mass growth, plus a real-time step budget test (`#[ignore = \"realtime_budget\"]`) in `crates/simbiguity-avalanche/timing-inventory.toml`.\n\n### 2. Workspace registration & metadata\n\n**File**: `Cargo.toml`\n\nAdd `crates/simbiguity-avalanche` to workspace members.\n\n**File**: `repo-rules/src/architecture_tests.rs`\n\nRegister `simbiguity-avalanche` in `LAYER_TABLE` as `Layer::Engine`. Update `ARCHITECTURE.md`, `crates/simbiguity/Cargo.toml` + `crates/simbiguity/src/lib.rs` (feature `avalanche`), `crates/simbiguity-avalanche/capabilities/` (new), `crates/simbiguity-avalanche/timing-inventory.toml` (new), `api/simbiguity-avalanche.txt`, and `changelog.d/avalanche-voellmy.md` (new).\n\n### 3. 3D WASM bridge and alpine showcase\n\n**New file**: `crates/simbiguity-avalanche-wasm/Cargo.toml`\n\nBridge crate depending on `simbiguity-avalanche`, `simbiguity-core`, `simbiguity-math`, `simbiguity-render`, and `simbiguity-sky`.\n\n**New file**: `crates/simbiguity-avalanche-wasm/src/lib.rs`\n\nC-ABI (`avalanche_*`) encoding 3D alpine terrain with fracture-crown recess, dense granular lobe mesh, volumetric backlit powder-snow cloud, clickable slab-trigger & deflection-dam placement via 3D ray-pick, orbit camera, impact-pressure readouts (kPa), and `avalanche_fingerprint`.\n\n**New file**: `site/demos/avalanche/index.html`\n\nInteractive 3D alpine showcase (`demo.js`, `demo.toml`, `thumb.png`, `site/js/engines/avalanche.js` + `avalanche.exports.js`, `site/pkg-budget/simbiguity_avalanche_wasm.txt`) with presets: **Dry-Snow Slab & Powder Cloud**, **Wet-Snow Gully Flow**, **Village Deflection Dam** (place an earth berm to split/redirect the lobe), and **Rocky Landslide Runout**, plus friction $\\mu$, turbulence $\\xi$, slab thickness, and click-to-trigger controls.\n\n## Reused existing code\n\n- `Simulation`, `Snapshot`, `Rng` from `crates/simbiguity-core/src/lib.rs`\n- `Vec3` from `crates/simbiguity-math/src/lib.rs`\n- `Scene`, `Mesh`, `HdrPipeline`, `Look`, `SkyIbl`, `Medium`, `DensityVolume`, `Shadow`, `OrbitCamera`, `encode_frame` from `crates/simbiguity-render/src/lib.rs`\n- `WebGL2Executor` from `site/js/webgl2-executor.js` (glossary entry: `WebGL2Executor`)\n- `bindOrbitZoom` from `site/js/orbit-input.js`\n- Existing-implementation survey: `crates/simbiguity-snow` models snowpack metamorphism and crystals and `simbiguity-glaciers` (on `origin/fast-sim-6`) models slow Glen-law ice creep; no Voellmy-Salm / Savage-Hutter avalanche or rapid granular debris-flow engine exists.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `voellmy_terminal_velocity_matches_analytic` | 0 | ±2% | required | steady chute speed matches `sqrt(xi * h * (sin(theta) - mu * cos(theta)))` |\n| `avalanche_stops_on_gentle_runout_slope` | 0 | ±1e-3 | required | speed arrests to 0 m/s once slope satisfies `tan(theta) < mu` |\n| `avalanche_conserves_mass_without_entrainment` | 1.0 | ±1e-5 | required | total snow volume ratio from release to full runout arrest |\n| `avalanche_deterministic` | 0 | — | required | bit-exact snapshot restore and replay hash difference |\n| `avalanche_128x128_step` | <= 3.0 | — | target | ms per step in release (`#[ignore = \"realtime_budget\"]`) |\n\n## Scenarios to Demonstrate\n\n- **Alpine dry-snow slab release with billowing powder cloud**: crisp fracture crown opening on a sunlit 38° slope as a turbulent dense core and luminous backlit powder cloud thunder into the valley floor.\n- **Village deflection berm**: clicking on the runout fan to raise a V-shaped earth wedge splits the oncoming avalanche cleanly around a cluster of alpine chalets.\n- **Dry powder vs wet dense flow**: raising basal friction $\\mu$ transforms a fast misty powder avalanche into a slow, thick, lobate wet-snow deposit with much shorter runout.",
+  "description": "Built the simbiguity-avalanche Layer-3 engine implementing 2D Voellmy-Salm / Savage-Hutter depth-averaged granular flow with earth-pressure closure, snowpack entrainment, and coupled suspension powder-cloud transport, together with the simbiguity-avalanche-wasm 3D PBR WebGL bridge and interactive /demos/avalanche/ alpine showcase (Dry Snow Slab, Village Deflection Berm, Wet Snow Gully, and Rocky Landslide presets, click-to-release slabs, and longitudinal chute/plume profile chart). Completed full workspace registration, capabilities, timing/size budgets, API baselines, unit/acceptance/WASM integration tests, glossary entries, and 4 captured scenarios; source crates and demo JS were split into focused submodules to stay under file and function size budgets. Scope verdict: all 14/14 cycle deliverables delivered (Layer-3 engine, workspace registration, 3D WASM bridge & showcase, all 6 required files, and all 5 acceptance value tests) and none deferred; all 14 rows are marked decided by agent (waived check-in, unconfirmed by user).\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 14 delivered, 0 partly, 0 missing — 121s, 387641 tokens\n  - `plan-1-6d20-new-layer-3-engine-simbiguity`: delivered (crates/simbiguity-avalanche/src/lib.rs:31)\n  - `plan-2-6d20-workspace-registration-metadata`: delivered (repo-rules/src/layers.rs:41)\n  - `plan-3-6d20-3d-wasm-bridge-and-alpine-showcase`: delivered (crates/simbiguity-avalanche-wasm/src/lib.rs:70)\n  - `plan-file-6d20-crates-simbiguity-avalanche`: delivered (crates/simbiguity-avalanche/Cargo.toml:1)\n  - `plan-file-6d20-crates-simbiguity-avalanche-src`: delivered (crates/simbiguity-avalanche/src/lib.rs:1)\n  - `plan-file-6d20-crates-simbiguity-avalanche-2`: delivered (crates/simbiguity-avalanche/tests/acceptance.rs:1)\n  - `plan-file-6d20-crates-simbiguity-avalanche-wasm`: delivered (crates/simbiguity-avalanche-wasm/Cargo.toml:1)\n  - `plan-file-6d20-crates-simbiguity-avalanche-wasm-2`: delivered (crates/simbiguity-avalanche-wasm/src/lib.rs:1)\n  - `plan-file-6d20-site-demos-avalanche-index-html`: delivered (site/demos/avalanche/index.html:1)\n  - `plan-value-6d20-voellmy-terminal-velocity`: delivered (crates/simbiguity-avalanche/tests/acceptance.rs:79)\n  - `plan-value-6d20-avalanche-stops-on-gentle`: delivered (crates/simbiguity-avalanche/tests/acceptance.rs:117)\n  - `plan-value-6d20-avalanche-conserves-mass`: delivered (crates/simbiguity-avalanche/tests/acceptance.rs:170)\n  - `plan-value-6d20-avalanche-deterministic`: delivered (crates/simbiguity-avalanche/tests/acceptance.rs:311)\n  - `plan-value-6d20-avalanche-128x128-step`: delivered (crates/simbiguity-avalanche/tests/acceptance.rs:358)",
+  "modifiedFiles": [
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/snow-avalanches-and-granular-debris-flows-voellmy-salm-and-savage-hutter-flow-with-powder-clouds.md\t.codeyam/plans/completed/snow-avalanches-and-granular-debris-flows-voellmy-salm-and-savage-hutter-flow-with-powder-clouds.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/wasm-size-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/layers.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/publish_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-baseline.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/avalanche-dry-snow-slab-and-powder-cloud.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/avalanche-rocky-landslide-runout.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/avalanche-village-deflection-berm.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/avalanche-wet-snow-gully-flow.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-avalanche-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-avalanche.txt",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/avalanche-voellmy.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/geometry.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/lighting.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/pick.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/powder_mesh.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/presets.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/readouts.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/status.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/textures.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/README.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/capabilities/savage-hutter-solver-and-powder-cloud.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/capabilities/voellmy-salm-rheology-and-runout.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/field_ops.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/flux.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/powder.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/savage_hutter.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/sim.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/state.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/voellmy.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/tests/acceptance.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/tests/unit.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/avalanche/controller.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/avalanche/controller.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/avalanche/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/avalanche/controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/avalanche/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/avalanche/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/avalanche/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/avalanche/profile-chart.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/avalanche/profile-chart.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/avalanche/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/avalanche/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/avalanche/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/avalanche/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/avalanche/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/avalanche-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/avalanche-bridge.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/avalanche-bridge.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/avalanche.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/avalanche.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/avalanche.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_avalanche_wasm.txt",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 21,
+    "dependencyGraph": 27
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Avalanche - Dry-Snow Slab and Powder Cloud",
+      "screenshotPath": "avalanche-dry-snow-slab-and-powder-cloud--desktop.png"
+    },
+    {
+      "name": "Avalanche - Rocky Landslide Runout",
+      "screenshotPath": "avalanche-rocky-landslide-runout--desktop.png"
+    },
+    {
+      "name": "Avalanche - Village Deflection Berm",
+      "screenshotPath": "avalanche-village-deflection-berm--desktop.png"
+    },
+    {
+      "name": "Avalanche - Wet-Snow Gully Flow",
+      "screenshotPath": "avalanche-wet-snow-gully-flow--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2378,
+    "passed": 2338,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 33,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4635,
+        "passed": 4621
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

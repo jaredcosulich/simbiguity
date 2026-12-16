@@ -1,0 +1,17 @@
+[[capability]]
+name = "Vibrating strings and their harmonics"
+description = "A plucked string rings at n·c/2L and you can hear it: a 65 cm string at 143 m/s measures 110 Hz from its own sound, and plucking the middle silences the even harmonics."
+demo = "demos/waves/"
+model = "The 1D wave equation with optional damping and bending stiffness, stepped once per audio sample by the explicit second-order leapfrog finite-difference scheme."
+assumptions = [
+    "Small displacements: the string's tension does not change as it moves, so the equation stays linear.",
+    "Both ends are held perfectly still; the bridge and nut do not move or absorb energy.",
+    "Losses are one uniform damping rate, so every harmonic dies away at the same rate (real strings lose high harmonics faster).",
+    "Stiffness is the Euler–Bernoulli bending term, which makes harmonic n sharp by √(1 + B·n²).",
+]
+valid_range = "Strings long enough for at least two grid cells at the audio sample rate; any wave speed, with the grid chosen so the Courant number stays at or below 1."
+references = [
+    { title = "Fletcher & Rossing, The Physics of Musical Instruments, 2nd ed. (Springer, 1998), ch. 2", url = "https://doi.org/10.1007/978-0-387-21603-4" },
+    { title = "Bilbao, Numerical Sound Synthesis (Wiley, 2009), ch. 6–7", url = "https://doi.org/10.1002/9780470749012" },
+]
+proves = ["string::tests", "line::tests", "audio::tests"]

@@ -1,0 +1,17 @@
+[[capability]]
+name = "morphogenesis.domain.tail-stripes"
+description = "Reaction-diffusion on periodic planes, cylinders, and tapering cylinders demonstrating Murray's geometric selection rule: spotted bodies transition to ringed tails when circumference drops below the Turing wavelength."
+demo = "demos/patterns/#preset=tail"
+model = "Conservative Laplace-Beltrami operator on surfaces of revolution (periodic circumference, zero-flux axial ends) paired with gradient-energy anisotropy measurement."
+assumptions = [
+  "Thin-shell surface diffusion on a body or tapering cylinder with zero-flux boundaries at the base and tip.",
+  "Circumferential modes require k_theta = 2 pi m / C(x) to fall inside the unstable Turing band.",
+]
+valid_range = "Positive domain lengths and base/tip circumferences on grids >= 2x2."
+references = [
+  { title = "Murray (1981), A Pre-pattern Formation Mechanism for Animal Coat Markings, J. Theor. Biol. 88, 161-199", url = "https://doi.org/10.1016/0022-5193(81)90334-9" },
+]
+proves = [
+  "tests/acceptance::narrow_tail_makes_stripes_body_makes_spots",
+  "tests/unit::domain_geometry_metrics_and_validation",
+]

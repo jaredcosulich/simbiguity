@@ -1,6 +1,6 @@
 # Measured WASM bridge sizes at release tag v0.2.0 (commit 8e8cb475, rustc 1.99.0).
-# Source: docs/wasm-size-report.md Section 1 (54 budgeted files: 27 scalar + 27 SIMD).
-# Total scalar baseline: 7,291,736 bytes; total scalar + SIMD: 14,511,611 bytes.
+# Source: docs/wasm-size-report.md Section 1 (60 budgeted files: 30 scalar + 30 SIMD, incl. simbiguity-wind-wasm, simbiguity-optics-wasm, and simbiguity-sky-wasm).
+# Total scalar baseline: 7,601,690 bytes; total scalar + SIMD: 15,131,194 bytes.
 #
 # scripts/check-budgets.sh enforces:
 #   - a 10% cumulative per-release growth cap per file over this baseline, and
@@ -65,3 +65,19 @@ simbiguity_learn_wasm.wasm 114522
 simbiguity_learn_wasm.simd.wasm 112762
 simbiguity_turbid_wasm.wasm 91482
 simbiguity_turbid_wasm.simd.wasm 90010
+simbiguity_wind_wasm.wasm 222718
+simbiguity_wind_wasm.simd.wasm 223721
+simbiguity_optics_wasm.wasm 46934
+simbiguity_optics_wasm.simd.wasm 46251
+simbiguity_sky_wasm.wasm 40302
+simbiguity_sky_wasm.simd.wasm 39657
+
+approve simbiguity_life_wasm.wasm 126000 # Daisyworld + SpatialPopulations 2D reaction-diffusion/advection/refuge engine, RGBA map, and determinism contract exports added to simbiguity-life-wasm since v0.2.0
+approve simbiguity_life_wasm.simd.wasm 125000 # SIMD build of simbiguity-life-wasm with Daisyworld + SpatialPopulations and determinism contract exports
+approve simbiguity_optics_wasm.wasm 194000 # 3D sunlit ceramic pool & pebble creek scene with simbiguity-render HDR/transmission/SkyIbl pipeline and dispersive RGB spectral caustics added to simbiguity-optics-wasm since v0.2.0
+approve simbiguity_optics_wasm.simd.wasm 192000 # SIMD build of simbiguity-optics-wasm with 3D sunlit pool & pebble creek scene (simbiguity-render) and dispersive RGB spectral caustics
+approve simbiguity_sky_wasm.wasm 47500 # Determinism contract exports (sky_fingerprint, sky_det_probe, sky_det_replay) added to simbiguity-sky-wasm since v0.2.0
+approve simbiguity_sky_wasm.simd.wasm 46500 # SIMD build of simbiguity-sky-wasm with determinism contract exports
+approve simbiguity_plants_wasm.wasm 496000 # Photorealistic 3D forest succession stand (ForestScene per-species instanced crowns, LOD + octahedral impostors, instanced shadow casters, PROSPECT seasonal leaf optics, Beer-Lambert floor light map, froxel shafts, and 27 plants_forest_* 3D exports; measured 491181 B)
+approve simbiguity_plants_wasm.simd.wasm 491000 # SIMD build of simbiguity-plants-wasm with photorealistic 3D forest succession stand (measured 485992 B)
+approve total_scalar 11680000 # Adding simbiguity-hurricanes-wasm (224000 B), photorealistic 3D forest stand to simbiguity-plants-wasm (+71000 B budget, from 425000 to 496000 B), simbiguity-orbits-wasm (295000 B), simbiguity-films-wasm (276000 B), simbiguity-groundwater-wasm (316000 B), simbiguity-ice-wasm (245000 B), simbiguity-evolution-wasm (271500 B), simbiguity-fireflies-wasm (240000 B), simbiguity-quakes-wasm 3D render link (+219500 B to 288000 B), simbiguity-locomotion-wasm 3D paddock link (+155000 B to 226000 B), simbiguity-surf-wasm (264500 B), simbiguity-avalanche-wasm (221500 B), simbiguity-aurora-wasm (191500 B), 3D lightning/optics scenes, and determinism contract exports across all 52 bridges raises total scalar budget sum to 11659300 bytes

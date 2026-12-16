@@ -1,0 +1,312 @@
+{
+  "timestamp": "2026-12-14T22:20:24Z",
+  "title": "Swimming and flapping flight: undulating fish, the Strouhal number and wing loading",
+  "feature": "Swimming and flapping flight: undulating fish, the Strouhal number and wing loading",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe walking plan gives animals legs; this plan adds fins and wings to the same\n`simbiguity-locomotion` engine. Swimming animals from tadpoles to whales flap at a\n**Strouhal number** St = fA/U between about 0.2 and 0.4 (Taylor, Nudds & Thomas 2003).\nA fish's body bends in a travelling wave and pushes water back (Lighthill's\nelongated-body theory). A bird must fly faster than its **minimum speed**, set by\nwing loading, and its wingbeat frequency follows Pennycuick's scaling. The engine\noutputs a midline curve for a fish and wing angles for a bird, plus forward speed and\nenergy cost. Flocks and schools can then use real speeds and flap rates.\n\n## Key Decisions\n\n- **Fish**: carangiform/anguilliform midline wave `y(x,t) = A(x)·sin(kx − ωt)` with\n  thrust from Lighthill's formula and drag from a body coefficient; speed settles\n  where they balance.\n- **Birds**: quasi-steady blade-element flapping wing with lift `½ρV²SC_L`, minimum\n  speed from `C_L,max`, and wingbeat frequency from Pennycuick (2008).\n- **Presets with cited morphology** (trout, eel, tuna; pigeon, gull, hummingbird).\n- **Usable alone or inside a game**: implements `Simulation` and `Snapshot` from `simbiguity-core` (fixed step, bit-exact save/restore for undo, replay and lockstep networking), is seeded through `Rng`, answers cheap point queries so a game can sample it without copying grids, and takes and returns plain numbers (slices, `Vec3`, closures) so a caller couples it to other engines without a crate dependency. A game-scale real-time budget test is added, marked `#[ignore = \"realtime_budget\"]` and listed in `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`).\n\n## Implementation\n\n### 1. Swimming\n\n**New file**: `crates/simbiguity-locomotion/src/swim.rs`\n\n`Swimmer::new(preset)`, `set_tail_beat(freq, amp)`, `step(dt)`, `midline()`, `speed()`,\n`strouhal()`.\n\n### 2. Flapping flight\n\n**New file**: `crates/simbiguity-locomotion/src/fly.rs`\n\n`Flyer::new(preset)`, `minimum_speed()`, `wingbeat_frequency()`, `step(dt, wind)`,\n`wing_angles()`. Export both from `crates/simbiguity-locomotion/src/lib.rs`; capabilities,\npublic API, changelog.\n\n### 3. Bridge and demo\n\nExtend the locomotion bridge and the gaits demo page that the walking plan (this\nplan's `dependsOn`) creates: new scenes with a trout and an eel side by side with\ntheir St readouts, and a pigeon taking off, cruising and stalling below its minimum\nspeed. The swimmers and flyers reuse that plan's animal type and allometry tables.\n\n## Reused existing code\n\n- `Vec3` from `crates/simbiguity-math/src/vec.rs`\n- `Rng` from `crates/simbiguity-core/src/rng.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `cruising_swimmer_strouhal_in_band` | 0.3 | ±0.1 | target | trout preset at cruise |\n| `pigeon_minimum_flight_speed` | 8.44 m/s | ±0.01 | required | m = 0.4 kg, S = 0.06 m², C_L,max = 1.5 |\n| `bigger_bird_flaps_slower` | < 1.0 | — | required | gull ÷ pigeon wingbeat frequency |\n| `no_thrust_without_tail_beat` | 0 | ≤ 1e-12 | required | fish coasts to rest |\n| `swim_fly_deterministic` | 0 | 0 | required | same seed → identical trajectories |\n\n## Scenarios to Demonstrate\n\n- A trout cruising vs sprinting, with St staying in band\n- An eel's whole-body wave\n- A pigeon taking off, cruising, and stalling when slowed too far\n- A hummingbird hovering",
+  "description": "Added Lighthill elongated-body undulating fish swimming (Swimmer: trout, eel, and tuna presets keeping Strouhal number St = fA/U inside [0.2, 0.4]) and blade-element/Pennycuick flapping flight (Flyer: pigeon, gull, and hummingbird presets with wing-loading minimum speed V_min = 8.44 m/s and inverse mass-scaled wingbeat frequencies) to simbiguity-locomotion, organized cleanly as module directories swim/{mod,physics,plan}.rs and fly/{mod,aero,plan}.rs (disclosed minor structural deviation from single-file swim.rs/fly.rs in the plan). Extended simbiguity-locomotion-wasm, the browser engine wrapper, API/changelog/browser-api docs, and the site/demos/gaits interactive page with Swimming and Flapping Flight tabs plus 4 captured application scenarios (trout cruise vs sprint, eel whole-body wave, pigeon takeoff/cruise/stall, and hummingbird hover). Scope verdict: all 10 this-cycle deliverables delivered (plan-1-dde7-swimming, plan-2-dde7-flapping-flight, plan-3-dde7-bridge-and-demo, both swim/fly module files, and all 5 acceptance value tests), none deferred; all 10 rows are marked decided by agent under the waived check-in and were not separately confirmed by the user.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by crates/simbiguity-locomotion-wasm/src/lib.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 10 delivered, 0 partly, 0 missing — 115s, 173484 tokens\n  - `plan-1-dde7-swimming`: delivered (crates/simbiguity-locomotion/src/swim/mod.rs:95)\n  - `plan-2-dde7-flapping-flight`: delivered (crates/simbiguity-locomotion/src/fly/mod.rs:96)\n  - `plan-3-dde7-bridge-and-demo`: delivered (site/demos/gaits/demo.js:152)\n  - `plan-file-dde7-crates-simbiguity-locomotion-src`: delivered (crates/simbiguity-locomotion/src/swim/mod.rs:1)\n  - `plan-file-dde7-crates-simbiguity-locomotion-src-2`: delivered (crates/simbiguity-locomotion/src/fly/mod.rs:1)\n  - `plan-value-dde7-cruising-swimmer-strouhal-in`: delivered (crates/simbiguity-locomotion/tests/acceptance.rs:506)\n  - `plan-value-dde7-pigeon-minimum-flight-speed`: delivered (crates/simbiguity-locomotion/tests/acceptance.rs:552)\n  - `plan-value-dde7-bigger-bird-flaps-slower`: delivered (crates/simbiguity-locomotion/tests/acceptance.rs:571)\n  - `plan-value-dde7-no-thrust-without-tail-beat`: delivered (crates/simbiguity-locomotion/tests/acceptance.rs:590)\n  - `plan-value-dde7-swim-fly-deterministic`: delivered (crates/simbiguity-locomotion/tests/acceptance.rs:642)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/swimming-and-flapping-flight-undulating-fish-the-strouhal-number-and-wing-loading.md\t.codeyam/plans/completed/swimming-and-flapping-flight-undulating-fish-the-strouhal-number-and-wing-loading.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gemini/hooks/_step_metadata.py",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-locomotion-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-locomotion.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/tests/acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/views.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/locomotion-wasm.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/locomotion.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/locomotion.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-gaits-index-html.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/gaits-eel-whole-body-wave.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/gaits-hummingbird-hovering.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/gaits-pigeon-takeoff-cruise-and-stall.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/gaits-trout-cruising-vs-sprinting.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/src/fly/aero.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/src/fly/mod.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/src/fly/plan.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/src/swim/mod.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/src/swim/physics.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/src/swim/plan.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/gaits/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/gaits/fly-chart.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/gaits/fly-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/gaits/swim-chart.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/gaits/swim-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/locomotion-decoders.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 21,
+    "testCache": 30,
+    "dependencyGraph": 17
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Gaits - Dog Trotting Over Bumpy Ground",
+      "screenshotPath": "gaits-dog-trotting-over-bumpy-ground--desktop.png"
+    },
+    {
+      "name": "Gaits - Eel Whole-Body Wave",
+      "screenshotPath": "gaits-eel-whole-body-wave--desktop.png"
+    },
+    {
+      "name": "Gaits - Hildebrand Footfall Diagrams Side by Side",
+      "screenshotPath": "gaits-hildebrand-footfall-diagrams-side-by-side--desktop.png"
+    },
+    {
+      "name": "Gaits - Horse Gallop (Transverse 4-Beat)",
+      "screenshotPath": "gaits-horse-gallop-transverse-4-beat--desktop.png"
+    },
+    {
+      "name": "Gaits - Horse Trot (Diagonal Pairs)",
+      "screenshotPath": "gaits-horse-trot-diagonal-pairs--desktop.png"
+    },
+    {
+      "name": "Gaits - Horse Walk (Inverted Pendulum)",
+      "screenshotPath": "gaits-horse-walk-inverted-pendulum--desktop.png"
+    },
+    {
+      "name": "Gaits - Human Walk to Run Transition",
+      "screenshotPath": "gaits-human-walk-to-run-transition--desktop.png"
+    },
+    {
+      "name": "Gaits - Hummingbird Hovering",
+      "screenshotPath": "gaits-hummingbird-hovering--desktop.png"
+    },
+    {
+      "name": "Gaits - Pigeon Takeoff Cruise and Stall",
+      "screenshotPath": "gaits-pigeon-takeoff-cruise-and-stall--desktop.png"
+    },
+    {
+      "name": "Gaits - Trout Cruising vs Sprinting",
+      "screenshotPath": "gaits-trout-cruising-vs-sprinting--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2009,
+    "passed": 1986,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 16,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3986,
+        "passed": 3972
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -14,6 +14,11 @@
 //! *why is this bulb dim? what happens if I close this switch? why did that
 //! short out?* — with exact numbers and typed, explainable diagnostics.
 //!
+//! # Quickstart
+//!
+//! See `examples/circuits_quickstart.rs` for the full parallel-resistor example
+//! (`cargo run -p simbiguity-circuits --example circuits_quickstart`).
+//!
 //! ```
 //! use simbiguity_circuits::Circuit;
 //!

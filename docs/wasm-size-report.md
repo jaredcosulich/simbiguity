@@ -3,7 +3,7 @@
 - **Commit:** `8e8cb475` (tag: `v0.2.0`, baseline tag: `v0.1.0`)
 - **Toolchain:** rustc 1.99.0 (b940084d7 2026-09-28)
 - **Build flags:** release profile (`opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"`, `strip = true` for shipped sizes; `CARGO_PROFILE_RELEASE_STRIP=none` in an isolated target dir for name-section symbol attribution)
-- **Budgeted files measured:** 54 / 54
+- **Budgeted files measured:** 64 / 64
 
 ## 1. Where the bytes go
 
@@ -63,6 +63,56 @@
 | `simbiguity_learn_wasm.simd.wasm` | N/A | 112,762 | 116,000 | N/A | N/A | 100,272 | 11,509 |
 | `simbiguity_turbid_wasm.wasm` | N/A | 91,482 | 94,000 | N/A | N/A | 81,730 | 8,893 |
 | `simbiguity_turbid_wasm.simd.wasm` | N/A | 90,010 | 92,500 | N/A | N/A | 80,259 | 8,893 |
+| `simbiguity_wind_wasm.wasm` | N/A | 222,718 | 227,500 | N/A | N/A | 203,529 | 17,135 |
+| `simbiguity_wind_wasm.simd.wasm` | N/A | 223,721 | 228,500 | N/A | N/A | 204,534 | 17,135 |
+| `simbiguity_optics_wasm.wasm` | N/A | 46,934 | 49,000 | N/A | N/A | 42,941 | 3,139 |
+| `simbiguity_optics_wasm.simd.wasm` | N/A | 46,251 | 48,500 | N/A | N/A | 42,269 | 3,139 |
+| `simbiguity_rivers_wasm.wasm` | N/A | 61,329 | 63,500 | N/A | N/A | 54,404 | 6,036 |
+| `simbiguity_rivers_wasm.simd.wasm` | N/A | 60,040 | 62,000 | N/A | N/A | 53,126 | 6,036 |
+| `simbiguity_weather_wasm.wasm` | N/A | 40,381 | 42,000 | N/A | N/A | 37,610 | 2,115 |
+| `simbiguity_weather_wasm.simd.wasm` | N/A | 39,569 | 41,500 | N/A | N/A | 36,808 | 2,115 |
+| `simbiguity_sky_wasm.wasm` | N/A | 40,302 | 42,000 | N/A | N/A | 35,465 | 4,127 |
+| `simbiguity_sky_wasm.simd.wasm` | N/A | 39,657 | 41,500 | N/A | N/A | 34,823 | 4,127 |
+| `simbiguity_locomotion_wasm.wasm` | N/A | 48,075 | 50,000 | N/A | N/A | 43,058 | 4,207 |
+| `simbiguity_locomotion_wasm.simd.wasm` | N/A | 46,846 | 49,000 | N/A | N/A | 41,840 | 4,207 |
+| `simbiguity_lightning_wasm.wasm` | N/A | 66,889 | 69,000 | N/A | N/A | 59,682 | 5,990 |
+| `simbiguity_lightning_wasm.simd.wasm` | N/A | 65,672 | 67,500 | N/A | N/A | 58,475 | 5,990 |
+| `simbiguity_aeolian_wasm.wasm` | N/A | 208,030 | 213,000 | N/A | N/A | 189,295 | 16,702 |
+| `simbiguity_aeolian_wasm.simd.wasm` | N/A | 207,200 | 212,000 | N/A | N/A | 188,467 | 16,702 |
+| `simbiguity_lava_wasm.wasm` | N/A | 183,413 | 188,000 | N/A | N/A | 166,556 | 15,050 |
+| `simbiguity_lava_wasm.simd.wasm` | N/A | 180,963 | 185,500 | N/A | N/A | 164,108 | 15,050 |
+| `simbiguity_morphogenesis_wasm.wasm` | N/A | 62,692 | 64,500 | N/A | N/A | 57,695 | 4,364 |
+| `simbiguity_morphogenesis_wasm.simd.wasm` | N/A | 63,033 | 65,000 | N/A | N/A | 57,695 | 4,364 |
+| `simbiguity_stigmergy_wasm.wasm` | N/A | 85,963 | 88,000 | N/A | N/A | 78,224 | 6,404 |
+| `simbiguity_stigmergy_wasm.simd.wasm` | N/A | 84,416 | 86,500 | N/A | N/A | 76,687 | 6,404 |
+| `simbiguity_wildfire_wasm.wasm` | N/A | 178,785 | 182,000 | N/A | N/A | 123,834 | 53,546 |
+| `simbiguity_wildfire_wasm.simd.wasm` | N/A | 183,889 | 187,000 | N/A | N/A | 128,948 | 53,546 |
+| `simbiguity_epidemics_wasm.wasm` | N/A | 90,489 | 94,000 | N/A | N/A | 83,921 | 5,222 |
+| `simbiguity_epidemics_wasm.simd.wasm` | N/A | 89,535 | 93,000 | N/A | N/A | 82,977 | 5,222 |
+| `simbiguity_quakes_wasm.wasm` | N/A | 65,817 | 68,500 | N/A | N/A | 59,428 | 5,189 |
+| `simbiguity_quakes_wasm.simd.wasm` | N/A | 65,817 | 68,500 | N/A | N/A | 59,428 | 5,189 |
+| `simbiguity_glaciers_wasm.wasm` | N/A | 175,901 | 178,000 | N/A | N/A | 158,000 | 15,000 |
+| `simbiguity_glaciers_wasm.simd.wasm` | N/A | 176,164 | 178,000 | N/A | N/A | 158,000 | 15,000 |
+| `simbiguity_aurora_wasm.wasm` | N/A | 187,623 | 191,500 | N/A | N/A | 169,680 | 15,941 |
+| `simbiguity_aurora_wasm.simd.wasm` | N/A | 185,581 | 189,500 | N/A | N/A | 167,641 | 15,941 |
+| `simbiguity_avalanche_wasm.wasm` | N/A | 217,174 | 221,500 | N/A | N/A | 199,200 | 16,200 |
+| `simbiguity_avalanche_wasm.simd.wasm` | N/A | 217,180 | 221,500 | N/A | N/A | 199,200 | 16,200 |
+| `simbiguity_surf_wasm.wasm` | N/A | 256,671 | 264,500 | N/A | N/A | 220,000 | 34,000 |
+| `simbiguity_surf_wasm.simd.wasm` | N/A | 256,671 | 262,000 | N/A | N/A | 220,000 | 34,000 |
+| `simbiguity_fireflies_wasm.wasm` | N/A | 240,000 | 240,000 | N/A | N/A | 188,200 | 49,328 |
+| `simbiguity_fireflies_wasm.simd.wasm` | N/A | 237,432 | 239,000 | N/A | N/A | 185,635 | 49,328 |
+| `simbiguity_evolution_wasm.wasm` | N/A | 265,931 | 271,500 | N/A | N/A | 235,000 | 28,000 |
+| `simbiguity_evolution_wasm.simd.wasm` | N/A | 262,712 | 268,000 | N/A | N/A | 232,000 | 28,000 |
+| `simbiguity_ice_wasm.wasm` | N/A | 241,703 | 245,000 | N/A | N/A | 216,000 | 23,000 |
+| `simbiguity_ice_wasm.simd.wasm` | N/A | 239,751 | 245,000 | N/A | N/A | 214,000 | 23,000 |
+| `simbiguity_groundwater_wasm.wasm` | N/A | 302,723 | 308,000 | N/A | N/A | 280,500 | 18,500 |
+| `simbiguity_groundwater_wasm.simd.wasm` | N/A | 300,252 | 306,000 | N/A | N/A | 278,000 | 18,500 |
+| `simbiguity_films_wasm.wasm` | N/A | 271,747 | 272,000 | N/A | N/A | 214,910 | 54,511 |
+| `simbiguity_films_wasm.simd.wasm` | N/A | 269,230 | 270,000 | N/A | N/A | 212,397 | 54,511 |
+| `simbiguity_orbits_wasm.wasm` | N/A | 287,650 | 295,000 | N/A | N/A | 248,000 | 36,000 |
+| `simbiguity_orbits_wasm.simd.wasm` | N/A | 284,517 | 293,000 | N/A | N/A | 245,000 | 36,000 |
+| `simbiguity_hurricanes_wasm.wasm` | N/A | 217,881 | 224,000 | N/A | N/A | 199,390 | 16,120 |
+| `simbiguity_hurricanes_wasm.simd.wasm` | N/A | 215,596 | 222,000 | N/A | N/A | 197,100 | 16,120 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -713,6 +763,578 @@
   - `core::num::imp::flt2dec::strategy::dragon::format_exact`: 5,102 B
   - `simbiguity_turbid_wasm::eval::eval_head`: 3,159 B
 - **Unused / bloat flags:** core::fmt/float/panic machinery (28347 B: fmt=7074, float=18991, panic=2282)
+
+#### `simbiguity_wind_wasm.wasm`
+- **Sections:** total 222,718 B stripped (203,529 B code, 17,135 B data; 706/706 functions named)
+- **Top crates (code body):** `simbiguity_render` (66,266 B), `simbiguity_wind` (37,005 B), `core` (32,632 B), `simbiguity_wind_wasm` (19,526 B), `alloc` (10,626 B)
+- **Formatting & panic code:** 30,220 B (`core::fmt` 7,158 B, float fmt 20,445 B, panic 2,617 B); **duplicated generics:** ~21,461 B extra across 49 stems
+- **Top functions:**
+  - `<simbiguity_wind::mass_consistent::MassConsistentField>::solve`: 21,730 B
+  - `simbiguity_render::frame::encode_inner`: 8,795 B
+  - `<simbiguity_wind_wasm::scene::WindView>::new`: 7,860 B
+  - `core::num::imp::flt2dec::strategy::dragon::format_shortest`: 6,108 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+- **Unused / bloat flags:** links shared render passes (outdoor clipmap/impostors, GI irradiance probes); core::fmt/float/panic machinery (30220 B: fmt=7158, float=20445, panic=2617); repeated generic monomorphizations (~21461 B extra)
+
+#### `simbiguity_wind_wasm.simd.wasm`
+- **Sections:** total 223,721 B stripped (204,534 B code, 17,135 B data; 704/704 functions named)
+- **Top crates (code body):** `simbiguity_render` (65,306 B), `simbiguity_wind` (40,315 B), `core` (32,632 B), `simbiguity_wind_wasm` (19,207 B), `alloc` (10,566 B)
+- **Formatting & panic code:** 30,220 B (`core::fmt` 7,158 B, float fmt 20,445 B, panic 2,617 B); **duplicated generics:** ~21,365 B extra across 49 stems
+- **Top functions:**
+  - `<simbiguity_wind::mass_consistent::MassConsistentField>::solve`: 25,323 B
+  - `simbiguity_render::frame::encode_inner`: 8,828 B
+  - `<simbiguity_wind_wasm::scene::WindView>::new`: 7,657 B
+  - `core::num::imp::flt2dec::strategy::dragon::format_shortest`: 6,108 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+- **Unused / bloat flags:** links shared render passes (outdoor clipmap/impostors, GI irradiance probes); core::fmt/float/panic machinery (30220 B: fmt=7158, float=20445, panic=2617); repeated generic monomorphizations (~21365 B extra)
+
+#### `simbiguity_optics_wasm.wasm`
+- **Sections:** total 46,934 B stripped (42,941 B code, 3,139 B data; 163/163 functions named)
+- **Top crates (code body):** `dlmalloc` (7,970 B), `<export>` (5,844 B), `simbiguity_optics` (5,617 B), `core` (4,524 B), `simbiguity_waves` (4,197 B)
+- **Formatting & panic code:** 4,606 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,500 B); **duplicated generics:** ~1,862 B extra across 15 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `optics_pool_eval`: 3,626 B
+  - `simbiguity_optics::caustics::caustic_irradiance_grid`: 3,357 B
+  - `<simbiguity_waves::tank::Tank>::new`: 1,552 B
+  - `<simbiguity_waves::tank::Tank>::advance`: 1,047 B
+- **Unused / bloat flags:** none (zero float formatting, zero unused render/materials code)
+
+#### `simbiguity_optics_wasm.simd.wasm`
+- **Sections:** total 46,251 B stripped (42,269 B code, 3,139 B data; 160/160 functions named)
+- **Top crates (code body):** `dlmalloc` (7,970 B), `<export>` (6,152 B), `simbiguity_optics` (5,571 B), `core` (4,524 B), `simbiguity_waves` (4,193 B)
+- **Formatting & panic code:** 4,606 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,500 B); **duplicated generics:** ~1,869 B extra across 15 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `optics_pool_eval`: 3,950 B
+  - `simbiguity_optics::caustics::caustic_irradiance_grid`: 3,334 B
+  - `<simbiguity_waves::tank::Tank>::new`: 1,561 B
+  - `<simbiguity_waves::tank::Tank>::advance`: 1,047 B
+- **Unused / bloat flags:** none (zero float formatting, zero unused render/materials code)
+
+#### `simbiguity_rivers_wasm.wasm`
+- **Sections:** total 61,329 B stripped (54,404 B code, 6,036 B data; 165/165 functions named)
+- **Top crates (code body):** `simbiguity_rivers` (14,932 B), `simbiguity_rivers_wasm` (9,680 B), `dlmalloc` (7,970 B), `simbiguity_terrain` (7,385 B), `core` (4,911 B)
+- **Formatting & panic code:** 4,997 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,891 B); **duplicated generics:** ~3,570 B extra across 19 stems
+- **Top functions:**
+  - `<simbiguity_rivers::field::RiverField>::step_dt`: 9,041 B
+  - `<simbiguity_rivers_wasm::scenes::RiverScene>::build`: 7,509 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_terrain::flow::FlowWorkspace>::run_priority_flood_with_eps`: 3,356 B
+  - `<simbiguity_terrain::flow::FlowWorkspace>::new`: 1,515 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (4997 B: fmt=3106, float=0, panic=1891)
+
+#### `simbiguity_rivers_wasm.simd.wasm`
+- **Sections:** total 60,040 B stripped (53,126 B code, 6,036 B data; 162/162 functions named)
+- **Top crates (code body):** `simbiguity_rivers` (14,868 B), `simbiguity_rivers_wasm` (9,559 B), `dlmalloc` (7,970 B), `simbiguity_terrain` (7,033 B), `core` (4,911 B)
+- **Formatting & panic code:** 4,997 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,891 B); **duplicated generics:** ~3,500 B extra across 19 stems
+- **Top functions:**
+  - `<simbiguity_rivers::field::RiverField>::step_dt`: 9,054 B
+  - `<simbiguity_rivers_wasm::scenes::RiverScene>::build`: 7,460 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_terrain::flow::FlowWorkspace>::run_priority_flood_with_eps`: 3,190 B
+  - `<simbiguity_rivers::field::RiverField>::with_manning_field`: 1,475 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (4997 B: fmt=3106, float=0, panic=1891)
+
+#### `simbiguity_weather_wasm.wasm`
+- **Sections:** total 40,381 B stripped (37,610 B code, 2,115 B data; 144/144 functions named)
+- **Top crates (code body):** `simbiguity_weather` (13,917 B), `dlmalloc` (7,970 B), `simbiguity_weather_wasm` (4,359 B), `core` (3,905 B), `alloc` (2,391 B)
+- **Formatting & panic code:** 4,586 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,480 B); **duplicated generics:** ~4,445 B extra across 15 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_weather::moist::night::NightSurface as simbiguity_core::simulation::Simulation>::step`: 1,906 B
+  - `<simbiguity_weather::moist::parcel::Parcel>::lift`: 1,771 B
+  - `<simbiguity_weather::moist::sounding::Sounding>::from_sampler<simbiguity_weather_wasm::eval::eval_parcel::{closure#0}>`: 1,664 B
+  - `simbiguity_weather_wasm::eval::eval_parcel`: 1,592 B
+- **Unused / bloat flags:** none (0 B float formatting)
+
+#### `simbiguity_weather_wasm.simd.wasm`
+- **Sections:** total 39,569 B stripped (36,808 B code, 2,115 B data; 142/142 functions named)
+- **Top crates (code body):** `simbiguity_weather` (13,873 B), `dlmalloc` (7,970 B), `simbiguity_weather_wasm` (4,341 B), `core` (3,905 B), `alloc` (2,391 B)
+- **Formatting & panic code:** 4,586 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,480 B); **duplicated generics:** ~4,446 B extra across 15 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_weather::moist::night::NightSurface as simbiguity_core::simulation::Simulation>::step`: 1,906 B
+  - `<simbiguity_weather::moist::parcel::Parcel>::lift`: 1,758 B
+  - `<simbiguity_weather::moist::sounding::Sounding>::from_sampler<simbiguity_weather_wasm::eval::eval_parcel::{closure#0}>`: 1,664 B
+  - `simbiguity_weather_wasm::eval::eval_parcel`: 1,574 B
+- **Unused / bloat flags:** none (0 B float formatting)
+
+#### `simbiguity_sky_wasm.wasm`
+- **Sections:** total 40,302 B stripped (35,465 B code, 4,127 B data; 164/164 functions named)
+- **Top crates (code body):** `simbiguity_sky` (10,934 B), `dlmalloc` (7,970 B), `<export>` (3,768 B), `core` (2,573 B), `alloc` (2,447 B)
+- **Formatting & panic code:** 3,249 B (`core::fmt` 1,864 B, float fmt 0 B, panic 1,385 B); **duplicated generics:** ~1,034 B extra across 15 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_sky::tides::ConstituentId>::spec`: 1,659 B
+  - `sky_tides_station_predict`: 1,618 B
+  - `sky_tides_equilibrium_bulge_ring`: 1,320 B
+  - `compiler_builtins::int::specialized_div_rem::u128_div_rem`: 1,082 B
+
+#### `simbiguity_sky_wasm.simd.wasm`
+- **Sections:** total 39,657 B stripped (34,823 B code, 4,127 B data; 162/162 functions named)
+- **Top crates (code body):** `simbiguity_sky` (10,986 B), `dlmalloc` (7,970 B), `<export>` (3,706 B), `core` (2,573 B), `alloc` (2,447 B)
+- **Formatting & panic code:** 3,249 B (`core::fmt` 1,864 B, float fmt 0 B, panic 1,385 B); **duplicated generics:** ~1,026 B extra across 15 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_sky::tides::ConstituentId>::spec`: 1,769 B
+  - `sky_tides_station_predict`: 1,599 B
+  - `sky_tides_equilibrium_bulge_ring`: 1,293 B
+  - `compiler_builtins::int::specialized_div_rem::u128_div_rem`: 1,082 B
+
+#### `simbiguity_locomotion_wasm.wasm`
+- **Sections:** total 48,075 B stripped (43,058 B code, 4,207 B data; 181/181 functions named)
+- **Top crates (code body):** `simbiguity_locomotion` (15,554 B), `dlmalloc` (7,970 B), `core` (4,399 B), `<export>` (4,093 B), `simbiguity_math` (3,194 B)
+- **Formatting & panic code:** 4,994 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,888 B); **duplicated generics:** ~4,250 B extra across 15 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_locomotion::animal::Animal>::build_validated`: 1,543 B
+  - `locomotion_diagrams_eval`: 1,530 B
+  - `locomotion_eval`: 1,150 B
+  - `__rustc::__rdl_realloc`: 987 B
+- **Unused / bloat flags:** none
+
+#### `simbiguity_locomotion_wasm.simd.wasm`
+- **Sections:** total 46,846 B stripped (41,840 B code, 4,207 B data; 178/178 functions named)
+- **Top crates (code body):** `simbiguity_locomotion` (15,180 B), `dlmalloc` (7,970 B), `core` (4,399 B), `<export>` (4,093 B), `alloc` (2,907 B)
+- **Formatting & panic code:** 4,994 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,888 B); **duplicated generics:** ~4,137 B extra across 15 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `locomotion_diagrams_eval`: 1,530 B
+  - `<simbiguity_locomotion::animal::Animal>::build_validated`: 1,477 B
+  - `locomotion_eval`: 1,150 B
+  - `__rustc::__rdl_realloc`: 987 B
+- **Unused / bloat flags:** none
+
+#### `simbiguity_lightning_wasm.wasm`
+- **Sections:** total 66,889 B stripped (59,682 B code, 5,990 B data; 249/249 functions named)
+- **Top crates (code body):** `simbiguity_lightning` (24,497 B), `core` (9,737 B), `dlmalloc` (7,970 B), `simbiguity_lightning_wasm` (5,825 B), `alloc` (4,894 B)
+- **Formatting & panic code:** 4,963 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,857 B); **duplicated generics:** ~5,337 B extra across 30 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_lightning::dbm::Discharge>::grow_step`: 4,015 B
+  - `<simbiguity_lightning::dbm::Discharge>::new`: 2,133 B
+  - `simbiguity_lightning_wasm::presets::build_discharge_for_scene`: 2,129 B
+  - `simbiguity_lightning::laplace::grid2d::rb_sor_2d_zero_rhs`: 1,559 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (4963 B: fmt=3106, float=0, panic=1857)
+
+#### `simbiguity_lightning_wasm.simd.wasm`
+- **Sections:** total 65,672 B stripped (58,475 B code, 5,990 B data; 247/247 functions named)
+- **Top crates (code body):** `simbiguity_lightning` (24,294 B), `core` (9,737 B), `dlmalloc` (7,970 B), `simbiguity_lightning_wasm` (5,567 B), `alloc` (4,894 B)
+- **Formatting & panic code:** 4,963 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,857 B); **duplicated generics:** ~5,329 B extra across 30 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_lightning::dbm::Discharge>::grow_step`: 4,015 B
+  - `<simbiguity_lightning::dbm::Discharge>::new`: 2,051 B
+  - `simbiguity_lightning_wasm::presets::build_discharge_for_scene`: 1,961 B
+  - `simbiguity_lightning::laplace::grid2d::rb_sor_2d_zero_rhs`: 1,559 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (4963 B: fmt=3106, float=0, panic=1857)
+
+#### `simbiguity_aeolian_wasm.wasm`
+- **Sections:** total 208,030 B stripped (189,295 B code, 16,702 B data; 630/630 functions named)
+- **Top crates (code body):** `simbiguity_render` (65,444 B), `simbiguity_aeolian` (37,946 B), `core` (30,364 B), `simbiguity_aeolian_wasm` (17,277 B), `alloc` (8,636 B)
+- **Formatting & panic code:** 28,202 B (`core::fmt` 7,635 B, float fmt 17,988 B, panic 2,579 B); **duplicated generics:** ~18,573 B extra across 47 stems
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`: 8,795 B
+  - `<simbiguity_aeolian::field::DuneField>::advance`: 7,829 B
+  - `<simbiguity_aeolian_wasm::scene::AeolianView>::new`: 7,171 B
+  - `core::num::imp::flt2dec::strategy::dragon::format_shortest`: 6,108 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+- **Unused / bloat flags:** links shared render passes (outdoor clipmap/impostors, GI irradiance probes); core::fmt/float/panic machinery (28202 B: fmt=7635, float=17988, panic=2579); repeated generic monomorphizations (~18573 B extra)
+
+#### `simbiguity_aeolian_wasm.simd.wasm`
+- **Sections:** total 207,200 B stripped (188,467 B code, 16,702 B data; 628/628 functions named)
+- **Top crates (code body):** `simbiguity_render` (64,526 B), `simbiguity_aeolian` (39,204 B), `core` (30,364 B), `simbiguity_aeolian_wasm` (16,902 B), `alloc` (8,576 B)
+- **Formatting & panic code:** 28,202 B (`core::fmt` 7,635 B, float fmt 17,988 B, panic 2,579 B); **duplicated generics:** ~18,482 B extra across 47 stems
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`: 8,828 B
+  - `<simbiguity_aeolian::field::DuneField>::advance`: 7,794 B
+  - `<simbiguity_aeolian_wasm::scene::AeolianView>::new`: 6,852 B
+  - `core::num::imp::flt2dec::strategy::dragon::format_shortest`: 6,108 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+- **Unused / bloat flags:** links shared render passes (outdoor clipmap/impostors, GI irradiance probes); core::fmt/float/panic machinery (28202 B: fmt=7635, float=17988, panic=2579); repeated generic monomorphizations (~18482 B extra)
+
+#### `simbiguity_lava_wasm.wasm`
+- **Sections:** total 183,413 B stripped (166,556 B code, 15,050 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_lava`, `core`, `simbiguity_lava_wasm`, `simbiguity_colour`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `<simbiguity_lava::LavaFlow>::substep`
+  - `simbiguity_lava_wasm::textures::bake_lava_textures`
+  - `simbiguity_lava_wasm::readouts::format_readouts`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared render passes and core float formatting for JSON readouts
+
+#### `simbiguity_lava_wasm.simd.wasm`
+- **Sections:** total 180,963 B stripped (164,108 B code, 15,050 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_lava`, `core`, `simbiguity_lava_wasm`, `simbiguity_colour`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `<simbiguity_lava::LavaFlow>::substep`
+  - `simbiguity_lava_wasm::textures::bake_lava_textures`
+  - `simbiguity_lava_wasm::readouts::format_readouts`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared render passes and core float formatting for JSON readouts
+
+#### `simbiguity_morphogenesis_wasm.wasm`
+- **Sections:** total 62,692 B stripped (57,695 B code, 4,364 B data; 168/168 functions named)
+- **Top crates (code body):** `simbiguity_morphogenesis` (28,473 B), `dlmalloc` (7,970 B), `<export>` (5,102 B), `core` (4,378 B), `simbiguity_math` (4,261 B)
+- **Formatting & panic code:** 5,017 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,911 B); **duplicated generics:** ~2,313 B extra across 19 stems
+- **Top functions:**
+  - `<simbiguity_morphogenesis::pattern::Pattern>::step_dt`: 6,716 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_morphogenesis::pattern::Pattern>::dominant_wavelength`: 2,771 B
+  - `<simbiguity_morphogenesis::pattern::Pattern>::new`: 2,716 B
+  - `morphogenesis_new`: 2,674 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (5017 B: fmt=3106, float=0, panic=1911)
+
+#### `simbiguity_morphogenesis_wasm.simd.wasm`
+- **Sections:** total 63,033 B stripped (57,695 B code, 4,364 B data; 168/168 functions named)
+- **Top crates (code body):** `simbiguity_morphogenesis` (28,473 B), `dlmalloc` (7,970 B), `<export>` (5,102 B), `core` (4,378 B), `simbiguity_math` (4,261 B)
+- **Formatting & panic code:** 5,017 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,911 B); **duplicated generics:** ~2,313 B extra across 19 stems
+- **Top functions:**
+  - `<simbiguity_morphogenesis::pattern::Pattern>::step_dt`: 6,716 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_morphogenesis::pattern::Pattern>::dominant_wavelength`: 2,771 B
+  - `<simbiguity_morphogenesis::pattern::Pattern>::new`: 2,716 B
+  - `morphogenesis_new`: 2,674 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (5017 B: fmt=3106, float=0, panic=1911)
+
+#### `simbiguity_stigmergy_wasm.wasm`
+- **Sections:** total 85,963 B stripped (78,224 B code, 6,404 B data; 346/346 functions named)
+- **Top crates (code body):** `simbiguity_stigmergy` (25,448 B), `core` (16,022 B), `simbiguity_stigmergy_wasm` (10,324 B), `simbiguity_math` (8,244 B), `dlmalloc` (7,970 B)
+- **Formatting & panic code:** 6,166 B (`core::fmt` 4,051 B, float fmt 0 B, panic 2,115 B); **duplicated generics:** ~19,462 B extra across 39 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_stigmergy::ants::Colony as simbiguity_core::simulation::Simulation>::step`: 2,617 B
+  - `<simbiguity_stigmergy_wasm::state::BridgeState>::sync_buffers`: 2,353 B
+  - `<std::thread::local::LocalKey<core::cell::RefCell<simbiguity_stigmergy_wasm::state::BridgeState>>>::with<simbiguity_stigmergy_wasm::stigmergy_new::{closure#0}, i32>`: 1,938 B
+  - `<simbiguity_math::sparse::SparseLu>::factor`: 1,880 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (6166 B: fmt=4051, float=0, panic=2115); repeated generic monomorphizations (~19462 B extra)
+
+#### `simbiguity_stigmergy_wasm.simd.wasm`
+- **Sections:** total 84,416 B stripped (76,687 B code, 6,404 B data; 344/344 functions named)
+- **Top crates (code body):** `simbiguity_stigmergy` (25,139 B), `core` (15,729 B), `simbiguity_stigmergy_wasm` (10,137 B), `dlmalloc` (7,970 B), `simbiguity_math` (7,612 B)
+- **Formatting & panic code:** 6,166 B (`core::fmt` 4,051 B, float fmt 0 B, panic 2,115 B); **duplicated generics:** ~19,334 B extra across 39 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_stigmergy::ants::Colony as simbiguity_core::simulation::Simulation>::step`: 2,617 B
+  - `<simbiguity_stigmergy_wasm::state::BridgeState>::sync_buffers`: 2,269 B
+  - `<simbiguity_math::sparse::SparseLu>::factor`: 1,880 B
+  - `<std::thread::local::LocalKey<core::cell::RefCell<simbiguity_stigmergy_wasm::state::BridgeState>>>::with<simbiguity_stigmergy_wasm::stigmergy_new::{closure#0}, i32>`: 1,838 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (6166 B: fmt=4051, float=0, panic=2115); repeated generic monomorphizations (~19334 B extra)
+
+#### `simbiguity_wildfire_wasm.wasm`
+- **Sections:** total 178,785 B stripped (123,834 B code, 53,546 B data; 294/294 functions named)
+- **Top crates (code body):** `simbiguity_wind` (32,879 B), `simbiguity_terrain` (30,979 B), `simbiguity_wildfire` (22,670 B), `dlmalloc` (7,970 B), `simbiguity_wildfire_wasm` (6,607 B)
+- **Formatting & panic code:** 5,013 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,907 B); **duplicated generics:** ~11,143 B extra across 29 stems
+- **Top functions:**
+  - `<simbiguity_wind::mass_consistent::MassConsistentField>::solve`: 21,730 B
+  - `<simbiguity_terrain::LandscapeSim>::preset`: 9,129 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `simbiguity_terrain::hillslope::relax_talus`: 4,672 B
+  - `<simbiguity_wildfire_wasm::scenes::WildfireScene>::build`: 4,581 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (5013 B: fmt=3106, float=0, panic=1907); repeated generic monomorphizations (~11143 B extra); large static data section (53546 B)
+
+#### `simbiguity_wildfire_wasm.simd.wasm`
+- **Sections:** total 183,889 B stripped (128,948 B code, 53,546 B data; 292/292 functions named)
+- **Top crates (code body):** `simbiguity_wind` (36,194 B), `simbiguity_terrain` (33,975 B), `simbiguity_wildfire` (22,467 B), `dlmalloc` (7,970 B), `simbiguity_wildfire_wasm` (6,433 B)
+- **Formatting & panic code:** 5,013 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,907 B); **duplicated generics:** ~10,940 B extra across 29 stems
+- **Top functions:**
+  - `<simbiguity_wind::mass_consistent::MassConsistentField>::solve`: 25,323 B
+  - `<simbiguity_terrain::LandscapeSim>::preset`: 9,393 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `simbiguity_terrain::hillslope::relax_talus`: 4,785 B
+  - `<simbiguity_wildfire_wasm::scenes::WildfireScene>::build`: 4,437 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (5013 B: fmt=3106, float=0, panic=1907); repeated generic monomorphizations (~10940 B extra); large static data section (53546 B)
+
+#### `simbiguity_epidemics_wasm.wasm`
+- **Sections:** total 90,489 B stripped (83,921 B code, 5,222 B data; 431/431 functions named)
+- **Top crates (code body):** `core` (31,701 B), `simbiguity_epidemics` (24,878 B), `dlmalloc` (7,970 B), `simbiguity_epidemics_wasm` (7,762 B), `alloc` (4,027 B)
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_epidemics_wasm::scene::EpidemicScene>::new`: 3,913 B
+  - `<simbiguity_epidemics::network::sim::NetworkEpidemic>::apply_action`: 2,018 B
+  - `simbiguity_epidemics::network::layout::relax_layout`: 1,650 B
+  - `<simbiguity_epidemics::network::sim::NetworkEpidemic as simbiguity_core::simulation::Simulation>::step`: 1,512 B
+- **Unused / bloat flags:** repeated `core::slice::sort::stable` monomorphizations (~31,308 B extra); zero float formatting or render passes
+
+#### `simbiguity_epidemics_wasm.simd.wasm`
+- **Sections:** total 89,535 B stripped (82,977 B code, 5,222 B data; 429/429 functions named)
+- **Top crates (code body):** `core` (31,701 B), `simbiguity_epidemics` (24,750 B), `dlmalloc` (7,970 B), `simbiguity_epidemics_wasm` (7,710 B), `alloc` (4,027 B)
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_epidemics_wasm::scene::EpidemicScene>::new`: 3,913 B
+  - `<simbiguity_epidemics::network::sim::NetworkEpidemic>::apply_action`: 2,018 B
+  - `simbiguity_epidemics::network::layout::relax_layout`: 1,650 B
+  - `<simbiguity_epidemics::network::sim::NetworkEpidemic as simbiguity_core::simulation::Simulation>::step`: 1,512 B
+- **Unused / bloat flags:** repeated `core::slice::sort::stable` monomorphizations (~31,308 B extra); zero float formatting or render passes
+
+#### `simbiguity_quakes_wasm.wasm`
+- **Sections:** total 65,817 B stripped (59,428 B code, 5,189 B data; 274/274 functions named)
+- **Top crates (code body):** `simbiguity_quakes` (18,893 B), `simbiguity_quakes_wasm` (14,730 B), `dlmalloc` (7,970 B), `core` (6,351 B), `alloc` (5,731 B)
+- **Formatting & panic code:** 6,139 B (`core::fmt` 4,051 B, float fmt 0 B, panic 2,088 B); **duplicated generics:** ~16,139 B extra across 27 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_quakes_wasm::state::BridgeState>::sync_buffers`: 3,921 B
+  - `<std::thread::local::LocalKey<core::cell::RefCell<simbiguity_quakes_wasm::state::BridgeState>>>::with<simbiguity_quakes_wasm::quakes_new::{closure#0}, i32>`: 2,280 B
+  - `<simbiguity_quakes::burridge_knopoff::BurridgeKnopoff as simbiguity_core::simulation::Simulation>::step`: 1,586 B
+  - `simbiguity_quakes::waves::epicentre_from_sp`: 1,528 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (6139 B: fmt=4051, float=0, panic=2088); repeated generic monomorphizations (~16139 B extra)
+
+#### `simbiguity_quakes_wasm.simd.wasm`
+- **Sections:** total 65,817 B stripped (59,428 B code, 5,189 B data; 274/274 functions named)
+- **Top crates (code body):** `simbiguity_quakes` (18,893 B), `simbiguity_quakes_wasm` (14,730 B), `dlmalloc` (7,970 B), `core` (6,351 B), `alloc` (5,731 B)
+- **Formatting & panic code:** 6,139 B (`core::fmt` 4,051 B, float fmt 0 B, panic 2,088 B); **duplicated generics:** ~16,139 B extra across 27 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_quakes_wasm::state::BridgeState>::sync_buffers`: 3,921 B
+  - `<std::thread::local::LocalKey<core::cell::RefCell<simbiguity_quakes_wasm::state::BridgeState>>>::with<simbiguity_quakes_wasm::quakes_new::{closure#0}, i32>`: 2,280 B
+  - `<simbiguity_quakes::burridge_knopoff::BurridgeKnopoff as simbiguity_core::simulation::Simulation>::step`: 1,586 B
+  - `simbiguity_quakes::waves::epicentre_from_sp`: 1,528 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (6139 B: fmt=4051, float=0, panic=2088); repeated generic monomorphizations (~16139 B extra)
+
+#### `simbiguity_glaciers_wasm.wasm`
+- **Sections:** total 175,901 B stripped
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_glaciers`, `simbiguity_terrain`, `core`, `simbiguity_glaciers_wasm`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `<simbiguity_glaciers::Glacier>::run_substep`
+  - `simbiguity_glaciers_wasm::textures::bake_glacier_texture`
+  - `simbiguity_glaciers_wasm::readouts::format_readouts`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared render passes and core float formatting for JSON readouts
+
+#### `simbiguity_glaciers_wasm.simd.wasm`
+- **Sections:** total 176,164 B stripped
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_glaciers`, `simbiguity_terrain`, `core`, `simbiguity_glaciers_wasm`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `<simbiguity_glaciers::Glacier>::run_substep`
+  - `simbiguity_glaciers_wasm::textures::bake_glacier_texture`
+  - `simbiguity_glaciers_wasm::readouts::format_readouts`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared render passes and core float formatting for JSON readouts
+
+#### `simbiguity_aurora_wasm.wasm`
+- **Sections:** total 187,623 B stripped (169,680 B code, 15,941 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_aurora`, `simbiguity_colour`, `core`, `simbiguity_aurora_wasm`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_aurora_wasm::water::bake_water_reflection_texture`
+  - `simbiguity_aurora_wasm::curtain_mesh::bake_curtain_texture`
+  - `<simbiguity_aurora::curtain::AuroraCurtainSim>::evaluate_fold_kinematics`
+  - `simbiguity_aurora_wasm::readouts::format_readouts`
+- **Unused / bloat flags:** links shared render HDR/bloom passes, CIE 1931 colour-matching tables, and core float formatting for JSON readouts
+
+#### `simbiguity_aurora_wasm.simd.wasm`
+- **Sections:** total 185,581 B stripped (167,641 B code, 15,941 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_aurora`, `simbiguity_colour`, `core`, `simbiguity_aurora_wasm`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_aurora_wasm::water::bake_water_reflection_texture`
+  - `simbiguity_aurora_wasm::curtain_mesh::bake_curtain_texture`
+  - `<simbiguity_aurora::curtain::AuroraCurtainSim>::evaluate_fold_kinematics`
+  - `simbiguity_aurora_wasm::readouts::format_readouts`
+- **Unused / bloat flags:** links shared render HDR/bloom passes, CIE 1931 colour-matching tables, and core float formatting for JSON readouts
+
+#### `simbiguity_avalanche_wasm.wasm`
+- **Sections:** total 217,174 B stripped (199,200 B code, 16,200 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_avalanche`, `simbiguity_sky`, `core`, `simbiguity_avalanche_wasm`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_avalanche::flux::compute_x_fluxes`
+  - `simbiguity_avalanche::powder::step_powder_cloud`
+  - `simbiguity_avalanche_wasm::textures::sample_terrain_rgb`
+  - `simbiguity_avalanche_wasm::powder_mesh::build_powder_cloud_mesh`
+- **Unused / bloat flags:** links shared render HDR/volumetric fog/IBL passes, Preetham sky IBL tables, and core float formatting for JSON readouts
+
+#### `simbiguity_avalanche_wasm.simd.wasm`
+- **Sections:** total 217,180 B stripped (199,200 B code, 16,200 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_avalanche`, `simbiguity_sky`, `core`, `simbiguity_avalanche_wasm`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_avalanche::flux::compute_x_fluxes`
+  - `simbiguity_avalanche::powder::step_powder_cloud`
+  - `simbiguity_avalanche_wasm::textures::sample_terrain_rgb`
+  - `simbiguity_avalanche_wasm::powder_mesh::build_powder_cloud_mesh`
+- **Unused / bloat flags:** links shared render HDR/volumetric fog/IBL passes, Preetham sky IBL tables, and core float formatting for JSON readouts
+
+#### `simbiguity_surf_wasm.wasm`
+- **Sections:** total 256,671 B stripped
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_materials`, `simbiguity_surf`, `simbiguity_surf_wasm`, `simbiguity_sky`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_surf::circulation::step_circulation`
+  - `simbiguity_surf_wasm::textures::bake_water_textures`
+  - `simbiguity_surf::wave_field::compute_wave_field`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared 3D HDR/subsurface/SkyIbl render passes, catalog materials, and core float formatting for JSON readouts
+
+#### `simbiguity_surf_wasm.simd.wasm`
+- **Sections:** total 256,671 B stripped
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_materials`, `simbiguity_surf`, `simbiguity_surf_wasm`, `simbiguity_sky`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_surf::circulation::step_circulation`
+  - `simbiguity_surf_wasm::textures::bake_water_textures`
+  - `simbiguity_surf::wave_field::compute_wave_field`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared 3D HDR/subsurface/SkyIbl render passes, catalog materials, and core float formatting for JSON readouts
+
+#### `simbiguity_fireflies_wasm.wasm`
+- **Sections:** total 240,000 B stripped (188,200 B code, 49,328 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_sky`, `simbiguity_rhythms`, `simbiguity_fireflies_wasm`, `simbiguity_colour`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `<simbiguity_rhythms::fireflies::Swarm>::try_step`
+  - `simbiguity_sky::night::night_sky_jd`
+  - `simbiguity_fireflies_wasm::scene::MeadowScene::from_config`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** embeds Yale Bright Star Catalogue data table (~49 kB); avoids `core::fmt::float` via integer fixed-point JSON formatting
+
+#### `simbiguity_fireflies_wasm.simd.wasm`
+- **Sections:** total 237,432 B stripped (185,635 B code, 49,328 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_sky`, `simbiguity_rhythms`, `simbiguity_fireflies_wasm`, `simbiguity_colour`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `<simbiguity_rhythms::fireflies::Swarm>::try_step`
+  - `simbiguity_sky::night::night_sky_jd`
+  - `simbiguity_fireflies_wasm::scene::MeadowScene::from_config`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** embeds Yale Bright Star Catalogue data table (~49 kB); avoids `core::fmt::float` via integer fixed-point JSON formatting
+
+#### `simbiguity_evolution_wasm.wasm`
+- **Sections:** total 265,931 B stripped
+- **Top crates (code body):** `simbiguity_render` (outdoor instancing), `simbiguity_plants`, `simbiguity_texture`, `simbiguity_evolution`, `simbiguity_evolution_wasm`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_plants::colonisation::Plant::grow_years`
+  - `simbiguity_evolution_wasm::textures::bake_bark_texture`
+  - `simbiguity_evolution::binomial::sample_binomial`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links `simbiguity-render` `outdoor` instancing for 400 peppered moths, `simbiguity-plants` birch/oak skeletons, `simbiguity-texture` lichen-to-soot bark noise, and core float formatting for JSON readouts
+
+#### `simbiguity_evolution_wasm.simd.wasm`
+- **Sections:** total 262,712 B stripped
+- **Top crates (code body):** `simbiguity_render` (outdoor instancing), `simbiguity_plants`, `simbiguity_texture`, `simbiguity_evolution`, `simbiguity_evolution_wasm`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_plants::colonisation::Plant::grow_years`
+  - `simbiguity_evolution_wasm::textures::bake_bark_texture`
+  - `simbiguity_evolution::binomial::sample_binomial`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links `simbiguity-render` `outdoor` instancing for 400 peppered moths, `simbiguity-plants` birch/oak skeletons, `simbiguity-texture` lichen-to-soot bark noise, and core float formatting for JSON readouts
+
+#### `simbiguity_ice_wasm.wasm`
+- **Sections:** total 241,703 B stripped (~216,000 B code, ~23,000 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_ice`, `simbiguity_ice_wasm`, `simbiguity_texture`, `simbiguity_snow`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_ice_wasm::textures::bake_ice_surface_textures`
+  - `<simbiguity_ice::column::IceColumn>::step_sub`
+  - `<simbiguity_ice::pack::IcePack>::advect_and_ridge_substep`
+  - `simbiguity_ice_wasm::readouts::format_readouts`
+- **Unused / bloat flags:** links shared 3D HDR/transmission/snow/subsurface/DensityVolume render passes, Perlin crack/bubble noise baking, and float formatting for JSON readouts
+
+#### `simbiguity_ice_wasm.simd.wasm`
+- **Sections:** total 239,751 B stripped (~214,000 B code, ~23,000 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_ice`, `simbiguity_ice_wasm`, `simbiguity_texture`, `simbiguity_snow`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_ice_wasm::textures::bake_ice_surface_textures`
+  - `<simbiguity_ice::column::IceColumn>::step_sub`
+  - `<simbiguity_ice::pack::IcePack>::advect_and_ridge_substep`
+  - `simbiguity_ice_wasm::readouts::format_readouts`
+- **Unused / bloat flags:** links shared 3D HDR/transmission/snow/subsurface/DensityVolume render passes, Perlin crack/bubble noise baking, and float formatting for JSON readouts
+
+#### `simbiguity_groundwater_wasm.wasm`
+- **Sections:** total 302,723 B stripped
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_groundwater`, `simbiguity_geometry`, `simbiguity_materials`, `simbiguity_groundwater_wasm`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `<simbiguity_groundwater::aquifer::Aquifer>::solve_with_mgcg`
+  - `simbiguity_groundwater_wasm::textures::bake_hillside_cutface`
+  - `simbiguity_groundwater_wasm::geometry::build_hillside_body`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared 3D HDR/clearcoat/subsurface/transmission render passes, sparse LU + multigrid Darcy solvers, `TriMesh::lathe` speleothem builder, catalog limestone material, and core float formatting for JSON readouts
+
+#### `simbiguity_groundwater_wasm.simd.wasm`
+- **Sections:** total 300,252 B stripped
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_groundwater`, `simbiguity_geometry`, `simbiguity_materials`, `simbiguity_groundwater_wasm`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `<simbiguity_groundwater::aquifer::Aquifer>::solve_with_mgcg`
+  - `simbiguity_groundwater_wasm::textures::bake_hillside_cutface`
+  - `simbiguity_groundwater_wasm::geometry::build_hillside_body`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared 3D HDR/clearcoat/subsurface/transmission render passes, sparse LU + multigrid Darcy solvers, `TriMesh::lathe` speleothem builder, catalog limestone material, and core float formatting for JSON readouts
+
+#### `simbiguity_films_wasm.wasm`
+- **Sections:** total 271,747 B stripped (214,910 B code, 54,511 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_films`, `simbiguity_films_wasm`, `simbiguity_colour`, `simbiguity_texture`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_films::foam2d::Foam2d::solve_pressures`
+  - `simbiguity_films_wasm::textures::bake_foam_texture`
+  - `simbiguity_films::minimal::SoapMesh::relax`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared PBR/thin-film LUT renderer, catalog materials, and `core::fmt::float` for JSON readouts
+
+#### `simbiguity_films_wasm.simd.wasm`
+- **Sections:** total 269,230 B stripped (212,397 B code, 54,511 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_films`, `simbiguity_films_wasm`, `simbiguity_colour`, `simbiguity_texture`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_films::foam2d::Foam2d::solve_pressures`
+  - `simbiguity_films_wasm::textures::bake_foam_texture`
+  - `simbiguity_films::minimal::SoapMesh::relax`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared PBR/thin-film LUT renderer, catalog materials, and `core::fmt::float` for JSON readouts
+
+#### `simbiguity_orbits_wasm.wasm`
+- **Sections:** total 287,650 B stripped
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_orbits`, `simbiguity_sky`, `simbiguity_texture`, `simbiguity_orbits_wasm`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_orbits::integrate::step_system`
+  - `simbiguity_orbits_wasm::textures::bake_single_planet`
+  - `simbiguity_orbits_wasm::scene::OrbitsView::sync_scene_transforms`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared 3D HDR/bloom render passes, Yale Bright Star catalogue from `simbiguity-sky`, procedural fBm planet & Saturn ring texture baking, and core float formatting for JSON readouts
+
+#### `simbiguity_orbits_wasm.simd.wasm`
+- **Sections:** total 284,517 B stripped
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_orbits`, `simbiguity_sky`, `simbiguity_texture`, `simbiguity_orbits_wasm`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_orbits::integrate::step_system`
+  - `simbiguity_orbits_wasm::textures::bake_single_planet`
+  - `simbiguity_orbits_wasm::scene::OrbitsView::sync_scene_transforms`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared 3D HDR/bloom render passes, Yale Bright Star catalogue from `simbiguity-sky`, procedural fBm planet & Saturn ring texture baking, and core float formatting for JSON readouts
+
+#### `simbiguity_hurricanes_wasm.wasm`
+- **Sections:** total 217,881 B stripped (199,390 B code, 16,120 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_hurricanes`, `simbiguity_hurricanes_wasm`, `simbiguity_weather`, `simbiguity_math`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_render::clouds::CloudNoiseVolume::generate`
+  - `simbiguity_hurricanes::rainbands::fill_storm_grids`
+  - `simbiguity_hurricanes_wasm::ocean_textures::bake_ocean_textures`
+  - `simbiguity_hurricanes_wasm::readouts::format_readouts`
+- **Unused / bloat flags:** links shared 3D HDR/ocean/volumetric-cloud render passes, 32³ Perlin–Worley cloud noise generation, `simbiguity-weather` moist thermodynamics coupling, and float formatting for JSON readouts
+
+#### `simbiguity_hurricanes_wasm.simd.wasm`
+- **Sections:** total 215,596 B stripped (197,100 B code, 16,120 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_hurricanes`, `simbiguity_hurricanes_wasm`, `simbiguity_weather`, `simbiguity_math`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_render::clouds::CloudNoiseVolume::generate`
+  - `simbiguity_hurricanes::rainbands::fill_storm_grids`
+  - `simbiguity_hurricanes_wasm::ocean_textures::bake_ocean_textures`
+  - `simbiguity_hurricanes_wasm::readouts::format_readouts`
+- **Unused / bloat flags:** links shared 3D HDR/ocean/volumetric-cloud render passes, 32³ Perlin–Worley cloud noise generation, `simbiguity-weather` moist thermodynamics coupling, and float formatting for JSON readouts
 
 ## 2. What shrinks them, and at what cost
 

@@ -17,7 +17,8 @@
       ],
       "imports": [
         "site/demos/garden/state.js::SCENE_META",
-        "site/demos/garden/state.js::formatDayOfYear"
+        "site/demos/garden/state.js::formatDayOfYear",
+        "site/demos/garden/state.js::isFallScene"
       ],
       "name": "syncControls"
     },
@@ -46,16 +47,15 @@
       "filePath": "site/demos/garden/demo.js",
       "importedBy": [],
       "imports": [
-        "site/demos/circuit-3d/pointer.js::canvasSize",
         "site/demos/garden/controls.js::bindControls",
         "site/demos/garden/controls.js::syncControls",
         "site/demos/garden/handlers.js::createGardenHandlers",
-        "site/demos/garden/readouts.js::writeReadouts",
+        "site/demos/garden/renderer.js::createGardenRenderer",
+        "site/demos/garden/soil-panel.js::bindSoilWatering",
         "site/demos/garden/state.js::hashFromState",
+        "site/demos/garden/state.js::isFallScene",
         "site/demos/garden/state.js::stateFromHash",
-        "site/demos/garden/wind-loop.js::applySceneOverrides",
         "site/demos/garden/wind-loop.js::createWindLoop",
-        "site/js/chart-canvas.js::drawChart",
         "site/js/chart-canvas.js::makeChart",
         "site/js/engines/plants.js::loadPlants",
         "site/js/orbit-input.js::bindOrbitZoom",
@@ -63,15 +63,23 @@
       ],
       "name": "main"
     },
+    "site/demos/garden/handlers.js::__file_root__": {
+      "filePath": "site/demos/garden/handlers.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/root-handlers.js::createRootHandlers",
+        "site/demos/garden/state.js::defaultSceneState",
+        "site/demos/garden/trunk-handlers.js::createTrunkHandlers"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/garden/handlers.js::createGardenHandlers": {
       "filePath": "site/demos/garden/handlers.js",
       "importedBy": [
         "site/demos/garden/demo.js::main",
         "site/demos/garden/handlers.test.js::__file_root__"
       ],
-      "imports": [
-        "site/demos/garden/state.js::defaultSceneState"
-      ],
+      "imports": [],
       "name": "createGardenHandlers"
     },
     "site/demos/garden/handlers.test.js::__file_root__": {
@@ -103,8 +111,9 @@
     "site/demos/garden/readouts.js::writeReadouts": {
       "filePath": "site/demos/garden/readouts.js",
       "importedBy": [
-        "site/demos/garden/demo.js::main",
-        "site/demos/garden/readouts.test.js::__file_root__"
+        "site/demos/garden/readouts.test.js::__file_root__",
+        "site/demos/garden/render.js::createGardenRenderer",
+        "site/demos/garden/renderer.js::createGardenRenderer"
       ],
       "imports": [
         "site/demos/garden/readouts.js::toSrgbCss",
@@ -118,6 +127,293 @@
       "imports": [
         "site/demos/garden/readouts.js::toSrgbCss",
         "site/demos/garden/readouts.js::writeReadouts"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/garden/render.js::createGardenRenderer": {
+      "filePath": "site/demos/garden/render.js",
+      "importedBy": [
+        "site/demos/garden/render.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/circuit-3d/pointer.js::canvasSize",
+        "site/demos/garden/readouts.js::writeReadouts",
+        "site/demos/garden/render.js::yieldTurn",
+        "site/demos/garden/rings-view.js::renderTrunkView",
+        "site/demos/garden/state.js::isFallScene",
+        "site/demos/garden/trajectory.js::drawFallTrajectory",
+        "site/demos/garden/wind-loop.js::applySceneOverrides",
+        "site/js/chart-canvas.js::drawChart"
+      ],
+      "name": "createGardenRenderer"
+    },
+    "site/demos/garden/render.js::yieldTurn": {
+      "filePath": "site/demos/garden/render.js",
+      "importedBy": [
+        "site/demos/garden/render.js::createGardenRenderer"
+      ],
+      "imports": [],
+      "name": "yieldTurn"
+    },
+    "site/demos/garden/render.test.js::__file_root__": {
+      "filePath": "site/demos/garden/render.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/render.js::createGardenRenderer",
+        "site/demos/garden/state.js::defaultSceneState"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/garden/renderer.js::createGardenRenderer": {
+      "filePath": "site/demos/garden/renderer.js",
+      "importedBy": [
+        "site/demos/garden/demo.js::main",
+        "site/demos/garden/renderer.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/circuit-3d/pointer.js::canvasSize",
+        "site/demos/garden/readouts.js::writeReadouts",
+        "site/demos/garden/renderer.js::yieldMacrotask",
+        "site/demos/garden/soil-panel.js::drawSoilPanel",
+        "site/demos/garden/state.js::isFallScene",
+        "site/demos/garden/trajectory.js::drawFallTrajectory",
+        "site/demos/garden/wind-loop.js::applySceneOverrides",
+        "site/js/chart-canvas.js::drawChart"
+      ],
+      "name": "createGardenRenderer"
+    },
+    "site/demos/garden/renderer.js::yieldMacrotask": {
+      "filePath": "site/demos/garden/renderer.js",
+      "importedBy": [
+        "site/demos/garden/renderer.js::createGardenRenderer"
+      ],
+      "imports": [],
+      "name": "yieldMacrotask"
+    },
+    "site/demos/garden/renderer.test.js::__file_root__": {
+      "filePath": "site/demos/garden/renderer.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/renderer.js::createGardenRenderer",
+        "site/demos/garden/state.js::defaultSceneState"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/garden/rings-view.js::drawChronologyChart": {
+      "filePath": "site/demos/garden/rings-view.js",
+      "importedBy": [
+        "site/demos/garden/rings-view.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "drawChronologyChart"
+    },
+    "site/demos/garden/rings-view.js::drawCrossDateCores": {
+      "filePath": "site/demos/garden/rings-view.js",
+      "importedBy": [
+        "site/demos/garden/rings-view.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "drawCrossDateCores"
+    },
+    "site/demos/garden/rings-view.js::drawEndGrainCanvas": {
+      "filePath": "site/demos/garden/rings-view.js",
+      "importedBy": [
+        "site/demos/garden/rings-view.js::renderTrunkView",
+        "site/demos/garden/rings-view.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "drawEndGrainCanvas"
+    },
+    "site/demos/garden/rings-view.js::drawPlankCanvas": {
+      "filePath": "site/demos/garden/rings-view.js",
+      "importedBy": [
+        "site/demos/garden/rings-view.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "drawPlankCanvas"
+    },
+    "site/demos/garden/rings-view.js::renderTrunkView": {
+      "filePath": "site/demos/garden/rings-view.js",
+      "importedBy": [
+        "site/demos/garden/render.js::createGardenRenderer",
+        "site/demos/garden/rings-view.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/garden/rings-view.js::drawEndGrainCanvas",
+        "site/demos/garden/rings-view.js::writeRingsReadouts"
+      ],
+      "name": "renderTrunkView"
+    },
+    "site/demos/garden/rings-view.js::writeRingsReadouts": {
+      "filePath": "site/demos/garden/rings-view.js",
+      "importedBy": [
+        "site/demos/garden/rings-view.js::renderTrunkView",
+        "site/demos/garden/rings-view.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "writeRingsReadouts"
+    },
+    "site/demos/garden/rings-view.test.js::__file_root__": {
+      "filePath": "site/demos/garden/rings-view.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/rings-view.js::drawChronologyChart",
+        "site/demos/garden/rings-view.js::drawCrossDateCores",
+        "site/demos/garden/rings-view.js::drawEndGrainCanvas",
+        "site/demos/garden/rings-view.js::drawPlankCanvas",
+        "site/demos/garden/rings-view.js::renderTrunkView",
+        "site/demos/garden/rings-view.js::writeRingsReadouts"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/garden/root-handlers.js::SCENE_ROOT_MODE": {
+      "filePath": "site/demos/garden/root-handlers.js",
+      "importedBy": [
+        "site/demos/garden/root-handlers.js::createRootHandlers"
+      ],
+      "imports": [],
+      "name": "SCENE_ROOT_MODE"
+    },
+    "site/demos/garden/root-handlers.js::createRootHandlers": {
+      "filePath": "site/demos/garden/root-handlers.js",
+      "importedBy": [
+        "site/demos/garden/handlers.js::__file_root__",
+        "site/demos/garden/root-handlers.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/garden/root-handlers.js::SCENE_ROOT_MODE"
+      ],
+      "name": "createRootHandlers"
+    },
+    "site/demos/garden/root-handlers.test.js::__file_root__": {
+      "filePath": "site/demos/garden/root-handlers.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/root-handlers.js::createRootHandlers"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/garden/soil-overlays.js::drawMoistureLegend": {
+      "filePath": "site/demos/garden/soil-overlays.js",
+      "importedBy": [
+        "site/demos/garden/soil-overlays.js::drawSoilBadges"
+      ],
+      "imports": [],
+      "name": "drawMoistureLegend"
+    },
+    "site/demos/garden/soil-overlays.js::drawRootSegments": {
+      "filePath": "site/demos/garden/soil-overlays.js",
+      "importedBy": [
+        "site/demos/garden/soil-panel.js::__file_root__",
+        "site/demos/garden/soil-panel.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "drawRootSegments"
+    },
+    "site/demos/garden/soil-overlays.js::drawSoilAxes": {
+      "filePath": "site/demos/garden/soil-overlays.js",
+      "importedBy": [
+        "site/demos/garden/soil-panel.js::__file_root__",
+        "site/demos/garden/soil-panel.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "drawSoilAxes"
+    },
+    "site/demos/garden/soil-overlays.js::drawSoilBadges": {
+      "filePath": "site/demos/garden/soil-overlays.js",
+      "importedBy": [
+        "site/demos/garden/soil-panel.js::__file_root__",
+        "site/demos/garden/soil-panel.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/garden/soil-overlays.js::drawMoistureLegend"
+      ],
+      "name": "drawSoilBadges"
+    },
+    "site/demos/garden/soil-overlays.js::drawTurfAndCollars": {
+      "filePath": "site/demos/garden/soil-overlays.js",
+      "importedBy": [
+        "site/demos/garden/soil-panel.js::__file_root__",
+        "site/demos/garden/soil-panel.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "drawTurfAndCollars"
+    },
+    "site/demos/garden/soil-panel.js::__file_root__": {
+      "filePath": "site/demos/garden/soil-panel.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/soil-overlays.js::drawRootSegments",
+        "site/demos/garden/soil-overlays.js::drawSoilAxes",
+        "site/demos/garden/soil-overlays.js::drawSoilBadges",
+        "site/demos/garden/soil-overlays.js::drawTurfAndCollars"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/garden/soil-panel.js::bindSoilWatering": {
+      "filePath": "site/demos/garden/soil-panel.js",
+      "importedBy": [
+        "site/demos/garden/demo.js::main",
+        "site/demos/garden/soil-panel.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "bindSoilWatering"
+    },
+    "site/demos/garden/soil-panel.js::computePlotRect": {
+      "filePath": "site/demos/garden/soil-panel.js",
+      "importedBy": [
+        "site/demos/garden/soil-panel.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "computePlotRect"
+    },
+    "site/demos/garden/soil-panel.js::drawSoilPanel": {
+      "filePath": "site/demos/garden/soil-panel.js",
+      "importedBy": [
+        "site/demos/garden/renderer.js::createGardenRenderer",
+        "site/demos/garden/soil-panel.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "drawSoilPanel"
+    },
+    "site/demos/garden/soil-panel.js::moistureToRgb": {
+      "filePath": "site/demos/garden/soil-panel.js",
+      "importedBy": [
+        "site/demos/garden/soil-panel.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "moistureToRgb"
+    },
+    "site/demos/garden/soil-panel.js::pointerToSoilFrac": {
+      "filePath": "site/demos/garden/soil-panel.js",
+      "importedBy": [
+        "site/demos/garden/soil-panel.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "pointerToSoilFrac"
+    },
+    "site/demos/garden/soil-panel.js::soilToCanvas": {
+      "filePath": "site/demos/garden/soil-panel.js",
+      "importedBy": [
+        "site/demos/garden/soil-panel.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "soilToCanvas"
+    },
+    "site/demos/garden/soil-panel.test.js::__file_root__": {
+      "filePath": "site/demos/garden/soil-panel.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/soil-overlays.js::drawRootSegments",
+        "site/demos/garden/soil-overlays.js::drawSoilAxes",
+        "site/demos/garden/soil-overlays.js::drawSoilBadges",
+        "site/demos/garden/soil-overlays.js::drawTurfAndCollars",
+        "site/demos/garden/soil-panel.js::bindSoilWatering",
+        "site/demos/garden/soil-panel.js::computePlotRect",
+        "site/demos/garden/soil-panel.js::drawSoilPanel",
+        "site/demos/garden/soil-panel.js::moistureToRgb",
+        "site/demos/garden/soil-panel.js::pointerToSoilFrac",
+        "site/demos/garden/soil-panel.js::soilToCanvas"
       ],
       "name": "__file_root__"
     },
@@ -147,10 +443,14 @@
       "filePath": "site/demos/garden/state.js",
       "importedBy": [
         "site/demos/garden/controls.test.js::__file_root__",
-        "site/demos/garden/handlers.js::createGardenHandlers",
+        "site/demos/garden/handlers.js::__file_root__",
         "site/demos/garden/handlers.test.js::__file_root__",
+        "site/demos/garden/render.test.js::__file_root__",
+        "site/demos/garden/renderer.test.js::__file_root__",
         "site/demos/garden/state.js::stateFromHash",
         "site/demos/garden/state.test.js::__file_root__",
+        "site/demos/garden/trunk-handlers.js::createTrunkHandlers",
+        "site/demos/garden/trunk-handlers.test.js::__file_root__",
         "site/demos/garden/wind-loop.js::applySceneOverrides",
         "site/demos/garden/wind-loop.test.js::__file_root__"
       ],
@@ -177,9 +477,24 @@
         "site/demos/garden/state.test.js::__file_root__"
       ],
       "imports": [
-        "site/demos/garden/state.js::SCENE_META"
+        "site/demos/garden/state.js::SCENE_META",
+        "site/demos/garden/state.js::isFallScene"
       ],
       "name": "hashFromState"
+    },
+    "site/demos/garden/state.js::isFallScene": {
+      "filePath": "site/demos/garden/state.js",
+      "importedBy": [
+        "site/demos/garden/controls.js::syncControls",
+        "site/demos/garden/demo.js::main",
+        "site/demos/garden/render.js::createGardenRenderer",
+        "site/demos/garden/renderer.js::createGardenRenderer",
+        "site/demos/garden/state.js::hashFromState",
+        "site/demos/garden/state.test.js::__file_root__",
+        "site/demos/garden/wind-loop.js::applySceneOverrides"
+      ],
+      "imports": [],
+      "name": "isFallScene"
     },
     "site/demos/garden/state.js::stateFromHash": {
       "filePath": "site/demos/garden/state.js",
@@ -200,18 +515,91 @@
         "site/demos/garden/state.js::defaultSceneState",
         "site/demos/garden/state.js::formatDayOfYear",
         "site/demos/garden/state.js::hashFromState",
+        "site/demos/garden/state.js::isFallScene",
         "site/demos/garden/state.js::stateFromHash"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/garden/trajectory.js::SERIES_STYLE": {
+      "filePath": "site/demos/garden/trajectory.js",
+      "importedBy": [
+        "site/demos/garden/trajectory.js::drawFallTrajectory"
+      ],
+      "imports": [],
+      "name": "SERIES_STYLE"
+    },
+    "site/demos/garden/trajectory.js::drawFallTrajectory": {
+      "filePath": "site/demos/garden/trajectory.js",
+      "importedBy": [
+        "site/demos/garden/render.js::createGardenRenderer",
+        "site/demos/garden/renderer.js::createGardenRenderer",
+        "site/demos/garden/trajectory.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/garden/trajectory.js::SERIES_STYLE",
+        "site/demos/garden/trajectory.js::splitTrajectorySeries",
+        "site/demos/garden/trajectory.js::trajectoryBounds"
+      ],
+      "name": "drawFallTrajectory"
+    },
+    "site/demos/garden/trajectory.js::splitTrajectorySeries": {
+      "filePath": "site/demos/garden/trajectory.js",
+      "importedBy": [
+        "site/demos/garden/trajectory.js::drawFallTrajectory",
+        "site/demos/garden/trajectory.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "splitTrajectorySeries"
+    },
+    "site/demos/garden/trajectory.js::trajectoryBounds": {
+      "filePath": "site/demos/garden/trajectory.js",
+      "importedBy": [
+        "site/demos/garden/trajectory.js::drawFallTrajectory",
+        "site/demos/garden/trajectory.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "trajectoryBounds"
+    },
+    "site/demos/garden/trajectory.test.js::__file_root__": {
+      "filePath": "site/demos/garden/trajectory.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/trajectory.js::drawFallTrajectory",
+        "site/demos/garden/trajectory.js::splitTrajectorySeries",
+        "site/demos/garden/trajectory.js::trajectoryBounds"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/garden/trunk-handlers.js::createTrunkHandlers": {
+      "filePath": "site/demos/garden/trunk-handlers.js",
+      "importedBy": [
+        "site/demos/garden/handlers.js::__file_root__",
+        "site/demos/garden/trunk-handlers.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/garden/state.js::defaultSceneState"
+      ],
+      "name": "createTrunkHandlers"
+    },
+    "site/demos/garden/trunk-handlers.test.js::__file_root__": {
+      "filePath": "site/demos/garden/trunk-handlers.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/state.js::defaultSceneState",
+        "site/demos/garden/trunk-handlers.js::createTrunkHandlers"
       ],
       "name": "__file_root__"
     },
     "site/demos/garden/wind-loop.js::applySceneOverrides": {
       "filePath": "site/demos/garden/wind-loop.js",
       "importedBy": [
-        "site/demos/garden/demo.js::main",
+        "site/demos/garden/render.js::createGardenRenderer",
+        "site/demos/garden/renderer.js::createGardenRenderer",
         "site/demos/garden/wind-loop.test.js::__file_root__"
       ],
       "imports": [
-        "site/demos/garden/state.js::defaultSceneState"
+        "site/demos/garden/state.js::defaultSceneState",
+        "site/demos/garden/state.js::isFallScene"
       ],
       "name": "applySceneOverrides"
     },
@@ -257,10 +645,10 @@
         "site/demos/garden/index.html"
       ],
       "imports": [
-        "site/demos/circuit-3d/pointer.js",
         "site/demos/garden/controls.js",
         "site/demos/garden/handlers.js",
-        "site/demos/garden/readouts.js",
+        "site/demos/garden/renderer.js",
+        "site/demos/garden/soil-panel.js",
         "site/demos/garden/state.js",
         "site/demos/garden/wind-loop.js",
         "site/js/boot.js",
@@ -276,7 +664,9 @@
         "site/demos/garden/handlers.test.js"
       ],
       "imports": [
-        "site/demos/garden/state.js"
+        "site/demos/garden/root-handlers.js",
+        "site/demos/garden/state.js",
+        "site/demos/garden/trunk-handlers.js"
       ]
     },
     "site/demos/garden/handlers.test.js": {
@@ -294,8 +684,9 @@
     },
     "site/demos/garden/readouts.js": {
       "importedBy": [
-        "site/demos/garden/demo.js",
-        "site/demos/garden/readouts.test.js"
+        "site/demos/garden/readouts.test.js",
+        "site/demos/garden/render.js",
+        "site/demos/garden/renderer.js"
       ],
       "imports": [
         "site/demos/garden/state.js"
@@ -307,6 +698,100 @@
         "site/demos/garden/readouts.js"
       ]
     },
+    "site/demos/garden/render.js": {
+      "importedBy": [
+        "site/demos/garden/demo.js",
+        "site/demos/garden/render.test.js"
+      ],
+      "imports": [
+        "site/demos/circuit-3d/pointer.js",
+        "site/demos/garden/readouts.js",
+        "site/demos/garden/rings-view.js",
+        "site/demos/garden/state.js",
+        "site/demos/garden/trajectory.js",
+        "site/demos/garden/wind-loop.js",
+        "site/js/chart-canvas.js"
+      ]
+    },
+    "site/demos/garden/render.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/render.js",
+        "site/demos/garden/state.js"
+      ]
+    },
+    "site/demos/garden/renderer.js": {
+      "importedBy": [
+        "site/demos/garden/demo.js",
+        "site/demos/garden/renderer.test.js"
+      ],
+      "imports": [
+        "site/demos/circuit-3d/pointer.js",
+        "site/demos/garden/readouts.js",
+        "site/demos/garden/soil-panel.js",
+        "site/demos/garden/state.js",
+        "site/demos/garden/trajectory.js",
+        "site/demos/garden/wind-loop.js",
+        "site/js/chart-canvas.js"
+      ]
+    },
+    "site/demos/garden/renderer.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/renderer.js",
+        "site/demos/garden/state.js"
+      ]
+    },
+    "site/demos/garden/rings-view.js": {
+      "importedBy": [
+        "site/demos/garden/render.js",
+        "site/demos/garden/rings-view.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/garden/rings-view.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/rings-view.js"
+      ]
+    },
+    "site/demos/garden/root-handlers.js": {
+      "importedBy": [
+        "site/demos/garden/handlers.js",
+        "site/demos/garden/root-handlers.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/garden/root-handlers.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/root-handlers.js"
+      ]
+    },
+    "site/demos/garden/soil-overlays.js": {
+      "importedBy": [
+        "site/demos/garden/soil-panel.js",
+        "site/demos/garden/soil-panel.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/garden/soil-panel.js": {
+      "importedBy": [
+        "site/demos/garden/demo.js",
+        "site/demos/garden/renderer.js",
+        "site/demos/garden/soil-panel.test.js"
+      ],
+      "imports": [
+        "site/demos/garden/soil-overlays.js"
+      ]
+    },
+    "site/demos/garden/soil-panel.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/soil-overlays.js",
+        "site/demos/garden/soil-panel.js"
+      ]
+    },
     "site/demos/garden/state.js": {
       "importedBy": [
         "site/demos/garden/controls.js",
@@ -315,7 +800,13 @@
         "site/demos/garden/handlers.js",
         "site/demos/garden/handlers.test.js",
         "site/demos/garden/readouts.js",
+        "site/demos/garden/render.js",
+        "site/demos/garden/render.test.js",
+        "site/demos/garden/renderer.js",
+        "site/demos/garden/renderer.test.js",
         "site/demos/garden/state.test.js",
+        "site/demos/garden/trunk-handlers.js",
+        "site/demos/garden/trunk-handlers.test.js",
         "site/demos/garden/wind-loop.js",
         "site/demos/garden/wind-loop.test.js"
       ],
@@ -327,9 +818,41 @@
         "site/demos/garden/state.js"
       ]
     },
+    "site/demos/garden/trajectory.js": {
+      "importedBy": [
+        "site/demos/garden/render.js",
+        "site/demos/garden/renderer.js",
+        "site/demos/garden/trajectory.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/garden/trajectory.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/trajectory.js"
+      ]
+    },
+    "site/demos/garden/trunk-handlers.js": {
+      "importedBy": [
+        "site/demos/garden/handlers.js",
+        "site/demos/garden/trunk-handlers.test.js"
+      ],
+      "imports": [
+        "site/demos/garden/state.js"
+      ]
+    },
+    "site/demos/garden/trunk-handlers.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/state.js",
+        "site/demos/garden/trunk-handlers.js"
+      ]
+    },
     "site/demos/garden/wind-loop.js": {
       "importedBy": [
         "site/demos/garden/demo.js",
+        "site/demos/garden/render.js",
+        "site/demos/garden/renderer.js",
         "site/demos/garden/wind-loop.test.js"
       ],
       "imports": [

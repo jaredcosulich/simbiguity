@@ -1,0 +1,14 @@
+[[capability]]
+name = "Flames bend and gutter in a draught"
+description = "A draught pushes the rising flame gas sideways: a candle leans atan(u/w) ≈ 40° downwind in a 0.5 m/s draught from an opened door, flickers more deeply in the gusts, and blows out above about 2 m/s. A lamp's chimney shields its flame."
+demo = "demos/flames/#scene=door&door=open"
+model = "Lean toward atan(u/w), w = √(g·H·ΔT/T) the buoyant rise speed, followed with a lag of H/w; the air speed is passed in by the caller (the fluids engine), here a door's draught building over 2 s."
+assumptions = [
+    "The flame as a single leaning column; no detailed shape.",
+    "The door's draught is a stand-in for the fluids engine.",
+]
+valid_range = "Air speeds below the blow-out speed."
+references = [
+    { title = "Cetegen & Ahmed, Combustion and Flame 93 (1993)", url = "https://doi.org/10.1016/0010-2180(93)90084-E" },
+]
+proves = ["flicker::tests", "flame_scenes::tests"]

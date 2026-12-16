@@ -131,7 +131,7 @@
       "file": "xtask/src/acceptance_tests.rs",
       "format": "cargo",
       "key": "acceptance_tests::tests::cargo_doc_warnings",
-      "line": 74,
+      "line": 146,
       "registeredAt": "2026-12-07T01:18:29.909511573+00:00",
       "runner": "cargo"
     },
@@ -140,7 +140,7 @@
       "file": "xtask/src/acceptance_tests.rs",
       "format": "cargo",
       "key": "acceptance_tests::tests::doc_warnings_counts_each_warning_once",
-      "line": 123,
+      "line": 195,
       "registeredAt": "2026-12-07T01:18:29.909511573+00:00",
       "runner": "cargo"
     },
@@ -149,8 +149,15 @@
       "file": "xtask/src/acceptance_tests.rs",
       "format": "cargo",
       "key": "acceptance_tests::tests::examples_build_and_run",
-      "line": 96,
+      "line": 168,
       "registeredAt": "2026-12-07T01:18:29.909511573+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Under `cargo llvm-cov` the plain-cargo helper strips every variable that would make a nested build instrumented (above all the `RUSTC_WRAPPER` cargo does not fingerprint), and outside coverage it leaves the caller's environment alone, so a developer's own `RUSTFLAGS` still apply. Both builds share `target/xtask-checks`.",
+      "format": "cargo",
+      "key": "acceptance_tests::tests::plain_cargo_strips_coverage_wrapper_only_under_coverage",
+      "registeredAt": "2026-12-16T18:23:08Z",
       "runner": "cargo"
     },
     {
@@ -21261,7 +21268,7 @@
       "file": "crates/simbiguity-wind-wasm/tests/native_abi.rs",
       "format": "cargo",
       "key": "native_release_lib_size_wind",
-      "line": 119,
+      "line": 152,
       "registeredAt": "2026-12-15T17:25:34.550322263+00:00",
       "runner": "cargo"
     },
@@ -21272,6 +21279,13 @@
       "key": "native_smoke_c_fingerprint",
       "line": 87,
       "registeredAt": "2026-12-15T17:10:21.830163679+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Coverage runs (`cargo llvm-cov`) instrument every process they start, through `RUSTC_WRAPPER` (cargo-llvm-cov 0.8) or `RUSTFLAGS=\"-C instrument-coverage\"`. A staticlib built that way calls into LLVM's profiler runtime, which a plain C program does not link, so the smoke test used to fail only under coverage. The script must build the library a C host would really get. Here the wrapper points nowhere, so the build only succeeds if the script drops it as it should.",
+      "format": "cargo",
+      "key": "native_smoke_ignores_inherited_coverage_flags",
+      "registeredAt": "2026-12-16T18:23:08Z",
       "runner": "cargo"
     },
     {
@@ -31525,7 +31539,7 @@
       "file": "xtask/src/simd_tests.rs",
       "format": "cargo",
       "key": "simd_tests::tests::cloth_64x64_simd_speedup",
-      "line": 723,
+      "line": 722,
       "registeredAt": "2026-12-08T14:03:08.330236133+00:00",
       "runner": "cargo"
     },
@@ -31534,7 +31548,7 @@
       "file": "xtask/src/simd_tests.rs",
       "format": "cargo",
       "key": "simd_tests::tests::granular_deterministic_native_matches_wasm",
-      "line": 740,
+      "line": 739,
       "registeredAt": "2026-12-09T14:01:59.873984877+00:00",
       "runner": "cargo"
     },
@@ -31543,7 +31557,7 @@
       "file": "xtask/src/simd_tests.rs",
       "format": "cargo",
       "key": "simd_tests::tests::poisson_64_cubed_simd_speedup",
-      "line": 690,
+      "line": 689,
       "registeredAt": "2026-12-08T14:03:08.330236133+00:00",
       "runner": "cargo"
     },
@@ -31552,7 +31566,7 @@
       "file": "xtask/src/simd_tests.rs",
       "format": "cargo",
       "key": "simd_tests::tests::poisson_mgpcg_64_speedup",
-      "line": 706,
+      "line": 705,
       "registeredAt": "2026-12-08T19:12:35.567688791+00:00",
       "runner": "cargo"
     },
@@ -31579,7 +31593,7 @@
       "file": "xtask/src/simd_tests.rs",
       "format": "cargo",
       "key": "simd_tests::tests::wood_512_simd_speedup",
-      "line": 674,
+      "line": 673,
       "registeredAt": "2026-12-08T14:03:08.330236133+00:00",
       "runner": "cargo"
     },
@@ -58044,7 +58058,7 @@
       "file": "crates/simbiguity-rhythms-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::abi_version_and_kuramoto_eval_and_live",
-      "line": 419,
+      "line": 430,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
       "runner": "cargo"
     },
@@ -58974,7 +58988,7 @@
       "file": "crates/simbiguity-rhythms-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::cortex_and_wilson_cowan_eval_and_validation",
-      "line": 473,
+      "line": 486,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
       "runner": "cargo"
     },
@@ -59514,7 +59528,7 @@
       "file": "crates/simbiguity-rhythms-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::fireflies_eval_live_and_torch_pulse_validation",
-      "line": 499,
+      "line": 513,
       "registeredAt": "2026-12-14T21:58:22.817623697+00:00",
       "runner": "cargo"
     },
@@ -60773,7 +60787,7 @@
       "file": "crates/simbiguity-rhythms-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::pair_eval_and_live_in_phase_and_anti_phase",
-      "line": 447,
+      "line": 459,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
       "runner": "cargo"
     },
@@ -62700,7 +62714,7 @@
       "file": "crates/simbiguity-rhythms-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_size_rhythms",
-      "line": 528,
+      "line": 543,
       "registeredAt": "2026-12-11T19:32:29.514934940+00:00",
       "runner": "cargo"
     },
@@ -65221,7 +65235,7 @@
       "file": "xtask/src/walk_path.rs",
       "format": "cargo",
       "key": "walk_path::tests::p99_ratio_catches_the_rare_slow_frame",
-      "line": 98,
+      "line": 102,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -65230,7 +65244,7 @@
       "file": "xtask/src/walk_path.rs",
       "format": "cargo",
       "key": "walk_path::tests::p99_ratio_of_free_frames_is_infinite",
-      "line": 109,
+      "line": 113,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -65239,7 +65253,7 @@
       "file": "xtask/src/walk_path.rs",
       "format": "cargo",
       "key": "walk_path::tests::quantile_of_nothing_is_zero",
-      "line": 90,
+      "line": 94,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -65248,7 +65262,7 @@
       "file": "xtask/src/walk_path.rs",
       "format": "cargo",
       "key": "walk_path::tests::quantile_picks_the_nearest_rank",
-      "line": 78,
+      "line": 82,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -65257,7 +65271,7 @@
       "file": "xtask/src/walk_path.rs",
       "format": "cargo",
       "key": "walk_path::tests::walk_path_p99_frame_ratio",
-      "line": 120,
+      "line": 124,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },

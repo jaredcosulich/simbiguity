@@ -1,4 +1,0 @@
----
-section: added
----
-- **Moist air thermodynamics (`simbiguity-weather`, `simbiguity-weather-wasm`, `site/demos/clouds/`).** Added `moist` module with dry (`dry_lapse_rate`, 9.77 K/km) and saturated pseudo-adiabatic (`moist_lapse_rate`) lapse rates, exact iterative (`lifting_condensation_level`) and Espy (`espy_lcl`) cloud-base heights, vertical atmospheric `Sounding` profiles with `O(log N)` point queries, `Parcel::lift` returning LCL, LFC, equilibrium cloud top, CAPE, CIN and updraft speed, `NightSurface` nocturnal radiative cooling with dew, sub-zero hoar frost and radiation fog (`Simulation` + `Snapshot`), and `ClosedJar` sealed-box Magnus evaporation and lid condensation (`Simulation` + `Snapshot`), plus the `simbiguity-weather-wasm` browser bridge and interactive `site/demos/clouds/` skew-T / clear-night / sealed-jar demo.

@@ -1,4 +1,0 @@
----
-section: added
----
-- **Forest gap dynamics & ecological succession (`simbiguity-plants::forest`, `simbiguity-plants-wasm`, `site/demos/forest/`).** Added an individual-based JABOWA / SORTIE forest gap model (`Forest`, `ForestTree`, `FallenTree`, `ForestTraits`, `ForestYearRecord`, `ForestState`, `ForestInput`, `ForestSnapshot`, `beer_lambert_light`, `self_thinning_slope`) plus `SpeciesKind::Beech` (`Species::beech()`), implementing `Simulation` and `Snapshot` with Beer–Lambert canopy light attenuation coupled with `ShadowGrid`, pioneer-to-climax succession, cell-level `disturb(cells)` and circular `windthrow`, Yoda's −3/2 self-thinning, and on-demand 3D `Forest::to_plant(tree_id)` expansion; paired with 18 `plants_forest_*` WASM exports (`ForestStand` in `site/js/engines/plants.js`) and the interactive `site/demos/forest/` 500-year succession, storm-gap, and self-thinning demo.

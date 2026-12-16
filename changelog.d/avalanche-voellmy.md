@@ -1,4 +1,0 @@
----
-section: added
----
-- **Snow avalanches & granular debris flows (`simbiguity-avalanche`, `simbiguity-avalanche-wasm`, `avalanche` feature on `simbiguity`, `site/demos/avalanche/`).** Added the `#![no_std]` + `alloc` Layer-3 geophysical mass-wasting engine solving depth-averaged Voellmy-Salm and Savage-Hutter shallow granular flow over 3D terrain: Coulomb dry friction `μ`, Voellmy turbulent drag `ξ`, exact analytical steady terminal speed `v_∞`, Rankine active/passive earth-pressure coefficient `K_act/pass`, donor-scaled positivity-preserving HLL fluxes, basal snowpack entrainment, exact stick-stop runout arrest, V-shaped deflection berm reflection, and a coupled suspended powder-snow cloud implementing `Simulation` and `Snapshot`, paired with the interactive 3D alpine showcase at `site/demos/avalanche/`.

@@ -1,4 +1,0 @@
----
-section: added
----
-- **Rivers and floods (`simbiguity-rivers`, `simbiguity-rivers-wasm`, `site/demos/rivers`).** New Layer-3 `#![no_std]` shallow-water engine solving the 2D Saint-Venant equations with Audusse et al. (2004) hydrostatic reconstruction, HLL Riemann fluxes, semi-implicit Manning bed friction (Chow 1959 surface table), wetting and drying, `Simulation`/`Snapshot` support, and point queries (`depth_at`, `velocity_at`, `froude_at`, `breach`). Verified against Ritter's dam-break front speed (6.264 m/s), Belanger's hydraulic-jump depth ratio (3.772 at Fr₁ = 3), Manning's uniform velocity (1.054 m/s), lake-at-rest equilibrium (≤ 1e-12 m/s), and closed-basin volume conservation (≤ 1e-12 relative). Re-exported as `simbiguity::rivers` behind the `rivers` feature, paired with an interactive WebAssembly demo featuring valley narrows, dam breaks, hydraulic jumps below a weir, and rain-filled basins.

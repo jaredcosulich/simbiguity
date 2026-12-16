@@ -23,11 +23,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Install codeyam-editor
-        run: |
-          # Replace with whatever installs codeyam-editor in your CI.
-          # Example: cargo install --git https://github.com/your-org/codeyam-editor
-          which codeyam-editor || (echo "codeyam-editor binary not on PATH" && exit 1)
+        run: npm install -g @codeyam-editor/codeyam-editor
       - name: Verify no deferred-finalize commits
         run: |
           codeyam-editor editor verify-no-deferred-finalize \

@@ -10,6 +10,29 @@ import {
   parseHash,
 } from "./state.js";
 
+function syncPaddockControls(prefix, state) {
+  const sl = document.getElementById(`${prefix}-speed`);
+  const vl = document.getElementById(`${prefix}-speed-val`);
+  if (sl) sl.value = String(state.speed);
+  if (vl) vl.textContent = `${Number(state.speed).toFixed(2)} m/s`;
+
+  const bumpy = document.getElementById(`${prefix}-bumpy`);
+  if (bumpy) bumpy.checked = state.terrain === "bumpy";
+
+  const slowmo = document.getElementById(`${prefix}-slowmo`);
+  if (slowmo) slowmo.checked = Boolean(state.slowmo);
+
+  const follow = document.getElementById(`${prefix}-follow`);
+  if (follow) follow.checked = state.follow !== false;
+
+  const activeCam = state.cam ?? "side";
+  document
+    .querySelectorAll(`[data-panel="${prefix}"] [data-cam-preset]`)
+    .forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.camPreset === activeCam));
+    });
+}
+
 /** Synchronises tab selection, panel visibility, and active slider/select values from state. */
 export function syncTabsAndControls(state, tabButtons, sections) {
   tabButtons.forEach((btn) => {
@@ -20,24 +43,13 @@ export function syncTabsAndControls(state, tabButtons, sections) {
   });
 
   if (state.panel === "horse") {
-    const sl = document.getElementById("horse-speed");
-    const vl = document.getElementById("horse-speed-val");
-    if (sl) sl.value = String(state.speed);
-    if (vl) vl.textContent = `${state.speed.toFixed(2)} m/s`;
+    syncPaddockControls("horse", state);
     const gSel = document.getElementById("horse-gait");
     if (gSel) gSel.value = state.gait;
   } else if (state.panel === "human") {
-    const sl = document.getElementById("human-speed");
-    const vl = document.getElementById("human-speed-val");
-    if (sl) sl.value = String(state.speed);
-    if (vl) vl.textContent = `${state.speed.toFixed(2)} m/s`;
+    syncPaddockControls("human", state);
   } else if (state.panel === "dog") {
-    const sl = document.getElementById("dog-speed");
-    const vl = document.getElementById("dog-speed-val");
-    if (sl) sl.value = String(state.speed);
-    if (vl) vl.textContent = `${state.speed.toFixed(2)} m/s`;
-    const chk = document.getElementById("dog-bumpy");
-    if (chk) chk.checked = state.terrain === "bumpy";
+    syncPaddockControls("dog", state);
   } else if (state.panel === "swim") {
     const fSl = document.getElementById("swim-freq");
     const fVl = document.getElementById("swim-freq-val");
@@ -69,6 +81,8 @@ function wireTerrestrialControls(ctx) {
       const state = ctx.getState();
       state.speed = p.speed;
       state.gait = p.gait;
+      state.slowmo = Boolean(p.slowmo);
+      state.cam = p.cam ?? "side";
       state.preset = btn.dataset.horsePreset;
       ctx.onSoftChange();
     });
@@ -99,26 +113,46 @@ function wireTerrestrialControls(ctx) {
     });
   });
 
-  for (const id of ["horse-speed", "human-speed", "dog-speed"]) {
-    const sl = document.getElementById(id);
+  for (const prefix of ["horse", "human", "dog"]) {
+    const sl = document.getElementById(`${prefix}-speed`);
     sl?.addEventListener("input", () => {
       const state = ctx.getState();
       state.speed = Number(sl.value);
       state.preset = "custom";
       ctx.onSoftChange();
     });
+
+    const bumpy = document.getElementById(`${prefix}-bumpy`);
+    bumpy?.addEventListener("change", () => {
+      ctx.getState().terrain = bumpy.checked ? "bumpy" : "flat";
+      ctx.onSoftChange({ terrainChanged: true });
+    });
+
+    const slowmo = document.getElementById(`${prefix}-slowmo`);
+    slowmo?.addEventListener("change", () => {
+      ctx.getState().slowmo = slowmo.checked;
+      ctx.onSoftChange();
+    });
+
+    const follow = document.getElementById(`${prefix}-follow`);
+    follow?.addEventListener("change", () => {
+      ctx.getState().follow = follow.checked;
+      ctx.onSoftChange({ followChanged: true });
+    });
   }
+
+  document.querySelectorAll("[data-cam-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const state = ctx.getState();
+      state.cam = btn.dataset.camPreset ?? "side";
+      ctx.onSoftChange({ camChanged: true });
+    });
+  });
 
   const horseGait = document.getElementById("horse-gait");
   horseGait?.addEventListener("change", () => {
     ctx.getState().gait = horseGait.value;
     ctx.onSoftChange();
-  });
-
-  const dogBumpy = document.getElementById("dog-bumpy");
-  dogBumpy?.addEventListener("change", () => {
-    ctx.getState().terrain = dogBumpy.checked ? "bumpy" : "flat";
-    ctx.onHardChange();
   });
 }
 

@@ -7086,8 +7086,6 @@
         "xtask/src/new_engine_templates.rs::engine_lib_rs",
         "xtask/src/new_engine_templates.rs::render",
         "xtask/src/new_engine_templates_bridge.rs::bridge_cargo_toml",
-        "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_rs",
-        "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_toml",
         "xtask/src/new_engine_templates_bridge.rs::bridge_lib_rs",
         "xtask/src/new_engine_templates_bridge.rs::bridge_tests_rs",
         "xtask/src/new_engine_templates_demo.rs::site_demo_index_html",
@@ -7238,7 +7236,6 @@
     "xtask/src/new_engine.rs::run": {
       "filePath": "xtask/src/new_engine.rs",
       "importedBy": [
-        "xtask/src/main.rs::main",
         "xtask/src/main.rs::main",
         "xtask/src/new_engine.rs::parse_args"
       ],
@@ -7730,8 +7727,6 @@
         "xtask/src/new_engine_templates.rs::engine_error_rs",
         "xtask/src/new_engine_templates.rs::engine_lib_rs",
         "xtask/src/new_engine_templates_bridge.rs::bridge_cargo_toml",
-        "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_rs",
-        "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_toml",
         "xtask/src/new_engine_templates_bridge.rs::bridge_lib_rs",
         "xtask/src/new_engine_templates_bridge.rs::bridge_tests_rs",
         "xtask/src/new_engine_templates_demo.rs::site_demo_index_html",
@@ -7751,8 +7746,6 @@
       "name": "planned_new_files",
       "namedMethods": [
         "bridge_cargo_toml",
-        "bridge_determinism_rs",
-        "bridge_determinism_toml",
         "bridge_lib_rs",
         "bridge_tests_rs",
         "changelog_fragment",
@@ -7876,8 +7869,6 @@
         "xtask/src/new_engine_templates.rs::engine_error_rs",
         "xtask/src/new_engine_templates.rs::engine_lib_rs",
         "xtask/src/new_engine_templates_bridge.rs::bridge_cargo_toml",
-        "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_rs",
-        "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_toml",
         "xtask/src/new_engine_templates_bridge.rs::bridge_lib_rs",
         "xtask/src/new_engine_templates_bridge.rs::bridge_tests_rs",
         "xtask/src/new_engine_templates_demo.rs::site_demo_index_html",
@@ -12099,6 +12090,8 @@
         "crates/simbiguity-fireflies-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
+        "crates/simbiguity-locomotion/src/allometry.rs::Species",
         "crates/simbiguity-quakes-wasm/src/scene3d/mod.rs::QuakesView3d",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::Dials",
@@ -12138,7 +12131,8 @@
         "ok",
         "scene",
         "seek",
-        "set_eye_level"
+        "set_eye_level",
+        "set_speed"
       ]
     },
     "xtask/src/realism_demos.rs::build_physics_demo": {
@@ -12924,7 +12918,6 @@
     "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports": {
       "filePath": "xtask/src/realism_ground_truth_validation.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
         "xtask/src/main.rs::site_report",
         "xtask/src/realism_ground_truth.rs::__file_root__"
       ],
@@ -16118,7 +16111,6 @@
         "xtask/src/realism_ground_truth_validation.rs::build_row",
         "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports",
         "xtask/src/report.rs::Report",
-        "xtask/src/report.rs::Report",
         "xtask/src/report.rs::Report::validation",
         "xtask/src/report.rs::join_crate_validations",
         "xtask/src/report_json.rs::write_validation_json"
@@ -16715,91 +16707,9 @@
     },
     "xtask/src/report.rs::to_json": {
       "filePath": "xtask/src/report.rs",
-      "importedBy": [
-        "xtask/src/main.rs::site_report"
-      ],
-      "imports": [
-        "xtask/src/report.rs::Build",
-        "xtask/src/report.rs::Build::commit",
-        "xtask/src/report.rs::Build::committed_at",
-        "xtask/src/report.rs::Build::generated_at",
-        "xtask/src/report.rs::Build::repository",
-        "xtask/src/report.rs::CapabilityReport::assumptions",
-        "xtask/src/report.rs::CapabilityReport::demo",
-        "xtask/src/report.rs::CapabilityReport::description",
-        "xtask/src/report.rs::CapabilityReport::krate",
-        "xtask/src/report.rs::CapabilityReport::model",
-        "xtask/src/report.rs::CapabilityReport::name",
-        "xtask/src/report.rs::CapabilityReport::references",
-        "xtask/src/report.rs::CapabilityReport::status",
-        "xtask/src/report.rs::CapabilityReport::tests",
-        "xtask/src/report.rs::CapabilityReport::unmatched",
-        "xtask/src/report.rs::CapabilityReport::valid_range",
-        "xtask/src/report.rs::CrateInput::build_failed",
-        "xtask/src/report.rs::CrateInput::capabilities",
-        "xtask/src/report.rs::CrateInput::description",
-        "xtask/src/report.rs::CrateInput::external_dependencies",
-        "xtask/src/report.rs::CrateInput::name",
-        "xtask/src/report.rs::CrateInput::workspace_dependencies",
-        "xtask/src/report.rs::CrateReport",
-        "xtask/src/report.rs::CrateReport::build_failed",
-        "xtask/src/report.rs::CrateReport::description",
-        "xtask/src/report.rs::CrateReport::external_dependencies",
-        "xtask/src/report.rs::CrateReport::failed",
-        "xtask/src/report.rs::CrateReport::ignored",
-        "xtask/src/report.rs::CrateReport::name",
-        "xtask/src/report.rs::CrateReport::passed",
-        "xtask/src/report.rs::CrateReport::workspace_dependencies",
-        "xtask/src/report.rs::Json",
-        "xtask/src/report.rs::Json::boolean",
-        "xtask/src/report.rs::Json::close",
-        "xtask/src/report.rs::Json::item",
-        "xtask/src/report.rs::Json::key",
-        "xtask/src/report.rs::Json::num",
-        "xtask/src/report.rs::Json::open",
-        "xtask/src/report.rs::Json::opt_str",
-        "xtask/src/report.rs::Json::out",
-        "xtask/src/report.rs::Json::raw",
-        "xtask/src/report.rs::Json::str",
-        "xtask/src/report.rs::Json::strs",
-        "xtask/src/report.rs::RealismDemoReport::passed",
-        "xtask/src/report.rs::RealismDemoReport::title",
-        "xtask/src/report.rs::Report",
-        "xtask/src/report.rs::Report::capabilities",
-        "xtask/src/report.rs::Report::crates",
-        "xtask/src/report.rs::Report::realism",
-        "xtask/src/report.rs::Report::tests",
-        "xtask/src/report.rs::Test::description",
-        "xtask/src/report.rs::Test::file",
-        "xtask/src/report.rs::Test::id",
-        "xtask/src/report.rs::Test::krate",
-        "xtask/src/report.rs::Test::line",
-        "xtask/src/report.rs::Test::module",
-        "xtask/src/report.rs::Test::name",
-        "xtask/src/report.rs::Test::status",
-        "xtask/src/report.rs::write_realism_json"
-      ],
-      "name": "to_json",
-      "namedMethods": [
-        "as_deref",
-        "as_str",
-        "boolean",
-        "close",
-        "default",
-        "item",
-        "iter",
-        "key",
-        "len",
-        "map",
-        "num",
-        "open",
-        "opt_str",
-        "push",
-        "raw",
-        "str",
-        "strs",
-        "sum"
-      ]
+      "importedBy": [],
+      "imports": [],
+      "name": "to_json"
     },
     "xtask/src/report.rs::unmatched_proves": {
       "filePath": "xtask/src/report.rs",
@@ -17242,7 +17152,6 @@
       "filePath": "xtask/src/report_json.rs",
       "importedBy": [
         "xtask/src/report.rs::__file_root__",
-        "xtask/src/report.rs::__file_root__",
         "xtask/src/report_json.rs::Json",
         "xtask/src/report_json.rs::Json::key",
         "xtask/src/report_json.rs::Json::str",
@@ -17265,8 +17174,6 @@
       "filePath": "xtask/src/report_json.rs",
       "importedBy": [
         "xtask/src/main.rs::site_report",
-        "xtask/src/main.rs::site_report",
-        "xtask/src/report.rs::__file_root__",
         "xtask/src/report.rs::__file_root__"
       ],
       "imports": [
@@ -24922,12 +24829,9 @@
     },
     "xtask/src/new_engine.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine_plan.rs",
@@ -24964,11 +24868,9 @@
     },
     "xtask/src/new_engine_edits.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine.rs",
         "xtask/src/new_engine.rs",
@@ -24991,11 +24893,9 @@
     },
     "xtask/src/new_engine_plan.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine.rs",
         "xtask/src/new_engine.rs",
@@ -25020,8 +24920,6 @@
         "xtask/src/new_engine_templates.rs",
         "xtask/src/new_engine_templates.rs",
         "xtask/src/new_engine_templates.rs",
-        "xtask/src/new_engine_templates_bridge.rs",
-        "xtask/src/new_engine_templates_bridge.rs",
         "xtask/src/new_engine_templates_bridge.rs",
         "xtask/src/new_engine_templates_bridge.rs",
         "xtask/src/new_engine_templates_bridge.rs",
@@ -25049,11 +24947,9 @@
     },
     "xtask/src/new_engine_templates.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine_plan.rs",
         "xtask/src/new_engine_plan.rs",
@@ -25073,22 +24969,15 @@
     },
     "xtask/src/new_engine_templates_bridge.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/new_engine_plan.rs",
         "xtask/src/new_engine_plan.rs",
         "xtask/src/new_engine_plan.rs",
         "xtask/src/new_engine_plan.rs",
         "xtask/src/new_engine_plan.rs",
-        "xtask/src/new_engine_plan.rs",
-        "xtask/src/new_engine_plan.rs",
-        "xtask/src/new_engine_tests.rs",
-        "xtask/src/new_engine_tests.rs",
-        "xtask/src/new_engine_tests.rs",
         "xtask/src/new_engine_tests.rs",
         "xtask/src/new_engine_tests.rs",
         "xtask/src/new_engine_tests.rs",
@@ -25101,11 +24990,9 @@
     },
     "xtask/src/new_engine_templates_demo.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine_plan.rs",
         "xtask/src/new_engine_plan.rs",
@@ -25122,11 +25009,9 @@
     },
     "xtask/src/new_engine_templates_meta.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine_plan.rs",
         "xtask/src/new_engine_plan.rs",
@@ -25147,11 +25032,9 @@
     },
     "xtask/src/new_engine_templates_web.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine_plan.rs",
         "xtask/src/new_engine_plan.rs",
@@ -25172,16 +25055,12 @@
     },
     "xtask/src/new_engine_tests.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "imports": [
-        "crates/simbiguity-core/src/determinism/mod.rs",
-        "crates/simbiguity-core/src/determinism/mod.rs",
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-math/src/float.rs",
         "xtask/src/main.rs",
@@ -25201,9 +25080,6 @@
         "xtask/src/new_engine_templates.rs",
         "xtask/src/new_engine_templates.rs",
         "xtask/src/new_engine_templates.rs",
-        "xtask/src/new_engine_templates_bridge.rs",
-        "xtask/src/new_engine_templates_bridge.rs",
-        "xtask/src/new_engine_templates_bridge.rs",
         "xtask/src/new_engine_templates_bridge.rs",
         "xtask/src/new_engine_templates_bridge.rs",
         "xtask/src/new_engine_templates_bridge.rs",
@@ -25228,11 +25104,9 @@
     },
     "xtask/src/new_engine_umbrella.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine_edits.rs",
         "xtask/src/new_engine_edits.rs",
@@ -25570,6 +25444,8 @@
         "crates/simbiguity-fireflies-wasm/src/presets.rs",
         "crates/simbiguity-fireflies-wasm/src/scene.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs",
+        "crates/simbiguity-locomotion/src/allometry.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
@@ -25643,15 +25519,11 @@
     },
     "xtask/src/realism_ground_truth_validation.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
         "xtask/src/main.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_ground_truth.rs"
       ],
       "imports": [
@@ -25945,16 +25817,11 @@
     },
     "xtask/src/report_json.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
         "xtask/src/main.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/report.rs",
-        "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs"
       ],

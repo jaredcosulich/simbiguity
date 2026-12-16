@@ -89,6 +89,103 @@ uintptr_t locomotion_out_len(void);
 /* Pointer to the most recent output `f64` buffer written by a locomotion call. */
 const double* locomotion_out_ptr(void);
 
+/* Advances the paddock animal, dust puffs, grass breeze, and chase camera by `seconds`. */
+int32_t locomotion_paddock_advance(uintptr_t handle, double seconds);
+
+/* Length in `u32` words of the last encoded draw-command buffer. */
+uintptr_t locomotion_paddock_commands_len(uintptr_t handle);
+
+/* Pointer to the encoded `u32` draw-command buffer. */
+const uint32_t* locomotion_paddock_commands_ptr(uintptr_t handle);
+
+/*
+ * Encodes one 3D paddock frame for a canvas of `width × height` pixels and returns
+ * the command-buffer length in `u32` words (or `-1` on error).
+ */
+int32_t locomotion_paddock_encode(uintptr_t handle, uint32_t width, uint32_t height);
+
+/* Deterministic 64-bit FNV-1a fingerprint of the paddock simulation state. */
+uint64_t locomotion_paddock_fingerprint(uintptr_t handle);
+
+/* Releases a paddock view allocated by [`locomotion_paddock_new`]. */
+void locomotion_paddock_free(uintptr_t handle);
+
+/* Number of meshes in the paddock scene. */
+int32_t locomotion_paddock_mesh_count(uintptr_t handle);
+
+/* Length in `u32`s of mesh `id`'s index buffer. */
+uintptr_t locomotion_paddock_mesh_indices_len(uintptr_t handle, uint32_t id);
+
+/* Pointer to mesh `id`'s `u32` triangle indices. */
+const uint32_t* locomotion_paddock_mesh_indices_ptr(uintptr_t handle, uint32_t id);
+
+/* Length in `f32`s of mesh `id`'s surface buffer. */
+uintptr_t locomotion_paddock_mesh_surface_len(uintptr_t handle, uint32_t id);
+
+/* Pointer to mesh `id`'s surface UV+tangent `f32` buffer. */
+const float* locomotion_paddock_mesh_surface_ptr(uintptr_t handle, uint32_t id);
+
+/* Returns the dynamic terrain mesh version counter. */
+uint32_t locomotion_paddock_mesh_version(uintptr_t handle);
+
+/* Length in `f32`s of mesh `id`'s vertex buffer. */
+uintptr_t locomotion_paddock_mesh_vertices_len(uintptr_t handle, uint32_t id);
+
+/* Pointer to mesh `id`'s interleaved position+normal `f32` buffer. */
+const float* locomotion_paddock_mesh_vertices_ptr(uintptr_t handle, uint32_t id);
+
+/*
+ * Allocates a new 3D paddock view for `species` (`0` = human, `1` = dog,
+ * `2` = horse, `3` = cat), `terrain_kind` (`0` = flat, `1` = bumpy), and `seed`,
+ * returning an opaque handle (or `0` on error).
+ */
+uintptr_t locomotion_paddock_new(uint32_t species, uint32_t terrain_kind, uint64_t seed);
+
+/* Orbits the paddock camera around its tracked target by `(d_yaw, d_pitch)` radians. */
+int32_t locomotion_paddock_orbit(uintptr_t handle, double d_yaw, double d_pitch);
+
+/* Refreshes and returns the UTF-8 byte length of the JSON readout payload. */
+int32_t locomotion_paddock_readouts(uintptr_t handle);
+
+/* Selects a camera angle preset (`0` = side 3/4, `1` = low hoof-level, `2` = rear chase). */
+int32_t locomotion_paddock_set_camera_preset(uintptr_t handle, uint32_t preset);
+
+/* Enables (`!= 0`) or disables (`0`) the critically damped chase camera follower. */
+int32_t locomotion_paddock_set_follow(uintptr_t handle, uint32_t on);
+
+/* Sets or clears a gait override (`-1` = auto Froude switching, `0..=5` = explicit gait). */
+int32_t locomotion_paddock_set_gait_override(uintptr_t handle, int32_t gait_code);
+
+/* Updates the animal's target speed in m/s. */
+int32_t locomotion_paddock_set_speed(uintptr_t handle, double speed_m_s);
+
+/* Switches terrain kind (`0` = flat, `1` = bumpy hills). */
+int32_t locomotion_paddock_set_terrain(uintptr_t handle, uint32_t terrain_kind);
+
+/* Pointer to the UTF-8 JSON readout payload. */
+const uint8_t* locomotion_paddock_text_ptr(uintptr_t handle);
+
+/* Number of textures in the paddock scene. */
+int32_t locomotion_paddock_texture_count(uintptr_t handle);
+
+/* Height of texture `id` in pixels. */
+uint32_t locomotion_paddock_texture_height(uintptr_t handle, uint32_t id);
+
+/* Byte length of texture `id`'s RGBA8 pixel buffer. */
+uintptr_t locomotion_paddock_texture_pixels_len(uintptr_t handle, uint32_t id);
+
+/* Pointer to texture `id`'s RGBA8 pixel bytes. */
+const uint8_t* locomotion_paddock_texture_pixels_ptr(uintptr_t handle, uint32_t id);
+
+/* Returns `1` if texture `id` is sRGB, `0` if linear, or `-1` on error. */
+int32_t locomotion_paddock_texture_srgb(uintptr_t handle, uint32_t id);
+
+/* Width of texture `id` in pixels. */
+uint32_t locomotion_paddock_texture_width(uintptr_t handle, uint32_t id);
+
+/* Zooms the paddock camera by multiplying distance by `factor`. */
+int32_t locomotion_paddock_zoom(uintptr_t handle, double factor);
+
 /*
  * Evaluates an undulating swimmer (`0` = trout, `1` = eel, `2` = tuna) for `duration` seconds.
  *

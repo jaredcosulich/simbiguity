@@ -1,4 +1,4 @@
-// footfall-view.js — Live Hildebrand footfall bar diagram and Froude regime gauge.
+// footfall-view.js — Live Hildebrand footfall bar strip and Froude regime gauge.
 
 import {
   GAIT_COLOURS,
@@ -80,7 +80,7 @@ function drawFroudeGauge(ctx, snapshot, { padL, plotW, gaugeY, legCount }) {
 
 /** Draws a live Hildebrand footfall bar diagram + Froude gauge for the active animal. */
 export function drawFootfallChart(canvas, snapshot) {
-  const { ctx, w, h } = resizeCanvas(canvas, 330);
+  const { ctx, w, h } = resizeCanvas(canvas, 175);
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, w, h);
@@ -88,6 +88,47 @@ export function drawFootfallChart(canvas, snapshot) {
   const legCount = snapshot.legCount || 4;
   const labels = legCount === 2 ? LEG_LABELS_BIPED : LEG_LABELS_QUAD;
   const colours = legCount === 2 ? LEG_COLOURS_BIPED : LEG_COLOURS_QUAD;
+
+  // Wide horizontal strip under the 3D paddock: draw stance bars on the left and Froude gauge on the right.
+  if (w >= 640 && h <= 220) {
+    const padL = 44;
+    const padT = 26;
+    const padB = 14;
+    const gap = 28;
+    const leftW = Math.round((w - padL - gap - 18) * 0.62);
+    const rightX = padL + leftW + gap;
+    const rightW = Math.max(160, w - rightX - 18);
+
+    const contactWord =
+      snapshot.species === "human" ? "foot" : snapshot.species === "dog" ? "paw" : "hoof";
+    ctx.font = "600 12px system-ui, -apple-system, sans-serif";
+    ctx.fillStyle = "#1b1f27";
+    ctx.fillText(`Hildebrand Footfall Strip (live ${contactWord} contacts)`, padL, 17);
+
+    drawStanceBars(ctx, snapshot.history || [], {
+      legCount,
+      labels,
+      colours,
+      padL,
+      padT,
+      plotW: leftW,
+      plotH: Math.max(60, h - padT - padB),
+      labelX: 8,
+      maxBarH: 18,
+      barRatio: 0.56,
+      flightFill: "rgba(251, 191, 36, 0.24)",
+      showLaneGuides: true,
+    });
+
+    drawFroudeGauge(ctx, snapshot, {
+      padL: rightX,
+      plotW: rightW,
+      gaugeY: Math.round(h * 0.52),
+      legCount,
+    });
+    return;
+  }
+
   const padL = 46;
   const padR = 16;
   const padT = 30;

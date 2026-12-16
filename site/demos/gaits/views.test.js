@@ -13,7 +13,7 @@ import { drawDiagramCard } from "./diagrams-view.js";
 import { drawFlyChart } from "./fly-chart.js";
 import { drawFlyScene } from "./fly-view.js";
 import { drawFootfallChart } from "./footfall-view.js";
-import { drawAnimalScene } from "./scene-view.js";
+import { computeSpeedTickPositions, formatPaddockHud, syncPaddockHud } from "./scene-view.js";
 import { drawSwimChart } from "./swim-chart.js";
 import { drawSwimTank } from "./swim-view.js";
 
@@ -137,26 +137,53 @@ describe("gaits canvas views", () => {
     }
   });
 
-  // Renders horse, human, and dog animal scenes, live footfall charts, and diagram cards.
-  it("renders horse human dog scenes footfall charts and diagram cards", () => {
+  // Formats 3D paddock HUD badges, computes Froude slider tick positions, syncs HUD DOM, and draws footfall charts.
+  it("formats paddock HUD ticks draws footfall charts and diagram cards", () => {
     const prevWindow = globalThis.window;
     globalThis.window = { devicePixelRatio: 1 };
     try {
+      const walkHud = formatPaddockHud({ gait: "walk", froude: 0.21 });
+      assert.equal(walkHud.crossedHalf, false);
+      assert.match(walkHud.badgeText, /WALK/);
+      assert.match(walkHud.froudeStatus, /pendulum/i);
+
+      const gallopHud = formatPaddockHud({ gait: "gallop", froude: 5.85 });
+      assert.equal(gallopHud.crossedHalf, true);
+      assert.match(gallopHud.badgeText, /GALLOP/);
+      assert.match(gallopHud.froudeStatus, /spring-mass/i);
+
+      const horseTicks = computeSpeedTickPositions("horse");
+      assert.equal(horseTicks.length, 3);
+      assert.ok(Math.abs(horseTicks[0].speed - 2.573) < 0.005);
+      assert.ok(horseTicks[0].percent > 15 && horseTicks[0].percent < 20);
+
+      const humanTicks = computeSpeedTickPositions("human");
+      assert.ok(Math.abs(humanTicks[0].speed - 2.101) < 0.005);
+
+      const badgeEl = { textContent: "", style: { background: "" } };
+      const froudeEl = { textContent: "", dataset: {} };
+      const fakeDoc = {
+        getElementById: (id) =>
+          id === "horse-hud-badge" ? badgeEl : id === "horse-hud-froude" ? froudeEl : null,
+      };
+      syncPaddockHud("horse", { gait: "trot", froude: 1.09 }, fakeDoc);
+      assert.match(badgeEl.textContent, /TROT/);
+      assert.equal(froudeEl.dataset.crossed, "true");
+
       for (const [species, gait] of [
         ["horse", "trot"],
         ["human", "run"],
         ["dog", "gallop"],
         ["horse", "walk"],
       ]) {
-        const snap = makeSnapshot(species, gait);
-        const scene = makeFakeCanvas(620, 330);
-        drawAnimalScene(scene.canvas, snap, {
-          species,
-          groundAt: (x) => (species === "dog" ? 0.1 * Math.sin(x) : 0),
-        });
-        assert.ok(scene.ops.includes("stroke"));
-        assert.ok(scene.ops.includes("roundRect"));
+        const snap = { ...makeSnapshot(species, gait), species };
+        // Compact wide strip under 3D paddock
+        const wideStrip = makeFakeCanvas(900, 175);
+        drawFootfallChart(wideStrip.canvas, snap);
+        assert.ok(wideStrip.ops.includes("fillRect"));
+        assert.ok(wideStrip.ops.includes("strokeRect"));
 
+        // Narrow stacked layout fallback
         const chart = makeFakeCanvas(460, 330);
         drawFootfallChart(chart.canvas, snap);
         assert.ok(chart.ops.includes("fillRect"));

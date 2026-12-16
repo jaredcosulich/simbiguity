@@ -1,11 +1,12 @@
-// demo.js — Entry point wiring simbiguity-locomotion-wasm to site/demos/gaits/.
+// demo.js — Entry point wiring simbiguity-locomotion-wasm (3D WebGL2 paddock +
+// 2D footfall strip, diagrams, swim & fly views) to site/demos/gaits/.
 
 import { loadLocomotion } from "../../js/engines/locomotion.js";
 import { syncTabsAndControls, wireControls } from "./controls.js";
 import { drawDiagramCard } from "./diagrams-view.js";
 import { drawFlyChart } from "./fly-chart.js";
 import { drawFlyScene } from "./fly-view.js";
-import { drawFootfallChart } from "./footfall-view.js";
+import { PADDOCK_PANELS, createPaddockController } from "./paddock-controller.js";
 import {
   describeFlyState,
   describePanelState,
@@ -17,7 +18,6 @@ import {
   maxWalkSpeed,
   swimLabelsForState,
 } from "./readouts.js";
-import { drawAnimalScene } from "./scene-view.js";
 import { formatHash, parseHash } from "./state.js";
 import { drawSwimChart } from "./swim-chart.js";
 import { drawSwimTank } from "./swim-view.js";
@@ -31,7 +31,6 @@ let api = null;
 let state = parseHash(window.location.hash);
 let rafId = null;
 let playing = false;
-let latestSnapshot = null;
 let latestSwimPair = null;
 let latestFlySnapshot = null;
 let cachedFlyFreqTable = null;
@@ -68,17 +67,7 @@ function updateReadouts(prefix, snapshot) {
   if (summaryEl) summaryEl.textContent = describePanelState(state.panel, snapshot);
 }
 
-function renderAnimal(snapshot) {
-  latestSnapshot = snapshot;
-  const species = state.panel === "human" ? "human" : state.panel === "dog" ? "dog" : "horse";
-  const prefix = state.panel;
-  const sceneCanvas = document.getElementById(`${prefix}-scene`);
-  const chartCanvas = document.getElementById(`${prefix}-chart`);
-  const groundAt = (x) => api.groundHeight(snapshot.terrainKind, x);
-  if (sceneCanvas) drawAnimalScene(sceneCanvas, snapshot, { species, groundAt });
-  if (chartCanvas) drawFootfallChart(chartCanvas, snapshot);
-  updateReadouts(prefix, snapshot);
-}
+const paddock = createPaddockController({ onReadouts: updateReadouts });
 
 function renderSwim(primary, secondary) {
   latestSwimPair = { primary, secondary };
@@ -138,6 +127,16 @@ function renderFly(snapshot) {
 function renderCurrentStatic() {
   if (!api) return;
   syncTabsAndControls(state, tabButtons, sections);
+
+  if (PADDOCK_PANELS.has(state.panel)) {
+    paddock.rebuild(api, state).catch((err) => {
+      setStatus(`3D paddock render error: ${err?.message ?? err}`, true);
+    });
+    return;
+  }
+
+  paddock.dispose();
+
   if (state.panel === "diagrams") {
     const items = api.evalDiagrams({ dt: 1 / 60, seed: state.seed });
     const ids = ["diag-walk", "diag-trot", "diag-pace", "diag-gallop"];
@@ -184,21 +183,7 @@ function renderCurrentStatic() {
       seed: state.seed,
     });
     renderFly(snap);
-    return;
   }
-
-  const species = state.panel === "human" ? "human" : state.panel === "dog" ? "dog" : "horse";
-  const duration = state.t !== null ? state.t : 3.2;
-  const snap = api.evalAnimal({
-    species,
-    speed: state.speed,
-    gait: state.gait,
-    terrain: state.terrain,
-    duration,
-    dt: 1 / 60,
-    seed: state.seed,
-  });
-  renderAnimal(snap);
 }
 
 function startLive() {
@@ -209,6 +194,33 @@ function startLive() {
   document.querySelectorAll(".play-toggle").forEach((btn) => {
     btn.textContent = "Pause";
   });
+
+  if (PADDOCK_PANELS.has(state.panel)) {
+    const runLoop = () => {
+      let lastTs = performance.now();
+      const tickPaddock = async (now) => {
+        if (!playing || !paddock.hasActive()) return;
+        const elapsed = Math.min(0.05, Math.max(0.004, (now - lastTs) / 1000));
+        lastTs = now;
+        await paddock.stepLive(state, elapsed);
+        if (playing) rafId = requestAnimationFrame(tickPaddock);
+      };
+      rafId = requestAnimationFrame(tickPaddock);
+    };
+
+    if (!paddock.isActiveFor(state.panel)) {
+      paddock
+        .rebuild(api, state)
+        .then(runLoop)
+        .catch((err) => {
+          stopLive();
+          setStatus(`3D paddock render error: ${err?.message ?? err}`, true);
+        });
+    } else {
+      runLoop();
+    }
+    return;
+  }
 
   if (state.panel === "swim") {
     const p0 = api.initSwimLive({
@@ -266,35 +278,7 @@ function startLive() {
       rafId = requestAnimationFrame(tickFly);
     };
     rafId = requestAnimationFrame(tickFly);
-    return;
   }
-
-  const species = state.panel === "human" ? "human" : state.panel === "dog" ? "dog" : "horse";
-  const snap = api.initLive({
-    species,
-    speed: state.speed,
-    gait: state.gait,
-    terrain: state.terrain,
-    seed: state.seed,
-  });
-  renderAnimal(snap);
-
-  let lastTs = performance.now();
-  const tick = (now) => {
-    if (!playing) return;
-    const elapsed = Math.min(0.05, Math.max(0.004, (now - lastTs) / 1000));
-    lastTs = now;
-    const steps = Math.max(1, Math.round(elapsed * 60));
-    const next = api.stepLive({
-      speed: state.speed,
-      gait: state.gait,
-      steps,
-      dt: 1 / 60,
-    });
-    renderAnimal(next);
-    rafId = requestAnimationFrame(tick);
-  };
-  rafId = requestAnimationFrame(tick);
 }
 
 function pushHash() {
@@ -305,12 +289,15 @@ function pushHash() {
 }
 
 function handleResize() {
-  if (state.panel === "diagrams") renderCurrentStatic();
-  else if (state.panel === "swim" && latestSwimPair) {
+  if (PADDOCK_PANELS.has(state.panel) && paddock.hasActive()) {
+    paddock.drawActive();
+  } else if (state.panel === "diagrams") {
+    renderCurrentStatic();
+  } else if (state.panel === "swim" && latestSwimPair) {
     renderSwim(latestSwimPair.primary, latestSwimPair.secondary);
   } else if (state.panel === "fly" && latestFlySnapshot) {
     renderFly(latestFlySnapshot);
-  } else if (latestSnapshot) renderAnimal(latestSnapshot);
+  }
 }
 
 async function init() {
@@ -325,10 +312,11 @@ async function init() {
     stopLive,
     pushHash,
     renderCurrentStatic,
-    onSoftChange: () => {
+    onSoftChange: (opts = {}) => {
       pushHash();
+      syncTabsAndControls(state, tabButtons, sections);
+      if (paddock.applySoftChange(state, opts, playing)) return;
       if (!playing) renderCurrentStatic();
-      else syncTabsAndControls(state, tabButtons, sections);
     },
     onHardChange: () => {
       pushHash();

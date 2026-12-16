@@ -6,9 +6,37 @@
 #![allow(static_mut_refs)]
 #![allow(clippy::missing_safety_doc)]
 
+mod body_meshes;
 mod determinism;
+pub mod paddock;
+mod paddock_abi;
+mod paddock_assets;
+mod paddock_dust;
+mod paddock_pose;
+mod paddock_readouts;
+mod paddock_terrain;
+#[cfg(test)]
+mod paddock_tests;
 mod swim_fly;
 
+pub use paddock::{
+    paddock_ground_at, PaddockView, BENCH_GRASS_BLADES, DEFAULT_GRASS_BLADES, FIXED_DT,
+};
+pub use paddock_abi::{
+    locomotion_paddock_advance, locomotion_paddock_commands_len, locomotion_paddock_commands_ptr,
+    locomotion_paddock_encode, locomotion_paddock_fingerprint, locomotion_paddock_free,
+    locomotion_paddock_mesh_count, locomotion_paddock_mesh_indices_len,
+    locomotion_paddock_mesh_indices_ptr, locomotion_paddock_mesh_surface_len,
+    locomotion_paddock_mesh_surface_ptr, locomotion_paddock_mesh_version,
+    locomotion_paddock_mesh_vertices_len, locomotion_paddock_mesh_vertices_ptr,
+    locomotion_paddock_new, locomotion_paddock_orbit, locomotion_paddock_readouts,
+    locomotion_paddock_set_camera_preset, locomotion_paddock_set_follow,
+    locomotion_paddock_set_gait_override, locomotion_paddock_set_speed,
+    locomotion_paddock_set_terrain, locomotion_paddock_text_ptr, locomotion_paddock_texture_count,
+    locomotion_paddock_texture_height, locomotion_paddock_texture_pixels_len,
+    locomotion_paddock_texture_pixels_ptr, locomotion_paddock_texture_srgb,
+    locomotion_paddock_texture_width, locomotion_paddock_zoom,
+};
 pub use swim_fly::{
     locomotion_fly_eval, locomotion_fly_live_init, locomotion_fly_live_step, locomotion_swim_eval,
     locomotion_swim_live_init, locomotion_swim_live_step,
@@ -626,7 +654,7 @@ mod tests {
         }
     }
 
-    /// The locomotion WASM binary size budgets stay within 71,000 B (scalar) and 69,500 B (SIMD)
+    /// The locomotion WASM binary size budgets stay within 250,000 B (scalar) and 250,000 B (SIMD)
     /// and any built artifacts fit under them.
     #[test]
     fn wasm_size_locomotion() {
@@ -658,10 +686,10 @@ mod tests {
         let scalar_budget = find_budget("simbiguity_locomotion_wasm.wasm");
         let simd_budget = find_budget("simbiguity_locomotion_wasm.simd.wasm");
         assert!(
-            scalar_budget <= 71_000,
-            "scalar budget {scalar_budget} > 71000"
+            scalar_budget <= 250_000,
+            "scalar budget {scalar_budget} > 250000"
         );
-        assert!(simd_budget <= 69_500, "simd budget {simd_budget} > 69500");
+        assert!(simd_budget <= 250_000, "simd budget {simd_budget} > 250000");
 
         for (artifact, budget) in [
             ("simbiguity_locomotion_wasm.wasm", scalar_budget),
@@ -676,5 +704,29 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// Galloping horse on bumpy ground with dust puffs and 30,000 grass blades steps and
+    /// encodes 2560x1440 frames within the 16.7 ms p99 realtime frame budget.
+    #[test]
+    #[ignore = "realtime_budget"]
+    fn gaits_paddock_frame_pacing() {
+        const FRAMES: usize = 60;
+        const BUDGET_MS: f64 = 16.7;
+        let mut view = PaddockView::with_options(Species::Horse, 1, 42, true, BENCH_GRASS_BLADES)
+            .expect("benchmark horse view");
+        view.set_speed(8.8).expect("gallop speed");
+        view.advance(2.5);
+        let _ = view.encode(2560, 1440);
+
+        let stats = simbiguity_core::timing::FramePacingStats::record(FRAMES, |_| {
+            view.advance(1.0 / 60.0);
+            let words = view.encode(2560, 1440);
+            std::hint::black_box(words);
+        });
+        std::println!("{}", stats.summary("gaits_paddock_frame_pacing"));
+        stats
+            .check_budget(BUDGET_MS, true, "gaits_paddock_frame_pacing")
+            .unwrap_or_else(|e| panic!("{e}"));
     }
 }

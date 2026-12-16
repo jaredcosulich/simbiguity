@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 use simbiguity_circuits_view::CircuitView;
 use simbiguity_fireflies_wasm::{MeadowScene, PresetKind as FireflyPreset};
 use simbiguity_house_wasm::house::HouseView;
+use simbiguity_locomotion::Species as LocomotionSpecies;
+use simbiguity_locomotion_wasm::PaddockView;
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_physics::constraints::Ground;
 use simbiguity_physics::{RigidBody, Shape, World};
@@ -275,6 +277,17 @@ pub fn build_demo(slug: &str) -> Option<CanonicalDemo> {
                 camera: DemoCamera::Orbit(v.camera),
             })
         }
+        "gaits" => {
+            let mut v = PaddockView::new(LocomotionSpecies::Horse, 0, 42).ok()?;
+            let _ = v.set_speed(3.8);
+            v.advance(2.6);
+            Some(CanonicalDemo {
+                slug: "gaits",
+                title: "3D Walking & Running Animals",
+                scene: v.scene,
+                camera: DemoCamera::Orbit(v.camera),
+            })
+        }
         "gallery" | "material-library" => {
             let v = GalleryView::new(GalleryMode::Gallery, 1, 64).ok()?;
             Some(CanonicalDemo {
@@ -301,6 +314,7 @@ pub const CANONICAL_DEMO_SLUGS: &[&str] = &[
     "physics",
     "fireflies",
     "quakes",
+    "gaits",
 ];
 
 /// Parsed ceiling limits for one demo from `site/realism-floor.txt`.

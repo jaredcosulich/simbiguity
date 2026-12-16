@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Animal Locomotion: Walking, Running, Swimming &amp; Flapping Flight · simbiguity</title>
+  <title>Animal Locomotion: 3D Paddock Gaits, Undulating Fish &amp; Flapping Flight · simbiguity</title>
   <style>
     :root {
       color-scheme: light;
@@ -55,6 +55,11 @@
       font-weight: 600;
     }
     .btn-subtle { border-radius: 6px; padding: 0.3rem 0.72rem; font-size: 0.82rem; }
+    .btn-subtle[aria-pressed="true"] {
+      background: #e2e8f0;
+      border-color: #475569;
+      font-weight: 600;
+    }
     .btn-primary {
       background: var(--ink);
       color: #fff;
@@ -90,6 +95,73 @@
       .grid-2, .grid-2-eq { grid-template-columns: 1fr; }
     }
 
+    .paddock-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .viewport-3d {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #7da7d8;
+    }
+    .paddock-canvas {
+      width: 100%;
+      height: 410px;
+      display: block;
+      border: 0;
+      border-radius: 0;
+      cursor: grab;
+      touch-action: none;
+    }
+    .paddock-canvas:active { cursor: grabbing; }
+    .hud-overlay {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .hud-badge {
+      background: #1d4ed8;
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.24rem 0.72rem;
+      border-radius: 999px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+    }
+    .hud-pill {
+      background: rgba(15, 23, 42, 0.68);
+      color: #f8fafc;
+      font-size: 0.76rem;
+      padding: 0.22rem 0.64rem;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+    }
+    .hud-pill[data-crossed="true"] {
+      background: rgba(180, 83, 9, 0.85);
+    }
+    .hud-hint {
+      position: absolute;
+      bottom: 8px;
+      right: 12px;
+      background: rgba(15, 23, 42, 0.52);
+      color: #e2e8f0;
+      font-size: 0.73rem;
+      padding: 0.16rem 0.55rem;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
     canvas {
       width: 100%;
       height: 330px;
@@ -97,15 +169,22 @@
       border-radius: 8px;
       border: 1px solid var(--border);
     }
+    .footfall-strip { height: 175px; }
     .diagram-canvas { height: 225px; }
 
     .controls-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.65rem 1.2rem;
-      margin-top: 0.65rem;
+      gap: 0.65rem 1.1rem;
+      margin-top: 0.6rem;
       font-size: 0.84rem;
+    }
+    .slider-block {
+      flex: 1 1 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
     }
     .slider-label {
       display: flex;
@@ -114,8 +193,24 @@
       flex: 1 1 260px;
     }
     .slider-label input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .speed-ticks {
+      position: relative;
+      height: 18px;
+      margin: 0 6px 0 88px;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .speed-tick {
+      position: absolute;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      border-left: 1px solid #94a3b8;
+      padding-left: 3px;
+      line-height: 1.2;
+    }
     .mono { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.82rem; }
     .check-label { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+    .cam-group { display: inline-flex; align-items: center; gap: 0.25rem; }
 
     .readout-strip {
       display: flex;
@@ -144,19 +239,19 @@
 </head>
 <body>
   <header>
-    <h1>Animal Locomotion: Gaits, Undulating Fish &amp; Flapping Flight</h1>
+    <h1>Photorealistic 3D Walking &amp; Running Animals, Swimming &amp; Flight</h1>
     <a class="back-link" href="../../">← All simbiguity demos</a>
   </header>
   <p class="lede">
-    One deterministic engine across land, water, and air: inverted-pendulum walking and SLIP running (Froude number Fr = v²/gL), Lighthill undulating fish keeping Strouhal number St = fA/U ∈ [0.2, 0.4], and flapping birds governed by wing-loading minimum speed V<sub>min</sub> and Pennycuick wingbeat scaling.
+    Rigid-segment horse, human and dog driven by spring-mass legs, coupled CPG oscillators, Froude-number gait transitions (Fr = v²/gL) and two-link leg IK over a sunlit 3D paddock with hoof contact shadows and touchdown dust — paired with live Hildebrand footfall bars, undulating fish (Strouhal band) and flapping birds.
   </p>
 
   <div id="status-msg">Loading locomotion WebAssembly engine…</div>
 
   <div class="tabs" role="tablist" aria-label="Locomotion views">
-    <button type="button" role="tab" data-panel="horse" aria-selected="true">Horse Gaits</button>
+    <button type="button" role="tab" data-panel="horse" aria-selected="true">Horse 3D Paddock</button>
     <button type="button" role="tab" data-panel="human" aria-selected="false">Human Walk → Run</button>
-    <button type="button" role="tab" data-panel="dog" aria-selected="false">Dog on Bumpy Ground</button>
+    <button type="button" role="tab" data-panel="dog" aria-selected="false">Dog on Bumpy Hills</button>
     <button type="button" role="tab" data-panel="diagrams" aria-selected="false">Footfall Diagrams</button>
     <button type="button" role="tab" data-panel="swim" aria-selected="false">Swimming (Strouhal)</button>
     <button type="button" role="tab" data-panel="fly" aria-selected="false">Flapping Flight</button>
@@ -166,26 +261,41 @@
 
   <section class="panel panel-section" data-panel="horse">
     <div class="panel-head">
-      <h2>Horse on a Speed Slider: Walk, Trot, Canter &amp; Gallop</h2>
+      <h2>Bay Horse in 3D Paddock: Walk, Trot, Canter, Gallop &amp; Pace</h2>
       <div class="preset-row">
         <button type="button" class="btn-subtle" data-horse-preset="walk">Walk</button>
         <button type="button" class="btn-subtle" data-horse-preset="trot">Trot</button>
         <button type="button" class="btn-subtle" data-horse-preset="canter">Canter</button>
         <button type="button" class="btn-subtle" data-horse-preset="gallop">Gallop</button>
-        <button type="button" class="btn-subtle" data-horse-preset="pace">Pace</button>
+        <button type="button" class="btn-subtle" data-horse-preset="slowmo-gallop">0.25× Gallop + Dust</button>
+        <button type="button" class="btn-subtle" data-horse-preset="pace">Pace (Rear)</button>
         <button type="button" class="btn-primary play-toggle">Play live</button>
       </div>
     </div>
-    <div class="grid-2">
-      <canvas id="horse-scene" aria-label="Horse articulated skeleton and centre-of-mass trajectory"></canvas>
-      <canvas id="horse-chart" aria-label="Horse Hildebrand footfall bars and Froude gauge"></canvas>
+    <div class="paddock-stack">
+      <div class="viewport-3d">
+        <canvas id="horse-scene" class="paddock-canvas" aria-label="Photorealistic 3D bay horse on sunlit dirt paddock track with spring-mass legs"></canvas>
+        <div class="hud-overlay">
+          <span id="horse-hud-badge" class="hud-badge">TROT · Fr = 1.09</span>
+          <span id="horse-hud-froude" class="hud-pill" data-crossed="true">Fr ≥ 0.50 (bouncing spring-mass)</span>
+        </div>
+        <div class="hud-hint">Drag to orbit · Scroll to zoom</div>
+      </div>
+      <canvas id="horse-chart" class="footfall-strip" aria-label="Horse Hildebrand footfall strip and Froude gauge"></canvas>
     </div>
     <div class="controls-row">
-      <label class="slider-label">
-        Target speed
-        <input id="horse-speed" type="range" min="0.5" max="11.5" step="0.1" value="3.8">
-        <span id="horse-speed-val" class="mono">3.80 m/s</span>
-      </label>
+      <div class="slider-block">
+        <label class="slider-label">
+          Target speed
+          <input id="horse-speed" type="range" min="0.0" max="15.0" step="0.1" value="3.8">
+          <span id="horse-speed-val" class="mono">3.80 m/s</span>
+        </label>
+        <div class="speed-ticks" aria-hidden="true">
+          <span class="speed-tick" style="left: 17.15%">Fr 0.5 (2.57)</span>
+          <span class="speed-tick" style="left: 32.55%">Canter (4.88)</span>
+          <span class="speed-tick" style="left: 40.59%">Gallop (6.09)</span>
+        </div>
+      </div>
       <label>
         CPG gait
         <select id="horse-gait">
@@ -197,6 +307,14 @@
           <option value="gallop">Gallop</option>
         </select>
       </label>
+      <label class="check-label"><input id="horse-bumpy" type="checkbox"> Bumpy hills</label>
+      <label class="check-label"><input id="horse-slowmo" type="checkbox"> 0.25× slow-mo</label>
+      <label class="check-label"><input id="horse-follow" type="checkbox" checked> Follow</label>
+      <div class="cam-group" role="group" aria-label="Camera angle">
+        <button type="button" class="btn-subtle" data-cam-preset="side" aria-pressed="true">Side 3/4</button>
+        <button type="button" class="btn-subtle" data-cam-preset="low" aria-pressed="false">Hoof Low</button>
+        <button type="button" class="btn-subtle" data-cam-preset="rear" aria-pressed="false">Rear</button>
+      </div>
     </div>
     <div class="readout-strip">
       <div><span>Gait</span><strong id="horse-gait-val">—</strong></div>
@@ -210,7 +328,7 @@
 
   <section class="panel panel-section" data-panel="human" hidden>
     <div class="panel-head">
-      <h2>Human Biped: Inverted-Pendulum Walk → SLIP Run (Fr ≈ 0.5)</h2>
+      <h2>Human Biped in 3D: Inverted-Pendulum Walk → SLIP Run (Fr = 0.5)</h2>
       <div class="preset-row">
         <button type="button" class="btn-subtle" data-human-preset="stroll">Stroll (1.3 m/s)</button>
         <button type="button" class="btn-subtle" data-human-preset="brisk-walk">Brisk walk (1.9 m/s)</button>
@@ -219,16 +337,37 @@
         <button type="button" class="btn-primary play-toggle">Play live</button>
       </div>
     </div>
-    <div class="grid-2">
-      <canvas id="human-scene" aria-label="Human biped leg IK and COM vault versus bounce trajectory"></canvas>
-      <canvas id="human-chart" aria-label="Human bipedal footfall diagram and Froude threshold"></canvas>
+    <div class="paddock-stack">
+      <div class="viewport-3d">
+        <canvas id="human-scene" class="paddock-canvas" aria-label="Photorealistic 3D human biped walking and running on sunlit dirt track"></canvas>
+        <div class="hud-overlay">
+          <span id="human-hud-badge" class="hud-badge">RUN · Fr = 1.16</span>
+          <span id="human-hud-froude" class="hud-pill" data-crossed="true">Fr ≥ 0.50 (bouncing spring-mass)</span>
+        </div>
+        <div class="hud-hint">Drag to orbit · Scroll to zoom</div>
+      </div>
+      <canvas id="human-chart" class="footfall-strip" aria-label="Human bipedal footfall strip and Froude threshold"></canvas>
     </div>
     <div class="controls-row">
-      <label class="slider-label">
-        Target speed
-        <input id="human-speed" type="range" min="0.4" max="7.0" step="0.1" value="3.2">
-        <span id="human-speed-val" class="mono">3.20 m/s</span>
-      </label>
+      <div class="slider-block">
+        <label class="slider-label">
+          Target speed
+          <input id="human-speed" type="range" min="0.0" max="8.5" step="0.1" value="3.2">
+          <span id="human-speed-val" class="mono">3.20 m/s</span>
+        </label>
+        <div class="speed-ticks" aria-hidden="true">
+          <span class="speed-tick" style="left: 24.72%">Fr 0.5 Run (2.10)</span>
+          <span class="speed-tick" style="left: 34.95%">√gL (2.97)</span>
+        </div>
+      </div>
+      <label class="check-label"><input id="human-bumpy" type="checkbox"> Bumpy hills</label>
+      <label class="check-label"><input id="human-slowmo" type="checkbox"> 0.25× slow-mo</label>
+      <label class="check-label"><input id="human-follow" type="checkbox" checked> Follow</label>
+      <div class="cam-group" role="group" aria-label="Camera angle">
+        <button type="button" class="btn-subtle" data-cam-preset="side" aria-pressed="true">Side 3/4</button>
+        <button type="button" class="btn-subtle" data-cam-preset="low" aria-pressed="false">Low</button>
+        <button type="button" class="btn-subtle" data-cam-preset="rear" aria-pressed="false">Rear</button>
+      </div>
     </div>
     <div class="readout-strip">
       <div><span>Gait</span><strong id="human-gait-val">—</strong></div>
@@ -242,7 +381,7 @@
 
   <section class="panel panel-section" data-panel="dog" hidden>
     <div class="panel-head">
-      <h2>Dog Crossing Uneven Ground: Closure Terrain &amp; Two-Link Leg IK</h2>
+      <h2>Dog Crossing Bumpy 3D Hills: Shared Ground Closure &amp; Two-Link Leg IK</h2>
       <div class="preset-row">
         <button type="button" class="btn-subtle" data-dog-preset="bumpy-trot">Bumpy trot</button>
         <button type="button" class="btn-subtle" data-dog-preset="bumpy-gallop">Bumpy gallop</button>
@@ -250,20 +389,38 @@
         <button type="button" class="btn-primary play-toggle">Play live</button>
       </div>
     </div>
-    <div class="grid-2">
-      <canvas id="dog-scene" aria-label="Dog trotting over bumpy terrain with two-link leg IK"></canvas>
-      <canvas id="dog-chart" aria-label="Dog footfall diagram and Froude gauge"></canvas>
+    <div class="paddock-stack">
+      <div class="viewport-3d">
+        <canvas id="dog-scene" class="paddock-canvas" aria-label="Photorealistic 3D dog trotting over sunlit bumpy hills with two-link leg IK"></canvas>
+        <div class="hud-overlay">
+          <span id="dog-hud-badge" class="hud-badge">TROT · Fr = 1.10</span>
+          <span id="dog-hud-froude" class="hud-pill" data-crossed="true">Fr ≥ 0.50 (bouncing spring-mass)</span>
+        </div>
+        <div class="hud-hint">Drag to orbit · Scroll to zoom</div>
+      </div>
+      <canvas id="dog-chart" class="footfall-strip" aria-label="Dog footfall strip and Froude gauge"></canvas>
     </div>
     <div class="controls-row">
-      <label class="slider-label">
-        Target speed
-        <input id="dog-speed" type="range" min="0.5" max="9.0" step="0.1" value="2.2">
-        <span id="dog-speed-val" class="mono">2.20 m/s</span>
-      </label>
-      <label class="check-label">
-        <input id="dog-bumpy" type="checkbox" checked>
-        Bumpy hills terrain
-      </label>
+      <div class="slider-block">
+        <label class="slider-label">
+          Target speed
+          <input id="dog-speed" type="range" min="0.0" max="12.0" step="0.1" value="2.2">
+          <span id="dog-speed-val" class="mono">2.20 m/s</span>
+        </label>
+        <div class="speed-ticks" aria-hidden="true">
+          <span class="speed-tick" style="left: 12.38%">Fr 0.5 (1.49)</span>
+          <span class="speed-tick" style="left: 23.49%">Canter (2.82)</span>
+          <span class="speed-tick" style="left: 29.30%">Gallop (3.52)</span>
+        </div>
+      </div>
+      <label class="check-label"><input id="dog-bumpy" type="checkbox" checked> Bumpy hills</label>
+      <label class="check-label"><input id="dog-slowmo" type="checkbox"> 0.25× slow-mo</label>
+      <label class="check-label"><input id="dog-follow" type="checkbox" checked> Follow</label>
+      <div class="cam-group" role="group" aria-label="Camera angle">
+        <button type="button" class="btn-subtle" data-cam-preset="side" aria-pressed="true">Side 3/4</button>
+        <button type="button" class="btn-subtle" data-cam-preset="low" aria-pressed="false">Low</button>
+        <button type="button" class="btn-subtle" data-cam-preset="rear" aria-pressed="false">Rear</button>
+      </div>
     </div>
     <div class="readout-strip">
       <div><span>Gait</span><strong id="dog-gait-val">—</strong></div>

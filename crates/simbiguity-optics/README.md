@@ -10,7 +10,7 @@ Geometric optics: where lenses, pinholes and mirrors form images, how big the im
 
 ```toml
 [dependencies]
-simbiguity-optics = "0.3"
+simbiguity-optics = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-optics>.

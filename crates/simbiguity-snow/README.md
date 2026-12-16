@@ -10,7 +10,7 @@ Snowfall accumulation, snowpack densification, energy-balance snowmelt, clear-ni
 
 ```toml
 [dependencies]
-simbiguity-snow = "0.3"
+simbiguity-snow = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-snow>.

@@ -10,7 +10,7 @@ Turing reaction–diffusion pattern formation on flat planes, cylinders, taperin
 
 ```toml
 [dependencies]
-simbiguity-morphogenesis = "0.3"
+simbiguity-morphogenesis = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-morphogenesis>.

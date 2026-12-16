@@ -8,7 +8,7 @@ Deterministic landscape evolution engine: tectonic uplift, Braun-Willett implici
 
 ```toml
 [dependencies]
-simbiguity-terrain = "0.3"
+simbiguity-terrain = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-terrain>.

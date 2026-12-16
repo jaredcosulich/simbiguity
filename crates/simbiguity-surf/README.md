@@ -8,7 +8,7 @@ Coastal surf-zone hydrodynamics: exact gravity-wave dispersion and shoaling, Sne
 
 ```toml
 [dependencies]
-simbiguity-surf = "0.3"
+simbiguity-surf = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-surf>.

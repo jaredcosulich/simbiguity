@@ -10,7 +10,7 @@ A deterministic `#![no_std]` coupled-oscillator and neural-rhythm engine:
 
 ```toml
 [dependencies]
-simbiguity-rhythms = "0.3"
+simbiguity-rhythms = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-rhythms>.

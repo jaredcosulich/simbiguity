@@ -8,7 +8,7 @@ A DC circuit engine for education: batteries, resistors, bulbs, switches and wir
 
 ```toml
 [dependencies]
-simbiguity-circuits = "0.3"
+simbiguity-circuits = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-circuits>.

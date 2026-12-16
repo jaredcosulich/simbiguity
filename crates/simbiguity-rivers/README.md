@@ -8,7 +8,7 @@
 
 ```toml
 [dependencies]
-simbiguity-rivers = "0.3"
+simbiguity-rivers = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-rivers>.

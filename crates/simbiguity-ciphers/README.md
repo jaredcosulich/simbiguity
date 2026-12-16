@@ -10,7 +10,7 @@ Ciphers crate
 
 ```toml
 [dependencies]
-simbiguity-ciphers = "0.3"
+simbiguity-ciphers = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-ciphers>.

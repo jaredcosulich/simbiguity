@@ -10,7 +10,7 @@ Epidemic spread on populations and contact networks: deterministic Kermack–McK
 
 ```toml
 [dependencies]
-simbiguity-epidemics = "0.3"
+simbiguity-epidemics = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-epidemics>.

@@ -8,7 +8,7 @@ A deterministic moisture transport engine: capillary sorptivity, nonlinear Richa
 
 ```toml
 [dependencies]
-simbiguity-moisture = "0.3"
+simbiguity-moisture = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-moisture>.

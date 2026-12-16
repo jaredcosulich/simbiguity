@@ -8,7 +8,7 @@ A 3D view of a simbiguity circuit: component models, wire tubes, current particl
 
 ```toml
 [dependencies]
-simbiguity-circuits-view = "0.3"
+simbiguity-circuits-view = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-circuits-view>.

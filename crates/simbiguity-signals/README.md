@@ -10,7 +10,7 @@ A Layer-1 (`Foundation`) signal-processing toolkit shared across engines and dem
 
 ```toml
 [dependencies]
-simbiguity-signals = "0.3"
+simbiguity-signals = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-signals>.

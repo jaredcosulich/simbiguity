@@ -8,7 +8,7 @@ Evolution & Peppered Moth: Population genetics: Hardy-Weinberg, Wright-Fisher dr
 
 ```toml
 [dependencies]
-simbiguity-evolution = "0.3"
+simbiguity-evolution = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-evolution>.

@@ -10,7 +10,7 @@ A deterministic, zero-dependency, `#![no_std]` hemodynamics engine for blood flo
 
 ```toml
 [dependencies]
-simbiguity-hemodynamics = "0.3"
+simbiguity-hemodynamics = "0.4"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-hemodynamics>.

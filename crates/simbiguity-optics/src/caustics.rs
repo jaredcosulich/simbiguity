@@ -1626,4 +1626,32 @@ mod tests {
         assert_eq!(zero_map.mean_ratio(), 0.0);
         assert_eq!(zero_map.peak_ratio(), 0.0);
     }
+
+    /// Exercises `finish_vertex` directly for both grazing-zero and normal-incidence cases.
+    #[test]
+    fn finish_vertex_handles_normal_incidence_and_grazing() {
+        type FinishFn =
+            fn(f64, f64, f64, f64, f64, f64, f64, &RowRefractCtx) -> (f64, f64, f64, f64);
+        let f: FinishFn = finish_vertex;
+        let n_water = 1.333;
+        let eta = 1.0 / n_water;
+        let ctx = RowRefractCtx {
+            width: 8,
+            height: 8,
+            inv_cell: 10.0,
+            half_inv_cell: 5.0,
+            sun: Vec3::new(0.0, 1.0, 0.0),
+            depth: 1.0,
+            n_water,
+            eta,
+            eta2: eta * eta,
+        };
+        assert_eq!(
+            core::hint::black_box(f)(0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, &ctx),
+            (0.0, 0.0, 0.0, 0.0)
+        );
+        let (dx, dz, e, p) = core::hint::black_box(f)(0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, &ctx);
+        assert!(dx.abs() < 1e-12 && dz.abs() < 1e-12);
+        assert!(e > 0.95 && p > 0.95);
+    }
 }

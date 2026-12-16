@@ -603,3 +603,31 @@ pub(crate) fn max_slope_deg_flat(
     let max_tan = (max_card_diff * inv_card).max(max_diag_diff * inv_diag);
     atan(max_tan).to_degrees()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alloc::vec;
+
+    /// Exercises `seed_active_queue` directly on an interior cell and verifies D8 neighbours are queued.
+    #[test]
+    fn seed_active_queue_enqueues_d8_neighbours() {
+        type SeedFn = fn(usize, usize, BoundaryMode, &[f64], &mut Vec<usize>, &mut [u8]);
+        let f: SeedFn = seed_active_queue;
+        let nx = 5;
+        let nz = 5;
+        let sand = vec![1.0; nx * nz];
+        let mut active = vec![12]; // centre cell (2, 2)
+        let mut in_active = vec![0u8; nx * nz];
+        in_active[12] = 1;
+        core::hint::black_box(f)(
+            nx,
+            nz,
+            BoundaryMode::Periodic,
+            &sand,
+            &mut active,
+            &mut in_active,
+        );
+        assert_eq!(active.len(), 9);
+    }
+}

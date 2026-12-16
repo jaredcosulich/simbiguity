@@ -62,6 +62,35 @@ pub(crate) fn setup_paddock_lighting(scene: &mut Scene) {
     scene.sky_ibl = Some(sky_ibl);
 }
 
+/// Evaluates `ground_fn(terrain_kind, x)` along the terrain X columns (`TERRAIN_COLS + 1` samples).
+pub(crate) fn sample_ground_profile_x(center_x: f64, terrain_kind: u32) -> [f64; TERRAIN_COLS + 1] {
+    let x0 = center_x - TERRAIN_BACK_M;
+    let span_x = TERRAIN_BACK_M + TERRAIN_AHEAD_M;
+    let mut profile = [0.0; TERRAIN_COLS + 1];
+    if terrain_kind == 0 {
+        return profile;
+    }
+    for (ix, slot) in profile.iter_mut().enumerate() {
+        let x = x0 + (ix as f64) / (TERRAIN_COLS as f64) * span_x;
+        *slot = crate::ground_fn(terrain_kind, x);
+    }
+    profile
+}
+
+/// Linearly interpolates a precomputed X ground profile at world coordinate `x`.
+fn interp_ground_profile_x(profile: &[f64; TERRAIN_COLS + 1], center_x: f64, x: f64) -> f64 {
+    let x0 = center_x - TERRAIN_BACK_M;
+    let span_x = TERRAIN_BACK_M + TERRAIN_AHEAD_M;
+    let fx = clamp_f64(
+        (x - x0) / span_x * (TERRAIN_COLS as f64),
+        0.0,
+        (TERRAIN_COLS as f64) - 1e-6,
+    );
+    let ix = (floor(fx) as usize).min(TERRAIN_COLS - 1);
+    let t = fx - (ix as f64);
+    profile[ix] + t * (profile[ix + 1] - profile[ix])
+}
+
 /// Builds the sunlit paddock terrain strip mesh around `center_x`.
 pub(crate) fn build_terrain_mesh(center_x: f64, terrain_kind: u32, lateral_on: bool) -> Mesh {
     let x0 = center_x - TERRAIN_BACK_M;
@@ -75,30 +104,51 @@ pub(crate) fn build_terrain_mesh(center_x: f64, terrain_kind: u32, lateral_on: b
     let mut indices = Vec::with_capacity(TERRAIN_COLS * TERRAIN_ROWS * 6);
 
     let eps = 0.05;
+    let inv_2eps = 1.0 / (2.0 * eps);
+
+    // Precompute separable X profile (base height, slope, tangent) once per column.
+    let mut xs = [0.0f64; TERRAIN_COLS + 1];
+    let mut base_ys = [0.0f64; TERRAIN_COLS + 1];
+    let mut slope_xs = [0.0f64; TERRAIN_COLS + 1];
+    let mut tangents = [[1.0f32, 0.0f32, 0.0f32]; TERRAIN_COLS + 1];
+    for ix in 0..=TERRAIN_COLS {
+        let ux = (ix as f64) / (TERRAIN_COLS as f64);
+        let x = x0 + ux * span_x;
+        let by = crate::ground_fn(terrain_kind, x);
+        let sx = (crate::ground_fn(terrain_kind, x + eps)
+            - crate::ground_fn(terrain_kind, x - eps))
+            * inv_2eps;
+        let t = Vec3::new(1.0, sx, 0.0).normalize().unwrap_or(Vec3::X);
+        xs[ix] = x;
+        base_ys[ix] = by;
+        slope_xs[ix] = sx;
+        tangents[ix] = [t.x as f32, t.y as f32, t.z as f32];
+    }
+
     for iz in 0..=TERRAIN_ROWS {
         let vz = (iz as f64) / (TERRAIN_ROWS as f64);
         let z = z0 + vz * span_z;
+        let lat_y = if lateral_on { 0.02 * sin(0.9 * z) } else { 0.0 };
+        let slope_z = if lateral_on {
+            0.02 * (sin(0.9 * (z + eps)) - sin(0.9 * (z - eps))) * inv_2eps
+        } else {
+            0.0
+        };
+        let z_f32 = z as f32;
+        let vz_f32 = vz as f32;
         for ix in 0..=TERRAIN_COLS {
-            let ux = (ix as f64) / (TERRAIN_COLS as f64);
-            let x = x0 + ux * span_x;
-            let y = paddock_ground_at(terrain_kind, lateral_on, x, z);
-            let hx = paddock_ground_at(terrain_kind, lateral_on, x + eps, z)
-                - paddock_ground_at(terrain_kind, lateral_on, x - eps, z);
-            let hz = paddock_ground_at(terrain_kind, lateral_on, x, z + eps)
-                - paddock_ground_at(terrain_kind, lateral_on, x, z - eps);
-            let n = Vec3::new(-hx / (2.0 * eps), 1.0, -hz / (2.0 * eps))
+            let x = xs[ix];
+            let y = base_ys[ix] + lat_y;
+            let n = Vec3::new(-slope_xs[ix], 1.0, -slope_z)
                 .normalize()
                 .unwrap_or(Vec3::Y);
             vertices.extend_from_slice(&[
-                x as f32, y as f32, z as f32, n.x as f32, n.y as f32, n.z as f32,
+                x as f32, y as f32, z_f32, n.x as f32, n.y as f32, n.z as f32,
             ]);
             // World-anchored U along X so dirt grain stays pinned to the ground as the strip shifts.
             let u_world = (x * 0.25) as f32;
-            let t = Vec3::new(1.0, hx / (2.0 * eps), 0.0)
-                .normalize()
-                .unwrap_or(Vec3::X);
-            surface
-                .extend_from_slice(&[u_world, vz as f32, t.x as f32, t.y as f32, t.z as f32, 1.0]);
+            let t = tangents[ix];
+            surface.extend_from_slice(&[u_world, vz_f32, t[0], t[1], t[2], 1.0]);
         }
     }
 
@@ -217,6 +267,36 @@ pub(crate) fn build_grass_instances(
         });
     }
     out
+}
+
+/// Shifts existing grass tuft transforms in place when the terrain strip re-centres
+/// or switches `terrain_kind`, reusing rotation, scale, tint, and lateral Z offset.
+pub(crate) fn relocate_grass_instances(
+    transforms: &mut [InstanceTransform],
+    old_center_x: f64,
+    old_kind: u32,
+    new_center_x: f64,
+    new_kind: u32,
+) {
+    let dx = new_center_x - old_center_x;
+    let old_profile = sample_ground_profile_x(old_center_x, old_kind);
+    let new_profile = sample_ground_profile_x(new_center_x, new_kind);
+    for tf in transforms.iter_mut() {
+        let old_x = tf.translation.x;
+        let new_x = old_x + dx;
+        let old_base = if old_kind == 0 {
+            0.0
+        } else {
+            interp_ground_profile_x(&old_profile, old_center_x, old_x)
+        };
+        let new_base = if new_kind == 0 {
+            0.0
+        } else {
+            interp_ground_profile_x(&new_profile, new_center_x, new_x)
+        };
+        tf.translation.x = new_x;
+        tf.translation.y += new_base - old_base;
+    }
 }
 
 /// Packs animated breeze bend texels (`RGBA8` in `u32`) for `GrassLayer`.

@@ -223,3 +223,18 @@ pub fn refraction_coefficient(theta0_rad: f64, theta_rad: f64) -> f64 {
     let c1 = cos(theta_rad).abs().max(1e-6);
     sqrt(c0 / c1)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Exercises `wavelength` directly so coverage tracks both valid and zero-period branches.
+    #[test]
+    fn wavelength_finite_depth_and_zero_period_guard() {
+        let f: fn(f64, f64) -> f64 = wavelength;
+        assert_eq!(core::hint::black_box(f)(0.0, 4.0), 0.0);
+        let l_local = core::hint::black_box(f)(10.0, 4.0);
+        let l_deep = deep_wavelength(10.0);
+        assert!(l_local > 0.0 && l_local < l_deep);
+    }
+}

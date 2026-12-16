@@ -429,6 +429,8 @@
         "crates/simbiguity-fireflies-wasm/src/tests.rs::foliage_and_geometry_primitives"
       ],
       "imports": [
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs::push_f32s",
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs::push_u32s",
         "crates/simbiguity-math/src/float.rs::sin_cos",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
@@ -439,7 +441,6 @@
       ],
       "name": "build_grass_tuft_mesh",
       "namedMethods": [
-        "extend_from_slice",
         "len",
         "new",
         "normalize",
@@ -527,12 +528,13 @@
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_conifer_canopy_lo"
       ],
       "imports": [
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs::push_f32s",
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs::push_u32s",
         "crates/simbiguity-math/src/float.rs::sin_cos",
         "crates/simbiguity-render/src/mesh.rs::Mesh"
       ],
       "name": "build_cone_mesh",
       "namedMethods": [
-        "extend_from_slice",
         "max",
         "sqrt",
         "with_capacity"
@@ -545,12 +547,13 @@
         "crates/simbiguity-fireflies-wasm/src/geometry.rs::build_torch_stake_mesh"
       ],
       "imports": [
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs::push_f32s",
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs::push_u32s",
         "crates/simbiguity-math/src/float.rs::sin_cos",
         "crates/simbiguity-render/src/mesh.rs::Mesh"
       ],
       "name": "build_cylinder_mesh",
       "namedMethods": [
-        "extend_from_slice",
         "with_capacity"
       ]
     },
@@ -561,12 +564,13 @@
         "crates/simbiguity-fireflies-wasm/src/tests.rs::foliage_and_geometry_primitives"
       ],
       "imports": [
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs::push_f32s",
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs::push_u32s",
         "crates/simbiguity-math/src/float.rs::sin_cos",
         "crates/simbiguity-render/src/mesh.rs::Mesh"
       ],
       "name": "build_orb_mesh",
       "namedMethods": [
-        "extend_from_slice",
         "new",
         "with_capacity"
       ]
@@ -861,11 +865,8 @@
     "crates/simbiguity-fireflies-wasm/src/lib.rs::error_message": {
       "filePath": "crates/simbiguity-fireflies-wasm/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-fireflies-wasm/src/lib.rs::fireflies_advance",
-        "crates/simbiguity-fireflies-wasm/src/lib.rs::fireflies_new",
-        "crates/simbiguity-fireflies-wasm/src/lib.rs::fireflies_set_controls",
-        "crates/simbiguity-fireflies-wasm/src/lib.rs::fireflies_set_night",
-        "crates/simbiguity-fireflies-wasm/src/lib.rs::fireflies_torch_pulse"
+        "crates/simbiguity-fireflies-wasm/src/lib.rs::finish_result",
+        "crates/simbiguity-fireflies-wasm/src/lib.rs::fireflies_new"
       ],
       "imports": [],
       "name": "error_message"
@@ -904,16 +905,14 @@
         "crates/simbiguity-fireflies-wasm/src/tests.rs::fireflies_3d_deterministic_replay"
       ],
       "imports": [
-        "crates/simbiguity-fireflies-wasm/src/lib.rs::error_message",
+        "crates/simbiguity-fireflies-wasm/src/lib.rs::finish_result",
         "crates/simbiguity-fireflies-wasm/src/lib.rs::ptr_mut",
-        "crates/simbiguity-fireflies-wasm/src/status.rs::clear_error",
-        "crates/simbiguity-fireflies-wasm/src/status.rs::set_error"
+        "crates/simbiguity-fireflies-wasm/src/status.rs::clear_error"
       ],
       "name": "fireflies_advance",
       "namedMethods": [
         "advance",
-        "clear_error",
-        "set_error"
+        "clear_error"
       ]
     },
     "crates/simbiguity-fireflies-wasm/src/lib.rs::fireflies_commands_len": {
@@ -1165,6 +1164,7 @@
       ],
       "imports": [
         "crates/simbiguity-fireflies-wasm/src/lib.rs::error_message",
+        "crates/simbiguity-fireflies-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
         "crates/simbiguity-fireflies-wasm/src/status.rs::clear_error",
         "crates/simbiguity-fireflies-wasm/src/status.rs::set_error"
@@ -1244,17 +1244,15 @@
         "crates/simbiguity-fireflies-wasm/src/tests.rs::c_abi_lifecycle_controls_and_picking"
       ],
       "imports": [
-        "crates/simbiguity-fireflies-wasm/src/lib.rs::error_message",
+        "crates/simbiguity-fireflies-wasm/src/lib.rs::finish_result",
         "crates/simbiguity-fireflies-wasm/src/lib.rs::ptr_mut",
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowControls",
-        "crates/simbiguity-fireflies-wasm/src/status.rs::clear_error",
-        "crates/simbiguity-fireflies-wasm/src/status.rs::set_error"
+        "crates/simbiguity-fireflies-wasm/src/status.rs::clear_error"
       ],
       "name": "fireflies_set_controls",
       "namedMethods": [
         "clear_error",
-        "set_controls",
-        "set_error"
+        "set_controls"
       ]
     },
     "crates/simbiguity-fireflies-wasm/src/lib.rs::fireflies_set_eye_level": {
@@ -1278,15 +1276,13 @@
         "crates/simbiguity-fireflies-wasm/src/tests.rs::c_abi_lifecycle_controls_and_picking"
       ],
       "imports": [
-        "crates/simbiguity-fireflies-wasm/src/lib.rs::error_message",
+        "crates/simbiguity-fireflies-wasm/src/lib.rs::finish_result",
         "crates/simbiguity-fireflies-wasm/src/lib.rs::ptr_mut",
-        "crates/simbiguity-fireflies-wasm/src/status.rs::clear_error",
-        "crates/simbiguity-fireflies-wasm/src/status.rs::set_error"
+        "crates/simbiguity-fireflies-wasm/src/status.rs::clear_error"
       ],
       "name": "fireflies_set_night",
       "namedMethods": [
         "clear_error",
-        "set_error",
         "set_night"
       ]
     },
@@ -1394,15 +1390,13 @@
         "crates/simbiguity-fireflies-wasm/src/tests.rs::fireflies_3d_deterministic_replay"
       ],
       "imports": [
-        "crates/simbiguity-fireflies-wasm/src/lib.rs::error_message",
+        "crates/simbiguity-fireflies-wasm/src/lib.rs::finish_result",
         "crates/simbiguity-fireflies-wasm/src/lib.rs::ptr_mut",
-        "crates/simbiguity-fireflies-wasm/src/status.rs::clear_error",
-        "crates/simbiguity-fireflies-wasm/src/status.rs::set_error"
+        "crates/simbiguity-fireflies-wasm/src/status.rs::clear_error"
       ],
       "name": "fireflies_torch_pulse",
       "namedMethods": [
         "clear_error",
-        "set_error",
         "torch_pulse"
       ]
     },
@@ -1511,6 +1505,8 @@
       "importedBy": [
         "crates/simbiguity-fireflies-wasm/src/camera.rs::pick_ground_point",
         "crates/simbiguity-fireflies-wasm/src/camera.rs::zoom_cameras",
+        "crates/simbiguity-fireflies-wasm/src/determinism.rs::build_and_step",
+        "crates/simbiguity-fireflies-wasm/src/lib.rs::__file_root__",
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::from_config",
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::mesh_version",
@@ -1531,6 +1527,7 @@
     "crates/simbiguity-fireflies-wasm/src/presets.rs::FULL_MOON_JD": {
       "filePath": "crates/simbiguity-fireflies-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/lib.rs::__file_root__",
         "crates/simbiguity-fireflies-wasm/src/presets.rs::default_night_jd",
         "crates/simbiguity-fireflies-wasm/src/tests.rs::c_abi_lifecycle_controls_and_picking",
         "crates/simbiguity-fireflies-wasm/src/tests.rs::presets_and_sky_helpers"
@@ -1541,6 +1538,7 @@
     "crates/simbiguity-fireflies-wasm/src/presets.rs::NEW_MOON_JD": {
       "filePath": "crates/simbiguity-fireflies-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/lib.rs::__file_root__",
         "crates/simbiguity-fireflies-wasm/src/tests.rs::c_abi_lifecycle_controls_and_picking"
       ],
       "imports": [],
@@ -1549,6 +1547,7 @@
     "crates/simbiguity-fireflies-wasm/src/presets.rs::PresetConfig": {
       "filePath": "crates/simbiguity-fireflies-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/lib.rs::__file_root__",
         "crates/simbiguity-fireflies-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-fireflies-wasm/src/presets.rs::PresetKind::default_config",
         "crates/simbiguity-fireflies-wasm/src/presets.rs::build_swarm",
@@ -1675,6 +1674,8 @@
     "crates/simbiguity-fireflies-wasm/src/presets.rs::PresetKind": {
       "filePath": "crates/simbiguity-fireflies-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/determinism.rs::build_and_step",
+        "crates/simbiguity-fireflies-wasm/src/lib.rs::fireflies_new",
         "crates/simbiguity-fireflies-wasm/src/readouts.rs::write_readouts_json",
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::from_config",
@@ -1692,6 +1693,7 @@
         "crates/simbiguity-fireflies-wasm/src/tests.rs::presets_and_sky_helpers",
         "crates/simbiguity-fireflies-wasm/src/tests.rs::scene_controls_toggle_wall_and_torch",
         "crates/simbiguity-fireflies-wasm/src/tests.rs::wall_matches_engine_occluder",
+        "xtask/src/realism_demos.rs::build_demo",
         "xtask/src/realism_demos.rs::build_demo"
       ],
       "imports": [
@@ -1814,6 +1816,7 @@
     "crates/simbiguity-fireflies-wasm/src/presets.rs::QUARTER_MOON_JD": {
       "filePath": "crates/simbiguity-fireflies-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/lib.rs::__file_root__",
         "crates/simbiguity-fireflies-wasm/src/tests.rs::c_abi_lifecycle_controls_and_picking"
       ],
       "imports": [],
@@ -1838,6 +1841,8 @@
     "crates/simbiguity-fireflies-wasm/src/presets.rs::SUBSTEP_S": {
       "filePath": "crates/simbiguity-fireflies-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/determinism.rs::build_and_step",
+        "crates/simbiguity-fireflies-wasm/src/determinism.rs::replay",
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::advance",
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::mesh_version",
@@ -1874,6 +1879,7 @@
     "crates/simbiguity-fireflies-wasm/src/presets.rs::build_swarm": {
       "filePath": "crates/simbiguity-fireflies-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/determinism.rs::build_and_step",
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::from_config",
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::mesh_version",
@@ -2108,21 +2114,20 @@
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::fingerprint"
       ],
       "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs::Fingerprint",
+        "crates/simbiguity-fireflies-wasm/src/readouts.rs::mix_swarm_slices",
         "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
         "crates/simbiguity-sky/src/night.rs::NightSky"
       ],
       "name": "swarm_fingerprint",
       "namedMethods": [
-        "flashes",
-        "frequencies",
-        "from",
+        "f64",
+        "finish",
         "horizontal_lux",
         "len",
-        "phases",
+        "new",
         "state",
-        "to_bits",
-        "to_le_bytes",
-        "wrapping_mul"
+        "usize"
       ]
     },
     "crates/simbiguity-fireflies-wasm/src/readouts.rs::write_readouts_json": {
@@ -2269,6 +2274,7 @@
         "crates/simbiguity-fireflies-wasm/src/tests.rs::moonlit_meadow_ev100",
         "crates/simbiguity-fireflies-wasm/src/tests.rs::scene_controls_toggle_wall_and_torch",
         "crates/simbiguity-fireflies-wasm/src/tests.rs::wall_matches_engine_occluder",
+        "xtask/src/realism_demos.rs::build_demo",
         "xtask/src/realism_demos.rs::build_demo"
       ],
       "imports": [
@@ -3521,8 +3527,10 @@
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs::add_emissive_instances",
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs::add_foliage_layers",
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs::add_static_meadow_nodes",
+        "crates/simbiguity-fireflies-wasm/src/scene_build.rs::add_textured_node",
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs::assemble_meadow_scene",
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs::configure_look_and_lighting",
+        "crates/simbiguity-fireflies-wasm/src/scene_build.rs::push_unlit_instances",
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs::sync_swarm_to_scene"
       ],
       "imports": [
@@ -3621,9 +3629,8 @@
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs::SceneHandles::star_bin_indices",
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs::SceneHandles::torch_flame_idx",
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs::TORCH_COLOR",
+        "crates/simbiguity-fireflies-wasm/src/scene_build.rs::push_unlit_instances",
         "crates/simbiguity-fireflies-wasm/src/sky.rs::MOON_COLOR",
-        "crates/simbiguity-render/src/scene.rs::Instances",
-        "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
       "name": "add_emissive_instances",
@@ -3631,12 +3638,7 @@
         "add_mesh",
         "enumerate",
         "into_iter",
-        "iter_mut",
-        "len",
-        "new",
-        "push",
-        "unlit",
-        "with_emissive"
+        "iter_mut"
       ]
     },
     "crates/simbiguity-fireflies-wasm/src/scene_build.rs::add_foliage_layers": {
@@ -3685,6 +3687,7 @@
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs::SceneHandles::wall_mesh",
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs::SceneHandles::wall_node",
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs::TERRAIN_HALF_SPAN",
+        "crates/simbiguity-fireflies-wasm/src/scene_build.rs::add_textured_node",
         "crates/simbiguity-fireflies-wasm/src/terrain.rs::build_stone_wall_mesh",
         "crates/simbiguity-fireflies-wasm/src/terrain.rs::build_stone_wall_texture",
         "crates/simbiguity-fireflies-wasm/src/terrain.rs::build_terrain_mesh",
@@ -3695,8 +3698,6 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/scene.rs::Maps",
-        "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::MeshId",
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene",
@@ -3705,9 +3706,7 @@
       "name": "add_static_meadow_nodes",
       "namedMethods": [
         "add_mesh",
-        "add_node",
         "add_texture",
-        "textured",
         "translation"
       ]
     },
@@ -4063,11 +4062,8 @@
     "crates/simbiguity-fireflies-wasm/src/status.rs::set_error": {
       "filePath": "crates/simbiguity-fireflies-wasm/src/status.rs",
       "importedBy": [
-        "crates/simbiguity-fireflies-wasm/src/lib.rs::fireflies_advance",
+        "crates/simbiguity-fireflies-wasm/src/lib.rs::finish_result",
         "crates/simbiguity-fireflies-wasm/src/lib.rs::fireflies_new",
-        "crates/simbiguity-fireflies-wasm/src/lib.rs::fireflies_set_controls",
-        "crates/simbiguity-fireflies-wasm/src/lib.rs::fireflies_set_night",
-        "crates/simbiguity-fireflies-wasm/src/lib.rs::fireflies_torch_pulse",
         "crates/simbiguity-fireflies-wasm/src/lib.rs::ptr_mut",
         "crates/simbiguity-fireflies-wasm/src/lib.rs::ptr_ref"
       ],
@@ -4101,9 +4097,7 @@
     },
     "crates/simbiguity-fireflies-wasm/src/terrain.rs::QuadFace": {
       "filePath": "crates/simbiguity-fireflies-wasm/src/terrain.rs",
-      "importedBy": [
-        "crates/simbiguity-fireflies-wasm/src/terrain.rs::build_stone_wall_mesh"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "QuadFace"
     },
@@ -4124,13 +4118,18 @@
         "crates/simbiguity-fireflies-wasm/src/tests.rs::terrain_and_wall_geometry_helpers"
       ],
       "imports": [
-        "crates/simbiguity-fireflies-wasm/src/terrain.rs::QuadFace",
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs::push_f32s",
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs::push_u32s",
+        "crates/simbiguity-fireflies-wasm/src/terrain.rs::FACES",
+        "crates/simbiguity-fireflies-wasm/src/terrain.rs::WallFace",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-rhythms/src/fireflies/types.rs::LineOccluder"
       ],
       "name": "build_stone_wall_mesh",
       "namedMethods": [
-        "extend_from_slice",
+        "enumerate",
+        "from",
+        "iter",
         "len",
         "with_capacity"
       ]
@@ -4143,7 +4142,7 @@
         "crates/simbiguity-fireflies-wasm/src/tests.rs::terrain_and_wall_geometry_helpers"
       ],
       "imports": [
-        "crates/simbiguity-fireflies-wasm/src/terrain.rs::to_srgb_u8",
+        "crates/simbiguity-fireflies-wasm/src/terrain.rs::write_srgb_rgba",
         "crates/simbiguity-render/src/scene.rs::Texture"
       ],
       "name": "build_stone_wall_texture",
@@ -4159,6 +4158,8 @@
         "crates/simbiguity-fireflies-wasm/src/tests.rs::terrain_and_wall_geometry_helpers"
       ],
       "imports": [
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs::push_f32s",
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs::push_u32s",
         "crates/simbiguity-fireflies-wasm/src/terrain.rs::N",
         "crates/simbiguity-fireflies-wasm/src/terrain.rs::meadow_height",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -4171,7 +4172,6 @@
       "name": "build_terrain_mesh",
       "namedMethods": [
         "cross",
-        "extend_from_slice",
         "min",
         "new",
         "normalize",
@@ -4190,7 +4190,7 @@
       "imports": [
         "crates/simbiguity-fireflies-wasm/src/terrain.rs::clamp_f64",
         "crates/simbiguity-fireflies-wasm/src/terrain.rs::is_on_mown_path",
-        "crates/simbiguity-fireflies-wasm/src/terrain.rs::to_srgb_u8",
+        "crates/simbiguity-fireflies-wasm/src/terrain.rs::write_srgb_rgba",
         "crates/simbiguity-render/src/scene.rs::Texture"
       ],
       "name": "build_terrain_texture",
@@ -4262,8 +4262,7 @@
     "crates/simbiguity-fireflies-wasm/src/terrain.rs::to_srgb_u8": {
       "filePath": "crates/simbiguity-fireflies-wasm/src/terrain.rs",
       "importedBy": [
-        "crates/simbiguity-fireflies-wasm/src/terrain.rs::build_stone_wall_texture",
-        "crates/simbiguity-fireflies-wasm/src/terrain.rs::build_terrain_texture"
+        "crates/simbiguity-fireflies-wasm/src/terrain.rs::write_srgb_rgba"
       ],
       "imports": [
         "crates/simbiguity-fireflies-wasm/src/terrain.rs::clamp_f64",
@@ -4866,6 +4865,8 @@
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-fireflies-wasm/src/geometry.rs",
         "crates/simbiguity-fireflies-wasm/src/geometry.rs",
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs",
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs",
         "crates/simbiguity-fireflies-wasm/src/terrain.rs",
         "crates/simbiguity-fireflies-wasm/src/terrain.rs",
         "crates/simbiguity-fireflies-wasm/src/terrain.rs",
@@ -4885,9 +4886,13 @@
       "importedBy": [
         "crates/simbiguity-fireflies-wasm/src/foliage.rs",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs",
+        "crates/simbiguity-fireflies-wasm/src/foliage.rs",
+        "crates/simbiguity-fireflies-wasm/src/foliage.rs",
         "crates/simbiguity-fireflies-wasm/src/lib.rs",
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs",
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs",
+        "crates/simbiguity-fireflies-wasm/src/terrain.rs",
+        "crates/simbiguity-fireflies-wasm/src/terrain.rs",
         "crates/simbiguity-fireflies-wasm/src/tests.rs",
         "crates/simbiguity-fireflies-wasm/src/tests.rs"
       ],
@@ -4947,6 +4952,7 @@
     "crates/simbiguity-fireflies-wasm/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-fireflies-wasm/src/camera.rs",
+        "crates/simbiguity-fireflies-wasm/src/determinism.rs",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs",
         "crates/simbiguity-fireflies-wasm/src/geometry.rs",
         "crates/simbiguity-fireflies-wasm/src/glow.rs",
@@ -4999,6 +5005,9 @@
       ],
       "imports": [
         "crates/simbiguity-fireflies-wasm/src/camera.rs",
+        "crates/simbiguity-fireflies-wasm/src/determinism.rs",
+        "crates/simbiguity-fireflies-wasm/src/determinism.rs",
+        "crates/simbiguity-fireflies-wasm/src/determinism.rs",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs",
         "crates/simbiguity-fireflies-wasm/src/geometry.rs",
         "crates/simbiguity-fireflies-wasm/src/glow.rs",
@@ -5015,9 +5024,6 @@
         "crates/simbiguity-fireflies-wasm/src/scene.rs",
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs",
         "crates/simbiguity-fireflies-wasm/src/sky.rs",
-        "crates/simbiguity-fireflies-wasm/src/status.rs",
-        "crates/simbiguity-fireflies-wasm/src/status.rs",
-        "crates/simbiguity-fireflies-wasm/src/status.rs",
         "crates/simbiguity-fireflies-wasm/src/status.rs",
         "crates/simbiguity-fireflies-wasm/src/status.rs",
         "crates/simbiguity-fireflies-wasm/src/status.rs",
@@ -5052,6 +5058,10 @@
       ],
       "importedBy": [
         "crates/simbiguity-fireflies-wasm/src/camera.rs",
+        "crates/simbiguity-fireflies-wasm/src/determinism.rs",
+        "crates/simbiguity-fireflies-wasm/src/determinism.rs",
+        "crates/simbiguity-fireflies-wasm/src/determinism.rs",
+        "crates/simbiguity-fireflies-wasm/src/determinism.rs",
         "crates/simbiguity-fireflies-wasm/src/lib.rs",
         "crates/simbiguity-fireflies-wasm/src/lib.rs",
         "crates/simbiguity-fireflies-wasm/src/lib.rs",
@@ -5084,6 +5094,8 @@
         "crates/simbiguity-fireflies-wasm/src/tests.rs",
         "crates/simbiguity-fireflies-wasm/src/tests.rs",
         "crates/simbiguity-fireflies-wasm/src/tests.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs"
       ],
       "imports": [
@@ -5101,12 +5113,14 @@
         "crates/simbiguity-fireflies-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/determinism.rs",
         "crates/simbiguity-fireflies-wasm/src/lib.rs",
         "crates/simbiguity-fireflies-wasm/src/scene.rs",
         "crates/simbiguity-fireflies-wasm/src/scene.rs",
         "crates/simbiguity-fireflies-wasm/src/scene.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/determinism/mod.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-fireflies-wasm/src/presets.rs",
         "crates/simbiguity-rhythms/src/fireflies/mod.rs",
@@ -5126,6 +5140,8 @@
         "crates/simbiguity-fireflies-wasm/src/lib.rs",
         "crates/simbiguity-fireflies-wasm/src/tests.rs",
         "crates/simbiguity-fireflies-wasm/src/tests.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs"
       ],
       "imports": [
@@ -5302,9 +5318,6 @@
         "crates/simbiguity-fireflies-wasm/src/lib.rs",
         "crates/simbiguity-fireflies-wasm/src/lib.rs",
         "crates/simbiguity-fireflies-wasm/src/lib.rs",
-        "crates/simbiguity-fireflies-wasm/src/lib.rs",
-        "crates/simbiguity-fireflies-wasm/src/lib.rs",
-        "crates/simbiguity-fireflies-wasm/src/lib.rs",
         "crates/simbiguity-fireflies-wasm/src/tests.rs"
       ],
       "imports": [],
@@ -5346,6 +5359,8 @@
         "crates/simbiguity-fireflies-wasm/src/tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs",
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",

@@ -7951,9 +7951,7 @@
     },
     "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_rs": {
       "filePath": "xtask/src/new_engine_templates_bridge.rs",
-      "importedBy": [
-        "xtask/src/new_engine_plan.rs::planned_new_files"
-      ],
+      "importedBy": [],
       "imports": [
         "xtask/src/new_engine.rs::EngineSpec",
         "xtask/src/new_engine_templates.rs::render",
@@ -7963,9 +7961,7 @@
     },
     "xtask/src/new_engine_templates_bridge.rs::bridge_determinism_toml": {
       "filePath": "xtask/src/new_engine_templates_bridge.rs",
-      "importedBy": [
-        "xtask/src/new_engine_plan.rs::planned_new_files"
-      ],
+      "importedBy": [],
       "imports": [
         "xtask/src/new_engine.rs::EngineSpec",
         "xtask/src/new_engine_templates.rs::render",
@@ -12090,6 +12086,8 @@
         "crates/simbiguity-fireflies-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
         "crates/simbiguity-quakes-wasm/src/scene3d/mod.rs::QuakesView3d",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::Dials",
@@ -12125,11 +12123,16 @@
         "clone",
         "configure_for_scene",
         "encode",
+        "encode_3d",
         "new",
         "ok",
         "scene",
+        "scene_3d",
         "seek",
-        "set_eye_level"
+        "set_eye_level",
+        "set_season_3d",
+        "set_sun_hour_3d",
+        "set_year"
       ]
     },
     "xtask/src/realism_demos.rs::build_physics_demo": {
@@ -15470,7 +15473,6 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/report.rs::Json",
-        "xtask/src/report.rs::doc_test",
         "xtask/src/report.rs::to_json",
         "xtask/src/report.rs::write_realism_json"
       ],
@@ -15636,13 +15638,10 @@
     "xtask/src/report.rs::Json::str": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::CapabilityReport",
-        "xtask/src/report.rs::CapabilityReport::status",
         "xtask/src/report.rs::Json",
         "xtask/src/report.rs::Json::key",
         "xtask/src/report.rs::Json::opt_str",
         "xtask/src/report.rs::Json::raw",
-        "xtask/src/report.rs::doc_test",
         "xtask/src/report.rs::escape",
         "xtask/src/report.rs::to_json",
         "xtask/src/report.rs::write_realism_json"
@@ -16705,8 +16704,88 @@
     "xtask/src/report.rs::to_json": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [],
-      "imports": [],
-      "name": "to_json"
+      "imports": [
+        "xtask/src/report.rs::Build",
+        "xtask/src/report.rs::Build::commit",
+        "xtask/src/report.rs::Build::committed_at",
+        "xtask/src/report.rs::Build::generated_at",
+        "xtask/src/report.rs::Build::repository",
+        "xtask/src/report.rs::CapabilityReport::assumptions",
+        "xtask/src/report.rs::CapabilityReport::demo",
+        "xtask/src/report.rs::CapabilityReport::description",
+        "xtask/src/report.rs::CapabilityReport::krate",
+        "xtask/src/report.rs::CapabilityReport::model",
+        "xtask/src/report.rs::CapabilityReport::name",
+        "xtask/src/report.rs::CapabilityReport::references",
+        "xtask/src/report.rs::CapabilityReport::status",
+        "xtask/src/report.rs::CapabilityReport::tests",
+        "xtask/src/report.rs::CapabilityReport::unmatched",
+        "xtask/src/report.rs::CapabilityReport::valid_range",
+        "xtask/src/report.rs::CrateInput::build_failed",
+        "xtask/src/report.rs::CrateInput::capabilities",
+        "xtask/src/report.rs::CrateInput::description",
+        "xtask/src/report.rs::CrateInput::external_dependencies",
+        "xtask/src/report.rs::CrateInput::name",
+        "xtask/src/report.rs::CrateInput::workspace_dependencies",
+        "xtask/src/report.rs::CrateReport",
+        "xtask/src/report.rs::CrateReport::build_failed",
+        "xtask/src/report.rs::CrateReport::description",
+        "xtask/src/report.rs::CrateReport::external_dependencies",
+        "xtask/src/report.rs::CrateReport::failed",
+        "xtask/src/report.rs::CrateReport::ignored",
+        "xtask/src/report.rs::CrateReport::name",
+        "xtask/src/report.rs::CrateReport::passed",
+        "xtask/src/report.rs::CrateReport::workspace_dependencies",
+        "xtask/src/report.rs::Json",
+        "xtask/src/report.rs::Json::boolean",
+        "xtask/src/report.rs::Json::close",
+        "xtask/src/report.rs::Json::item",
+        "xtask/src/report.rs::Json::key",
+        "xtask/src/report.rs::Json::num",
+        "xtask/src/report.rs::Json::open",
+        "xtask/src/report.rs::Json::opt_str",
+        "xtask/src/report.rs::Json::out",
+        "xtask/src/report.rs::Json::raw",
+        "xtask/src/report.rs::Json::str",
+        "xtask/src/report.rs::Json::strs",
+        "xtask/src/report.rs::RealismDemoReport::passed",
+        "xtask/src/report.rs::RealismDemoReport::title",
+        "xtask/src/report.rs::Report",
+        "xtask/src/report.rs::Report::capabilities",
+        "xtask/src/report.rs::Report::crates",
+        "xtask/src/report.rs::Report::realism",
+        "xtask/src/report.rs::Report::tests",
+        "xtask/src/report.rs::Test::description",
+        "xtask/src/report.rs::Test::file",
+        "xtask/src/report.rs::Test::id",
+        "xtask/src/report.rs::Test::krate",
+        "xtask/src/report.rs::Test::line",
+        "xtask/src/report.rs::Test::module",
+        "xtask/src/report.rs::Test::name",
+        "xtask/src/report.rs::Test::status",
+        "xtask/src/report.rs::write_realism_json"
+      ],
+      "name": "to_json",
+      "namedMethods": [
+        "as_deref",
+        "as_str",
+        "boolean",
+        "close",
+        "default",
+        "item",
+        "iter",
+        "key",
+        "len",
+        "map",
+        "num",
+        "open",
+        "opt_str",
+        "push",
+        "raw",
+        "str",
+        "strs",
+        "sum"
+      ]
     },
     "xtask/src/report.rs::unmatched_proves": {
       "filePath": "xtask/src/report.rs",
@@ -25448,6 +25527,8 @@
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-plants-wasm/src/forest.rs",
+        "crates/simbiguity-plants-wasm/src/forest.rs",
         "crates/simbiguity-quakes-wasm/src/scene3d/mod.rs",
         "crates/simbiguity-reference/src/flip.rs",
         "crates/simbiguity-reference/src/flip.rs",
@@ -25514,11 +25595,15 @@
     },
     "xtask/src/realism_ground_truth_validation.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
         "xtask/src/main.rs",
         "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_ground_truth.rs"
       ],
       "imports": [
@@ -25812,11 +25897,16 @@
     },
     "xtask/src/report_json.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
         "xtask/src/main.rs",
         "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs"
       ],

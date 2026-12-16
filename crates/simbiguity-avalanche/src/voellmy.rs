@@ -288,3 +288,20 @@ pub fn apply_voellmy_friction(
     let scale = q_new / q_mag;
     (qx_pre * scale, qz_pre * scale)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Exercises `voellmy_basal_stress` through an opaque call so coverage tracks its body.
+    #[test]
+    fn voellmy_basal_stress_combines_coulomb_and_turbulent_drag() {
+        let f: fn(&VoellmyParams, f64, f64, f64) -> f64 = voellmy_basal_stress;
+        let dry = VoellmyParams::dry_snow();
+        assert_eq!(core::hint::black_box(f)(&dry, 0.0, 1.0, 10.0), 0.0);
+        let tau = core::hint::black_box(f)(&dry, 2.0, 0.8, 15.0);
+        let expected = dry.mu * dry.density * GRAVITY * 2.0 * 0.8
+            + dry.density * GRAVITY * 15.0 * 15.0 / dry.xi;
+        assert!((tau - expected).abs() < 1e-6);
+    }
+}

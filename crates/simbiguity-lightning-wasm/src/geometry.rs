@@ -401,3 +401,17 @@ pub(crate) fn build_field_curtain_mesh(width: f64, height: f64, z_pos: f64) -> M
         ],
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies `empty_hidden_mesh` produces a single degenerate triangle positioned below ground.
+    #[test]
+    fn empty_hidden_mesh_builds_below_ground_triangle() {
+        let m = empty_hidden_mesh();
+        assert_eq!(m.indices, vec![0, 1, 2]);
+        assert_eq!(m.vertices.len(), 18);
+        assert!(m.vertices[1] <= -500.0);
+    }
+}

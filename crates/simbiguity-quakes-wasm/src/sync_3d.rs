@@ -111,3 +111,50 @@ pub(crate) fn sync_view3d_triangulate(
     };
     v3.sync_waves(core::slice::from_ref(&scaled_ev), time_s * 0.16, wave_model);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use simbiguity_quakes::{seismic_moment_from_magnitude, OfcConfig};
+
+    /// Exercises `sync_view3d_ofc` and `sync_view3d_triangulate` against a 3D view.
+    #[test]
+    fn sync_view3d_ofc_and_triangulate_update_meshes() {
+        let mut v3 = QuakesView3d::with_grid(16);
+        let cfg = OfcConfig::default();
+        let mut fault = OfcFault::new(cfg, 42).expect("ofc fault");
+        for _ in 0..5 {
+            fault.step(simbiguity_core::Seconds(0.1));
+        }
+        let flash = vec![0.0f32; fault.state().stress.len()];
+        let v0 = v3.mesh_version;
+        sync_view3d_ofc(&mut v3, 1.0, &fault, 10, &flash);
+        assert!(v3.texture_version > 0);
+
+        let ev = QuakeEvent {
+            id: 1,
+            time_s: 0.0,
+            epicentre_km: Vec3::new(0.0, 0.0, -5.0),
+            seismic_moment_nm: seismic_moment_from_magnitude(5.5).expect("M5.5"),
+            magnitude: 5.5,
+            rupture_cells: 1,
+            total_slip_m: 0.4,
+        };
+        let stations = [
+            Vec2::new(-5.0, 0.0),
+            Vec2::new(5.0, 0.0),
+            Vec2::new(0.0, 6.0),
+        ];
+        let stations_buf = vec![1.0; 30];
+        sync_view3d_triangulate(
+            &mut v3,
+            1.0,
+            &WaveModel::CRUSTAL_DEFAULT,
+            &ev,
+            &stations,
+            &stations_buf,
+            3.0,
+        );
+        assert!(v3.mesh_version > v0);
+    }
+}

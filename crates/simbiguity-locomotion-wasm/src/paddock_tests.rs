@@ -477,3 +477,37 @@ fn paddock_ground_and_scene_helpers() {
     view.zoom(0.95);
     assert!(view.encode(320, 180) > 0);
 }
+
+/// Relocating grass tufts across a terrain re-centre preserves count, rotation, scale,
+/// and tint while keeping every tuft grounded within 5 mm of `paddock_ground_at`.
+#[test]
+fn paddock_grass_relocation_stays_grounded() {
+    let mut view = PaddockView::with_options(Species::Horse, 1, 42, true, 200).expect("bumpy view");
+    let before: Vec<_> = view
+        .scene
+        .grass
+        .as_ref()
+        .expect("grass")
+        .transforms
+        .iter()
+        .map(|tf| (tf.rotation, tf.scale, tf.tint))
+        .collect();
+    view.set_speed(8.8).expect("gallop");
+    let v0 = view.mesh_version();
+    view.advance(2.0);
+    assert!(view.mesh_version() > v0, "expected terrain strip re-centre");
+    let after = &view.scene.grass.as_ref().expect("grass").transforms;
+    assert_eq!(after.len(), before.len());
+    let mut max_err = 0.0f64;
+    for (tf, (rot, scale, tint)) in after.iter().zip(before.iter()) {
+        assert_eq!(tf.rotation, *rot);
+        assert_eq!(tf.scale, *scale);
+        assert_eq!(tf.tint, *tint);
+        let expected_y = paddock_ground_at(1, true, tf.translation.x, tf.translation.z) - 0.015;
+        max_err = max_err.max((tf.translation.y - expected_y).abs());
+    }
+    assert!(
+        max_err <= 0.005,
+        "relocated grass max vertical error {max_err:.6} m > 0.005 m"
+    );
+}

@@ -518,4 +518,35 @@ fn ocean_256_step_cost() {
 
         let _ = fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn attach_reference_labels_reads_detected_reference() {
+        let dir =
+            std::env::temp_dir().join(format!("xtask-timing-survey-labels-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("crates/demo/tests")).unwrap();
+        fs::write(
+            dir.join("crates/demo/tests/ratio.rs"),
+            "#[test]\nfn my_ratio_test() {\n    let _ = reference_mat_mul(64);\n}\n",
+        )
+        .unwrap();
+        let entry = InventoryEntry {
+            file: "crates/demo/tests/ratio.rs".to_string(),
+            test: "my_ratio_test".to_string(),
+            kind: TimingKind::SameRunRatio,
+            guards: "guards ratio".to_string(),
+        };
+        let mut rows = vec![SurveyRow {
+            test: "my_ratio_test".to_string(),
+            reference: String::new(),
+            rounds: 3,
+            median_ratio: 1.5,
+            median_subject_ms: 3.0,
+            median_reference_ms: 2.0,
+            budget: 5.0,
+        }];
+        attach_reference_labels(&dir, &[&entry], &mut rows);
+        assert!(!rows[0].reference.is_empty());
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

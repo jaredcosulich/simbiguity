@@ -27,8 +27,8 @@ use crate::paddock_pose::{
 };
 use crate::paddock_readouts::{compute_fingerprint, format_readouts_json, sample_history_row};
 use crate::paddock_terrain::{
-    build_fence_instances, build_grass_instances, build_terrain_mesh, init_grass_layer,
-    init_terrain_and_fence, pack_breeze_texels, sample_drawn_terrain_y, setup_paddock_lighting,
+    build_fence_instances, build_terrain_mesh, init_grass_layer, init_terrain_and_fence,
+    pack_breeze_texels, relocate_grass_instances, sample_drawn_terrain_y, setup_paddock_lighting,
     TERRAIN_BACK_M, TERRAIN_HALF_Z,
 };
 
@@ -49,8 +49,6 @@ pub struct PaddockView {
     species: Species,
     terrain_kind: u32,
     lateral_on: bool,
-    grass_count: usize,
-    seed: u64,
     /// Underlying `simbiguity-render` scene graph.
     pub scene: Scene,
     /// User-orbitable chase camera.
@@ -140,8 +138,6 @@ impl PaddockView {
             species,
             terrain_kind,
             lateral_on,
-            grass_count,
-            seed,
             scene,
             camera,
             rig,
@@ -198,9 +194,10 @@ impl PaddockView {
     pub fn set_terrain(&mut self, terrain_kind: u32) {
         let kind = if terrain_kind == 1 { 1 } else { 0 };
         if kind != self.terrain_kind {
+            let old_kind = self.terrain_kind;
             self.terrain_kind = kind;
             let com_x = <Animal as Simulation>::state(&self.animal).position.x;
-            self.rebuild_terrain_at(com_x);
+            self.rebuild_terrain_at(com_x, old_kind);
             self.pose();
         }
     }
@@ -322,7 +319,7 @@ impl PaddockView {
 
         let com_x = <Animal as Simulation>::state(&self.animal).position.x;
         if (com_x - self.terrain_center_x).abs() > 7.5 {
-            self.rebuild_terrain_at(com_x);
+            self.rebuild_terrain_at(com_x, self.terrain_kind);
         }
 
         let origin_x = floor(com_x / 64.0) * 64.0;
@@ -367,7 +364,8 @@ impl PaddockView {
         self.camera.target = Vec3::new(self.cam_x.value(), self.cam_y.value(), self.cam_z.value());
     }
 
-    fn rebuild_terrain_at(&mut self, center_x: f64) {
+    fn rebuild_terrain_at(&mut self, center_x: f64, old_kind: u32) {
+        let old_center_x = self.terrain_center_x;
         self.terrain_center_x = center_x;
         let mesh = build_terrain_mesh(center_x, self.terrain_kind, self.lateral_on);
         if let Some(slot) = self.scene.meshes.get_mut(self.terrain_mesh.0 as usize) {
@@ -378,12 +376,12 @@ impl PaddockView {
         }
         if let Some(grass) = self.scene.grass.as_mut() {
             grass.origin_xz = [center_x - TERRAIN_BACK_M, -TERRAIN_HALF_Z];
-            grass.transforms = build_grass_instances(
-                self.grass_count,
+            relocate_grass_instances(
+                &mut grass.transforms,
+                old_center_x,
+                old_kind,
                 center_x,
                 self.terrain_kind,
-                self.lateral_on,
-                self.seed ^ 0x9988_7766,
             );
         }
         self.mesh_version = self.mesh_version.wrapping_add(1);

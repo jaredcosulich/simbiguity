@@ -1137,3 +1137,52 @@ pub const SCOTT_BURGAN_40: [FuelModel; 40] = [
         8000.0,
     ),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Exercises `from_us` at runtime and verifies US-customary to SI unit conversions.
+    #[test]
+    fn from_us_converts_us_customary_units_to_si() {
+        type FromUsFn = fn(
+            u16,
+            &'static str,
+            &'static str,
+            bool,
+            f64,
+            f64,
+            f64,
+            f64,
+            f64,
+            f64,
+            f64,
+            f64,
+            f64,
+            f64,
+            f64,
+        ) -> FuelModel;
+        let f: FromUsFn = from_us;
+        let fm = core::hint::black_box(f)(
+            101,
+            "TEST",
+            "Test fuel",
+            true,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            2000.0,
+            0.0,
+            0.0,
+            1.0,
+            0.15,
+            8000.0,
+        );
+        assert_eq!(fm.code, 101);
+        assert!((fm.load_1h_kg_m2 - 0.224_170_231).abs() < 1e-6);
+        assert!((fm.depth_m - 0.3048).abs() < 1e-6);
+        assert!(fm.heat_content_kj_kg > 1.8e4);
+    }
+}

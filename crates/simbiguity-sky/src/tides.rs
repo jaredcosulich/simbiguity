@@ -1179,4 +1179,18 @@ mod tests {
             close(back.hours, h, 1e-7);
         }
     }
+
+    /// `predict` matches `predict_jd` for a valid UTC timestamp and `unreachable_safe_place`
+    /// returns the valid (0°N, 0°E) fallback place.
+    #[test]
+    fn predict_matches_predict_jd_and_safe_place_is_origin() {
+        let port = san_francisco_station();
+        let when = UtcDateTime::new(2025, 7, 15, 12.0).unwrap();
+        let h_utc = predict(&port, &when).unwrap();
+        let h_jd = predict_jd(&port, when.julian_day().unwrap());
+        close(h_utc, h_jd, 1e-12);
+        let fallback = unreachable_safe_place();
+        close(fallback.latitude(), 0.0, 1e-12);
+        close(fallback.longitude(), 0.0, 1e-12);
+    }
 }

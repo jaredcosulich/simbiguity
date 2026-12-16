@@ -607,11 +607,10 @@ async function load(stem) {
         static BIN: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
         BIN.get_or_init(|| {
             let target_dir = root.join("target").join("xtask-checks");
-            let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
-            let out = Command::new(cargo)
-                .current_dir(root)
+            // Plain build even under `cargo llvm-cov`: an instrumented
+            // release xtask times the SIMD path slower than scalar.
+            let out = crate::acceptance_tests::tests::plain_cargo(root)
                 .args(["build", "--release", "-q", "-p", "xtask"])
-                .env("CARGO_TARGET_DIR", &target_dir)
                 .output()
                 .expect("cargo build --release -p xtask runs");
             assert!(

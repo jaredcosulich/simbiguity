@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { bindControls, syncControls } from "./controls.js";
+import { bindControls, bindScaleControl, syncControls, syncScaleControl } from "./controls.js";
 
 /** A fake panel: four switch buttons and the heavy-moment button. */
 function fakePanel({ heavy = true } = {}) {
@@ -51,5 +51,44 @@ describe("bindControls", () => {
     p.heavy.click();
     p.toggles[3].click();
     assert.deepEqual(pressed, ["taa", "heavy", "paused"]);
+  });
+});
+
+/** Runs `bindScaleControl` across a list of select values and returns every dispatched scale. */
+function collectScaleDispatches(values) {
+  const listeners = [];
+  const select = {
+    value: "auto",
+    addEventListener: (type, fn) => listeners.push([type, fn]),
+    triggerChange: () => listeners.forEach(([t, fn]) => t === "change" && fn()),
+  };
+  const root = { querySelector: (sel) => (sel === "#scale" ? select : null) };
+  const dispatched = [];
+  bindScaleControl(root, (v) => dispatched.push(v));
+  for (const val of values) {
+    select.value = val;
+    select.triggerChange();
+  }
+  return dispatched;
+}
+
+describe("syncScaleControl and bindScaleControl", () => {
+  // Syncs and binds the #scale selector, clamping numeric selections and tolerating missing elements.
+  it("syncs and dispatches temporal upscaler scale selections", () => {
+    const select = { value: "auto" };
+    const root = { querySelector: (sel) => (sel === "#scale" ? select : null) };
+    const missing = { querySelector: () => null };
+
+    syncScaleControl(missing, 0.67);
+    syncScaleControl(root, "auto");
+    assert.equal(select.value, "auto");
+    syncScaleControl(root, 0.67);
+    assert.equal(select.value, "0.67");
+
+    bindScaleControl(missing, () => {
+      throw new Error("missing element should not dispatch");
+    });
+    const dispatched = collectScaleDispatches(["0.67", "0.1", "auto", "bad"]);
+    assert.deepEqual(dispatched, [0.67, 0.5, "auto", "auto"]);
   });
 });

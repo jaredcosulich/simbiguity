@@ -37,7 +37,18 @@ export {
 export { HdrUnsupportedError } from "./gl-setup.js";
 // Frame pacing lives beside the executor: one rAF loop, a frame-time
 // histogram, GPU timer queries, and the dynamic-resolution safety net (frame-pacer.js).
-export { FrameHistogram, FramePacer, GpuTimer, startFrameLoop } from "./frame-pacer.js";
+export {
+  FrameHistogram,
+  FramePacer,
+  GpuTimer,
+  NATIVE_SCALE,
+  UPSCALER_BALANCED_SCALE,
+  UPSCALER_MIN_SCALE,
+  UPSCALER_QUALITY_SCALE,
+  UPSCALER_ULTRA_QUALITY_SCALE,
+  resolveViewportDimensions,
+  startFrameLoop,
+} from "./frame-pacer.js";
 
 /** Shader sources per program id (Rust's `Program`), relative to this module. */
 export const PROGRAMS = Object.freeze([

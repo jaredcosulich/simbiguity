@@ -13,8 +13,28 @@
 // its own fixed clock and never sees it.
 
 import { GpuTimer } from "./gpu-timer.js";
+import {
+  NATIVE_SCALE,
+  UPSCALER_BALANCED_SCALE,
+  UPSCALER_MIN_SCALE,
+  UPSCALER_QUALITY_SCALE,
+  UPSCALER_ULTRA_QUALITY_SCALE,
+  normalizeScaleLock,
+  resolveViewportDimensions,
+  stepRenderScale,
+} from "./render-scale.js";
 
-export { GpuTimer };
+export {
+  GpuTimer,
+  NATIVE_SCALE,
+  UPSCALER_BALANCED_SCALE,
+  UPSCALER_MIN_SCALE,
+  UPSCALER_QUALITY_SCALE,
+  UPSCALER_ULTRA_QUALITY_SCALE,
+  normalizeScaleLock,
+  resolveViewportDimensions,
+  stepRenderScale,
+};
 
 /** Bucket width of a FrameHistogram, milliseconds. */
 export const BUCKET_MS = 0.25;
@@ -104,11 +124,18 @@ export function publishPacerProbe(pacer, target = globalThis.window) {
  *   (the 10th-percentile interval, once there are 10) counts as dropped.
  */
 export class FramePacer {
-  constructor({ budgetMs = 1000 / 60, minScale = 0.5, calmFrames = 30, recover = 0.02 } = {}) {
+  constructor({
+    budgetMs = 1000 / 60,
+    minScale = UPSCALER_MIN_SCALE,
+    calmFrames = 30,
+    recover = 0.02,
+    scaleLock = null,
+  } = {}) {
     this.budgetMs = budgetMs;
     this.minScale = minScale;
     this.calmFrames = calmFrames;
     this.recover = recover;
+    this.scaleLock = null;
     this.scale = 1;
     this.calm = 0;
     this.dropped = 0;
@@ -119,13 +146,30 @@ export class FramePacer {
     this.encode = new FrameHistogram();
     this.gpu = new FrameHistogram();
     this.interval = new FrameHistogram();
+    if (scaleLock !== null && scaleLock !== undefined) {
+      this.setScaleLock(scaleLock);
+    }
+  }
+
+  /** Locks dynamic resolution to `[minScale, 1]` or clears the lock (`null`/`"auto"`). */
+  setScaleLock(scale) {
+    const locked = normalizeScaleLock(scale, this.minScale);
+    this.scaleLock = locked;
+    if (locked !== null) {
+      this.scale = locked;
+      this.calm = 0;
+    }
+    return this.scale;
+  }
+
+  /** Returns native output and scaled internal dimensions for `(clientWidth, clientHeight, dpr)`. */
+  viewport(clientWidth, clientHeight, dpr = 1) {
+    return resolveViewportDimensions(clientWidth, clientHeight, dpr, this.scale, this.minScale);
   }
 
   /**
-   * Records one frame: `costMs` of work, `intervalMs` since the previous
-   * frame (`null` for the first), optional `gpuMs` from a WebGL2 timer
-   * query, and optional `stepMs` / `encodeMs` sub-phase durations.
-   * Returns the render scale for the next frame.
+   * Records one frame's timings and returns the next internal render scale
+   * (output always stays native).
    */
   frame(costMs, intervalMs = null, gpuMs = null, stepMs = null, encodeMs = null) {
     this.cost.add(costMs);
@@ -145,23 +189,25 @@ export class FramePacer {
     }
     const paced = late ? Math.max(costMs, intervalMs) : costMs;
     const load = hasGpu ? Math.max(costMs, gpuMs) : paced;
-    if (load > 0.85 * this.budgetMs) {
-      // Pixel work scales with area: aim the next frame at 70 % of budget.
-      const shrink = Math.sqrt((0.7 * this.budgetMs) / load);
-      this.scale = Math.max(this.minScale, this.scale * shrink);
-      this.calm = 0;
-    } else if (load < 0.5 * this.budgetMs) {
-      this.calm += 1;
-      if (this.calm >= this.calmFrames) this.scale = Math.min(1, this.scale + this.recover);
-    } else {
-      this.calm = 0;
-    }
+    const next = stepRenderScale({
+      scale: this.scale,
+      scaleLock: this.scaleLock,
+      calm: this.calm,
+      minScale: this.minScale,
+      budgetMs: this.budgetMs,
+      calmFrames: this.calmFrames,
+      recover: this.recover,
+      load,
+    });
+    this.scale = next.scale;
+    this.calm = next.calm;
     return this.scale;
   }
 
   /**
    * The numbers a page and browser-bench probe read: per-phase p50/p95/p99/max
-   * (cost, step, encode, gpu, interval), refresh interval, dropped frames, scale, gpuMs.
+   * (cost, step, encode, gpu, interval), refresh interval, dropped frames, scale,
+   * scaleLock, upscaling flag, and gpuMs.
    */
   stats() {
     const cost = summarizeHistogram(this.cost);
@@ -194,6 +240,8 @@ export class FramePacer {
       refreshMs: Number.isFinite(this.refreshMs) ? this.refreshMs : 0,
       dropped: this.dropped,
       scale: this.scale,
+      scaleLock: this.scaleLock,
+      upscaling: this.scale < 0.999,
       gpuMs: this.gpuMs,
     };
   }

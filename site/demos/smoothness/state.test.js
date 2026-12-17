@@ -1,7 +1,15 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { hashFromState, stateFromHash, toggled } from "./state.js";
+import {
+  SCALE_PRESETS,
+  hashFromState,
+  hashWithScale,
+  scaleFromHash,
+  stateFromHash,
+  timeFromHash,
+  toggled,
+} from "./state.js";
 
 const DEFAULTS = { taa: true, interpolate: true, drift: true, heavy: false, paused: false };
 
@@ -65,5 +73,41 @@ describe("toggled", () => {
     const once = toggled(DEFAULTS, "heavy");
     assert.equal(once.heavy, true);
     assert.equal(toggled(once, "heavy").heavy, true);
+  });
+});
+
+describe("scaleFromHash", () => {
+  // Defaults to auto when scale is absent, auto, or non-numeric, and clamps numeric scales to 0.5..1.
+  it("parses auto and clamps numeric scales", () => {
+    assert.equal(scaleFromHash(""), "auto");
+    assert.equal(scaleFromHash("#scale=auto"), "auto");
+    assert.equal(scaleFromHash("#scale=abc"), "auto");
+    assert.equal(scaleFromHash("#scale=0.67"), 0.67);
+    assert.equal(scaleFromHash("#scale=0.1"), 0.5);
+    assert.equal(scaleFromHash("#scale=2.5"), 1);
+    assert.deepEqual(SCALE_PRESETS, ["auto", "1", "0.77", "0.67", "0.5"]);
+  });
+});
+
+describe("timeFromHash", () => {
+  // Parses non-negative simulation timestamps clamped to 10 seconds and rejects invalid inputs.
+  it("parses and clamps simulation time parameter", () => {
+    assert.equal(timeFromHash(""), null);
+    assert.equal(timeFromHash("#t=-1"), null);
+    assert.equal(timeFromHash("#t=abc"), null);
+    assert.equal(timeFromHash("#t=0.45"), 0.45);
+    assert.equal(timeFromHash("#t=25"), 10);
+  });
+});
+
+describe("hashWithScale", () => {
+  // Appends scale to the canonical state hash only when locked to a numeric render scale.
+  it("encodes state with optional numeric scale lock", () => {
+    assert.equal(hashWithScale(DEFAULTS, "auto"), "");
+    assert.equal(hashWithScale(DEFAULTS, 0.67), "#scale=0.67");
+    assert.equal(
+      hashWithScale({ ...DEFAULTS, heavy: true, paused: true }, 0.67),
+      "#heavy=1&paused=1&scale=0.67",
+    );
   });
 });

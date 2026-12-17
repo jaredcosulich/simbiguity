@@ -48,6 +48,26 @@ cornell_data.rs: struct CornellReferenceRegion :: pub pixel_rect: (u32, u32, u32
 cornell_data.rs: struct CornellReferenceRegion :: pub rgbe_mean: [f64; 3]
 cornell_data.rs: pub const CORNELL_RGBE_SIZE: u32 = 512
 cornell_data.rs: pub const CORNELL_RGBE_REGIONS: [CornellReferenceRegion; 12] = [
+detail.rs: pub const REFERENCE_WIDTH: u32 = 1280
+detail.rs: pub const REFERENCE_HEIGHT: u32 = 720
+detail.rs: pub const REFERENCE_SAMPLES: u32 = 1024
+detail.rs: pub struct DetailEnergyReport
+detail.rs: struct DetailEnergyReport :: pub score: f64
+detail.rs: struct DetailEnergyReport :: pub ref_rms: f64
+detail.rs: struct DetailEnergyReport :: pub test_rms: f64
+detail.rs: struct DetailEnergyReport :: pub deficit: f64
+detail.rs: struct DetailEnergyReport :: pub energy_ratio: f64
+detail.rs: struct DetailEnergyReport :: pub diff_map: Vec<f64>
+detail.rs: pub struct TemporalStabilityReport
+detail.rs: struct TemporalStabilityReport :: pub mean_delta: f64
+detail.rs: struct TemporalStabilityReport :: pub max_pixel_delta: f64
+detail.rs: struct TemporalStabilityReport :: pub flickering_fraction: f64
+detail.rs: struct TemporalStabilityReport :: pub pairs_evaluated: usize
+detail.rs: pub fn detail_energy_report(reference: &RgbImage, test: &RgbImage) -> DetailEnergyReport
+detail.rs: pub fn detail_energy(reference: &RgbImage, test: &RgbImage) -> f64
+detail.rs: pub fn temporal_stability_report(frames: &[RgbImage]) -> TemporalStabilityReport
+detail.rs: pub fn temporal_stability(frames: &[RgbImage]) -> f64
+detail.rs: pub fn texture_repetition_score(image: &RgbImage) -> f64
 flip.rs: pub const DEFAULT_PPD: f64 = 67.0
 flip.rs: pub const DEFAULT_WIDTH: u32 = 128
 flip.rs: pub const DEFAULT_HEIGHT: u32 = 80
@@ -140,6 +160,17 @@ ground_truth/cornell.rs: pub fn build_cornell_scene() -> Scene
 ground_truth/cornell.rs: pub fn evaluate_cornell_box(samples_per_ray: usize, seed: u64) -> CornellBoxReport
 ground_truth.rs: pub use colorchecker::{build_colorchecker_scene, evaluate_colorchecker, ColorCheckerPatchResult, ColorCheckerReport, ColorCheckerRun, Illuminant}
 ground_truth.rs: pub use cornell::{build_cornell_scene, cornell_camera_ray, evaluate_cornell_box, CornellBoxReport, CornellColorBleed, CornellRegionResult}
+image.rs: pub const FLOAT_IMAGE_MAGIC: [u8; 4] = *b"SBF3"
+image.rs: pub struct FloatImage
+image.rs: struct FloatImage :: pub width: u32
+image.rs: struct FloatImage :: pub height: u32
+image.rs: struct FloatImage :: pub exposure_scale: f32
+image.rs: struct FloatImage :: pub pixels: Vec<[f32; 3]>
+image.rs: impl FloatImage :: pub fn solid(width: u32, height: u32, color: [f32; 3], exposure_scale: f32) -> Self
+image.rs: impl FloatImage :: pub fn from_rgb_f32(width: u32, height: u32, exposure_scale: f32, rgb: &[f32]) -> Self
+image.rs: impl FloatImage :: pub fn encode_sbf3(&self) -> Vec<u8>
+image.rs: impl FloatImage :: pub fn decode_sbf3(bytes: &[u8]) -> Result<Self, String>
+image.rs: impl FloatImage :: pub fn to_srgb_tonemapped(&self) -> RgbImage
 image.rs: pub struct RgbImage
 image.rs: struct RgbImage :: pub width: u32
 image.rs: struct RgbImage :: pub height: u32
@@ -151,17 +182,24 @@ image.rs: impl RgbImage :: pub fn encode_png(&self) -> Vec<u8>
 image.rs: pub fn colorize_heatmap(heatmap: &[f64], width: u32, height: u32) -> RgbImage
 lib.rs: pub mod colorchecker_data
 lib.rs: pub mod cornell_data
+lib.rs: pub mod detail
 lib.rs: pub mod flip
 lib.rs: pub mod ground_truth
 lib.rs: pub mod image
 lib.rs: pub mod render
 lib.rs: pub use colorchecker_data::{ColorCheckerPatch, COLORCHECKER_PATCHES, COLORCHECKER_PATCH_COUNT}
 lib.rs: pub use cornell_data::{cornell_camera_fov_y, cornell_green_spectrum, cornell_light_exitance, cornell_light_radiance_spectrum, cornell_red_spectrum, cornell_reflectance_spectrum, cornell_white_spectrum, sample_cornell_4nm, CornellQuad, CornellReferenceRegion, CornellSurfaceKind, CORNELL_CAMERA_DIR, CORNELL_CAMERA_EYE_M, CORNELL_CAMERA_FOCAL_M, CORNELL_CAMERA_SENSOR_M, CORNELL_CAMERA_UP, CORNELL_GREEN_4NM, CORNELL_LIGHT_EMISSION_POINTS, CORNELL_LIGHT_REFLECTANCE, CORNELL_QUADS, CORNELL_RED_4NM, CORNELL_RGBE_REGIONS, CORNELL_RGBE_SIZE, CORNELL_SAMPLES, CORNELL_START_NM, CORNELL_STEP_NM, CORNELL_WHITE_4NM}
+lib.rs: pub use detail::{detail_energy, detail_energy_report, temporal_stability, temporal_stability_report, texture_repetition_score, DetailEnergyReport, TemporalStabilityReport, REFERENCE_HEIGHT, REFERENCE_SAMPLES, REFERENCE_WIDTH}
 lib.rs: pub use flip::{flip, flip_with_ppd, srgb_to_linear, DEFAULT_HEIGHT, DEFAULT_PPD, DEFAULT_SAMPLES, DEFAULT_WIDTH}
 lib.rs: pub use ground_truth::{build_colorchecker_scene, build_cornell_scene, cornell_camera_ray, evaluate_colorchecker, evaluate_cornell_box, ColorCheckerPatchResult, ColorCheckerReport, ColorCheckerRun, CornellBoxReport, CornellColorBleed, CornellRegionResult, Illuminant}
-lib.rs: pub use image::{colorize_heatmap, RgbImage}
+lib.rs: pub use image::{colorize_heatmap, FloatImage, RgbImage, FLOAT_IMAGE_MAGIC}
 lib.rs: pub use render::render_reference_cached
 lib.rs: pub use render::{render_live, render_live_linear, render_reference_with_seed, scene_cache_hash, trace_live_ray_linear, GBuffer, GBufferPixel}
+render/cache.rs: pub fn scene_cache_hash(scene: &Scene, camera: &impl Camera, width: u32, height: u32, samples: u32) -> u64
+render/cache.rs: pub fn render_reference_with_seed(scene: &Scene, camera: &impl Camera, width: u32, height: u32, samples: u32, seed: u64) -> RgbImage
+render/cache.rs: pub fn render_reference_cached(scene: &Scene, camera: &impl Camera, width: u32, height: u32, samples: u32, cache_dir: Option<&Path>) -> RgbImage
+render.rs: pub use self::cache::render_reference_cached
+render.rs: pub use self::cache::{render_reference_with_seed, scene_cache_hash}
 render.rs: pub struct GBufferPixel
 render.rs: struct GBufferPixel :: pub depth: f64
 render.rs: struct GBufferPixel :: pub normal: Vec3
@@ -173,6 +211,3 @@ render.rs: struct GBuffer :: pub pixels: Vec<GBufferPixel>
 render.rs: pub fn render_live(scene: &Scene, camera: &impl Camera, width: u32, height: u32) -> (RgbImage, GBuffer)
 render.rs: pub fn render_live_linear(scene: &Scene, camera: &impl Camera, width: u32, height: u32) -> Vec<[f64; 3]>
 render.rs: pub fn trace_live_ray_linear(scene: &Scene, ray: &Ray) -> [f64; 3]
-render.rs: pub fn scene_cache_hash(scene: &Scene, camera: &impl Camera, width: u32, height: u32, samples: u32) -> u64
-render.rs: pub fn render_reference_with_seed(scene: &Scene, camera: &impl Camera, width: u32, height: u32, samples: u32, seed: u64) -> RgbImage
-render.rs: pub fn render_reference_cached(scene: &Scene, camera: &impl Camera, width: u32, height: u32, samples: u32, cache_dir: Option<&Path>) -> RgbImage

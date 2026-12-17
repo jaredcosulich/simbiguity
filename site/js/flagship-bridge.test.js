@@ -11,8 +11,13 @@ import {
 import {
   createFlagshipHandle,
   loadFlagshipBake,
+  readFlagshipCommands,
   readFlagshipMeshes,
+  readFlagshipPhotoPixels,
+  readFlagshipReadouts,
   readFlagshipTextures,
+  readFlagshipTraceCamera,
+  readFlagshipTraceScene,
 } from "./flagship-bridge-io.js";
 
 describe("flagshipReadoutsFromArray", () => {
@@ -259,5 +264,50 @@ describe("flagshipClass", () => {
     assert.equal(readFlagshipMeshes(texExports, (n) => n, hDirect).length, 1);
     assert.equal(readFlagshipTextures(texExports, (n) => n, hDirect).length, 1);
     loadFlagshipBake(texExports, (n) => n, hDirect, new Uint8Array([1, 2, 3, 4]));
+  });
+
+  // Forwards setRenderScale and reads commands, readouts, trace scene, trace camera, and photo pixels.
+  it("forwards render scale override and delegates IO buffer reads", () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    new Uint32Array(memory.buffer, 0, 3).set([7, 8, 9]);
+    const readoutSlots = new Float64Array(memory.buffer, 64, FLAGSHIP_READOUT_COUNT);
+    readoutSlots.set([1, 2, 3, 10, -5, 6.5, 1.0, 12, 9000, 0, 0, 101, 2.0]);
+    new Uint8Array(memory.buffer, 256, 4).set([87, 71, 80, 84]);
+    new Float32Array(memory.buffer, 320, 4).set([0.5, 1.5, 2.5, 3.5]);
+    new Uint8ClampedArray(memory.buffer, 384, 4).set([10, 20, 30, 255]);
+    const exports = {
+      memory,
+      render_flagship_new: () => 5,
+      render_flagship_set_render_scale: (h, s) => {
+        assert.equal(h, 5);
+        readoutSlots[6] = s;
+        return 0;
+      },
+      render_flagship_encode: () => 3,
+      render_flagship_commands_ptr: () => 0,
+      render_flagship_readouts: () => FLAGSHIP_READOUT_COUNT,
+      render_flagship_readouts_ptr: () => 64,
+      render_flagship_trace_scene_pack: () => 4,
+      render_flagship_trace_scene_pack_ptr: () => 256,
+      render_flagship_trace_camera: () => 4,
+      render_flagship_trace_camera_ptr: () => 320,
+      render_flagship_photo_pixels_len: () => 4,
+      render_flagship_photo_pixels_ptr: () => 384,
+    };
+    const Flagship = flagshipClass(exports, (n) => n);
+    const v = new Flagship();
+    assert.equal(v.readouts().renderScale, 1.0);
+    v.setRenderScale(0.67);
+    assert.equal(v.readouts().renderScale, 0.67);
+    assert.deepEqual([...v.frame(64, 40)], [7, 8, 9]);
+    assert.deepEqual([...v.packTraceScene()], [87, 71, 80, 84]);
+    assert.deepEqual([...v.traceCamera(64, 40)], [0.5, 1.5, 2.5, 3.5]);
+    assert.deepEqual([...v.photoPixels()], [10, 20, 30, 255]);
+
+    assert.deepEqual([...readFlagshipCommands(exports, (n) => n, 5, 64, 40)], [7, 8, 9]);
+    assert.equal(readFlagshipReadouts(exports, (n) => n, 5, flagshipReadoutsFromArray).renderScale, 0.67);
+    assert.deepEqual([...readFlagshipTraceScene(exports, (n) => n, 5)], [87, 71, 80, 84]);
+    assert.deepEqual([...readFlagshipTraceCamera(exports, (n) => n, 5, 64, 40)], [0.5, 1.5, 2.5, 3.5]);
+    assert.deepEqual([...readFlagshipPhotoPixels(exports, (n) => n, 5)], [10, 20, 30, 255]);
   });
 });

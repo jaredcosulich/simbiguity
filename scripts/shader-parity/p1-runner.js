@@ -119,6 +119,8 @@ export function summarizeP1Target(target, data, rustRef) {
   if (target === "taa") {
     let e = gridRgbError(data.iso, rustRef.taa.isoExpected);
     e = mergeError(e, gridRgbError(data.vel, rustRef.taa.velExpected));
+    e = mergeError(e, gridRgbError(data.disocc, rustRef.taa.disoccExpected));
+    e = mergeError(e, gridRgbError(data.upscale, rustRef.taa.upscaleExpected));
     return mergeError(e, gridRgbError(data.offscreen, rustRef.taa.offscreenExpected));
   }
   if (target === "gtao") {

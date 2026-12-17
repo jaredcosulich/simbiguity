@@ -86,6 +86,16 @@ pub mod abi {
         })
     }
 
+    /// Sets the internal dynamic render scale (`0.5..=1.0`) used by temporal
+    /// upscaling while keeping display output at native canvas resolution.
+    #[no_mangle]
+    pub extern "C" fn physics_smooth_set_render_scale(h: u32, scale: f64) -> i32 {
+        with(h, ERR_HANDLE, |s| {
+            s.set_render_scale(scale);
+            OK
+        })
+    }
+
     /// Encodes a frame; returns its length in words (read from
     /// [`physics_smooth_commands_ptr`]).
     #[no_mangle]
@@ -263,6 +273,19 @@ pub mod abi {
             assert_eq!(physics_smooth_idle(0, 1, 1), ERR_HANDLE);
             assert!(physics_smooth_commands_ptr(h).is_null());
             assert!(physics_smooth_readout(h, 0).is_nan());
+            assert_eq!(physics_smooth_set_render_scale(h, 0.67), ERR_HANDLE);
+        }
+
+        /// `physics_smooth_set_render_scale` forwards clamped scale updates to
+        /// the underlying `Smooth` view without perturbing the simulation.
+        #[test]
+        fn set_render_scale_forwards_clamped_scale_to_view() {
+            let h = physics_smooth_new();
+            assert_eq!(physics_smooth_set_render_scale(h, 0.67), OK);
+            assert!((with(h, 0.0, |s| s.render_scale) - 0.67).abs() < 1e-12);
+            assert_eq!(physics_smooth_set_render_scale(h, 0.1), OK);
+            assert_eq!(with(h, 0.0, |s| s.render_scale), 0.5);
+            assert_eq!(physics_smooth_free(h), OK);
         }
     }
 }

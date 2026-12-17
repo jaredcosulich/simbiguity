@@ -252,7 +252,7 @@ fn browser_bench_repeatability() {
         &root,
         &[
             s("--demo"),
-            s("fluids"),
+            s("caustics"),
             s("--frames"),
             s("10"),
             s("--rounds"),

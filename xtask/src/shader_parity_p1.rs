@@ -7,12 +7,14 @@ use std::fmt::Write as _;
 use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_render::brdf::PI;
 use simbiguity_render::screen_gi::gtao_slice;
-use simbiguity_render::taa::resolve as taa_resolve;
 
-use crate::shader_parity_json::{write_f32_slice, write_f64_slice, write_rgb_grid, write_vec3};
+use crate::shader_parity_json::{write_f32_slice, write_f64_slice, write_vec3};
 use crate::shader_parity_p1_clouds::write_clouds_section;
 use crate::shader_parity_p1_ssr::write_ssr_section;
 use crate::shader_parity_p1_sss::write_sss_section;
+pub(crate) use crate::shader_parity_p1_taa::write_taa_section;
+#[cfg(test)]
+pub(crate) use crate::shader_parity_p1_taa::{isoluminant_rgb, karis_blend_rgb};
 use crate::shader_parity_p1_vol::{write_air_apply_section, write_air_section};
 
 /// Computes all P1 GLSL shader Rust reference payloads (`taa.frag`, `gtao.frag`,
@@ -43,111 +45,6 @@ pub fn p1_reference_json() -> String {
 
     out.push('}');
     out
-}
-
-/// Evaluates an isoluminant RGB colour with luminance `0.5` so `taa.frag`'s
-/// Karis luma weighting reduces algebraically to `taa::resolve`.
-pub(crate) fn isoluminant_rgb(r: f64, b: f64) -> [f64; 3] {
-    let g = (0.5 - 0.2126 * r - 0.0722 * b) / 0.7152;
-    [r, g, b]
-}
-
-/// Evaluates `taa.frag`'s Karis luminance-weighted blend with contrast damping.
-pub(crate) fn karis_blend_rgb(current: [f64; 3], history: [f64; 3], blend: f64) -> [f64; 3] {
-    let luma =
-        |c: [f64; 3]| 0.2126 * c[0].max(0.0) + 0.7152 * c[1].max(0.0) + 0.0722 * c[2].max(0.0);
-    let lh = luma(history);
-    let lc = luma(current);
-    let ldiff = (lc - lh).abs() / lh.max(lc).max(0.02);
-    let eff = if blend < 0.99 {
-        blend * (1.0 - 0.75 * ldiff * ldiff)
-    } else {
-        blend
-    };
-    let wh = (1.0 - eff) / (1.0 + lh);
-    let wc = eff / (1.0 + lc);
-    let denom = (wh + wc).max(1e-6);
-    core::array::from_fn(|k| (history[k] * wh + current[k] * wc) / denom)
-}
-
-/// Appends `"taa":{...}` testing `taa::resolve` (3x3 clamp + mix), Karis
-/// luminance-weighted velocity reprojection, and off-screen fallback.
-pub(crate) fn write_taa_section(out: &mut String) {
-    let (w, h) = (4usize, 4usize);
-    let blend = 0.25f32;
-    let mut current = Vec::with_capacity(w * h);
-    let mut history = Vec::with_capacity(w * h);
-    for y in 0..h {
-        for x in 0..w {
-            let r = 0.15 + 0.15 * x as f64 + 0.05 * y as f64;
-            let b = 0.2 + 0.1 * y as f64;
-            current.push(isoluminant_rgb(r, b));
-            // Push history far outside the 3x3 neighbourhood on odd pixels to test clamping.
-            let hr = if (x + y) % 2 == 0 { r + 0.08 } else { 1.4 };
-            let hb = if (x + y) % 2 == 0 { b - 0.04 } else { 0.02 };
-            history.push(isoluminant_rgb(hr, hb));
-        }
-    }
-    let mut expected_iso = vec![[0.0; 3]; w * h];
-    for c in 0..3 {
-        let cur_c: Vec<f32> = current.iter().map(|p| p[c] as f32).collect();
-        let hist_c: Vec<f32> = history.iter().map(|p| p[c] as f32).collect();
-        let res = taa_resolve(&cur_c, &hist_c, w, h, blend);
-        for i in 0..(w * h) {
-            expected_iso[i][c] = f64::from(res[i]);
-        }
-    }
-
-    // Velocity + Karis case: high-contrast history with fast velocity > 0.015.
-    let cur_k = [1.8_f64, 0.4, 0.2];
-    let hist_k = [0.2_f64, 0.9, 0.5];
-    let vel_fast = [0.05, 0.0];
-    let eff_blend_fast = 0.5_f64.max(0.1);
-    let mut cur_vel = vec![cur_k; w * h];
-    cur_vel[0] = hist_k;
-    let hist_vel = vec![hist_k; w * h];
-    let mut expected_vel = vec![[0.0; 3]; w * h];
-    for y in 0..h {
-        for x in 0..w {
-            let mut lo = cur_vel[y * w + x];
-            let mut hi = lo;
-            for j in y.saturating_sub(1)..=(y + 1).min(h - 1) {
-                for i in x.saturating_sub(1)..=(x + 1).min(w - 1) {
-                    let p = cur_vel[j * w + i];
-                    for k in 0..3 {
-                        lo[k] = lo[k].min(p[k]);
-                        hi[k] = hi[k].max(p[k]);
-                    }
-                }
-            }
-            let hc = core::array::from_fn(|k| hist_k[k].clamp(lo[k], hi[k]));
-            expected_vel[y * w + x] = karis_blend_rgb(cur_vel[y * w + x], hc, eff_blend_fast);
-        }
-    }
-
-    let _ = write!(
-        out,
-        ",\"taa\":{{\"width\":{w},\"height\":{h},\"blend\":{},\"isoCurrent\":",
-        f64::from(blend)
-    );
-    write_rgb_grid(out, &current);
-    out.push_str(",\"isoHistory\":");
-    write_rgb_grid(out, &history);
-    out.push_str(",\"isoExpected\":");
-    write_rgb_grid(out, &expected_iso);
-    out.push_str(",\"velCurrent\":");
-    write_rgb_grid(out, &cur_vel);
-    out.push_str(",\"velHistory\":");
-    write_rgb_grid(out, &hist_vel);
-    let _ = write!(
-        out,
-        ",\"velocity\":[{},{}],\"velExpected\":",
-        vel_fast[0], vel_fast[1]
-    );
-    write_rgb_grid(out, &expected_vel);
-    out.push_str(",\"offscreenExpected\":");
-    write_rgb_grid(out, &current);
-    out.push('}');
 }
 
 /// Builds an orthographic `viewProj` and exact inverse `invViewProj` centred at

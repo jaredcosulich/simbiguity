@@ -29,6 +29,7 @@ function fakeExports({ fail = false } = {}) {
     physics_smooth_new: () => (fail ? 0 : 7),
     physics_smooth_frame: (h, dt) => { calls.push(["frame", h, dt]); return 1; },
     physics_smooth_set: (h, which, on) => { calls.push(["set", h, which, on]); return which > 4 ? -2 : 0; },
+    physics_smooth_set_render_scale: (h, scale) => { calls.push(["scale", h, scale]); return 0; },
     physics_smooth_idle: () => 1,
     physics_smooth_readout: (h, i) => readouts[i],
     physics_smooth_free: () => -1,
@@ -67,5 +68,19 @@ describe("smoothApi", () => {
     const view = new (smoothApi(fakeExports()))();
     assert.throws(() => view.free(), /bad handle/);
     assert.throws(() => new (smoothApi(fakeExports({ fail: true })))(), /Smoothness error: bad handle/);
+  });
+
+  // Forwards setRenderScale to physics_smooth_set_render_scale and skips cleanly when unavailable.
+  it("forwards render scale override to the physics wasm bridge", () => {
+    const w = fakeExports();
+    const view = new (smoothApi(w))();
+    view.setRenderScale(0.67);
+    assert.deepEqual(w.calls, [["scale", 7, 0.67]]);
+
+    const legacy = fakeExports();
+    delete legacy.physics_smooth_set_render_scale;
+    const legacyView = new (smoothApi(legacy))();
+    legacyView.setRenderScale(0.5);
+    assert.deepEqual(legacy.calls, []);
   });
 });

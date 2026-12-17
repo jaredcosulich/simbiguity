@@ -21,7 +21,7 @@ import {
 } from "./controls.js";
 import { advanceInitialAdaptation, createFlagshipLoop } from "./loop.js";
 import { createFlagshipPhotoController } from "./photo.js";
-import { cameraPoseFromHash, hashFromState, stateFromHash } from "./state.js";
+import { cameraPoseFromHash, hashFromState, renderScaleFromHash, stateFromHash } from "./state.js";
 
 const yieldTask = () => new Promise((r) => setTimeout(r, 0));
 
@@ -62,6 +62,16 @@ function applyInitialCameraPose(view, state, pose) {
   if (pose.yaw !== 0 || pose.pitch !== 0) {
     view.look((pose.yaw * Math.PI) / 180, (pose.pitch * Math.PI) / 180);
   }
+}
+
+function warmUpscalerHistory(exec, view, canvas, lockedScale, onDone) {
+  if (lockedScale === null) return;
+  // Accumulate jittered temporal-upscaler frames into native-resolution history
+  // so deep-linked `#scale=0.67` captures demonstrate full reconstructed detail.
+  for (let i = 0; i < 16; i++) {
+    exec.execute(view.frame(canvas.width, canvas.height));
+  }
+  onDone();
 }
 
 function createCanvasResizer(canvas, exec) {
@@ -155,6 +165,8 @@ async function main() {
   await yieldTask();
 
   let view = new Flagship(state);
+  const lockedScale = renderScaleFromHash(location.hash, location.search);
+  if (lockedScale !== null) view.setRenderScale(lockedScale);
   await yieldTask();
   advanceInitialCurtain(view, state);
   applyInitialCameraPose(view, state, cameraPoseFromHash(location.hash, location.search));
@@ -266,6 +278,9 @@ async function main() {
     replaceHash,
   });
   drawSync();
+  warmUpscalerHistory(exec, view, canvas, lockedScale, () =>
+    writeReadouts(document, view.readouts(), lastFrameMs),
+  );
   document.body.dataset.ready = "true";
 }
 

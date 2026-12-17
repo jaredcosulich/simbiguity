@@ -262,6 +262,7 @@ describe("P0 shader-parity shared helpers and fault injectors", () => {
       vignette: Object.fromEntries(compRef.vignetteCases.map((vc) => [vc.name, vc.expected])),
       grading: Object.fromEntries(compRef.grading.cases.map((gc) => [gc.name, gc.expected])),
       grain: Object.fromEntries(compRef.grain.frames.map((gf) => [String(gf.frame), gf.expected])),
+      rcas: compRef.rcas.expected,
     };
     const compSummary = summarizeCompositeVariant(synthComp, compRef);
     assert.equal(compSummary.tonemap.maxAbs, 0);
@@ -362,6 +363,7 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
       "vignette",
       "grading",
       "grain",
+      "rcas",
     ]) {
       assert.ok(
         b[stage].maxAbs <= COMPOSITE_PARITY_TOLERANCE,

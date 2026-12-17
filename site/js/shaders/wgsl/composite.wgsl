@@ -99,21 +99,50 @@ fn apply_grain(rgb: vec3<f32>, px: vec2<u32>, frame: u32, strength: f32) -> vec3
   return clamp(rgb + amp * n, vec3<f32>(0.0), vec3<f32>(1.0));
 }
 
+fn rcas_tone_luma(rgb: vec3<f32>) -> f32 {
+  let l = max(dot(max(rgb, vec3<f32>(0.0)), PHOTOPIC), 0.0);
+  return l / (1.0 + l);
+}
+
+fn rcas_sharpen(uv: vec2<f32>, strength: f32) -> vec3<f32> {
+  let t = 1.0 / vec2<f32>(textureDimensions(t_src0));
+  let c = textureSampleLevel(t_src0, s_linear_clamp, uv, 0.0).rgb;
+  let n = textureSampleLevel(t_src0, s_linear_clamp, clamp(uv + vec2<f32>(0.0, t.y), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb;
+  let s = textureSampleLevel(t_src0, s_linear_clamp, clamp(uv - vec2<f32>(0.0, t.y), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb;
+  let e = textureSampleLevel(t_src0, s_linear_clamp, clamp(uv + vec2<f32>(t.x, 0.0), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb;
+  let w = textureSampleLevel(t_src0, s_linear_clamp, clamp(uv - vec2<f32>(t.x, 0.0), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb;
+  let tc = rcas_tone_luma(c);
+  let tn = rcas_tone_luma(n);
+  let ts = rcas_tone_luma(s);
+  let te = rcas_tone_luma(e);
+  let tw = rcas_tone_luma(w);
+  let tMin = min(min(min(tn, ts), min(te, tw)), tc);
+  let tMax = max(max(max(tn, ts), max(te, tw)), tc);
+  let ratio = clamp(min(tMin, 1.0 - tMax) / max(tMax, 1e-4), 0.0, 1.0);
+  let weight = -sqrt(ratio) * clamp(strength, 0.0, 1.0) * 0.16;
+  let mn = min(min(min(n, s), min(e, w)), c);
+  let mx = max(max(max(n, s), max(e, w)), c);
+  let sharp = (c + weight * (n + s + e + w)) / max(1.0 + 4.0 * weight, 1e-4);
+  return clamp(sharp, mn, mx);
+}
+
 @fragment
 fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   let uv = pos.xy * u.u_pass.zw;
-  var scene: vec3<f32>;
+  var scene = textureSampleLevel(t_src0, s_linear_clamp, uv, 0.0).rgb;
+  if (u.u_cameraGrade.w > 0.0) {
+    scene = rcas_sharpen(uv, u.u_cameraGrade.w);
+  }
   if (u.u_cameraLens.w > 0.0 && u.u_pass.y > 0.5) {
     let centered = uv - 0.5;
     let r2 = dot(centered, centered);
     let shift = centered * r2 * u.u_cameraLens.w * 4.0;
+    let raw = textureSampleLevel(t_src0, s_linear_clamp, uv, 0.0).rgb;
     scene = vec3<f32>(
-      textureSampleLevel(t_src0, s_linear_clamp, clamp(uv + shift, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).r,
-      textureSampleLevel(t_src0, s_linear_clamp, uv, 0.0).g,
-      textureSampleLevel(t_src0, s_linear_clamp, clamp(uv - shift, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).b,
+      scene.r + (textureSampleLevel(t_src0, s_linear_clamp, clamp(uv + shift, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).r - raw.r),
+      scene.g,
+      scene.b + (textureSampleLevel(t_src0, s_linear_clamp, clamp(uv - shift, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).b - raw.b),
     );
-  } else {
-    scene = textureSampleLevel(t_src0, s_linear_clamp, uv, 0.0).rgb;
   }
   var light = scene * (1.0 - u.u_pass.x) + tent(uv);
   if (u.u_cameraLens.x > 0.0 && u.u_pass.y > 0.5) {

@@ -19,7 +19,7 @@ uniform sampler3D u_gradingLut;// 32^3 colour-grading 3D LUT (unit 11)
 uniform vec4 u_pass;           // x: bloom fraction; y: 1 = filmic; zw: 1 / screen size
 uniform vec4 u_vision;         // x: 1 / exposure (0 = no night vision); y: pixels per degree
 uniform vec4 u_cameraLens;     // x: sensor_w/f (0=off); y: sensor_h/f; z: optical_k; w: ca_strength
-uniform vec4 u_cameraGrade;    // x: lut_strength; y: grain_amp; z: frame_index; w: unused
+uniform vec4 u_cameraGrade;    // x: lut_strength; y: grain_amp; z: frame_index; w: rcas_sharpen
 
 out vec4 o_color;
 
@@ -134,21 +134,50 @@ vec3 apply_grain(vec3 rgb, uvec2 px, uint frame, float strength) {
   return clamp(rgb + amp * n, 0.0, 1.0);
 }
 
+// HDR-safe Robust Contrast-Adaptive Sharpening (RCAS, AMD FidelityFX),
+// mirroring crates/simbiguity-render/src/taa.rs `rcas_sharpen`. Runs outside
+// the TAA history feedback loop with local min/max clamping (zero ringing).
+float rcas_tone_luma(vec3 rgb) {
+  float l = max(dot(max(rgb, vec3(0.0)), PHOTOPIC), 0.0);
+  return l / (1.0 + l);
+}
+
+vec3 rcas_sharpen(vec2 uv, float strength) {
+  vec2 t = 1.0 / vec2(textureSize(u_src0, 0));
+  vec3 c = texture(u_src0, uv).rgb;
+  vec3 n = texture(u_src0, clamp(uv + vec2(0.0, t.y), vec2(0.0), vec2(1.0))).rgb;
+  vec3 s = texture(u_src0, clamp(uv - vec2(0.0, t.y), vec2(0.0), vec2(1.0))).rgb;
+  vec3 e = texture(u_src0, clamp(uv + vec2(t.x, 0.0), vec2(0.0), vec2(1.0))).rgb;
+  vec3 w = texture(u_src0, clamp(uv - vec2(t.x, 0.0), vec2(0.0), vec2(1.0))).rgb;
+  float tc = rcas_tone_luma(c);
+  float tn = rcas_tone_luma(n);
+  float ts = rcas_tone_luma(s);
+  float te = rcas_tone_luma(e);
+  float tw = rcas_tone_luma(w);
+  float tMin = min(min(min(tn, ts), min(te, tw)), tc);
+  float tMax = max(max(max(tn, ts), max(te, tw)), tc);
+  float ratio = clamp(min(tMin, 1.0 - tMax) / max(tMax, 1e-4), 0.0, 1.0);
+  float weight = -sqrt(ratio) * clamp(strength, 0.0, 1.0) * 0.16;
+  vec3 mn = min(min(min(n, s), min(e, w)), c);
+  vec3 mx = max(max(max(n, s), max(e, w)), c);
+  vec3 sharp = (c + weight * (n + s + e + w)) / max(1.0 + 4.0 * weight, 1e-4);
+  return clamp(sharp, mn, mx);
+}
+
 void main() {
   vec2 uv = gl_FragCoord.xy * u_pass.zw;
-  vec3 scene;
+  vec3 scene = u_cameraGrade.w > 0.0 ? rcas_sharpen(uv, u_cameraGrade.w) : texture(u_src0, uv).rgb;
   if (u_cameraLens.w > 0.0 && u_pass.y > 0.5) {
     // Subtle radial lateral chromatic aberration toward the frame corners.
     vec2 centered = uv - 0.5;
     float r2 = dot(centered, centered);
     vec2 shift = centered * r2 * u_cameraLens.w * 4.0;
+    vec3 raw = texture(u_src0, uv).rgb;
     scene = vec3(
-      texture(u_src0, clamp(uv + shift, vec2(0.0), vec2(1.0))).r,
-      texture(u_src0, uv).g,
-      texture(u_src0, clamp(uv - shift, vec2(0.0), vec2(1.0))).b
+      scene.r + (texture(u_src0, clamp(uv + shift, vec2(0.0), vec2(1.0))).r - raw.r),
+      scene.g,
+      scene.b + (texture(u_src0, clamp(uv - shift, vec2(0.0), vec2(1.0))).b - raw.b)
     );
-  } else {
-    scene = texture(u_src0, uv).rgb;
   }
   vec3 light = scene * (1.0 - u_pass.x) + tent(uv);
   if (u_cameraLens.x > 0.0 && u_pass.y > 0.5) {

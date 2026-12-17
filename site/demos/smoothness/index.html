@@ -21,18 +21,20 @@
     .stage { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
     @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
     canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #000; }
-    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
-    .panel h2 { font-size: 0.95rem; margin: 1rem 0 0.35rem; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 0.8rem 1.1rem; }
+    .panel h2 { font-size: 0.92rem; margin: 0.65rem 0 0.25rem; }
     .panel h2:first-child { margin-top: 0; }
-    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.75rem; margin: 0; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.05rem 0.75rem; margin: 0; font-variant-numeric: tabular-nums; font-size: 0.86rem; }
     .readouts dt { color: var(--muted); }
     .readouts dd { margin: 0; text-align: right; font-weight: 600; }
-    .controls { display: grid; gap: 0.4rem; }
-    .controls button { font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; text-align: left; }
+    .controls { display: grid; gap: 0.3rem; }
+    .controls button { font: inherit; font-size: 0.9rem; padding: 0.3rem 0.45rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; text-align: left; }
     .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
     .controls button[aria-pressed]::before { content: "○ "; }
     .controls button[aria-pressed="true"]::before { content: "● "; }
     .controls button:disabled { opacity: 0.55; cursor: default; }
+    .controls label { display: grid; gap: 0.15rem; font-size: 0.86rem; color: var(--muted); margin-top: 0.1rem; }
+    .controls select { font: inherit; padding: 0.28rem 0.45rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: CanvasText; }
     .explain { margin-top: 1.25rem; max-width: 52rem; }
     .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
     .explain p { margin: 0.25rem 0; }
@@ -62,6 +64,16 @@
         <button type="button" data-toggle="drift" aria-pressed="true">Camera drift</button>
         <button type="button" data-toggle="paused" aria-pressed="false">Pause</button>
         <button type="button" id="heavy">Heavy moment: lamps on, books fall</button>
+        <label>
+          Temporal upscaler scale
+          <select id="scale" aria-label="Temporal upscaler render scale">
+            <option value="auto" selected>Auto (frame-cost driven)</option>
+            <option value="1">100 % Native</option>
+            <option value="0.77">77 % Ultra Quality → native</option>
+            <option value="0.67">67 % Quality → native</option>
+            <option value="0.5">50 % Performance → native</option>
+          </select>
+        </label>
       </div>
       <h2>Simulation</h2>
       <dl class="readouts">
@@ -77,7 +89,8 @@
         <dt>Cost p95</dt><dd data-readout="p95">–</dd>
         <dt>Cost p99</dt><dd data-readout="p99">–</dd>
         <dt>Dropped</dt><dd data-readout="dropped">–</dd>
-        <dt>Resolution</dt><dd data-readout="scale">–</dd>
+        <dt>Render scale</dt><dd data-readout="scale">–</dd>
+        <dt>Output</dt><dd data-readout="output">–</dd>
       </dl>
     </div>
   </div>
@@ -91,18 +104,22 @@
       jump on the third. Instead each frame is drawn α of the way from the previous step to the latest one.
       Switch interpolation off to see the judder.
     </p>
-    <h2>Temporal anti-aliasing</h2>
+    <h2>Temporal anti-aliasing &amp; upscaling</h2>
     <p>
-      Each baluster is about two pixels wide. A pixel samples only its centre, so as the camera drifts a
-      baluster flickers in and out. TAA nudges the camera by a different sub-pixel each frame (a Halton sequence)
-      and blends the frames: 16 samples per pixel, spread over time. Last frame's image is found again through
-      the depth buffer, and clamped to what is on screen now, so the swinging pendulum leaves no ghost.
+      The balusters, picket fence, taut tension wires and grass blades are only one to two pixels wide.
+      Without TAA a single sample per pixel flickers as the camera pans. TAA jitters the camera along a
+      low-discrepancy Halton sequence, dilates the closest foreground motion vector across 3×3 texels,
+      reads history with a 5-tap Catmull-Rom bicubic filter, clips stale colours in perceptual YCoCg
+      variance space, rejects disoccluded depth jumps immediately so the swinging pendulum leaves no
+      ghost trail, and finishes with light contrast-adaptive sharpening (RCAS).
     </p>
-    <h2>Budgets and the safety net</h2>
+    <h2>Budgets and native-resolution dynamic scaling</h2>
     <p>
-      Every frame's cost goes into a histogram; smoothness is the p99, not the average. When a frame runs close
-      to its budget, the next frames are drawn with fewer pixels until it is calm again. Only pixels change:
-      the state hash is identical whatever the resolution or anti-aliasing.
+      Every frame's cost goes into a histogram; smoothness is the p99, not the average. When a heavy
+      moment pushes frame cost near the budget — or when locked to 67&nbsp;% Quality or 50&nbsp;%
+      Performance — the scene shades fewer internal pixels while the temporal upscaler accumulates
+      jittered samples straight into a native-resolution output buffer. Only pixels change: the state
+      hash is identical at any render scale or anti-aliasing setting.
     </p>
   </div>
   <p class="source">Source: <code>crates/simbiguity-physics-wasm/src/smooth.rs</code>, <code>crates/simbiguity-render/src/taa.rs</code>, <code>site/js/frame-pacer.js</code>.</p>

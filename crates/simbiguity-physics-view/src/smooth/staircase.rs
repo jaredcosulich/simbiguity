@@ -7,7 +7,7 @@
 //! at [`BALUSTER_RADIUS`] they are about two pixels wide, thin enough to
 //! shimmer without temporal anti-aliasing.
 
-use simbiguity_math::{Mat4, Quat, Vec3};
+use simbiguity_math::{float, Mat4, Quat, Vec3};
 use simbiguity_render::Scene;
 
 use super::{Meshes, BALUSTER_RADIUS, PIVOT};
@@ -102,6 +102,148 @@ pub(super) fn build_staircase(scene: &mut Scene, m: &Meshes) {
     );
 }
 
+/// Appends a low-poly tapered prism (or uniform rod when `r_top == r_bot`)
+/// from `a` to `b` directly into `mesh`, batching many fine strands into one
+/// GPU draw call instead of dozens of per-strand scene nodes.
+fn append_prism(
+    mesh: &mut simbiguity_render::Mesh,
+    a: Vec3,
+    b: Vec3,
+    r_bot: f64,
+    r_top: f64,
+    sides: usize,
+) {
+    let d = b - a;
+    let Some(axis) = d.normalize() else {
+        return;
+    };
+    let helper = if axis.y.abs() < 0.9 { Vec3::Y } else { Vec3::X };
+    let u = axis.cross(helper).normalize().unwrap_or(Vec3::X);
+    let v = axis.cross(u);
+    let base = mesh.vertex_count() as u32;
+    let step = core::f64::consts::TAU / sides as f64;
+    for k in 0..sides {
+        let ang = k as f64 * step;
+        let (s, c) = float::sin_cos(ang);
+        let n = (u * c + v * s).normalize().unwrap_or(u);
+        let p0 = a + n * r_bot;
+        let p1 = b + n * r_top;
+        for p in [p0, p1] {
+            mesh.vertices.extend_from_slice(&[
+                p.x as f32, p.y as f32, p.z as f32, n.x as f32, n.y as f32, n.z as f32,
+            ]);
+        }
+    }
+    for k in 0..sides {
+        let next = (k + 1) % sides;
+        let b0 = base + (2 * k) as u32;
+        let t0 = b0 + 1;
+        let b1 = base + (2 * next) as u32;
+        let t1 = b1 + 1;
+        mesh.indices.extend_from_slice(&[b0, b1, t1, b0, t1, t0]);
+    }
+}
+
+/// Adds fine sub-pixel architectural and foliage detail beside the staircase
+/// to exercise temporal anti-aliasing and temporal upscaling while the camera
+/// pans: a thin picket fence, taut horizontal tension wires (~1 px wide), and
+/// tufted foreground grass blades along a narrow timber planter border.
+/// Batched into 4 static meshes so fine geometry adds negligible draw overhead.
+pub(super) fn build_fine_detail(scene: &mut Scene, m: &Meshes) {
+    use simbiguity_render::{catalog_material, Finish, Mesh};
+    let box_at = |centre: Vec3, size: Vec3| Mat4::translation(centre) * Mat4::scale(size);
+    let cedar = catalog_material("oak", Finish::Raw, 0.0, 9).with_roughness(0.68);
+    let wire = catalog_material("steel", Finish::Polished, 0.0, 10)
+        .with_tint([0.82, 0.85, 0.90])
+        .with_roughness(0.28);
+    let grass_a = catalog_material("linen", Finish::Raw, 0.0, 11)
+        .with_tint([0.14, 0.44, 0.12])
+        .with_roughness(0.75);
+    let grass_b = catalog_material("linen", Finish::Raw, 0.0, 12)
+        .with_tint([0.24, 0.54, 0.16])
+        .with_roughness(0.72);
+
+    // Timber planter sill and slender picket fence on the left foreground terrace,
+    // positioned fully inside the camera frame in front of the pendulum.
+    let fence_z = 1.38;
+    let fence_x0 = -1.95;
+    let fence_x1 = -0.15;
+    scene.add_node(
+        m.cuboid,
+        box_at(
+            Vec3::new((fence_x0 + fence_x1) * 0.5, 0.04, fence_z),
+            Vec3::new(fence_x1 - fence_x0 + 0.14, 0.08, 0.30),
+        ),
+        cedar,
+    );
+    let mut pickets_mesh = Mesh::default();
+    let pickets = 18usize;
+    for i in 0..pickets {
+        let t = i as f64 / (pickets - 1) as f64;
+        let x = fence_x0 + (fence_x1 - fence_x0) * t;
+        let h = 0.70 + 0.04 * ((i % 3) as f64 - 1.0);
+        append_prism(
+            &mut pickets_mesh,
+            Vec3::new(x, 0.08, fence_z - 0.09),
+            Vec3::new(x, 0.08 + h, fence_z - 0.09),
+            0.0055,
+            0.0045,
+            5,
+        );
+    }
+    let pickets_id = scene.add_mesh(pickets_mesh);
+    scene.add_node(pickets_id, Mat4::IDENTITY, cedar);
+
+    // Five taut sub-pixel horizontal tension wires spanning the fence posts.
+    let mut wires_mesh = Mesh::default();
+    for row in 0..5 {
+        let y = 0.22 + 0.12 * row as f64;
+        append_prism(
+            &mut wires_mesh,
+            Vec3::new(fence_x0, y, fence_z - 0.09),
+            Vec3::new(fence_x1, y, fence_z - 0.09),
+            0.0032,
+            0.0032,
+            5,
+        );
+    }
+    let wires_id = scene.add_mesh(wires_mesh);
+    scene.add_node(wires_id, Mat4::IDENTITY, wire);
+
+    // Tufted slender grass blades growing along the front of the planter.
+    let mut grass_mesh_a = Mesh::default();
+    let mut grass_mesh_b = Mesh::default();
+    let tufts = 32usize;
+    for i in 0..tufts {
+        let t = (i as f64 + 0.5) / tufts as f64;
+        let bx = fence_x0 + 0.05 + (fence_x1 - fence_x0 - 0.10) * t;
+        let bz = fence_z + 0.02 + 0.08 * (((i * 7) % 5) as f64 / 4.0 - 0.5);
+        for b in 0..3 {
+            let phase = (i * 3 + b) as f64;
+            let lean_x = 0.045 * float::sin(phase * 1.7);
+            let lean_z = 0.035 * float::cos(phase * 2.3);
+            let height = 0.22 + 0.14 * (((i * 5 + b * 2) % 7) as f64 / 6.0);
+            let dst = if (i + b) % 2 == 0 {
+                &mut grass_mesh_a
+            } else {
+                &mut grass_mesh_b
+            };
+            append_prism(
+                dst,
+                Vec3::new(bx, 0.08, bz),
+                Vec3::new(bx + lean_x, 0.08 + height, bz + lean_z),
+                0.006,
+                0.0012,
+                3,
+            );
+        }
+    }
+    let grass_a_id = scene.add_mesh(grass_mesh_a);
+    let grass_b_id = scene.add_mesh(grass_mesh_b);
+    scene.add_node(grass_a_id, Mat4::IDENTITY, grass_a);
+    scene.add_node(grass_b_id, Mat4::IDENTITY, grass_b);
+}
+
 /// The handrail's height above the floor at `x`: the stair's slope,
 /// `RAIL_HEIGHT` above the nosings.
 fn rail_y(x: f64) -> f64 {
@@ -188,5 +330,24 @@ mod tests {
             .filter(|n| (n.transform.m[0] - BALUSTER_RADIUS).abs() < 1e-12)
             .count();
         assert_eq!(thin, 2 * STEPS);
+    }
+
+    /// `build_fine_detail` adds the planter sill plus 4 batched fine-detail
+    /// meshes (pickets, tension wires, two grass blade clusters) with valid
+    /// vertices and triangle indices so fine geometry adds minimal draw cost.
+    #[test]
+    fn build_fine_detail_batches_fence_wires_and_grass_into_four_meshes() {
+        let mut scene = Scene::new();
+        let m = meshes(&mut scene);
+        let base_meshes = scene.meshes.len();
+        let base_nodes = scene.nodes.len();
+        build_fine_detail(&mut scene, &m);
+        assert_eq!(scene.meshes.len(), base_meshes + 4);
+        assert_eq!(scene.nodes.len(), base_nodes + 5);
+        for mesh in &scene.meshes[base_meshes..] {
+            assert!(mesh.vertex_count() >= 15);
+            assert!(!mesh.indices.is_empty());
+            assert_eq!(mesh.indices.len() % 3, 0);
+        }
     }
 }

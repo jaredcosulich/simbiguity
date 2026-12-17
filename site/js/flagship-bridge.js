@@ -4,8 +4,13 @@
 import {
   createFlagshipHandle,
   loadFlagshipBake,
+  readFlagshipCommands,
   readFlagshipMeshes,
+  readFlagshipPhotoPixels,
+  readFlagshipReadouts,
   readFlagshipTextures,
+  readFlagshipTraceCamera,
+  readFlagshipTraceScene,
 } from "./flagship-bridge-io.js";
 
 /** `f64`s in the readouts buffer (FLAGSHIP_READOUT_COUNT in flagship.rs). */
@@ -97,6 +102,12 @@ export function flagshipClass(w, check) {
       check(w.render_flagship_report_frame_ms(this.handle, ms));
     }
 
+    setRenderScale(scale) {
+      if (typeof w.render_flagship_set_render_scale === "function") {
+        check(w.render_flagship_set_render_scale(this.handle, scale));
+      }
+    }
+
     reset() {
       check(w.render_flagship_reset(this.handle));
     }
@@ -131,39 +142,21 @@ export function flagshipClass(w, check) {
     }
 
     frame(width, height) {
-      const len = check(w.render_flagship_encode(this.handle, width, height));
-      return new Uint32Array(
-        w.memory.buffer,
-        w.render_flagship_commands_ptr(this.handle),
-        len,
-      ).slice();
+      return readFlagshipCommands(w, check, this.handle, width, height);
     }
 
     readouts() {
-      const len = check(w.render_flagship_readouts(this.handle));
-      return flagshipReadoutsFromArray(
-        new Float64Array(w.memory.buffer, w.render_flagship_readouts_ptr(this.handle), len),
-      );
+      return readFlagshipReadouts(w, check, this.handle, flagshipReadoutsFromArray);
     }
 
     /** Packs the active room's `TraceScene` into a deterministic `WGPT` `Uint8Array`. */
     packTraceScene() {
-      const len = check(w.render_flagship_trace_scene_pack(this.handle));
-      return new Uint8Array(
-        w.memory.buffer,
-        w.render_flagship_trace_scene_pack_ptr(this.handle),
-        len,
-      ).slice();
+      return readFlagshipTraceScene(w, check, this.handle);
     }
 
     /** Packs the 28-float camera & environment block for WebGPU Photo Mode. */
     traceCamera(width, height) {
-      const len = check(w.render_flagship_trace_camera(this.handle, width, height));
-      return new Float32Array(
-        w.memory.buffer,
-        w.render_flagship_trace_camera_ptr(this.handle),
-        len,
-      ).slice();
+      return readFlagshipTraceCamera(w, check, this.handle, width, height);
     }
 
     /** Starts CPU progressive `PhotoRenderer` fallback at `width × height`. */
@@ -183,12 +176,7 @@ export function flagshipClass(w, check) {
 
     /** Current RGBA8 CPU fallback photo buffer as a fresh `Uint8ClampedArray`. */
     photoPixels() {
-      const len = check(w.render_flagship_photo_pixels_len(this.handle));
-      return new Uint8ClampedArray(
-        w.memory.buffer,
-        w.render_flagship_photo_pixels_ptr(this.handle),
-        len,
-      ).slice();
+      return readFlagshipPhotoPixels(w, check, this.handle);
     }
 
     free() {

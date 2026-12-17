@@ -204,6 +204,9 @@ int32_t render_flagship_set_mode(uint32_t handle, uint32_t mode);
 /* Switches lighting preset (`0` noon, `1` golden hour, `2` lamplight, `3` moonlight). */
 int32_t render_flagship_set_preset(uint32_t handle, uint32_t preset);
 
+/* Overrides the internal dynamic render scale (`0.5..=1.0`) for temporal upscaling. */
+int32_t render_flagship_set_render_scale(uint32_t handle, double scale);
+
 /* Rebuilds the active view with a new base seed. */
 int32_t render_flagship_set_seed(uint32_t handle, uint32_t seed);
 

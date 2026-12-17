@@ -1742,16 +1742,77 @@ subsurface.rs: pub fn hg_sample_cos_theta(g: f64, u: f64) -> f64
 subsurface.rs: pub fn hg_sample(g: f64, dir: Vec3, rng: &mut Rng) -> Vec3
 subsurface.rs: pub fn burley_separable_kernel(x: f64, d: f64) -> f64
 subsurface.rs: pub fn thin_transmittance(thickness: f64, d: [f64; 3]) -> [f64; 3]
+taa/governor.rs: pub struct RenderScaleConfig
+taa/governor.rs: struct RenderScaleConfig :: pub budget_ms: f64
+taa/governor.rs: struct RenderScaleConfig :: pub min_scale: f64
+taa/governor.rs: struct RenderScaleConfig :: pub max_scale: f64
+taa/governor.rs: struct RenderScaleConfig :: pub calm_frames: u32
+taa/governor.rs: struct RenderScaleConfig :: pub recover_step: f64
+taa/governor.rs: pub struct RenderScaleGovernor
+taa/governor.rs: struct RenderScaleGovernor :: pub config: RenderScaleConfig
+taa/governor.rs: impl RenderScaleGovernor :: pub fn new(config: RenderScaleConfig) -> RenderScaleGovernor
+taa/governor.rs: impl RenderScaleGovernor :: pub fn scale(&self) -> f64
+taa/governor.rs: impl RenderScaleGovernor :: pub fn last_gpu_ms(&self) -> Option<f64>
+taa/governor.rs: impl RenderScaleGovernor :: pub fn set_scale(&mut self, scale: f64)
+taa/governor.rs: impl RenderScaleGovernor :: pub fn reset(&mut self)
+taa/governor.rs: impl RenderScaleGovernor :: pub fn step(&mut self, cost_ms: f64, interval_ms: Option<f64>, gpu_ms: Option<f64>) -> f64
+taa/governor.rs: impl RenderScaleGovernor :: pub fn scaled_dimensions(&self, display_width: u32, display_height: u32) -> (u32, u32)
+taa/resolve.rs: pub struct TaaResolveParams
+taa/resolve.rs: struct TaaResolveParams :: pub blend: f32
+taa/resolve.rs: struct TaaResolveParams :: pub jitter: [f32; 2]
+taa/resolve.rs: struct TaaResolveParams :: pub reproject: Mat4
+taa/resolve.rs: struct TaaResolveParams :: pub use_velocity: bool
+taa/resolve.rs: struct TaaResolveParams :: pub depth_proj: [f32; 2]
+taa/resolve.rs: pub struct TaaResolveInputs<'a>
+taa/resolve.rs: struct TaaResolveInputs :: pub current: &'a [[f32; 3]]
+taa/resolve.rs: struct TaaResolveInputs :: pub depth: &'a [f32]
+taa/resolve.rs: struct TaaResolveInputs :: pub velocity: Option<&'a [[f32; 2]]>
+taa/resolve.rs: struct TaaResolveInputs :: pub history: &'a [[f32; 3]]
+taa/resolve.rs: struct TaaResolveInputs :: pub history_depth: Option<&'a [f32]>
+taa/resolve.rs: struct TaaResolveInputs :: pub render_width: usize
+taa/resolve.rs: struct TaaResolveInputs :: pub render_height: usize
+taa/resolve.rs: struct TaaResolveInputs :: pub display_width: usize
+taa/resolve.rs: struct TaaResolveInputs :: pub display_height: usize
+taa/resolve.rs: pub struct TaaResolveOutput
+taa/resolve.rs: struct TaaResolveOutput :: pub color: alloc::vec::Vec<[f32; 3]>
+taa/resolve.rs: struct TaaResolveOutput :: pub depth: alloc::vec::Vec<f32>
+taa/resolve.rs: pub fn resolve_frame(inputs: &TaaResolveInputs<'_>, params: &TaaResolveParams) -> TaaResolveOutput
+taa/sampling.rs: pub fn rgb_to_ycocg(rgb: [f32; 3]) -> [f32; 3]
+taa/sampling.rs: pub fn ycocg_to_rgb(ycocg: [f32; 3]) -> [f32; 3]
+taa/sampling.rs: pub fn clip_aabb_ycocg(aabb_min: [f32; 3], aabb_max: [f32; 3], history: [f32; 3]) -> [f32; 3]
+taa/sampling.rs: pub fn sample_bilinear_rgb(image: &[[f32; 3]], width: usize, height: usize, uv: [f32; 2]) -> [f32; 3]
+taa/sampling.rs: pub fn sample_catmull_rom(image: &[[f32; 3]], width: usize, height: usize, uv: [f32; 2]) -> [f32; 3]
+taa/sampling.rs: pub fn linearize_depth(depth_01: f32, proj_a: f32, proj_b: f32) -> f32
+taa/sampling.rs: pub fn disocclusion_factor(expected_prev_z: f32, prev_z_2x2: [f32; 4]) -> f32
+taa/sampling.rs: pub fn dilate_closest_depth(depths: &[f32], width: usize, height: usize, cx: usize, cy: usize) -> (usize, usize, f32)
+taa/sampling.rs: pub fn karis_luma_blend(history: [f32; 3], current: [f32; 3], blend: f32) -> [f32; 3]
+taa/sampling.rs: pub fn rcas_sharpen(image: &[[f32; 3]], width: usize, height: usize, strength: f32) -> alloc::vec::Vec<[f32; 3]>
+taa.rs: pub use governor::{RenderScaleConfig, RenderScaleGovernor}
+taa.rs: pub use resolve::{resolve_frame, TaaResolveInputs, TaaResolveOutput, TaaResolveParams}
+taa.rs: pub use sampling::{clip_aabb_ycocg, dilate_closest_depth, disocclusion_factor, karis_luma_blend, linearize_depth, rcas_sharpen, rgb_to_ycocg, sample_bilinear_rgb, sample_catmull_rom, ycocg_to_rgb}
 taa.rs: pub const DEFAULT_BUDGET_MS: f64 = 1000.0 / 60.0
 taa.rs: pub const DEFAULT_MIN_SCALE: f64 = 0.5
 taa.rs: pub const DEFAULT_CALM_FRAMES: u32 = 30
 taa.rs: pub const DEFAULT_RECOVER_STEP: f64 = 0.02
 taa.rs: pub const JITTER_PERIOD: u64 = 16
+taa.rs: pub const MAX_JITTER_PERIOD: u64 = 64
+taa.rs: pub const UPSCALER_MIN_SCALE: f64 = 0.50
+taa.rs: pub const UPSCALER_QUALITY_SCALE: f64 = 0.67
+taa.rs: pub const UPSCALER_ULTRA_QUALITY_SCALE: f64 = 0.77
+taa.rs: pub const VARIANCE_CLIP_GAMMA_STILL: f32 = 2.25
+taa.rs: pub const VARIANCE_CLIP_GAMMA_MOVING: f32 = 0.75
+taa.rs: pub const DISOCCLUSION_REL_LOW: f32 = 0.06
+taa.rs: pub const DISOCCLUSION_REL_HIGH: f32 = 0.15
+taa.rs: pub const DEFAULT_SHARPEN_NATIVE: f32 = 0.25
+taa.rs: pub const DEFAULT_SHARPEN_UPSCALED: f32 = 0.45
 taa.rs: pub const MIN_BLEND: f32 = 1.0 / 16.0
 taa.rs: pub const MOVING_BLEND: f32 = 0.1
 taa.rs: pub const HISTORY_TARGETS: [u32; 2] = [10, 11]
 taa.rs: pub fn halton(mut index: u64, base: u64) -> f64
+taa.rs: pub fn jitter_phase_count(render_width: u32, display_width: u32) -> u64
 taa.rs: pub fn jitter(frame: u64) -> (f64, f64)
+taa.rs: pub fn jitter_scaled(frame: u64, render_width: u32, display_width: u32) -> (f64, f64)
+taa.rs: pub fn sharpen_strength_for_scale(scale: f64) -> f32
 taa.rs: pub fn jitter_matrix(dx: f64, dy: f64, width: u32, height: u32) -> Mat4
 taa.rs: pub struct TaaFrame
 taa.rs: struct TaaFrame :: pub view_proj: Mat4
@@ -1759,6 +1820,10 @@ taa.rs: struct TaaFrame :: pub reproject: Mat4
 taa.rs: struct TaaFrame :: pub blend: f32
 taa.rs: struct TaaFrame :: pub read: u32
 taa.rs: struct TaaFrame :: pub write: u32
+taa.rs: struct TaaFrame :: pub jitter: [f32; 2]
+taa.rs: struct TaaFrame :: pub depth_proj: [f32; 2]
+taa.rs: struct TaaFrame :: pub render_scale: f32
+taa.rs: impl TaaFrame :: pub const fn with_depth_proj(mut self, depth_proj: [f32; 2]) -> TaaFrame
 taa.rs: pub struct TaaHistory
 taa.rs: impl TaaHistory :: pub fn new() -> TaaHistory
 taa.rs: impl TaaHistory :: pub fn reset(&mut self)
@@ -1766,21 +1831,6 @@ taa.rs: impl TaaHistory :: pub fn frame(&self) -> u64
 taa.rs: impl TaaHistory :: pub fn previous_view_proj(&self) -> Option<Mat4>
 taa.rs: impl TaaHistory :: pub fn begin(&mut self, view_proj: &Mat4, width: u32, height: u32) -> TaaFrame
 taa.rs: impl TaaHistory :: pub fn begin_scaled(&mut self, view_proj: &Mat4, render_width: u32, render_height: u32, display_width: u32, display_height: u32) -> TaaFrame
-taa.rs: pub struct RenderScaleConfig
-taa.rs: struct RenderScaleConfig :: pub budget_ms: f64
-taa.rs: struct RenderScaleConfig :: pub min_scale: f64
-taa.rs: struct RenderScaleConfig :: pub max_scale: f64
-taa.rs: struct RenderScaleConfig :: pub calm_frames: u32
-taa.rs: struct RenderScaleConfig :: pub recover_step: f64
-taa.rs: pub struct RenderScaleGovernor
-taa.rs: struct RenderScaleGovernor :: pub config: RenderScaleConfig
-taa.rs: impl RenderScaleGovernor :: pub fn new(config: RenderScaleConfig) -> RenderScaleGovernor
-taa.rs: impl RenderScaleGovernor :: pub fn scale(&self) -> f64
-taa.rs: impl RenderScaleGovernor :: pub fn last_gpu_ms(&self) -> Option<f64>
-taa.rs: impl RenderScaleGovernor :: pub fn set_scale(&mut self, scale: f64)
-taa.rs: impl RenderScaleGovernor :: pub fn reset(&mut self)
-taa.rs: impl RenderScaleGovernor :: pub fn step(&mut self, cost_ms: f64, interval_ms: Option<f64>, gpu_ms: Option<f64>) -> f64
-taa.rs: impl RenderScaleGovernor :: pub fn scaled_dimensions(&self, display_width: u32, display_height: u32) -> (u32, u32)
 taa.rs: pub fn resolve(current: &[f32], history: &[f32], width: usize, height: usize, blend: f32) -> alloc::vec::Vec<f32>
 tonemap.rs: pub use crate::brdf::exposure
 tonemap.rs: pub const GRADING_LUT_SIZE: u32 = 32
@@ -1857,11 +1907,15 @@ trace/mod.rs: pub mod gpu_pack
 trace/mod.rs: pub mod integrator
 trace/mod.rs: pub mod photo
 trace/mod.rs: pub mod scene
+trace/mod.rs: pub mod sphere_light
 trace/mod.rs: pub use bsdf::{ggx_vndf_aniso_pdf, ggx_vndf_pdf, sample_dielectric, sample_ggx_vndf, sample_ggx_vndf_aniso, smith_g1, smith_g1_aniso, Bsdf, BsdfSample}
 trace/mod.rs: pub use gpu_pack::{pack_camera_uniform_f32, pack_scene_camera_f32, pack_trace_scene, pack_trace_scene_only, FRESNEL_LUT_SAMPLES, GPU_CAMERA_UNIFORM_FLOATS, IES_SAMPLES, WGPT_HEADER_BYTES, WGPT_MAGIC, WGPT_VERSION}
 trace/mod.rs: pub use integrator::{balance_heuristic, power_heuristic, trace_radiance, trace_radiance_with, wavelength_rgb, DirectStrategy}
 trace/mod.rs: pub use photo::{pixel_seed, PhotoRenderer, PHOTO_MAX_BOUNCES, PHOTO_TILE_SIZE}
 trace/mod.rs: pub use scene::{SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle}
+trace/outdoor.rs: pub const FOLIAGE_ALPHA_CUTOFF: f32 = 0.45
+trace/outdoor.rs: pub const TRI_ALPHA_MASK_BIT: u32 = 2
+trace/outdoor.rs: pub fn alpha_mask_passes(alpha_mask: u32, cutoff: f32, u: f64, v: f64) -> bool
 trace/photo.rs: pub const PHOTO_TILE_SIZE: u32 = 8
 trace/photo.rs: pub const PHOTO_MAX_BOUNCES: usize = 12
 trace/photo.rs: pub struct PhotoRenderer
@@ -1881,6 +1935,7 @@ trace/photo.rs: impl PhotoRenderer :: pub fn step_tiles(&mut self, max_tiles: us
 trace/photo.rs: impl PhotoRenderer :: pub fn step_until(&mut self, mut has_budget: impl FnMut() -> bool) -> usize
 trace/photo.rs: pub fn pixel_seed(pixel_index: usize, pass: u32) -> u64
 trace/photo.rs: pub fn pixel_seed_with(pixel_index: usize, pass: u32, seed: u64) -> u64
+trace/scene.rs: pub use crate::trace::sphere_light::SphereLight
 trace/scene.rs: pub struct TraceTriangle
 trace/scene.rs: struct TraceTriangle :: pub p: [Vec3; 3]
 trace/scene.rs: struct TraceTriangle :: pub n: [Vec3; 3]
@@ -1889,19 +1944,6 @@ trace/scene.rs: struct TraceTriangle :: pub material: usize
 trace/scene.rs: pub struct TraceMaterial
 trace/scene.rs: struct TraceMaterial :: pub bsdf: Bsdf
 trace/scene.rs: struct TraceMaterial :: pub emission: [f64; 3]
-trace/scene.rs: pub struct SphereLight
-trace/scene.rs: struct SphereLight :: pub center: Vec3
-trace/scene.rs: struct SphereLight :: pub radius: f64
-trace/scene.rs: struct SphereLight :: pub radiance: [f64; 3]
-trace/scene.rs: struct SphereLight :: pub range: f64
-trace/scene.rs: struct SphereLight :: pub spot: Option<(Vec3, f64, f64)>
-trace/scene.rs: impl SphereLight :: pub fn from_point(center: Vec3, radius: f64, lumens: f64, color: [f32; 3], range: f64) -> SphereLight
-trace/scene.rs: impl SphereLight :: pub fn from_spot(center: Vec3, radius: f64, direction: Vec3, lumens: f64, inner: f64, outer: f64, color: [f32; 3], range: f64) -> SphereLight
-trace/scene.rs: impl SphereLight :: pub fn radiance_toward(&self, dir_from_light: Vec3) -> [f64; 3]
-trace/scene.rs: impl SphereLight :: pub fn intersect(&self, ray: &Ray) -> Option<f64>
-trace/scene.rs: impl SphereLight :: pub fn solid_angle(&self, point: Vec3) -> f64
-trace/scene.rs: impl SphereLight :: pub fn pdf(&self, point: Vec3, dir: Vec3) -> f64
-trace/scene.rs: impl SphereLight :: pub fn sample(&self, point: Vec3, rng: &mut Rng) -> Option<(Vec3, f64, f64)>
 trace/scene.rs: pub struct TraceHit
 trace/scene.rs: struct TraceHit :: pub distance: f64
 trace/scene.rs: struct TraceHit :: pub point: Vec3
@@ -1929,8 +1971,23 @@ trace/scene.rs: impl TraceScene :: pub fn occluded(&self, origin: Vec3, dir: Vec
 trace/scene.rs: impl TraceScene :: pub fn intersect_area_light(&self, ray: &Ray, max_t: f64) -> Option<(usize, f64)>
 trace/scene.rs: impl TraceScene :: pub fn bvh(&self) -> &Bvh
 trace/scene.rs: impl TraceScene :: pub fn casts_shadow(&self) -> &[bool]
+trace/scene.rs: impl TraceScene :: pub fn alpha_cutoffs(&self) -> &[f32]
+trace/scene.rs: impl TraceScene :: pub fn alpha_masks(&self) -> &[u32]
 trace/scene.rs: impl TraceScene :: pub fn tangents(&self) -> &[([Vec3; 3], f64)]
 trace/scene.rs: impl TraceScene :: pub fn pack_gpu_scene(&self) -> Vec<u8>
+trace/sphere_light.rs: pub struct SphereLight
+trace/sphere_light.rs: struct SphereLight :: pub center: Vec3
+trace/sphere_light.rs: struct SphereLight :: pub radius: f64
+trace/sphere_light.rs: struct SphereLight :: pub radiance: [f64; 3]
+trace/sphere_light.rs: struct SphereLight :: pub range: f64
+trace/sphere_light.rs: struct SphereLight :: pub spot: Option<(Vec3, f64, f64)>
+trace/sphere_light.rs: impl SphereLight :: pub fn from_point(center: Vec3, radius: f64, lumens: f64, color: [f32; 3], range: f64) -> SphereLight
+trace/sphere_light.rs: impl SphereLight :: pub fn from_spot(center: Vec3, radius: f64, direction: Vec3, lumens: f64, inner: f64, outer: f64, color: [f32; 3], range: f64) -> SphereLight
+trace/sphere_light.rs: impl SphereLight :: pub fn radiance_toward(&self, dir_from_light: Vec3) -> [f64; 3]
+trace/sphere_light.rs: impl SphereLight :: pub fn intersect(&self, ray: &Ray) -> Option<f64>
+trace/sphere_light.rs: impl SphereLight :: pub fn solid_angle(&self, point: Vec3) -> f64
+trace/sphere_light.rs: impl SphereLight :: pub fn pdf(&self, point: Vec3, dir: Vec3) -> f64
+trace/sphere_light.rs: impl SphereLight :: pub fn sample(&self, point: Vec3, rng: &mut Rng) -> Option<(Vec3, f64, f64)>
 trace/vndf.rs: pub fn smith_g1(n_dot_v: f64, a: f64) -> f64
 trace/vndf.rs: pub fn smith_g1_aniso(v: Vec3, n: Vec3, t: Vec3, b: Vec3, at: f64, ab: f64) -> f64
 trace/vndf.rs: pub fn sample_ggx_vndf(n: Vec3, v: Vec3, a: f64, u1: f64, u2: f64) -> Vec3

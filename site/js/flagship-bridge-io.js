@@ -103,3 +103,33 @@ export function loadFlagshipBake(w, check, h, bytes) {
     w.render_mem_free(ptr, len);
   }
 }
+
+/** Encodes one flagship frame and copies its command words out of WASM memory. */
+export function readFlagshipCommands(w, check, h, width, height) {
+  const len = check(w.render_flagship_encode(h, width, height));
+  return new Uint32Array(w.memory.buffer, w.render_flagship_commands_ptr(h), len).slice();
+}
+
+/** Reads the flagship readout buffer from WASM linear memory and parses it. */
+export function readFlagshipReadouts(w, check, h, parseReadouts) {
+  const len = check(w.render_flagship_readouts(h));
+  return parseReadouts(new Float64Array(w.memory.buffer, w.render_flagship_readouts_ptr(h), len));
+}
+
+/** Copies the packed `WGPT` `TraceScene` bytes out of WASM linear memory. */
+export function readFlagshipTraceScene(w, check, h) {
+  const len = check(w.render_flagship_trace_scene_pack(h));
+  return new Uint8Array(w.memory.buffer, w.render_flagship_trace_scene_pack_ptr(h), len).slice();
+}
+
+/** Copies the 28-float WebGPU Photo Mode camera block out of WASM linear memory. */
+export function readFlagshipTraceCamera(w, check, h, width, height) {
+  const len = check(w.render_flagship_trace_camera(h, width, height));
+  return new Float32Array(w.memory.buffer, w.render_flagship_trace_camera_ptr(h), len).slice();
+}
+
+/** Copies the current RGBA8 CPU fallback photo buffer out of WASM linear memory. */
+export function readFlagshipPhotoPixels(w, check, h) {
+  const len = check(w.render_flagship_photo_pixels_len(h));
+  return new Uint8ClampedArray(w.memory.buffer, w.render_flagship_photo_pixels_ptr(h), len).slice();
+}

@@ -714,9 +714,10 @@ fn encode_inner(
                 scene.ev100,
                 crate::vision::pixels_per_degree(f64::from(h), camera.fov_y),
             );
+            let taa_with_depth = taa.map(|t| t.with_depth_proj(depth_proj));
             p.finish_camera(
                 &scene.post,
-                taa.as_ref(),
+                taa_with_depth.as_ref(),
                 bloom,
                 source,
                 seen,

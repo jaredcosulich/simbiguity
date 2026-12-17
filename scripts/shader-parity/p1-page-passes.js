@@ -2,34 +2,68 @@
 // (`taa.frag`, `gtao.frag`, `ssr.frag`, `sss.frag`).
 // Self-contained functions injected via `runInWebGL2Browser(..., { helpers })`.
 
-/** Executes `taa.frag` across isoluminant, Karis velocity, and off-screen fallback passes. */
+/** Executes `taa.frag` across YCoCg clip, dilated Catmull-Rom velocity, disocclusion, 67% upscale, and off-screen passes. */
 export function runTaaPass(ctx, fullscreenVertSrc, src, rustRef) {
   const { gl } = ctx;
   const prog = ctx.link(fullscreenVertSrc, src);
-  const { width: w, height: h, blend } = rustRef.taa;
-  const isoCur = ctx.makeRgbaTex(w, h, rustRef.taa.isoCurrent);
-  const isoHist = ctx.makeRgbaTex(w, h, rustRef.taa.isoHistory);
-  const velCur = ctx.makeRgbaTex(w, h, rustRef.taa.velCurrent);
-  const velHist = ctx.makeRgbaTex(w, h, rustRef.taa.velHistory);
-  const velTex = ctx.makeRgbaTex(1, 1, [[rustRef.taa.velocity[0], rustRef.taa.velocity[1], 0, 1]]);
+  const t = rustRef.taa;
+  const { width: w, height: h, blend } = t;
+  const isoCur = ctx.makeRgbaTex(w, h, t.isoCurrent);
+  const isoHist = ctx.makeRgbaTex(w, h, t.isoHistory, gl.LINEAR);
+  const velCur = ctx.makeRgbaTex(t.velWidth, t.velHeight, t.velCurrent);
+  const velHist = ctx.makeRgbaTex(t.velWidth, t.velHeight, t.velHistory, gl.LINEAR);
+  const velDepth = ctx.makeDepthTex(t.velWidth, t.velHeight, t.velDepth);
+  const velTex = ctx.makeRgbaTex(t.velWidth, t.velHeight, t.velVectors, gl.NEAREST);
+  const disoccCur = ctx.makeRgbaTex(w, h, t.disoccCurrent);
+  const disoccDepth = ctx.makeDepthTex(w, h, t.disoccDepth);
+  const disoccHist = ctx.makeRgbaTex(w, h, t.disoccHistoryRgba, gl.LINEAR);
+  const upCur = ctx.makeRgbaTex(w, h, t.upscaleCurrent);
+  const upHist = ctx.makeRgbaTex(t.upscaleDisplayWidth, t.upscaleDisplayHeight, t.upscaleHistory, gl.LINEAR);
   const shiftMat = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -4, 0, 0, 1]);
 
-  const drawTaa = (cTex, hTex, mat, b, useVel) =>
-    ctx.drawFs(prog, w, h, (p) => {
+  const drawTaa = (dw, dh, cTex, hTex, dTex, vTex, mat, b, useVel, dof4) =>
+    ctx.drawFs(prog, dw, dh, (p) => {
       ctx.bind2D(p, "u_src0", 0, cTex);
       ctx.bind2D(p, "u_src1", 1, hTex);
-      ctx.bind2D(p, "u_src2", 2, ctx.dummyDepthHalf);
-      ctx.bind2D(p, "u_src3", 3, velTex);
+      ctx.bind2D(p, "u_src2", 2, dTex);
+      ctx.bind2D(p, "u_src3", 3, vTex);
       gl.uniformMatrix4fv(gl.getUniformLocation(p, "u_reproject"), false, mat);
-      gl.uniform4f(gl.getUniformLocation(p, "u_pass"), b, useVel, 1 / w, 1 / h);
+      gl.uniform4f(gl.getUniformLocation(p, "u_cameraDof"), dof4[0], dof4[1], dof4[2], dof4[3]);
+      gl.uniform4f(gl.getUniformLocation(p, "u_pass"), b, useVel, 1 / dw, 1 / dh);
     });
 
-  const iso = drawTaa(isoCur, isoHist, ctx.ID, blend, 0);
-  const vel = drawTaa(velCur, velHist, ctx.ID, 0.1, 1);
-  const offscreen = drawTaa(isoCur, isoHist, shiftMat, blend, 0);
-  for (const t of [isoCur, isoHist, velCur, velHist, velTex]) gl.deleteTexture(t);
+  const iso = drawTaa(w, h, isoCur, isoHist, ctx.dummyDepthHalf, velTex, ctx.ID, blend, 0, [0, 0, 0, 0]);
+  const vel = drawTaa(t.velWidth, t.velHeight, velCur, velHist, velDepth, velTex, ctx.ID, 0.1, 1, [0, 0, 0, 0]);
+  const disocc = drawTaa(
+    w,
+    h,
+    disoccCur,
+    disoccHist,
+    disoccDepth,
+    velTex,
+    ctx.ID,
+    0.08,
+    0,
+    [0, 0, t.disoccDepthProj[0], t.disoccDepthProj[1]],
+  );
+  const upscale = drawTaa(
+    t.upscaleDisplayWidth,
+    t.upscaleDisplayHeight,
+    upCur,
+    upHist,
+    ctx.dummyDepthHalf,
+    velTex,
+    ctx.ID,
+    0.25,
+    0,
+    [t.upscaleJitter[0], t.upscaleJitter[1], 0, 0],
+  );
+  const offscreen = drawTaa(w, h, isoCur, isoHist, ctx.dummyDepthHalf, velTex, shiftMat, blend, 0, [0, 0, 0, 0]);
+  for (const tex of [isoCur, isoHist, velCur, velHist, velDepth, velTex, disoccCur, disoccDepth, disoccHist, upCur, upHist]) {
+    gl.deleteTexture(tex);
+  }
   gl.deleteProgram(prog);
-  return { iso, vel, offscreen };
+  return { iso, vel, disocc, upscale, offscreen };
 }
 
 /** Executes `gtao.frag` over open-plane, bowl-occluded, and tilted-cavity depth grids. */

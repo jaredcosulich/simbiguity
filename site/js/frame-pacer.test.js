@@ -6,8 +6,10 @@ import {
   FrameHistogram,
   FramePacer,
   GpuTimer,
+  UPSCALER_QUALITY_SCALE,
   isValidDuration,
   publishPacerProbe,
+  resolveViewportDimensions,
   startFrameLoop,
   summarizeHistogram,
 } from "./frame-pacer.js";
@@ -423,5 +425,20 @@ describe("startFrameLoop", () => {
     assert.equal(reports[0].encodeMs, 1.25);
     assert.equal(pacer.stats().stepMax, 3.5);
     assert.equal(pacer.stats().encodeMax, 1.25);
+  });
+
+  // Locks render scale via constructor or setScaleLock while keeping viewport output native.
+  it("locks internal render scale and keeps display viewport native", () => {
+    const pacer = new FramePacer({ scaleLock: UPSCALER_QUALITY_SCALE });
+    assert.equal(pacer.scale, UPSCALER_QUALITY_SCALE);
+    assert.equal(pacer.frame(40, 40), UPSCALER_QUALITY_SCALE);
+    const vp = pacer.viewport(1280, 720, 1);
+    assert.deepEqual(vp, resolveViewportDimensions(1280, 720, 1, UPSCALER_QUALITY_SCALE));
+    assert.equal(pacer.stats().scaleLock, UPSCALER_QUALITY_SCALE);
+    assert.equal(pacer.stats().upscaling, true);
+
+    pacer.setScaleLock("auto");
+    assert.equal(pacer.stats().scaleLock, null);
+    assert.equal(pacer.setScaleLock(0.1), 0.5);
   });
 });

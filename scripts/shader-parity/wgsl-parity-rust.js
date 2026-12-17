@@ -270,6 +270,7 @@ async function renderWgslCompositeParityInPage(cfg) {
   const lutDaylight = uploadWgpuGradingLut3d(device, ref.grading.lutSize, Uint32Array.from(ref.grading.luts.daylight));
   const lutOvercast = uploadWgpuGradingLut3d(device, ref.grading.lutSize, Uint32Array.from(ref.grading.luts.overcast));
   const grainTex = makeTex(1, 1, [ref.grain.input]);
+  const rcasTex = makeTex(ref.rcas.width, ref.rcas.height, ref.rcas.inputs);
   const vigTex = Object.fromEntries(ref.vignetteCases.map((vc) => [vc.name, makeTex(1, 1, [vc.input])]));
 
   const ubo = device.createBuffer({ size: UNIFORM_STRIDE_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
@@ -355,6 +356,9 @@ async function renderWgslCompositeParityInPage(cfg) {
     vignette,
     grading,
     grain,
+    rcas: await drawPass(ref.rcas.width, ref.rcas.height, {
+      src0: rcasTex, pass: [0, 0], grade: [0, 0, 0, ref.rcas.strength],
+    }),
   };
   neutral.destroy();
   return { ok: true, rendered };

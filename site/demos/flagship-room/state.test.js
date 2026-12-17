@@ -6,6 +6,7 @@ import {
   cameraPoseFromHash,
   formatReadouts,
   hashFromState,
+  renderScaleFromHash,
   stateFromHash,
   walkAxes,
 } from "./state.js";
@@ -324,5 +325,18 @@ describe("cameraPoseFromHash", () => {
       cameraPoseFromHash("#fwd=abc&str=&yaw=NaN&pitch=Infinity"),
       { fwd: 0, str: 0, yaw: 0, pitch: 0 },
     );
+  });
+});
+
+describe("renderScaleFromHash", () => {
+  // Returns null when scale is omitted, auto, or non-numeric, and clamps finite values to 0.5..1.
+  it("parses and clamps temporal upscaler scale override", () => {
+    assert.equal(renderScaleFromHash("", ""), null);
+    assert.equal(renderScaleFromHash("#scale=auto", ""), null);
+    assert.equal(renderScaleFromHash("#scale=bad", ""), null);
+    assert.equal(renderScaleFromHash("#preset=noon&scale=0.67", ""), 0.67);
+    assert.equal(renderScaleFromHash("#preset=noon", "?scale=0.77"), 0.77);
+    assert.equal(renderScaleFromHash("#scale=0.1", "?scale=0.9"), 0.5);
+    assert.equal(renderScaleFromHash("#scale=3.0", ""), 1);
   });
 });

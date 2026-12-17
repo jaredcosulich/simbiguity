@@ -126,3 +126,15 @@ export function walkAxes(keys) {
   const str = (has("KeyD") || has("ArrowRight") ? 1 : 0) - (has("KeyA") || has("ArrowLeft") ? 1 : 0);
   return [fwd, str];
 }
+
+/** Parses an optional `#scale=<0.5..1.0>` temporal-upscaler override (`null` when unset). */
+export function renderScaleFromHash(hash, search = "") {
+  const merged = new URLSearchParams((search || "").replace(/^\?/, ""));
+  for (const [k, v] of new URLSearchParams((hash || "").replace(/^#/, ""))) {
+    merged.set(k, v);
+  }
+  const raw = merged.get("scale");
+  if (raw == null || raw === "" || raw === "auto") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.max(0.5, Math.min(1, n)) : null;
+}

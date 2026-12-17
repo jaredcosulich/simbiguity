@@ -171,6 +171,7 @@ export function renderCompositeParityInPage({
   const lutDaylight = makeLut3D(rustRef.grading.lutSize, rustRef.grading.luts.daylight);
   const lutOvercast = makeLut3D(rustRef.grading.lutSize, rustRef.grading.luts.overcast);
   const grainTex = makeFloatTex(1, 1, [rustRef.grain.input], gl.NEAREST);
+  const rcasTex = makeFloatTex(rustRef.rcas.width, rustRef.rcas.height, rustRef.rcas.inputs, gl.NEAREST);
 
   const vigTexByName = {};
   for (const vc of rustRef.vignetteCases) {
@@ -317,7 +318,15 @@ export function renderCompositeParityInPage({
       }
     }
 
-    return { tonemap, visionPerceive, visionBlur, bloomComposite, vignette, grading, grain };
+    const rcas = want("rcas")
+      ? drawPass(prog, rustRef.rcas.width, rustRef.rcas.height, {
+          src0: rcasTex,
+          pass: [0, 0],
+          grade: [0, 0, 0, rustRef.rcas.strength],
+        })
+      : null;
+
+    return { tonemap, visionPerceive, visionBlur, bloomComposite, vignette, grading, grain, rcas };
   }
 
   const out = {};
@@ -355,6 +364,7 @@ export function summarizeCompositeVariant(rendered, rustRef) {
     vignette: { maxAbs: vigSummary.maxAbs, maxRel: vigSummary.maxRel, cases: vigSummary.entries },
     grading: { maxAbs: gradeSummary.maxAbs, maxRel: gradeSummary.maxRel, cases: gradeSummary.entries },
     grain: { maxAbs: grainSummary.maxAbs, maxRel: grainSummary.maxRel, frames: grainSummary.entries },
+    rcas: rendered.rcas ? gridRgbError(rendered.rcas, rustRef.rcas.expected) : zero,
   };
 }
 

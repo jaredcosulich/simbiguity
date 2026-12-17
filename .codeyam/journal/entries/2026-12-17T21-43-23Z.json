@@ -1,0 +1,400 @@
+{
+  "timestamp": "2026-12-17T21:43:23Z",
+  "title": "A sharp, stable image: better temporal anti-aliasing and a temporal upscaler for dynamic resolution",
+  "feature": "A sharp, stable image: better temporal anti-aliasing and a temporal upscaler for dynamic resolution",
+  "type": "feature",
+  "userRequest": "## Summary\n\nA sharp, stable image like a modern game's. Detail is wasted if it shimmers or blurs. Today TAA reads history bilinearly and clamps it to the 3×3 RGB min/max (`site/js/shaders/taa.frag`), which softens and ghosts, and dynamic resolution drops to half resolution (`crates/simbiguity-render/src/taa.rs`) with no upscaler, so busy scenes go blurry. This plan upgrades temporal anti-aliasing and adds a temporal upscaler, so the extra detail from the other realism plans survives on screen at a frame rate the simulations can afford.\n\n## Key Decisions\n\n- TAA: bicubic (Catmull-Rom) history sampling, variance clipping in YCoCg instead of an RGB box clamp, motion-vector dilation, disocclusion detection from depth, and a light sharpening pass.\n- Temporal upscaler: render at 50–77% and reconstruct to native resolution with jittered samples accumulated over frames (in the spirit of FSR 2), replacing plain upscaling under dynamic resolution.\n- Shared between WebGL2 and WebGPU backends; the Rust model in `taa.rs` is extended first and the shaders checked against it.\n- Judged by the realism board's temporal-stability and detail measures, not by eye.\n\n## Implementation\n\n### 1. TAA upgrade\n\n**File**: `site/js/shaders/taa.frag`\n\nCatmull-Rom history, YCoCg variance clip, dilation, disocclusion, sharpening.\n\n### 2. Rust model\n\n**File**: `crates/simbiguity-render/src/taa.rs`\n\nMirror the new maths and the upscale reconstruction for parity tests.\n\n### 3. Upscaler and dynamic resolution\n\n**File**: `site/js/frame-pacer.js`\n\nDrive render scale from frame cost; output always at native resolution.\n\n## Reused existing code\n\n- `crates/simbiguity-render/src/taa.rs` (jitter sequence, current TAA model)\n- `site/js/shaders/velocity.frag` (motion vectors)\n- `site/js/frame-pacer.js` (dynamic resolution)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `taa_still_camera_stability` | ≤ 0.01 | — | target | mean frame-to-frame change, flagship room |\n| `upscaled_67pct_vs_native_flip` | ≤ 0.03 | — | target | FLIP of reconstructed frame vs native render |\n| `taa_ghosting_on_moving_object` | ≤ 2 frames | — | target | frames until a moved object's trail fades below 1% |\n\n## Scenarios to Demonstrate\n\n- Fence, grass and wire detail with no shimmer while the camera pans\n- Fast-moving object with no ghost trail\n- Heavy scene running at 67% resolution and looking native",
+  "description": "Upgraded temporal anti-aliasing and added a 50-100% temporal upscaler with native-resolution history across the Rust reference model (crates/simbiguity-render/src/taa.rs decomposed into taa/governor.rs, taa/sampling.rs, and taa/resolve.rs), WebGL2 (site/js/shaders/taa.frag and composite.frag), and WebGPU (site/js/shaders/taa.wgsl and composite.wgsl), adding 5-tap Jimenez Catmull-Rom history reprojection, YCoCg variance clipping, 3x3 closest-depth velocity dilation, silhouette-safe linear-depth disocclusion, extended Halton jitter, adaptive post-tonemap RCAS sharpening, and frame-cost dynamic resolution in site/js/frame-pacer.js and site/js/render-scale.js. Registered and verified four Desktop scenarios demonstrating shimmer-free panning across fine detail, ghost-free pendulum motion, and 67% temporal upscaling on Smoothness and Flagship Period Room, with all three acceptance targets passing in xtask/src/taa_acceptance_tests.rs. SCOPE VERDICT (6 deliverables; none deferred; all 6 rows marked decided by agent and not yet confirmed by a human): DELIVERED plan-1-56e0-taa-upgrade (1. TAA upgrade), plan-2-56e0-rust-model (2. Rust model; taa.rs split into taa/governor.rs, taa/sampling.rs, taa/resolve.rs to stay under file/entity size budgets), plan-3-56e0-upscaler-and-dynamic-resolution (3. Upscaler and dynamic resolution), plan-value-56e0-taa-still-camera-stability (<= 0.01), plan-value-56e0-upscaled-67pct-vs-native-flip (<= 0.03), and plan-value-56e0-taa-ghosting-on-moving-object (<= 2 frames).\n\nIndependent review: plan review (claude, builder was gemini): 6 delivered, 0 partly, 0 missing — 16s, 150774 tokens\n  - `plan-1-56e0-taa-upgrade`: delivered (site/js/shaders/taa.frag:207)\n  - `plan-2-56e0-rust-model`: delivered (crates/simbiguity-render/src/taa/resolve.rs:411)\n  - `plan-3-56e0-upscaler-and-dynamic-resolution`: delivered (site/js/frame-pacer.js:192)\n  - `plan-value-56e0-taa-still-camera-stability`: delivered (xtask/src/taa_acceptance_tests.rs:156)\n  - `plan-value-56e0-upscaled-67pct-vs-native-flip`: delivered (xtask/src/taa_acceptance_tests.rs:189)\n  - `plan-value-56e0-taa-ghosting-on-moving-object`: delivered (xtask/src/taa_acceptance_tests.rs:339)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/a-sharp-stable-image-better-temporal-anti-aliasing-and-a-temporal-upscaler-for-dynamic-resolution.md\t.codeyam/plans/completed/a-sharp-stable-image-better-temporal-anti-aliasing-and-a-temporal-upscaler-for-dynamic-resolution.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-optics-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics-view.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-reference.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-waves-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/smooth.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/include/simbiguity_physics.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/src/smooth.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/include/simbiguity_render.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/pipeline.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/taa.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-walk-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/composite-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/p1-mutations.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/p1-page-passes.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/p1-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/twinkle-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/wgsl-parity-rust.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/wgsl-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/smooth.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/smooth.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/p0-shader-parity.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/webgpu-renderer-parity.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/physics.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/render.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/flagship-bridge-io.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/flagship-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/flagship-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/frame-pacer.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/frame-pacer.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/composite.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/taa.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/composite.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/taa.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgpu-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_fluids_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/browser_bench_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/shader_parity_composite.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/shader_parity_p0_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/shader_parity_p1.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-smoothness-demo-js.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-noon-67-temporal-upscaling.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/smoothness-heavy-moment-67-temporal-upscaling.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/smoothness-moving-pendulum-no-ghost-trail.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/smoothness-panning-fine-detail-with-taa.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/smooth/dynamic.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/taa/governor.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/taa/resolve.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/taa/sampling.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/js/render-scale.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/render-scale.test.js",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_p1_taa.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/taa_acceptance_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 84,
+    "dependencyGraph": 39
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Flagship Room - Noon 67% Temporal Upscaling",
+      "screenshotPath": "flagship-room-noon-67-temporal-upscaling--desktop.png"
+    },
+    {
+      "name": "Smoothness - Heavy Moment 67% Temporal Upscaling",
+      "screenshotPath": "smoothness-heavy-moment-67-temporal-upscaling--desktop.png"
+    },
+    {
+      "name": "Smoothness - Moving Pendulum No Ghost Trail",
+      "screenshotPath": "smoothness-moving-pendulum-no-ghost-trail--desktop.png"
+    },
+    {
+      "name": "Smoothness - Panning Fine Detail with TAA",
+      "screenshotPath": "smoothness-panning-fine-detail-with-taa--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2689,
+    "passed": 2634,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 47,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5284,
+        "passed": 5268
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

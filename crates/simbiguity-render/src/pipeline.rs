@@ -1009,10 +1009,24 @@ impl HdrPipeline {
             Uniform::CameraLens,
             if active_cam { camera_lens } else { [0.0; 4] },
         ));
-        out.push(&Command::SetUniformVec4(
-            Uniform::CameraGrade,
-            if active_cam { camera_grade } else { [0.0; 4] },
-        ));
+        let taa_sharpen = taa.map_or(0.0, |t| {
+            crate::taa::sharpen_strength_for_scale(f64::from(t.render_scale))
+        });
+        let grade = if active_cam {
+            [
+                camera_grade[0],
+                camera_grade[1],
+                camera_grade[2],
+                if camera_grade[3] > 0.0 {
+                    camera_grade[3]
+                } else {
+                    taa_sharpen
+                },
+            ]
+        } else {
+            [0.0, 0.0, 0.0, taa_sharpen]
+        };
+        out.push(&Command::SetUniformVec4(Uniform::CameraGrade, grade));
         out.push(&Command::FullscreenPass(Program::Tonemap));
 
         out.push(&Command::SetDepth {
@@ -1091,6 +1105,15 @@ impl HdrPipeline {
             *o = *v as f32;
         }
         out.push(&Command::SetUniformMat4(Uniform::Reproject, m));
+        out.push(&Command::SetUniformVec4(
+            Uniform::CameraDof,
+            [
+                taa.jitter[0],
+                taa.jitter[1],
+                taa.depth_proj[0],
+                taa.depth_proj[1],
+            ],
+        ));
         out.push(&self.display_params([taa.blend, if has_velocity { 1.0 } else { 0.0 }]));
         out.push(&Command::FullscreenPass(Program::Taa));
     }

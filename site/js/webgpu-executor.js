@@ -47,7 +47,18 @@ export {
   VERSION,
   decodeCommands,
 } from "./command-decode.js";
-export { FrameHistogram, FramePacer, GpuTimer, startFrameLoop } from "./frame-pacer.js";
+export {
+  FrameHistogram,
+  FramePacer,
+  GpuTimer,
+  NATIVE_SCALE,
+  UPSCALER_BALANCED_SCALE,
+  UPSCALER_MIN_SCALE,
+  UPSCALER_QUALITY_SCALE,
+  UPSCALER_ULTRA_QUALITY_SCALE,
+  resolveViewportDimensions,
+  startFrameLoop,
+} from "./frame-pacer.js";
 export { PROGRAM_LAYOUT_FAMILY, WGPU_PASS_PROGRAMS, WGSL_PROGRAMS } from "./wgpu-pipelines.js";
 
 const EAGER_MODULES = [

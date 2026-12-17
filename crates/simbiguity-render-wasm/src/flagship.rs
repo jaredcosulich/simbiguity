@@ -242,6 +242,16 @@ impl FlagshipView {
         self.refresh_readouts();
     }
 
+    /// Overrides the internal dynamic render scale (`0.5..=1.0`) for temporal
+    /// upscaling while keeping the output canvas at native resolution.
+    pub fn set_render_scale(&mut self, scale: f64) {
+        if scale.is_finite() {
+            self.look.governor.set_scale(scale);
+            self.room.scene.render_scale = self.look.governor.scale();
+        }
+        self.refresh_readouts();
+    }
+
     /// Encodes one frame into draw commands.
     pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
         encode_frame(
@@ -416,6 +426,15 @@ pub extern "C" fn render_flagship_step_exposure(handle: u32, dt: f64) -> i32 {
 pub extern "C" fn render_flagship_report_frame_ms(handle: u32, frame_ms: f64) -> i32 {
     with_view_i32_f64(handle, frame_ms, |v, ms| {
         v.report_frame_ms(ms);
+        OK
+    })
+}
+
+/// Overrides the internal dynamic render scale (`0.5..=1.0`) for temporal upscaling.
+#[no_mangle]
+pub extern "C" fn render_flagship_set_render_scale(handle: u32, scale: f64) -> i32 {
+    with_view_i32_f64(handle, scale, |v, s| {
+        v.set_render_scale(s);
         OK
     })
 }
@@ -1071,5 +1090,29 @@ mod tests {
         assert!(room.scene.baked_light.is_none());
         room.set_baked_enabled(true);
         assert!(room.scene.baked_light.is_some());
+    }
+
+    /// `render_flagship_set_render_scale` clamps manual temporal-upscaler scale
+    /// overrides into `[0.5, 1.0]`, reflects the scale in `render_flagship_readouts`,
+    /// and rejects invalid handles with `ERR_HANDLE`.
+    #[test]
+    fn flagship_set_render_scale_clamps_and_updates_readouts() {
+        let h = render_flagship_new(0, 0, DEFAULT_SEED as u32);
+        assert_ne!(h, 0);
+        assert_eq!(render_flagship_set_render_scale(h, 0.67), OK);
+        assert_eq!(render_flagship_readouts(h), FLAGSHIP_READOUT_COUNT as i32);
+        let ptr = render_flagship_readouts_ptr(h);
+        assert!(!ptr.is_null());
+        // SAFETY: `ptr` points to `FLAGSHIP_READOUT_COUNT` f64s inside the live view.
+        let scale67 = unsafe { *ptr.add(6) };
+        assert!((scale67 - 0.67).abs() < 1e-9, "scale={scale67}");
+
+        assert_eq!(render_flagship_set_render_scale(h, 0.1), OK);
+        assert_eq!(render_flagship_readouts(h), FLAGSHIP_READOUT_COUNT as i32);
+        let scale_min = unsafe { *ptr.add(6) };
+        assert!((scale_min - 0.5).abs() < 1e-9, "scale_min={scale_min}");
+
+        assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_set_render_scale(h, 0.67), ERR_HANDLE);
     }
 }

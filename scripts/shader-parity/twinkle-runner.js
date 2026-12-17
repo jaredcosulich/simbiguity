@@ -75,8 +75,8 @@ export function buildTwinkleBisectVariants(baseShaders) {
       name: "no_taa",
       overrides: {
         "taa.frag": taa.replace(
-          "o_color = vec4((history * wH + current * wC) / max(wH + wC, 1e-6), 1.0);",
-          "o_color = vec4(current, 1.0);",
+          "vec3 resolved = (history * wH + current * wC) / max(wH + wC, 1e-6);",
+          "vec3 resolved = current;",
         ),
       },
     },

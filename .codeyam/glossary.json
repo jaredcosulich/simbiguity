@@ -3273,6 +3273,19 @@
     "testFile": "site/demos/landscape/controller.test.js"
   },
   {
+    "description": "Advances the Smoothness demo to a deep-linked timestamp and warms temporal upscaler history before pausing.",
+    "filePath": "site/demos/smoothness/demo.js",
+    "name": "advanceInitialFrames",
+    "scenarios": [
+      "smoothness-pendulum-and-banister-with-taa",
+      "smoothness-banister-without-taa",
+      "smoothness-heavy-moment"
+    ],
+    "tags": [
+      "taa-upscaler"
+    ]
+  },
+  {
     "description": "Exact first-order progress update for one step at a constant rate, clamped to 0..1.",
     "filePath": "crates/simbiguity-chemistry/src/rates.rs",
     "name": "advance_progress",
@@ -4483,6 +4496,15 @@
     "filePath": "crates/simbiguity-evolution-wasm/src/woodland.rs",
     "name": "append_primary_boughs",
     "testFile": "crates/simbiguity-evolution-wasm/src/tests.rs"
+  },
+  {
+    "description": "Appends an axis-aligned box prism mesh with outward face normals for fine architectural details.",
+    "filePath": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
+    "name": "append_prism",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/smooth/staircase.rs"
   },
   {
     "description": "Appends a double-sided tapered 3D streamline ribbon mesh along a polyline.",
@@ -8858,6 +8880,15 @@
     "testFile": "site/js/gl-bindings.test.js"
   },
   {
+    "description": "Wires click handlers for the Smoothness demo resolution-scale preset buttons.",
+    "filePath": "site/demos/smoothness/controls.js",
+    "name": "bindScaleControl",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "site/demos/smoothness/controls.test.js"
+  },
+  {
     "description": "Binds a 2D or cube shadow-map target onto its shadow slot texture unit.",
     "filePath": "site/js/gl-bindings.js",
     "name": "bindShadowTarget",
@@ -11468,6 +11499,15 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-lightning-wasm/src/tests.rs"
+  },
+  {
+    "description": "Builds sub-pixel fence pickets, tall grass blades, and taut overhead wires to test temporal anti-aliasing stability.",
+    "filePath": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
+    "name": "build_fine_detail",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/smooth/staircase.rs"
   },
   {
     "description": "Assembles the fine-grid groundwater hydraulic-head right-hand side vector in place for multigrid-CG.",
@@ -19601,6 +19641,15 @@
     "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
   },
   {
+    "description": "Clips a YCoCg history color along the segment toward the neighbourhood mean against an axis-aligned box.",
+    "filePath": "crates/simbiguity-render/src/taa/sampling.rs",
+    "name": "clip_aabb_ycocg",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
+  },
+  {
     "description": "Caps a shadow camera's far distance at the light's range when it has a finite one.",
     "filePath": "crates/simbiguity-render/src/shadow.rs",
     "name": "clip_far",
@@ -21092,6 +21141,15 @@
     "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
     "name": "compute_cornell_white_points",
     "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
+  },
+  {
+    "description": "Evaluates depth and velocity disocclusion using a silhouette-safe 3x3 depth band for static pixels.",
+    "filePath": "crates/simbiguity-render/src/taa/resolve.rs",
+    "name": "compute_disocclusion",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/resolve.rs"
   },
   {
     "description": "Evaluates local velocity divergence and Rankine active/passive earth-pressure coefficient K_earth across every grid cell.",
@@ -25952,6 +26010,15 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Selects the closest-depth sample in a 3x3 neighbourhood to dilate foreground motion vectors across silhouette edges.",
+    "filePath": "crates/simbiguity-render/src/taa/sampling.rs",
+    "name": "dilate_closest_depth",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
+  },
+  {
     "description": "Fills unoccupied lightmap gutter texels from 8-connected occupied neighbours to prevent bilinear seam bleed.",
     "filePath": "crates/simbiguity-render/src/bake/lightmap_filter.rs",
     "name": "dilate_lightmap_layer",
@@ -26086,6 +26153,24 @@
     }
   },
   {
+    "description": "Computes a smooth [0, 1] disocclusion factor from relative linear depth mismatch against previous-frame depth.",
+    "filePath": "crates/simbiguity-render/src/taa/sampling.rs",
+    "name": "disocclusion_factor",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
+  },
+  {
+    "description": "Computes silhouette-safe disocclusion against the current 3x3 linear depth interval for static sub-pixel edges.",
+    "filePath": "crates/simbiguity-render/src/taa/sampling.rs",
+    "name": "disocclusion_factor_band",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
+  },
+  {
     "description": "Handles mid-frame probe, baked atlas, terrain, grass bend, sky IBL, light LUT, and 3D grading LUT uploads.",
     "filePath": "site/js/wgpu-dispatch.js",
     "name": "dispatchAtlasUpload",
@@ -26201,6 +26286,19 @@
     "filePath": "crates/simbiguity-waves/src/spectrum.rs",
     "name": "dispersion_omega",
     "testFile": "crates/simbiguity-waves/src/spectrum.rs"
+  },
+  {
+    "description": "Computes display devicePixelRatio capped to 1 on software rasterizers for the Smoothness demo canvas.",
+    "filePath": "site/demos/smoothness/demo.js",
+    "name": "displayDpr",
+    "scenarios": [
+      "smoothness-pendulum-and-banister-with-taa",
+      "smoothness-banister-without-taa",
+      "smoothness-heavy-moment"
+    ],
+    "tags": [
+      "taa-upscaler"
+    ]
   },
   {
     "description": "Computes squared Euclidean distance from a 2D point to a line segment.",
@@ -38971,6 +39069,15 @@
     "testFile": "xtask/src/bench.rs"
   },
   {
+    "description": "Accumulates 3x3 current-frame neighbourhood statistics in YCoCg space and weighted upscaling color.",
+    "filePath": "crates/simbiguity-render/src/taa/resolve.rs",
+    "name": "gather_neighbourhood",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/resolve.rs"
+  },
+  {
     "description": "Labels a link as a heat flow worth reading out.",
     "filePath": "crates/simbiguity-thermal/src/scenes.rs",
     "name": "gauge",
@@ -41441,6 +41548,15 @@
       "reference-renderer"
     ],
     "testFile": "site/demos/materials/state.test.js"
+  },
+  {
+    "description": "Serializes Smoothness demo toggle flags and optional locked render scale into a canonical URL hash.",
+    "filePath": "site/demos/smoothness/state.js",
+    "name": "hashWithScale",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "site/demos/smoothness/state.test.js"
   },
   {
     "description": "Deterministic 2D integer hash mapped to `[0, 1]`.",
@@ -45423,11 +45539,11 @@
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
   },
   {
-    "description": "Constructs an isoluminant RGB triplet with luminance 0.5 so taa.frag Karis weighting reduces to taa::resolve.",
-    "filePath": "xtask/src/shader_parity_p1.rs",
+    "description": "Generates the isoluminant checkerboard stimulus for TAA YCoCg variance clipping parity tests.",
+    "filePath": "xtask/src/shader_parity_p1_taa.rs",
     "name": "isoluminant_rgb",
     "tags": [
-      "shader-parity"
+      "taa-upscaler"
     ],
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
   },
@@ -45523,6 +45639,24 @@
     "name": "jitter_matrix",
     "tags": [
       "smoothness"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa.rs"
+  },
+  {
+    "description": "Computes the Halton jitter sequence period scaled inversely with area when temporal upscaling is active.",
+    "filePath": "crates/simbiguity-render/src/taa.rs",
+    "name": "jitter_phase_count",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa.rs"
+  },
+  {
+    "description": "Returns the sub-pixel Halton jitter offset for the current frame across an extended upscaling phase count.",
+    "filePath": "crates/simbiguity-render/src/taa.rs",
+    "name": "jitter_scaled",
+    "tags": [
+      "taa-upscaler"
     ],
     "testFile": "crates/simbiguity-render/src/taa.rs"
   },
@@ -45747,13 +45881,22 @@
     "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
-    "description": "Evaluates taa.frag Karis luminance-weighted temporal blending with contrast damping in f64.",
-    "filePath": "xtask/src/shader_parity_p1.rs",
+    "description": "Computes the Karis inverse-luminance weighted blend reference for TAA parity tests.",
+    "filePath": "xtask/src/shader_parity_p1_taa.rs",
     "name": "karis_blend_rgb",
     "tags": [
-      "shader-parity"
+      "taa-upscaler"
     ],
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
+  },
+  {
+    "description": "Blends current and history HDR colors with Karis inverse-luminance weighting to suppress specular firefly shimmer.",
+    "filePath": "crates/simbiguity-render/src/taa/sampling.rs",
+    "name": "karis_luma_blend",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
   },
   {
     "description": "Tallies Kasiski repeat-distance divisor votes from repeated 3-letter sequences across candidate key lengths 2..=max_k.",
@@ -48762,6 +48905,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Converts a hardware [0, 1] perspective depth sample to positive linear view-space depth.",
+    "filePath": "crates/simbiguity-render/src/taa/sampling.rs",
+    "name": "linearize_depth",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
   },
   {
     "description": "Helper for linearize_diode",
@@ -56235,6 +56387,15 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Validates and clamps a user-requested render scale lock to [minScale, 1] or returns null for auto mode.",
+    "filePath": "site/js/render-scale.js",
+    "name": "normalizeScaleLock",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "site/js/render-scale.test.js"
+  },
+  {
     "description": "Normalizes a coastal inward normal vector, falling back to unit East if degenerate.",
     "filePath": "crates/simbiguity-hurricanes/src/storm_types.rs",
     "name": "normalize_or_east",
@@ -61753,6 +61914,15 @@
     "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
   },
   {
+    "description": "WASM export locking or updating the Smoothness scene internal temporal-upscaling render scale.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "physics_smooth_set_render_scale",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
     "description": "Pointer to the last encoded frame command buffer.",
     "filePath": "crates/simbiguity-physics-wasm/src/softbody.rs",
     "name": "physics_softbody_commands_ptr",
@@ -62287,6 +62457,15 @@
       "cloth"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
+    "description": "Emits dynamic rigid-body and pendulum scene nodes with previous-frame transforms for temporal reprojection velocity.",
+    "filePath": "crates/simbiguity-physics-view/src/smooth/dynamic.rs",
+    "name": "place_dynamic_nodes",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/smooth.rs"
   },
   {
     "description": "Places the radiator, pendant, desk lamp, switch, socket, tabletop clutter and framed paintings.",
@@ -68307,6 +68486,15 @@
     "testFile": "crates/simbiguity-lightning/src/laplace/mod.rs"
   },
   {
+    "description": "Applies halo-free FidelityFX RCAS contrast-adaptive sharpening in post-tonemap display space.",
+    "filePath": "crates/simbiguity-render/src/taa/sampling.rs",
+    "name": "rcas_sharpen",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
+  },
+  {
     "description": "Rows for the reactions table: colour, name, progress and what is seen.",
     "filePath": "site/demos/chemistry/readouts.js",
     "name": "reactionRows",
@@ -68440,15 +68628,60 @@
     "testFile": "site/js/fireflies-bridge.test.js"
   },
   {
+    "description": "Reads encoded render command stream words from Flagship WASM linear memory.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "readFlagshipCommands",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
     "description": "Reads vertex, index, surface, and lightmap UV buffers for all flagship room meshes from WASM linear memory.",
     "filePath": "site/js/flagship-bridge-io.js",
     "name": "readFlagshipMeshes",
     "testFile": "site/js/flagship-bridge.test.js"
   },
   {
+    "description": "Copies RGBA photo capture bytes from Flagship WASM linear memory.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "readFlagshipPhotoPixels",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
+    "description": "Reads Flagship room lighting, exposure, and render-scale telemetry slots from WASM memory.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "readFlagshipReadouts",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
     "description": "Reads procedural RGBA texture payloads for the flagship room from WASM linear memory.",
     "filePath": "site/js/flagship-bridge-io.js",
     "name": "readFlagshipTextures",
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
+    "description": "Reads the ray-trace camera descriptor floats from Flagship WASM memory.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "readFlagshipTraceCamera",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
+    "description": "Reads the ray-trace scene geometry buffer bytes from Flagship WASM memory.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "readFlagshipTraceScene",
+    "tags": [
+      "taa-upscaler"
+    ],
     "testFile": "site/js/flagship-bridge.test.js"
   },
   {
@@ -71022,6 +71255,15 @@
     "testFile": "site/demos/rivers/controller.test.js"
   },
   {
+    "description": "Parses and clamps an optional #scale=<factor> temporal-upscaler lock from the flagship-room URL hash.",
+    "filePath": "site/demos/flagship-room/state.js",
+    "name": "renderScaleFromHash",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "site/demos/flagship-room/state.test.js"
+  },
+  {
     "description": "Runs power-law scaling in WASM and renders log-log loss, accuracy bars, and readouts.",
     "filePath": "site/demos/learn/demo.js",
     "name": "renderScaling",
@@ -72011,6 +72253,15 @@
     "description": "Switches lighting preset (`0` noon, `1` golden hour, `2` lamplight, `3` moonlight).",
     "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
     "name": "render_flagship_set_preset",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "WASM export setting the Flagship Period Room internal temporal-upscaling render scale.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_set_render_scale",
+    "tags": [
+      "taa-upscaler"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
@@ -74867,6 +75118,15 @@
     "testFile": "xtask/src/release_tests.rs"
   },
   {
+    "description": "Reprojects a screen UV and depth sample to the previous frame using closest-depth velocity dilation.",
+    "filePath": "crates/simbiguity-render/src/taa/resolve.rs",
+    "name": "reproject_uv_depth",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/resolve.rs"
+  },
+  {
     "description": "Looks up an uploaded texture view by id or throws CommandBufferError if missing.",
     "filePath": "site/js/wgpu-dispatch.js",
     "name": "requireUploadedTexture",
@@ -75104,6 +75364,15 @@
     "testFile": "site/demos/patterns/config.test.js"
   },
   {
+    "description": "Computes native output dimensions alongside scaled internal render dimensions for temporal upscaling.",
+    "filePath": "site/js/render-scale.js",
+    "name": "resolveViewportDimensions",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "site/js/render-scale.test.js"
+  },
+  {
     "description": "Selects between direct CDP and Playwright backends according to explicit configuration, environment Chrome paths, and local availability.",
     "filePath": "scripts/shader-parity/webgl2-harness.js",
     "name": "resolveWebGL2Backend",
@@ -75131,6 +75400,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "CPU reference TAA and temporal-upscaler frame resolver matching taa.frag and taa.wgsl.",
+    "filePath": "crates/simbiguity-render/src/taa/resolve.rs",
+    "name": "resolve_frame",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/resolve.rs"
   },
   {
     "description": "Helper for resolve_ground_collision",
@@ -75189,6 +75467,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Resolves one display-resolution output pixel from low-res current color, velocity, depth, and native history.",
+    "filePath": "crates/simbiguity-render/src/taa/resolve.rs",
+    "name": "resolve_pixel",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/resolve.rs"
   },
   {
     "description": "Resolves a catalog material from MaterialCache with floorboards, triplanar and texture fallback.",
@@ -75370,6 +75657,15 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
+  },
+  {
+    "description": "Converts linear RGB color to YCoCg luma-chroma space for tighter TAA neighbourhood bounding.",
+    "filePath": "crates/simbiguity-render/src/taa/sampling.rs",
+    "name": "rgb_to_ycocg",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
   },
   {
     "description": "Wraps a verified rhythms WASM bridge into high-level Kuramoto, Adler pair, Jansen-Rit cortex, and Wilson-Cowan evaluators.",
@@ -77969,6 +78265,15 @@
     "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
   },
   {
+    "description": "Samples a 2D RGB buffer at normalized UV coordinates with clamp-to-edge bilinear interpolation.",
+    "filePath": "crates/simbiguity-render/src/taa/sampling.rs",
+    "name": "sample_bilinear_rgb",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
+  },
+  {
     "description": "Evaluates clamped cell-centred bilinear interpolation on a row-major f64 slice matching simbiguity-wind's sampler bit-for-bit.",
     "filePath": "crates/simbiguity-core/src/field/grid.rs",
     "name": "sample_bilinear_slice",
@@ -77995,6 +78300,15 @@
     "filePath": "crates/simbiguity-evolution/src/binomial.rs",
     "name": "sample_btpe_prepared",
     "testFile": "crates/simbiguity-evolution/tests/acceptance.rs"
+  },
+  {
+    "description": "Performs 5-tap Jimenez Catmull-Rom bicubic history sampling to preserve sharpness across sub-pixel reprojection.",
+    "filePath": "crates/simbiguity-render/src/taa/sampling.rs",
+    "name": "sample_catmull_rom",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
   },
   {
     "description": "Traces one ColorChecker patch across all three 3-band batches and integrates the resulting 8-band spectrum to CIE XYZ via `Bands::xyz()`.",
@@ -78545,6 +78859,15 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-texture/src/lib.rs"
+  },
+  {
+    "description": "Parses the locked temporal-upscaler render scale or auto mode from the Smoothness URL hash.",
+    "filePath": "site/demos/smoothness/state.js",
+    "name": "scaleFromHash",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "site/demos/smoothness/state.test.js"
   },
   {
     "description": "Linearly maps a domain value onto a canvas pixel range with degenerate-domain guard.",
@@ -80602,6 +80925,15 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
+    "description": "Maps internal render scale to the post-tonemap RCAS sharpening strength.",
+    "filePath": "crates/simbiguity-render/src/taa.rs",
+    "name": "sharpen_strength_for_scale",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa.rs"
+  },
+  {
     "description": "Const constructor for a cited SheenLayer block in the material catalog.",
     "filePath": "crates/simbiguity-materials/src/catalog_layers.rs",
     "name": "sheen",
@@ -82091,6 +82423,15 @@
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
   },
   {
+    "description": "Evaluates Hermite smoothstep interpolation matching GLSL and WGSL smoothstep.",
+    "filePath": "crates/simbiguity-render/src/taa/sampling.rs",
+    "name": "smoothstep_f32",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
+  },
+  {
     "description": "Computes Hermite smoothstep interpolation in f64 between edge0 and edge1.",
     "filePath": "crates/simbiguity-render/src/trace/outdoor_surfaces.rs",
     "name": "smoothstep_f64",
@@ -83312,6 +83653,15 @@
       "colonisation"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Spawns the heavy-moment falling block stack in the smoothness scene for dynamic resolution stress testing.",
+    "filePath": "crates/simbiguity-physics-view/src/smooth/dynamic.rs",
+    "name": "spawn_heavy_moment",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/smooth.rs"
   },
   {
     "description": "Decodes numeric WASM species codes 0..=5 into SpeciesKind variants.",
@@ -84979,6 +85329,15 @@
     "filePath": "site/demos/quakes/scene-controller.js",
     "name": "stepInitialScene",
     "testFile": "site/demos/quakes/scene-controller.test.js"
+  },
+  {
+    "description": "Advances the dynamic-resolution governor scale with hysteresis while respecting an active scale lock.",
+    "filePath": "site/js/render-scale.js",
+    "name": "stepRenderScale",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "site/js/render-scale.test.js"
   },
   {
     "description": "Advances `bodies` by `dt` seconds against `statics`, the optional infinite `ground` and each other. Each body's `force` and `torque` must already hold this step's loads (gravity included).",
@@ -87737,6 +88096,15 @@
     "testFile": "site/demos/mechanisms/controls.test.js"
   },
   {
+    "description": "Synchronizes active aria-pressed state across the Smoothness demo resolution-scale preset buttons.",
+    "filePath": "site/demos/smoothness/controls.js",
+    "name": "syncScaleControl",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "site/demos/smoothness/controls.test.js"
+  },
+  {
     "description": "Uploads meshes and textures whenever `api.meshVersion()` advances.",
     "filePath": "site/demos/rivers/controller.js",
     "name": "syncSceneAssets",
@@ -89203,6 +89571,15 @@
     "testFile": "crates/simbiguity/examples/valley_fire.rs"
   },
   {
+    "description": "Parses an optional deep-link #t=<seconds> seek time from the Smoothness URL hash.",
+    "filePath": "site/demos/smoothness/state.js",
+    "name": "timeFromHash",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "site/demos/smoothness/state.test.js"
+  },
+  {
     "description": "Seconds at a constant rate to go from one progress to another; infinite with no rate.",
     "filePath": "crates/simbiguity-chemistry/src/rates.rs",
     "name": "time_between",
@@ -89293,6 +89670,24 @@
       "contact-sounds"
     ],
     "testFile": "crates/simbiguity-audio/src/modal.rs"
+  },
+  {
+    "description": "Converts an f64 RGB grid into an f32 grid for calling simbiguity_render::taa::resolve_frame.",
+    "filePath": "xtask/src/shader_parity_p1_taa.rs",
+    "name": "to_f32_grid",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
+  },
+  {
+    "description": "Converts an f32 RGB grid into f64 slices for JSON shader-parity golden output.",
+    "filePath": "xtask/src/shader_parity_p1_taa.rs",
+    "name": "to_f64_grid",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
   },
   {
     "description": "Serializes the joined engine status Report and Build identity into pretty-printed JSON.",
@@ -91986,6 +92381,15 @@
     "testFile": "site/js/command-decode.test.js"
   },
   {
+    "description": "Clips Catmull-Rom reprojected history toward the neighbourhood mean using motion-tightened YCoCg variance bounds.",
+    "filePath": "crates/simbiguity-render/src/taa/resolve.rs",
+    "name": "variance_clip_history",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/resolve.rs"
+  },
+  {
     "description": "Computes vertical centre-of-mass vault offset along an inverted-pendulum stance arc",
     "filePath": "crates/simbiguity-locomotion/src/pendulum.rs",
     "name": "vault_height_offset",
@@ -92170,6 +92574,15 @@
       "chemistry"
     ],
     "testFile": "crates/simbiguity-chemistry-wasm/src/slot.rs"
+  },
+  {
+    "description": "Formats internal vs display resolution and temporal-upscaling percentage for the Smoothness readout bar.",
+    "filePath": "site/demos/smoothness/readouts.js",
+    "name": "viewportText",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "site/demos/smoothness/readouts.test.js"
   },
   {
     "description": "Combines cos^4(theta) natural falloff and aperture-dependent mechanical vignetting for a normalized screen position.",
@@ -92828,6 +93241,18 @@
       "moisture"
     ],
     "testFile": "site/demos/moisture/state.test.js"
+  },
+  {
+    "description": "Accumulates jittered temporal-upscaler frames into native history when a flagship-room deep link specifies a locked scale.",
+    "filePath": "site/demos/flagship-room/demo.js",
+    "name": "warmUpscalerHistory",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "untestabilityReason": {
+      "justification": "Browser WebGL2/WebGPU canvas warmup loop exercised by live flagship-room scenarios",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Computes Nakaya-Libbrecht growth parameters for hexagonal plates in the 0 C to -4 C temperature band.",
@@ -98857,6 +99282,15 @@
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
+    "description": "Emits the Rust rcas_sharpen parity reference data for WebGL2 composite.frag and WebGPU composite.wgsl checks.",
+    "filePath": "xtask/src/shader_parity_composite.rs",
+    "name": "write_rcas_section",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "xtask/src/shader_parity_p0_tests.rs"
+  },
+  {
     "description": "Regenerates README.md's Demos region from site/demos/*/demo.toml and reports whether the file changed.",
     "filePath": "repo-rules/src/readme_demos.rs",
     "name": "write_readme",
@@ -99190,11 +99624,47 @@
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
   },
   {
-    "description": "Appends the taa JSON reference section covering 3x3 clamping, Karis velocity reprojection, and off-screen fallback.",
-    "filePath": "xtask/src/shader_parity_p1.rs",
+    "description": "Emits the linear-depth disocclusion parity scenario reference for taa.frag and taa.wgsl.",
+    "filePath": "xtask/src/shader_parity_p1_taa.rs",
+    "name": "write_taa_disocc_fields",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
+  },
+  {
+    "description": "Emits the isoluminant YCoCg variance clipping parity reference for taa.frag and taa.wgsl.",
+    "filePath": "xtask/src/shader_parity_p1_taa.rs",
+    "name": "write_taa_iso_fields",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
+  },
+  {
+    "description": "Emits the full P1 TAA parity section covering iso, velocity, disocclusion, upscaling, and offscreen reprojection.",
+    "filePath": "xtask/src/shader_parity_p1_taa.rs",
     "name": "write_taa_section",
     "tags": [
-      "shader-parity"
+      "taa-upscaler"
+    ],
+    "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
+  },
+  {
+    "description": "Emits the 67 percent 4x4-to-6x6 temporal upscaling parity reference for taa.frag and taa.wgsl.",
+    "filePath": "xtask/src/shader_parity_p1_taa.rs",
+    "name": "write_taa_upscale_fields",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
+  },
+  {
+    "description": "Emits the 3x3 closest-depth velocity dilation and Catmull-Rom reprojection parity reference.",
+    "filePath": "xtask/src/shader_parity_p1_taa.rs",
+    "name": "write_taa_vel_fields",
+    "tags": [
+      "taa-upscaler"
     ],
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
   },
@@ -99468,6 +99938,15 @@
       "soft-bodies"
     ],
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
+  },
+  {
+    "description": "Converts a YCoCg color back to clamped non-negative linear RGB.",
+    "filePath": "crates/simbiguity-render/src/taa/sampling.rs",
+    "name": "ycocg_to_rgb",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
   },
   {
     "description": "Inverts YCxCz opponent coordinates back to CIE XYZ tristimulus space.",

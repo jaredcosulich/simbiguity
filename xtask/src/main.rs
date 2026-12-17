@@ -78,6 +78,7 @@ mod shader_parity_p1;
 mod shader_parity_p1_clouds;
 mod shader_parity_p1_ssr;
 mod shader_parity_p1_sss;
+mod shader_parity_p1_taa;
 mod shader_parity_p1_vol;
 mod shader_parity_p2;
 mod shader_parity_p2_inst;
@@ -88,6 +89,8 @@ mod shader_parity_pbr_baked;
 mod shader_parity_pbr_env;
 mod simd_tests;
 mod site_report_cmd;
+#[cfg(test)]
+mod taa_acceptance_tests;
 mod timing_survey;
 mod walk_path;
 #[cfg(test)]

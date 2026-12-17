@@ -118,6 +118,7 @@ describe("WGSL P0 shader parity against Rust ground truth", () => {
     assert.ok(r.vignette.maxAbs <= COMPOSITE_PARITY_TOLERANCE, `vignette maxAbs=${r.vignette.maxAbs}`);
     assert.ok(r.grading.maxAbs <= COMPOSITE_PARITY_TOLERANCE, `grading maxAbs=${r.grading.maxAbs}`);
     assert.ok(r.grain.maxAbs <= COMPOSITE_PARITY_TOLERANCE, `grain maxAbs=${r.grain.maxAbs}`);
+    assert.ok(r.rcas.maxAbs <= COMPOSITE_PARITY_TOLERANCE, `rcas maxAbs=${r.rcas.maxAbs}`);
   });
 });
 

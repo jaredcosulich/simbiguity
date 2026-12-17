@@ -11,9 +11,45 @@ export const P1_MUTATIONS = Object.freeze({
     mutate: (src) =>
       replaceRequired(
         src,
-        "vec3 history = clamp(texture(u_src1, prevUv).rgb, lo, hi);",
-        "vec3 history = texture(u_src1, prevUv).rgb;",
-        "taa_clamp",
+        "vec3 history = max(ycocg_to_rgb(clip_aabb(aabbMin, aabbMax, rgb_to_ycocg(historyRaw))), vec3(0.0));",
+        "vec3 history = max(historyRaw, vec3(0.0));",
+        "taa_ycocg_clip",
+        "taa.frag",
+      ),
+  },
+  taaBilinearHistory: {
+    shader: "taa.frag",
+    target: "taa",
+    mutate: (src) =>
+      replaceRequired(
+        src,
+        "vec3 historyRaw = sample_catmull_rom(u_src1, prevUv);",
+        "vec3 historyRaw = texture(u_src1, prevUv).rgb;",
+        "taa_catmull_rom",
+        "taa.frag",
+      ),
+  },
+  taaNoDisocclusion: {
+    shader: "taa.frag",
+    target: "taa",
+    mutate: (src) =>
+      replaceRequired(
+        src,
+        "if (disocc > 0.0) blend = max(blend, disocc);",
+        "if (disocc > 99.0) blend = max(blend, disocc);",
+        "taa_disocclusion",
+        "taa.frag",
+      ),
+  },
+  taaNoUpscaleKernel: {
+    shader: "taa.frag",
+    target: "taa",
+    mutate: (src) =>
+      replaceRequired(
+        src,
+        "vec3 current = (upscaling && reconW > 1e-6)",
+        "vec3 current = (false && reconW > 1e-6)",
+        "taa_upscale_kernel",
         "taa.frag",
       ),
   },

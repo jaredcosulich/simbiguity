@@ -399,7 +399,9 @@ pub enum Uniform {
     /// `vec4 u_cameraDof`: thin-lens depth of field parameters — `x` = signed
     /// circle-of-confusion scale in pixels at infinity (`0` = off), `y` = focus
     /// distance in metres, `z` = perspective `proj[10]`, `w` = perspective
-    /// `proj[14]` (so `depth_m = w / (z_ndc + z)`).
+    /// `proj[14]` (so `depth_m = w / (z_ndc + z)`). During [`Program::Taa`],
+    /// `xy` carry the frame's Halton sub-pixel jitter in internal render pixels
+    /// while `zw` carry `(proj[10], proj[14])` for linear-depth disocclusion.
     CameraDof = 75,
     /// `vec4 u_cameraMotion`: motion blur parameters — `x` = shutter / frame_dt
     /// velocity multiplier (`0` = off), `y` = max blur radius in pixels,
@@ -411,10 +413,10 @@ pub enum Uniform {
     /// `z` = aperture-scaled optical vignetting coefficient, `w` = subtle
     /// lateral chromatic aberration strength.
     CameraLens = 77,
-    /// `vec4 u_cameraGrade`: colour grading & sensor grain — `x` = 3D LUT
-    /// blend strength (`0` = neutral/off, `1` = active), `y` = ISO-scaled
-    /// grain amplitude (`0` = off), `z` = deterministic frame index seed,
-    /// `w` = reserved (`0`).
+    /// `vec4 u_cameraGrade`: colour grading, sensor grain & post-TAA sharpening —
+    /// `x` = 3D LUT blend strength (`0` = neutral/off, `1` = active), `y` =
+    /// ISO-scaled grain amplitude (`0` = off), `z` = deterministic frame index
+    /// seed, `w` = post-TAA RCAS sharpening strength (`0` = off, `(0..=1]` = active).
     CameraGrade = 78,
     /// `vec4 u_triplanar`: `xy` = UV offset `(du, dv)`, `z` = world-space
     /// repeats per metre, `w` = `1` when triplanar projection is active (`0` = UV).

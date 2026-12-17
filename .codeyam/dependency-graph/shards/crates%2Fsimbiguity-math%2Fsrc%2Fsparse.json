@@ -1,0 +1,559 @@
+{
+  "entities": {
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits/src/mna.rs::solve_once",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstScratch",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstScratch::lu",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstScratch::new",
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/sparse.rs::__file_root__",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor",
+        "crates/simbiguity-stigmergy/src/physarum_flow/types.rs::FlowScratch",
+        "crates/simbiguity-stigmergy/src/physarum_flow/types.rs::FlowScratch::ensure_nodes",
+        "crates/simbiguity-stigmergy/src/physarum_flow/types.rs::FlowScratch::lu",
+        "crates/simbiguity-stigmergy/src/physarum_flow/types.rs::FlowScratch::new"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/linsolve.rs::SolveError",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::empty",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_col_ptr",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_row_idx",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_values",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::n",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::p",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::pinv",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::q",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::qinv",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor_with_scratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_col_ptr",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_row_idx",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_values",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::with_capacity",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::b_copy",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::csc",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::new",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::nonzeros",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::triplets",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::x",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::y",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::z"
+      ],
+      "name": "SparseLu"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::empty": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::n",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::with_capacity"
+      ],
+      "inherentMethod": true,
+      "name": "SparseLu::empty",
+      "namedMethods": [
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits/src/mna.rs::solve_once",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/linsolve.rs::SolveError",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::empty",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::new"
+      ],
+      "inherentMethod": true,
+      "name": "SparseLu::factor",
+      "namedMethods": [
+        "empty",
+        "factor_into",
+        "new"
+      ]
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/linsolve.rs::SolveError",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_col_ptr",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_row_idx",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_values",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::n",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::p",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::pinv",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::q",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::qinv",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_col_ptr",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_row_idx",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_values",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::csc",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::nonzeros",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::triplets",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::x"
+      ],
+      "inherentMethod": true,
+      "name": "SparseLu::factor_into",
+      "namedMethods": [
+        "abs",
+        "clear",
+        "extend_from_slice",
+        "fill",
+        "len",
+        "push",
+        "resize",
+        "to_csc_into"
+      ]
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_col_ptr": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor_with_scratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::with_capacity"
+      ],
+      "imports": [],
+      "name": "SparseLu::l_col_ptr"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_row_idx": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor_with_scratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::with_capacity"
+      ],
+      "imports": [],
+      "name": "SparseLu::l_row_idx"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_values": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor_with_scratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::with_capacity"
+      ],
+      "imports": [],
+      "name": "SparseLu::l_values"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::n": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::empty",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor_with_scratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::with_capacity",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::new"
+      ],
+      "imports": [],
+      "name": "SparseLu::n"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::p": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor_with_scratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::with_capacity"
+      ],
+      "imports": [],
+      "name": "SparseLu::p"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::pinv": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::with_capacity"
+      ],
+      "imports": [],
+      "name": "SparseLu::pinv"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::q": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor_with_scratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::with_capacity"
+      ],
+      "imports": [],
+      "name": "SparseLu::q"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::qinv": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::with_capacity"
+      ],
+      "imports": [],
+      "name": "SparseLu::qinv"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/linsolve.rs::SolveError",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::n",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor_with_scratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::new"
+      ],
+      "inherentMethod": true,
+      "name": "SparseLu::refactor",
+      "namedMethods": [
+        "new",
+        "refactor_with_scratch"
+      ]
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor_with_scratch": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/linsolve.rs::SolveError",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_col_ptr",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_row_idx",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_values",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::n",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::p",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::q",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_col_ptr",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_row_idx",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_values",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::csc",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::triplets",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::x"
+      ],
+      "inherentMethod": true,
+      "name": "SparseLu::refactor_with_scratch",
+      "namedMethods": [
+        "abs",
+        "clear",
+        "fill",
+        "push",
+        "resize",
+        "to_csc_into"
+      ]
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/linsolve.rs::SolveError",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::n",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::new"
+      ],
+      "inherentMethod": true,
+      "name": "SparseLu::solve",
+      "namedMethods": [
+        "n",
+        "new",
+        "solve_into"
+      ]
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve_into": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/linsolve.rs::SolveError",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_col_ptr",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_row_idx",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_values",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::n",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::p",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::pinv",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::q",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_col_ptr",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_row_idx",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_values",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::b_copy",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::y",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::z"
+      ],
+      "inherentMethod": true,
+      "name": "SparseLu::solve_into",
+      "namedMethods": [
+        "clear",
+        "extend_from_slice",
+        "fill",
+        "len",
+        "resize",
+        "rev"
+      ]
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_col_ptr": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor_with_scratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::with_capacity"
+      ],
+      "imports": [],
+      "name": "SparseLu::u_col_ptr"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_row_idx": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor_with_scratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::with_capacity"
+      ],
+      "imports": [],
+      "name": "SparseLu::u_row_idx"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_values": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor_with_scratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::with_capacity"
+      ],
+      "imports": [],
+      "name": "SparseLu::u_values"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::with_capacity": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::empty",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::new"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_col_ptr",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_row_idx",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::l_values",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::n",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::p",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::pinv",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::q",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::qinv",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_col_ptr",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_row_idx",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::u_values"
+      ],
+      "inherentMethod": true,
+      "name": "SparseLu::with_capacity",
+      "namedMethods": [
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstScratch",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstScratch::lu_scratch",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstScratch::new",
+        "crates/simbiguity-math/src/lib.rs::__file_root__",
+        "crates/simbiguity-math/src/sparse.rs::__file_root__",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor_with_scratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve_into",
+        "crates/simbiguity-stigmergy/src/physarum_flow/types.rs::FlowScratch",
+        "crates/simbiguity-stigmergy/src/physarum_flow/types.rs::FlowScratch::ensure_nodes",
+        "crates/simbiguity-stigmergy/src/physarum_flow/types.rs::FlowScratch::lu_scratch",
+        "crates/simbiguity-stigmergy/src/physarum_flow/types.rs::FlowScratch::new"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::n",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::with_capacity",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::b_copy",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::csc",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::new",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::nonzeros",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::triplets",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::x",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::y",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::z"
+      ],
+      "name": "SparseLuScratch"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::b_copy": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::new"
+      ],
+      "imports": [],
+      "name": "SparseLuScratch::b_copy"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::csc": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor_with_scratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::new"
+      ],
+      "imports": [],
+      "name": "SparseLuScratch::csc"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::new": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::n",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::with_capacity",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::b_copy",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::csc",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::nonzeros",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::triplets",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::x",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::y",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::z"
+      ],
+      "inherentMethod": true,
+      "name": "SparseLuScratch::new",
+      "namedMethods": [
+        "new",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::nonzeros": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::new"
+      ],
+      "imports": [],
+      "name": "SparseLuScratch::nonzeros"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::triplets": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor_with_scratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::new"
+      ],
+      "imports": [],
+      "name": "SparseLuScratch::triplets"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::x": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::factor_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::refactor_with_scratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::new"
+      ],
+      "imports": [],
+      "name": "SparseLuScratch::x"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::y": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::new"
+      ],
+      "imports": [],
+      "name": "SparseLuScratch::y"
+    },
+    "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::z": {
+      "filePath": "crates/simbiguity-math/src/sparse/lu.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu::solve_into",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLuScratch::new"
+      ],
+      "imports": [],
+      "name": "SparseLuScratch::z"
+    }
+  },
+  "files": {
+    "crates/simbiguity-math/src/sparse/lu.rs": {
+      "declaredBy": [
+        "crates/simbiguity-math/src/sparse.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-circuits/src/mna.rs",
+        "crates/simbiguity-groundwater/src/karst/solver.rs",
+        "crates/simbiguity-groundwater/src/karst/solver.rs",
+        "crates/simbiguity-math/src/lib.rs",
+        "crates/simbiguity-math/src/lib.rs",
+        "crates/simbiguity-math/src/linsolve.rs",
+        "crates/simbiguity-math/src/sparse.rs",
+        "crates/simbiguity-math/src/sparse.rs",
+        "crates/simbiguity-math/src/sparse.rs",
+        "crates/simbiguity-stigmergy/src/physarum_flow/types.rs",
+        "crates/simbiguity-stigmergy/src/physarum_flow/types.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/linsolve.rs"
+      ]
+    }
+  }
+}

@@ -550,7 +550,8 @@
         "crates/simbiguity-groundwater/tests/acceptance.rs::stalagmite_growth_rate",
         "crates/simbiguity-groundwater/tests/acceptance.rs::steady_state_water_balance",
         "crates/simbiguity-groundwater/tests/acceptance.rs::thiem_formula_drawdown",
-        "crates/simbiguity-groundwater/tests/acceptance.rs::wall_retreat_from_flux"
+        "crates/simbiguity-groundwater/tests/acceptance.rs::wall_retreat_from_flux",
+        "crates/simbiguity-groundwater/tests/alloc_free.rs::warm_step_allocates_nothing"
       ],
       "imports": [],
       "name": "SECONDS_PER_YEAR"
@@ -864,6 +865,7 @@
         "crates/simbiguity-groundwater/tests/acceptance.rs::steady_state_water_balance",
         "crates/simbiguity-groundwater/tests/acceptance.rs::thiem_formula_drawdown",
         "crates/simbiguity-groundwater/tests/acceptance.rs::wall_retreat_from_flux",
+        "crates/simbiguity-groundwater/tests/alloc_free.rs::warm_step_allocates_nothing",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1050,6 +1052,7 @@
         "crates/simbiguity-groundwater/tests/acceptance.rs::no_growth_when_cave_pco2_matches_soil",
         "crates/simbiguity-groundwater/tests/acceptance.rs::steady_state_water_balance",
         "crates/simbiguity-groundwater/tests/acceptance.rs::thiem_formula_drawdown",
+        "crates/simbiguity-groundwater/tests/alloc_free.rs::warm_step_allocates_nothing",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1111,6 +1114,7 @@
         "crates/simbiguity-groundwater/tests/acceptance.rs::steady_state_water_balance",
         "crates/simbiguity-groundwater/tests/acceptance.rs::thiem_formula_drawdown",
         "crates/simbiguity-groundwater/tests/acceptance.rs::wall_retreat_from_flux",
+        "crates/simbiguity-groundwater/tests/alloc_free.rs::warm_step_allocates_nothing",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -2075,6 +2079,7 @@
         "crates/simbiguity-groundwater/src/speleothem.rs::config",
         "crates/simbiguity-groundwater/tests/acceptance.rs::karst_speleothem_and_sim_accessors_work_end_to_end",
         "crates/simbiguity-groundwater/tests/acceptance.rs::no_growth_when_cave_pco2_matches_soil",
+        "crates/simbiguity-groundwater/tests/alloc_free.rs::warm_step_allocates_nothing",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -2244,6 +2249,7 @@
         "crates/simbiguity-groundwater/src/speleothem.rs::SpeleothemSite::config",
         "crates/simbiguity-groundwater/tests/acceptance.rs::karst_speleothem_and_sim_accessors_work_end_to_end",
         "crates/simbiguity-groundwater/tests/acceptance.rs::no_growth_when_cave_pco2_matches_soil",
+        "crates/simbiguity-groundwater/tests/alloc_free.rs::warm_step_allocates_nothing",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -2295,8 +2301,9 @@
         "crates/simbiguity-groundwater/src/speleothem.rs::stalactite_length_m",
         "crates/simbiguity-groundwater/src/speleothem.rs::stalagmite_height_m",
         "crates/simbiguity-groundwater/src/speleothem.rs::stalagmite_radius_m",
-        "crates/simbiguity-groundwater/src/speleothem_profile.rs::build_stalactite_profile",
-        "crates/simbiguity-groundwater/src/speleothem_profile.rs::build_stalagmite_profile",
+        "crates/simbiguity-groundwater/src/speleothem_profile.rs::PROFILE_CAPACITY",
+        "crates/simbiguity-groundwater/src/speleothem_profile.rs::fill_stalactite_profile",
+        "crates/simbiguity-groundwater/src/speleothem_profile.rs::fill_stalagmite_profile",
         "crates/simbiguity-math/src/float.rs::exp",
         "crates/simbiguity-math/src/float.rs::sqrt"
       ],
@@ -2378,7 +2385,8 @@
         "crates/simbiguity-groundwater/src/speleothem.rs::growth_rate_mm_yr",
         "crates/simbiguity-groundwater/src/speleothem.rs::stalactite_length_m",
         "crates/simbiguity-groundwater/src/speleothem.rs::stalagmite_height_m",
-        "crates/simbiguity-groundwater/src/speleothem.rs::stalagmite_radius_m"
+        "crates/simbiguity-groundwater/src/speleothem.rs::stalagmite_radius_m",
+        "crates/simbiguity-groundwater/src/speleothem_profile.rs::PROFILE_CAPACITY"
       ],
       "inherentMethod": true,
       "name": "SpeleothemSite::config"
@@ -2422,14 +2430,15 @@
         "crates/simbiguity-groundwater/src/speleothem.rs::growth_rate_mm_yr",
         "crates/simbiguity-groundwater/src/speleothem.rs::stalactite_length_m",
         "crates/simbiguity-groundwater/src/speleothem.rs::stalagmite_height_m",
-        "crates/simbiguity-groundwater/src/speleothem.rs::stalagmite_radius_m"
+        "crates/simbiguity-groundwater/src/speleothem.rs::stalagmite_radius_m",
+        "crates/simbiguity-groundwater/src/speleothem_profile.rs::PROFILE_CAPACITY"
       ],
       "inherentMethod": true,
       "name": "SpeleothemSite::new",
       "namedMethods": [
-        "new",
         "rebuild_profiles",
-        "recompute_growth_rate"
+        "recompute_growth_rate",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-groundwater/src/speleothem.rs::SpeleothemSite::rebuild_profiles": {
@@ -2457,8 +2466,8 @@
         "crates/simbiguity-groundwater/src/speleothem.rs::stalactite_length_m",
         "crates/simbiguity-groundwater/src/speleothem.rs::stalagmite_height_m",
         "crates/simbiguity-groundwater/src/speleothem.rs::stalagmite_radius_m",
-        "crates/simbiguity-groundwater/src/speleothem_profile.rs::build_stalactite_profile",
-        "crates/simbiguity-groundwater/src/speleothem_profile.rs::build_stalagmite_profile"
+        "crates/simbiguity-groundwater/src/speleothem_profile.rs::fill_stalactite_profile",
+        "crates/simbiguity-groundwater/src/speleothem_profile.rs::fill_stalagmite_profile"
       ],
       "inherentMethod": true,
       "name": "SpeleothemSite::rebuild_profiles"
@@ -2523,7 +2532,7 @@
       "inherentMethod": true,
       "name": "SpeleothemSite::restore",
       "namedMethods": [
-        "clone"
+        "clone_from"
       ]
     },
     "crates/simbiguity-groundwater/src/speleothem.rs::SpeleothemSite::set_drip_interval": {
@@ -3099,7 +3108,17 @@
       ],
       "name": "stalagmite_radius_m"
     },
-    "crates/simbiguity-groundwater/src/speleothem_profile.rs::build_stalactite_profile": {
+    "crates/simbiguity-groundwater/src/speleothem_profile.rs::PROFILE_CAPACITY": {
+      "filePath": "crates/simbiguity-groundwater/src/speleothem_profile.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/speleothem.rs::SpeleothemSite",
+        "crates/simbiguity-groundwater/src/speleothem.rs::SpeleothemSite::config",
+        "crates/simbiguity-groundwater/src/speleothem.rs::SpeleothemSite::new"
+      ],
+      "imports": [],
+      "name": "PROFILE_CAPACITY"
+    },
+    "crates/simbiguity-groundwater/src/speleothem_profile.rs::fill_stalactite_profile": {
       "filePath": "crates/simbiguity-groundwater/src/speleothem_profile.rs",
       "importedBy": [
         "crates/simbiguity-groundwater/src/speleothem.rs::SpeleothemSite",
@@ -3109,16 +3128,17 @@
         "crates/simbiguity-math/src/float.rs::powf",
         "crates/simbiguity-math/src/float.rs::sin"
       ],
-      "name": "build_stalactite_profile",
+      "name": "fill_stalactite_profile",
       "namedMethods": [
+        "clear",
         "max",
         "powf",
         "push",
-        "sin",
-        "with_capacity"
+        "reserve",
+        "sin"
       ]
     },
-    "crates/simbiguity-groundwater/src/speleothem_profile.rs::build_stalagmite_profile": {
+    "crates/simbiguity-groundwater/src/speleothem_profile.rs::fill_stalagmite_profile": {
       "filePath": "crates/simbiguity-groundwater/src/speleothem_profile.rs",
       "importedBy": [
         "crates/simbiguity-groundwater/src/speleothem.rs::SpeleothemSite",
@@ -3129,24 +3149,25 @@
         "crates/simbiguity-math/src/float.rs::sin",
         "crates/simbiguity-math/src/float.rs::sqrt"
       ],
-      "name": "build_stalagmite_profile",
+      "name": "fill_stalagmite_profile",
       "namedMethods": [
+        "clear",
         "exp",
         "max",
         "push",
+        "reserve",
         "sin",
-        "sqrt",
-        "with_capacity"
+        "sqrt"
       ]
     },
     "crates/simbiguity-groundwater/src/springs.rs::SpringOutflow": {
       "filePath": "crates/simbiguity-groundwater/src/springs.rs",
       "importedBy": [
+        "crates/simbiguity-groundwater/src/aquifer/accounting.rs::Aquifer",
+        "crates/simbiguity-groundwater/src/aquifer/accounting.rs::Aquifer::update_accounting",
         "crates/simbiguity-groundwater/src/aquifer/mod.rs::Aquifer",
         "crates/simbiguity-groundwater/src/aquifer/mod.rs::Aquifer::nx",
         "crates/simbiguity-groundwater/src/aquifer/mod.rs::spring_outflows",
-        "crates/simbiguity-groundwater/src/aquifer/solver.rs::Aquifer",
-        "crates/simbiguity-groundwater/src/aquifer/solver.rs::Aquifer::update_accounting",
         "crates/simbiguity-groundwater/src/aquifer/types.rs::AquiferSnapshot",
         "crates/simbiguity-groundwater/src/aquifer/types.rs::AquiferSnapshot::spring_outflows",
         "crates/simbiguity-groundwater/src/lib.rs::__file_root__",
@@ -3195,12 +3216,12 @@
     "crates/simbiguity-groundwater/src/springs.rs::WaterBalance": {
       "filePath": "crates/simbiguity-groundwater/src/springs.rs",
       "importedBy": [
+        "crates/simbiguity-groundwater/src/aquifer/accounting.rs::Aquifer",
+        "crates/simbiguity-groundwater/src/aquifer/accounting.rs::Aquifer::update_accounting",
         "crates/simbiguity-groundwater/src/aquifer/mod.rs::Aquifer",
         "crates/simbiguity-groundwater/src/aquifer/mod.rs::Aquifer::new",
         "crates/simbiguity-groundwater/src/aquifer/mod.rs::Aquifer::nx",
         "crates/simbiguity-groundwater/src/aquifer/mod.rs::water_balance",
-        "crates/simbiguity-groundwater/src/aquifer/solver.rs::Aquifer",
-        "crates/simbiguity-groundwater/src/aquifer/solver.rs::Aquifer::update_accounting",
         "crates/simbiguity-groundwater/src/aquifer/types.rs::AquiferSnapshot",
         "crates/simbiguity-groundwater/src/aquifer/types.rs::AquiferSnapshot::water_balance",
         "crates/simbiguity-groundwater/src/lib.rs::__file_root__",
@@ -3319,6 +3340,7 @@
         "crates/simbiguity-groundwater/tests/acceptance.rs::grid_well_matches_thiem",
         "crates/simbiguity-groundwater/tests/acceptance.rs::steady_state_water_balance",
         "crates/simbiguity-groundwater/tests/acceptance.rs::thiem_formula_drawdown",
+        "crates/simbiguity-groundwater/tests/alloc_free.rs::make_aquifer",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -3496,6 +3518,7 @@
         "crates/simbiguity-groundwater/tests/acceptance.rs",
         "crates/simbiguity-groundwater/tests/acceptance.rs",
         "crates/simbiguity-groundwater/tests/acceptance.rs",
+        "crates/simbiguity-groundwater/tests/alloc_free.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs"
@@ -3567,6 +3590,9 @@
         "crates/simbiguity-groundwater/tests/acceptance.rs",
         "crates/simbiguity-groundwater/tests/acceptance.rs",
         "crates/simbiguity-groundwater/tests/acceptance.rs",
+        "crates/simbiguity-groundwater/tests/alloc_free.rs",
+        "crates/simbiguity-groundwater/tests/alloc_free.rs",
+        "crates/simbiguity-groundwater/tests/alloc_free.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
@@ -3653,6 +3679,8 @@
         "crates/simbiguity-groundwater/tests/acceptance.rs",
         "crates/simbiguity-groundwater/tests/acceptance.rs",
         "crates/simbiguity-groundwater/tests/acceptance.rs",
+        "crates/simbiguity-groundwater/tests/alloc_free.rs",
+        "crates/simbiguity-groundwater/tests/alloc_free.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
@@ -3671,6 +3699,7 @@
         "crates/simbiguity-groundwater/src/error.rs",
         "crates/simbiguity-groundwater/src/speleothem_profile.rs",
         "crates/simbiguity-groundwater/src/speleothem_profile.rs",
+        "crates/simbiguity-groundwater/src/speleothem_profile.rs",
         "crates/simbiguity-math/src/float.rs"
       ]
     },
@@ -3680,6 +3709,7 @@
       ],
       "importedBy": [
         "crates/simbiguity-groundwater/src/lib.rs",
+        "crates/simbiguity-groundwater/src/speleothem.rs",
         "crates/simbiguity-groundwater/src/speleothem.rs",
         "crates/simbiguity-groundwater/src/speleothem.rs"
       ],
@@ -3692,10 +3722,10 @@
         "crates/simbiguity-groundwater/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-groundwater/src/aquifer/accounting.rs",
+        "crates/simbiguity-groundwater/src/aquifer/accounting.rs",
         "crates/simbiguity-groundwater/src/aquifer/mod.rs",
         "crates/simbiguity-groundwater/src/aquifer/mod.rs",
-        "crates/simbiguity-groundwater/src/aquifer/solver.rs",
-        "crates/simbiguity-groundwater/src/aquifer/solver.rs",
         "crates/simbiguity-groundwater/src/aquifer/types.rs",
         "crates/simbiguity-groundwater/src/aquifer/types.rs",
         "crates/simbiguity-groundwater/src/lib.rs",
@@ -3725,6 +3755,7 @@
         "crates/simbiguity-groundwater/tests/acceptance.rs",
         "crates/simbiguity-groundwater/tests/acceptance.rs",
         "crates/simbiguity-groundwater/tests/acceptance.rs",
+        "crates/simbiguity-groundwater/tests/alloc_free.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",

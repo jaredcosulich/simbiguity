@@ -42,31 +42,13 @@ use crate::error::FluidError;
 use crate::grid::Grid;
 use crate::poisson::{cell_divergence, project, PressureSystem, SolveStats};
 
-pub use crate::advect::{advect, advect_faces, advect_pair, face_position};
+pub use crate::advect::{advect, advect_faces, advect_into, advect_pair, face_position};
 pub use crate::params::{Emitter, FluidInput, FluidParams, AIR_VISCOSITY, GRAVITY};
 
 mod forces;
+mod types;
 
-/// What an observer can read: the fields and how the last step went.
-#[derive(Debug, Clone, PartialEq)]
-pub struct FluidState {
-    /// Velocity on the faces, m/s: `u[0]` along x, `u[1]` along y,
-    /// `u[2]` along z (see [`crate::grid`] for the layout).
-    pub u: [Vec<f64>; 3],
-    /// Smoke density per cell.
-    pub smoke: Vec<f64>,
-    /// Temperature per cell, °C.
-    pub temperature: Vec<f64>,
-    /// `φ = p·dt/ρ` per cell from the last projection (m²/s), kept to
-    /// warm-start the next solve.
-    pub pressure: Vec<f64>,
-    /// Simulated time, seconds.
-    pub time: f64,
-    /// Steps taken.
-    pub steps: u64,
-    /// How the last pressure solve went.
-    pub last_solve: SolveStats,
-}
+pub use types::{FluidScratch, FluidState};
 
 /// A grid of air with smoke and heat in it.
 #[derive(Debug, Clone, PartialEq)]
@@ -81,6 +63,7 @@ pub struct Fluid {
     pending: Vec<FluidInput>,
     rng: Rng,
     clock: FixedClock,
+    pub(super) scratch: FluidScratch,
 }
 
 impl Fluid {
@@ -120,6 +103,7 @@ impl Fluid {
             pending: Vec::new(),
             rng: Rng::new(params.seed),
             clock: FixedClock::new(Seconds(params.dt)).with_max_steps(u32::MAX),
+            scratch: FluidScratch::new(&grid),
             grid,
             params,
         };
@@ -264,28 +248,18 @@ impl Fluid {
     /// Advances one fixed step of `params.dt` seconds.
     pub fn advance(&mut self) -> SolveStats {
         let dt = self.params.dt;
-        let pending = core::mem::take(&mut self.pending);
-        for input in pending {
-            self.apply_now(input);
+        if !self.pending.is_empty() {
+            let mut pending = core::mem::take(&mut self.pending);
+            for input in pending.drain(..) {
+                self.apply_now(input);
+            }
+            if self.pending.is_empty() {
+                self.pending = pending;
+            }
         }
 
         // 1. Advect everything by the (divergence-free) flow of the last step.
-        let old_u = self.state.u.clone();
-        for a in 0..3 {
-            if self.grid.active(a) {
-                let mut moved = advect_faces(&self.grid, &old_u, a, dt);
-                self.grid.impose(a, &mut moved);
-                self.state.u[a] = moved;
-            }
-        }
-        let [smoke, temperature] = advect_pair(
-            &self.grid,
-            &old_u,
-            [&self.state.smoke, &self.state.temperature],
-            dt,
-        );
-        self.state.smoke = smoke;
-        self.state.temperature = temperature;
+        self.advect_fields(dt);
 
         // 2. Forces.
         self.feed_emitters(dt);
@@ -322,6 +296,53 @@ impl Fluid {
         if let Some(spread) = &self.spread {
             spread.solve(&mut self.state.smoke, 1e-12, self.params.max_iterations);
         }
+        self.decay_scalars(dt);
+
+        self.state.time += dt;
+        self.state.steps += 1;
+        stats
+    }
+
+    /// Stage 1: semi-Lagrangian advection of velocity, smoke, and temperature
+    /// into preallocated scratch buffers.
+    fn advect_fields(&mut self, dt: f64) {
+        for a in 0..3 {
+            self.scratch.old_u[a].copy_from_slice(&self.state.u[a]);
+        }
+        for a in 0..3 {
+            if self.grid.active(a) {
+                crate::advect::advect_faces_into(
+                    &self.grid,
+                    &self.scratch.old_u,
+                    a,
+                    dt,
+                    &mut self.scratch.moved_u,
+                );
+                self.grid.impose(a, &mut self.scratch.moved_u);
+                let flen = self.state.u[a].len();
+                self.state.u[a].copy_from_slice(&self.scratch.moved_u[..flen]);
+            }
+        }
+        crate::advect::advect_pair_into(
+            &self.grid,
+            &self.scratch.old_u,
+            [&self.state.smoke, &self.state.temperature],
+            dt,
+            &mut self.scratch.smoke,
+            &mut self.scratch.temperature,
+        );
+        let cells = self.grid.cell_count();
+        self.state
+            .smoke
+            .copy_from_slice(&self.scratch.smoke[..cells]);
+        self.state
+            .temperature
+            .copy_from_slice(&self.scratch.temperature[..cells]);
+    }
+
+    /// Applies exponential smoke fade and ambient thermal relaxation across
+    /// fluid cells while clamping solid cells to room defaults.
+    fn decay_scalars(&mut self, dt: f64) {
         let ambient = self.params.ambient_temperature;
         let keep_heat = float::exp(-self.params.cooling_rate * dt);
         let keep_smoke = float::exp(-self.params.smoke_decay * dt);
@@ -335,10 +356,6 @@ impl Fluid {
                 *t = ambient + (*t - ambient) * keep_heat;
             }
         }
-
-        self.state.time += dt;
-        self.state.steps += 1;
-        stats
     }
 
     fn apply_now(&mut self, input: FluidInput) {
@@ -373,7 +390,13 @@ impl Fluid {
                 smoke,
                 temperature,
             } => {
-                for c in self.cells_within(centre, radius) {
+                forces::collect_cells_within(
+                    &self.grid,
+                    centre,
+                    radius,
+                    &mut self.scratch.emitter_cells,
+                );
+                for &c in &self.scratch.emitter_cells {
                     self.state.smoke[c] += smoke;
                     if let Some(t) = temperature {
                         self.state.temperature[c] = t;

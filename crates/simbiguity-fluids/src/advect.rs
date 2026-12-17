@@ -106,14 +106,13 @@ fn advect_pair_cell(
     }
 }
 
-/// Semi-Lagrangian advection of a cell-centred field `q` by flow `u`:
-/// each cell takes the value found one step upstream. Vectorised per row with
+/// Semi-Lagrangian advection of a cell-centred field `q` by flow `u`, writing
+/// into preallocated slice `out` without allocating. Vectorised per row with
 /// [`F64x2`] and bit-identical to [`advect_scalar`].
-pub fn advect(grid: &Grid, u: &[Vec<f64>; 3], q: &[f64], dt: f64) -> Vec<f64> {
+pub fn advect_into(grid: &Grid, u: &[Vec<f64>; 3], q: &[f64], dt: f64, out: &mut [f64]) {
     let [nx, ny, nz] = grid.dims();
     let h = grid.spacing();
     let solids = grid.solids();
-    let mut out = vec![0.0; nx * ny * nz];
     for k in 0..nz {
         let pz = F64x2::splat((k as f64 + 0.5) * h);
         for j in 0..ny {
@@ -146,6 +145,14 @@ pub fn advect(grid: &Grid, u: &[Vec<f64>; 3], q: &[f64], dt: f64) -> Vec<f64> {
             }
         }
     }
+}
+
+/// Semi-Lagrangian advection of a cell-centred field `q` by flow `u`:
+/// each cell takes the value found one step upstream. Vectorised per row with
+/// [`F64x2`] and bit-identical to [`advect_scalar`].
+pub fn advect(grid: &Grid, u: &[Vec<f64>; 3], q: &[f64], dt: f64) -> Vec<f64> {
+    let mut out = vec![0.0; grid.cell_count()];
+    advect_into(grid, u, q, dt, &mut out);
     out
 }
 
@@ -164,14 +171,18 @@ pub fn advect_scalar(grid: &Grid, u: &[Vec<f64>; 3], q: &[f64], dt: f64) -> Vec<
 }
 
 /// [`advect`] for two cell-centred fields at once (smoke and heat ride the
-/// same flow), sharing each cell's backtrace. Vectorised per row with [`F64x2`]
-/// and bit-identical to [`advect_pair_scalar`].
-pub fn advect_pair(grid: &Grid, u: &[Vec<f64>; 3], q: [&[f64]; 2], dt: f64) -> [Vec<f64>; 2] {
+/// same flow), sharing each cell's backtrace. Populates `out0` and `out1` in place without allocating.
+pub fn advect_pair_into(
+    grid: &Grid,
+    u: &[Vec<f64>; 3],
+    q: [&[f64]; 2],
+    dt: f64,
+    out0: &mut [f64],
+    out1: &mut [f64],
+) {
     let [nx, ny, nz] = grid.dims();
-    let cells = nx * ny * nz;
     let h = grid.spacing();
     let solids = grid.solids();
-    let mut out = [vec![0.0; cells], vec![0.0; cells]];
     for k in 0..nz {
         let pz = F64x2::splat((k as f64 + 0.5) * h);
         for j in 0..ny {
@@ -183,21 +194,21 @@ pub fn advect_pair(grid: &Grid, u: &[Vec<f64>; 3], q: [&[f64]; 2], dt: f64) -> [
                 let s0 = solids[c];
                 let s1 = solids[c + 1];
                 if s0 && s1 {
-                    out[0][c] = q[0][c];
-                    out[0][c + 1] = q[0][c + 1];
-                    out[1][c] = q[1][c];
-                    out[1][c + 1] = q[1][c + 1];
+                    out0[c] = q[0][c];
+                    out0[c + 1] = q[0][c + 1];
+                    out1[c] = q[1][c];
+                    out1[c + 1] = q[1][c + 1];
                 } else if !s0 && !s1 {
                     let px = F64x2::new((i as f64 + 0.5) * h, ((i + 1) as f64 + 0.5) * h);
                     let from = backtrace_x2(grid, u, [px, py, pz], dt);
-                    grid.sample_cell_x2(q[0], from).store(&mut out[0][c..c + 2]);
-                    grid.sample_cell_x2(q[1], from).store(&mut out[1][c..c + 2]);
+                    grid.sample_cell_x2(q[0], from).store(&mut out0[c..c + 2]);
+                    grid.sample_cell_x2(q[1], from).store(&mut out1[c..c + 2]);
                 } else {
                     for off in 0..2 {
                         let [v0, v1] =
                             advect_pair_cell(grid, u, q, solids, [i + off, j, k], c + off, dt);
-                        out[0][c + off] = v0;
-                        out[1][c + off] = v1;
+                        out0[c + off] = v0;
+                        out1[c + off] = v1;
                     }
                 }
                 i += 2;
@@ -205,12 +216,22 @@ pub fn advect_pair(grid: &Grid, u: &[Vec<f64>; 3], q: [&[f64]; 2], dt: f64) -> [
             while i < nx {
                 let c = row + i;
                 let [v0, v1] = advect_pair_cell(grid, u, q, solids, [i, j, k], c, dt);
-                out[0][c] = v0;
-                out[1][c] = v1;
+                out0[c] = v0;
+                out1[c] = v1;
                 i += 1;
             }
         }
     }
+}
+
+/// [`advect`] for two cell-centred fields at once (smoke and heat ride the
+/// same flow), sharing each cell's backtrace. Vectorised per row with [`F64x2`]
+/// and bit-identical to [`advect_pair_scalar`].
+pub fn advect_pair(grid: &Grid, u: &[Vec<f64>; 3], q: [&[f64]; 2], dt: f64) -> [Vec<f64>; 2] {
+    let cells = grid.cell_count();
+    let mut out = [vec![0.0; cells], vec![0.0; cells]];
+    let (out0, out1) = out.split_at_mut(1);
+    advect_pair_into(grid, u, q, dt, &mut out0[0], &mut out1[0]);
     out
 }
 
@@ -237,16 +258,13 @@ pub fn advect_pair_scalar(
     out
 }
 
-/// Semi-Lagrangian advection of velocity component `a` by flow `u`
-/// (velocity carries itself: the `(u·∇)u` term). Vectorised per row with
-/// [`F64x2`] and bit-identical to [`advect_faces_scalar`].
-pub fn advect_faces(grid: &Grid, u: &[Vec<f64>; 3], a: usize, dt: f64) -> Vec<f64> {
+/// Semi-Lagrangian advection of velocity component `a` by flow `u`, populating `out` in place without allocating.
+pub fn advect_faces_into(grid: &Grid, u: &[Vec<f64>; 3], a: usize, dt: f64, out: &mut [f64]) {
     let d = grid.face_dims(a);
     let h = grid.spacing();
     let ox = if a == 0 { 0.0 } else { 0.5 };
     let oy = if a == 1 { 0.0 } else { 0.5 };
     let oz = if a == 2 { 0.0 } else { 0.5 };
-    let mut out = vec![0.0; d[0] * d[1] * d[2]];
     for k in 0..d[2] {
         let pz = F64x2::splat((k as f64 + oz) * h);
         for j in 0..d[1] {
@@ -270,6 +288,15 @@ pub fn advect_faces(grid: &Grid, u: &[Vec<f64>; 3], a: usize, dt: f64) -> Vec<f6
             }
         }
     }
+}
+
+/// Semi-Lagrangian advection of velocity component `a` by flow `u`
+/// (velocity carries itself: the `(u·∇)u` term). Vectorised per row with
+/// [`F64x2`] and bit-identical to [`advect_faces_scalar`].
+pub fn advect_faces(grid: &Grid, u: &[Vec<f64>; 3], a: usize, dt: f64) -> Vec<f64> {
+    let d = grid.face_dims(a);
+    let mut out = vec![0.0; d[0] * d[1] * d[2]];
+    advect_faces_into(grid, u, a, dt, &mut out);
     out
 }
 
@@ -433,21 +460,36 @@ mod tests {
 
         let simd_q = advect(&g, &u, &q0, 0.15);
         let scal_q = advect_scalar(&g, &u, &q0, 0.15);
-        for (a, b) in simd_q.iter().zip(&scal_q) {
+        let mut into_q = vec![0.0; g.cell_count()];
+        advect_into(&g, &u, &q0, 0.15, &mut into_q);
+        for ((a, b), c) in simd_q.iter().zip(&scal_q).zip(&into_q) {
             assert_eq!(a.to_bits(), b.to_bits());
+            assert_eq!(a.to_bits(), c.to_bits());
         }
 
         let [sp0, sp1] = advect_pair(&g, &u, [&q0, &q1], 0.15);
         let [cp0, cp1] = advect_pair_scalar(&g, &u, [&q0, &q1], 0.15);
-        for (a, b) in sp0.iter().zip(&cp0).chain(sp1.iter().zip(&cp1)) {
+        let mut ip0 = vec![0.0; g.cell_count()];
+        let mut ip1 = vec![0.0; g.cell_count()];
+        advect_pair_into(&g, &u, [&q0, &q1], 0.15, &mut ip0, &mut ip1);
+        for ((a, b), c) in sp0
+            .iter()
+            .zip(&cp0)
+            .zip(&ip0)
+            .chain(sp1.iter().zip(&cp1).zip(&ip1))
+        {
             assert_eq!(a.to_bits(), b.to_bits());
+            assert_eq!(a.to_bits(), c.to_bits());
         }
 
         for a in 0..3 {
             let sf = advect_faces(&g, &u, a, 0.15);
             let cf = advect_faces_scalar(&g, &u, a, 0.15);
-            for (x, y) in sf.iter().zip(&cf) {
+            let mut into_f = vec![0.0; sf.len()];
+            advect_faces_into(&g, &u, a, 0.15, &mut into_f);
+            for ((x, y), z) in sf.iter().zip(&cf).zip(&into_f) {
                 assert_eq!(x.to_bits(), y.to_bits());
+                assert_eq!(x.to_bits(), z.to_bits());
             }
         }
     }

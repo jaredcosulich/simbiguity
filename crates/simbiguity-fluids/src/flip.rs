@@ -38,27 +38,26 @@
 use alloc::vec;
 use alloc::vec::Vec;
 use simbiguity_core::{FixedClock, Rng, Seconds};
-use simbiguity_math::float;
 
-use crate::emitters::{Drain, Splash, Tap};
+use crate::emitters::{Drain, Tap};
 use crate::error::FluidError;
 use crate::grid::Grid;
 use crate::poisson::{project_with_sources, PressureSystem, SolveStats};
 
+mod emit;
 mod extrapolate;
 mod measure;
 mod motion;
+mod narrow_band;
+mod scratch;
 mod sparse;
 mod transfer;
 mod types;
 
-use extrapolate::{extrapolate, face_touches_mask, faces_touching_liquid};
-use motion::{
-    cell_of, dot3, mark_liquid_mask, move_particles, rebalance_narrow_band, seed_cell_particles,
-    sub3, subcell_occupancy,
-};
-use sparse::{active_bounds, SparseDomain};
-use transfer::{advect_interior_faces, crowding_sources_narrow_band, particles_to_grid};
+use motion::{cell_of, mark_liquid_mask, move_particles, seed_cell_particles, subcell_occupancy};
+pub use scratch::FlipScratch;
+use sparse::active_bounds;
+use transfer::advect_interior_faces;
 pub use types::{LiquidInput, LiquidParams, LiquidState, Particle, WATER_DENSITY};
 
 /// Liquid water in a box.
@@ -66,6 +65,7 @@ pub use types::{LiquidInput, LiquidParams, LiquidState, Particle, WATER_DENSITY}
 pub struct Liquid {
     params: LiquidParams,
     grid: Grid,
+    system: PressureSystem,
     state: LiquidState,
     taps: Vec<Tap>,
     /// Particle-volumes each tap still owes (carried between steps).
@@ -74,6 +74,7 @@ pub struct Liquid {
     pending: Vec<LiquidInput>,
     rng: Rng,
     clock: FixedClock,
+    scratch: FlipScratch,
 }
 
 impl Liquid {
@@ -94,7 +95,22 @@ impl Liquid {
             vec![0.0; grid.face_dims(1).iter().product()],
             vec![0.0; grid.face_dims(2).iter().product()],
         ];
+        let empty_liq = vec![false; cells];
+        let system = if params.ghost_fluid {
+            let empty_level = vec![0.0; cells];
+            PressureSystem::with_free_surface_preconditioner(
+                &grid,
+                &empty_liq,
+                &empty_level,
+                params.preconditioner,
+            )
+        } else {
+            PressureSystem::with_liquid_preconditioner(&grid, &empty_liq, params.preconditioner)
+        };
+        let scratch = FlipScratch::new(&grid, params.narrow_band_cells > 0);
         Ok(Liquid {
+            system,
+            scratch,
             state: LiquidState {
                 particles: Vec::new(),
                 u,
@@ -206,6 +222,13 @@ impl Liquid {
                 |_| [0.0; 3],
             );
         }
+        if self.params.narrow_band_cells > 0 {
+            let needed = self.state.particles.len();
+            if self.scratch.motion.occupied.capacity() < needed {
+                let extra = needed - self.scratch.motion.occupied.len();
+                self.scratch.motion.occupied.reserve(extra);
+            }
+        }
         self.mark_liquid();
         added
     }
@@ -224,45 +247,29 @@ impl Liquid {
     /// Advances one fixed step of `params.dt` seconds.
     pub fn advance(&mut self) -> SolveStats {
         let dt = self.params.dt;
-        let pending = core::mem::take(&mut self.pending);
-        for input in pending {
-            self.apply_now(input);
+        if !self.pending.is_empty() {
+            let mut pending = core::mem::take(&mut self.pending);
+            for input in pending.drain(..) {
+                self.apply_now(input);
+            }
+            if self.pending.is_empty() {
+                self.pending = pending;
+            }
         }
         self.pour(dt);
 
-        // 1. Particles to grid (plus semi-Lagrangian grid advection for deep
-        //    interior cells in narrow-band mode), and classify liquid cells.
-        let (mut u, mut weight) = particles_to_grid(&self.grid, &self.state.particles);
-        if self.params.narrow_band_cells > 0 {
-            advect_interior_faces(
-                &self.grid,
-                &self.state.u,
-                &self.state.interior,
-                &mut u,
-                &mut weight,
-                dt,
-            );
-        }
-        self.mark_liquid();
-        for (a, field) in u.iter_mut().enumerate() {
-            let valid: Vec<bool> = weight[a].iter().map(|w| *w > 0.0).collect();
-            extrapolate(&self.grid, a, field, valid);
-            self.grid.impose(a, field);
-        }
-        let saved = u.clone();
+        // 1. Particles to grid, interior advection, and velocity extrapolation.
+        self.transfer_and_extrapolate(dt);
 
         // 2. Gravity.
         if self.grid.active(1) {
             let g = self.params.gravity * dt;
-            u[1].iter_mut().for_each(|v| *v -= g);
-            self.grid.impose(1, &mut u[1]);
+            self.scratch.u[1].iter_mut().for_each(|v| *v -= g);
+            self.grid.impose(1, &mut self.scratch.u[1]);
         }
 
-        // 3. Pressure, with zero pressure in the air, placed where the
-        //    surface really crosses between cells (the ghost-fluid method).
-        //    When liquid occupies a small sub-region of a large box, solve
-        //    only over its padded active bounding box.
-        let sources = crowding_sources_narrow_band(
+        // 3. Pressure with ghost-fluid free surface and crowding sources.
+        transfer::crowding_sources_narrow_band_into(
             &self.grid,
             &self.state.particles,
             &self.state.interior,
@@ -270,32 +277,17 @@ impl Liquid {
             &self.state.liquid,
             self.params.density_correction,
             dt,
+            &mut self.scratch.crowd,
+            &mut self.scratch.sources,
         );
-        let stats = self.project_liquid(&mut u, &sources);
+        let stats = self.project_liquid_scratch();
         self.state.last_solve = stats;
 
         // 4. Extend the new velocity into the air.
-        for (a, field) in u.iter_mut().enumerate() {
-            let valid = faces_touching_liquid(&self.grid, &self.state.liquid, a);
-            extrapolate(&self.grid, a, field, valid);
-            self.grid.impose(a, field);
-        }
+        self.extrapolate_after_projection();
 
         // 5. Grid to particles: FLIP/PIC blend.
-        let flip = self.params.flip_ratio;
-        for p in &mut self.state.particles {
-            let pic = self.grid.velocity_at(&u, p.position);
-            let before = self.grid.velocity_at(&saved, p.position);
-            for a in 0..3 {
-                let flip_v = p.velocity[a] + (pic[a] - before[a]);
-                p.velocity[a] = if self.grid.active(a) {
-                    flip * flip_v + (1.0 - flip) * pic[a]
-                } else {
-                    0.0
-                };
-            }
-        }
-        self.state.u = u;
+        self.grid_to_particles();
 
         // 6. Move the particles.
         let lost = move_particles(
@@ -310,7 +302,7 @@ impl Liquid {
         // 7. Narrow-band rebalance: reseed interior cells near the surface and
         //    cull particles deeper than `narrow_band_cells + 1` from air.
         if self.params.narrow_band_cells > 0 {
-            let drained_int = rebalance_narrow_band(
+            let drained_int = narrow_band::rebalance_narrow_band_with_scratch(
                 &self.grid,
                 &self.state.u,
                 &mut self.state.liquid,
@@ -321,6 +313,7 @@ impl Liquid {
                 self.params.narrow_band_cells,
                 dt,
                 &mut self.rng,
+                &mut self.scratch.motion,
             );
             if drained_int > 0 {
                 let h = self.grid.spacing();
@@ -333,29 +326,93 @@ impl Liquid {
         stats
     }
 
-    fn assemble_liquid_system(
-        &self,
-        grid: &Grid,
-        liquid: &[bool],
-        level: Option<&[f64]>,
-    ) -> PressureSystem {
-        if let Some(lvl) = level {
-            PressureSystem::with_free_surface_preconditioner(
-                grid,
-                liquid,
-                lvl,
-                self.params.preconditioner,
-            )
-        } else {
-            PressureSystem::with_liquid_preconditioner(grid, liquid, self.params.preconditioner)
+    /// Stage 1: splats particle velocities onto the grid, advects deep
+    /// narrow-band interior faces, extrapolates valid velocities, and saves
+    /// the pre-projection grid velocity for the FLIP update.
+    fn transfer_and_extrapolate(&mut self, dt: f64) {
+        transfer::particles_to_grid_into(
+            &self.grid,
+            &self.state.particles,
+            &mut self.scratch.u,
+            &mut self.scratch.weight,
+        );
+        if self.params.narrow_band_cells > 0 {
+            advect_interior_faces(
+                &self.grid,
+                &self.state.u,
+                &self.state.interior,
+                &mut self.scratch.u,
+                &mut self.scratch.weight,
+                dt,
+            );
+        }
+        self.mark_liquid();
+        for a in 0..3 {
+            let flen = self.grid.face_kinds(a).len();
+            for i in 0..flen {
+                self.scratch.valid[i] = self.scratch.weight[a][i] > 0.0;
+            }
+            extrapolate::extrapolate_with_scratch(
+                &self.grid,
+                a,
+                &mut self.scratch.u[a],
+                &mut self.scratch.valid,
+                &mut self.scratch.next,
+                &mut self.scratch.out,
+            );
+            self.grid.impose(a, &mut self.scratch.u[a]);
+        }
+        for a in 0..3 {
+            self.scratch.saved[a].copy_from_slice(&self.scratch.u[a]);
         }
     }
 
-    /// Solves the liquid pressure system. When water fills less than half of
-    /// a non-periodic box, restricts the solve to a 1-cell-padded bounding box
-    /// around the liquid cells for exact sparse-domain speedup.
-    fn project_liquid(&mut self, u: &mut [Vec<f64>; 3], sources: &[f64]) -> SolveStats {
-        let Some((lo, hi)) = active_bounds(&self.grid, &self.state.liquid) else {
+    /// Stage 4: extends post-projection liquid face velocities into air faces
+    /// and re-imposes boundary conditions.
+    fn extrapolate_after_projection(&mut self) {
+        for a in 0..3 {
+            extrapolate::fill_faces_touching_liquid(
+                &self.grid,
+                &self.state.liquid,
+                a,
+                &mut self.scratch.valid,
+            );
+            extrapolate::extrapolate_with_scratch(
+                &self.grid,
+                a,
+                &mut self.scratch.u[a],
+                &mut self.scratch.valid,
+                &mut self.scratch.next,
+                &mut self.scratch.out,
+            );
+            self.grid.impose(a, &mut self.scratch.u[a]);
+        }
+    }
+
+    /// Stage 5: updates particle velocities using the FLIP/PIC blend and copies
+    /// the projected velocity field into `state.u`.
+    fn grid_to_particles(&mut self) {
+        let flip = self.params.flip_ratio;
+        for p in &mut self.state.particles {
+            let pic = self.grid.velocity_at(&self.scratch.u, p.position);
+            let before = self.grid.velocity_at(&self.scratch.saved, p.position);
+            for a in 0..3 {
+                let flip_v = p.velocity[a] + (pic[a] - before[a]);
+                p.velocity[a] = if self.grid.active(a) {
+                    flip * flip_v + (1.0 - flip) * pic[a]
+                } else {
+                    0.0
+                };
+            }
+        }
+        for a in 0..3 {
+            self.state.u[a].copy_from_slice(&self.scratch.u[a]);
+        }
+    }
+
+    /// Solves the liquid pressure system without allocations.
+    fn project_liquid_scratch(&mut self) -> SolveStats {
+        let Some((_lo, _hi)) = active_bounds(&self.grid, &self.state.liquid) else {
             self.state.pressure.fill(0.0);
             return SolveStats {
                 iterations: 0,
@@ -364,42 +421,31 @@ impl Liquid {
             };
         };
 
-        let level = self.params.ghost_fluid.then(|| self.level());
-        if let Some(mut domain) = SparseDomain::pack(
-            &self.grid,
-            lo,
-            hi,
-            &self.state.liquid,
-            &self.state.pressure,
-            u,
-            sources,
-            level.as_deref(),
-        ) {
-            let system = self.assemble_liquid_system(
-                &domain.grid,
-                &domain.liquid,
-                (!domain.level.is_empty()).then_some(domain.level.as_slice()),
+        let has_ghost = self.params.ghost_fluid;
+        if has_ghost {
+            measure::compute_level_into(
+                &self.grid,
+                &self.state.particles,
+                &self.state.interior,
+                self.particles_per_cell(),
+                &mut self.scratch.level,
+                &mut self.scratch.level_counts,
             );
-            let stats = project_with_sources(
-                &domain.grid,
-                &system,
-                &mut domain.u,
-                &mut domain.phi,
-                &domain.sources,
-                self.params.pressure_tolerance,
-                self.params.max_iterations,
-            );
-            domain.scatter_back(&self.grid, &mut self.state.pressure, u);
-            return stats;
         }
+        let level_opt = if has_ghost {
+            Some(self.scratch.level.as_slice())
+        } else {
+            None
+        };
 
-        let system = self.assemble_liquid_system(&self.grid, &self.state.liquid, level.as_deref());
+        self.system
+            .rebuild_liquid(&self.grid, &self.state.liquid, level_opt);
         project_with_sources(
             &self.grid,
-            &system,
-            u,
+            &self.system,
+            &mut self.scratch.u,
             &mut self.state.pressure,
-            sources,
+            &self.scratch.sources,
             self.params.pressure_tolerance,
             self.params.max_iterations,
         )
@@ -416,85 +462,6 @@ impl Liquid {
                 iterations: stats.iterations,
                 residual: stats.residual,
             })
-        }
-    }
-
-    fn apply_now(&mut self, input: LiquidInput) {
-        match input {
-            LiquidInput::Fill { lo, hi } => {
-                self.fill_box(lo, hi);
-            }
-            LiquidInput::AddTap(t) => {
-                if t.validate().is_ok() {
-                    self.taps.push(t);
-                    self.owed.push(0.0);
-                }
-            }
-            LiquidInput::ClearTaps => {
-                self.taps.clear();
-                self.owed.clear();
-            }
-            LiquidInput::AddDrain(d) => self.drains.push(d),
-            LiquidInput::Splash(s) => self.apply_splash(s),
-        }
-    }
-
-    /// Applies a smooth velocity bump `s` to particles and any deep
-    /// narrow-band interior grid faces inside its radius.
-    fn apply_splash(&mut self, s: Splash) {
-        if !(s.radius.is_finite() && s.radius > 0.0) {
-            return;
-        }
-        let inv_r2 = 1.0 / (s.radius * s.radius);
-        for p in &mut self.state.particles {
-            let d = sub3(p.position, s.centre);
-            let r2 = dot3(d, d) * inv_r2;
-            if r2 < 1.0 {
-                // A smooth bump: 1 at the centre, 0 at the edge.
-                let w = (1.0 - r2) * (1.0 - r2);
-                for a in 0..3 {
-                    if self.grid.active(a) {
-                        p.velocity[a] += (s.velocity[a] - p.velocity[a]) * w;
-                    }
-                }
-            }
-        }
-        if self.state.interior.iter().any(|&v| v) {
-            apply_splash_to_interior(&self.grid, &self.state.interior, &mut self.state.u, s);
-        }
-    }
-
-    /// Each tap adds the particles it owes for this step, scattered (by the
-    /// seeded generator) across its spout.
-    fn pour(&mut self, dt: f64) {
-        let pv = self.particle_volume();
-        let size = self.grid.size();
-        for (t, owed) in self.taps.iter().zip(self.owed.iter_mut()) {
-            *owed += t.rate * dt / pv;
-            // Whole particles only; the remainder waits for the next step.
-            let count = float::floor(*owed);
-            *owed -= count;
-            let mut placed = 0.0;
-            while placed < count {
-                let mut p = t.centre;
-                for (a, coord) in p.iter_mut().enumerate() {
-                    if self.grid.active(a) {
-                        *coord += self.rng.range(-t.radius, t.radius);
-                    } else {
-                        *coord = 0.5 * size[a];
-                    }
-                }
-                if let Some(c) = cell_of(&self.grid, p) {
-                    if !self.grid.solids()[c] {
-                        self.state.particles.push(Particle {
-                            position: p,
-                            velocity: t.velocity,
-                        });
-                        self.state.poured += pv;
-                    }
-                }
-                placed += 1.0;
-            }
         }
     }
 }
@@ -532,36 +499,13 @@ impl simbiguity_core::Snapshot for Liquid {
     }
 }
 
-/// Applies splash `s` to every grid face bordering a deep narrow-band
-/// `interior` cell, then re-imposes wall boundary conditions.
-fn apply_splash_to_interior(grid: &Grid, interior: &[bool], u: &mut [Vec<f64>; 3], s: Splash) {
-    let inv_r2 = 1.0 / (s.radius * s.radius);
-    for (a, field) in u.iter_mut().enumerate() {
-        if !grid.active(a) {
-            continue;
-        }
-        for (f, v) in field.iter_mut().enumerate() {
-            let ijk = grid.face_ijk(a, f);
-            if !face_touches_mask(grid, interior, a, ijk) {
-                continue;
-            }
-            let p = crate::advect::face_position(grid, a, ijk);
-            let d = sub3(p, s.centre);
-            let r2 = dot3(d, d) * inv_r2;
-            if r2 < 1.0 {
-                let w = (1.0 - r2) * (1.0 - r2);
-                *v += (s.velocity[a] - *v) * w;
-            }
-        }
-        grid.impose(a, field);
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    use super::motion::{dot3, sub3};
     use super::*;
     use crate::emitters::{Drain, Splash};
     use simbiguity_core::{Simulation, Snapshot};
+    use simbiguity_math::float;
     use std::vec::Vec;
 
     const G: f64 = 9.81;

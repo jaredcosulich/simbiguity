@@ -29,11 +29,11 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use crate::grid::{Boundary, Face, Grid};
-use crate::poisson::{conjugate_gradient, SolveStats};
+use crate::poisson::{conjugate_gradient_with_scratch, CgScratch, SolveStats};
 
 /// A symmetric system `A x = b` with at most six off-diagonal entries per
 /// row, held as lists so the solve is a quick sweep.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct Stencil {
     diag: Vec<f64>,
     /// Off-diagonal entries per row: `(column, value)`.
@@ -42,6 +42,17 @@ pub struct Stencil {
     fixed_rhs: Vec<f64>,
     /// Rows that are not solved (held at their current value).
     held: Vec<bool>,
+    cg_scratch: core::cell::RefCell<CgScratch>,
+    b_scratch: core::cell::RefCell<Vec<f64>>,
+}
+
+impl PartialEq for Stencil {
+    fn eq(&self, other: &Self) -> bool {
+        self.diag == other.diag
+            && self.off == other.off
+            && self.fixed_rhs == other.fixed_rhs
+            && self.held == other.held
+    }
 }
 
 impl Stencil {
@@ -58,23 +69,28 @@ impl Stencil {
 
     /// Solves `A x = field + fixed` in place, starting from `field`.
     pub fn solve(&self, field: &mut [f64], tolerance: f64, max_iterations: u32) -> SolveStats {
-        let mut b: Vec<f64> = field.to_vec();
+        let n = field.len();
+        let mut b_guard = self.b_scratch.borrow_mut();
+        b_guard[..n].copy_from_slice(field);
+        let b = &mut b_guard[..n];
         for (r, bv) in b.iter_mut().enumerate() {
             if !self.held[r] {
                 *bv += self.fixed_rhs[r];
             }
         }
-        conjugate_gradient(
+        let mut cg = self.cg_scratch.borrow_mut();
+        conjugate_gradient_with_scratch(
             |x, out| self.apply(x, out),
             |r, out| {
                 for i in 0..r.len() {
                     out[i] = r[i] / self.diag[i];
                 }
             },
-            &b,
+            b,
             field,
             tolerance,
             max_iterations,
+            &mut cg,
         )
     }
 
@@ -90,6 +106,8 @@ impl Stencil {
             off: vec![Vec::new(); count],
             fixed_rhs: vec![0.0; count],
             held: vec![true; count],
+            cg_scratch: core::cell::RefCell::new(CgScratch::new(count)),
+            b_scratch: core::cell::RefCell::new(vec![0.0; count]),
         };
         let periodic_alias = grid.periodic(a);
         for f in 0..count {
@@ -144,6 +162,8 @@ impl Stencil {
             off: vec![Vec::new(); count],
             fixed_rhs: vec![0.0; count],
             held: vec![true; count],
+            cg_scratch: core::cell::RefCell::new(CgScratch::new(count)),
+            b_scratch: core::cell::RefCell::new(vec![0.0; count]),
         };
         for cell in 0..count {
             let ijk = grid.cell_ijk(cell);

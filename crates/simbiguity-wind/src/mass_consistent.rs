@@ -15,15 +15,23 @@
 //! accelerates flow over ridge crests by `ΔS ≈ (α₂/α₁) · H/L` (Sherman 1978;
 //! Taylor & Lee 1984).
 
+mod fluxes;
+mod pcg;
+
 use alloc::vec;
 use alloc::vec::Vec;
 
-use simbiguity_math::float::{abs, exp, ln, sqrt};
+use simbiguity_math::float::ln;
 use simbiguity_math::Vec3;
 
 use crate::error::WindError;
-use crate::profile::{blended_friction_velocity, log_law_speed, stretched_eta_faces};
-use crate::roughness::SurfaceCover;
+use crate::profile::stretched_eta_faces;
+
+use fluxes::{
+    compute_terrain_and_friction, populate_eta_fluxes, populate_x_fluxes, populate_z_fluxes,
+    project_fluxes, reconstruct_cell_velocities,
+};
+use pcg::solve_poisson_pcg;
 
 /// Default horizontal-to-vertical precision ratio `α₂ / α₁` calibrated to
 /// Taylor & Lee (1984) neutral ridge speed-up (`ΔS ≈ 1.6 · H / L`).
@@ -35,6 +43,70 @@ pub const DEFAULT_VERTICAL_STRETCH: f64 = 1.75;
 /// Blending height (m) at which horizontally varying roughness profiles match
 /// the regional upper-layer wind (Wieringa 1986).
 pub const BLENDING_HEIGHT_M: f64 = 80.0;
+
+/// Scratch space for the mass-consistent Poisson solver, reused across steps
+/// to eliminate memory allocations in the simulation loop.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct MassConsistentScratch {
+    /// Dh/dx terrain slopes, size `nx * nz`.
+    pub dh_dx: Vec<f64>,
+    /// Dh/dz terrain slopes, size `nx * nz`.
+    pub dh_dz: Vec<f64>,
+    /// Staggered X-face Jacobian fluxes `U = J_x * u`, size `(nx + 1) * ny * nz`.
+    pub u_flux: Vec<f64>,
+    /// Staggered Z-face Jacobian fluxes `V = J_z * w`, size `nx * ny * (nz + 1)`.
+    pub w_flux: Vec<f64>,
+    /// Staggered η-face contravariant vertical fluxes `W`, size `nx * (ny + 1) * nz`.
+    pub eta_flux: Vec<f64>,
+    /// Vertical coupling coefficients, size `ny + 1`.
+    pub cy_unit: Vec<f64>,
+    /// Right-hand side residual vector `r`, size `nx * ny * nz`.
+    pub r: Vec<f64>,
+    /// Column-averaged X-face thickness, size `(nx + 1) * nz`.
+    pub jx: Vec<f64>,
+    /// Column-averaged Z-face thickness, size `nx * (nz + 1)`.
+    pub jz: Vec<f64>,
+    /// Preconditioner diagonal, size `nx * ny * nz`.
+    pub diag: Vec<f64>,
+    /// Thomas algorithm superdiagonal factors, size `nx * ny * nz`.
+    pub thomas_c_prime: Vec<f64>,
+    /// Thomas algorithm inverted pivot denominators, size `nx * ny * nz`.
+    pub thomas_inv_denom: Vec<f64>,
+    /// Solved potential / Lagrange multiplier λ, size `nx * ny * nz`.
+    pub x: Vec<f64>,
+    /// Preconditioned residual vector, size `nx * ny * nz`.
+    pub z: Vec<f64>,
+    /// Conjugate search direction vector, size `nx * ny * nz`.
+    pub p: Vec<f64>,
+    /// Matrix-vector product vector `A * p`, size `nx * ny * nz`.
+    pub ap: Vec<f64>,
+}
+
+impl MassConsistentScratch {
+    /// Creates a preallocated scratch space sized for an `nx × ny × nz` grid.
+    pub(crate) fn new(nx: usize, ny: usize, nz: usize) -> Self {
+        let h_count = nx * nz;
+        let n = h_count * ny;
+        Self {
+            dh_dx: vec![0.0; h_count],
+            dh_dz: vec![0.0; h_count],
+            u_flux: vec![0.0; (nx + 1) * ny * nz],
+            w_flux: vec![0.0; nx * ny * (nz + 1)],
+            eta_flux: vec![0.0; nx * (ny + 1) * nz],
+            cy_unit: vec![0.0; ny + 1],
+            r: vec![0.0; n],
+            jx: vec![0.0; (nx + 1) * nz],
+            jz: vec![0.0; nx * (nz + 1)],
+            diag: vec![0.0; n],
+            thomas_c_prime: vec![0.0; n],
+            thomas_inv_denom: vec![0.0; n],
+            x: vec![0.0; n],
+            z: vec![0.0; n],
+            p: vec![0.0; n],
+            ap: vec![0.0; n],
+        }
+    }
+}
 
 /// Solved steady 3D mass-consistent wind field on a terrain-following staggered
 /// grid.
@@ -50,12 +122,6 @@ pub(crate) struct MassConsistentField {
     pub d_eta: Vec<f64>,
     /// Column thickness `J(ix, iz) = y_top - h(ix, iz)` (m).
     pub j_col: Vec<f64>,
-    /// Staggered X-face Jacobian fluxes `U = J_x * u`, size `(nx + 1) * ny * nz`.
-    pub u_flux: Vec<f64>,
-    /// Staggered Z-face Jacobian fluxes `V = J_z * w`, size `nx * ny * (nz + 1)`.
-    pub w_flux: Vec<f64>,
-    /// Staggered η-face contravariant vertical fluxes `W`, size `nx * (ny + 1) * nz`.
-    pub eta_flux: Vec<f64>,
     /// Cell-centered reconstructed physical velocity `(u, v_y, w)` (m/s),
     /// indexed as `(iz * nx + ix) * ny + iy`.
     pub cell_vel: Vec<Vec3>,
@@ -66,9 +132,37 @@ pub(crate) struct MassConsistentField {
 }
 
 impl MassConsistentField {
+    /// Pre-allocates buffers for a mass-consistent wind field.
+    pub(crate) fn new(nx: usize, ny: usize, nz: usize, cell_size: f64) -> Self {
+        let h_count = nx * nz;
+        let n = h_count * ny;
+        let eta_faces = stretched_eta_faces(ny, DEFAULT_VERTICAL_STRETCH);
+        let mut eta_centers = Vec::with_capacity(ny);
+        let mut d_eta = Vec::with_capacity(ny);
+        for iy in 0..ny {
+            eta_centers.push(0.5 * (eta_faces[iy] + eta_faces[iy + 1]));
+            d_eta.push(eta_faces[iy + 1] - eta_faces[iy]);
+        }
+        Self {
+            nx,
+            ny,
+            nz,
+            cell_size,
+            y_top: 0.0,
+            eta_faces,
+            eta_centers,
+            d_eta,
+            j_col: vec![0.0; h_count],
+            cell_vel: vec![Vec3::ZERO; n],
+            u_star: vec![0.0; h_count],
+            max_divergence: 0.0,
+        }
+    }
+
     /// Builds and solves the mass-consistent wind field over `heights` and
     /// roughness map `z0` / `displacement`.
     #[allow(clippy::too_many_arguments)]
+    #[allow(dead_code)]
     pub(crate) fn solve(
         nx: usize,
         ny: usize,
@@ -84,329 +178,98 @@ impl MassConsistentField {
         ref_height: f64,
         alpha_ratio: f64,
     ) -> Result<Self, WindError> {
-        let h_count = nx * nz;
-        let mut h_min = f64::INFINITY;
-        let mut h_max = f64::NEG_INFINITY;
-        for &h in heights {
-            if h < h_min {
-                h_min = h;
-            }
-            if h > h_max {
-                h_max = h;
-            }
-        }
-        let relief = (h_max - h_min).max(0.0);
-        let y_top = h_max + domain_height.max(relief * 2.5).max(80.0);
+        let mut field = Self::new(nx, ny, nz, cell_size);
+        let mut scratch = MassConsistentScratch::new(nx, ny, nz);
+        field.solve_in_place(
+            &mut scratch,
+            domain_height,
+            heights,
+            z0,
+            displacement,
+            mean_speed,
+            dir_x,
+            dir_z,
+            ref_height,
+            alpha_ratio,
+        )?;
+        Ok(field)
+    }
 
-        let eta_faces = stretched_eta_faces(ny, DEFAULT_VERTICAL_STRETCH);
-        let mut eta_centers = Vec::with_capacity(ny);
-        let mut d_eta = Vec::with_capacity(ny);
-        for iy in 0..ny {
-            eta_centers.push(0.5 * (eta_faces[iy] + eta_faces[iy + 1]));
-            d_eta.push(eta_faces[iy + 1] - eta_faces[iy]);
-        }
-
-        let mut j_col = Vec::with_capacity(h_count);
-        for &h in heights {
-            j_col.push(y_top - h);
-        }
-
-        // Compute terrain slopes dh/dx and dh/dz at cell centers.
-        let mut dh_dx = vec![0.0; h_count];
-        let mut dh_dz = vec![0.0; h_count];
-        for iz in 0..nz {
-            for ix in 0..nx {
-                let xm = ix.saturating_sub(1);
-                let xp = (ix + 1).min(nx - 1);
-                let zm = iz.saturating_sub(1);
-                let zp = (iz + 1).min(nz - 1);
-                let span_x = ((xp - xm).max(1) as f64) * cell_size;
-                let span_z = ((zp - zm).max(1) as f64) * cell_size;
-                dh_dx[iz * nx + ix] = (heights[iz * nx + xp] - heights[iz * nx + xm]) / span_x;
-                dh_dz[iz * nx + ix] = (heights[zp * nx + ix] - heights[zm * nx + ix]) / span_z;
-            }
-        }
-
-        // Reference roughness for blending: use the upwind/domain median-like
-        // roughness (or open short grass if roughness varies across the domain).
-        let (z0_min, z0_max) = z0.iter().fold((f64::INFINITY, 0.0_f64), |(lo, hi), &v| {
-            (lo.min(v), hi.max(v))
-        });
-        let uniform_roughness = (z0_max - z0_min) <= 1e-9 * z0_max.max(1.0);
-        let ref_z0 = if uniform_roughness {
-            z0[0]
-        } else {
-            z0_min.max(SurfaceCover::ShortGrass.roughness_length_m().min(z0_min))
-        };
-
-        let mut u_star = Vec::with_capacity(h_count);
-        for i in 0..h_count {
-            let us = if uniform_roughness {
-                crate::profile::friction_velocity_from_speed(
-                    mean_speed,
-                    ref_height,
-                    z0[i],
-                    displacement[i],
-                )
-            } else {
-                blended_friction_velocity(
-                    mean_speed,
-                    ref_height,
-                    ref_z0,
-                    z0[i],
-                    displacement[i],
-                    BLENDING_HEIGHT_M,
-                )
-            };
-            u_star.push(us);
-        }
-
-        // Initial staggered fluxes U0, V0, W0 from log-law profile over terrain.
-        let mut u_flux = vec![0.0; (nx + 1) * ny * nz];
-        let mut w_flux = vec![0.0; nx * ny * (nz + 1)];
-        let mut eta_flux = vec![0.0; nx * (ny + 1) * nz];
+    /// Solves the mass-consistent wind field in place, reusing preallocated buffers
+    /// and `scratch` to avoid allocations.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn solve_in_place(
+        &mut self,
+        scratch: &mut MassConsistentScratch,
+        domain_height: f64,
+        heights: &[f64],
+        z0: &[f64],
+        displacement: &[f64],
+        mean_speed: f64,
+        dir_x: f64,
+        dir_z: f64,
+        ref_height: f64,
+        alpha_ratio: f64,
+    ) -> Result<(), WindError> {
+        let h_max = compute_terrain_and_friction(
+            self,
+            scratch,
+            domain_height,
+            heights,
+            z0,
+            displacement,
+            mean_speed,
+            ref_height,
+        );
 
         // If mean wind is effectively zero, the zero field is already divergence-free.
         if mean_speed <= 1e-12 {
-            let cell_vel = vec![Vec3::ZERO; h_count * ny];
-            return Ok(Self {
-                nx,
-                ny,
-                nz,
-                cell_size,
-                y_top,
-                eta_faces,
-                eta_centers,
-                d_eta,
-                j_col,
-                u_flux,
-                w_flux,
-                eta_flux,
-                cell_vel,
-                u_star,
-                max_divergence: 0.0,
-            });
+            self.cell_vel.fill(Vec3::ZERO);
+            self.max_divergence = 0.0;
+            return Ok(());
         }
 
-        // Populate X-face fluxes U0.
-        for iz in 0..nz {
-            for ix in 0..=nx {
-                let c_l = ix.saturating_sub(1);
-                let c_r = ix.min(nx - 1);
-                let il = iz * nx + c_l;
-                let ir = iz * nx + c_r;
-                let j_face = 0.5 * (j_col[il] + j_col[ir]);
-                let z0_face = 0.5 * (z0[il] + z0[ir]);
-                let d_face = 0.5 * (displacement[il] + displacement[ir]);
-                let us_face = 0.5 * (u_star[il] + u_star[ir]);
-                let slope_along =
-                    0.5 * (dh_dx[il] + dh_dx[ir]) * dir_x + 0.5 * (dh_dz[il] + dh_dz[ir]) * dir_z;
-                let h_face = 0.5 * (heights[il] + heights[ir]);
-                for iy in 0..ny {
-                    let agl = j_face * eta_centers[iy];
-                    let speed = log_law_speed(agl, us_face, z0_face, d_face)
-                        * lee_shelter_factor(slope_along, agl, h_max - h_face);
-                    u_flux[u_idx(nx, ny, ix, iy, iz)] = j_face * speed * dir_x;
-                }
-            }
-        }
-
-        // Populate Z-face fluxes V0.
-        for iz in 0..=nz {
-            let r_l = iz.saturating_sub(1);
-            let r_r = iz.min(nz - 1);
-            for ix in 0..nx {
-                let il = r_l * nx + ix;
-                let ir = r_r * nx + ix;
-                let j_face = 0.5 * (j_col[il] + j_col[ir]);
-                let z0_face = 0.5 * (z0[il] + z0[ir]);
-                let d_face = 0.5 * (displacement[il] + displacement[ir]);
-                let us_face = 0.5 * (u_star[il] + u_star[ir]);
-                let slope_along =
-                    0.5 * (dh_dx[il] + dh_dx[ir]) * dir_x + 0.5 * (dh_dz[il] + dh_dz[ir]) * dir_z;
-                let h_face = 0.5 * (heights[il] + heights[ir]);
-                for iy in 0..ny {
-                    let agl = j_face * eta_centers[iy];
-                    let speed = log_law_speed(agl, us_face, z0_face, d_face)
-                        * lee_shelter_factor(slope_along, agl, h_max - h_face);
-                    w_flux[w_idx(nx, ny, ix, iy, iz)] = j_face * speed * dir_z;
-                }
-            }
-        }
-
-        // Populate η-face initial contravariant vertical fluxes W0:
-        // W0 = 0 at impermeable ground (iy = 0), and for iy >= 1:
-        // W0 = -(1 - η) * (u0 * dh/dx + w0 * dh/dz) representing a horizontal
-        // initial velocity crossing sloped constant-η surfaces.
-        for iz in 0..nz {
-            for ix in 0..nx {
-                let c = iz * nx + ix;
-                let j = j_col[c];
-                let sx = dh_dx[c];
-                let sz = dh_dz[c];
-                eta_flux[e_idx(nx, ny, ix, 0, iz)] = 0.0;
-                for iy in 1..=ny {
-                    let eta = eta_faces[iy];
-                    let (u_h, w_h) = if iy < ny {
-                        let u_below = 0.5
-                            * (u_flux[u_idx(nx, ny, ix, iy - 1, iz)]
-                                + u_flux[u_idx(nx, ny, ix + 1, iy - 1, iz)])
-                            / j;
-                        let u_above = 0.5
-                            * (u_flux[u_idx(nx, ny, ix, iy, iz)]
-                                + u_flux[u_idx(nx, ny, ix + 1, iy, iz)])
-                            / j;
-                        let w_below = 0.5
-                            * (w_flux[w_idx(nx, ny, ix, iy - 1, iz)]
-                                + w_flux[w_idx(nx, ny, ix, iy - 1, iz + 1)])
-                            / j;
-                        let w_above = 0.5
-                            * (w_flux[w_idx(nx, ny, ix, iy, iz)]
-                                + w_flux[w_idx(nx, ny, ix, iy, iz + 1)])
-                            / j;
-                        (0.5 * (u_below + u_above), 0.5 * (w_below + w_above))
-                    } else {
-                        (0.0, 0.0)
-                    };
-                    eta_flux[e_idx(nx, ny, ix, iy, iz)] = -(1.0 - eta) * (u_h * sx + w_h * sz);
-                }
-            }
-        }
+        populate_x_fluxes(
+            self,
+            scratch,
+            heights,
+            z0,
+            displacement,
+            dir_x,
+            dir_z,
+            h_max,
+        );
+        populate_z_fluxes(
+            self,
+            scratch,
+            heights,
+            z0,
+            displacement,
+            dir_x,
+            dir_z,
+            h_max,
+        );
+        populate_eta_fluxes(self, scratch);
 
         // Solve symmetric positive-definite Poisson system A * lambda = b
         // where b = d_eta * dx^2 * div_vol(v0).
         let k_v = 1.0 / (alpha_ratio * alpha_ratio);
-        let lambda = solve_poisson_pcg(
-            nx,
-            ny,
-            nz,
-            cell_size,
-            &eta_centers,
-            &d_eta,
-            &j_col,
-            &u_flux,
-            &w_flux,
-            &eta_flux,
+        solve_poisson_pcg(
+            self.nx,
+            self.ny,
+            self.nz,
+            self.cell_size,
+            &self.eta_centers,
+            &self.d_eta,
+            &self.j_col,
             k_v,
+            scratch,
         )?;
 
-        // Project staggered fluxes using the solved Lagrange multiplier λ:
-        // U = U0 - J_x * (λ_r - λ_l) / dx
-        // V = V0 - J_z * (λ_f - λ_b) / dx
-        // W = W0 - (k_v / J) * (λ_up - λ_down) / d_eta_face
-        let inv_dx = 1.0 / cell_size;
-        for iz in 0..nz {
-            for ix in 0..=nx {
-                let c_l = ix.saturating_sub(1);
-                let c_r = ix.min(nx - 1);
-                let j_face = 0.5 * (j_col[iz * nx + c_l] + j_col[iz * nx + c_r]);
-                for iy in 0..ny {
-                    let lam_l = if ix == 0 {
-                        0.0
-                    } else {
-                        lambda[cell_idx(nx, ny, ix - 1, iy, iz)]
-                    };
-                    let lam_r = if ix == nx {
-                        0.0
-                    } else {
-                        lambda[cell_idx(nx, ny, ix, iy, iz)]
-                    };
-                    u_flux[u_idx(nx, ny, ix, iy, iz)] -= j_face * (lam_r - lam_l) * inv_dx;
-                }
-            }
-        }
+        project_fluxes(self, scratch, k_v);
+        self.max_divergence = reconstruct_cell_velocities(self, scratch);
 
-        for iz in 0..=nz {
-            let r_l = iz.saturating_sub(1);
-            let r_r = iz.min(nz - 1);
-            for ix in 0..nx {
-                let j_face = 0.5 * (j_col[r_l * nx + ix] + j_col[r_r * nx + ix]);
-                for iy in 0..ny {
-                    let lam_b = if iz == 0 {
-                        0.0
-                    } else {
-                        lambda[cell_idx(nx, ny, ix, iy, iz - 1)]
-                    };
-                    let lam_f = if iz == nz {
-                        0.0
-                    } else {
-                        lambda[cell_idx(nx, ny, ix, iy, iz)]
-                    };
-                    w_flux[w_idx(nx, ny, ix, iy, iz)] -= j_face * (lam_f - lam_b) * inv_dx;
-                }
-            }
-        }
-
-        for iz in 0..nz {
-            for ix in 0..nx {
-                let j = j_col[iz * nx + ix];
-                let k_col = k_v / j;
-                // Ground face (iy = 0) stays impermeable W = 0.
-                for iy in 1..ny {
-                    let d_ec = eta_centers[iy] - eta_centers[iy - 1];
-                    let lam_d = lambda[cell_idx(nx, ny, ix, iy - 1, iz)];
-                    let lam_u = lambda[cell_idx(nx, ny, ix, iy, iz)];
-                    eta_flux[e_idx(nx, ny, ix, iy, iz)] -= k_col * (lam_u - lam_d) / d_ec;
-                }
-                // Top lid (iy = ny): Dirichlet λ_top = 0.
-                let d_top = 1.0 - eta_centers[ny - 1];
-                let lam_d = lambda[cell_idx(nx, ny, ix, ny - 1, iz)];
-                eta_flux[e_idx(nx, ny, ix, ny, iz)] -= k_col * (0.0 - lam_d) / d_top;
-            }
-        }
-
-        // Measure post-projection discrete divergence and reconstruct cell-center
-        // Cartesian velocities (u, v_y, w).
-        let mut max_divergence = 0.0_f64;
-        let mut cell_vel = vec![Vec3::ZERO; h_count * ny];
-        for iz in 0..nz {
-            for ix in 0..nx {
-                let c = iz * nx + ix;
-                let j = j_col[c];
-                let sx = dh_dx[c];
-                let sz = dh_dz[c];
-                for iy in 0..ny {
-                    let u_l = u_flux[u_idx(nx, ny, ix, iy, iz)];
-                    let u_r = u_flux[u_idx(nx, ny, ix + 1, iy, iz)];
-                    let w_b = w_flux[w_idx(nx, ny, ix, iy, iz)];
-                    let w_f = w_flux[w_idx(nx, ny, ix, iy, iz + 1)];
-                    let e_d = eta_flux[e_idx(nx, ny, ix, iy, iz)];
-                    let e_u = eta_flux[e_idx(nx, ny, ix, iy + 1, iz)];
-
-                    let div_vol =
-                        (u_r - u_l) * inv_dx + (w_f - w_b) * inv_dx + (e_u - e_d) / d_eta[iy];
-                    let div_phys = abs(div_vol / j);
-                    if div_phys > max_divergence {
-                        max_divergence = div_phys;
-                    }
-
-                    let u_c = 0.5 * (u_l + u_r) / j;
-                    let w_c = 0.5 * (w_b + w_f) / j;
-                    let eta_c = eta_centers[iy];
-                    let w_contra = 0.5 * (e_d + e_u);
-                    let vy_c = w_contra + (1.0 - eta_c) * (u_c * sx + w_c * sz);
-                    cell_vel[cell_idx(nx, ny, ix, iy, iz)] = Vec3::new(u_c, vy_c, w_c);
-                }
-            }
-        }
-
-        Ok(Self {
-            nx,
-            ny,
-            nz,
-            cell_size,
-            y_top,
-            eta_faces,
-            eta_centers,
-            d_eta,
-            j_col,
-            u_flux,
-            w_flux,
-            eta_flux,
-            cell_vel,
-            u_star,
-            max_divergence,
-        })
+        Ok(())
     }
 
     /// Trilinearly interpolates the solved steady wind velocity (m/s) at world
@@ -488,290 +351,24 @@ impl MassConsistentField {
     }
 }
 
-/// Near-ground sheltering attenuation on downwind lee slopes.
-///
-/// Strictly `1.0` on flat terrain, windward slopes, and ridge crests
-/// (`slope_along >= 0`), and smoothly reduces initial near-ground velocity on
-/// downward-sloping lee sides before the divergence-free projection.
 #[inline]
-fn lee_shelter_factor(slope_along: f64, agl: f64, depth_below_crest: f64) -> f64 {
-    if slope_along >= 0.0 || depth_below_crest <= 0.5 {
-        return 1.0;
-    }
-    let steepness = (-slope_along * 5.0).min(1.0);
-    let height_decay = exp(-agl / (depth_below_crest.max(15.0) * 1.4));
-    1.0 - 0.65 * steepness * height_decay
-}
-
-#[inline]
-fn cell_idx(nx: usize, ny: usize, ix: usize, iy: usize, iz: usize) -> usize {
+pub(super) fn cell_idx(nx: usize, ny: usize, ix: usize, iy: usize, iz: usize) -> usize {
     (iz * nx + ix) * ny + iy
 }
 
 #[inline]
-fn u_idx(nx: usize, ny: usize, ix: usize, iy: usize, iz: usize) -> usize {
+pub(super) fn u_idx(nx: usize, ny: usize, ix: usize, iy: usize, iz: usize) -> usize {
     (iz * (nx + 1) + ix) * ny + iy
 }
 
 #[inline]
-fn w_idx(nx: usize, ny: usize, ix: usize, iy: usize, iz: usize) -> usize {
+pub(super) fn w_idx(nx: usize, ny: usize, ix: usize, iy: usize, iz: usize) -> usize {
     (iz * nx + ix) * ny + iy
 }
 
 #[inline]
-fn e_idx(nx: usize, ny: usize, ix: usize, iy: usize, iz: usize) -> usize {
+pub(super) fn e_idx(nx: usize, ny: usize, ix: usize, iy: usize, iz: usize) -> usize {
     (iz * nx + ix) * (ny + 1) + iy
-}
-
-/// Vertical-line preconditioned conjugate gradient solver for the symmetric
-/// positive-definite Sherman Poisson equation `A λ = b`.
-///
-/// Preconditioning each vertical column with an exact Thomas tridiagonal solve
-/// removes the vertical-to-horizontal grid-aspect stiffness (`dy << dx`),
-/// converging to discrete divergence `< 10⁻⁸ s⁻¹` in ~20–60 iterations.
-#[allow(clippy::too_many_arguments)]
-fn solve_poisson_pcg(
-    nx: usize,
-    ny: usize,
-    nz: usize,
-    cell_size: f64,
-    eta_centers: &[f64],
-    d_eta: &[f64],
-    j_col: &[f64],
-    u_flux: &[f64],
-    w_flux: &[f64],
-    eta_flux: &[f64],
-    k_v: f64,
-) -> Result<Vec<f64>, WindError> {
-    let n = nx * ny * nz;
-    let dx2 = cell_size * cell_size;
-    let inv_dx = 1.0 / cell_size;
-
-    // Precompute vertical coupling coefficients per layer interface.
-    let mut cy_unit = vec![0.0; ny + 1];
-    for iy in 1..ny {
-        cy_unit[iy] = dx2 * k_v / (eta_centers[iy] - eta_centers[iy - 1]);
-    }
-    cy_unit[ny] = dx2 * k_v / (1.0 - eta_centers[ny - 1]);
-
-    // Assemble RHS: b = -(dx^2 * d_eta) * div_vol(v0) so that A λ = b yields
-    // div_vol(v0 - K ∇λ) = 0 with SPD A (positive diagonal, negative off-diagonals).
-    let mut b = vec![0.0; n];
-    let mut b_norm_sq = 0.0;
-    for iz in 0..nz {
-        for ix in 0..nx {
-            for iy in 0..ny {
-                let u_l = u_flux[u_idx(nx, ny, ix, iy, iz)];
-                let u_r = u_flux[u_idx(nx, ny, ix + 1, iy, iz)];
-                let w_b = w_flux[w_idx(nx, ny, ix, iy, iz)];
-                let w_f = w_flux[w_idx(nx, ny, ix, iy, iz + 1)];
-                let e_d = eta_flux[e_idx(nx, ny, ix, iy, iz)];
-                let e_u = eta_flux[e_idx(nx, ny, ix, iy + 1, iz)];
-                let div_vol = (u_r - u_l) * inv_dx + (w_f - w_b) * inv_dx + (e_u - e_d) / d_eta[iy];
-                let rhs = -(dx2 * d_eta[iy]) * div_vol;
-                let idx = cell_idx(nx, ny, ix, iy, iz);
-                b[idx] = rhs;
-                b_norm_sq += rhs * rhs;
-            }
-        }
-    }
-
-    if b_norm_sq <= 1e-30 {
-        return Ok(vec![0.0; n]);
-    }
-
-    // Precompute horizontal face conductances (column-averaged J).
-    let mut jx = vec![0.0; (nx + 1) * nz];
-    for iz in 0..nz {
-        for ix in 0..=nx {
-            let cl = ix.saturating_sub(1);
-            let cr = ix.min(nx - 1);
-            jx[iz * (nx + 1) + ix] = 0.5 * (j_col[iz * nx + cl] + j_col[iz * nx + cr]);
-        }
-    }
-    let mut jz = vec![0.0; nx * (nz + 1)];
-    for iz in 0..=nz {
-        let rl = iz.saturating_sub(1);
-        let rr = iz.min(nz - 1);
-        for ix in 0..nx {
-            jz[iz * nx + ix] = 0.5 * (j_col[rl * nx + ix] + j_col[rr * nx + ix]);
-        }
-    }
-
-    // Precompute vertical Thomas preconditioner diagonals per cell.
-    // The column matrix M_{iz,ix} keeps the full diagonal of A and the exact
-    // vertical sub/super-diagonals.
-    let mut diag = vec![0.0; n];
-    for iz in 0..nz {
-        for ix in 0..nx {
-            let j_inv = 1.0 / j_col[iz * nx + ix];
-            let jxl = jx[iz * (nx + 1) + ix];
-            let jxr = jx[iz * (nx + 1) + ix + 1];
-            let jzb = jz[iz * nx + ix];
-            let jzf = jz[(iz + 1) * nx + ix];
-            let j_horiz = jxl + jxr + jzb + jzf;
-            for iy in 0..ny {
-                let c_dn = if iy == 0 { 0.0 } else { cy_unit[iy] * j_inv };
-                let c_up = cy_unit[iy + 1] * j_inv;
-                diag[cell_idx(nx, ny, ix, iy, iz)] = d_eta[iy] * j_horiz + c_dn + c_up;
-            }
-        }
-    }
-
-    // Pre-factor each vertical column tridiagonal matrix for O(ny) Thomas solves.
-    let mut thomas_c_prime = vec![0.0; n];
-    let mut thomas_inv_denom = vec![0.0; n];
-    for iz in 0..nz {
-        for ix in 0..nx {
-            let j_inv = 1.0 / j_col[iz * nx + ix];
-            let base = (iz * nx + ix) * ny;
-            let mut prev_c = 0.0;
-            for iy in 0..ny {
-                let a_sub = if iy == 0 { 0.0 } else { -cy_unit[iy] * j_inv };
-                let c_sup = if iy + 1 == ny {
-                    0.0
-                } else {
-                    -cy_unit[iy + 1] * j_inv
-                };
-                let denom = diag[base + iy] - a_sub * prev_c;
-                let inv_d = 1.0 / denom;
-                thomas_inv_denom[base + iy] = inv_d;
-                prev_c = c_sup * inv_d;
-                thomas_c_prime[base + iy] = prev_c;
-            }
-        }
-    }
-
-    let apply_precond = |r: &[f64], z: &mut [f64]| {
-        for iz in 0..nz {
-            for ix in 0..nx {
-                let j_inv = 1.0 / j_col[iz * nx + ix];
-                let base = (iz * nx + ix) * ny;
-                // Forward sweep.
-                z[base] = r[base] * thomas_inv_denom[base];
-                for iy in 1..ny {
-                    let a_sub = -cy_unit[iy] * j_inv;
-                    z[base + iy] =
-                        (r[base + iy] - a_sub * z[base + iy - 1]) * thomas_inv_denom[base + iy];
-                }
-                // Back substitution.
-                for iy in (0..(ny - 1)).rev() {
-                    z[base + iy] -= thomas_c_prime[base + iy] * z[base + iy + 1];
-                }
-            }
-        }
-    };
-
-    let apply_a = |x: &[f64], ax: &mut [f64]| {
-        for iz in 0..nz {
-            for ix in 0..nx {
-                let j_inv = 1.0 / j_col[iz * nx + ix];
-                let jxl = jx[iz * (nx + 1) + ix];
-                let jxr = jx[iz * (nx + 1) + ix + 1];
-                let jzb = jz[iz * nx + ix];
-                let jzf = jz[(iz + 1) * nx + ix];
-                let base = (iz * nx + ix) * ny;
-                for iy in 0..ny {
-                    let idx = base + iy;
-                    let mut acc = diag[idx] * x[idx];
-                    let de = d_eta[iy];
-                    if ix > 0 {
-                        acc -= de * jxl * x[idx - ny];
-                    }
-                    if ix + 1 < nx {
-                        acc -= de * jxr * x[idx + ny];
-                    }
-                    if iz > 0 {
-                        acc -= de * jzb * x[idx - nx * ny];
-                    }
-                    if iz + 1 < nz {
-                        acc -= de * jzf * x[idx + nx * ny];
-                    }
-                    if iy > 0 {
-                        acc -= cy_unit[iy] * j_inv * x[idx - 1];
-                    }
-                    if iy + 1 < ny {
-                        acc -= cy_unit[iy + 1] * j_inv * x[idx + 1];
-                    }
-                    ax[idx] = acc;
-                }
-            }
-        }
-    };
-
-    let mut x = vec![0.0; n];
-    let mut r = b;
-    let mut z = vec![0.0; n];
-    apply_precond(&r, &mut z);
-    let mut p = z.clone();
-    let mut ap = vec![0.0; n];
-
-    let mut rz: f64 = r.iter().zip(z.iter()).map(|(ri, zi)| ri * zi).sum();
-    let tol_phys = 1e-8;
-    let max_iters = (nx + nz + ny).saturating_mul(6).clamp(120, 600);
-
-    for _iter in 0..max_iters {
-        // Check physical max divergence |r_i| / (dx^2 * d_eta * J).
-        let mut max_div = 0.0_f64;
-        for iz in 0..nz {
-            for ix in 0..nx {
-                let j = j_col[iz * nx + ix];
-                let base = (iz * nx + ix) * ny;
-                for iy in 0..ny {
-                    let d = abs(r[base + iy]) / (dx2 * d_eta[iy] * j);
-                    if d > max_div {
-                        max_div = d;
-                    }
-                }
-            }
-        }
-        if max_div <= tol_phys {
-            return Ok(x);
-        }
-
-        apply_a(&p, &mut ap);
-        let p_ap: f64 = p.iter().zip(ap.iter()).map(|(pi, api)| pi * api).sum();
-        if p_ap <= 1e-30 || !p_ap.is_finite() {
-            break;
-        }
-        let alpha = rz / p_ap;
-        for i in 0..n {
-            x[i] += alpha * p[i];
-            r[i] -= alpha * ap[i];
-        }
-
-        apply_precond(&r, &mut z);
-        let rz_new: f64 = r.iter().zip(z.iter()).map(|(ri, zi)| ri * zi).sum();
-        if !rz_new.is_finite() {
-            return Err(WindError::SolverFailed {
-                residual: sqrt(b_norm_sq),
-            });
-        }
-        let beta = if rz.abs() > 1e-30 { rz_new / rz } else { 0.0 };
-        for i in 0..n {
-            p[i] = z[i] + beta * p[i];
-        }
-        rz = rz_new;
-    }
-
-    // Final divergence check; accept anything strictly under 1e-6 s^-1.
-    let mut max_div = 0.0_f64;
-    for iz in 0..nz {
-        for ix in 0..nx {
-            let j = j_col[iz * nx + ix];
-            let base = (iz * nx + ix) * ny;
-            for iy in 0..ny {
-                let d = abs(r[base + iy]) / (dx2 * d_eta[iy] * j);
-                if d > max_div {
-                    max_div = d;
-                }
-            }
-        }
-    }
-    if max_div > 1e-6 || !max_div.is_finite() {
-        return Err(WindError::SolverFailed { residual: max_div });
-    }
-    Ok(x)
 }
 
 #[cfg(test)]
@@ -826,6 +423,8 @@ mod tests {
         let half_len = 250.0;
         let cx = (nx as f64 * 0.5) * cell_size;
         let mut heights = vec![0.0; nx * nz];
+        #[allow(clippy::needless_range_loop)]
+        #[allow(clippy::needless_range_loop)]
         for iz in 0..nz {
             for ix in 0..nx {
                 let x = (ix as f64 + 0.5) * cell_size - cx;

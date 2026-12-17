@@ -49,5 +49,5 @@ pub use linsolve::{lu_solve, Lu, SolveError};
 pub use mat::{DenseMatrix, Mat4};
 pub use quat::Quat;
 pub use simd::{F32x4, F64x2};
-pub use sparse::{SparseLu, SparseMatrix, SymbolicLu};
+pub use sparse::{SparseLu, SparseLuScratch, SparseMatrix, SymbolicLu};
 pub use vec::{Vec2, Vec3};

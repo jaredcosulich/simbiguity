@@ -1,9 +1,12 @@
 #![allow(missing_docs)]
-use crate::linsolve::SolveError;
+mod lu;
+
 use alloc::vec;
 use alloc::vec::Vec;
 
-#[derive(Debug, Clone, PartialEq)]
+pub use lu::{SparseLu, SparseLuScratch};
+
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct CscMatrix {
     pub n: usize,
     pub col_ptr: Vec<usize>,
@@ -33,46 +36,78 @@ impl SparseMatrix {
         }
     }
 
-    pub fn to_csc(&self) -> CscMatrix {
+    /// Removes all stored triplets while retaining the underlying capacity for reuse.
+    pub fn clear(&mut self) {
+        self.triplets.clear();
+    }
+
+    /// Resizes dimensions and clears all stored triplets while retaining capacity.
+    pub fn reset(&mut self, rows: usize, cols: usize) {
+        self.rows = rows;
+        self.cols = cols;
+        self.triplets.clear();
+    }
+
+    /// Converts triplets into compressed sparse column format inside `csc`,
+    /// reusing `csc` and `triplets_scratch` to avoid heap allocations.
+    pub fn to_csc_into(
+        &self,
+        csc: &mut CscMatrix,
+        triplets_scratch: &mut Vec<(usize, usize, f64)>,
+    ) {
         let n = self.cols;
-        let mut t = self.triplets.clone();
-        t.sort_unstable_by(|a, b| a.1.cmp(&b.1).then(a.0.cmp(&b.0)));
-        let mut col_ptr = vec![0; n + 1];
-        let mut row_idx = Vec::new();
-        let mut values = Vec::new();
+        triplets_scratch.clear();
+        triplets_scratch.extend_from_slice(&self.triplets);
+        triplets_scratch.sort_unstable_by(|a, b| a.1.cmp(&b.1).then(a.0.cmp(&b.0)));
+        csc.n = n;
+        csc.col_ptr.resize(n + 1, 0);
+        csc.col_ptr.fill(0);
+        csc.row_idx.clear();
+        csc.values.clear();
         let mut nnz = 0;
         let mut last_c = usize::MAX;
         let mut last_r = usize::MAX;
 
-        for &(r, c, v) in &t {
+        for &(r, c, v) in triplets_scratch.iter() {
             if c != last_c {
-                for ptr in col_ptr.iter_mut().take(c + 1).skip(last_c.wrapping_add(1)) {
+                for ptr in csc
+                    .col_ptr
+                    .iter_mut()
+                    .take(c + 1)
+                    .skip(last_c.wrapping_add(1))
+                {
                     *ptr = nnz;
                 }
                 last_c = c;
                 last_r = r;
-                row_idx.push(r);
-                values.push(v);
+                csc.row_idx.push(r);
+                csc.values.push(v);
                 nnz += 1;
             } else if r != last_r {
                 last_r = r;
-                row_idx.push(r);
-                values.push(v);
+                csc.row_idx.push(r);
+                csc.values.push(v);
                 nnz += 1;
             } else {
                 let last_idx = nnz - 1;
-                values[last_idx] += v;
+                csc.values[last_idx] += v;
             }
         }
-        for ptr in col_ptr.iter_mut().take(n + 1).skip(last_c.wrapping_add(1)) {
+        for ptr in csc
+            .col_ptr
+            .iter_mut()
+            .take(n + 1)
+            .skip(last_c.wrapping_add(1))
+        {
             *ptr = nnz;
         }
-        CscMatrix {
-            n,
-            col_ptr,
-            row_idx,
-            values,
-        }
+    }
+
+    pub fn to_csc(&self) -> CscMatrix {
+        let mut csc = CscMatrix::default();
+        let mut triplets_scratch = Vec::new();
+        self.to_csc_into(&mut csc, &mut triplets_scratch);
+        csc
     }
 }
 
@@ -140,218 +175,39 @@ impl SymbolicLu {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct SparseLu {
-    pub n: usize,
-    pub l_col_ptr: Vec<usize>,
-    pub l_row_idx: Vec<usize>,
-    pub l_values: Vec<f64>,
-    pub u_col_ptr: Vec<usize>,
-    pub u_row_idx: Vec<usize>,
-    pub u_values: Vec<f64>,
-    pub p: Vec<usize>,
-    pub q: Vec<usize>,
-    pub pinv: Vec<usize>,
-    pub qinv: Vec<usize>,
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-impl SparseLu {
-    pub fn factor(sym: &SymbolicLu, a: &SparseMatrix) -> Result<SparseLu, SolveError> {
-        let n = a.cols;
-        let csc = a.to_csc();
-        let mut l_col_ptr = vec![0; n + 1];
-        let mut l_row_idx = Vec::new();
-        let mut l_values = Vec::new();
-        let mut u_col_ptr = vec![0; n + 1];
-        let mut u_row_idx = Vec::new();
-        let mut u_values = Vec::new();
-        let mut p = vec![usize::MAX; n];
-        let mut pinv = vec![usize::MAX; n];
-        let q = &sym.p;
-        let mut x = vec![0.0; n];
+    /// Verifies `SparseMatrix::clear`, `reset`, and `to_csc_into` sum duplicate
+    /// triplets identically to `to_csc` while retaining buffer capacity across calls.
+    #[test]
+    fn sparse_matrix_clear_reset_and_to_csc_into_reuse_buffers() {
+        let mut m = SparseMatrix::new(3, 3);
+        m.add(0, 0, 2.0);
+        m.add(0, 0, 1.5);
+        m.add(2, 1, -4.0);
+        m.add(1, 2, 0.0); // zero ignored
+        let expected = m.to_csc();
+        let mut csc = CscMatrix::default();
+        let mut scratch = Vec::new();
+        m.to_csc_into(&mut csc, &mut scratch);
+        assert_eq!(csc, expected);
+        assert_eq!(csc.values, [3.5, -4.0]);
 
-        let mut max_abs_a = 0.0;
-        for &v in &csc.values {
-            if v.abs() > max_abs_a {
-                max_abs_a = v.abs();
-            }
-        }
-        let tolerance = max_abs_a * n as f64 * f64::EPSILON;
+        let cap = m.triplets.capacity();
+        m.clear();
+        assert!(m.triplets.is_empty());
+        assert_eq!(m.triplets.capacity(), cap);
 
-        for k in 0..n {
-            let col_orig = q[k];
-            for p_idx in csc.col_ptr[col_orig]..csc.col_ptr[col_orig + 1] {
-                let r = csc.row_idx[p_idx];
-                x[r] = csc.values[p_idx];
-            }
-
-            for j in 0..k {
-                let pivot_row = p[j];
-                if x[pivot_row] != 0.0 {
-                    let y_j = x[pivot_row];
-                    for idx in l_col_ptr[j]..l_col_ptr[j + 1] {
-                        let r = l_row_idx[idx];
-                        x[r] -= y_j * l_values[idx];
-                    }
-                }
-            }
-
-            let mut pivot = usize::MAX;
-            let mut max_val = 0.0;
-            let mut nonzeros = Vec::new();
-            for r in 0..n {
-                if x[r] != 0.0 {
-                    nonzeros.push(r);
-                    if pinv[r] == usize::MAX && x[r].abs() > max_val {
-                        max_val = x[r].abs();
-                        pivot = r;
-                    }
-                }
-            }
-            if max_val <= tolerance || max_abs_a == 0.0 {
-                return Err(SolveError::Singular { pivot_row: k });
-            }
-
-            p[k] = pivot;
-            pinv[pivot] = k;
-            let pivot_val = x[pivot];
-            u_col_ptr[k] = u_row_idx.len();
-            l_col_ptr[k] = l_row_idx.len();
-
-            for &r in &nonzeros {
-                let v = x[r];
-                x[r] = 0.0;
-                if v != 0.0 {
-                    if pinv[r] <= k {
-                        u_row_idx.push(r);
-                        u_values.push(v);
-                    } else {
-                        l_row_idx.push(r);
-                        l_values.push(v / pivot_val);
-                    }
-                }
-            }
-            u_col_ptr[k + 1] = u_row_idx.len();
-            l_col_ptr[k + 1] = l_row_idx.len();
-        }
-
-        Ok(SparseLu {
-            n,
-            l_col_ptr,
-            l_row_idx,
-            l_values,
-            u_col_ptr,
-            u_row_idx,
-            u_values,
-            p,
-            q: q.clone(),
-            pinv,
-            qinv: sym.pinv.clone(),
-        })
-    }
-
-    pub fn refactor(&mut self, a: &SparseMatrix) -> Result<(), SolveError> {
-        let n = self.n;
-        let csc = a.to_csc();
-        let mut x = vec![0.0; n];
-
-        let mut max_abs_a = 0.0;
-        for &v in &csc.values {
-            if v.abs() > max_abs_a {
-                max_abs_a = v.abs();
-            }
-        }
-        let tolerance = max_abs_a * n as f64 * f64::EPSILON;
-
-        self.l_values.clear();
-        self.u_values.clear();
-
-        for k in 0..n {
-            let col_orig = self.q[k];
-            for p_idx in csc.col_ptr[col_orig]..csc.col_ptr[col_orig + 1] {
-                let r = csc.row_idx[p_idx];
-                x[r] = csc.values[p_idx];
-            }
-            for j in 0..k {
-                let pivot_row = self.p[j];
-                if x[pivot_row] != 0.0 {
-                    let y_j = x[pivot_row];
-                    for idx in self.l_col_ptr[j]..self.l_col_ptr[j + 1] {
-                        let r = self.l_row_idx[idx];
-                        x[r] -= y_j * self.l_values[idx];
-                    }
-                }
-            }
-
-            let pivot = self.p[k];
-            let pivot_val = x[pivot];
-            if pivot_val.abs() <= tolerance || max_abs_a == 0.0 {
-                return Err(SolveError::Singular { pivot_row: k });
-            }
-
-            for idx in self.u_col_ptr[k]..self.u_col_ptr[k + 1] {
-                let r = self.u_row_idx[idx];
-                self.u_values.push(x[r]);
-                x[r] = 0.0;
-            }
-            for idx in self.l_col_ptr[k]..self.l_col_ptr[k + 1] {
-                let r = self.l_row_idx[idx];
-                self.l_values.push(x[r] / pivot_val);
-                x[r] = 0.0;
-            }
-
-            for v in x.iter_mut() {
-                *v = 0.0;
-            }
-        }
-        Ok(())
-    }
-
-    pub fn solve(&self, b: &[f64]) -> Result<Vec<f64>, SolveError> {
-        if b.len() != self.n {
-            return Err(SolveError::DimensionMismatch {
-                expected: self.n,
-                got: b.len(),
-            });
-        }
-
-        let mut z = vec![0.0; self.n];
-        let mut b_copy = b.to_vec();
-
-        for k in 0..self.n {
-            let zk = b_copy[self.p[k]];
-            z[k] = zk;
-            for idx in self.l_col_ptr[k]..self.l_col_ptr[k + 1] {
-                let r = self.l_row_idx[idx];
-                b_copy[r] -= zk * self.l_values[idx];
-            }
-        }
-
-        let mut y = vec![0.0; self.n];
-        for k in (0..self.n).rev() {
-            let mut piv = 0.0;
-            for idx in self.u_col_ptr[k]..self.u_col_ptr[k + 1] {
-                let r = self.u_row_idx[idx];
-                if r == self.p[k] {
-                    piv = self.u_values[idx];
-                    break;
-                }
-            }
-            let y_val = z[k] / piv;
-            y[k] = y_val;
-            for idx in self.u_col_ptr[k]..self.u_col_ptr[k + 1] {
-                let r = self.u_row_idx[idx];
-                if r != self.p[k] {
-                    let i = self.pinv[r];
-                    z[i] -= y_val * self.u_values[idx];
-                }
-            }
-        }
-
-        let mut x = vec![0.0; self.n];
-        for k in 0..self.n {
-            x[self.q[k]] = y[k];
-        }
-        Ok(x)
+        m.reset(2, 2);
+        assert_eq!((m.rows, m.cols), (2, 2));
+        m.add(0, 0, 1.0);
+        m.add(1, 1, 2.0);
+        m.to_csc_into(&mut csc, &mut scratch);
+        assert_eq!(csc.n, 2);
+        assert_eq!(csc.col_ptr, [0, 1, 2]);
+        assert_eq!(csc.row_idx, [0, 1]);
+        assert_eq!(csc.values, [1.0, 2.0]);
     }
 }

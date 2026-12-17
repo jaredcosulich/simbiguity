@@ -3,6 +3,7 @@
 //! matrix", never the matrix itself, which is why it suits a grid.
 
 use alloc::vec;
+use alloc::vec::Vec;
 use simbiguity_math::{float, F64x2};
 
 /// How a solve went: shown to learners and checked by tests.
@@ -15,6 +16,104 @@ pub struct SolveStats {
     pub residual: f64,
     /// Whether the residual reached the tolerance.
     pub converged: bool,
+}
+
+/// Reusable scratch vectors for conjugate gradient iterations.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct CgScratch {
+    /// Residual vector.
+    pub r: Vec<f64>,
+    /// Preconditioned vector.
+    pub z: Vec<f64>,
+    /// Search direction.
+    pub s: Vec<f64>,
+    /// Matrix product.
+    pub q: Vec<f64>,
+}
+
+impl CgScratch {
+    /// Allocates scratch buffers for a system of size `n`.
+    pub fn new(n: usize) -> Self {
+        Self {
+            r: vec![0.0; n],
+            z: vec![0.0; n],
+            s: vec![0.0; n],
+            q: vec![0.0; n],
+        }
+    }
+
+    /// Ensures scratch buffers have at least length `n`.
+    pub fn ensure(&mut self, n: usize) {
+        if self.r.len() < n {
+            self.r.resize(n, 0.0);
+            self.z.resize(n, 0.0);
+            self.s.resize(n, 0.0);
+            self.q.resize(n, 0.0);
+        }
+    }
+}
+
+/// Solves `A x = b` using conjugate gradient with preallocated scratch buffers.
+#[allow(clippy::needless_range_loop)]
+pub fn conjugate_gradient_with_scratch(
+    apply: impl Fn(&[f64], &mut [f64]),
+    precondition: impl Fn(&[f64], &mut [f64]),
+    b: &[f64],
+    x: &mut [f64],
+    tolerance: f64,
+    max_iterations: u32,
+    scratch: &mut CgScratch,
+) -> SolveStats {
+    let n = b.len();
+    scratch.ensure(n);
+    let r = &mut scratch.r[..n];
+    apply(x, r);
+    sub_in_place(r, b);
+    let mut residual = max_abs(r);
+    if residual <= tolerance {
+        return SolveStats {
+            iterations: 0,
+            residual,
+            converged: true,
+        };
+    }
+    let z = &mut scratch.z[..n];
+    precondition(r, z);
+    scratch.s[..n].copy_from_slice(z);
+    let s = &mut scratch.s[..n];
+    let mut sigma = dot(z, r);
+    let q = &mut scratch.q[..n];
+    for it in 1..=max_iterations {
+        apply(s, q);
+        let sq = dot(s, q);
+        if sq.is_nan() || sq <= 0.0 {
+            // The direction carries no energy: nothing more to gain.
+            return SolveStats {
+                iterations: it,
+                residual,
+                converged: residual <= tolerance,
+            };
+        }
+        let alpha = sigma / sq;
+        residual = axpy_pair_and_max_abs(x, s, r, q, alpha);
+        if residual <= tolerance {
+            return SolveStats {
+                iterations: it,
+                residual,
+                converged: true,
+            };
+        }
+        precondition(r, z);
+        let sigma_new = dot(z, r);
+        let beta = sigma_new / sigma;
+        sigma = sigma_new;
+        update_direction(s, z, beta);
+    }
+    SolveStats {
+        iterations: max_iterations,
+        residual,
+        converged: false,
+    }
 }
 
 /// Solves `A x = b` for a symmetric positive (semi-)definite `A` given only
@@ -36,54 +135,16 @@ pub fn conjugate_gradient(
     tolerance: f64,
     max_iterations: u32,
 ) -> SolveStats {
-    let n = b.len();
-    let mut r = vec![0.0; n];
-    apply(x, &mut r);
-    sub_in_place(&mut r, b);
-    let mut residual = max_abs(&r);
-    if residual <= tolerance {
-        return SolveStats {
-            iterations: 0,
-            residual,
-            converged: true,
-        };
-    }
-    let mut z = vec![0.0; n];
-    precondition(&r, &mut z);
-    let mut s = z.clone();
-    let mut sigma = dot(&z, &r);
-    let mut q = vec![0.0; n];
-    for it in 1..=max_iterations {
-        apply(&s, &mut q);
-        let sq = dot(&s, &q);
-        if sq.is_nan() || sq <= 0.0 {
-            // The direction carries no energy: nothing more to gain.
-            return SolveStats {
-                iterations: it,
-                residual,
-                converged: residual <= tolerance,
-            };
-        }
-        let alpha = sigma / sq;
-        residual = axpy_pair_and_max_abs(x, &s, &mut r, &q, alpha);
-        if residual <= tolerance {
-            return SolveStats {
-                iterations: it,
-                residual,
-                converged: true,
-            };
-        }
-        precondition(&r, &mut z);
-        let sigma_new = dot(&z, &r);
-        let beta = sigma_new / sigma;
-        sigma = sigma_new;
-        update_direction(&mut s, &z, beta);
-    }
-    SolveStats {
-        iterations: max_iterations,
-        residual,
-        converged: false,
-    }
+    let mut scratch = CgScratch::new(b.len());
+    conjugate_gradient_with_scratch(
+        apply,
+        precondition,
+        b,
+        x,
+        tolerance,
+        max_iterations,
+        &mut scratch,
+    )
 }
 
 /// Scalar reference twin of [`conjugate_gradient`], used by bit-identity tests
@@ -366,13 +427,27 @@ mod tests {
         let rhs: alloc::vec::Vec<f64> = (0..13).map(|i| ((i as f64) * 0.37).sin()).collect();
         let mut x_simd = vec![0.0; 13];
         let mut x_scal = vec![0.0; 13];
+        let mut x_scratch = vec![0.0; 13];
+        let mut scratch = CgScratch::new(13);
         let s_simd = conjugate_gradient(apply, identity, &rhs, &mut x_simd, 1e-12, 50);
         let s_scal = conjugate_gradient_scalar(apply, identity, &rhs, &mut x_scal, 1e-12, 50);
+        let s_scratch = conjugate_gradient_with_scratch(
+            apply,
+            identity,
+            &rhs,
+            &mut x_scratch,
+            1e-12,
+            50,
+            &mut scratch,
+        );
         assert_eq!(s_simd.iterations, s_scal.iterations);
         assert_eq!(s_simd.converged, s_scal.converged);
         assert_eq!(s_simd.residual.to_bits(), s_scal.residual.to_bits());
-        for (a, b) in x_simd.iter().zip(&x_scal) {
+        assert_eq!(s_scratch.iterations, s_simd.iterations);
+        assert_eq!(s_scratch.residual.to_bits(), s_simd.residual.to_bits());
+        for ((a, b), c) in x_simd.iter().zip(&x_scal).zip(&x_scratch) {
             assert_eq!(a.to_bits(), b.to_bits());
+            assert_eq!(a.to_bits(), c.to_bits());
         }
     }
 }

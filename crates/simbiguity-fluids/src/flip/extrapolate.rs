@@ -97,21 +97,27 @@ fn extrapolate_layer(
 }
 
 /// Extends `field` (component `a`) from its `valid` faces into the others,
-/// a layer at a time: each invalid face next to a valid one becomes the
-/// average of its valid neighbours. Faces held fixed by a wall are left
-/// for [`Grid::impose`].
-pub(super) fn extrapolate(grid: &Grid, a: usize, field: &mut [f64], mut valid: Vec<bool>) {
+/// reusing scratch buffers `valid`, `next` and `out` so no allocations occur.
+pub(super) fn extrapolate_with_scratch(
+    grid: &Grid,
+    a: usize,
+    field: &mut [f64],
+    valid: &mut [bool],
+    next: &mut [bool],
+    out: &mut [f64],
+) {
     let d = grid.face_dims(a);
     let kinds = grid.face_kinds(a);
-    let Some((lo, hi)) = valid_face_bounds(grid, a, &valid, EXTRAPOLATION_LAYERS) else {
+    let flen = kinds.len();
+    let Some((lo, hi)) = valid_face_bounds(grid, a, &valid[..flen], EXTRAPOLATION_LAYERS) else {
         field.fill(0.0);
         return;
     };
 
-    let mut next = valid.clone();
-    let mut out = field.to_vec();
+    next[..flen].copy_from_slice(&valid[..flen]);
+    out[..flen].copy_from_slice(field);
     for _ in 0..EXTRAPOLATION_LAYERS {
-        let changed = extrapolate_layer(d, kinds, lo, hi, field, &valid, &mut out, &mut next);
+        let changed = extrapolate_layer(d, kinds, lo, hi, field, &valid[..flen], out, next);
         for k in lo[2]..hi[2] {
             for j in lo[1]..hi[1] {
                 let row = d[0] * (j + d[1] * k);
@@ -124,11 +130,23 @@ pub(super) fn extrapolate(grid: &Grid, a: usize, field: &mut [f64], mut valid: V
         }
     }
     // Anything still unreached is still air: no velocity.
-    for (v, ok) in field.iter_mut().zip(&valid) {
+    for (v, ok) in field.iter_mut().zip(&valid[..flen]) {
         if !ok {
             *v = 0.0;
         }
     }
+}
+
+/// Extends `field` (component `a`) from its `valid` faces into the others,
+/// a layer at a time: each invalid face next to a valid one becomes the
+/// average of its valid neighbours. Faces held fixed by a wall are left
+/// for [`Grid::impose`].
+#[allow(dead_code)]
+pub(super) fn extrapolate(grid: &Grid, a: usize, field: &mut [f64], mut valid: Vec<bool>) {
+    let flen = valid.len();
+    let mut next = vec![false; flen];
+    let mut out = vec![0.0; flen];
+    extrapolate_with_scratch(grid, a, field, &mut valid, &mut next, &mut out);
 }
 
 /// Whether face `ijk` of component `a` borders at least one cell marked `true`
@@ -146,17 +164,30 @@ pub(super) fn face_touches_mask(grid: &Grid, mask: &[bool], a: usize, ijk: [usiz
     below || above
 }
 
+/// Fills `valid` for faces of component `a` with water on at least one side.
+pub(super) fn fill_faces_touching_liquid(
+    grid: &Grid,
+    liquid: &[bool],
+    a: usize,
+    valid: &mut [bool],
+) {
+    let count = grid.face_kinds(a).len();
+    if !grid.active(a) {
+        valid[..count].fill(false);
+        return;
+    }
+    for (f, v) in valid[..count].iter_mut().enumerate() {
+        *v = face_touches_mask(grid, liquid, a, grid.face_ijk(a, f));
+    }
+}
+
 /// Faces of component `a` with water on at least one side: the faces the
 /// pressure solve actually set. `liquid` marks the water cells.
+#[allow(dead_code)]
 pub(super) fn faces_touching_liquid(grid: &Grid, liquid: &[bool], a: usize) -> Vec<bool> {
     let d = grid.face_dims(a);
     let mut valid = vec![false; d[0] * d[1] * d[2]];
-    if !grid.active(a) {
-        return valid;
-    }
-    for (f, v) in valid.iter_mut().enumerate() {
-        *v = face_touches_mask(grid, liquid, a, grid.face_ijk(a, f));
-    }
+    fill_faces_touching_liquid(grid, liquid, a, &mut valid);
     valid
 }
 

@@ -13,6 +13,7 @@ use alloc::vec::Vec;
 use crate::grid::{Boundaries, Boundary, Grid};
 
 /// A compact sub-grid packed from the active liquid region of a full [`Grid`].
+#[allow(dead_code)]
 pub(super) struct SparseDomain {
     /// Lower corner `[i, j, k]` of the sub-grid inside the full grid.
     pub(super) lo: [usize; 3],
@@ -52,6 +53,7 @@ pub(super) fn active_bounds(grid: &Grid, liquid: &[bool]) -> Option<([usize; 3],
 /// Pads an inclusive liquid box `(lo, hi)` by 1 cell on every active side,
 /// clamped to `grid.dims()`, ensuring x and y are at least 2 cells wide so a
 /// valid sub-[`Grid`] can be constructed. Returns half-open `(sub_lo, sub_hi)`.
+#[allow(dead_code)]
 pub(super) fn padded_subgrid_range(
     grid: &Grid,
     lo: [usize; 3],
@@ -84,6 +86,7 @@ pub(super) fn padded_subgrid_range(
 /// Computes the outer [`Boundaries`] of the sub-grid `[sub_lo, sub_hi)`:
 /// faces touching the full box's wall keep the full box's boundary condition,
 /// while interior cuts become [`Boundary::Open`] (air at `φ = 0`).
+#[allow(dead_code)]
 pub(super) fn subgrid_boundaries(
     grid: &Grid,
     sub_lo: [usize; 3],
@@ -113,6 +116,7 @@ impl SparseDomain {
     /// when the box is non-periodic and the padded sub-grid covers less than
     /// half the full grid. Returns `None` if solving on the full grid is better.
     #[allow(clippy::too_many_arguments)]
+    #[allow(dead_code)]
     pub(super) fn pack(
         grid: &Grid,
         lo: [usize; 3],
@@ -210,6 +214,7 @@ impl SparseDomain {
 
     /// Scatters the solved pressure and updated face velocities back into the
     /// full grid and re-imposes outer wall boundary conditions.
+    #[allow(dead_code)]
     pub(super) fn scatter_back(
         &self,
         full_grid: &Grid,

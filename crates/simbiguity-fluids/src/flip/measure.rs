@@ -2,6 +2,7 @@
 //! depth, its pressure, its speed and energy, and where its surface is.
 //! These read the simulation and never change it.
 
+use alloc::vec;
 use alloc::vec::Vec;
 use simbiguity_math::float;
 
@@ -137,6 +138,18 @@ impl Liquid {
         ke
     }
 
+    /// Computes the level set into `out` using `scratch_counts` without allocating.
+    pub fn level_into(&self, out: &mut [f64], scratch_counts: &mut [usize]) {
+        compute_level_into(
+            &self.grid,
+            &self.state.particles,
+            &self.state.interior,
+            self.particles_per_cell(),
+            out,
+            scratch_counts,
+        );
+    }
+
     /// Where the surface is, one number per cell: `½ − f`, where `f` is how
     /// full the cell is: `1` for deep interior cells, or the particles counted
     /// in it over the number a full cell holds, at most 1. Negative in the
@@ -144,15 +157,11 @@ impl Liquid {
     /// above it (+½) the level crosses zero exactly on the face between
     /// them, which is where the surface of a full cell is.
     pub fn level(&self) -> Vec<f64> {
-        transfer::fill_fractions_narrow_band(
-            &self.grid,
-            &self.state.particles,
-            &self.state.interior,
-            self.particles_per_cell(),
-        )
-        .iter()
-        .map(|f| 0.5 - f)
-        .collect()
+        let cells = self.grid.cell_count();
+        let mut out = vec![0.0; cells];
+        let mut counts = vec![0usize; cells];
+        self.level_into(&mut out, &mut counts);
+        out
     }
 
     /// How crowded each cell is, 1 meaning the fill density: the
@@ -160,6 +169,28 @@ impl Liquid {
     /// particles a full cell holds.
     pub fn crowding(&self) -> Vec<f64> {
         transfer::crowding(&self.grid, &self.state.particles, self.particles_per_cell())
+    }
+}
+
+/// Computes the level set into `out` using `scratch_counts` without allocating.
+pub(super) fn compute_level_into(
+    grid: &crate::grid::Grid,
+    particles: &[super::Particle],
+    interior: &[bool],
+    per_cell: usize,
+    out: &mut [f64],
+    scratch_counts: &mut [usize],
+) {
+    transfer::fill_fractions_narrow_band_into(
+        grid,
+        particles,
+        interior,
+        per_cell,
+        scratch_counts,
+        out,
+    );
+    for v in out.iter_mut() {
+        *v = 0.5 - *v;
     }
 }
 
@@ -245,5 +276,18 @@ mod tests {
         let l = pool();
         let c = l.crowding()[l.grid().cell(5, 1, 0)];
         assert!((c - 1.0).abs() < 0.3, "crowding {c}");
+    }
+
+    /// `level_into` writes the same per-cell level values as `level` into
+    /// caller-owned buffers without reallocating them across repeated calls.
+    #[test]
+    fn level_into_matches_level_and_reuses_buffers() {
+        let l = pool();
+        let expected = l.level();
+        let cells = l.grid().cell_count();
+        let mut out = alloc::vec![99.0; cells];
+        let mut counts = alloc::vec![7usize; cells];
+        l.level_into(&mut out, &mut counts);
+        assert_eq!(out, expected);
     }
 }

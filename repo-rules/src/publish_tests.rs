@@ -448,6 +448,42 @@ fn cargo_package_workspace_verifies() {
     );
 }
 
+/// The `native` release job cross-builds C libraries on four runners, and two
+/// details decide whether it works anywhere but Linux. `rust-toolchain.toml`
+/// pins the compiler, so the cross target must be added to *that* toolchain
+/// (`rustup target add` inside the repo), not to `stable`. Without it the
+/// x86_64 macOS build fails with "can't find crate for `core`". Windows git
+/// checks text out with CRLF line endings, which makes every generated C
+/// header look out of date, so the job turns that conversion off before
+/// checkout. Finally, the job can be re-run for an existing tag by hand
+/// (`workflow_dispatch`), so a fix can rebuild a release's missing archives.
+#[test]
+fn release_native_job_targets_the_pinned_toolchain_with_lf_checkouts() {
+    let root = repo_root();
+    let release =
+        fs::read_to_string(root.join(".github/workflows/release.yml")).expect("read release.yml");
+    let native = release
+        .split("\n  native:\n")
+        .nth(1)
+        .expect("release.yml has a native job");
+    let mut failures = Vec::new();
+    if !native.contains("rustup target add ${{ matrix.target }}") {
+        failures.push("native job must add the matrix target to the pinned toolchain");
+    }
+    if native.contains("dtolnay/rust-toolchain") {
+        failures.push("native job must not install a second (stable) toolchain");
+    }
+    let autocrlf = native.find("git config --global core.autocrlf false");
+    let checkout = native.find("actions/checkout");
+    if !matches!((autocrlf, checkout), (Some(a), Some(c)) if a < c) {
+        failures.push("native job must disable core.autocrlf before checkout");
+    }
+    if !release.contains("workflow_dispatch:") {
+        failures.push("release.yml must allow re-running native builds for a tag");
+    }
+    assert!(failures.is_empty(), "native release job: {failures:?}");
+}
+
 /// Shared layer rules classify bridges, views, engines, and tools consistently
 /// and allow the umbrella crate to depend on the View layer.
 #[test]

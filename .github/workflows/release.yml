@@ -8,17 +8,26 @@
 #      uploaded and retries on HTTP 429, so re-running the job resumes safely).
 #   3. `native` builds cdylib + staticlib native C libraries with generated
 #      headers for Linux, macOS, and Windows and uploads per-platform zips.
+#
+# Run it by hand (workflow_dispatch) with an existing tag to rebuild and
+# re-upload only that release's native archives.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag whose native archives to rebuild (e.g. v0.4.0)"
+        required: true
 
 permissions:
   contents: write
 
 jobs:
   release:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -55,6 +64,11 @@ jobs:
 
   native:
     needs: release
+    # On a tag push, wait for the GitHub release to exist; by hand, the
+    # release already exists and `release` is skipped.
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.release.result == 'success') }}
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     strategy:
       fail-fast: false
       matrix:
@@ -69,10 +83,18 @@ jobs:
             target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
     steps:
+      # Windows git converts text to CRLF on checkout, which makes every
+      # generated C header compare as out of date.
+      - name: Keep LF line endings on checkout
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          ref: ${{ env.TAG }}
+      # rust-toolchain.toml pins the compiler; add the cross target to that
+      # toolchain (rustup installs it on first use inside the repo).
+      - name: Add the build target to the pinned toolchain
+        shell: bash
+        run: rustup target add ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
       - name: Check generated C headers are up to date
         run: cargo test -p repo-rules bridge_headers
@@ -87,9 +109,9 @@ jobs:
         run: sh scripts/native-smoke.sh
       - name: Package native release archive
         shell: bash
-        run: sh scripts/package-native.sh "${GITHUB_REF_NAME}" "${{ matrix.target }}"
+        run: sh scripts/package-native.sh "${TAG}" "${{ matrix.target }}"
       - name: Upload native release archive
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${GITHUB_REF_NAME}" dist/simbiguity-native-*.zip --clobber
+        run: gh release upload "${TAG}" dist/simbiguity-native-*.zip --clobber

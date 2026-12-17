@@ -45,12 +45,23 @@ export function syncControls(doc, state) {
   for (const btn of doc.querySelectorAll("[data-preset]")) {
     btn.setAttribute("aria-pressed", String(btn.dataset.preset === d.preset));
   }
+  for (const btn of doc.querySelectorAll("[data-gpu-res]")) {
+    if (btn.dataset?.gpuRes === undefined) continue;
+    btn.setAttribute("aria-pressed", String(Number(btn.dataset.gpuRes) === Number(state.gpuRes || 1024)));
+  }
+  const compareBtn = doc.getElementById("compare-toggle");
+  if (compareBtn) compareBtn.setAttribute("aria-pressed", String(Boolean(state.compare)));
+  const simCpuBtn = doc.getElementById("sim-cpu-toggle");
+  if (simCpuBtn) simCpuBtn.setAttribute("aria-pressed", String(state.simMode === "cpu"));
 }
 
 /**
  * Wires every slider, preset button, weather toggle and reset button in `doc`.
  */
-export function bindControls(doc, { onPatch, onPreset, onToggleWeather, onReset }) {
+export function bindControls(
+  doc,
+  { onPatch, onPreset, onToggleWeather, onReset, onGpuRes = null, onToggleCompare = null, onToggleCpu = null },
+) {
   const bindSlider = (id, toPatch) => {
     const el = doc.getElementById(id);
     if (el) el.addEventListener("input", (e) => onPatch(toPatch(Number(e.target.value))));
@@ -72,4 +83,16 @@ export function bindControls(doc, { onPatch, onPreset, onToggleWeather, onReset 
 
   const resetBtn = doc.getElementById("reset");
   if (resetBtn) resetBtn.addEventListener("click", () => onReset());
+
+  for (const btn of doc.querySelectorAll("[data-gpu-res]")) {
+    if (btn.dataset?.gpuRes === undefined) continue;
+    btn.addEventListener("click", () => {
+      const res = Number.parseInt(btn.dataset.gpuRes, 10);
+      if (Number.isFinite(res)) onGpuRes?.(res);
+    });
+  }
+  const compareBtn = doc.getElementById("compare-toggle");
+  if (compareBtn) compareBtn.addEventListener("click", () => onToggleCompare?.());
+  const simCpuBtn = doc.getElementById("sim-cpu-toggle");
+  if (simCpuBtn) simCpuBtn.addEventListener("click", () => onToggleCpu?.());
 }

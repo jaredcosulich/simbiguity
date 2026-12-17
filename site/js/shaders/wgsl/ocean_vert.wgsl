@@ -104,7 +104,9 @@ fn vs_main(in: VsIn) -> VsOut {
   let half_n = u.u_terrainRing.w;
   let levels = max(i32(round(u.u_terrainAtlas.z)), 1);
   let level = i32(round(u.u_terrainAtlas.w));
-  let n_i = max(i32(round(u.u_oceanCascade.w)), 4);
+  let atlas_dims = textureDimensions(t_heightMap);
+  let tex_n = i32(atlas_dims.y / 2u);
+  let n_i = select(max(i32(round(u.u_oceanCascade.w)), 4), tex_n, tex_n >= 4);
   let n_f = f32(n_i);
 
   let rel_xz = u.u_terrainRing.xy + vec2<f32>(f32(ix), f32(iz)) * spacing;

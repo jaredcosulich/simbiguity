@@ -3,6 +3,7 @@
 
 import { copyForPreset } from "./copy.js";
 import { readoutTextFor } from "./format.js";
+import { createWildfireGpuBridge } from "./gpu-compute.js";
 import { hashFromState, stateFromHash } from "./state.js";
 
 export const SIM_DT_S = 1.0;
@@ -32,7 +33,7 @@ export function applyWildfireTool(api, tool, world, prev) {
 
 /**
  * Creates the wildfire demo controller coordinating WASM physics stepping,
- * WebGL2 rendering, URL hash synchronization, and UI controls.
+ * WebGL2/WebGPU rendering, URL hash synchronization, and UI controls.
  */
 export function createWildfireController({
   api,
@@ -40,6 +41,8 @@ export function createWildfireController({
   tabs,
   sceneCopy,
   readouts,
+  exec = null,
+  gpuCtx = null,
   doc = document,
   win = window,
   perf = performance,
@@ -51,6 +54,7 @@ export function createWildfireController({
   let lastFrameTs = null;
   let simAccum = 0;
   let controls = null;
+  const gpuBridge = createWildfireGpuBridge({ doc, exec, gpuCtx, onAfterSync: () => draw() });
 
   const syncUrl = () => win.history.replaceState(null, "", hashFromState(state));
 
@@ -58,6 +62,7 @@ export function createWildfireController({
     if (!snapshot) return;
     viewport.render(win.devicePixelRatio || 1);
     readouts.show(readoutTextFor(snapshot.readouts, lastStepMs));
+    gpuBridge.updateBadge(snapshot, lastStepMs);
   };
 
   const build = () => {
@@ -73,6 +78,7 @@ export function createWildfireController({
     lastStepMs = (perf.now() - t0) / warmSteps;
     simAccum = 0;
     draw();
+    gpuBridge.syncFromSnapshot(snapshot, lastStepMs);
     if (doc.body?.dataset) doc.body.dataset.ready = "true";
   };
 
@@ -86,6 +92,7 @@ export function createWildfireController({
         simAccum -= steps * SIM_DT_S;
         const t0 = perf.now();
         snapshot = api.step(steps, SIM_DT_S);
+        gpuBridge.stepWithSnapshot(snapshot);
         lastStepMs = (perf.now() - t0) / steps;
         draw();
       }

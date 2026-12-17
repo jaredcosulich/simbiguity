@@ -444,7 +444,19 @@
         "site/js/gl-bindings.test.js::__file_root__",
         "site/js/webgl2-dispatch.js::__file_root__",
         "site/js/webgl2-executor.js::__file_root__",
-        "site/js/webgl2-executor.test.js::__file_root__"
+        "site/js/webgl2-executor.test.js::__file_root__",
+        "site/js/webgpu-executor.js::WebGPUExecutor",
+        "site/js/webgpu-executor.test.js::__file_root__",
+        "site/js/wgpu-bindgroups.js::recordWgpuDraw",
+        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
+        "site/js/wgpu-dispatch.js::requireUploadedTexture",
+        "site/js/wgpu-pipelines.js::getOrCompileModule",
+        "site/js/wgpu-pipelines.js::getOrCreatePipeline",
+        "site/js/wgpu-uniforms.js::writeUniformF32",
+        "site/js/wgpu-uniforms.js::writeUniformLights",
+        "site/js/wgpu-uniforms.js::writeUniformMat4",
+        "site/js/wgpu-uniforms.js::writeUniformVec4",
+        "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [],
       "name": "CommandBufferError"
@@ -460,10 +472,15 @@
     "site/js/command-decode.js::UNIFORMS": {
       "filePath": "site/js/command-decode.js",
       "importedBy": [
+        "site/demos/sea/gpu-compute.js::OCEAN_SCALE_SLOT",
+        "site/demos/sea/gpu-compute.test.js::__file_root__",
         "site/js/command-decode.test.js::__file_root__",
         "site/js/gl-setup.js::finishProgram",
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-executor.test.js::__file_root__"
+        "site/js/webgl2-executor.test.js::__file_root__",
+        "site/js/wgpu-uniforms.js::__file_root__",
+        "site/js/wgpu-uniforms.js::buildLayout",
+        "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [],
       "name": "UNIFORMS"
@@ -472,6 +489,7 @@
       "filePath": "site/js/command-decode.js",
       "importedBy": [
         "site/demos/analogies/analogies.js::main",
+        "site/demos/sea/gpu-compute.test.js::__file_root__",
         "site/js/command-decode.test.js::__file_root__",
         "site/js/gl-bindings.js::bindShadowTarget",
         "site/js/gl-bindings.js::bindTexturesSlot",
@@ -479,7 +497,16 @@
         "site/js/gl-bindings.test.js::__file_root__",
         "site/js/gl-setup.js::__file_root__",
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-executor.js::__file_root__"
+        "site/js/webgl2-executor.js::__file_root__",
+        "site/js/webgpu-executor.js::__file_root__",
+        "site/js/webgpu-executor.test.js::__file_root__",
+        "site/js/wgpu-dispatch.js::__file_root__",
+        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
+        "site/js/wgpu-resources.js::createNeutralResources",
+        "site/js/wgpu-resources.js::createWgpuTarget",
+        "site/js/wgpu-uniforms.js::buildLayout",
+        "site/js/wgpu-uniforms.js::writeUniformLights",
+        "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [],
       "name": "__file_root__"
@@ -487,9 +514,11 @@
     "site/js/command-decode.js::decodeCommands": {
       "filePath": "site/js/command-decode.js",
       "importedBy": [
+        "site/demos/sea/gpu-compute.js::extractOceanScale",
         "site/js/command-decode.test.js::__file_root__",
         "site/js/webgl2-executor.js::beginFrame",
-        "site/js/webgl2-executor.test.js::__file_root__"
+        "site/js/webgl2-executor.test.js::__file_root__",
+        "site/js/webgpu-executor.js::runExecutorFrame"
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
@@ -934,16 +963,15 @@
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/frame-pacer.js::FrameHistogram"
+        "site/js/frame-pacer.js::FrameHistogram",
+        "site/js/frame-pacer.js::isValidDuration",
+        "site/js/frame-pacer.js::summarizeHistogram"
       ],
       "name": "FramePacer"
     },
     "site/js/frame-pacer.js::GpuTimer": {
       "filePath": "site/js/frame-pacer.js",
-      "importedBy": [
-        "site/js/frame-pacer.test.js::__file_root__",
-        "site/js/webgl2-executor.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "GpuTimer"
     },
@@ -951,9 +979,12 @@
       "filePath": "site/js/frame-pacer.js",
       "importedBy": [
         "site/js/frame-pacer.test.js::__file_root__",
-        "site/js/webgl2-executor.js::__file_root__"
+        "site/js/webgl2-executor.js::__file_root__",
+        "site/js/webgpu-executor.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/js/gpu-timer.js::GpuTimer"
+      ],
       "name": "__file_root__"
     },
     "site/js/frame-pacer.js::isValidDuration": {
@@ -991,7 +1022,9 @@
         "site/js/frame-pacer.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/js/frame-pacer.js::publishPacerProbe"
+      ],
       "name": "startFrameLoop"
     },
     "site/js/frame-pacer.js::summarizeHistogram": {
@@ -1009,9 +1042,11 @@
       "imports": [
         "site/js/frame-pacer.js::FrameHistogram",
         "site/js/frame-pacer.js::FramePacer",
-        "site/js/frame-pacer.js::GpuTimer",
         "site/js/frame-pacer.js::__file_root__",
-        "site/js/frame-pacer.js::startFrameLoop"
+        "site/js/frame-pacer.js::isValidDuration",
+        "site/js/frame-pacer.js::publishPacerProbe",
+        "site/js/frame-pacer.js::startFrameLoop",
+        "site/js/frame-pacer.js::summarizeHistogram"
       ],
       "name": "__file_root__"
     },
@@ -2009,6 +2044,507 @@
       ],
       "name": "__file_root__"
     },
+    "site/js/gpu-canvas-presenter.js::GpuCanvasPresenter": {
+      "filePath": "site/js/gpu-canvas-presenter.js",
+      "importedBy": [
+        "site/demos/patterns/gpu-compute.js::initPatternsGpu",
+        "site/js/gpu-sim-engines.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "GpuCanvasPresenter"
+    },
+    "site/js/gpu-canvas-presenter.js::__file_root__": {
+      "filePath": "site/js/gpu-canvas-presenter.js",
+      "importedBy": [
+        "site/js/gpu-sim-engines.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/gpu-caustics-sim.js::GpuCausticsSim": {
+      "filePath": "site/js/gpu-caustics-sim.js",
+      "importedBy": [
+        "site/demos/caustics/gpu-compute.js::__file_root__",
+        "site/demos/caustics/gpu-compute.js::createCausticsGpuBridge",
+        "site/js/gpu-sim-engines.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gpu-caustics-sim.js::STAGE_COMPUTE",
+        "site/js/gpu-caustics-sim.js::packCausticsUniforms",
+        "site/js/gpu-sim-buffers.js::GPU_SIM_SHADERS",
+        "site/js/gpu-sim-buffers.js::dispatchCount2d"
+      ],
+      "name": "GpuCausticsSim"
+    },
+    "site/js/gpu-caustics-sim.js::STAGE_COMPUTE": {
+      "filePath": "site/js/gpu-caustics-sim.js",
+      "importedBy": [
+        "site/js/gpu-caustics-sim.js::GpuCausticsSim"
+      ],
+      "imports": [],
+      "name": "STAGE_COMPUTE"
+    },
+    "site/js/gpu-caustics-sim.js::__file_root__": {
+      "filePath": "site/js/gpu-caustics-sim.js",
+      "importedBy": [
+        "site/js/gpu-sim-engines.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/gpu-caustics-sim.js::packCausticsUniforms": {
+      "filePath": "site/js/gpu-caustics-sim.js",
+      "importedBy": [
+        "site/js/gpu-caustics-sim.js::GpuCausticsSim",
+        "site/js/gpu-sim-engines.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "packCausticsUniforms"
+    },
+    "site/js/gpu-ocean-sim.js::DEFAULT_CASCADE_SIZES": {
+      "filePath": "site/js/gpu-ocean-sim.js",
+      "importedBy": [
+        "site/js/gpu-sim-engines.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "DEFAULT_CASCADE_SIZES"
+    },
+    "site/js/gpu-ocean-sim.js::GpuOceanSim": {
+      "filePath": "site/js/gpu-ocean-sim.js",
+      "importedBy": [
+        "site/demos/sea/gpu-compute.js::__file_root__",
+        "site/demos/sea/gpu-compute.js::createSeaGpuBridge",
+        "site/js/gpu-sim-engines.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "GpuOceanSim"
+    },
+    "site/js/gpu-ocean-sim.js::STAGE_COMPUTE": {
+      "filePath": "site/js/gpu-ocean-sim.js",
+      "importedBy": [
+        "site/js/gpu-ocean-sim.js::createOceanPipelines"
+      ],
+      "imports": [],
+      "name": "STAGE_COMPUTE"
+    },
+    "site/js/gpu-ocean-sim.js::__file_root__": {
+      "filePath": "site/js/gpu-ocean-sim.js",
+      "importedBy": [
+        "site/js/gpu-sim-engines.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gpu-sim-buffers.js::GPU_SIM_SHADERS",
+        "site/js/gpu-sim-buffers.js::dispatchCount2d"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/gpu-ocean-sim.js::createOceanPipelines": {
+      "filePath": "site/js/gpu-ocean-sim.js",
+      "importedBy": [
+        "site/js/gpu-sim-engines.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gpu-ocean-sim.js::STAGE_COMPUTE"
+      ],
+      "name": "createOceanPipelines"
+    },
+    "site/js/gpu-ocean-sim.js::dispatchOceanGlobalFft": {
+      "filePath": "site/js/gpu-ocean-sim.js",
+      "importedBy": [
+        "site/js/gpu-sim-engines.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "dispatchOceanGlobalFft"
+    },
+    "site/js/gpu-ocean-sim.js::packOceanUniformData": {
+      "filePath": "site/js/gpu-ocean-sim.js",
+      "importedBy": [
+        "site/js/gpu-sim-engines.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "packOceanUniformData"
+    },
+    "site/js/gpu-reaction-diffusion-sim.js::GpuReactionDiffusionSim": {
+      "filePath": "site/js/gpu-reaction-diffusion-sim.js",
+      "importedBy": [
+        "site/demos/patterns/gpu-compute.js::initPatternsGpu",
+        "site/js/gpu-sim-engines.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gpu-reaction-diffusion-sim.js::STAGE_COMPUTE",
+        "site/js/gpu-sim-buffers.js::GPU_SIM_SHADERS",
+        "site/js/gpu-sim-buffers.js::dispatchCount2d"
+      ],
+      "name": "GpuReactionDiffusionSim"
+    },
+    "site/js/gpu-reaction-diffusion-sim.js::STAGE_COMPUTE": {
+      "filePath": "site/js/gpu-reaction-diffusion-sim.js",
+      "importedBy": [
+        "site/js/gpu-reaction-diffusion-sim.js::GpuReactionDiffusionSim"
+      ],
+      "imports": [],
+      "name": "STAGE_COMPUTE"
+    },
+    "site/js/gpu-reaction-diffusion-sim.js::__file_root__": {
+      "filePath": "site/js/gpu-reaction-diffusion-sim.js",
+      "importedBy": [
+        "site/js/gpu-sim-engines.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/gpu-shallow-water-sim.js::GpuShallowWaterSim": {
+      "filePath": "site/js/gpu-shallow-water-sim.js",
+      "importedBy": [
+        "site/demos/rivers/gpu-compute.js::createRiversGpuBridge",
+        "site/integration/gpu-sim-parity.test.js::__file_root__",
+        "site/js/gpu-sim-engines.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gpu-shallow-water-sim.js::STAGE_COMPUTE",
+        "site/js/gpu-sim-buffers.js::GPU_SIM_SHADERS",
+        "site/js/gpu-sim-buffers.js::dispatchCount2d"
+      ],
+      "name": "GpuShallowWaterSim"
+    },
+    "site/js/gpu-shallow-water-sim.js::STAGE_COMPUTE": {
+      "filePath": "site/js/gpu-shallow-water-sim.js",
+      "importedBy": [
+        "site/js/gpu-shallow-water-sim.js::GpuShallowWaterSim"
+      ],
+      "imports": [],
+      "name": "STAGE_COMPUTE"
+    },
+    "site/js/gpu-shallow-water-sim.js::__file_root__": {
+      "filePath": "site/js/gpu-shallow-water-sim.js",
+      "importedBy": [
+        "site/js/gpu-sim-engines.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/gpu-sim-browser-checks.test.js::__file_root__": {
+      "filePath": "site/js/gpu-sim-browser-checks.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/gpu-sim-parity/browser-checks.js::benchOcean1024",
+        "scripts/gpu-sim-parity/browser-checks.js::checkCausticsParity",
+        "scripts/gpu-sim-parity/browser-checks.js::checkOceanParity",
+        "scripts/gpu-sim-parity/browser-checks.js::checkReactionDiffusionParity",
+        "scripts/gpu-sim-parity/browser-checks.js::checkShallowWaterParity",
+        "scripts/gpu-sim-parity/browser-checks.js::checkWildfireParity",
+        "scripts/gpu-sim-parity/browser-checks.js::fetchF32Fixture",
+        "scripts/gpu-sim-parity/browser-checks.js::relRms",
+        "scripts/gpu-sim-parity/browser-checks.js::runAllGpuSimChecks"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/gpu-sim-buffers.js::DoubleBufferedBuffer": {
+      "filePath": "site/js/gpu-sim-buffers.js",
+      "importedBy": [
+        "site/js/gpu-sim-host.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "DoubleBufferedBuffer"
+    },
+    "site/js/gpu-sim-buffers.js::DoubleBufferedTexture": {
+      "filePath": "site/js/gpu-sim-buffers.js",
+      "importedBy": [
+        "site/js/gpu-sim-host.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gpu-sim-buffers.js::gpuTextureUsage"
+      ],
+      "name": "DoubleBufferedTexture"
+    },
+    "site/js/gpu-sim-buffers.js::GPU_SIM_SHADERS": {
+      "filePath": "site/js/gpu-sim-buffers.js",
+      "importedBy": [
+        "site/js/gpu-caustics-sim.js::GpuCausticsSim",
+        "site/js/gpu-ocean-sim.js::__file_root__",
+        "site/js/gpu-reaction-diffusion-sim.js::GpuReactionDiffusionSim",
+        "site/js/gpu-shallow-water-sim.js::GpuShallowWaterSim",
+        "site/js/gpu-wildfire-sim.js::GpuWildfireSim"
+      ],
+      "imports": [],
+      "name": "GPU_SIM_SHADERS"
+    },
+    "site/js/gpu-sim-buffers.js::__file_root__": {
+      "filePath": "site/js/gpu-sim-buffers.js",
+      "importedBy": [
+        "site/js/gpu-sim.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/gpu-sim-buffers.js::align4": {
+      "filePath": "site/js/gpu-sim-buffers.js",
+      "importedBy": [
+        "site/js/gpu-sim-host.js::__file_root__",
+        "site/js/gpu-sim-readback.js::readFloat32Buffer"
+      ],
+      "imports": [],
+      "name": "align4"
+    },
+    "site/js/gpu-sim-buffers.js::dispatchCount2d": {
+      "filePath": "site/js/gpu-sim-buffers.js",
+      "importedBy": [
+        "site/js/gpu-caustics-sim.js::GpuCausticsSim",
+        "site/js/gpu-ocean-sim.js::__file_root__",
+        "site/js/gpu-reaction-diffusion-sim.js::GpuReactionDiffusionSim",
+        "site/js/gpu-shallow-water-sim.js::GpuShallowWaterSim",
+        "site/js/gpu-wildfire-sim.js::GpuWildfireSim"
+      ],
+      "imports": [],
+      "name": "dispatchCount2d"
+    },
+    "site/js/gpu-sim-buffers.js::gpuBufferUsage": {
+      "filePath": "site/js/gpu-sim-buffers.js",
+      "importedBy": [
+        "site/js/gpu-sim-host.js::createTimestampResources",
+        "site/js/gpu-sim-readback.js::readFloat32Buffer",
+        "site/js/gpu-sim.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "gpuBufferUsage"
+    },
+    "site/js/gpu-sim-buffers.js::gpuMapReadMode": {
+      "filePath": "site/js/gpu-sim-buffers.js",
+      "importedBy": [
+        "site/js/gpu-sim-host.js::__file_root__",
+        "site/js/gpu-sim-readback.js::readFloat32Buffer",
+        "site/js/gpu-sim.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "gpuMapReadMode"
+    },
+    "site/js/gpu-sim-buffers.js::gpuTextureUsage": {
+      "filePath": "site/js/gpu-sim-buffers.js",
+      "importedBy": [
+        "site/js/gpu-sim-buffers.js::DoubleBufferedTexture",
+        "site/js/gpu-sim-host.js::__file_root__",
+        "site/js/gpu-sim.test.js::__file_root__",
+        "site/js/gpu-wildfire-sim.js::GpuWildfireSim"
+      ],
+      "imports": [],
+      "name": "gpuTextureUsage"
+    },
+    "site/js/gpu-sim-engines.js::__file_root__": {
+      "filePath": "site/js/gpu-sim-engines.js",
+      "importedBy": [
+        "site/js/gpu-sim.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gpu-canvas-presenter.js::__file_root__",
+        "site/js/gpu-caustics-sim.js::__file_root__",
+        "site/js/gpu-ocean-sim.js::__file_root__",
+        "site/js/gpu-reaction-diffusion-sim.js::__file_root__",
+        "site/js/gpu-shallow-water-sim.js::__file_root__",
+        "site/js/gpu-wildfire-sim.js::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/gpu-sim-engines.test.js::__file_root__": {
+      "filePath": "site/js/gpu-sim-engines.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/gpu-canvas-presenter.js::GpuCanvasPresenter",
+        "site/js/gpu-caustics-sim.js::GpuCausticsSim",
+        "site/js/gpu-caustics-sim.js::packCausticsUniforms",
+        "site/js/gpu-ocean-sim.js::DEFAULT_CASCADE_SIZES",
+        "site/js/gpu-ocean-sim.js::GpuOceanSim",
+        "site/js/gpu-ocean-sim.js::createOceanPipelines",
+        "site/js/gpu-ocean-sim.js::dispatchOceanGlobalFft",
+        "site/js/gpu-ocean-sim.js::packOceanUniformData",
+        "site/js/gpu-reaction-diffusion-sim.js::GpuReactionDiffusionSim",
+        "site/js/gpu-shallow-water-sim.js::GpuShallowWaterSim",
+        "site/js/gpu-sim-host.js::GpuSimHost",
+        "site/js/gpu-wildfire-sim.js::GpuWildfireSim"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/gpu-sim-host.js::GpuSimHost": {
+      "filePath": "site/js/gpu-sim-host.js",
+      "importedBy": [
+        "site/demos/caustics/gpu-compute.js::createCausticsGpuBridge",
+        "site/demos/patterns/gpu-compute.js::initPatternsGpu",
+        "site/demos/rivers/gpu-compute.js::createRiversGpuBridge",
+        "site/demos/sea/gpu-compute.js::createSeaGpuBridge",
+        "site/demos/wildfire/gpu-compute.js::createWildfireGpuBridge",
+        "site/js/gpu-sim-engines.test.js::__file_root__",
+        "site/js/gpu-sim.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "GpuSimHost"
+    },
+    "site/js/gpu-sim-host.js::__file_root__": {
+      "filePath": "site/js/gpu-sim-host.js",
+      "importedBy": [
+        "site/js/gpu-sim.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gpu-sim-buffers.js::DoubleBufferedBuffer",
+        "site/js/gpu-sim-buffers.js::DoubleBufferedTexture",
+        "site/js/gpu-sim-buffers.js::align4",
+        "site/js/gpu-sim-buffers.js::gpuMapReadMode",
+        "site/js/gpu-sim-buffers.js::gpuTextureUsage",
+        "site/js/gpu-sim-readback.js::readFloat32Buffer",
+        "site/js/gpu-sim-readback.js::readRgba32fTexture",
+        "site/js/gpu-sim-readback.js::readRgba8Texture"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/gpu-sim-host.js::createTimestampResources": {
+      "filePath": "site/js/gpu-sim-host.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/gpu-sim-buffers.js::gpuBufferUsage"
+      ],
+      "name": "createTimestampResources"
+    },
+    "site/js/gpu-sim-host.js::fetchComputeWgsl": {
+      "filePath": "site/js/gpu-sim-host.js",
+      "importedBy": [
+        "site/js/gpu-sim.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "fetchComputeWgsl"
+    },
+    "site/js/gpu-sim-readback.js::__file_root__": {
+      "filePath": "site/js/gpu-sim-readback.js",
+      "importedBy": [
+        "site/js/gpu-sim.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/gpu-sim-readback.js::readFloat32Buffer": {
+      "filePath": "site/js/gpu-sim-readback.js",
+      "importedBy": [
+        "site/js/gpu-sim-host.js::__file_root__",
+        "site/js/gpu-sim.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gpu-sim-buffers.js::align4",
+        "site/js/gpu-sim-buffers.js::gpuBufferUsage",
+        "site/js/gpu-sim-buffers.js::gpuMapReadMode"
+      ],
+      "name": "readFloat32Buffer"
+    },
+    "site/js/gpu-sim-readback.js::readRgba32fTexture": {
+      "filePath": "site/js/gpu-sim-readback.js",
+      "importedBy": [
+        "site/js/gpu-sim-host.js::__file_root__",
+        "site/js/gpu-sim.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readRgba32fTexture"
+    },
+    "site/js/gpu-sim-readback.js::readRgba8Texture": {
+      "filePath": "site/js/gpu-sim-readback.js",
+      "importedBy": [
+        "site/js/gpu-sim-host.js::__file_root__",
+        "site/js/gpu-sim.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readRgba8Texture"
+    },
+    "site/js/gpu-sim.js::__file_root__": {
+      "filePath": "site/js/gpu-sim.js",
+      "importedBy": [
+        "site/integration/gpu-sim-parity.test.js::__file_root__",
+        "site/js/gpu-sim.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gpu-sim-buffers.js::__file_root__",
+        "site/js/gpu-sim-engines.js::__file_root__",
+        "site/js/gpu-sim-host.js::__file_root__",
+        "site/js/gpu-sim-readback.js::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/gpu-sim.js::acquireGpuSimContext": {
+      "filePath": "site/js/gpu-sim.js",
+      "importedBy": [
+        "site/demos/caustics/demo.js::__file_root__",
+        "site/demos/patterns/demo.js::__file_root__",
+        "site/demos/rivers/demo.js::main",
+        "site/demos/sea/demo.js::main",
+        "site/demos/wildfire/demo.js::main",
+        "site/js/gpu-sim.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gpu-sim.js::isSoftwareAdapterInfo",
+        "site/js/gpu-sim.js::parseSimOverride"
+      ],
+      "name": "acquireGpuSimContext"
+    },
+    "site/js/gpu-sim.js::describeSimPath": {
+      "filePath": "site/js/gpu-sim.js",
+      "importedBy": [
+        "site/integration/gpu-sim-parity.test.js::__file_root__",
+        "site/js/gpu-sim.js::exposeSimPath",
+        "site/js/gpu-sim.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "describeSimPath"
+    },
+    "site/js/gpu-sim.js::exposeSimPath": {
+      "filePath": "site/js/gpu-sim.js",
+      "importedBy": [
+        "site/demos/caustics/gpu-compute.js::createCausticsGpuBridge",
+        "site/demos/patterns/demo.js::renderFrame",
+        "site/demos/rivers/gpu-compute.js::createRiversGpuBridge",
+        "site/demos/sea/gpu-compute.js::updateSeaSimBadge",
+        "site/demos/wildfire/gpu-compute.js::createWildfireGpuBridge",
+        "site/js/gpu-sim.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gpu-sim.js::describeSimPath"
+      ],
+      "name": "exposeSimPath"
+    },
+    "site/js/gpu-sim.js::isSoftwareAdapterInfo": {
+      "filePath": "site/js/gpu-sim.js",
+      "importedBy": [
+        "site/integration/gpu-sim-parity.test.js::__file_root__",
+        "site/js/gpu-sim.js::acquireGpuSimContext",
+        "site/js/gpu-sim.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "isSoftwareAdapterInfo"
+    },
+    "site/js/gpu-sim.js::parseSimOverride": {
+      "filePath": "site/js/gpu-sim.js",
+      "importedBy": [
+        "site/demos/rivers/gpu-compute.js::createRiversGpuBridge",
+        "site/js/gpu-sim.js::acquireGpuSimContext",
+        "site/js/gpu-sim.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "parseSimOverride"
+    },
+    "site/js/gpu-sim.test.js::__file_root__": {
+      "filePath": "site/js/gpu-sim.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/gpu-sim-buffers.js::gpuBufferUsage",
+        "site/js/gpu-sim-buffers.js::gpuMapReadMode",
+        "site/js/gpu-sim-buffers.js::gpuTextureUsage",
+        "site/js/gpu-sim-host.js::GpuSimHost",
+        "site/js/gpu-sim-host.js::fetchComputeWgsl",
+        "site/js/gpu-sim-readback.js::readFloat32Buffer",
+        "site/js/gpu-sim-readback.js::readRgba32fTexture",
+        "site/js/gpu-sim-readback.js::readRgba8Texture",
+        "site/js/gpu-sim.js::__file_root__",
+        "site/js/gpu-sim.js::acquireGpuSimContext",
+        "site/js/gpu-sim.js::describeSimPath",
+        "site/js/gpu-sim.js::exposeSimPath",
+        "site/js/gpu-sim.js::isSoftwareAdapterInfo",
+        "site/js/gpu-sim.js::parseSimOverride"
+      ],
+      "name": "__file_root__"
+    },
     "site/js/gpu-timer.js::GpuTimer": {
       "filePath": "site/js/gpu-timer.js",
       "importedBy": [
@@ -2016,6 +2552,37 @@
       ],
       "imports": [],
       "name": "GpuTimer"
+    },
+    "site/js/gpu-wildfire-sim.js::GpuWildfireSim": {
+      "filePath": "site/js/gpu-wildfire-sim.js",
+      "importedBy": [
+        "site/demos/wildfire/gpu-compute.js::__file_root__",
+        "site/demos/wildfire/gpu-compute.js::createWildfireGpuBridge",
+        "site/js/gpu-sim-engines.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gpu-sim-buffers.js::GPU_SIM_SHADERS",
+        "site/js/gpu-sim-buffers.js::dispatchCount2d",
+        "site/js/gpu-sim-buffers.js::gpuTextureUsage",
+        "site/js/gpu-wildfire-sim.js::STAGE_COMPUTE"
+      ],
+      "name": "GpuWildfireSim"
+    },
+    "site/js/gpu-wildfire-sim.js::STAGE_COMPUTE": {
+      "filePath": "site/js/gpu-wildfire-sim.js",
+      "importedBy": [
+        "site/js/gpu-wildfire-sim.js::GpuWildfireSim"
+      ],
+      "imports": [],
+      "name": "STAGE_COMPUTE"
+    },
+    "site/js/gpu-wildfire-sim.js::__file_root__": {
+      "filePath": "site/js/gpu-wildfire-sim.js",
+      "importedBy": [
+        "site/js/gpu-sim-engines.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
     },
     "site/js/groundwater-bridge.js::GroundwaterScene": {
       "filePath": "site/js/groundwater-bridge.js",
@@ -4158,7 +4725,8 @@
       "filePath": "site/js/webgl2-executor.js",
       "importedBy": [
         "site/js/webgl2-executor.js::PASS_PROGRAMS",
-        "site/js/webgl2-executor.test.js::__file_root__"
+        "site/js/webgl2-executor.test.js::__file_root__",
+        "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [],
       "name": "PROGRAMS"
@@ -4171,11 +4739,8 @@
         "site/demos/aurora/demo.js::main",
         "site/demos/avalanche/demo.js::main",
         "site/demos/breakage/demo.js::main",
-        "site/demos/camera/demo.js::main",
-        "site/demos/caustics/demo.js::__file_root__",
         "site/demos/caves/demo.js::main",
         "site/demos/circuit-3d-parallel/demo.js::main",
-        "site/demos/circuit-3d/demo.js::main",
         "site/demos/circuit-lab/components/board-view.js::BoardView",
         "site/demos/circuit-puzzles/game.js::main",
         "site/demos/clouds/demo.js::__file_root__",
@@ -4183,7 +4748,6 @@
         "site/demos/evolution/demo.js::main",
         "site/demos/films/demo.js::main",
         "site/demos/fireflies/demo.js::__file_root__",
-        "site/demos/flagship-room/demo.js::__file_root__",
         "site/demos/flocks/demo.js::__file_root__",
         "site/demos/flocks/demo.js::main",
         "site/demos/fluids/demo.js::main",
@@ -4195,16 +4759,13 @@
         "site/demos/glaciers/demo.js::main",
         "site/demos/granular/demo.js::main",
         "site/demos/hands/demo.js::main",
-        "site/demos/house/demo.js::main",
         "site/demos/hurricanes/demo.js::main",
         "site/demos/imported-model/demo.js::main",
-        "site/demos/indirect/demo.js::main",
         "site/demos/landscape/demo.js::main",
         "site/demos/lava/demo.js::main",
         "site/demos/lightning/demo.js::__file_root__",
         "site/demos/lightning/demo.js::main",
         "site/demos/material-library/demo.js::main",
-        "site/demos/materials/demo.js::main",
         "site/demos/mechanisms/demo.js::main",
         "site/demos/moisture/demo.js::__file_root__",
         "site/demos/moisture/demo.js::main",
@@ -4214,17 +4775,13 @@
         "site/demos/physics/ui-controller.js::setupUI",
         "site/demos/quakes/demo.js::main",
         "site/demos/rc-charging/demo.js::main",
-        "site/demos/rivers/demo.js::main",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
         "site/demos/sea/demo.js::main",
-        "site/demos/shadows/demo.js::main",
         "site/demos/smoothness/demo.js::main",
         "site/demos/softbodies/demo.js::main",
         "site/demos/sun/demo.js::main",
         "site/demos/surf/demo.js::main",
-        "site/demos/walk/demo.js::main",
         "site/demos/weather/demo.js::main",
-        "site/demos/wildfire/demo.js::main",
         "site/demos/wind/demo.js::__file_root__",
         "site/demos/wind/demo.js::main",
         "site/demos/winter/demo.js::__file_root__",
@@ -4239,12 +4796,12 @@
     "site/js/webgl2-executor.js::__file_root__": {
       "filePath": "site/js/webgl2-executor.js",
       "importedBy": [
+        "site/js/renderer-select.js::pickExecutor",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
         "site/js/command-decode.js::__file_root__",
-        "site/js/frame-pacer.js::GpuTimer",
         "site/js/frame-pacer.js::__file_root__",
         "site/js/gl-bindings.js::__file_root__",
         "site/js/gl-bindings.js::upsertVolume",
@@ -4275,14 +4832,6 @@
         "site/js/gl-ops.js::setCull"
       ],
       "name": "beginFrame"
-    },
-    "site/js/webgl2-executor.js::fetchText": {
-      "filePath": "site/js/webgl2-executor.js",
-      "importedBy": [
-        "site/js/webgl2-executor.js::WebGL2Executor"
-      ],
-      "imports": [],
-      "name": "fetchText"
     },
     "site/js/webgl2-executor.test.js::__file_root__": {
       "filePath": "site/js/webgl2-executor.test.js",
@@ -4327,16 +4876,13 @@
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
-        "site/js/command-decode.js::decodeCommands",
         "site/js/webgpu-executor.js::destroyExecutorResources",
+        "site/js/webgpu-executor.js::ensureExecutorScreenDepth",
         "site/js/webgpu-executor.js::initExecutorResources",
         "site/js/webgpu-executor.js::loadWgslSources",
         "site/js/webgpu-executor.js::precompileModules",
-        "site/js/wgpu-dispatch.js::countFrameRequirements",
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
-        "site/js/wgpu-dispatch.js::ensureFrameSlabs",
-        "site/js/wgpu-dispatch.js::flushFrameEncoder",
-        "site/js/wgpu-dispatch.js::resetWgpuFrameState",
+        "site/js/webgpu-executor.js::runExecutorFrame",
+        "site/js/webgpu-executor.js::startExecutorTimestampReadback",
         "site/js/wgpu-resources.js::createWgpuMesh",
         "site/js/wgpu-resources.js::createWgpuTarget",
         "site/js/wgpu-resources.js::createWgpuTexture",
@@ -4371,6 +4917,14 @@
         "site/js/wgpu-resources.js::destroyWgpuMesh"
       ],
       "name": "destroyExecutorResources"
+    },
+    "site/js/webgpu-executor.js::ensureExecutorScreenDepth": {
+      "filePath": "site/js/webgpu-executor.js",
+      "importedBy": [
+        "site/js/webgpu-executor.js::WebGPUExecutor"
+      ],
+      "imports": [],
+      "name": "ensureExecutorScreenDepth"
     },
     "site/js/webgpu-executor.js::fetchWgslText": {
       "filePath": "site/js/webgpu-executor.js",
@@ -4417,6 +4971,29 @@
         "site/js/wgpu-pipelines.js::getOrCompileModule"
       ],
       "name": "precompileModules"
+    },
+    "site/js/webgpu-executor.js::runExecutorFrame": {
+      "filePath": "site/js/webgpu-executor.js",
+      "importedBy": [
+        "site/js/webgpu-executor.js::WebGPUExecutor"
+      ],
+      "imports": [
+        "site/js/command-decode.js::decodeCommands",
+        "site/js/wgpu-dispatch.js::countFrameRequirements",
+        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
+        "site/js/wgpu-dispatch.js::ensureFrameSlabs",
+        "site/js/wgpu-dispatch.js::flushFrameEncoder",
+        "site/js/wgpu-dispatch.js::resetWgpuFrameState"
+      ],
+      "name": "runExecutorFrame"
+    },
+    "site/js/webgpu-executor.js::startExecutorTimestampReadback": {
+      "filePath": "site/js/webgpu-executor.js",
+      "importedBy": [
+        "site/js/webgpu-executor.js::WebGPUExecutor"
+      ],
+      "imports": [],
+      "name": "startExecutorTimestampReadback"
     },
     "site/js/webgpu-executor.test.js::__file_root__": {
       "filePath": "site/js/webgpu-executor.test.js",
@@ -4911,7 +5488,7 @@
     "site/js/wgpu-dispatch.js::countFrameRequirements": {
       "filePath": "site/js/wgpu-dispatch.js",
       "importedBy": [
-        "site/js/webgpu-executor.js::WebGPUExecutor",
+        "site/js/webgpu-executor.js::runExecutorFrame",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -4934,7 +5511,7 @@
     "site/js/wgpu-dispatch.js::dispatchWgpuCommand": {
       "filePath": "site/js/wgpu-dispatch.js",
       "importedBy": [
-        "site/js/webgpu-executor.js::WebGPUExecutor",
+        "site/js/webgpu-executor.js::runExecutorFrame",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [
@@ -4958,7 +5535,7 @@
     "site/js/wgpu-dispatch.js::ensureFrameSlabs": {
       "filePath": "site/js/wgpu-dispatch.js",
       "importedBy": [
-        "site/js/webgpu-executor.js::WebGPUExecutor",
+        "site/js/webgpu-executor.js::runExecutorFrame",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [
@@ -4981,7 +5558,7 @@
     "site/js/wgpu-dispatch.js::flushFrameEncoder": {
       "filePath": "site/js/wgpu-dispatch.js",
       "importedBy": [
-        "site/js/webgpu-executor.js::WebGPUExecutor",
+        "site/js/webgpu-executor.js::runExecutorFrame",
         "site/js/webgpu-executor.test.js::__file_root__",
         "site/js/wgpu-dispatch.js::flushBeforeMidFrameUpload"
       ],
@@ -5015,7 +5592,7 @@
     "site/js/wgpu-dispatch.js::resetWgpuFrameState": {
       "filePath": "site/js/wgpu-dispatch.js",
       "importedBy": [
-        "site/js/webgpu-executor.js::WebGPUExecutor",
+        "site/js/webgpu-executor.js::runExecutorFrame",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -5791,6 +6368,8 @@
     "site/js/command-decode.js": {
       "importedBy": [
         "site/demos/analogies/analogies.js",
+        "site/demos/sea/gpu-compute.js",
+        "site/demos/sea/gpu-compute.test.js",
         "site/js/command-decode.test.js",
         "site/js/gl-bindings.js",
         "site/js/gl-bindings.test.js",
@@ -5799,7 +6378,16 @@
         "site/js/webgl2-dispatch.js",
         "site/js/webgl2-executor.js",
         "site/js/webgl2-executor.js",
-        "site/js/webgl2-executor.test.js"
+        "site/js/webgl2-executor.test.js",
+        "site/js/webgpu-executor.js",
+        "site/js/webgpu-executor.js",
+        "site/js/webgpu-executor.test.js",
+        "site/js/wgpu-bindgroups.js",
+        "site/js/wgpu-dispatch.js",
+        "site/js/wgpu-pipelines.js",
+        "site/js/wgpu-resources.js",
+        "site/js/wgpu-uniforms.js",
+        "site/js/wgpu-uniforms.test.js"
       ],
       "imports": []
     },
@@ -5938,9 +6526,12 @@
         "site/js/frame-pacer.test.js",
         "site/js/webgl2-executor.js",
         "site/js/webgl2-executor.js",
-        "site/js/webgl2-executor.test.js"
+        "site/js/webgl2-executor.test.js",
+        "site/js/webgpu-executor.js"
       ],
-      "imports": []
+      "imports": [
+        "site/js/gpu-timer.js"
+      ]
     },
     "site/js/frame-pacer.test.js": {
       "importedBy": [],
@@ -6070,11 +6661,172 @@
         "site/js/glaciers-bridge.js"
       ]
     },
+    "site/js/gpu-canvas-presenter.js": {
+      "importedBy": [
+        "site/demos/patterns/gpu-compute.js",
+        "site/js/gpu-sim-engines.js",
+        "site/js/gpu-sim-engines.test.js"
+      ],
+      "imports": []
+    },
+    "site/js/gpu-caustics-sim.js": {
+      "importedBy": [
+        "site/demos/caustics/gpu-compute.js",
+        "site/js/gpu-sim-engines.js",
+        "site/js/gpu-sim-engines.test.js"
+      ],
+      "imports": [
+        "site/js/gpu-sim-buffers.js"
+      ]
+    },
+    "site/js/gpu-ocean-sim.js": {
+      "importedBy": [
+        "site/demos/sea/gpu-compute.js",
+        "site/js/gpu-sim-engines.js",
+        "site/js/gpu-sim-engines.test.js"
+      ],
+      "imports": [
+        "site/js/gpu-sim-buffers.js"
+      ]
+    },
+    "site/js/gpu-reaction-diffusion-sim.js": {
+      "importedBy": [
+        "site/demos/patterns/gpu-compute.js",
+        "site/js/gpu-sim-engines.js",
+        "site/js/gpu-sim-engines.test.js"
+      ],
+      "imports": [
+        "site/js/gpu-sim-buffers.js"
+      ]
+    },
+    "site/js/gpu-shallow-water-sim.js": {
+      "importedBy": [
+        "site/demos/rivers/gpu-compute.js",
+        "site/integration/gpu-sim-parity.test.js",
+        "site/js/gpu-sim-engines.js",
+        "site/js/gpu-sim-engines.test.js"
+      ],
+      "imports": [
+        "site/js/gpu-sim-buffers.js"
+      ]
+    },
+    "site/js/gpu-sim-browser-checks.test.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/gpu-sim-parity/browser-checks.js"
+      ]
+    },
+    "site/js/gpu-sim-buffers.js": {
+      "importedBy": [
+        "site/js/gpu-caustics-sim.js",
+        "site/js/gpu-ocean-sim.js",
+        "site/js/gpu-reaction-diffusion-sim.js",
+        "site/js/gpu-shallow-water-sim.js",
+        "site/js/gpu-sim-host.js",
+        "site/js/gpu-sim-readback.js",
+        "site/js/gpu-sim.js",
+        "site/js/gpu-sim.test.js",
+        "site/js/gpu-wildfire-sim.js"
+      ],
+      "imports": []
+    },
+    "site/js/gpu-sim-engines.js": {
+      "importedBy": [
+        "site/js/gpu-sim.js"
+      ],
+      "imports": [
+        "site/js/gpu-canvas-presenter.js",
+        "site/js/gpu-caustics-sim.js",
+        "site/js/gpu-ocean-sim.js",
+        "site/js/gpu-reaction-diffusion-sim.js",
+        "site/js/gpu-shallow-water-sim.js",
+        "site/js/gpu-wildfire-sim.js"
+      ]
+    },
+    "site/js/gpu-sim-engines.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/gpu-canvas-presenter.js",
+        "site/js/gpu-caustics-sim.js",
+        "site/js/gpu-ocean-sim.js",
+        "site/js/gpu-reaction-diffusion-sim.js",
+        "site/js/gpu-shallow-water-sim.js",
+        "site/js/gpu-sim-host.js",
+        "site/js/gpu-wildfire-sim.js"
+      ]
+    },
+    "site/js/gpu-sim-host.js": {
+      "importedBy": [
+        "site/demos/caustics/gpu-compute.js",
+        "site/demos/patterns/gpu-compute.js",
+        "site/demos/rivers/gpu-compute.js",
+        "site/demos/sea/gpu-compute.js",
+        "site/demos/wildfire/gpu-compute.js",
+        "site/js/gpu-sim-engines.test.js",
+        "site/js/gpu-sim.js",
+        "site/js/gpu-sim.test.js"
+      ],
+      "imports": [
+        "site/js/gpu-sim-buffers.js",
+        "site/js/gpu-sim-readback.js"
+      ]
+    },
+    "site/js/gpu-sim-readback.js": {
+      "importedBy": [
+        "site/js/gpu-sim-host.js",
+        "site/js/gpu-sim.js",
+        "site/js/gpu-sim.test.js"
+      ],
+      "imports": [
+        "site/js/gpu-sim-buffers.js"
+      ]
+    },
+    "site/js/gpu-sim.js": {
+      "importedBy": [
+        "site/demos/caustics/demo.js",
+        "site/demos/caustics/gpu-compute.js",
+        "site/demos/patterns/demo.js",
+        "site/demos/rivers/demo.js",
+        "site/demos/rivers/gpu-compute.js",
+        "site/demos/sea/demo.js",
+        "site/demos/sea/gpu-compute.js",
+        "site/demos/wildfire/demo.js",
+        "site/demos/wildfire/gpu-compute.js",
+        "site/integration/gpu-sim-parity.test.js",
+        "site/js/gpu-sim.test.js"
+      ],
+      "imports": [
+        "site/js/gpu-sim-buffers.js",
+        "site/js/gpu-sim-engines.js",
+        "site/js/gpu-sim-host.js",
+        "site/js/gpu-sim-readback.js"
+      ]
+    },
+    "site/js/gpu-sim.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/gpu-sim-buffers.js",
+        "site/js/gpu-sim-host.js",
+        "site/js/gpu-sim-readback.js",
+        "site/js/gpu-sim.js"
+      ]
+    },
     "site/js/gpu-timer.js": {
       "importedBy": [
+        "site/js/frame-pacer.js",
         "site/js/frame-pacer.js"
       ],
       "imports": []
+    },
+    "site/js/gpu-wildfire-sim.js": {
+      "importedBy": [
+        "site/demos/wildfire/gpu-compute.js",
+        "site/js/gpu-sim-engines.js",
+        "site/js/gpu-sim-engines.test.js"
+      ],
+      "imports": [
+        "site/js/gpu-sim-buffers.js"
+      ]
     },
     "site/js/groundwater-bridge.js": {
       "importedBy": [
@@ -6380,7 +7132,9 @@
     },
     "site/js/shader-limits.test.js": {
       "importedBy": [],
-      "imports": []
+      "imports": [
+        "site/js/wgpu-pipelines.js"
+      ]
     },
     "site/js/shadows-bridge.js": {
       "importedBy": [
@@ -6673,7 +7427,6 @@
         "site/demos/avalanche/demo.js",
         "site/demos/breakage/demo.js",
         "site/demos/camera/demo.js",
-        "site/demos/caustics/demo.js",
         "site/demos/caves/demo.js",
         "site/demos/circuit-3d-parallel/demo.js",
         "site/demos/circuit-3d/demo.js",
@@ -6711,7 +7464,6 @@
         "site/demos/physics/ui-controller.js",
         "site/demos/quakes/demo.js",
         "site/demos/rc-charging/demo.js",
-        "site/demos/rivers/demo.js",
         "site/demos/sandbox/components/board-area.js",
         "site/demos/sea/demo.js",
         "site/demos/shadows/demo.js",
@@ -6722,13 +7474,14 @@
         "site/demos/thermal/demo.js",
         "site/demos/walk/demo.js",
         "site/demos/weather/demo.js",
-        "site/demos/wildfire/demo.js",
         "site/demos/wind/demo.js",
         "site/demos/winter/demo.js",
         "site/examples/box-drop/main.js",
         "site/js/chart-canvas.js",
+        "site/js/renderer-select.js",
         "site/js/webgl2-executor.test.js",
-        "site/js/webgl2-readback.test.js"
+        "site/js/webgl2-readback.test.js",
+        "site/js/webgpu-executor.test.js"
       ],
       "imports": [
         "site/js/command-decode.js",
@@ -6876,6 +7629,7 @@
     "site/js/wgpu-pipelines.js": {
       "importedBy": [
         "scripts/shader-parity/wgsl-runner.js",
+        "site/js/shader-limits.test.js",
         "site/js/shader-limits.test.js",
         "site/js/webgpu-executor.js",
         "site/js/webgpu-executor.js",

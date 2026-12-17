@@ -1,25 +1,41 @@
 {
   "entities": {
+    "site/demos/sea/controller.js::__file_root__": {
+      "filePath": "site/demos/sea/controller.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/sea/controls.js::syncControls",
+        "site/demos/sea/gpu-compute.js::createSeaGpuBridge",
+        "site/demos/sea/gpu-compute.js::renderCpuCompareFrame",
+        "site/demos/sea/gpu-compute.js::updateSeaSimBadge",
+        "site/demos/sea/readouts.js::readoutText",
+        "site/demos/sea/readouts.js::writeReadouts",
+        "site/demos/sea/state.js::PRESETS",
+        "site/demos/sea/state.js::stateFromHash"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/sea/controller.js::createSeaController": {
       "filePath": "site/demos/sea/controller.js",
       "importedBy": [
         "site/demos/sea/controller.test.js::__file_root__",
         "site/demos/sea/demo.js::main"
       ],
-      "imports": [
-        "site/demos/sea/controller.js::yieldTask",
-        "site/demos/sea/controls.js::syncControls",
-        "site/demos/sea/readouts.js::readoutText",
-        "site/demos/sea/readouts.js::writeReadouts",
-        "site/demos/sea/state.js::PRESETS",
-        "site/demos/sea/state.js::stateFromHash"
-      ],
+      "imports": [],
       "name": "createSeaController"
+    },
+    "site/demos/sea/controller.js::settleOceanHandle": {
+      "filePath": "site/demos/sea/controller.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/sea/controller.js::yieldTask"
+      ],
+      "name": "settleOceanHandle"
     },
     "site/demos/sea/controller.js::yieldTask": {
       "filePath": "site/demos/sea/controller.js",
       "importedBy": [
-        "site/demos/sea/controller.js::createSeaController",
+        "site/demos/sea/controller.js::settleOceanHandle",
         "site/demos/sea/controller.test.js::__file_root__",
         "site/demos/sea/demo.js::main"
       ],
@@ -67,7 +83,7 @@
     "site/demos/sea/controls.js::syncControls": {
       "filePath": "site/demos/sea/controls.js",
       "importedBy": [
-        "site/demos/sea/controller.js::createSeaController",
+        "site/demos/sea/controller.js::__file_root__",
         "site/demos/sea/controls.test.js::__file_root__"
       ],
       "imports": [
@@ -106,11 +122,89 @@
         "site/demos/sea/controller.js::yieldTask",
         "site/demos/sea/controls.js::bindControls",
         "site/demos/sea/state.js::stateFromHash",
+        "site/js/engines/bridge.js::__file_root__",
         "site/js/engines/waves.js::loadWaves",
+        "site/js/gpu-sim.js::acquireGpuSimContext",
         "site/js/orbit-input.js::bindOrbitZoom",
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "name": "main"
+    },
+    "site/demos/sea/gpu-compute.js::OCEAN_SCALE_SLOT": {
+      "filePath": "site/demos/sea/gpu-compute.js",
+      "importedBy": [
+        "site/demos/sea/gpu-compute.js::extractOceanScale"
+      ],
+      "imports": [
+        "site/js/command-decode.js::UNIFORMS"
+      ],
+      "name": "OCEAN_SCALE_SLOT"
+    },
+    "site/demos/sea/gpu-compute.js::__file_root__": {
+      "filePath": "site/demos/sea/gpu-compute.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/gpu-ocean-sim.js::GpuOceanSim"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/sea/gpu-compute.js::createSeaGpuBridge": {
+      "filePath": "site/demos/sea/gpu-compute.js",
+      "importedBy": [
+        "site/demos/sea/controller.js::__file_root__",
+        "site/demos/sea/gpu-compute.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/sea/gpu-compute.js::extractOceanScale",
+        "site/js/gpu-ocean-sim.js::GpuOceanSim",
+        "site/js/gpu-sim-host.js::GpuSimHost"
+      ],
+      "name": "createSeaGpuBridge"
+    },
+    "site/demos/sea/gpu-compute.js::extractOceanScale": {
+      "filePath": "site/demos/sea/gpu-compute.js",
+      "importedBy": [
+        "site/demos/sea/gpu-compute.js::createSeaGpuBridge",
+        "site/demos/sea/gpu-compute.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/sea/gpu-compute.js::OCEAN_SCALE_SLOT",
+        "site/js/command-decode.js::decodeCommands"
+      ],
+      "name": "extractOceanScale"
+    },
+    "site/demos/sea/gpu-compute.js::renderCpuCompareFrame": {
+      "filePath": "site/demos/sea/gpu-compute.js",
+      "importedBy": [
+        "site/demos/sea/controller.js::__file_root__",
+        "site/demos/sea/gpu-compute.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "renderCpuCompareFrame"
+    },
+    "site/demos/sea/gpu-compute.js::updateSeaSimBadge": {
+      "filePath": "site/demos/sea/gpu-compute.js",
+      "importedBy": [
+        "site/demos/sea/controller.js::__file_root__",
+        "site/demos/sea/gpu-compute.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gpu-sim.js::exposeSimPath"
+      ],
+      "name": "updateSeaSimBadge"
+    },
+    "site/demos/sea/gpu-compute.test.js::__file_root__": {
+      "filePath": "site/demos/sea/gpu-compute.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/sea/gpu-compute.js::createSeaGpuBridge",
+        "site/demos/sea/gpu-compute.js::extractOceanScale",
+        "site/demos/sea/gpu-compute.js::renderCpuCompareFrame",
+        "site/demos/sea/gpu-compute.js::updateSeaSimBadge",
+        "site/js/command-decode.js::UNIFORMS",
+        "site/js/command-decode.js::__file_root__"
+      ],
+      "name": "__file_root__"
     },
     "site/demos/sea/index.html::__file_root__": {
       "filePath": "site/demos/sea/index.html",
@@ -123,7 +217,7 @@
     "site/demos/sea/readouts.js::readoutText": {
       "filePath": "site/demos/sea/readouts.js",
       "importedBy": [
-        "site/demos/sea/controller.js::createSeaController",
+        "site/demos/sea/controller.js::__file_root__",
         "site/demos/sea/readouts.test.js::__file_root__"
       ],
       "imports": [
@@ -134,7 +228,7 @@
     "site/demos/sea/readouts.js::writeReadouts": {
       "filePath": "site/demos/sea/readouts.js",
       "importedBy": [
-        "site/demos/sea/controller.js::createSeaController",
+        "site/demos/sea/controller.js::__file_root__",
         "site/demos/sea/readouts.test.js::__file_root__"
       ],
       "imports": [],
@@ -152,7 +246,7 @@
     "site/demos/sea/state.js::PRESETS": {
       "filePath": "site/demos/sea/state.js",
       "importedBy": [
-        "site/demos/sea/controller.js::createSeaController",
+        "site/demos/sea/controller.js::__file_root__",
         "site/demos/sea/controller.test.js::__file_root__",
         "site/demos/sea/controls.js::__file_root__",
         "site/demos/sea/controls.test.js::__file_root__",
@@ -191,7 +285,7 @@
     "site/demos/sea/state.js::stateFromHash": {
       "filePath": "site/demos/sea/state.js",
       "importedBy": [
-        "site/demos/sea/controller.js::createSeaController",
+        "site/demos/sea/controller.js::__file_root__",
         "site/demos/sea/demo.js::main",
         "site/demos/sea/state.test.js::__file_root__"
       ],
@@ -221,6 +315,7 @@
       ],
       "imports": [
         "site/demos/sea/controls.js",
+        "site/demos/sea/gpu-compute.js",
         "site/demos/sea/readouts.js",
         "site/demos/sea/state.js"
       ]
@@ -260,9 +355,30 @@
         "site/demos/sea/controls.js",
         "site/demos/sea/state.js",
         "site/js/boot.js",
+        "site/js/engines/bridge.js",
         "site/js/engines/waves.js",
+        "site/js/gpu-sim.js",
         "site/js/orbit-input.js",
         "site/js/webgl2-executor.js"
+      ]
+    },
+    "site/demos/sea/gpu-compute.js": {
+      "importedBy": [
+        "site/demos/sea/controller.js",
+        "site/demos/sea/gpu-compute.test.js"
+      ],
+      "imports": [
+        "site/js/command-decode.js",
+        "site/js/gpu-ocean-sim.js",
+        "site/js/gpu-sim-host.js",
+        "site/js/gpu-sim.js"
+      ]
+    },
+    "site/demos/sea/gpu-compute.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/sea/gpu-compute.js",
+        "site/js/command-decode.js"
       ]
     },
     "site/demos/sea/index.html": {

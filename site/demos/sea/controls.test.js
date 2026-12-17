@@ -113,4 +113,43 @@ describe("bindControls", () => {
       ["reset"],
     ]);
   });
+
+  // Wires GPU grid resolution, side-by-side compare toggle, and CPU fallback buttons.
+  it("dispatches GPU resolution compare and CPU fallback control clicks", () => {
+    const els = {
+      "compare-toggle": fakeElement(),
+      "sim-cpu-toggle": fakeElement(),
+    };
+    const resBtns = [
+      fakeElement({ dataset: { gpuRes: "512" } }),
+      fakeElement({ dataset: { gpuRes: "1024" } }),
+    ];
+    const doc = {
+      getElementById: (id) => els[id] ?? null,
+      querySelectorAll: (sel) => (sel === "[data-gpu-res]" ? resBtns : []),
+    };
+    syncControls(doc, { ...PRESETS.buoy, gpuRes: 512, compare: true, simMode: "cpu" });
+    assert.equal(resBtns[0].attrs["aria-pressed"], "true");
+    assert.equal(resBtns[1].attrs["aria-pressed"], "false");
+    assert.equal(els["compare-toggle"].attrs["aria-pressed"], "true");
+    assert.equal(els["sim-cpu-toggle"].attrs["aria-pressed"], "true");
+
+    const recorder = (() => {
+      const items = [];
+      return { push(item) { items.push(item); }, read() { return items.slice(); } };
+    })();
+    bindControls(doc, {
+      onPatch: () => {},
+      onPreset: () => {},
+      onToggleWeather: () => {},
+      onReset: () => {},
+      onGpuRes: (r) => recorder.push(["res", r]),
+      onToggleCompare: () => recorder.push(["compare"]),
+      onToggleCpu: () => recorder.push(["cpu"]),
+    });
+    resBtns[0].emit("click");
+    els["compare-toggle"].emit("click");
+    els["sim-cpu-toggle"].emit("click");
+    assert.deepEqual(recorder.read(), [["res", 512], ["compare"], ["cpu"]]);
+  });
 });

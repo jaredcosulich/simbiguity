@@ -334,4 +334,34 @@ describe("WebGPUExecutor command replay", () => {
     neutral.destroy();
     exec.destroy();
   });
+
+  // Verifies external GPU compute texture attach, query, detach, gpuTimer view, and non-owning destroy.
+  it("attaches and detaches external compute textures without destroying caller textures", async () => {
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    let externalDestroyed = false;
+    const extTex = {
+      width: 512,
+      height: 512,
+      createView: () => ({ kind: "extView" }),
+      destroy: () => { externalDestroyed = true; },
+    };
+    assert.equal(exec.hasExternalTexture(2), false);
+    exec.attachExternalTexture(2, extTex, null, 512, 512, false);
+    assert.equal(exec.hasExternalTexture(2), true);
+    assert.equal(exec.gpuTimer.busy(), false);
+    assert.equal(exec.gpuTimer.lastMs(), null);
+
+    exec.detachExternalTexture(2);
+    assert.equal(exec.hasExternalTexture(2), false);
+
+    exec.attachExternalTexture(3, extTex);
+    exec.destroy();
+    assert.equal(externalDestroyed, false);
+  });
 });

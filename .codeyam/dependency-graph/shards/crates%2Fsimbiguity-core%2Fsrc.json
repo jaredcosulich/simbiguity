@@ -1588,8 +1588,8 @@
         "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::exposure_scale",
         "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::trace_pixel_sample",
         "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::width",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::sample",
+        "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight",
+        "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight::sample",
         "crates/simbiguity-render/src/trace/subsurface.rs::trace_subsurface_walk",
         "crates/simbiguity-render/src/trace/tests.rs::bsdf_sampling_and_heuristics_are_consistent",
         "crates/simbiguity-render/src/trace/tests.rs::clear_glass_slab_transmits_92_percent",
@@ -1690,7 +1690,9 @@
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::step_spray",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::spray_rng",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
@@ -1729,6 +1731,7 @@
         "xtask/src/bench_fixtures.rs::bench_gjk_support",
         "xtask/src/bench_fixtures.rs::bench_poisson_64_cubed",
         "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64",
+        "xtask/src/gpu_sim_parity_fixtures.rs::build_ocean_initial_buffers",
         "xtask/src/realism_breakdown_passes.rs::render_ref_passes"
       ],
       "imports": [
@@ -2677,6 +2680,8 @@
         "crates/simbiguity-waves-wasm/src/determinism.rs::DT",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "crates/simbiguity-waves/examples/waves_quickstart.rs::run",
@@ -2733,7 +2738,11 @@
         "crates/simbiguity-wind/src/field.rs::WindField::step",
         "crates/simbiguity-wind/tests/alloc_free.rs::warm_step_allocates_nothing",
         "crates/simbiguity/src/lib.rs::__file_root__",
-        "xtask/src/bench_fixtures.rs::run_single"
+        "xtask/src/bench_fixtures.rs::run_single",
+        "xtask/src/gpu_sim_parity_fixtures.rs::export_ocean_fixture",
+        "xtask/src/gpu_sim_parity_fixtures.rs::export_reaction_diffusion_fixture",
+        "xtask/src/gpu_sim_parity_fixtures.rs::export_shallow_water_fixture",
+        "xtask/src/gpu_sim_parity_fixtures.rs::export_wildfire_fixture"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Output",
@@ -3206,7 +3215,11 @@
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/tests/alloc_free.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__",
-        "xtask/src/bench_fixtures.rs::__file_root__"
+        "xtask/src/bench_fixtures.rs::__file_root__",
+        "xtask/src/gpu_sim_parity_fixtures.rs::export_ocean_fixture",
+        "xtask/src/gpu_sim_parity_fixtures.rs::export_reaction_diffusion_fixture",
+        "xtask/src/gpu_sim_parity_fixtures.rs::export_shallow_water_fixture",
+        "xtask/src/gpu_sim_parity_fixtures.rs::export_wildfire_fixture"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
@@ -4195,11 +4208,9 @@
   "files": {
     "crates/simbiguity-core/src/alloc_count.rs": {
       "declaredBy": [
-        "crates/simbiguity-core/src/lib.rs",
         "crates/simbiguity-core/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-core/src/lib.rs",
         "crates/simbiguity-core/src/lib.rs",
         "crates/simbiguity-core/tests/alloc_count.rs",
         "crates/simbiguity-core/tests/alloc_count.rs",
@@ -4543,6 +4554,7 @@
         "crates/simbiguity-render/src/trace/integrator.rs",
         "crates/simbiguity-render/src/trace/photo.rs",
         "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-render/src/trace/sphere_light.rs",
         "crates/simbiguity-render/src/trace/subsurface.rs",
         "crates/simbiguity-render/src/trace/tests.rs",
         "crates/simbiguity-render/src/trace/vndf.rs",
@@ -4584,6 +4596,7 @@
         "crates/simbiguity-wind/src/turbulence.rs",
         "crates/simbiguity/src/lib.rs",
         "xtask/src/bench_fixtures.rs",
+        "xtask/src/gpu_sim_parity_fixtures.rs",
         "xtask/src/new_engine_tests.rs",
         "xtask/src/realism_breakdown_passes.rs",
         "xtask/src/realism_breakdown_passes.rs",
@@ -5420,6 +5433,8 @@
         "crates/simbiguity/src/lib.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
+        "xtask/src/gpu_sim_parity_fixtures.rs",
+        "xtask/src/gpu_sim_parity_fixtures.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/simd_tests.rs"
       ],

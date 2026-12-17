@@ -2,6 +2,7 @@
 
 import { copyForScene } from "./copy.js";
 import { readoutTextFor } from "./format.js";
+import { createRiversGpuBridge } from "./gpu-compute.js";
 import { renderProfileCanvas } from "./render.js";
 import { hashFromState, stateFromHash } from "./state.js";
 import { Controls } from "./components/controls.js";
@@ -15,9 +16,10 @@ export const STEP_DT = 0.06;
 /** Target wall-clock cadence between automatic 3D animation steps (ms). */
 export const LIVE_STEP_INTERVAL_MS = 140;
 
-/** Uploads all dynamic PBR textures owned by `api` to `exec`. */
+/** Uploads all dynamic PBR textures owned by `api` to `exec`, preserving any GPU-compute bound texture slot. */
 export function uploadSceneTextures(api, exec) {
   for (const t of api.textures()) {
+    if (exec.hasExternalTexture?.(t.id)) continue;
     exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
   }
 }
@@ -78,6 +80,49 @@ function buildControlHandlers(ctx) {
   };
 }
 
+function scenePatchForTab(scene) {
+  const defaults = copyForScene(scene).defaults;
+  return {
+    scene,
+    manningN: defaults.manningN,
+    rain: defaults.rain,
+    damBreak: defaults.damBreak,
+    weirHeight: defaults.weirHeight,
+    overlay: scene === "weir" ? "froude" : "depth",
+    warm: 0,
+  };
+}
+
+function renderRiverViewport({ canvas, profileCanvas, api, exec, snapshot, uploadedVersion, dpr, readouts, lastStepMs, gpuBridge }) {
+  const [w, h] = computeCanvasDims(canvas, dpr);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  const nextVersion = syncSceneAssets(api, exec, uploadedVersion);
+  const words = api.renderFrame(w, h);
+  if (words.length > 0) exec.execute(words, w, h, 1.0);
+  readouts.show(readoutTextFor(snapshot.readouts, lastStepMs));
+  gpuBridge.updateBadge(snapshot, lastStepMs);
+  if (profileCanvas) renderProfileCanvas(profileCanvas, snapshot);
+  return nextVersion;
+}
+
+function createWarmedRiverSnapshot(api, state) {
+  let snap = api.createScene({
+    scene: state.scene,
+    manningN: state.manningN,
+    rainMmHr: state.rain,
+    damBroken: state.damBreak,
+    weirHeight: state.weirHeight,
+  });
+  api.setOverlay(state.overlay);
+  if (state.warm > 0) {
+    snap = api.step(Math.max(1, Math.round(state.warm / STEP_DT)), STEP_DT);
+  }
+  return snap;
+}
+
 /**
  * Creates the stateful 3D Rivers controller managing the WASM scene, GPU
  * mesh/texture uploads, interactive controls, and live animation stepping.
@@ -87,6 +132,7 @@ export function createRiversController({
   profileCanvas = null,
   api,
   exec,
+  gpuCtx = null,
   doc = document,
   win = window,
 }) {
@@ -96,41 +142,41 @@ export function createRiversController({
   let uploadedVersion = -1;
   let stepTimer = null;
 
-  const tabs = new Tabs((scene) => {
-    const defaults = copyForScene(scene).defaults;
-    go({
-      scene,
-      manningN: defaults.manningN,
-      rain: defaults.rain,
-      damBreak: defaults.damBreak,
-      weirHeight: defaults.weirHeight,
-      overlay: scene === "weir" ? "froude" : "depth",
-      warm: 0,
-    });
+  const gpuBridge = createRiversGpuBridge({
+    doc,
+    win,
+    exec,
+    gpuCtx,
+    onAfterSync: (reSync = false) => {
+      if (reSync) gpuBridge.syncFromSnapshot(snapshot, state, lastStepMs);
+      else draw();
+    },
+    onCpuSelected: () => {
+      uploadedVersion = -1;
+      gpuBridge.updateBadge(snapshot, lastStepMs);
+      draw();
+    },
   });
+
+  const tabs = new Tabs((scene) => go(scenePatchForTab(scene)));
   const sceneCopy = new SceneCopy();
   const readouts = new ReadoutsPanel();
-
-  const syncUrl = () => {
-    win.history.replaceState(null, "", hashFromState(state));
-  };
+  const syncUrl = () => win.history.replaceState(null, "", hashFromState(state));
 
   const draw = () => {
     if (!snapshot) return;
-    const [w, h] = computeCanvasDims(canvas, win.devicePixelRatio);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    uploadedVersion = syncSceneAssets(api, exec, uploadedVersion);
-    const words = api.renderFrame(w, h);
-    if (words.length > 0) {
-      exec.execute(words, w, h, 1.0);
-    }
-    readouts.show(readoutTextFor(snapshot.readouts, lastStepMs));
-    if (profileCanvas) {
-      renderProfileCanvas(profileCanvas, snapshot);
-    }
+    uploadedVersion = renderRiverViewport({
+      canvas,
+      profileCanvas,
+      api,
+      exec,
+      snapshot,
+      uploadedVersion,
+      dpr: win.devicePixelRatio,
+      readouts,
+      lastStepMs,
+      gpuBridge,
+    });
   };
 
   const updateState = (patch, nextSnapshot) => {
@@ -161,6 +207,7 @@ export function createRiversController({
     if (controls.paused || !snapshot) return;
     const t0 = performance.now();
     snapshot = api.step(2, STEP_DT);
+    gpuBridge.stepWithSnapshot(snapshot, state, STEP_DT);
     lastStepMs = (performance.now() - t0) / 2;
     draw();
     if (!controls.paused) {
@@ -179,23 +226,13 @@ export function createRiversController({
     if (doc.body?.dataset) doc.body.dataset.ready = "false";
     uploadedVersion = -1;
     const t0 = performance.now();
-    snapshot = api.createScene({
-      scene: state.scene,
-      manningN: state.manningN,
-      rainMmHr: state.rain,
-      damBroken: state.damBreak,
-      weirHeight: state.weirHeight,
-    });
-    api.setOverlay(state.overlay);
-    if (state.warm > 0) {
-      const nSteps = Math.max(1, Math.round(state.warm / STEP_DT));
-      snapshot = api.step(nSteps, STEP_DT);
-    }
+    snapshot = createWarmedRiverSnapshot(api, state);
     lastStepMs = performance.now() - t0;
     tabs.show(state.scene);
     sceneCopy.show(state.scene);
     controls.sync(state);
     draw();
+    gpuBridge.syncFromSnapshot(snapshot, state, lastStepMs);
     scheduleNextStep();
     if (doc.body?.dataset) doc.body.dataset.ready = "true";
   };
@@ -229,6 +266,7 @@ export function createRiversController({
     },
     dispose: () => {
       clearStepTimer();
+      gpuBridge.dispose();
     },
   };
 }

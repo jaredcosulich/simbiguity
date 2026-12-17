@@ -29,6 +29,8 @@ mod fit_material_format;
 mod fit_material_specs;
 mod glb_write;
 mod gltf;
+mod gpu_sim_parity;
+mod gpu_sim_parity_fixtures;
 mod import_mesh;
 mod import_prim;
 mod libtest_output;
@@ -174,6 +176,10 @@ fn main() -> ExitCode {
         Some("webgpu-prototype") => run_subcommand(
             "webgpu-prototype",
             webgpu_prototype::run(&repo_root(), &args[1..]),
+        ),
+        Some("gpu-sim-parity") => run_subcommand(
+            "gpu-sim-parity",
+            gpu_sim_parity::run(&repo_root(), &args[1..]),
         ),
         Some("fit-material") => {
             run_subcommand("fit-material", fit_material::run(&repo_root(), &args[1..]))

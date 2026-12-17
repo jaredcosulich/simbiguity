@@ -76,6 +76,7 @@ export async function verifyAllWgslPipelinesInBrowser(repoRoot) {
   for (const jsFile of [
     "command-decode.js",
     "frame-pacer.js",
+    "gpu-timer.js",
     "wgpu-uniforms.js",
     "wgpu-texture-pack.js",
     "wgpu-resources.js",

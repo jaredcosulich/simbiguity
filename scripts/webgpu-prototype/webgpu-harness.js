@@ -256,6 +256,65 @@ export async function evaluateWebGpuWithCdp(chromePath, originUrl, pageFn, arg, 
   }
 }
 
+const HEAVY_EXCL_LOCK = path.join(os.tmpdir(), "simbiguity-heavy-chromium.excl.lock");
+const HEAVY_SHARED_DIR = path.join(os.tmpdir(), "simbiguity-heavy-chromium.shared");
+
+export async function acquireHeavyBrowserLock({ exclusive = false, maxWaitMs = 90_000, staleMs = 180_000 } = {}) {
+  const deadline = Date.now() + maxWaitMs;
+  if (exclusive) {
+    let ownsExcl = false;
+    while (!ownsExcl && Date.now() < deadline) {
+      try {
+        fs.mkdirSync(HEAVY_EXCL_LOCK);
+        ownsExcl = true;
+      } catch {
+        try {
+          if (Date.now() - fs.statSync(HEAVY_EXCL_LOCK).mtimeMs > staleMs) fs.rmdirSync(HEAVY_EXCL_LOCK);
+        } catch { /* cleared */ }
+        await new Promise((r) => setTimeout(r, 150));
+      }
+    }
+    while (Date.now() < deadline) {
+      let live = 0;
+      try {
+        const now = Date.now();
+        for (const name of fs.readdirSync(HEAVY_SHARED_DIR)) {
+          const p = path.join(HEAVY_SHARED_DIR, name);
+          try {
+            if (now - fs.statSync(p).mtimeMs > staleMs) fs.unlinkSync(p);
+            else live += 1;
+          } catch { /* removed */ }
+        }
+      } catch { /* dir absent */ }
+      if (live === 0) break;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    return () => {
+      if (ownsExcl) {
+        try { fs.rmdirSync(HEAVY_EXCL_LOCK); } catch { /* ignore */ }
+      }
+    };
+  }
+  while (Date.now() < deadline) {
+    try {
+      const stat = fs.statSync(HEAVY_EXCL_LOCK);
+      if (Date.now() - stat.mtimeMs > staleMs) {
+        try { fs.rmdirSync(HEAVY_EXCL_LOCK); } catch { /* ignore */ }
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 150));
+    } catch {
+      break;
+    }
+  }
+  fs.mkdirSync(HEAVY_SHARED_DIR, { recursive: true });
+  const token = path.join(HEAVY_SHARED_DIR, `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  try { fs.writeFileSync(token, ""); } catch { /* ignore */ }
+  return () => {
+    try { fs.unlinkSync(token); } catch { /* ignore */ }
+  };
+}
+
 /**
  * Evaluates `pageFn(arg)` on a secure localhost origin inside headless Chromium
  * with WebGPU enabled. Serves `routes` from the same origin so `pageFn` can
@@ -271,6 +330,7 @@ export async function runInWebGPUBrowser(
     preferCdp = false,
   } = {},
 ) {
+  const releaseLock = await acquireHeavyBrowserLock();
   const allRoutes = {
     "/": {
       contentType: "text/html; charset=utf-8",
@@ -294,5 +354,6 @@ export async function runInWebGPUBrowser(
     return { available: true, backend: "cdp", value };
   } finally {
     await srv.close();
+    releaseLock();
   }
 }

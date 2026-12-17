@@ -38,6 +38,7 @@ import {
   summarizeSamples,
 } from "../../scripts/browser-bench/stats.js";
 import { runBrowserBench } from "../../scripts/browser-bench-runner.js";
+import { acquireHeavyBrowserLock } from "../../scripts/webgpu-prototype/webgpu-harness.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -199,6 +200,7 @@ describe("browser-bench stats", () => {
 
   // Acceptance invariant: measures 3 real headless-Chromium runs of a deterministic demo and verifies p50 spread stays within 10 percent while rejecting noisy spreads or invalid runs.
   it("browser_bench_repeatability", async () => {
+    const releaseLock = await acquireHeavyBrowserLock({ exclusive: true, maxWaitMs: 90_000 });
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "browser-bench-repeat-"));
     try {
       const runOnce = async (tag) => {
@@ -245,6 +247,7 @@ describe("browser-bench stats", () => {
       assert.ok(passed, `expected real Chromium 3-run spread <= 10% (${lastReport})`);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
+      releaseLock();
     }
 
     const noisy = computeRepeatabilitySpreadPct([4.0, 4.1, 5.2]);

@@ -95,6 +95,11 @@ export function stateFromHash(hash) {
   const fixedTime = fixedTimeRaw !== null && Number.isFinite(Number(fixedTimeRaw))
     ? Math.max(0, Number(fixedTimeRaw))
     : null;
+  const rawSim = (params.get("sim") || "").trim().toLowerCase();
+  const simMode = rawSim === "gpu" || rawSim === "cpu" ? rawSim : "auto";
+  const rawRes = Number.parseInt(params.get("res") || "", 10);
+  const gpuRes = rawRes === 256 || rawRes === 512 || rawRes === 1024 ? rawRes : 1024;
+  const compare = params.get("compare") === "1" || params.get("compare") === "true";
   return {
     preset: PRESETS[presetKey] ? presetKey : base.preset,
     wind: finiteOr(params.get("wind"), base.wind, 1.0, 20.0),
@@ -108,5 +113,8 @@ export function stateFromHash(hash) {
     weatherWind: params.get("weather") === "1" ? true : base.weatherWind,
     fixedTime,
     noFloat: params.get("nofloat") === "1",
+    simMode,
+    gpuRes,
+    compare,
   };
 }

@@ -204,7 +204,9 @@ function initExecutorResources(exec, canvas, adapter, device, sources, options) 
 function destroyExecutorResources(exec) {
   exec._destroying = true;
   for (const m of exec.meshes.values()) destroyWgpuMesh(m);
-  for (const t of exec.textures.values()) t.texture?.destroy?.();
+  for (const t of exec.textures.values()) {
+    if (!t.external) t.texture?.destroy?.();
+  }
   for (const v of exec.volumes.values()) v.texture?.destroy?.();
   for (const tgt of exec.targets.values()) deleteWgpuTarget(tgt);
   for (const r of [
@@ -234,6 +236,55 @@ function destroyExecutorResources(exec) {
   exec.volumes.clear();
   exec.targets.clear();
   exec.pipelines.clear();
+}
+
+function startExecutorTimestampReadback(exec) {
+  if (!exec.timestampReadBuf || exec.timestampPending) return;
+  exec.timestampPending = true;
+  exec.timestampReadBuf
+    .mapAsync(globalThis.GPUMapMode.READ)
+    .then(() => {
+      const ts = new BigUint64Array(exec.timestampReadBuf.getMappedRange());
+      const dtNs = ts[1] >= ts[0] ? Number(ts[1] - ts[0]) : 0;
+      exec.timestampReadBuf.unmap();
+      if (dtNs > 0) exec.lastMeasuredGpuMs = dtNs / 1e6;
+    })
+    .catch(() => {})
+    .finally(() => {
+      exec.timestampPending = false;
+    });
+}
+
+function ensureExecutorScreenDepth(exec, width, height) {
+  if (exec.screenDepthTex && exec.screenDepthW === width && exec.screenDepthH === height) return;
+  exec.screenDepthTex?.destroy?.();
+  exec.screenDepthTex = exec.device.createTexture({
+    size: [width, height, 1],
+    format: "depth32float",
+    usage: globalThis.GPUTextureUsage.RENDER_ATTACHMENT,
+  });
+  exec.screenDepthView = exec.screenDepthTex.createView();
+  exec.screenDepthW = width;
+  exec.screenDepthH = height;
+}
+
+function runExecutorFrame(exec, words) {
+  const cmds = decodeCommands(words);
+  for (const c of cmds) if (c.op === "target") exec.ensureTarget(c);
+  ensureFrameSlabs(exec, countFrameRequirements(cmds));
+  resetWgpuFrameState(exec);
+  const frame = {
+    encoder: exec.device.createCommandEncoder(),
+    pass: null,
+    passSpec: null,
+    screenView: null,
+    drawCount: 0,
+    instanceFloatCursor: 0,
+    hasOps: false,
+    timestampWritten: false,
+  };
+  for (const c of cmds) dispatchWgpuCommand(exec, frame, c);
+  flushFrameEncoder(exec, frame, false);
 }
 
 /** WebGPU draw-command buffer executor at full API and visual parity with `WebGL2Executor`. */
@@ -275,8 +326,47 @@ export class WebGPUExecutor {
   /** Uploads (or replaces) RGBA8 / SRGB8_ALPHA8 2D texture `id` with mipmaps. */
   uploadTexture(id, width, height, pixels, srgb) {
     const old = this.textures.get(id);
-    if (old) old.texture?.destroy?.();
+    if (old && !old.external) old.texture?.destroy?.();
     this.textures.set(id, createWgpuTexture(this.device, width, height, pixels, srgb));
+  }
+
+  /**
+   * Attaches a GPU-resident `GPUTexture` (e.g. written by a WGSL compute shader
+   * on the same `device`) directly to texture slot `id` with zero CPU readback.
+   * Ownership remains with the caller; `destroy()` will not destroy external textures.
+   */
+  attachExternalTexture(id, texture, view = null, width = 0, height = 0, srgb = false) {
+    const old = this.textures.get(id);
+    if (old && !old.external) old.texture?.destroy?.();
+    this.textures.set(id, {
+      texture,
+      view: view ?? texture.createView(),
+      width: width || texture.width || 0,
+      height: height || texture.height || 0,
+      srgb: Boolean(srgb),
+      external: true,
+    });
+  }
+
+  /** Detaches an external GPU texture from slot `id` without destroying it. */
+  detachExternalTexture(id) {
+    const old = this.textures.get(id);
+    if (old && old.external) {
+      this.textures.delete(id);
+    }
+  }
+
+  /** Returns whether texture slot `id` is currently backed by an external GPU texture. */
+  hasExternalTexture(id) {
+    return Boolean(this.textures.get(id)?.external);
+  }
+
+  /** Compatibility timer view mirroring `WebGL2Executor.gpuTimer` for paced demos. */
+  get gpuTimer() {
+    return {
+      busy: () => false,
+      lastMs: () => this.lastMeasuredGpuMs,
+    };
   }
 
   /** Uploads (or refreshes in place) 3D density volume `id`. */
@@ -291,33 +381,11 @@ export class WebGPUExecutor {
   }
 
   startTimestampReadback() {
-    if (!this.timestampReadBuf || this.timestampPending) return;
-    this.timestampPending = true;
-    this.timestampReadBuf
-      .mapAsync(globalThis.GPUMapMode.READ)
-      .then(() => {
-        const ts = new BigUint64Array(this.timestampReadBuf.getMappedRange());
-        const dtNs = ts[1] >= ts[0] ? Number(ts[1] - ts[0]) : 0;
-        this.timestampReadBuf.unmap();
-        if (dtNs > 0) this.lastMeasuredGpuMs = dtNs / 1e6;
-      })
-      .catch(() => {})
-      .finally(() => {
-        this.timestampPending = false;
-      });
+    startExecutorTimestampReadback(this);
   }
 
   ensureScreenDepth(width, height) {
-    if (this.screenDepthTex && this.screenDepthW === width && this.screenDepthH === height) return;
-    this.screenDepthTex?.destroy?.();
-    this.screenDepthTex = this.device.createTexture({
-      size: [width, height, 1],
-      format: "depth32float",
-      usage: globalThis.GPUTextureUsage.RENDER_ATTACHMENT,
-    });
-    this.screenDepthView = this.screenDepthTex.createView();
-    this.screenDepthW = width;
-    this.screenDepthH = height;
+    ensureExecutorScreenDepth(this, width, height);
   }
 
   ensureTarget(c) {
@@ -333,35 +401,16 @@ export class WebGPUExecutor {
     return t;
   }
 
-  #runFrame(words) {
-    const cmds = decodeCommands(words);
-    for (const c of cmds) if (c.op === "target") this.ensureTarget(c);
-    ensureFrameSlabs(this, countFrameRequirements(cmds));
-    resetWgpuFrameState(this);
-    const frame = {
-      encoder: this.device.createCommandEncoder(),
-      pass: null,
-      passSpec: null,
-      screenView: null,
-      drawCount: 0,
-      instanceFloatCursor: 0,
-      hasOps: false,
-      timestampWritten: false,
-    };
-    for (const c of cmds) dispatchWgpuCommand(this, frame, c);
-    flushFrameEncoder(this, frame, false);
-  }
-
   /** Replays one draw-command buffer frame synchronously onto the WebGPU queue. */
   execute(words) {
     this.#paceToken += 1;
-    this.#runFrame(words);
+    runExecutorFrame(this, words);
   }
 
   /** Replays one frame asynchronously, yielding cleanly if superseded by a newer frame. */
   async executePaced(words) {
     const token = ++this.#paceToken;
-    this.#runFrame(words);
+    runExecutorFrame(this, words);
     if (typeof this.device.queue.onSubmittedWorkDone === "function") {
       await this.device.queue.onSubmittedWorkDone();
     }

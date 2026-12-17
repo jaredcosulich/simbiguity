@@ -25,6 +25,7 @@ export function uploadCausticTextures(wasm, bridge, handle, exec, dynamicOnly = 
   const total = wasm.optics_caustics_texture_count(handle) >>> 0;
   const limit = dynamicOnly ? Math.min(2, total) : total;
   for (let i = 0; i < limit; i++) {
+    if (exec.hasExternalTexture?.(i)) continue;
     const w = wasm.optics_caustics_texture_width(handle, i) >>> 0;
     const h = wasm.optics_caustics_texture_height(handle, i) >>> 0;
     const srgb = (wasm.optics_caustics_texture_srgb(handle, i) >>> 0) !== 0;

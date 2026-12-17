@@ -37,6 +37,7 @@ export class Viewport3D {
 
     const texCount = this.api.textureCount();
     for (let i = 0; i < texCount; i++) {
+      if (this.exec.hasExternalTexture?.(i)) continue;
       this.exec.uploadTexture(
         i,
         this.api.textureWidth(i),

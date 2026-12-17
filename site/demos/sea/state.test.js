@@ -61,4 +61,17 @@ describe("stateFromHash", () => {
     assert.equal(s.depth, PRESETS.gale.depth);
     assert.equal(s.fixedTime, null);
   });
+
+  // Parses simMode, gpuRes, and compare flags with safe defaults for invalid values.
+  it("parses GPU compute simulation mode resolution and compare hash flags", () => {
+    const cmp = stateFromHash("#preset=buoy&sim=gpu&res=512&compare=1");
+    assert.equal(cmp.simMode, "gpu");
+    assert.equal(cmp.gpuRes, 512);
+    assert.equal(cmp.compare, true);
+
+    const cpu = stateFromHash("#sim=cpu&res=999");
+    assert.equal(cpu.simMode, "cpu");
+    assert.equal(cpu.gpuRes, 1024);
+    assert.equal(cpu.compare, false);
+  });
 });

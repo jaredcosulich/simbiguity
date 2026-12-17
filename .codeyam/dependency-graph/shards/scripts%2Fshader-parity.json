@@ -85,7 +85,8 @@
     "scripts/shader-parity/composite-runner.js::__file_root__": {
       "filePath": "scripts/shader-parity/composite-runner.js",
       "importedBy": [
-        "site/integration/p0-shader-parity.test.js::__file_root__"
+        "site/integration/p0-shader-parity.test.js::__file_root__",
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__"
       ],
       "imports": [
         "scripts/shader-parity/parity-common.js::gridRgbError"
@@ -96,6 +97,7 @@
       "filePath": "scripts/shader-parity/composite-runner.js",
       "importedBy": [
         "scripts/shader-parity/composite-runner.js::runCompositeParityInBrowser",
+        "scripts/shader-parity/wgsl-parity-rust.js::__file_root__",
         "site/integration/p0-shader-parity.test.js::__file_root__"
       ],
       "imports": [
@@ -131,6 +133,7 @@
       "filePath": "scripts/shader-parity/composite-runner.js",
       "importedBy": [
         "scripts/shader-parity/composite-runner.js::runCompositeParityInBrowser",
+        "scripts/shader-parity/wgsl-parity-rust.js::__file_root__",
         "site/integration/p0-shader-parity.test.js::__file_root__"
       ],
       "imports": [
@@ -279,6 +282,8 @@
       "filePath": "scripts/shader-parity/mutation-utils.js",
       "importedBy": [
         "scripts/shader-parity/composite-mutations.js::replaceComposite",
+        "scripts/shader-parity/p1-mutations.js::P1_MUTATIONS",
+        "scripts/shader-parity/p2-mutations.js::P2_MUTATIONS",
         "scripts/shader-parity/pbr-mutations.js::replacePbr",
         "site/integration/p0-shader-parity.test.js::__file_root__"
       ],
@@ -888,11 +893,11 @@
       "importedBy": [
         "scripts/shader-parity/composite-runner.js::__file_root__",
         "scripts/shader-parity/composite-runner.js::summarizeCompositeVariant",
+        "scripts/shader-parity/p1-runner.js::summarizeP1Target",
+        "scripts/shader-parity/p2-runner.js::summarizeP2Target",
         "site/integration/p0-shader-parity.test.js::__file_root__"
       ],
-      "imports": [
-        "scripts/shader-parity/parity-common.js::rgbError"
-      ],
+      "imports": [],
       "name": "gridRgbError"
     },
     "scripts/shader-parity/parity-common.js::groupByKey": {
@@ -908,6 +913,8 @@
       "filePath": "scripts/shader-parity/parity-common.js",
       "importedBy": [
         "scripts/shader-parity/composite-runner.js::loadRustCompositeRef",
+        "scripts/shader-parity/p1-runner.js::loadRustP1Ref",
+        "scripts/shader-parity/p2-runner.js::loadRustP2Ref",
         "scripts/shader-parity/pbr-runner.js::loadRustPbrRef",
         "scripts/shader-parity/twinkle-runner.js::loadMoonlitTwinklePayload",
         "site/integration/p0-shader-parity.test.js::__file_root__"
@@ -928,7 +935,8 @@
     "scripts/shader-parity/parity-common.js::rgbError": {
       "filePath": "scripts/shader-parity/parity-common.js",
       "importedBy": [
-        "scripts/shader-parity/parity-common.js::gridRgbError",
+        "scripts/shader-parity/p1-runner.js::summarizeP1Target",
+        "scripts/shader-parity/p2-runner.js::summarizeP2Target",
         "scripts/shader-parity/pbr-runner.js::__file_root__",
         "scripts/shader-parity/pbr-runner.js::summarizePbrVariant",
         "site/integration/p0-shader-parity.test.js::__file_root__"
@@ -1096,6 +1104,7 @@
       "filePath": "scripts/shader-parity/shadow-filter.js",
       "importedBy": [
         "scripts/shader-parity/shadow-filter.js::runShadowParityInBrowser",
+        "scripts/shader-parity/wgsl-parity-rust.js::__file_root__",
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
       "imports": [
@@ -1170,6 +1179,7 @@
       "filePath": "scripts/shader-parity/shadow-filter.js",
       "importedBy": [
         "scripts/shader-parity/shadow-filter.js::runShadowParityInBrowser",
+        "scripts/shader-parity/wgsl-parity-rust.js::__file_root__",
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
       "imports": [
@@ -1257,7 +1267,6 @@
       "filePath": "scripts/shader-parity/webgl2-harness.js",
       "importedBy": [
         "scripts/realism/capture-demo.js::__file_root__",
-        "scripts/shader-parity/webgl2-harness.js::buildCdpChromeArgs",
         "scripts/shader-parity/webgl2-harness.js::evaluateWithPlaywright",
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
@@ -1275,12 +1284,9 @@
     "scripts/shader-parity/webgl2-harness.js::buildCdpChromeArgs": {
       "filePath": "scripts/shader-parity/webgl2-harness.js",
       "importedBy": [
-        "scripts/shader-parity/webgl2-harness.js::evaluateWithCdp",
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
-      "imports": [
-        "scripts/shader-parity/webgl2-harness.js::SWIFTSHADER_ARGS"
-      ],
+      "imports": [],
       "name": "buildCdpChromeArgs"
     },
     "scripts/shader-parity/webgl2-harness.js::buildHelperPrelude": {
@@ -1295,15 +1301,9 @@
     "scripts/shader-parity/webgl2-harness.js::evaluateWithCdp": {
       "filePath": "scripts/shader-parity/webgl2-harness.js",
       "importedBy": [
-        "scripts/shader-parity/webgl2-harness.js::runInWebGL2Browser",
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
-      "imports": [
-        "scripts/shader-parity/webgl2-harness.js::buildCdpChromeArgs",
-        "scripts/shader-parity/webgl2-harness.js::removeProfileDir",
-        "scripts/shader-parity/webgl2-harness.js::terminateChildProcess",
-        "scripts/shader-parity/webgl2-harness.js::waitForDevToolsPort"
-      ],
+      "imports": [],
       "name": "evaluateWithCdp"
     },
     "scripts/shader-parity/webgl2-harness.js::evaluateWithPlaywright": {
@@ -1313,7 +1313,8 @@
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
       "imports": [
-        "scripts/shader-parity/webgl2-harness.js::SWIFTSHADER_ARGS"
+        "scripts/shader-parity/webgl2-harness.js::SWIFTSHADER_ARGS",
+        "scripts/shader-parity/webgl2-harness.js::buildHelperPrelude"
       ],
       "name": "evaluateWithPlaywright"
     },
@@ -1342,6 +1343,7 @@
       "importedBy": [
         "scripts/shader-parity/webgl2-harness.js::runInWebGL2Browser",
         "site/integration/p0-shader-parity.test.js::__file_root__",
+        "site/integration/p1-p2-shader-parity.test.js::__file_root__",
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
       "imports": [],
@@ -1352,7 +1354,9 @@
       "importedBy": [
         "scripts/shader-parity/webgl2-harness.js::resolveWebGL2Backend",
         "scripts/shader-parity/webgl2-runner.js::__file_root__",
+        "scripts/shader-parity/wgsl-runner.js::checkDemoFallbackAndOverrides",
         "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser",
+        "site/integration/gpu-sim-parity.test.js::__file_root__",
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
       "imports": [],
@@ -1361,7 +1365,6 @@
     "scripts/shader-parity/webgl2-harness.js::removeProfileDir": {
       "filePath": "scripts/shader-parity/webgl2-harness.js",
       "importedBy": [
-        "scripts/shader-parity/webgl2-harness.js::evaluateWithCdp",
         "scripts/webgpu-prototype/webgpu-harness.js::evaluateWebGpuWithCdp",
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
@@ -1386,6 +1389,10 @@
       "importedBy": [
         "scripts/shader-parity/cascade-runner.js::launchAndRenderCascadeSelection",
         "scripts/shader-parity/composite-runner.js::runCompositeParityInBrowser",
+        "scripts/shader-parity/p1-runner.js::__file_root__",
+        "scripts/shader-parity/p1-runner.js::runP1ParityInBrowser",
+        "scripts/shader-parity/p2-runner.js::__file_root__",
+        "scripts/shader-parity/p2-runner.js::runP2ParityInBrowser",
         "scripts/shader-parity/pbr-runner.js::runPbrParityInBrowser",
         "scripts/shader-parity/twinkle-runner.js::runMoonlitTwinkleInBrowser",
         "scripts/shader-parity/webgl2-runner.js::launchAndRenderShadowVariants",
@@ -1393,40 +1400,20 @@
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
       "imports": [
-        "scripts/shader-parity/webgl2-harness.js::evaluateWithCdp",
         "scripts/shader-parity/webgl2-harness.js::evaluateWithPlaywright",
         "scripts/shader-parity/webgl2-harness.js::isCiOrRequired",
         "scripts/shader-parity/webgl2-harness.js::resolveWebGL2Backend"
       ],
       "name": "runInWebGL2Browser"
     },
-    "scripts/shader-parity/webgl2-harness.js::signalBrowserGroup": {
-      "filePath": "scripts/shader-parity/webgl2-harness.js",
-      "importedBy": [
-        "scripts/shader-parity/webgl2-harness.js::terminateChildProcess"
-      ],
-      "imports": [],
-      "name": "signalBrowserGroup"
-    },
     "scripts/shader-parity/webgl2-harness.js::terminateChildProcess": {
       "filePath": "scripts/shader-parity/webgl2-harness.js",
       "importedBy": [
-        "scripts/shader-parity/webgl2-harness.js::evaluateWithCdp",
         "scripts/webgpu-prototype/webgpu-harness.js::evaluateWebGpuWithCdp",
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
-      "imports": [
-        "scripts/shader-parity/webgl2-harness.js::signalBrowserGroup"
-      ],
-      "name": "terminateChildProcess"
-    },
-    "scripts/shader-parity/webgl2-harness.js::waitForDevToolsPort": {
-      "filePath": "scripts/shader-parity/webgl2-harness.js",
-      "importedBy": [
-        "scripts/shader-parity/webgl2-harness.js::evaluateWithCdp"
-      ],
       "imports": [],
-      "name": "waitForDevToolsPort"
+      "name": "terminateChildProcess"
     },
     "scripts/shader-parity/webgl2-page-utils.js::WEBGL2_PAGE_HELPERS": {
       "filePath": "scripts/shader-parity/webgl2-page-utils.js",
@@ -1500,6 +1487,7 @@
       "filePath": "scripts/shader-parity/webgl2-runner.js",
       "importedBy": [
         "scripts/shader-parity/webgl2-runner.js::launchAndRenderShadowVariants",
+        "scripts/shader-parity/wgsl-parity-rust.js::__file_root__",
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
       "imports": [],
@@ -1509,6 +1497,7 @@
       "filePath": "scripts/shader-parity/webgl2-runner.js",
       "importedBy": [
         "scripts/shader-parity/webgl2-runner.js::launchAndRenderShadowVariants",
+        "scripts/shader-parity/wgsl-parity-rust.js::__file_root__",
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
       "imports": [],
@@ -1604,6 +1593,7 @@
       "importedBy": [
         "scripts/shader-parity/wgsl-runner.js::checkDemoFallbackAndOverrides",
         "scripts/shader-parity/wgsl-runner.js::compareFlagshipDemosWebGpuVsWebGl2",
+        "site/integration/gpu-sim-parity.test.js::__file_root__",
         "site/integration/webgpu-renderer-parity.test.js::__file_root__"
       ],
       "imports": [
@@ -1646,7 +1636,9 @@
     },
     "scripts/shader-parity/composite-runner.js": {
       "importedBy": [
-        "site/integration/p0-shader-parity.test.js"
+        "scripts/shader-parity/wgsl-parity-rust.js",
+        "site/integration/p0-shader-parity.test.js",
+        "site/integration/webgpu-renderer-parity.test.js"
       ],
       "imports": [
         "scripts/shader-parity/composite-mutations.js",
@@ -1664,8 +1656,11 @@
     "scripts/shader-parity/mutation-utils.js": {
       "importedBy": [
         "scripts/shader-parity/composite-mutations.js",
+        "scripts/shader-parity/p1-mutations.js",
+        "scripts/shader-parity/p2-mutations.js",
         "scripts/shader-parity/pbr-mutations.js",
-        "site/integration/p0-shader-parity.test.js"
+        "site/integration/p0-shader-parity.test.js",
+        "site/integration/p1-p2-shader-parity.test.js"
       ],
       "imports": []
     },
@@ -1751,9 +1746,12 @@
     "scripts/shader-parity/parity-common.js": {
       "importedBy": [
         "scripts/shader-parity/composite-runner.js",
+        "scripts/shader-parity/p1-runner.js",
+        "scripts/shader-parity/p2-runner.js",
         "scripts/shader-parity/pbr-runner.js",
         "scripts/shader-parity/twinkle-runner.js",
-        "site/integration/p0-shader-parity.test.js"
+        "site/integration/p0-shader-parity.test.js",
+        "site/integration/p1-p2-shader-parity.test.js"
       ],
       "imports": []
     },
@@ -1778,6 +1776,7 @@
     },
     "scripts/shader-parity/shadow-filter.js": {
       "importedBy": [
+        "scripts/shader-parity/wgsl-parity-rust.js",
         "site/integration/shadow-parity.test.js"
       ],
       "imports": [
@@ -1803,12 +1802,17 @@
         "scripts/realism/capture-demo.js",
         "scripts/shader-parity/cascade-runner.js",
         "scripts/shader-parity/composite-runner.js",
+        "scripts/shader-parity/p1-runner.js",
+        "scripts/shader-parity/p2-runner.js",
         "scripts/shader-parity/pbr-runner.js",
         "scripts/shader-parity/shadow-filter.js",
         "scripts/shader-parity/twinkle-runner.js",
         "scripts/shader-parity/webgl2-runner.js",
+        "scripts/shader-parity/wgsl-runner.js",
         "scripts/webgpu-prototype/webgpu-harness.js",
+        "site/integration/gpu-sim-parity.test.js",
         "site/integration/p0-shader-parity.test.js",
+        "site/integration/p1-p2-shader-parity.test.js",
         "site/integration/shadow-parity.test.js"
       ],
       "imports": []
@@ -1825,6 +1829,7 @@
       "importedBy": [
         "scripts/shader-parity/shadow-filter.js",
         "scripts/shader-parity/shadow-filter.js",
+        "scripts/shader-parity/wgsl-parity-rust.js",
         "site/integration/shadow-parity.test.js"
       ],
       "imports": [
@@ -1845,6 +1850,7 @@
     },
     "scripts/shader-parity/wgsl-runner.js": {
       "importedBy": [
+        "site/integration/gpu-sim-parity.test.js",
         "site/integration/webgpu-renderer-parity.test.js"
       ],
       "imports": [

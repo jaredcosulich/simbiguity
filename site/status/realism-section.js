@@ -47,19 +47,56 @@ export function formatFlip(entry) {
     : score;
 }
 
-function renderRealismRow(entry, demoBase) {
+export function formatDetailEnergy(entry) {
+  if (!Number.isFinite(entry.detailEnergy)) return "—";
+  const score = entry.detailEnergy.toFixed(3);
+  return Number.isFinite(entry.floorDetailEnergy)
+    ? `${score} (≤ ${entry.floorDetailEnergy.toFixed(2)})`
+    : score;
+}
+
+export function formatTemporalStability(entry) {
+  if (!Number.isFinite(entry.temporalStability)) return "—";
+  const score = entry.temporalStability.toFixed(4);
+  return Number.isFinite(entry.floorTemporalStability)
+    ? `${score} (≤ ${entry.floorTemporalStability.toFixed(3)})`
+    : score;
+}
+
+export function formatCgFlags(entry) {
+  const flags = Array.isArray(entry.cgFlags) ? entry.cgFlags : [];
+  return flags.length ? flags.join(", ") : "clean";
+}
+
+function hasExtendedMetrics(realism) {
+  return realism.some(
+    (e) =>
+      Number.isFinite(e.detailEnergy) ||
+      Number.isFinite(e.temporalStability) ||
+      Array.isArray(e.cgFlags),
+  );
+}
+
+function renderRealismRow(entry, demoBase, showExtended) {
   const statusClass = entry.passed ? "passing" : "failing";
   const statusText = entry.passed ? "Pass" : "Fail";
   const luma = `${formatFixed(entry.luminanceMedian, 2)}${entry.luminanceInRange ? "" : " !"}`;
-  return el(
-    "tr",
-    { class: entry.passed ? "" : "failed", "data-demo": entry.slug },
+  const cells = [
     el(
       "td",
       {},
       el("a", { href: `${demoBase}${entry.slug}/` }, entry.title || entry.slug),
     ),
     el("td", { class: "num" }, formatFlip(entry)),
+  ];
+  if (showExtended) {
+    cells.push(
+      el("td", { class: "num" }, formatDetailEnergy(entry)),
+      el("td", { class: "num" }, formatTemporalStability(entry)),
+      el("td", {}, formatCgFlags(entry)),
+    );
+  }
+  cells.push(
     el("td", { class: "num" }, formatPercent(entry.clipped)),
     el("td", { class: "num" }, formatPercent(entry.crushed)),
     el("td", { class: "num" }, formatPercent(entry.untextured)),
@@ -68,30 +105,40 @@ function renderRealismRow(entry, demoBase) {
     el("td", { class: "num" }, luma),
     el("td", {}, renderPill(statusClass, statusText)),
   );
+  return el(
+    "tr",
+    { class: entry.passed ? "" : "failed", "data-demo": entry.slug },
+    cells,
+  );
 }
 
 export function renderRealismTable(realism, { demoBase = "../demos/" } = {}) {
+  const showExtended = hasExtendedMetrics(realism);
+  const headers = [
+    el("th", {}, "Demo"),
+    el("th", { class: "num" }, "FLIP"),
+  ];
+  if (showExtended) {
+    headers.push(
+      el("th", { class: "num" }, "Detail"),
+      el("th", { class: "num" }, "Stability"),
+      el("th", {}, "CG checks"),
+    );
+  }
+  headers.push(
+    el("th", { class: "num" }, "Clipped"),
+    el("th", { class: "num" }, "Crushed"),
+    el("th", { class: "num" }, "Untextured"),
+    el("th", { class: "num" }, "Unshadowed"),
+    el("th", { class: "num" }, "Floating"),
+    el("th", { class: "num" }, "Luma med"),
+    el("th", {}, "Floor"),
+  );
   return el(
     "table",
     { class: "realism-table" },
-    el(
-      "thead",
-      {},
-      el(
-        "tr",
-        {},
-        el("th", {}, "Demo"),
-        el("th", { class: "num" }, "FLIP"),
-        el("th", { class: "num" }, "Clipped"),
-        el("th", { class: "num" }, "Crushed"),
-        el("th", { class: "num" }, "Untextured"),
-        el("th", { class: "num" }, "Unshadowed"),
-        el("th", { class: "num" }, "Floating"),
-        el("th", { class: "num" }, "Luma med"),
-        el("th", {}, "Floor"),
-      ),
-    ),
-    el("tbody", {}, realism.map((entry) => renderRealismRow(entry, demoBase))),
+    el("thead", {}, el("tr", {}, headers)),
+    el("tbody", {}, realism.map((entry) => renderRealismRow(entry, demoBase, showExtended))),
   );
 }
 
@@ -102,13 +149,20 @@ function renderComparison(entry, openByDefault, imageBase) {
   const attrs = { class: "realism-detail", "data-demo": entry.slug };
   if (openByDefault) attrs.open = "";
   const title = entry.title || entry.slug;
+  const detailSuffix = Number.isFinite(entry.detailEnergy)
+    ? `, detail ${formatFixed(entry.detailEnergy, 3)}`
+    : "";
+  const resSuffix =
+    Number.isFinite(entry.referenceWidth) && Number.isFinite(entry.referenceHeight)
+      ? ` @ ${entry.referenceWidth}×${entry.referenceHeight}`
+      : "";
   return el(
     "details",
     attrs,
     el(
       "summary",
       {},
-      `${title} — FLIP ${formatFixed(entry.flip, 3)} (live vs path-traced reference & heat map)`,
+      `${title} — FLIP ${formatFixed(entry.flip, 3)}${detailSuffix}${resSuffix} (live vs path-traced reference & heat map)`,
     ),
     el(
       "div",
@@ -137,7 +191,13 @@ function renderComparison(entry, openByDefault, imageBase) {
 
 export function renderRealismComparisons(realism, { imageBase = "" } = {}) {
   const comparisons = realism
-    .map((entry, idx) => renderComparison(entry, entry.slug === "house" || idx === 0, imageBase))
+    .map((entry, idx) =>
+      renderComparison(
+        entry,
+        entry.slug === "house" || entry.slug === "forest" || idx === 0,
+        imageBase,
+      ),
+    )
     .filter(Boolean);
   if (!comparisons.length) return null;
   return el("div", { class: "realism-comparisons" }, comparisons);
@@ -149,7 +209,7 @@ export function renderRealism(realism, options = {}) {
   const intro = renderSectionIntro(
     "realism",
     "Realism",
-    "Every 3D demo compared against the native path-traced reference using FLIP (Andersson et al. 2020), plus automated plausibility checks.",
+    "Every flagship 3D demo scored against the path-traced reference using FLIP (Andersson et al. 2020), high-frequency detail energy, temporal stability, and automated CG plausibility checks.",
   );
   const table = renderRealismTable(realism, options);
   const comparisons = renderRealismComparisons(realism, options);

@@ -19,6 +19,7 @@ import {
 } from "./command-decode.js";
 import { resetFrameTextures, upsertVolume } from "./gl-bindings.js";
 import { createMesh, createTexture, setCull, uploadVolumeTexture } from "./gl-ops.js";
+import { readCanvasRgbaFrame, readPreTonemapHdrFrame } from "./gl-readback.js";
 import { HdrUnsupportedError, createTarget, deleteTarget, linkProgram } from "./gl-setup.js";
 import {
   compileEagerPrograms, dispatchCommand, getOrCompileProgram, initExecutorGlState, runPacedCommands,
@@ -88,6 +89,24 @@ async function fetchText(name) {
   return res.text();
 }
 
+function beginFrame(exec, words) {
+  const gl = exec.gl;
+  const cmds = decodeCommands(words);
+  exec.gpuTimer.begin();
+  for (const c of cmds) if (c.op === "target") exec.ensureTarget(c);
+  exec.bindTarget(null);
+  resetFrameTextures(gl, exec.neutral[0]);
+  gl.depthMask(true);
+  setCull(gl, 0);
+  return cmds;
+}
+
+function endFrame(exec) {
+  exec.gl.bindVertexArray(null);
+  exec.bindTarget(null);
+  exec.gpuTimer.end();
+}
+
 export class WebGL2Executor {
   /**
    * Compiles the built-in programs and returns a ready executor.
@@ -124,12 +143,16 @@ export class WebGL2Executor {
     this.current = null;
     this.currentId = -1;
     this.bound = null;
+    this.lastPreTonemapTargetId = null;
     const ext = gl.getExtension("EXT_color_buffer_float");
     /** `true` when this browser can render HDR frames (half-float targets). */
     this.supportsHdr = options.floatTargets ?? Boolean(ext);
     /** Non-blocking GPU frame timer via EXT_disjoint_timer_query_webgl2 when available. */
     this.gpuTimer = new GpuTimer(gl);
     initExecutorGlState(this, gl, options);
+    if (typeof globalThis !== "undefined") {
+      globalThis.__simbiguityLastExecutor = this;
+    }
   }
 
   /**
@@ -166,39 +189,27 @@ export class WebGL2Executor {
     return this.gpuTimer.poll();
   }
 
+  /** Reads the last pre-tonemap HDR offscreen target as top-down linear RGB floats. */
+  readPreTonemapHdr() { return readPreTonemapHdrFrame(this); }
+
+  /** Reads the tone-mapped default canvas framebuffer as top-down RGBA8 bytes. */
+  readCanvasRgba() { return readCanvasRgbaFrame(this); }
+
   /** Replays one frame. */
   execute(words) {
     this.#paceToken += 1;
-    const gl = this.gl;
-    const cmds = decodeCommands(words);
-    this.gpuTimer.begin();
-    for (const c of cmds) if (c.op === "target") this.ensureTarget(c);
-    this.bindTarget(null);
-    resetFrameTextures(gl, this.neutral[0]);
-    gl.depthMask(true);
-    setCull(gl, 0);
+    const cmds = beginFrame(this, words);
     for (const c of cmds) dispatchCommand(this, PASS_PROGRAMS, c);
-    gl.bindVertexArray(null);
-    this.bindTarget(null);
-    this.gpuTimer.end();
+    endFrame(this);
   }
 
   /** Replays one frame while yielding between offscreen passes. */
   async executePaced(words) {
     const token = ++this.#paceToken;
-    const gl = this.gl;
-    const cmds = decodeCommands(words);
-    this.gpuTimer.begin();
-    for (const c of cmds) if (c.op === "target") this.ensureTarget(c);
-    this.bindTarget(null);
-    resetFrameTextures(gl, this.neutral[0]);
-    gl.depthMask(true);
-    setCull(gl, 0);
+    const cmds = beginFrame(this, words);
     const done = await runPacedCommands(this, PASS_PROGRAMS, cmds, () => this.#paceToken === token);
     if (!done) return false;
-    gl.bindVertexArray(null);
-    this.bindTarget(null);
-    this.gpuTimer.end();
+    endFrame(this);
     return true;
   }
 

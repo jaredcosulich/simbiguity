@@ -8,9 +8,13 @@
 //! - [`mod@flip`] — the **FLIP** perceptual colour-and-feature difference metric
 //!   (Andersson et al. 2020), computing a mean error in `[0, 1]` and a
 //!   per-pixel error map from two sRGB [`RgbImage`]s.
-//! - [`image`] — [`RgbImage`] sRGB image buffers, RGBA8 conversion,
-//!   zero-dependency uncompressed PNG encoding, and Magma-palette heatmap
-//!   colourisation ([`colorize_heatmap`]).
+//! - [`detail`] — high-frequency **detail-energy** (Difference-of-Gaussians
+//!   band-pass difference between frame and reference), **temporal stability**
+//!   (mean per-pixel change across `N` still frames), and **texture repetition**
+//!   scoring for full-resolution WebGPU reference checks.
+//! - [`image`] — [`RgbImage`] sRGB and [`FloatImage`] linear HDR image buffers,
+//!   RGBA8 conversion, zero-dependency PNG and `SBF3` float-image codecs, and
+//!   Magma-palette heatmap colourisation ([`colorize_heatmap`]).
 //! - [`render`] — [`render_live`] (CPU shading matching `simbiguity-render`'s
 //!   BRDF, shadows, probes, and filmic tonemap, returning both [`RgbImage`]
 //!   and [`GBuffer`]), [`render_live_linear`] / [`trace_live_ray_linear`]
@@ -51,6 +55,7 @@ extern crate std;
 
 pub mod colorchecker_data;
 pub mod cornell_data;
+pub mod detail;
 pub mod flip;
 pub mod ground_truth;
 pub mod image;
@@ -66,6 +71,11 @@ pub use cornell_data::{
     CORNELL_LIGHT_REFLECTANCE, CORNELL_QUADS, CORNELL_RED_4NM, CORNELL_RGBE_REGIONS,
     CORNELL_RGBE_SIZE, CORNELL_SAMPLES, CORNELL_START_NM, CORNELL_STEP_NM, CORNELL_WHITE_4NM,
 };
+pub use detail::{
+    detail_energy, detail_energy_report, temporal_stability, temporal_stability_report,
+    texture_repetition_score, DetailEnergyReport, TemporalStabilityReport, REFERENCE_HEIGHT,
+    REFERENCE_SAMPLES, REFERENCE_WIDTH,
+};
 pub use flip::{
     flip, flip_with_ppd, srgb_to_linear, DEFAULT_HEIGHT, DEFAULT_PPD, DEFAULT_SAMPLES,
     DEFAULT_WIDTH,
@@ -75,7 +85,7 @@ pub use ground_truth::{
     evaluate_cornell_box, ColorCheckerPatchResult, ColorCheckerReport, ColorCheckerRun,
     CornellBoxReport, CornellColorBleed, CornellRegionResult, Illuminant,
 };
-pub use image::{colorize_heatmap, RgbImage};
+pub use image::{colorize_heatmap, FloatImage, RgbImage, FLOAT_IMAGE_MAGIC};
 #[cfg(feature = "std")]
 pub use render::render_reference_cached;
 pub use render::{

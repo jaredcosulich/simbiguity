@@ -2416,6 +2416,16 @@
     "testFile": "crates/simbiguity-materials/src/derived.rs"
   },
   {
+    "description": "Normalizes a WebGPU RGBA32F accumulation buffer by sample count into packed linear RGB Float32Array pixels.",
+    "filePath": "site/js/webgpu-photo-reference.js",
+    "name": "accumToLinearRgb",
+    "tags": [
+      "realism-full-res",
+      "webgpu"
+    ],
+    "testFile": "site/js/webgpu-photo-reference.test.js"
+  },
+  {
     "description": "Accumulates normalized tent-weighted FLIP particle crowding per cell into a reusable buffer.",
     "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
     "name": "accumulate_crowding_into",
@@ -3810,6 +3820,16 @@
     "testFile": "crates/simbiguity-neurons/src/kinetics.rs"
   },
   {
+    "description": "Evaluates a packed 10-cell 3-bit barycentric triangle alpha mask at (u, v) against an alpha cutout threshold, matching pathtrace.wgsl.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
+    "name": "alpha_mask_passes",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Hodgkin-Huxley potassium activation forward rate alpha_n in ms^-1 at 6.3 C.",
     "filePath": "crates/simbiguity-neurons/src/kinetics.rs",
     "name": "alpha_n",
@@ -4051,6 +4071,16 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
+    "description": "Flattens an alpha-tested foliage or impostor mesh into TraceScene triangles while rejecting fully transparent faces.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
+    "name": "append_alpha_tested_triangles",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Encodes spherical MIS area lights into 64-byte f32 records in the WGPT binary buffer.",
     "filePath": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
     "name": "append_area_lights",
@@ -4140,10 +4170,30 @@
     "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
+    "description": "Generates deterministic double-sided grass blade triangles from a Scene GrassLayer for path tracing.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
+    "name": "append_grass_layer",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Encodes normalized 192-sample IES photometric candela tables into the WGPT binary buffer.",
     "filePath": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
     "name": "append_ies_profiles",
     "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
+    "description": "Expands Scene InstanceSets with LOD selection, tint quantization, and alpha cutoffs into TraceScene geometry.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
+    "name": "append_instance_sets",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
     "description": "Expands a shadow pass's caster bounding box to cover every shadow-casting InstanceSet transform.",
@@ -4201,6 +4251,36 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "Tessellates a Scene OceanLayer heightfield and foam surface into TraceScene triangles.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor_surfaces.rs",
+    "name": "append_ocean_layer",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Appends terrain, ocean, grass, instance sets, and particle instances from a Scene into a TraceScene.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
+    "name": "append_outdoor_geometry",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Expands Scene particle Instances with per-instance color and emission into TraceScene triangles and emissive BSDFs.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
+    "name": "append_particle_instances",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Chains upper primary branch segments into continuous Mesh::tube boughs on a woodland tree mesh.",
     "filePath": "crates/simbiguity-evolution-wasm/src/woodland.rs",
     "name": "append_primary_boughs",
@@ -4217,6 +4297,16 @@
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
+    "description": "Appends a conductor material's spectral Fresnel reflectance LUT samples into the GPU shading buffer.",
+    "filePath": "xtask/src/webgpu_pack_shading.rs",
+    "name": "append_spectral_fresnel_lut",
+    "tags": [
+      "realism-full-res",
+      "webgpu"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
     "description": "Packs one station's arrivals, PGV, and causal seismogram waveform into bridge buffers.",
     "filePath": "crates/simbiguity-quakes-wasm/src/sync.rs",
     "name": "append_station_and_seismogram",
@@ -4225,6 +4315,26 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Tessellates a Scene Terrain clipmap heightfield and vertex normals into TraceScene triangles.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor_surfaces.rs",
+    "name": "append_terrain_clipmap",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Emits triangle indices for a concentric clipmap terrain ring skipping the inner higher-resolution footprint.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor_surfaces.rs",
+    "name": "append_terrain_ring_indices",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
     "description": "Appends rendered fragment sections into an existing version heading in CHANGELOG.md while preserving its intro prose.",
@@ -5064,6 +5174,16 @@
     "filePath": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
     "name": "apply_sunlit_lighting",
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs"
+  },
+  {
+    "description": "Modulates a Material albedo by a per-instance RGB tint multiplier.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
+    "name": "apply_tint",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
     "description": "Applies one conservative finite-volume diffusion and upwind habitat-gradient advection substep across all species.",
@@ -7305,6 +7425,16 @@
     "testFile": "crates/simbiguity-colour-wasm/src/scenes.rs"
   },
   {
+    "description": "Computes a difference-of-Gaussians high-frequency bandpass residual plane from a luminance buffer.",
+    "filePath": "crates/simbiguity-reference/src/detail.rs",
+    "name": "bandpass_plane",
+    "tags": [
+      "realism-full-res",
+      "detail"
+    ],
+    "testFile": "crates/simbiguity-reference/src/detail.rs"
+  },
+  {
     "description": "Relative spectral power of `spectral(nm)` across the 8 render bands ([`Bands`]), scaled so the brightest band is `1.0` (`[0.0; 8]` when no visible light is emitted).",
     "filePath": "crates/simbiguity-colour/src/photometry.rs",
     "name": "bands_of",
@@ -7562,6 +7692,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
+  },
+  {
+    "description": "Prepares WebGL2Executor state and per-frame pass counters at the start of frame execution.",
+    "filePath": "site/js/webgl2-executor.js",
+    "name": "beginFrame",
+    "tags": [
+      "realism-full-res",
+      "webgl2"
+    ],
+    "testFile": "site/js/webgl2-readback.test.js"
   },
   {
     "description": "Benchmark scalar versus SIMD 32-cubed 3D fluid advection throughput for site/bench.json",
@@ -9628,6 +9768,16 @@
     "testFile": "crates/simbiguity-texture/src/metal.rs"
   },
   {
+    "description": "Converts a TraceScene BSDF material record back into a render Material for outdoor live shading fallback.",
+    "filePath": "crates/simbiguity-reference/src/render/shade.rs",
+    "name": "bsdf_to_material",
+    "tags": [
+      "realism-full-res",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-reference/src/render.rs"
+  },
+  {
     "description": "Evaluates deterministic trapped methane-bubble strings suspended inside clear black ice.",
     "filePath": "crates/simbiguity-ice-wasm/src/textures.rs",
     "name": "bubble_field",
@@ -9788,6 +9938,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/wgpu-texture-pack.test.js"
+  },
+  {
+    "description": "Builds the local embed URL with deterministic realism query parameters and normalized camera hash for a demo capture.",
+    "filePath": "scripts/realism/capture-demo.js",
+    "name": "buildDemoCaptureUrl",
+    "tags": [
+      "realism-full-res",
+      "capture"
+    ],
+    "testFile": "site/integration/realism-capture.test.js"
   },
   {
     "description": "Constructs a canonical browser-demo entry for site/status/bench.json with per-phase stats and metadata.",
@@ -10365,6 +10525,16 @@
     "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
+    "description": "Constructs the canonical caustics flagship demo Scene and Camera for realism scoring.",
+    "filePath": "xtask/src/realism_builders.rs",
+    "name": "build_caustics_demo",
+    "tags": [
+      "realism-full-res",
+      "demos"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Builds the solid finest-level clipmap grid mesh with integer grid coordinates.",
     "filePath": "crates/simbiguity-render/src/clipmap.rs",
     "name": "build_center_mesh",
@@ -10461,6 +10631,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+  },
+  {
+    "description": "Constructs the canonical clouds flagship demo Scene and Camera for realism scoring.",
+    "filePath": "xtask/src/realism_builders.rs",
+    "name": "build_clouds_demo",
+    "tags": [
+      "realism-full-res",
+      "demos"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Builds a multi-cluster broadleaf crown unit mesh spanning y in [0, 1] at detailed or coarse LOD.",
@@ -10736,12 +10916,13 @@
     "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
   },
   {
-    "description": "Builds any canonical 3D demo Scene and Camera natively by slug for realism scoring.",
-    "filePath": "xtask/src/realism_demos.rs",
+    "description": "Builds any canonical 3D flagship demo Scene and Camera natively by slug for realism scoring.",
+    "filePath": "xtask/src/realism_builders.rs",
     "name": "build_demo",
     "tags": [
       "realism",
-      "demos"
+      "demos",
+      "realism-full-res"
     ],
     "testFile": "xtask/src/realism_tests.rs"
   },
@@ -11397,6 +11578,16 @@
     "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
   },
   {
+    "description": "Constructs the canonical landscape flagship demo Scene and Camera for realism scoring.",
+    "filePath": "xtask/src/realism_builders.rs",
+    "name": "build_landscape_demo",
+    "tags": [
+      "realism-full-res",
+      "demos"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Constructs the complete outdoor landscape scene with clipmap terrain, rock LOD meshes, octahedral impostor atlas and 10k instances.",
     "filePath": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
     "name": "build_landscape_scene",
@@ -11458,6 +11649,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
+  },
+  {
+    "description": "Constructs the canonical lightning flagship demo Scene and Camera for realism scoring.",
+    "filePath": "xtask/src/realism_builders.rs",
+    "name": "build_lightning_demo",
+    "tags": [
+      "realism-full-res",
+      "demos"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Builds a line mesh using screen-space normal extrusion with mitre joins.",
@@ -11719,12 +11920,13 @@
     "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
   {
-    "description": "Constructs the canonical grounded rigid-body physics scene and orbit camera for realism scoring.",
-    "filePath": "xtask/src/realism_demos.rs",
+    "description": "Constructs the canonical physics flagship demo Scene and Camera for realism scoring.",
+    "filePath": "xtask/src/realism_builders.rs",
     "name": "build_physics_demo",
     "tags": [
       "realism",
-      "demos"
+      "demos",
+      "realism-full-res"
     ],
     "testFile": "xtask/src/realism_tests.rs"
   },
@@ -12261,6 +12463,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Constructs the canonical sea flagship demo Scene and Camera for realism scoring.",
+    "filePath": "xtask/src/realism_builders.rs",
+    "name": "build_sea_demo",
+    "tags": [
+      "realism-full-res",
+      "demos"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Builds the 3-seed prop showcase: three turned-leg chairs generated from `seed`, `seed + 101`, and `seed + 202` standing side by side on oak floorboards so subtle seeded variations (wood, rake, turned legs, linen tone) are immediately visible.",
@@ -13948,6 +14160,16 @@
     ]
   },
   {
+    "description": "Encodes raw byte buffers to base64 strings for transfer from headless Chromium page evaluation.",
+    "filePath": "scripts/realism/capture-demo.js",
+    "name": "bytesToBase64",
+    "tags": [
+      "realism-full-res",
+      "capture"
+    ],
+    "testFile": "site/integration/realism-capture.test.js"
+  },
+  {
     "description": "Maps a closed set of C-mappable Rust FFI scalar, pointer, c_char, and unit types to CType.",
     "filePath": "repo-rules/src/bridge_headers.rs",
     "name": "c_type",
@@ -14281,6 +14503,26 @@
       "textures"
     ],
     "testFile": "site/demos/material-library/state.test.js"
+  },
+  {
+    "description": "Launches headless Chromium against a flagship demo, settles TAA, and writes GPU RGBA8, pre-tonemap SBF3 HDR, and still-frame captures.",
+    "filePath": "scripts/realism/capture-demo.js",
+    "name": "captureDemoGpuFrame",
+    "tags": [
+      "realism-full-res",
+      "capture"
+    ],
+    "testFile": "site/integration/realism-capture.test.js"
+  },
+  {
+    "description": "Invokes the headless Chromium capture script for a flagship demo and loads its RGBA8, SBF3 HDR, and still-stability frames.",
+    "filePath": "xtask/src/realism_gpu.rs",
+    "name": "capture_demo_gpu",
+    "tags": [
+      "realism-full-res",
+      "gpu"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Assigns a triangle face normal to one of six cardinal projection planes for deterministic lightmap chart segmentation.",
@@ -15183,6 +15425,16 @@
     "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
+    "description": "Validates an optional measured f64 metric against an optional floor ceiling and pushes a failure string when exceeded.",
+    "filePath": "xtask/src/realism_floors.rs",
+    "name": "check_f64_ceiling",
+    "tags": [
+      "realism-full-res",
+      "floors"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Whether a solved filament current lies on its steady-state curve at the solved voltage, to 1e-12 A plus 1e-9 relative.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "check_filament_convergence",
@@ -15265,12 +15517,13 @@
     "testFile": "crates/simbiguity-wind/src/error.rs"
   },
   {
-    "description": "Verifies measured RealismScores against all parsed demo floors, returning every violation.",
-    "filePath": "xtask/src/realism_demos.rs",
+    "description": "Checks all configured flagship demos and ground-truth benchmarks against site/realism-floor.txt ceilings.",
+    "filePath": "xtask/src/realism_floors.rs",
     "name": "check_floors",
     "tags": [
       "realism",
-      "floors"
+      "floors",
+      "realism-full-res"
     ],
     "testFile": "xtask/src/realism_tests.rs"
   },
@@ -15885,12 +16138,13 @@
     "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
   },
   {
-    "description": "Appends human-readable failure messages for any metric exceeding one demo's configured floor.",
-    "filePath": "xtask/src/realism_demos.rs",
+    "description": "Scores a single flagship demo against its FLIP, luminance, contrast, detail energy, and stability ceilings.",
+    "filePath": "xtask/src/realism_floors.rs",
     "name": "check_single_demo_floor",
     "tags": [
       "realism",
-      "floors"
+      "floors",
+      "realism-full-res"
     ],
     "testFile": "xtask/src/realism_tests.rs"
   },
@@ -19541,6 +19795,16 @@
     "testFile": "repo-rules/src/timing_budget_tests.rs"
   },
   {
+    "description": "Collects directional, point, spot, area, and synthetic sphere lights from a Scene into a TraceScene.",
+    "filePath": "crates/simbiguity-render/src/trace/sphere_light.rs",
+    "name": "collect_scene_lights",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Collects world-space AABBs for visible, opaque, non-emissive scene nodes.",
     "filePath": "xtask/src/realism_checks.rs",
     "name": "collect_solid_node_bounds",
@@ -20840,12 +21104,13 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
-    "description": "Computes linear mean RGB values for each texture in a Scene to modulate live CPU material shading.",
-    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "description": "Precomputes linear mean RGB colors for all scene textures used during CPU live shading.",
+    "filePath": "crates/simbiguity-reference/src/render/shade.rs",
     "name": "compute_texture_means",
     "tags": [
       "realism",
-      "render"
+      "render",
+      "realism-full-res"
     ],
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
@@ -21099,6 +21364,16 @@
     "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
   },
   {
+    "description": "Measures the fraction of scene materials relying on flat constant ambient shading rather than directional or IBL lighting.",
+    "filePath": "xtask/src/realism_plausibility.rs",
+    "name": "constant_ambient_fraction",
+    "tags": [
+      "realism-full-res",
+      "plausibility"
+    ],
+    "testFile": "xtask/src/realism_plausibility.rs"
+  },
+  {
     "description": "Maps ConstituentId enum variants to stable numeric indices for the sky WASM ABI.",
     "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
     "name": "constituent_index",
@@ -21181,6 +21456,16 @@
     "filePath": "crates/simbiguity-physics/src/granular/contacts.rs",
     "name": "container_support_flags",
     "testFile": "crates/simbiguity-physics/src/granular/contacts.rs"
+  },
+  {
+    "description": "Maps site asset file extensions to HTTP Content-Type headers for the local static capture server.",
+    "filePath": "scripts/realism/capture-demo.js",
+    "name": "contentTypeForPath",
+    "tags": [
+      "realism-full-res",
+      "capture"
+    ],
+    "testFile": "site/integration/realism-capture.test.js"
   },
   {
     "description": "Computes formatted control input values and ARIA pressed states from `state`. Pure.",
@@ -23646,6 +23931,16 @@
     "testFile": "site/js/engines/rhythms.test.js"
   },
   {
+    "description": "Decodes and validates an SBF3 binary linear float HDR image header and RGB float payload.",
+    "filePath": "site/js/webgpu-photo-reference.js",
+    "name": "decodeFloatImage",
+    "tags": [
+      "realism-full-res",
+      "webgpu"
+    ],
+    "testFile": "site/js/webgpu-photo-reference.test.js"
+  },
+  {
     "description": "Decodes the flat f64 WASM output buffer from locomotion_fly_* into a structured JS flyer state object.",
     "filePath": "site/js/engines/locomotion-decoders.js",
     "name": "decodeFlyerOutput",
@@ -24704,6 +24999,16 @@
     "testFile": "site/status/report-view.test.js"
   },
   {
+    "description": "Returns the canonical HTML path and fixed camera/time capture parameters for a flagship demo slug.",
+    "filePath": "xtask/src/realism_builders.rs",
+    "name": "demo_capture_spec",
+    "tags": [
+      "realism-full-res",
+      "demos"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Regenerates both README.md's Demos region and site/demos/manifest.json from site/demos/*/demo.toml.",
     "filePath": "xtask/src/release.rs",
     "name": "demos",
@@ -25022,6 +25327,26 @@
     "testFile": "xtask/src/import_prim_tests.rs"
   },
   {
+    "description": "Measures missing high-frequency luminance detail energy in a live frame relative to a reference image.",
+    "filePath": "crates/simbiguity-reference/src/detail.rs",
+    "name": "detail_energy",
+    "tags": [
+      "realism-full-res",
+      "detail"
+    ],
+    "testFile": "crates/simbiguity-reference/src/detail.rs"
+  },
+  {
+    "description": "Returns detailed high-frequency RMS energy stats for live and reference images along with the deficit ratio.",
+    "filePath": "crates/simbiguity-reference/src/detail.rs",
+    "name": "detail_energy_report",
+    "tags": [
+      "realism-full-res",
+      "detail"
+    ],
+    "testFile": "crates/simbiguity-reference/src/detail.rs"
+  },
+  {
     "description": "Flags WebAssembly bridges that link unused renderer passes, float formatting or panic machinery, heavy generic duplication, or large static data tables.",
     "filePath": "scripts/wasm-size/analyze.js",
     "name": "detectUnusedCodeFlags",
@@ -25029,6 +25354,16 @@
       "wasm-size"
     ],
     "testFile": "site/integration/wasm-size.test.js"
+  },
+  {
+    "description": "Determines the effective alpha-test cutoff threshold for a material with an alpha texture or cutout mode.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
+    "name": "detect_alpha_cutoff",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
     "description": "Inspects `source` for `fn <test_name>(` and identifies the reference workload expression used in its ratio measurement.",
@@ -28562,6 +28897,16 @@
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
   },
   {
+    "description": "Recursively subdivides alpha-tested foliage triangles straddling the cutout threshold and emits surviving sub-triangles with packed barycentric alpha masks.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
+    "name": "emit_alpha_subtri",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Emits ear-clipped start and end caps for open sweep paths.",
     "filePath": "crates/simbiguity-geometry/src/extrude.rs",
     "name": "emit_sweep_caps",
@@ -28659,6 +29004,16 @@
     "testFile": "site/integration/browser-bench.test.js"
   },
   {
+    "description": "Encodes dimensions and linear RGB f32 pixels into the SBF3 binary float image container format.",
+    "filePath": "site/js/webgpu-photo-reference.js",
+    "name": "encodeFloatImage",
+    "tags": [
+      "realism-full-res",
+      "webgpu"
+    ],
+    "testFile": "site/js/webgpu-photo-reference.test.js"
+  },
+  {
     "description": "Encodes a JS hemisphere string ('left' or 'right') into the perception WASM ABI integer code.",
     "filePath": "site/js/engines/perception.js",
     "name": "encodeHemisphere",
@@ -28707,7 +29062,7 @@
   },
   {
     "description": "Converts a LightSource variant into the flat f32 fields expected by the WGSL Light storage struct.",
-    "filePath": "xtask/src/webgpu_pack.rs",
+    "filePath": "xtask/src/webgpu_pack_lights.rs",
     "name": "encode_analytic_light",
     "tags": [
       "webgpu",
@@ -28720,6 +29075,16 @@
     "filePath": "crates/simbiguity-texture/src/maps.rs",
     "name": "encode_ao",
     "testFile": "crates/simbiguity-texture/src/maps.rs"
+  },
+  {
+    "description": "Serializes a single TraceScene rectangular or disk area light into its GPU uniform record.",
+    "filePath": "xtask/src/webgpu_pack_lights.rs",
+    "name": "encode_area_light",
+    "tags": [
+      "realism-full-res",
+      "webgpu"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
     "description": "Helper for encode_b64",
@@ -28738,7 +29103,7 @@
   },
   {
     "description": "Maps a TraceMaterial Bsdf variant into flat GPU material fields and appends sampled spectral Fresnel LUT rows when needed.",
-    "filePath": "xtask/src/webgpu_pack.rs",
+    "filePath": "xtask/src/webgpu_pack_shading.rs",
     "name": "encode_bsdf_record",
     "tags": [
       "webgpu",
@@ -28938,6 +29303,16 @@
     "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
   },
   {
+    "description": "Samples a foliage alpha texture over a 10-cell N=4 barycentric grid and packs 3-bit quantized alpha values into Triangle.flags bits 2..32.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
+    "name": "encode_triangle_alpha_mask",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Quantizes a normalized unit scalar in [0, 1] such as foam or roughness into an unsigned RGBA8 byte.",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
     "name": "encode_unit",
@@ -28947,6 +29322,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
+  },
+  {
+    "description": "Finalizes WebGL2Executor frame state and updates retained pre-tonemap HDR target references after passes complete.",
+    "filePath": "site/js/webgl2-executor.js",
+    "name": "endFrame",
+    "tags": [
+      "realism-full-res",
+      "webgl2"
+    ],
+    "testFile": "site/js/webgl2-readback.test.js"
   },
   {
     "description": "Albedo-only `size × size` image matching [`end_grain_from_rings`]`::albedo` bit-for-bit without synthesising normal, height, roughness, or AO maps.",
@@ -29847,6 +30232,16 @@
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
   },
   {
+    "description": "Evaluates displaced ocean surface position and analytic normal across active wave cascades.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor_surfaces.rs",
+    "name": "eval_ocean_point",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Builds an interactive sounding, lifts a surface parcel, and packs LCL, EL, CAPE, CIN and profile rows into the flat f64 output buffer.",
     "filePath": "crates/simbiguity-weather-wasm/src/eval.rs",
     "name": "eval_parcel",
@@ -30003,6 +30398,16 @@
     "testFile": "repo-rules/src/wasm_profile_tests.rs"
   },
   {
+    "description": "Evaluates unlit surface fraction, constant ambient fraction, and texture repetition to flag non-photoreal CG artifacts.",
+    "filePath": "xtask/src/realism_plausibility.rs",
+    "name": "evaluate_cg_plausibility",
+    "tags": [
+      "realism-full-res",
+      "plausibility"
+    ],
+    "testFile": "xtask/src/realism_plausibility.rs"
+  },
+  {
     "description": "Evaluates all 24 Macbeth ColorChecker Classic patches under `illuminant` (`Illuminant::A` or `Illuminant::D65`) across both the path tracer and the live renderer, comparing opt-in 8-band `spectral` shading against plain linear-sRGB shading in CIEDE2000 (ΔE₀₀).",
     "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
     "name": "evaluate_colorchecker",
@@ -30022,6 +30427,16 @@
       "realism",
       "demos",
       "engine-status"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Evaluates canonical 3D demos in CPU or real headless-Chromium GPU + WebGPU reference mode, populating temporal_stability and capture_mode on status-board rows.",
+    "filePath": "xtask/src/realism_demos.rs",
+    "name": "evaluate_for_report_with_gpu",
+    "tags": [
+      "realism-full-res",
+      "demos"
     ],
     "testFile": "xtask/src/realism_tests.rs"
   },
@@ -30370,6 +30785,16 @@
       "path-tracing"
     ],
     "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
+    "description": "Runs the WebGPU path-tracer reference inside a browser page for a packed scene binary and returns linear float HDR and RGBA8 buffers.",
+    "filePath": "scripts/realism/capture-demo.js",
+    "name": "executeWebGpuReferenceInPage",
+    "tags": [
+      "realism-full-res",
+      "capture"
+    ],
+    "testFile": "site/integration/realism-capture.test.js"
   },
   {
     "description": "Where a line already inside a box leaves it, as a fraction of its direction.",
@@ -32978,7 +33403,7 @@
   },
   {
     "description": "Locates a visible unlit bulb mesh centred on a point light so the pair merges into a SphereLight.",
-    "filePath": "crates/simbiguity-render/src/trace/scene.rs",
+    "filePath": "crates/simbiguity-render/src/trace/sphere_light.rs",
     "name": "find_bulb_node",
     "tags": [
       "3d-rendering",
@@ -35906,6 +36331,16 @@
     "testFile": "site/demos/life/cross-panel.test.js"
   },
   {
+    "description": "Formats CG plausibility flags for display in the realism status table.",
+    "filePath": "site/status/realism-section.js",
+    "name": "formatCgFlags",
+    "tags": [
+      "realism-full-res",
+      "status"
+    ],
+    "testFile": "site/status/realism-section.test.js"
+  },
+  {
     "description": "Formats simulated seconds as h:mm.",
     "filePath": "site/demos/rc-charging/torch.js",
     "name": "formatClock",
@@ -35991,6 +36426,16 @@
       "demo"
     ],
     "testFile": "site/demos/garden/state.test.js"
+  },
+  {
+    "description": "Formats the detail energy metric cell for display in the realism status table.",
+    "filePath": "site/status/realism-section.js",
+    "name": "formatDetailEnergy",
+    "tags": [
+      "realism-full-res",
+      "status"
+    ],
+    "testFile": "site/status/realism-section.test.js"
   },
   {
     "description": "Formats the chromatic dispersion exaggeration multiplier slider value with physical, achromatic, or prism annotations.",
@@ -36865,6 +37310,16 @@
       "snow"
     ],
     "testFile": "site/demos/winter/controls.test.js"
+  },
+  {
+    "description": "Formats the temporal stability metric cell for display in the realism status table.",
+    "filePath": "site/status/realism-section.js",
+    "name": "formatTemporalStability",
+    "tags": [
+      "realism-full-res",
+      "status"
+    ],
+    "testFile": "site/status/realism-section.test.js"
   },
   {
     "description": "Formats elapsed lava eruption time in seconds or minutes.",
@@ -39769,6 +40224,16 @@
     "testFile": "crates/simbiguity-groundwater/tests/acceptance.rs"
   },
   {
+    "description": "Returns true when any realism report row includes detail energy, temporal stability, or CG plausibility metrics.",
+    "filePath": "site/status/realism-section.js",
+    "name": "hasExtendedMetrics",
+    "tags": [
+      "realism-full-res",
+      "status"
+    ],
+    "testFile": "site/status/realism-section.test.js"
+  },
+  {
     "description": "Returns true when a WASM budget exceeds the measured artifact size by more than the downward-ratchet threshold max(4000, measured * 4%).",
     "filePath": "repo-rules/src/wasm_budget.rs",
     "name": "has_excess_headroom",
@@ -40351,7 +40816,7 @@
   },
   {
     "description": "Mixes a LightSource variant's geometry and photometric fields into a running scene cache hash.",
-    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "filePath": "crates/simbiguity-reference/src/render/cache.rs",
     "name": "hash_light",
     "tags": [
       "realism",
@@ -40401,6 +40866,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "Hashes terrain, ocean, grass, instance sets, and particle instances into the reference render cache key.",
+    "filePath": "crates/simbiguity-reference/src/render/cache.rs",
+    "name": "hash_outdoor_scene",
+    "tags": [
+      "realism-full-res",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
     "description": "Deterministic integer hash used to jitter initial grain packing without PRNG drift.",
@@ -42754,13 +43229,13 @@
     "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
   },
   {
-    "description": "Computes split-sum indirect specular albedo with spectral or thin-film Fresnel, dielectric clearcoat attenuation, and Kulla-Conty multiscatter scaling.",
-    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "description": "Evaluates indirect specular and clearcoat reflection terms for the CPU live reference model.",
+    "filePath": "crates/simbiguity-reference/src/render/indirect.rs",
     "name": "indirect_spec_and_coat",
     "tags": [
       "realism",
       "render",
-      "pbr"
+      "realism-full-res"
     ],
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
@@ -49634,6 +50109,16 @@
     "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
   },
   {
+    "description": "Converts an RGBA8 image into a linear Rec. 709 luminance plane for spectral detail analysis.",
+    "filePath": "crates/simbiguity-reference/src/detail.rs",
+    "name": "luminance_plane",
+    "tags": [
+      "realism-full-res",
+      "detail"
+    ],
+    "testFile": "crates/simbiguity-reference/src/detail.rs"
+  },
+  {
     "description": "Computes a 16-bin sRGB luminance histogram, median/percentiles, and natural-range verdict.",
     "filePath": "xtask/src/realism_checks.rs",
     "name": "luminance_stats",
@@ -56415,11 +56900,12 @@
   },
   {
     "description": "Serializes TraceScene analytic lights into 80-byte little-endian records with a non-empty placeholder when absent.",
-    "filePath": "xtask/src/webgpu_pack.rs",
+    "filePath": "xtask/src/webgpu_pack_lights.rs",
     "name": "pack_analytic_lights",
     "tags": [
       "webgpu",
-      "path-tracing"
+      "path-tracing",
+      "realism-full-res"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
@@ -56433,12 +56919,13 @@
     "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
   },
   {
-    "description": "Serializes spherical MIS area lights into 64-byte little-endian records with a non-empty placeholder when absent.",
-    "filePath": "xtask/src/webgpu_pack.rs",
+    "description": "Serializes TraceScene area lights into little-endian GPU records for WebGPU path tracing.",
+    "filePath": "xtask/src/webgpu_pack_lights.rs",
     "name": "pack_area_lights",
     "tags": [
       "webgpu",
-      "path-tracing"
+      "path-tracing",
+      "realism-full-res"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
@@ -56526,12 +57013,13 @@
     "testFile": "crates/simbiguity-rhythms-wasm/src/cortex.rs"
   },
   {
-    "description": "Packs the 32x32 E_ss multiscatter energy-compensation LUT into 1024 little-endian f32 values.",
-    "filePath": "xtask/src/webgpu_pack.rs",
+    "description": "Packs the energy-conserving multi-scattering ESS lookup table for the WebGPU path tracer.",
+    "filePath": "xtask/src/webgpu_pack_lights.rs",
     "name": "pack_ess_lut",
     "tags": [
       "webgpu",
-      "path-tracing"
+      "path-tracing",
+      "realism-full-res"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
@@ -56564,12 +57052,13 @@
     "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
   },
   {
-    "description": "Samples each IES photometry profile at 1-degree polar steps into normalized candela multiplier tables.",
-    "filePath": "xtask/src/webgpu_pack.rs",
+    "description": "Packs IES photometric light distribution profiles into the WebGPU scene binary.",
+    "filePath": "xtask/src/webgpu_pack_lights.rs",
     "name": "pack_ies_profiles",
     "tags": [
       "webgpu",
-      "path-tracing"
+      "path-tracing",
+      "realism-full-res"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
@@ -56584,12 +57073,23 @@
     "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
   },
   {
-    "description": "Packs all TraceScene materials into 128-byte WGSL records alongside spectral Fresnel LUTs and per-BSDF counts.",
-    "filePath": "xtask/src/webgpu_pack.rs",
+    "description": "Packs TraceScene BSDF materials and spectral Fresnel LUTs into WebGPU storage buffers.",
+    "filePath": "xtask/src/webgpu_pack_shading.rs",
     "name": "pack_materials_and_fresnel_luts",
     "tags": [
       "webgpu",
-      "path-tracing"
+      "path-tracing",
+      "realism-full-res"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Packs TraceScene BSDF materials along with per-material alpha-test cutoffs and spectral Fresnel LUTs into WebGPU buffers.",
+    "filePath": "xtask/src/webgpu_pack_shading.rs",
+    "name": "pack_materials_with_cutoffs",
+    "tags": [
+      "realism-full-res",
+      "webgpu"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
@@ -56723,6 +57223,16 @@
     "tags": [
       "webgpu",
       "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Packs BVH leaf-ordered WGPT triangles folding per-triangle barycentric alpha masks into Triangle.e1_flg.w bits 1..32.",
+    "filePath": "xtask/src/webgpu_pack.rs",
+    "name": "pack_triangles_with_alpha",
+    "tags": [
+      "realism-full-res",
+      "webgpu"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
@@ -57083,6 +57593,16 @@
       "wasm-size"
     ],
     "testFile": "site/integration/wasm-size.test.js"
+  },
+  {
+    "description": "Parses CLI flags for GPU demo capture and WebGPU reference rendering modes with full-resolution defaults.",
+    "filePath": "scripts/realism/capture-demo.js",
+    "name": "parseCaptureCliArgs",
+    "tags": [
+      "realism-full-res",
+      "capture"
+    ],
+    "testFile": "site/integration/realism-capture.test.js"
   },
   {
     "description": "Parses CLI flags for scripts/browser-bench-runner.js including demo filters, variants, budgets, and fault injection.",
@@ -57544,6 +58064,16 @@
     "testFile": "xtask/src/release_tests.rs"
   },
   {
+    "description": "Extracts the reported capture backend identifier from the Node capture script JSON output.",
+    "filePath": "xtask/src/realism_gpu.rs",
+    "name": "parse_backend_from_stdout",
+    "tags": [
+      "realism-full-res",
+      "gpu"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Parses and validates a '<artifact> <bytes>' line from a release baseline file.",
     "filePath": "repo-rules/src/wasm_budget.rs",
     "name": "parse_baseline_entry",
@@ -57697,7 +58227,7 @@
   },
   {
     "description": "Parses and validates a non-negative finite floating-point ceiling from a realism floor file.",
-    "filePath": "xtask/src/realism_demos.rs",
+    "filePath": "xtask/src/realism_floors.rs",
     "name": "parse_f64_limit",
     "tags": [
       "realism",
@@ -57734,12 +58264,13 @@
     "testFile": "xtask/src/budget_restore.rs"
   },
   {
-    "description": "Parses per-demo realism floor ceilings from site/realism-floor.txt format.",
-    "filePath": "xtask/src/realism_demos.rs",
+    "description": "Parses site/realism-floor.txt entries including FLIP, tone bounds, detail energy, temporal stability, and CG plausibility ceilings.",
+    "filePath": "xtask/src/realism_floors.rs",
     "name": "parse_floors",
     "tags": [
       "realism",
-      "floors"
+      "floors",
+      "realism-full-res"
     ],
     "testFile": "xtask/src/realism_tests.rs"
   },
@@ -57814,6 +58345,16 @@
     "filePath": "crates/simbiguity-core/src/determinism/golden.rs",
     "name": "parse_golden_file",
     "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
+  },
+  {
+    "description": "Parses CLI options for xtask realism --gpu runs including resolution, sample count, settle frames, and stability frames.",
+    "filePath": "xtask/src/realism_gpu.rs",
+    "name": "parse_gpu_args",
+    "tags": [
+      "realism-full-res",
+      "gpu"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Extracts the set of declared C function prototype names from a generated header.",
@@ -58040,6 +58581,16 @@
     "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
     "name": "parse_pool_kind",
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Parses a strictly positive u32 CLI flag argument and returns a descriptive error on invalid input.",
+    "filePath": "xtask/src/realism_gpu.rs",
+    "name": "parse_pos_u32",
+    "tags": [
+      "realism-full-res",
+      "gpu"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Parses and validates a positive integer flag value for xtask browser-bench.",
@@ -58307,6 +58858,16 @@
     "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
   },
   {
+    "description": "Extracts a numeric u32 field such as captured width or height from the Node capture script JSON output.",
+    "filePath": "xtask/src/realism_gpu.rs",
+    "name": "parse_u32_field_from_stdout",
+    "tags": [
+      "realism-full-res",
+      "gpu"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Parses a quoted decimal u64 fingerprint string from a determinism.toml case field.",
     "filePath": "crates/simbiguity-core/src/determinism/golden.rs",
     "name": "parse_u64_string_field",
@@ -58318,7 +58879,7 @@
   },
   {
     "description": "Parses a non-negative integer ceiling from a realism floor file.",
-    "filePath": "xtask/src/realism_demos.rs",
+    "filePath": "xtask/src/realism_floors.rs",
     "name": "parse_usize_limit",
     "tags": [
       "realism",
@@ -60707,6 +61268,16 @@
     "filePath": "crates/simbiguity-epidemics-wasm/src/setup.rs",
     "name": "pick_initial_cases",
     "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
+  },
+  {
+    "description": "Selects the highest-detail mesh or LOD impostor for an InstanceSet entry based on camera distance.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
+    "name": "pick_instance_mesh",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
     "description": "Ray-marches and binary-refines a viewport pixel ray against the alpine terrain heightfield to return world coordinates in metres.",
@@ -65008,7 +65579,7 @@
   },
   {
     "description": "Appends a little-endian f32 value to a scene binary buffer.",
-    "filePath": "xtask/src/webgpu_pack.rs",
+    "filePath": "xtask/src/webgpu_pack_shading.rs",
     "name": "push_f32",
     "tags": [
       "webgpu",
@@ -65318,6 +65889,16 @@
     "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
+    "description": "Serializes a single TraceScene BSDF material record including alpha cutoff and LUT offsets into the GPU material buffer.",
+    "filePath": "xtask/src/webgpu_pack_shading.rs",
+    "name": "push_material_record",
+    "tags": [
+      "realism-full-res",
+      "webgpu"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
     "description": "Appends `\"NaN\"`, `\"inf\"`, or `\"-inf\"` when `value` is non-finite and returns `true`.",
     "filePath": "crates/simbiguity-plot/src/num_fmt.rs",
     "name": "push_non_finite",
@@ -65448,7 +66029,7 @@
   },
   {
     "description": "Appends a little-endian u32 value to a scene binary buffer.",
-    "filePath": "xtask/src/webgpu_pack.rs",
+    "filePath": "xtask/src/webgpu_pack_shading.rs",
     "name": "push_u32",
     "tags": [
       "webgpu",
@@ -66401,6 +66982,16 @@
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
+    "description": "Quantizes a floating-point RGB instance tint to discrete buckets to deduplicate generated materials.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
+    "name": "quantize_tint",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Constructs a normalized unit quaternion from a right-handed orthonormal 3D basis.",
     "filePath": "crates/simbiguity-flocks/src/environment.rs",
     "name": "quat_from_basis",
@@ -66946,6 +67537,16 @@
     }
   },
   {
+    "description": "Copies the WebGPU accumulation storage buffer to a mappable staging buffer and reads back normalized linear RGB floats.",
+    "filePath": "site/js/webgpu-photo-reference.js",
+    "name": "readAccumFloatImage",
+    "tags": [
+      "realism-full-res",
+      "webgpu"
+    ],
+    "testFile": "site/js/webgpu-photo-reference.test.js"
+  },
+  {
     "description": "Decodes the plants WASM bridge's last UTF-8 error message from linear memory.",
     "filePath": "site/js/forest-stand-bridge.js",
     "name": "readBridgeError",
@@ -66961,6 +67562,16 @@
     "filePath": "site/js/quakes-bridge.js",
     "name": "readBuildingSummaries",
     "testFile": "site/js/quakes-bridge.test.js"
+  },
+  {
+    "description": "Reads back the WebGL2 drawing buffer as top-down RGBA8 bytes for GPU realism capture.",
+    "filePath": "site/js/gl-readback.js",
+    "name": "readCanvasRgbaFrame",
+    "tags": [
+      "realism-full-res",
+      "webgl2"
+    ],
+    "testFile": "site/js/webgl2-readback.test.js"
   },
   {
     "description": "Reads built order-parameter chart meshes, draw commands and JSON labels from WASM memory.",
@@ -67005,6 +67616,16 @@
       "wasm-size"
     ],
     "testFile": "site/integration/wasm-size.test.js"
+  },
+  {
+    "description": "Executes inside the demo page to settle TAA frames and read back the tonemapped RGBA8, pre-tonemap HDR, and still-stability frames.",
+    "filePath": "scripts/realism/capture-demo.js",
+    "name": "readDemoFramesInPage",
+    "tags": [
+      "realism-full-res",
+      "capture"
+    ],
+    "testFile": "site/integration/realism-capture.test.js"
   },
   {
     "description": "Copies the GPU RGBA8 output buffer to the staging buffer and returns a fresh slice.",
@@ -67182,6 +67803,16 @@
     "testFile": "site/integration/perception-wasm.test.js"
   },
   {
+    "description": "Reads back the pre-tonemap linear HDR float framebuffer from WebGL2 and flips rows to top-down Float32Array.",
+    "filePath": "site/js/gl-readback.js",
+    "name": "readPreTonemapHdrFrame",
+    "tags": [
+      "realism-full-res",
+      "webgl2"
+    ],
+    "testFile": "site/js/webgl2-readback.test.js"
+  },
+  {
     "description": "Parses the JSON telemetry readout buffer out of WASM linear memory.",
     "filePath": "site/js/fireflies-bridge.js",
     "name": "readReadouts",
@@ -67343,6 +67974,16 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-geometry/src/sbmesh.rs"
+  },
+  {
+    "description": "Loads a raw RGBA8 capture file from disk and verifies its byte length matches width and height.",
+    "filePath": "xtask/src/realism_gpu.rs",
+    "name": "read_rgba_file",
+    "tags": [
+      "realism-full-res",
+      "gpu"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Decompresses a run-length encoded u32 stream from a .sbbake payload with bounds checking.",
@@ -68075,18 +68716,15 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
-    "description": "CLI handler for xtask reference <demo> rendering on-demand path-traced reference PNGs with optional live comparison, FLIP heatmap, and convergence check.",
-    "filePath": "xtask/src/realism_demos.rs",
+    "description": "Implements the xtask realism --reference CLI subcommand producing full-resolution PNG and SBF3 linear HDR references.",
+    "filePath": "xtask/src/realism_reference_cmd.rs",
     "name": "reference_cmd",
     "tags": [
       "realism",
-      "cli"
+      "demos",
+      "realism-full-res"
     ],
-    "testFile": "xtask/src/realism_tests.rs",
-    "untestabilityReason": {
-      "justification": "CLI subcommand that path-traces a demo's reference image and writes it to disk; the reference renderer is tested in simbiguity-reference.",
-      "kind": "no-isolation-harness"
-    }
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Deterministic mixed integer and floating-point reference work loop inlined at the caller crate's optimisation level.",
@@ -69481,6 +70119,16 @@
     ]
   },
   {
+    "description": "Runs WebGpuPhotoRenderer in deterministic fixed-seed reference mode to accumulate target samples and return SBF3 HDR and RGBA8 outputs.",
+    "filePath": "site/js/webgpu-photo-reference.js",
+    "name": "renderReferenceFrame",
+    "tags": [
+      "realism-full-res",
+      "webgpu"
+    ],
+    "testFile": "site/js/webgpu-photo-reference.test.js"
+  },
+  {
     "description": "Numbered citations for a model, each a link that opens in a new tab; nothing when there are none.",
     "filePath": "site/status/reference-list.js",
     "name": "renderReferenceList",
@@ -69890,6 +70538,16 @@
       "engine-status"
     ],
     "testFile": "site/status/validation-section.test.js"
+  },
+  {
+    "description": "Serves the site and drives headless Chromium to render a packed scene with the WebGPU path tracer into SBF3 float and RGBA8 files.",
+    "filePath": "scripts/realism/capture-demo.js",
+    "name": "renderWebGpuReference",
+    "tags": [
+      "realism-full-res",
+      "capture"
+    ],
+    "testFile": "site/integration/realism-capture.test.js"
   },
   {
     "description": "Browser-side Dawn WebGPU runner evaluating composite.wgsl post-processing stages into rgba32float.",
@@ -72235,21 +72893,23 @@
   },
   {
     "description": "Renders a path-traced reference image via PhotoRenderer with deterministic on-disk RGBA8 caching keyed by scene_cache_hash.",
-    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "filePath": "crates/simbiguity-reference/src/render/cache.rs",
     "name": "render_reference_cached",
     "tags": [
       "realism",
-      "render"
+      "render",
+      "realism-full-res"
     ],
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
-    "description": "Renders a deterministic path-traced reference image via PhotoRenderer with an explicit RNG seed, parallelised across rows under std.",
-    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "description": "Renders a path-traced reference image with an explicit deterministic RNG seed.",
+    "filePath": "crates/simbiguity-reference/src/render/cache.rs",
     "name": "render_reference_with_seed",
     "tags": [
       "realism",
-      "render"
+      "render",
+      "realism-full-res"
     ],
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
@@ -72791,6 +73451,16 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Packs a Scene and invokes headless Chromium WebGPU reference rendering, falling back to CPU PhotoRenderer when unavailable.",
+    "filePath": "xtask/src/realism_gpu.rs",
+    "name": "render_webgpu_reference_image",
+    "tags": [
+      "realism-full-res",
+      "gpu"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Converts renderer horizontal coordinates back into physical world coordinates in metres.",
@@ -73604,6 +74274,16 @@
     }
   },
   {
+    "description": "Resolves the effective Material for a ray hit across scene objects and flattened outdoor TraceScene materials.",
+    "filePath": "crates/simbiguity-reference/src/render/shade.rs",
+    "name": "resolve_hit_material",
+    "tags": [
+      "realism-full-res",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-reference/src/render.rs"
+  },
+  {
     "description": "Multiplies a material's base color, roughness, and metallic factors by its bound texture mean values.",
     "filePath": "xtask/src/realism_breakdown_passes.rs",
     "name": "resolve_mat",
@@ -73615,7 +74295,7 @@
   },
   {
     "description": "Applies precomputed linear texture mean colours and roughness/metallic factors onto a Material for live CPU shading.",
-    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "filePath": "crates/simbiguity-reference/src/render/shade.rs",
     "name": "resolve_material_maps",
     "tags": [
       "realism",
@@ -74511,6 +75191,16 @@
       "spatial"
     ],
     "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
+  },
+  {
+    "description": "Computes the root-mean-square magnitude of a slice of f64 values.",
+    "filePath": "crates/simbiguity-reference/src/detail.rs",
+    "name": "rms",
+    "tags": [
+      "realism-full-res",
+      "detail"
+    ],
+    "testFile": "crates/simbiguity-reference/src/detail.rs"
   },
   {
     "description": "Computes the root-mean-square amplitude of a finite non-empty signal.",
@@ -75990,6 +76680,16 @@
     }
   },
   {
+    "description": "Executes the xtask realism --gpu workflow capturing real GPU frames, scoring FLIP, detail energy, stability, and GPU-vs-CPU parity.",
+    "filePath": "xtask/src/realism_gpu.rs",
+    "name": "run_gpu_cmd",
+    "tags": [
+      "realism-full-res",
+      "gpu"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Simulates a Hodgkin-Huxley membrane patch with optional paired pulses and packs voltage, gating, and spike metrics.",
     "filePath": "crates/simbiguity-neurons-wasm/src/membrane.rs",
     "name": "run_hh_simulate",
@@ -76521,6 +77221,16 @@
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
+    "description": "Evaluates deterministic wind bend offset for a grass blade at world coordinates and scene time.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
+    "name": "sample_grass_bend",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Bilinearly samples a GRID_N by GRID_N field at normalized texture coordinates.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/textures.rs",
     "name": "sample_grid",
@@ -76586,6 +77296,26 @@
     "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
   },
   {
+    "description": "Samples sky, ground, or environment irradiance for indirect diffuse shading.",
+    "filePath": "crates/simbiguity-reference/src/render/indirect.rs",
+    "name": "sample_indirect_irradiance",
+    "tags": [
+      "realism-full-res",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-reference/src/render.rs"
+  },
+  {
+    "description": "Samples environment reflection radiance for indirect specular and clearcoat shading.",
+    "filePath": "crates/simbiguity-reference/src/render/indirect.rs",
+    "name": "sample_indirect_reflection",
+    "tags": [
+      "realism-full-res",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-reference/src/render.rs"
+  },
+  {
     "description": "Interpolates a single scalar error value in [0, 1] along the 6-stop Magma heatmap colour ramp.",
     "filePath": "crates/simbiguity-reference/src/image.rs",
     "name": "sample_magma",
@@ -76605,6 +77335,16 @@
       "layered-surfaces"
     ],
     "testFile": "crates/simbiguity-render/src/brdf_layers.rs"
+  },
+  {
+    "description": "Bilinearly samples displacement and slope derivatives from a single ocean wave cascade texture.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor_surfaces.rs",
+    "name": "sample_ocean_cascade",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
     "description": "Evaluates one bilinear cascade displacement and normal sample from a 3Nx2N RGBA8 ocean atlas.",
@@ -76695,6 +77435,16 @@
     "filePath": "crates/simbiguity-avalanche-wasm/src/textures.rs",
     "name": "sample_terrain_rgb",
     "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
+    "description": "Samples bilinear or nearest texture alpha at UV coordinates for alpha-tested foliage culling.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
+    "name": "sample_tex_alpha",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
     "description": "Performs clamped bilinear sampling of the red channel of an RGBA8 Texture.",
@@ -77174,12 +77924,13 @@
     "testFile": "site/demos/colour/components/components.test.js"
   },
   {
-    "description": "Computes a deterministic 64-bit FNV-1a cache hash over a scene's geometry, materials, lights, camera, resolution, and sample count.",
-    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "description": "Computes a deterministic hash over Scene, Camera, resolution, samples, and outdoor primitives for reference cache lookup.",
+    "filePath": "crates/simbiguity-reference/src/render/cache.rs",
     "name": "scene_cache_hash",
     "tags": [
       "realism",
-      "render"
+      "render",
+      "realism-full-res"
     ],
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
@@ -77266,6 +78017,36 @@
     "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
     "name": "score_cornell_regions",
     "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
+  },
+  {
+    "description": "Captures a live WebGL2 GPU frame and WebGPU path-traced reference for one demo, returning a complete RealismScore with temporal_stability and PNG visualizations.",
+    "filePath": "xtask/src/realism_gpu.rs",
+    "name": "score_demo_gpu",
+    "tags": [
+      "realism-full-res",
+      "gpu"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Computes mean FLIP divergence between a captured GPU demo frame and the CPU live reference model.",
+    "filePath": "xtask/src/realism_gpu.rs",
+    "name": "score_gpu_vs_cpu_model",
+    "tags": [
+      "realism-full-res",
+      "gpu"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Scores a captured GPU frame and still sequence against a path-traced reference for FLIP, detail energy, and temporal stability.",
+    "filePath": "xtask/src/realism_gpu.rs",
+    "name": "score_gpu_vs_reference",
+    "tags": [
+      "realism-full-res",
+      "gpu"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Scores one Scene and Camera pair against the path-traced reference and all plausibility checks.",
@@ -78664,23 +79445,24 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
-    "description": "Evaluates thin-slab backlit subsurface transmittance for direct lights using Burley diffusion and thin_transmittance.",
-    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "description": "Computes direct backlit diffuse transmission and subsurface scattering for thin foliage and translucent hits.",
+    "filePath": "crates/simbiguity-reference/src/render/shade.rs",
     "name": "shade_direct_backlit_sss",
     "tags": [
       "realism",
       "render",
-      "subsurface"
+      "realism-full-res"
     ],
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
-    "description": "Evaluates direct illumination, shadow occlusion, IES profiles, and BRDF reflectance for all lights at a hit point.",
-    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "description": "Accumulates direct lighting from directional, point, spot, and area lights with shadow visibility.",
+    "filePath": "crates/simbiguity-reference/src/render/shade.rs",
     "name": "shade_direct_lights",
     "tags": [
       "realism",
-      "render"
+      "render",
+      "realism-full-res"
     ],
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
@@ -78712,14 +79494,19 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
-    "description": "Evaluates baked lightmap, reflection probe, or irradiance volume indirect lighting in the software reference renderer.",
-    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "description": "Evaluates ambient diffuse, specular, clearcoat, and emissive indirect shading for a CPU live hit.",
+    "filePath": "crates/simbiguity-reference/src/render/indirect.rs",
     "name": "shade_indirect_ambient",
-    "testFile": "xtask/src/bake_tests.rs"
+    "tags": [
+      "realism",
+      "render",
+      "realism-full-res"
+    ],
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
     "description": "Evaluates Snell refraction, exact dielectric Fresnel split, Beer-Lambert absorption, and total internal reflection for transmissive surfaces.",
-    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "filePath": "crates/simbiguity-reference/src/render/indirect.rs",
     "name": "shade_indirect_transmission",
     "tags": [
       "realism",
@@ -78729,12 +79516,13 @@
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
-    "description": "Shades a primary surface intersection combining unlit/emissive radiance, direct lights, and indirect ambient lighting.",
-    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "description": "Shades a primary ray hit using the CPU live PBR model including direct lights, indirect IBL, and atmospheric fog.",
+    "filePath": "crates/simbiguity-reference/src/render/shade.rs",
     "name": "shade_live_hit",
     "tags": [
       "realism",
-      "render"
+      "render",
+      "realism-full-res"
     ],
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
@@ -78946,6 +79734,16 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Computes normalized 2D spatial autocorrelation of a bandpass plane at a given pixel lag.",
+    "filePath": "crates/simbiguity-reference/src/detail.rs",
+    "name": "shifted_autocorr",
+    "tags": [
+      "realism-full-res",
+      "detail"
+    ],
+    "testFile": "crates/simbiguity-reference/src/detail.rs"
   },
   {
     "description": "Computes the linear wave shoaling height factor K_s = sqrt(c_g0 / c_g).",
@@ -80302,7 +81100,7 @@
   },
   {
     "description": "Evaluates a clamped cubic Hermite smoothstep curve between edge0 and edge1 for glossy screen-space reflection blending.",
-    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "filePath": "crates/simbiguity-reference/src/render/indirect.rs",
     "name": "smoothstep",
     "tags": [
       "realism",
@@ -80337,6 +81135,16 @@
       "shader-parity"
     ],
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
+  },
+  {
+    "description": "Computes Hermite smoothstep interpolation in f64 between edge0 and edge1.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor_surfaces.rs",
+    "name": "smoothstep_f64",
+    "tags": [
+      "realism-full-res",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
     "description": "Evaluates Hermite smoothstep across two SIMD f64 lanes (F64x2) for vectorised marble baking.",
@@ -82342,6 +83150,16 @@
       "webgl2"
     ],
     "testFile": "site/js/gl-setup.test.js"
+  },
+  {
+    "description": "Starts a localhost HTTP server serving the site directory for headless Chromium demo and WebGPU captures.",
+    "filePath": "scripts/realism/capture-demo.js",
+    "name": "startSiteServer",
+    "tags": [
+      "realism-full-res",
+      "capture"
+    ],
+    "testFile": "site/integration/realism-capture.test.js"
   },
   {
     "description": "Starts a local CORS-enabled static HTTP server serving the site directory on 127.0.0.1.",
@@ -86427,6 +87245,26 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Computes the mean frame-to-frame RMS luminance change across consecutive still-camera captures.",
+    "filePath": "crates/simbiguity-reference/src/detail.rs",
+    "name": "temporal_stability",
+    "tags": [
+      "realism-full-res",
+      "detail"
+    ],
+    "testFile": "crates/simbiguity-reference/src/detail.rs"
+  },
+  {
+    "description": "Computes mean and maximum frame-to-frame RMS luminance flicker across still-camera frames.",
+    "filePath": "crates/simbiguity-reference/src/detail.rs",
+    "name": "temporal_stability_report",
+    "tags": [
+      "realism-full-res",
+      "detail"
+    ],
+    "testFile": "crates/simbiguity-reference/src/detail.rs"
+  },
+  {
     "description": "Samples an image with a 3x3 tent filter, the blur used when the bloom chain upsamples.",
     "filePath": "crates/simbiguity-render/src/bloom.rs",
     "name": "tent",
@@ -86840,6 +87678,16 @@
     "filePath": "crates/simbiguity-render/src/scene.rs",
     "name": "texture_means",
     "testFile": "crates/simbiguity-render/src/scene.rs"
+  },
+  {
+    "description": "Detects periodic texture tiling artifacts via peak shifted bandpass autocorrelation.",
+    "filePath": "crates/simbiguity-reference/src/detail.rs",
+    "name": "texture_repetition_score",
+    "tags": [
+      "realism-full-res",
+      "detail"
+    ],
+    "testFile": "crates/simbiguity-reference/src/detail.rs"
   },
   {
     "description": "A white PBR material reading a baked material's maps, repeated so one tile covers its real size on a face; metals are metallic.",
@@ -87872,7 +88720,7 @@
   },
   {
     "description": "Traces all pixels in one scanline of a path-traced reference render across sample passes and encodes each pixel to sRGB.",
-    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "filePath": "crates/simbiguity-reference/src/render/cache.rs",
     "name": "trace_reference_row",
     "tags": [
       "realism",
@@ -88589,6 +89437,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+  },
+  {
+    "description": "Computes the fraction of non-emissive scene surfaces using unlit shading.",
+    "filePath": "xtask/src/realism_plausibility.rs",
+    "name": "unlit_surface_fraction",
+    "tags": [
+      "realism-full-res",
+      "plausibility"
+    ],
+    "testFile": "xtask/src/realism_plausibility.rs"
   },
   {
     "description": "Returns the (capability, pattern) pairs whose proves entry matches none of the given tests, in manifest order.",
@@ -90062,6 +90920,16 @@
       "locomotion"
     ],
     "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
+  },
+  {
+    "description": "Converts a Vec3<f64> vector into a three-element f32 array for GPU light serialization.",
+    "filePath": "xtask/src/webgpu_pack_lights.rs",
+    "name": "vec3_f32",
+    "tags": [
+      "realism-full-res",
+      "webgpu"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
     "description": "Computes maximum absolute and relative error across two equal-length numeric vectors.",

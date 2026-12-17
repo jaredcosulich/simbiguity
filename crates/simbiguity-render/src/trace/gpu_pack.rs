@@ -148,6 +148,7 @@ fn append_triangles(
     tangents: &[([Vec3; 3], f64)],
     order: &[u32],
     casts_shadow: &[bool],
+    alpha_masks: &[u32],
 ) {
     if order.is_empty() {
         push_zeros(out, 28);
@@ -159,7 +160,9 @@ fn append_triangles(
             continue;
         };
         let p0 = t.p[0];
-        let flags = u32::from(casts_shadow.get(t.material).copied().unwrap_or(true));
+        let casts = u32::from(casts_shadow.get(t.material).copied().unwrap_or(true));
+        let alpha_bits = alpha_masks.get(orig_idx as usize).copied().unwrap_or(0) & !1u32;
+        let flags = casts | alpha_bits;
         let (tan, sign) = match tangents.get(orig_idx as usize) {
             Some(&(ts, s)) => (
                 norm_or(ts[0] + ts[1] + ts[2], ts[0]),
@@ -199,6 +202,7 @@ pub fn pack_trace_scene_only(trace: &TraceScene) -> Vec<u8> {
     let bvh_nodes = trace.bvh().nodes();
     let bvh_order = trace.bvh().order();
     let casts_shadow = trace.casts_shadow();
+    let alpha_cutoffs = trace.alpha_cutoffs();
 
     let mut out = Vec::new();
     push_zeros(&mut out, 20);
@@ -213,12 +217,18 @@ pub fn pack_trace_scene_only(trace: &TraceScene) -> Vec<u8> {
         trace.tangents(),
         bvh_order,
         casts_shadow,
+        trace.alpha_masks(),
     );
 
     let mut fresnel_bytes = Vec::new();
     let mat_off = out.len();
-    let fresnel_count =
-        append_materials_and_fresnel(&mut out, &mut fresnel_bytes, &trace.materials, casts_shadow);
+    let fresnel_count = append_materials_and_fresnel(
+        &mut out,
+        &mut fresnel_bytes,
+        &trace.materials,
+        casts_shadow,
+        alpha_cutoffs,
+    );
 
     let light_off = out.len();
     append_lights(&mut out, &trace.lights);

@@ -17,6 +17,7 @@ pub(crate) fn site_report(args: &[String]) -> Result<(), String> {
     let root = repo_root();
     let mut out = root.join("site/status/report.json");
     let mut reuse_logs = false;
+    let mut gpu_realism = false;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -25,6 +26,7 @@ pub(crate) fn site_report(args: &[String]) -> Result<(), String> {
                 out = PathBuf::from(args.get(i).ok_or("--out needs a path")?);
             }
             "--reuse-logs" => reuse_logs = true,
+            "--gpu" => gpu_realism = true,
             other => return Err(format!("unknown argument `{other}`")),
         }
         i += 1;
@@ -100,11 +102,13 @@ pub(crate) fn site_report(args: &[String]) -> Result<(), String> {
 
     let mut report = report::join(&inputs);
     let images_dir = out.parent().map(|d| d.join("realism"));
-    report.realism = realism::evaluate_for_report(
+    let gpu_opts = gpu_realism.then(realism::GpuCaptureOptions::default);
+    report.realism = realism::evaluate_for_report_with_gpu(
         &root,
         images_dir.as_deref(),
         "realism/",
         realism::DEFAULT_SAMPLES,
+        gpu_opts.as_ref(),
     )?;
     report
         .validation

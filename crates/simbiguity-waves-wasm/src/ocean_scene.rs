@@ -407,6 +407,16 @@ impl OceanWorld {
     pub fn wind_speed(&self) -> f64 {
         self.wind_speed
     }
+
+    /// Read-only access to the live 3D ocean [`Scene`] (for realism scoring).
+    pub fn scene(&self) -> &Scene {
+        &self.scene
+    }
+
+    /// Current orbit camera overlooking the ocean and floating buoy.
+    pub fn camera(&self) -> OrbitCamera {
+        self.camera
+    }
 }
 
 #[cfg(test)]
@@ -455,5 +465,7 @@ mod tests {
         assert!(world.buoy_tilt_deg() >= 0.0);
         assert!(world.foam_coverage() >= 0.0);
         assert!((world.wind_speed() - 14.0).abs() < 1e-9);
+        assert!(world.scene().ocean.is_some());
+        assert!(world.camera().distance > 0.0);
     }
 }

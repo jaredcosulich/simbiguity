@@ -49,11 +49,16 @@ mod realism;
 mod realism_breakdown;
 mod realism_breakdown_nodes;
 mod realism_breakdown_passes;
+mod realism_builders;
 mod realism_checks;
 mod realism_demos;
+mod realism_floors;
+mod realism_gpu;
 mod realism_ground_truth;
 mod realism_ground_truth_validation;
 mod realism_image;
+mod realism_plausibility;
+mod realism_reference_cmd;
 mod realism_render;
 #[cfg(test)]
 mod realism_tests;
@@ -87,6 +92,8 @@ mod walk_path;
 mod wasm_size_reduction;
 mod webgpu_bvh;
 mod webgpu_pack;
+mod webgpu_pack_lights;
+mod webgpu_pack_shading;
 mod webgpu_prototype;
 #[cfg(test)]
 mod webgpu_prototype_tests;

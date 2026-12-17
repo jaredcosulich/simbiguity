@@ -918,3 +918,241 @@ fn unlit_emissive_shells_remain_visible_without_blocking_shadow_rays() {
     // ...but is still blocked by the opaque PBR cuboid.
     assert!(ts.occluded(Vec3::ZERO, Vec3::X, 2.0));
 }
+
+/// `TraceScene::from_scene` flattens `InstanceSet` (with tints and shadow flags),
+/// `Instances`, wind-bent `GrassLayer`, `Terrain` clipmaps, `OceanLayer` rings,
+/// and alpha-tested foliage cutouts, and `pack_gpu_scene` encodes `alpha_cutoff`
+/// into `Material.v7.y`.
+#[test]
+#[cfg(feature = "trace-outdoor")]
+fn trace_scene_flattens_outdoor_instances_foliage_terrain_and_ocean() {
+    use crate::clipmap::{
+        build_center_mesh, build_ring_mesh, Clipmap, ClipmapConfig, FlatHeightfield, Terrain,
+    };
+    use crate::ocean::OceanLayer;
+    use crate::scene::{
+        GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Maps, Texture,
+    };
+    use simbiguity_math::Quat;
+
+    let mut s = Scene::new();
+    let cube = s.add_mesh(Mesh::cuboid(Vec3::new(0.5, 0.5, 0.5)));
+
+    // 1. InstanceSet with per-instance tint and shadow casting.
+    s.add_instance_set(InstanceSet {
+        mesh: cube,
+        material: Material::pbr([0.4, 0.7, 0.3], 0.7, 0.0),
+        transforms: alloc::vec![
+            InstanceTransform {
+                translation: Vec3::new(2.0, 0.5, 0.0),
+                rotation: Quat::IDENTITY,
+                scale: 1.0,
+                tint: [1.0, 0.8, 0.6, 1.0],
+            },
+            InstanceTransform {
+                translation: Vec3::new(-2.0, 0.5, 0.0),
+                rotation: Quat::IDENTITY,
+                scale: 1.0,
+                tint: [0.5, 0.9, 0.5, 1.0],
+            },
+        ],
+        lods: alloc::vec![],
+        impostor: None,
+        casts_shadow: true,
+    });
+
+    // 2. Alpha-tested foliage quad (left half opaque, right half transparent).
+    let mut foliage_px = alloc::vec![0u8; 4 * 4 * 4];
+    for y in 0..4 {
+        for x in 0..2 {
+            let idx = (y * 4 + x) * 4;
+            foliage_px[idx] = 60;
+            foliage_px[idx + 1] = 160;
+            foliage_px[idx + 2] = 50;
+            foliage_px[idx + 3] = 255;
+        }
+    }
+    let foliage_tex = s.add_texture(Texture {
+        width: 4,
+        height: 4,
+        pixels: foliage_px,
+        srgb: true,
+    });
+    let quad = s.add_mesh(Impostor::billboard_quad());
+    s.add_node(
+        quad,
+        Mat4::translation(Vec3::new(0.0, 1.0, -3.0)),
+        Material::textured(
+            Maps {
+                albedo: Some(foliage_tex),
+                ..Maps::NONE
+            },
+            0.8,
+            0.0,
+        ),
+    );
+
+    // 3. Particle Instances.
+    s.instances.push(Instances {
+        mesh: cube,
+        material: Material::pbr([0.9, 0.9, 0.9], 0.5, 0.0),
+        scale: 0.25,
+        offsets: alloc::vec![Vec3::new(0.0, 3.0, 0.0)],
+    });
+
+    // 4. Wind-bent GrassLayer.
+    let blade = s.add_mesh(Mesh::cuboid(Vec3::new(0.08, 1.0, 0.02)));
+    s.grass = Some(GrassLayer {
+        mesh: blade,
+        material: Material::pbr([0.2, 0.6, 0.15], 0.65, 0.0),
+        origin_xz: [-4.0, -4.0],
+        span_xz: [8.0, 8.0],
+        max_bend: 0.3,
+        grid_width: 2,
+        grid_height: 2,
+        bend_texels: alloc::vec![0xFF00_80C0; 4],
+        transforms: alloc::vec![InstanceTransform {
+            translation: Vec3::new(0.0, 0.0, 2.0),
+            rotation: Quat::IDENTITY,
+            scale: 1.0,
+            tint: [1.0; 4],
+        }],
+    });
+
+    // 5. Terrain clipmap at y = -1.0.
+    let tcfg = ClipmapConfig {
+        grid_size: 8,
+        levels: 2,
+        base_spacing: 1.0,
+        min_height: -5.0,
+        max_height: 5.0,
+    };
+    let mut tclip = Clipmap::new(tcfg);
+    tclip.update(0.0, 0.0, &FlatHeightfield { height: -1.0 });
+    let t_center = s.add_mesh(build_center_mesh(tcfg.validated_grid_size()));
+    let (t_ring_m, _) = build_ring_mesh(tcfg.validated_grid_size());
+    let t_ring = s.add_mesh(t_ring_m);
+    s.terrain = Some(Terrain {
+        clipmap: tclip,
+        center_mesh: t_center,
+        ring_mesh: t_ring,
+        material: Material::pbr([0.45, 0.4, 0.3], 0.9, 0.0),
+        world_size: 64.0,
+        debug_rings: false,
+        visible: true,
+    });
+
+    // 6. OceanLayer at y ~ 0.0.
+    let ocfg = ClipmapConfig {
+        grid_size: 8,
+        levels: 2,
+        base_spacing: 1.0,
+        min_height: -5.0,
+        max_height: 5.0,
+    };
+    let mut oclip = Clipmap::new(ocfg);
+    oclip.update(0.0, 0.0, &FlatHeightfield::default());
+    let o_center = s.add_mesh(build_center_mesh(ocfg.validated_grid_size()));
+    let (o_ring_m, _) = build_ring_mesh(ocfg.validated_grid_size());
+    let o_ring = s.add_mesh(o_ring_m);
+    let o_atlas = s.add_texture(Texture {
+        width: 12,
+        height: 8,
+        pixels: alloc::vec![128u8; 12 * 8 * 4],
+        srgb: false,
+    });
+    s.ocean = Some(OceanLayer {
+        clipmap: oclip,
+        center_mesh: o_center,
+        ring_mesh: o_ring,
+        material: Material::pbr([0.05, 0.2, 0.3], 0.12, 0.0),
+        atlas_texture: o_atlas,
+        cascade_sizes: [64.0, 24.0, 8.0],
+        atlas_res: 4,
+        max_disp_xz: 1.0,
+        max_height: 1.0,
+        choppiness: 1.0,
+        foam_strength: 1.0,
+        water_color: [0.03, 0.15, 0.28],
+        depth: 30.0,
+        visible: true,
+    });
+
+    let ts = TraceScene::from_scene(&s);
+    assert!(ts.triangles.len() > 100);
+    assert_eq!(ts.alpha_cutoffs().len(), ts.materials.len());
+    // Foliage node (material 0) must carry alpha_cutoff > 0.0.
+    assert!(
+        ts.alpha_cutoffs()[0] > 0.4,
+        "alpha-tested foliage must set alpha_cutoff, got {:?}",
+        ts.alpha_cutoffs()
+    );
+
+    // Rays hit the instanced cube, the ocean/terrain below, and the particle instance above.
+    assert!(ts
+        .intersect(&Ray::new(Vec3::new(2.0, 2.0, 0.0), -Vec3::Y), 5.0)
+        .is_some());
+    assert!(ts
+        .intersect(&Ray::new(Vec3::new(0.0, 5.0, 0.0), -Vec3::Y), 10.0)
+        .is_some());
+    assert!(ts
+        .intersect(&Ray::new(Vec3::new(3.5, 2.0, 3.5), -Vec3::Y), 10.0)
+        .is_some());
+
+    // Alpha-tested foliage quad at z = -3: left half (x = -0.5) is opaque and
+    // blocks both primary and shadow rays; right half (x = +0.5) is transparent
+    // and lets both primary and shadow rays pass straight through.
+    let opaque_ray = Ray::new(Vec3::new(-0.5, 1.0, -1.0), -Vec3::Z);
+    assert!(
+        ts.intersect(&opaque_ray, 4.0).is_some(),
+        "opaque half of alpha-tested foliage must intersect"
+    );
+    assert!(
+        ts.occluded(Vec3::new(-0.5, 1.0, -1.0), -Vec3::Z, 4.0),
+        "opaque half of alpha-tested foliage must cast shadows"
+    );
+    let clear_ray = Ray::new(Vec3::new(0.5, 1.0, -1.0), -Vec3::Z);
+    assert!(
+        ts.intersect(&clear_ray, 4.0).is_none(),
+        "transparent half of alpha-tested foliage must pass rays through"
+    );
+    assert!(
+        !ts.occluded(Vec3::new(0.5, 1.0, -1.0), -Vec3::Z, 4.0),
+        "transparent half of alpha-tested foliage must not block shadow rays"
+    );
+
+    // Directly exercise `alpha_mask_passes` against opaque, transparent, and
+    // zero-cutoff cells (matching `triangle_alpha_passes` in `pathtrace.wgsl`).
+    let opaque_mask = ts
+        .alpha_masks()
+        .iter()
+        .copied()
+        .find(|&m| m != 0)
+        .unwrap_or(crate::trace::outdoor::TRI_ALPHA_MASK_BIT | (7 << 2));
+    assert!(crate::trace::outdoor::alpha_mask_passes(0, 0.45, 0.2, 0.2));
+    assert!(crate::trace::outdoor::alpha_mask_passes(
+        crate::trace::outdoor::TRI_ALPHA_MASK_BIT | (7 << 2),
+        0.45,
+        0.05,
+        0.05
+    ));
+    assert!(!crate::trace::outdoor::alpha_mask_passes(
+        crate::trace::outdoor::TRI_ALPHA_MASK_BIT,
+        0.45,
+        0.05,
+        0.05
+    ));
+    assert!(crate::trace::outdoor::alpha_mask_passes(
+        opaque_mask,
+        0.0,
+        0.05,
+        0.05
+    ));
+
+    // GPU WGPT packing writes alpha_cutoff into Material.v7.y (word offset 29).
+    let bin = ts.pack_gpu_scene();
+    let mat_off = u32::from_le_bytes(bin[48..52].try_into().unwrap()) as usize;
+    let packed_cutoff =
+        f32::from_le_bytes(bin[mat_off + 29 * 4..mat_off + 30 * 4].try_into().unwrap());
+    assert!((packed_cutoff - 0.45).abs() < 1e-5);
+}

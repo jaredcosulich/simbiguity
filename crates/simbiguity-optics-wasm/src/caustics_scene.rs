@@ -165,17 +165,6 @@ impl CausticsScene {
             .with_dispersion(0.0031);
         let water_node = scene.add_node(water_mesh_id, Mat4::IDENTITY, water_mat);
 
-        let mut look = Look::teaching(
-            LookFlags::ALL
-                .without_taa()
-                .without_auto_exposure()
-                .without_dynamic_resolution()
-                .without_probes(),
-        );
-        look.post.bloom = 0.14;
-        look.post.glow = 1.0;
-        look.apply_to_scene(&mut scene);
-
         let camera = OrbitCamera {
             target: Vec3::new(0.0, -0.26, 0.0),
             yaw: 0.58,
@@ -219,6 +208,16 @@ impl CausticsScene {
         };
         this.sync_basin_geometry(depth);
         this.update_lighting(sun_alt_deg, sun_az_deg);
+        let mut look = Look::teaching(
+            LookFlags::ALL
+                .without_taa()
+                .without_auto_exposure()
+                .without_dynamic_resolution()
+                .without_probes(),
+        );
+        look.post.bloom = 0.14;
+        look.post.glow = 1.0;
+        look.apply_to_scene(&mut this.scene);
         this
     }
 
@@ -475,6 +474,16 @@ impl CausticsScene {
     pub fn texture(&self, idx: usize) -> Option<&Texture> {
         self.scene.textures.get(idx)
     }
+
+    /// Read-only access to the 3D pool/creek [`Scene`] (for realism scoring).
+    pub fn scene(&self) -> &Scene {
+        &self.scene
+    }
+
+    /// Current orbit camera overlooking the sunlit pool or creek bed.
+    pub fn camera(&self) -> OrbitCamera {
+        self.camera
+    }
 }
 
 #[cfg(test)]
@@ -511,5 +520,7 @@ mod tests {
         let words = scene.encode(320, 200);
         assert!(words > 0);
         assert_eq!(scene.cmd_words().len(), words);
+        assert!(!scene.scene().nodes.is_empty());
+        assert!(scene.camera().distance > 0.0);
     }
 }

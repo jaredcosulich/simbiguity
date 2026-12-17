@@ -154,7 +154,12 @@ export function dispatchCommand(exec, passPrograms, c) {
     case "cull": setCull(gl, c.mode); break;
     case "target": exec.ensureTarget(c); break;
     case "bindTarget": exec.bindTarget(c.id === null ? null : exec.getTarget(c.id)); break;
-    case "bindTexture": bindPassTexture(gl, exec.getTarget(c.target), c.unit, c.attachment, c.target); break;
+    case "bindTexture":
+      if (exec.currentId === 7 && c.unit === 0 && c.attachment === 0) {
+        exec.lastPreTonemapTargetId = c.target;
+      }
+      bindPassTexture(gl, exec.getTarget(c.target), c.unit, c.attachment, c.target);
+      break;
     case "cubeFace": exec.bound = attachCubeFace(gl, exec.getTarget(c.target), c.target, c.face); break;
     case "shadowLayer": exec.bound = attachShadowLayer(gl, exec.getTarget(c.target), c.target, c.layer); break;
     case "shadow": bindShadowTarget(gl, exec.getTarget(c.target), c.slot, c.target); break;

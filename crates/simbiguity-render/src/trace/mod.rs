@@ -10,8 +10,13 @@ pub mod bsdf;
 pub mod gpu_pack;
 mod gpu_pack_shading;
 pub mod integrator;
+#[cfg(feature = "trace-outdoor")]
+mod outdoor;
+#[cfg(feature = "trace-outdoor")]
+mod outdoor_surfaces;
 pub mod photo;
 pub mod scene;
+pub mod sphere_light;
 pub(crate) mod subsurface;
 pub(crate) mod vndf;
 

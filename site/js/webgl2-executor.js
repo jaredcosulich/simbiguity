@@ -31,6 +31,7 @@ export {
 } from "./command-decode.js";
 export {
   BAKED_ATLAS_UNIT,
+  CLOUD_DETAIL_UNIT,
   CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
   SHADOW_SAMPLER, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
 } from "./gl-bindings.js";
@@ -150,6 +151,7 @@ export class WebGL2Executor {
     this.skyIbl = null;
     this.lightLut = null;
     this.gradingLut = null;
+    this.cloudDetail = null;
     this.instanceBuffer = gl.createBuffer();
     this.current = null;
     this.currentId = -1;

@@ -96,6 +96,11 @@ pub mod camera;
 pub mod catalog_material;
 pub mod clipmap;
 mod cloud_coverage;
+mod cloud_lighting;
+mod cloud_march;
+mod cloud_noise;
+mod cloud_temporal;
+mod cloud_volumes;
 pub mod clouds;
 pub mod commands;
 pub mod cull;
@@ -150,7 +155,9 @@ pub use clipmap::{
     Clipmap, ClipmapConfig, ClipmapLevel, DemHeightfield, FlatHeightfield, FnHeightfield,
     Heightfield, ProceduralTerrain, RingIndexSlices, Terrain,
 };
-pub use clouds::{CloudLayer, CloudNoiseVolume, CloudType};
+pub use clouds::{
+    CloudDetailVolume, CloudFrame, CloudHistory, CloudLayer, CloudNoiseVolume, CloudType,
+};
 pub use commands::{
     Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE,
 };

@@ -120,8 +120,8 @@ export function runAirApplyPass(ctx, fullscreenVertSrc, src, rustRef) {
   return { local, sloped, flat, sky };
 }
 
-/** Executes `clouds.frag` across all 4 `CloudType` variants using the 3D noise volume. */
-export function runCloudsPass(ctx, fullscreenVertSrc, src, rustRef, cloudVolTex) {
+/** Executes `clouds.frag` across all 4 `CloudType` variants using the 3D base & detail noise volumes. */
+export function runCloudsPass(ctx, fullscreenVertSrc, src, rustRef, cloudVolTex, cloudDetailTex = ctx.dummy2d) {
   const { gl } = ctx;
   const prog = ctx.link(fullscreenVertSrc, src);
   const cl = rustRef.clouds;
@@ -132,6 +132,10 @@ export function runCloudsPass(ctx, fullscreenVertSrc, src, rustRef, cloudVolTex)
       gl.activeTexture(gl.TEXTURE6);
       gl.bindTexture(gl.TEXTURE_3D, cloudVolTex);
       gl.uniform1i(gl.getUniformLocation(p, "u_volume"), 6);
+      gl.activeTexture(gl.TEXTURE5);
+      gl.bindTexture(gl.TEXTURE_3D, cloudDetailTex);
+      gl.uniform1i(gl.getUniformLocation(p, "u_cloudDetail"), 5);
+      ctx.bind2D(p, "u_src0", 0, ctx.dummy2d);
       ctx.bind2D(p, "u_src2", 2, ctx.dummyDepthOne);
       ctx.bind2D(p, "u_cloudCoverageMap", 3, ctx.dummy2d);
       gl.uniformMatrix4fv(gl.getUniformLocation(p, "u_invViewProj"), false, new Float32Array(cl.invViewProj));
@@ -144,6 +148,7 @@ export function runCloudsPass(ctx, fullscreenVertSrc, src, rustRef, cloudVolTex)
       gl.uniform4fv(gl.getUniformLocation(p, "u_cloudLight"), new Float32Array(u[3]));
       gl.uniform4fv(gl.getUniformLocation(p, "u_cloudSky"), new Float32Array(u[4]));
       gl.uniform4f(gl.getUniformLocation(p, "u_cloudCoverage"), 0, 0, 0, 0);
+      gl.uniform4f(gl.getUniformLocation(p, "u_skySh6"), 0, 0, 0, 0);
     })[0];
   }
   gl.deleteProgram(prog);

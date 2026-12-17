@@ -108,6 +108,14 @@ pub struct FrameBuf {
     /// camera. Kept across frames (not touched by [`FrameBuf::clear`]),
     /// which is why a view that wants TAA must reuse one `FrameBuf`.
     pub taa: TaaHistory,
+    /// Temporal reprojection history for half-resolution checkerboard
+    /// volumetric cloud passes. Kept across frames.
+    #[cfg(feature = "clouds")]
+    pub cloud_history: crate::clouds::CloudHistory,
+    /// Whether the shared `32³` high-frequency cloud detail + curl volume has
+    /// been uploaded to the GPU for this frame buffer. Kept across frames.
+    #[cfg(feature = "clouds")]
+    pub cloud_detail_sent: bool,
     /// The [`crate::Probes::version`] last sent to the GPU, so the atlas
     /// crosses only when the probes change. Kept across frames.
     pub probes_sent: Option<u64>,
@@ -523,7 +531,7 @@ fn encode_inner(
                 source = enc.gi_passes(p, inv);
             }
             if let Some(inv) = inv_view_proj {
-                source = enc.encode_cloud_passes(p, inv, source);
+                source = enc.encode_cloud_passes(p, drawn_vp, inv, buf, source);
             }
             if let (true, Some(inv)) = (air, inv_view_proj) {
                 p.air_begin(enc.out);
@@ -1104,21 +1112,41 @@ impl Encoder<'_> {
     #[cfg(not(feature = "clouds"))]
     fn encode_cloud_shadow_pass(&mut self, _p: &HdrPipeline, _eye: Vec3) {}
 
-    /// Runs the quarter-res volumetric cloud ray-march and full-res composite
-    /// over `source` when clouds are active, returning the updated target id.
+    /// Runs the half-res temporally reprojected volumetric cloud ray-march and
+    /// full-res depth-aware composite over `source` when clouds are active,
+    /// returning the updated target id.
     #[cfg(feature = "clouds")]
-    fn encode_cloud_passes(&mut self, p: &HdrPipeline, inv: [f32; 16], source: u32) -> u32 {
+    fn encode_cloud_passes(
+        &mut self,
+        p: &HdrPipeline,
+        drawn_vp: &Mat4,
+        inv: [f32; 16],
+        buf: &mut FrameBuf,
+        source: u32,
+    ) -> u32 {
         let Some(cloud) = active_clouds(self.scene) else {
+            buf.cloud_history.reset();
             return source;
         };
+        if !buf.cloud_detail_sent {
+            let detail = crate::clouds::CloudDetailVolume::generate(
+                crate::clouds::CLOUD_DETAIL_SEED,
+                crate::clouds::CLOUD_DETAIL_VOLUME_SIZE,
+            );
+            self.out
+                .push_upload_cloud_detail(detail.size, &detail.texels);
+            buf.cloud_detail_sent = true;
+        }
         p.clouds_begin(self.out);
         let uniforms = cloud.uniforms();
         self.begin_cloud_program(Program::Clouds, Some(&inv), cloud, &uniforms, true);
-        let phase = ((cloud.frame_index % 16) as f32) / 16.0;
-        p.clouds_march_pass(phase, self.out);
+        self.push_sky_ibl_uniforms();
+        let (hw, hh) = p.level_size(1);
+        let cloud_frame = buf.cloud_history.begin(drawn_vp, hw, hh);
+        p.clouds_march_pass_temporal(&cloud_frame, mat(&cloud_frame.reproject), self.out);
 
         self.begin_cloud_program(Program::CloudApply, Some(&inv), cloud, &uniforms, false);
-        p.clouds_apply_pass(source, self.out)
+        p.clouds_apply_pass_from(source, cloud_frame.write, self.out)
     }
 
     #[cfg(feature = "clouds")]
@@ -1154,7 +1182,14 @@ impl Encoder<'_> {
     }
 
     #[cfg(not(feature = "clouds"))]
-    fn encode_cloud_passes(&mut self, _p: &HdrPipeline, _inv: [f32; 16], source: u32) -> u32 {
+    fn encode_cloud_passes(
+        &mut self,
+        _p: &HdrPipeline,
+        _drawn_vp: &Mat4,
+        _inv: [f32; 16],
+        _buf: &mut FrameBuf,
+        source: u32,
+    ) -> u32 {
         source
     }
 
@@ -3642,5 +3677,53 @@ mod tests {
         )));
         assert!(cmds.contains(&Command::BindHeightMap(map.0)));
         assert!(cmds.contains(&Command::SetUniformF32(Uniform::Parallax, 0.0)));
+    }
+
+    /// Filmic frames with active clouds upload the `32³` detail + curl volume
+    /// once per `FrameBuf`, push `SkyIbl` uniforms into `Program::Clouds`,
+    /// ping-pong `CLOUD_TARGET`/`CLOUD_HISTORY_TARGET` across frames, and reset
+    /// temporal history when clouds turn off.
+    #[cfg(feature = "clouds")]
+    #[test]
+    fn clouds_upload_detail_once_ping_pong_history_and_push_sky_ibl() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        s.clouds = Some(crate::clouds::CloudLayer::cumulus(1250.0, 0.55));
+        s.sky_ibl = Some(crate::SkyIbl::from_radiance(8, |_| [1000.0; 3], 1));
+
+        let cam = OrbitCamera::default();
+        let mut buf = FrameBuf::new();
+        let mut out = CommandBuffer::new();
+
+        encode_frame(&s, &cam, 320, 200, &mut buf, &mut out);
+        let c0 = CommandBuffer::decode(out.words()).unwrap();
+        assert!(c0.iter().any(|c| matches!(
+            c,
+            Command::UploadCloudDetail {
+                size,
+                texels,
+            } if *size == crate::clouds::CLOUD_DETAIL_VOLUME_SIZE
+                && texels.len() == (*size as usize).pow(3)
+        )));
+        assert!(c0.iter().any(|c| matches!(
+            c,
+            Command::SetUniformVec4(Uniform::SkySh6, v) if v[3] > 0.5
+        )));
+        assert_eq!(buf.cloud_history.frame(), 1);
+        assert!(buf.cloud_detail_sent);
+
+        // Second frame reuses cached detail volume (no second UploadCloudDetail)
+        // and enables temporal checkerboard reprojection (`u_pass.y >= 1.0`).
+        encode_frame(&s, &cam, 320, 200, &mut buf, &mut out);
+        let c1 = CommandBuffer::decode(out.words()).unwrap();
+        assert!(!c1
+            .iter()
+            .any(|c| matches!(c, Command::UploadCloudDetail { .. })));
+        assert_eq!(buf.cloud_history.frame(), 2);
+
+        // Turning clouds off resets temporal history cleanly.
+        s.clouds = None;
+        encode_frame(&s, &cam, 320, 200, &mut buf, &mut out);
+        assert_eq!(buf.cloud_history.frame(), 0);
     }
 }

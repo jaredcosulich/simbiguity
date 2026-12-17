@@ -116,7 +116,7 @@ function variableLengthOk(op, len) {
 }
 
 /** The variable-size opcodes. */
-const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35, 38]);
+const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35, 38, 39]);
 
 /** Thrown for a buffer this executor cannot replay. */
 export class CommandBufferError extends Error {
@@ -153,7 +153,7 @@ export function decodeCommands(words) {
           && words[p] * words[p + 1] * words[p + 2] * 4 === len - 3
         : (op === 31 || op === 32)
           ? len >= 2 && words[p] * words[p + 1] === len - 2
-          : op === 35
+          : (op === 35 || op === 39)
             ? len >= 1 && words[p] > 0 && words[p] * words[p] * words[p] === len - 1
             : variable ? variableLengthOk(op, len) : FIXED[op] === len;
     if (!lengthOk) {
@@ -228,6 +228,7 @@ export function decodeCommands(words) {
           texels: f32.subarray(p + 3, p + len),
         });
         break;
+      case 39: out.push({ op: "cloudDetail", size: words[p], texels: words.subarray(p + 1, p + len) }); break;
     }
     i = p + len;
   }

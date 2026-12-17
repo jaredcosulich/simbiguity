@@ -117,6 +117,30 @@ export function createGlTextureHelpers(gl, hasFloatLinear) {
     return tex;
   }
 
+  function makeRgbaVol3D(size, words) {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_3D, tex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage3D(
+      gl.TEXTURE_3D,
+      0,
+      gl.RGBA8,
+      size,
+      size,
+      size,
+      0,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      wordsToBytes(words),
+    );
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.REPEAT);
+    return tex;
+  }
+
   function bind2D(prog, name, unit, tex) {
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -124,7 +148,16 @@ export function createGlTextureHelpers(gl, hasFloatLinear) {
     if (loc) gl.uniform1i(loc, unit);
   }
 
-  return { wordsToBytes, makeRawFloatTex, makeRgbaTex, makeRgba8Tex, makeDepthTex, makeVol3D, bind2D };
+  return {
+    wordsToBytes,
+    makeRawFloatTex,
+    makeRgbaTex,
+    makeRgba8Tex,
+    makeDepthTex,
+    makeVol3D,
+    makeRgbaVol3D,
+    bind2D,
+  };
 }
 
 /** Allocates type-segregated dummy 2D, 2DArray (unit 7), and CubeMap (units 8..11) textures. */

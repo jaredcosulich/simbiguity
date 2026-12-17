@@ -320,6 +320,32 @@ pub struct WeatherRoom {
     vertex_buf: Vec<f32>,
 }
 
+fn meadow_grid(cx: f64, y: f64, cz: f64, span: f64, cells: u32) -> Mesh {
+    let verts_per_side = cells + 1;
+    let step = span / f64::from(cells);
+    let half = 0.5 * span;
+    let mut mesh = Mesh::default();
+    for iz in 0..verts_per_side {
+        let z = (cz - half + f64::from(iz) * step) as f32;
+        for ix in 0..verts_per_side {
+            let x = (cx - half + f64::from(ix) * step) as f32;
+            mesh.vertices
+                .extend_from_slice(&[x, y as f32, z, 0.0, 1.0, 0.0]);
+        }
+    }
+    for iz in 0..cells {
+        for ix in 0..cells {
+            let i00 = iz * verts_per_side + ix;
+            let i10 = i00 + 1;
+            let i01 = i00 + verts_per_side;
+            let i11 = i01 + 1;
+            mesh.indices
+                .extend_from_slice(&[i00, i01, i11, i00, i11, i10]);
+        }
+    }
+    mesh
+}
+
 impl WeatherRoom {
     /// The window room with a curtain, an outdoor sill, paving and a
     /// garden wall, and room for drops on the glass.
@@ -394,17 +420,15 @@ impl WeatherRoom {
         );
 
         // Broad outdoor meadow shown in sky/cloud views so volumetric cloud
-        // shadows sweep visibly across the land. Hidden in room view to keep
-        // the room's shadow map tight.
+        // shadows sweep visibly across the land. Subdivided into a 32×32 grid
+        // so individual triangles stay well inside GPU/software guard bands
+        // instead of overflowing fixed-point interpolation across a single
+        // 28 km slab. Hidden in room view to keep the room's shadow map tight.
         let meadow = catalog_material("linen", Finish::Raw, 0.0, 4)
             .with_tint(MEADOW_TINT)
             .with_roughness(0.96);
-        let meadow_node = scene.add_node(
-            slab,
-            Mat4::translation(Vec3::new(1500.0, -0.3, 0.0))
-                * Mat4::scale(Vec3::new(28_000.0, 0.4, 28_000.0)),
-            meadow,
-        );
+        let meadow_mesh = scene.add_mesh(meadow_grid(1500.0, -0.1, 0.0, 28_000.0, 32));
+        let meadow_node = scene.add_node(meadow_mesh, Mat4::IDENTITY, meadow);
         scene.node_mut(meadow_node).visible = false;
         let landscape_nodes = std::vec![meadow_node];
 

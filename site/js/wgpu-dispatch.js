@@ -339,6 +339,10 @@ function dispatchAtlasUpload(exec, frame, c) {
       flushBeforeMidFrameUpload(exec, frame);
       exec.gradingLut = uploadWgpuGradingLut3d(exec.device, c.size, c.texels, exec.gradingLut);
       return true;
+    case "cloudDetail":
+      flushBeforeMidFrameUpload(exec, frame);
+      exec.cloudDetail = uploadWgpuGradingLut3d(exec.device, c.size, c.texels, exec.cloudDetail);
+      return true;
     default:
       return false;
   }

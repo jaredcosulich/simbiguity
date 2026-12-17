@@ -352,6 +352,7 @@ export function createNeutralResources(device) {
   const zeroFloat2dArray = uploadWgpuFloat2dArray(device, 1, 1, 1, new Float32Array(4));
   const zeroVolume3d = uploadWgpuVolume(device, 1, 1, 1, new Uint8Array([0]), null, false);
   const identityLut3d = uploadWgpuGradingLut3d(device, 1, new Uint32Array([0xff000000]));
+  const neutralCloudDetail3d = uploadWgpuGradingLut3d(device, 1, new Uint32Array([0x80808080]));
 
   const far4 = new Float32Array([1e30, 1e30, 1e30, 1e30]);
   const shadowArrayTex = device.createTexture({
@@ -392,13 +393,14 @@ export function createNeutralResources(device) {
     zeroFloat2dArray,
     zeroVolume3d,
     identityLut3d,
+    neutralCloudDetail3d,
     shadowArray,
     shadowCube,
     depthOne,
     destroy() {
       for (const e of [
         whiteSrgb, whiteLin, flatNormal, zeroFloat2d, zeroFloat2dArray,
-        zeroVolume3d, identityLut3d, shadowArray, shadowCube, depthOne,
+        zeroVolume3d, identityLut3d, neutralCloudDetail3d, shadowArray, shadowCube, depthOne,
       ]) {
         e.texture?.destroy?.();
       }

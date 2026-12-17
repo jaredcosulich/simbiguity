@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  BAKED_ATLAS_UNIT, CommandBufferError, FRESNEL_LUT_UNIT, FramePacer, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
+  BAKED_ATLAS_UNIT, CLOUD_DETAIL_UNIT, CommandBufferError, FRESNEL_LUT_UNIT, FramePacer, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
   PASS_UNITS, PROBE_UNIT, PROGRAMS, PROJECTOR_UNIT, SHADOW_CUBE_UNIT, SHADOW_UNIT, SKY_IBL_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
   UNIFORMS, VERSION, decodeCommands, startFrameLoop, WebGL2Executor,
 } from "./webgl2-executor.js";
@@ -1112,6 +1112,37 @@ describe("WebGL2Executor face culling", () => {
       assert.ok(exec.gradingLut);
       assert.equal(exec.gradingLut.size, 2);
       assert.ok(binds.some(([u, target, tex]) => u === GRADING_LUT_UNIT && target === "3D" && tex === exec.gradingLut.tex));
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // UploadCloudDetail opcode 39 uploads the 3D detail curl volume and Program Clouds id 18 binds it on CLOUD_DETAIL_UNIT.
+  it("uploads and binds the 3D cloud detail volume when Program Clouds is selected", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      let unit = 0;
+      let nextTex = 1;
+      const binds = [];
+      const noop = () => {};
+      const gl = new Proxy({
+        TEXTURE0: 33984, TEXTURE_3D: "3D",
+        activeTexture: (u) => { unit = u - 33984; },
+        bindTexture: (target, tex) => { binds.push([unit, target, tex]); },
+        createTexture: () => ({ id: nextTex++ }),
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      binds.length = 0;
+      exec.execute(words(
+        [head(39, 9), 2, 1, 2, 3, 4, 5, 6, 7, 8],
+        [head(3, 1), 18],
+      ));
+      assert.ok(exec.cloudDetail);
+      assert.equal(exec.cloudDetail.size, 2);
+      assert.ok(binds.some(([u, target, tex]) => u === CLOUD_DETAIL_UNIT && target === "3D" && tex === exec.cloudDetail.tex));
     } finally {
       global.fetch = originalFetch;
     }

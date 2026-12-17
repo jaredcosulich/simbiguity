@@ -81,6 +81,7 @@ export function renderP1ParityInPage({ fullscreenVertSrc, shaders, mutations, ru
     oneTex: ctx.makeRgbaTex(1, 1, [[1, 1, 1, 1]]),
   };
   const cloudVolTex = ctx.makeVol3D(rustRef.clouds.volSize, rustRef.clouds.volData);
+  const cloudDetailTex = ctx.makeRgbaVol3D(rustRef.clouds.detailSize, rustRef.clouds.detailTexels);
   const uniformCloudVolTex = ctx.makeVol3D(4, new Array(64).fill(255));
 
   const dispatch = {
@@ -90,7 +91,7 @@ export function renderP1ParityInPage({ fullscreenVertSrc, shaders, mutations, ru
     "sss.frag": (s) => runSssPass(ctx, fullscreenVertSrc, s, rustRef),
     "air.frag": (s, t) => runAirPass(ctx, fullscreenVertSrc, s, rustRef, t),
     "air_apply.frag": (s) => runAirApplyPass(ctx, fullscreenVertSrc, s, rustRef),
-    "clouds.frag": (s) => runCloudsPass(ctx, fullscreenVertSrc, s, rustRef, cloudVolTex),
+    "clouds.frag": (s) => runCloudsPass(ctx, fullscreenVertSrc, s, rustRef, cloudVolTex, cloudDetailTex),
     "cloud_shadow.frag": (s) =>
       runCloudShadowPass(ctx, fullscreenVertSrc, s, rustRef, cloudVolTex, uniformCloudVolTex),
   };

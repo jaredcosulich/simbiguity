@@ -282,6 +282,8 @@ export function createPipelineLayouts(device) {
       tex(0, F, "float", "3d"),                // t_volume
       tex(1, F, "unfilterable-float", "2d"),   // t_src2 (depth)
       tex(2, F, "float", "2d"),                // t_cloudCoverageMap
+      tex(3, F, "float", "3d"),                // t_cloudDetail
+      tex(4, F, "float", "2d"),                // t_src0 (previous cloud history)
     ],
     transmission: [
       tex(0, F, "float", "2d"),                // t_src0

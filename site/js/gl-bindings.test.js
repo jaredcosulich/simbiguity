@@ -6,11 +6,11 @@ import {
   TARGET_SHADOW_CUBE,
 } from "./command-decode.js";
 import {
-  CLOUD_SHADOW_UNIT, GRADING_LUT_UNIT, GRASS_BEND_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
-  SHADOW_SAMPLER, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT, attachCubeFace, attachShadowLayer, bindCloudShadowTarget,
+  CLOUD_DETAIL_UNIT, CLOUD_SHADOW_UNIT, GRADING_LUT_UNIT, GRASS_BEND_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
+  SHADOW_SAMPLER, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT, attachCubeFace, attachShadowLayer, bindCloudDetailAtlas, bindCloudShadowTarget,
   bindGradingLutAtlas, bindGrassBendAtlas, bindLightLutAtlas, bindOneProgramSamplers, bindPassTexture, bindProgramSamplers, bindShadowTarget, bindSkyIblAtlas,
   bindTerrainAtlas, bindTexturesSlot, bindUploadedMesh, bindUploadedTexture, bindUploadedVolume, clearBoundTarget, drawFullscreenPass,
-  resetFrameTextures, setLightsUniform, updateUploadedMesh, uploadGradingLutAtlas, uploadGrassBendAtlas, uploadLightLutAtlas, uploadProbesAtlas, uploadSkyIblAtlas,
+  resetFrameTextures, setLightsUniform, updateUploadedMesh, uploadCloudDetailAtlas, uploadGradingLutAtlas, uploadGrassBendAtlas, uploadLightLutAtlas, uploadProbesAtlas, uploadSkyIblAtlas,
   uploadTerrainAtlas, upsertVolume,
 } from "./gl-bindings.js";
 
@@ -50,6 +50,7 @@ describe("bindProgramSamplers", () => {
     SHADOW_CUBE_SLOTS.forEach((name, s) => assert.equal(log.samplers[name], SHADOW_CUBE_UNIT + s));
     assert.equal(log.samplers.u_probes, PROBE_UNIT);
     assert.equal(log.samplers.u_volume, VOLUME_UNIT);
+    assert.equal(log.samplers.u_cloudDetail, CLOUD_DETAIL_UNIT);
     assert.equal(log.samplers.u_projMap, PROJECTOR_UNIT);
     assert.equal(log.samplers.u_cloudShadowMap, CLOUD_SHADOW_UNIT);
     assert.equal(log.samplers.u_terrainHeightMap, TERRAIN_HEIGHT_UNIT);
@@ -412,5 +413,23 @@ describe("bindOneProgramSamplers and terrain atlas", () => {
     assert.deepEqual(log.binds, []);
     bindGradingLutAtlas(gl, resized);
     assert.deepEqual(log.binds, [[GRADING_LUT_UNIT, "3D", resized.tex]]);
+  });
+
+  // Allocates, updates in place on same cube size, reallocates on resize, and binds the 3D cloud detail volume.
+  it("uploads updates in place reallocates and binds the 3D cloud detail volume", () => {
+    const { gl, log } = makeGl();
+    const first = uploadCloudDetailAtlas(gl, null, { size: 2, texels: new Uint32Array(8) });
+    assert.deepEqual(log.uploads.at(-1), ["image3d", CLOUD_DETAIL_UNIT, 2, 2, 2]);
+    const same = uploadCloudDetailAtlas(gl, first, { size: 2, texels: new Uint32Array(8) });
+    assert.equal(same.tex, first.tex);
+    assert.deepEqual(log.uploads.at(-1), ["sub3d", CLOUD_DETAIL_UNIT, 2, 2, 2]);
+    const resized = uploadCloudDetailAtlas(gl, same, { size: 4, texels: new Uint32Array(64) });
+    assert.deepEqual(log.deleted, [first.tex]);
+    assert.deepEqual(log.uploads.at(-1), ["image3d", CLOUD_DETAIL_UNIT, 4, 4, 4]);
+    log.binds.length = 0;
+    bindCloudDetailAtlas(gl, null);
+    assert.deepEqual(log.binds, []);
+    bindCloudDetailAtlas(gl, resized);
+    assert.deepEqual(log.binds, [[CLOUD_DETAIL_UNIT, "3D", resized.tex]]);
   });
 });

@@ -5,7 +5,7 @@ import {
   CommandBufferError, NO_TEXTURE, TARGET_GI_SCENE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE,
 } from "./command-decode.js";
 import {
-  updateMeshVertices, uploadGradingLutTexture, uploadGrassTexture, uploadTerrainTexture,
+  updateMeshVertices, uploadCloudDetailTexture, uploadGradingLutTexture, uploadGrassTexture, uploadTerrainTexture,
 } from "./gl-ops.js";
 import { colorImages, uploadBakedArrayTexture, uploadProbeTexture } from "./gl-setup.js";
 
@@ -43,9 +43,16 @@ export const PROBE_UNIT = 15;
  * Dedicated persistent texture unit (unit 4 — freed when flat shadow maps
  * moved into a single `sampler2DArray` on unit 3) holding the combined
  * per-light baked atlas (lightmaps, reflection probe mip strips, and
- * movable-object irradiance volumes). Units 5–6 remain free.
+ * movable-object irradiance volumes).
  */
 export const BAKED_ATLAS_UNIT = 4;
+
+/**
+ * Dedicated persistent texture unit (unit 5) holding the tileable `32³` RGBA8
+ * high-frequency cloud Worley-erosion + 3D curl-noise volume (`u_cloudDetail`).
+ * Unit 6 remains free.
+ */
+export const CLOUD_DETAIL_UNIT = 5;
 
 /**
  * The samplers the PBR, air and motes shaders read shadow slot `s` through:
@@ -159,6 +166,8 @@ export function bindOneProgramSamplers(gl, prog) {
   });
   const volume = gl.getUniformLocation(prog, "u_volume");
   if (volume) gl.uniform1i(volume, VOLUME_UNIT);
+  const cloudDetail = gl.getUniformLocation(prog, "u_cloudDetail");
+  if (cloudDetail) gl.uniform1i(cloudDetail, CLOUD_DETAIL_UNIT);
   const heightMap = gl.getUniformLocation(prog, "u_heightMap");
   if (heightMap) gl.uniform1i(heightMap, HEIGHT_UNIT);
   const terrainHeightMap = gl.getUniformLocation(prog, "u_terrainHeightMap");
@@ -331,6 +340,24 @@ export function bindGradingLutAtlas(gl, gradingLut) {
   if (!gradingLut) return;
   gl.activeTexture(gl.TEXTURE0 + GRADING_LUT_UNIT);
   gl.bindTexture(gl.TEXTURE_3D, gradingLut.tex);
+  gl.activeTexture(gl.TEXTURE0);
+}
+
+/** Uploads or refreshes the tileable `32³` 3D RGBA8 cloud detail + curl volume on `CLOUD_DETAIL_UNIT`. */
+export function uploadCloudDetailAtlas(gl, cloudDetail, cmd) {
+  const same = Boolean(cloudDetail && cloudDetail.size === cmd.size);
+  gl.activeTexture(gl.TEXTURE0 + CLOUD_DETAIL_UNIT);
+  if (cloudDetail && !same) gl.deleteTexture(cloudDetail.tex);
+  const tex = uploadCloudDetailTexture(gl, cmd.size, cmd.texels, same ? cloudDetail.tex : null, same);
+  gl.activeTexture(gl.TEXTURE0);
+  return { tex, size: cmd.size };
+}
+
+/** Binds the uploaded 3D cloud detail + curl volume onto `CLOUD_DETAIL_UNIT`. */
+export function bindCloudDetailAtlas(gl, cloudDetail) {
+  if (!cloudDetail) return;
+  gl.activeTexture(gl.TEXTURE0 + CLOUD_DETAIL_UNIT);
+  gl.bindTexture(gl.TEXTURE_3D, cloudDetail.tex);
   gl.activeTexture(gl.TEXTURE0);
 }
 

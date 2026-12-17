@@ -81,6 +81,8 @@ export function buildGroup1BindGroup(exec, programId, passSpec = null) {
       s.volumeEntry.view,
       safe(s.passViews[2], n.depthOne.view),
       safe(s.projView, n.whiteLin.view),
+      exec.cloudDetail ? exec.cloudDetail.view : n.neutralCloudDetail3d.view,
+      safe(s.passViews[0], n.zeroFloat2d.view),
     ];
   } else if (family === "transmission") {
     views = [

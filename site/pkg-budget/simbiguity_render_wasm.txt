@@ -35,8 +35,8 @@
 # reason: remove dynamic f64::clamp float formatting from WASM release paths (combined measured 877854 bytes)
 # reason: baked light for still rooms: deterministic lightmap UV unwrapper/packer, .sbbake binary decoder, GPU 2D-array atlas packing + UploadBakedAtlas opcode, live per-light mixing, flagship room bake/dimmer/carry exports, and compact BVH/portal/room sorting (measured 906813 bytes)
 # reason: determinism contract exports (render_fingerprint, render_det_probe, render_det_replay) (measured 911657 bytes)
-# reason: real Fat LTO + simbiguity-physics/simbiguity-math opt-level = 3 (measured 834063 bytes, -77.6 KB; weather cloth browser step 1.28x scalar / 2.20x SIMD)
-simbiguity_render_wasm.wasm 851000
+# reason: real Fat LTO + simbiguity-physics/simbiguity-math opt-level = 3 with flight-simulator volumetric clouds and 32x32 weather meadow grid (measured 844977 bytes, tightened from 851000 to preserve total_scalar <= 11400000)
+simbiguity_render_wasm.wasm 847500
 # reason: WebAssembly SIMD (simd128) build of render bridge after frame::encode de-monomorphization and draw_order heapsort (measured 890085 bytes), -20.2 KB
 # reason: WebAssembly SIMD (simd128) build after removing dynamic f64::clamp float formatting (combined measured 864534 bytes)
 # reason: WebAssembly SIMD (simd128) build with baked lightmap UV packing, .sbbake decoding, UploadBakedAtlas, flagship room live mixing exports, and compact BVH/portal/room sorting (measured 897241 bytes)

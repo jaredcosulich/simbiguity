@@ -4,6 +4,7 @@
 import { CommandBufferError } from "./command-decode.js";
 import {
   BAKED_ATLAS_UNIT,
+  CLOUD_DETAIL_UNIT,
   FRESNEL_LUT_UNIT,
   HEIGHT_UNIT,
   LUT_UNIT,
@@ -12,6 +13,7 @@ import {
   PROJECTOR_UNIT,
   attachCubeFace,
   attachShadowLayer,
+  bindCloudDetailAtlas,
   bindCloudShadowTarget,
   bindGradingLutAtlas,
   bindGrassBendAtlas,
@@ -31,6 +33,7 @@ import {
   setLightsUniform,
   updateUploadedMesh,
   uploadBakedArrayAtlas,
+  uploadCloudDetailAtlas,
   uploadGradingLutAtlas,
   uploadGrassBendAtlas,
   uploadLightLutAtlas,
@@ -38,7 +41,7 @@ import {
   uploadSkyIblAtlas,
   uploadTerrainAtlas,
 } from "./gl-bindings.js";
-import { createTexture, drawInstanced, drawInstancedTransforms, setBlend, setCull, setDepth, setSurfaceDefaults } from "./gl-ops.js";
+import { createTexture, drawInstanced, drawInstancedTransforms, setBlend, setCull, setDepth, setSurfaceDefaults, uploadCloudDetailTexture } from "./gl-ops.js";
 import { checkShader, finishProgram, getOrStartShader, startProgram, uploadBakedArrayTexture, uploadProbeTexture } from "./gl-setup.js";
 import { applyPaceAction, paceCommandAction } from "./gl-pace.js";
 
@@ -55,6 +58,8 @@ export function initExecutorGlState(exec, gl, options) {
   const zero4 = new Float32Array(4);
   gl.activeTexture(gl.TEXTURE0 + BAKED_ATLAS_UNIT);
   exec.bakedAtlas = { tex: uploadBakedArrayTexture(gl, 1, 1, 1, zero4), width: 1, height: 1, layers: 1 };
+  gl.activeTexture(gl.TEXTURE0 + CLOUD_DETAIL_UNIT);
+  exec.cloudDetail = { tex: uploadCloudDetailTexture(gl, 1, new Uint32Array([0x80808080])), size: 1 };
   gl.activeTexture(gl.TEXTURE0);
   if (!options.samplersBound) bindProgramSamplers(gl, exec.programs);
 }
@@ -130,6 +135,7 @@ export function dispatchCommand(exec, passPrograms, c) {
       if (c.id === 21 && exec.terrain) bindTerrainAtlas(gl, exec.terrain);
       if (c.id === 24 && exec.grassBend) bindGrassBendAtlas(gl, exec.grassBend);
       if (c.id === 15 && exec.skyIbl) bindSkyIblAtlas(gl, exec.skyIbl);
+      if (c.id === 18 && exec.cloudDetail) bindCloudDetailAtlas(gl, exec.cloudDetail);
       if ((c.id === 4 || c.id === 21 || c.id === 22 || c.id === 24 || c.id === 25) && exec.lightLut) {
         bindLightLutAtlas(gl, exec.lightLut);
       }
@@ -149,6 +155,7 @@ export function dispatchCommand(exec, passPrograms, c) {
     case "skyIbl": exec.skyIbl = uploadSkyIblAtlas(gl, exec.skyIbl, c); break;
     case "lightLut": exec.lightLut = uploadLightLutAtlas(gl, exec.lightLut, c); break;
     case "gradingLut": exec.gradingLut = uploadGradingLutAtlas(gl, exec.gradingLut, c); break;
+    case "cloudDetail": exec.cloudDetail = uploadCloudDetailAtlas(gl, exec.cloudDetail, c); break;
     case "blend": setBlend(gl, c.mode); break;
     case "depth": setDepth(gl, c.test, c.write); break;
     case "cull": setCull(gl, c.mode); break;

@@ -443,7 +443,7 @@
         "site/js/gl-bindings.js::setLightsUniform",
         "site/js/gl-bindings.test.js::__file_root__",
         "site/js/webgl2-dispatch.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor",
+        "site/js/webgl2-executor.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__",
         "site/js/webgpu-executor.js::WebGPUExecutor",
         "site/js/webgpu-executor.test.js::__file_root__",
@@ -472,6 +472,8 @@
     "site/js/command-decode.js::UNIFORMS": {
       "filePath": "site/js/command-decode.js",
       "importedBy": [
+        "site/demos/sea/gpu-compute.js::OCEAN_SCALE_SLOT",
+        "site/demos/sea/gpu-compute.test.js::__file_root__",
         "site/js/command-decode.test.js::__file_root__",
         "site/js/gl-setup.js::finishProgram",
         "site/js/gl-setup.test.js::__file_root__",
@@ -487,6 +489,7 @@
       "filePath": "site/js/command-decode.js",
       "importedBy": [
         "site/demos/analogies/analogies.js::main",
+        "site/demos/sea/gpu-compute.test.js::__file_root__",
         "site/js/command-decode.test.js::__file_root__",
         "site/js/gl-bindings.js::bindShadowTarget",
         "site/js/gl-bindings.js::bindTexturesSlot",
@@ -511,10 +514,11 @@
     "site/js/command-decode.js::decodeCommands": {
       "filePath": "site/js/command-decode.js",
       "importedBy": [
+        "site/demos/sea/gpu-compute.js::extractOceanScale",
         "site/js/command-decode.test.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor",
+        "site/js/webgl2-executor.js::beginFrame",
         "site/js/webgl2-executor.test.js::__file_root__",
-        "site/js/webgpu-executor.js::WebGPUExecutor"
+        "site/js/webgpu-executor.js::runExecutorFrame"
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
@@ -1023,7 +1027,6 @@
       "filePath": "site/js/frame-pacer.js",
       "importedBy": [
         "site/js/frame-pacer.test.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor",
         "site/js/webgl2-executor.js::__file_root__",
         "site/js/webgpu-executor.js::__file_root__"
       ],
@@ -1314,6 +1317,7 @@
       ],
       "imports": [
         "site/js/gl-ops.js::updateMeshVertices",
+        "site/js/gl-ops.js::uploadCloudDetailTexture",
         "site/js/gl-ops.js::uploadGradingLutTexture",
         "site/js/gl-ops.js::uploadGrassTexture",
         "site/js/gl-ops.js::uploadTerrainTexture",
@@ -1343,6 +1347,15 @@
         "site/js/command-decode.js::CommandBufferError"
       ],
       "name": "attachShadowLayer"
+    },
+    "site/js/gl-bindings.js::bindCloudDetailAtlas": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-dispatch.js::dispatchCommand"
+      ],
+      "imports": [],
+      "name": "bindCloudDetailAtlas"
     },
     "site/js/gl-bindings.js::bindCloudShadowTarget": {
       "filePath": "site/js/gl-bindings.js",
@@ -1518,7 +1531,7 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/webgl2-executor.js::beginFrame"
       ],
       "imports": [
         "site/js/gl-bindings.js::PASS_UNITS",
@@ -1554,6 +1567,15 @@
       ],
       "imports": [],
       "name": "uploadBakedArrayAtlas"
+    },
+    "site/js/gl-bindings.js::uploadCloudDetailAtlas": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-dispatch.js::dispatchCommand"
+      ],
+      "imports": [],
+      "name": "uploadCloudDetailAtlas"
     },
     "site/js/gl-bindings.js::uploadGradingLutAtlas": {
       "filePath": "site/js/gl-bindings.js",
@@ -1613,7 +1635,7 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/webgl2-executor.js::__file_root__"
       ],
       "imports": [],
       "name": "upsertVolume"
@@ -1631,6 +1653,7 @@
         "site/js/gl-bindings.js::__file_root__",
         "site/js/gl-bindings.js::attachCubeFace",
         "site/js/gl-bindings.js::attachShadowLayer",
+        "site/js/gl-bindings.js::bindCloudDetailAtlas",
         "site/js/gl-bindings.js::bindCloudShadowTarget",
         "site/js/gl-bindings.js::bindGradingLutAtlas",
         "site/js/gl-bindings.js::bindGrassBendAtlas",
@@ -1650,6 +1673,7 @@
         "site/js/gl-bindings.js::resetFrameTextures",
         "site/js/gl-bindings.js::setLightsUniform",
         "site/js/gl-bindings.js::updateUploadedMesh",
+        "site/js/gl-bindings.js::uploadCloudDetailAtlas",
         "site/js/gl-bindings.js::uploadGradingLutAtlas",
         "site/js/gl-bindings.js::uploadGrassBendAtlas",
         "site/js/gl-bindings.js::uploadLightLutAtlas",
@@ -1665,7 +1689,7 @@
       "importedBy": [
         "site/js/gl-ops.js::createMeshVao",
         "site/js/gl-ops.test.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/webgl2-executor.js::__file_root__"
       ],
       "imports": [],
       "name": "createMesh"
@@ -1683,13 +1707,14 @@
     "site/js/gl-ops.js::createTexture": {
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
+        "site/js/gl-ops.js::uploadCloudDetailTexture",
         "site/js/gl-ops.js::uploadGradingLutTexture",
         "site/js/gl-ops.js::uploadGrassTexture",
         "site/js/gl-ops.js::uploadTerrainTexture",
         "site/js/gl-ops.js::uploadVolumeTexture",
         "site/js/gl-ops.test.js::__file_root__",
         "site/js/webgl2-dispatch.js::initExecutorGlState",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/webgl2-executor.js::__file_root__"
       ],
       "imports": [],
       "name": "createTexture"
@@ -1726,7 +1751,7 @@
       "importedBy": [
         "site/js/gl-ops.test.js::__file_root__",
         "site/js/webgl2-dispatch.js::dispatchCommand",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/webgl2-executor.js::beginFrame"
       ],
       "imports": [],
       "name": "setCull"
@@ -1757,6 +1782,18 @@
       ],
       "imports": [],
       "name": "updateMeshVertices"
+    },
+    "site/js/gl-ops.js::uploadCloudDetailTexture": {
+      "filePath": "site/js/gl-ops.js",
+      "importedBy": [
+        "site/js/gl-bindings.js::__file_root__",
+        "site/js/gl-ops.test.js::__file_root__",
+        "site/js/webgl2-dispatch.js::initExecutorGlState"
+      ],
+      "imports": [
+        "site/js/gl-ops.js::createTexture"
+      ],
+      "name": "uploadCloudDetailTexture"
     },
     "site/js/gl-ops.js::uploadGradingLutTexture": {
       "filePath": "site/js/gl-ops.js",
@@ -1795,7 +1832,7 @@
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
         "site/js/gl-ops.test.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/webgl2-executor.js::__file_root__"
       ],
       "imports": [
         "site/js/gl-ops.js::createTexture"
@@ -1818,6 +1855,7 @@
         "site/js/gl-ops.js::setDepth",
         "site/js/gl-ops.js::setSurfaceDefaults",
         "site/js/gl-ops.js::updateMeshVertices",
+        "site/js/gl-ops.js::uploadCloudDetailTexture",
         "site/js/gl-ops.js::uploadGradingLutTexture",
         "site/js/gl-ops.js::uploadGrassTexture",
         "site/js/gl-ops.js::uploadTerrainTexture",
@@ -1900,7 +1938,7 @@
       "importedBy": [
         "site/demos/camera/unsupported.js::unsupportedMessage",
         "site/demos/camera/unsupported.test.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor",
+        "site/js/webgl2-executor.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -1951,7 +1989,7 @@
       "filePath": "site/js/gl-setup.js",
       "importedBy": [
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/webgl2-executor.js::__file_root__"
       ],
       "imports": [],
       "name": "createTarget"
@@ -1960,7 +1998,7 @@
       "filePath": "site/js/gl-setup.js",
       "importedBy": [
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/webgl2-executor.js::__file_root__"
       ],
       "imports": [],
       "name": "deleteTarget"
@@ -1991,7 +2029,7 @@
       "importedBy": [
         "site/js/gl-setup.js::startProgram",
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/webgl2-executor.js::__file_root__"
       ],
       "imports": [
         "site/js/gl-setup.js::compileShader",
@@ -4713,7 +4751,7 @@
     "site/js/webgl2-dispatch.js::compileEagerPrograms": {
       "filePath": "site/js/webgl2-dispatch.js",
       "importedBy": [
-        "site/js/webgl2-executor.js::WebGL2Executor",
+        "site/js/webgl2-executor.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
@@ -4729,13 +4767,15 @@
       "filePath": "site/js/webgl2-dispatch.js",
       "importedBy": [
         "site/js/webgl2-dispatch.js::runPacedCommands",
-        "site/js/webgl2-executor.js::WebGL2Executor",
-        "site/js/webgl2-executor.test.js::__file_root__"
+        "site/js/webgl2-executor.js::__file_root__",
+        "site/js/webgl2-executor.test.js::__file_root__",
+        "site/js/webgl2-readback.test.js::__file_root__"
       ],
       "imports": [
         "site/js/gl-bindings.js::__file_root__",
         "site/js/gl-bindings.js::attachCubeFace",
         "site/js/gl-bindings.js::attachShadowLayer",
+        "site/js/gl-bindings.js::bindCloudDetailAtlas",
         "site/js/gl-bindings.js::bindCloudShadowTarget",
         "site/js/gl-bindings.js::bindGradingLutAtlas",
         "site/js/gl-bindings.js::bindGrassBendAtlas",
@@ -4753,6 +4793,7 @@
         "site/js/gl-bindings.js::setLightsUniform",
         "site/js/gl-bindings.js::updateUploadedMesh",
         "site/js/gl-bindings.js::uploadBakedArrayAtlas",
+        "site/js/gl-bindings.js::uploadCloudDetailAtlas",
         "site/js/gl-bindings.js::uploadGradingLutAtlas",
         "site/js/gl-bindings.js::uploadGrassBendAtlas",
         "site/js/gl-bindings.js::uploadLightLutAtlas",
@@ -4770,7 +4811,7 @@
     "site/js/webgl2-dispatch.js::getOrCompileProgram": {
       "filePath": "site/js/webgl2-dispatch.js",
       "importedBy": [
-        "site/js/webgl2-executor.js::WebGL2Executor",
+        "site/js/webgl2-executor.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -4779,7 +4820,7 @@
     "site/js/webgl2-dispatch.js::initExecutorGlState": {
       "filePath": "site/js/webgl2-dispatch.js",
       "importedBy": [
-        "site/js/webgl2-executor.js::WebGL2Executor",
+        "site/js/webgl2-executor.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
@@ -4788,6 +4829,7 @@
         "site/js/gl-bindings.js::bindProgramSamplers",
         "site/js/gl-ops.js::createTexture",
         "site/js/gl-ops.js::setSurfaceDefaults",
+        "site/js/gl-ops.js::uploadCloudDetailTexture",
         "site/js/gl-setup.js::uploadBakedArrayTexture",
         "site/js/gl-setup.js::uploadProbeTexture"
       ],
@@ -4796,7 +4838,7 @@
     "site/js/webgl2-dispatch.js::runPacedCommands": {
       "filePath": "site/js/webgl2-dispatch.js",
       "importedBy": [
-        "site/js/webgl2-executor.js::WebGL2Executor",
+        "site/js/webgl2-executor.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
@@ -4809,7 +4851,6 @@
     "site/js/webgl2-executor.js::PASS_PROGRAMS": {
       "filePath": "site/js/webgl2-executor.js",
       "importedBy": [
-        "site/js/webgl2-executor.js::WebGL2Executor",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
@@ -4821,7 +4862,6 @@
       "filePath": "site/js/webgl2-executor.js",
       "importedBy": [
         "site/js/webgl2-executor.js::PASS_PROGRAMS",
-        "site/js/webgl2-executor.js::WebGL2Executor",
         "site/js/webgl2-executor.test.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
@@ -4836,7 +4876,6 @@
         "site/demos/aurora/demo.js::main",
         "site/demos/avalanche/demo.js::main",
         "site/demos/breakage/demo.js::main",
-        "site/demos/caustics/demo.js::__file_root__",
         "site/demos/caves/demo.js::main",
         "site/demos/circuit-3d-parallel/demo.js::main",
         "site/demos/circuit-lab/components/board-view.js::BoardView",
@@ -4873,7 +4912,6 @@
         "site/demos/physics/ui-controller.js::setupUI",
         "site/demos/quakes/demo.js::main",
         "site/demos/rc-charging/demo.js::main",
-        "site/demos/rivers/demo.js::main",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
         "site/demos/sea/demo.js::main",
         "site/demos/smoothness/demo.js::main",
@@ -4881,37 +4919,15 @@
         "site/demos/sun/demo.js::main",
         "site/demos/surf/demo.js::main",
         "site/demos/weather/demo.js::main",
-        "site/demos/wildfire/demo.js::main",
         "site/demos/wind/demo.js::__file_root__",
         "site/demos/wind/demo.js::main",
         "site/demos/winter/demo.js::__file_root__",
         "site/examples/box-drop/main.js::main",
         "site/js/chart-canvas.js::makeChart",
-        "site/js/webgl2-executor.test.js::__file_root__"
+        "site/js/webgl2-executor.test.js::__file_root__",
+        "site/js/webgl2-readback.test.js::__file_root__"
       ],
-      "imports": [
-        "site/js/command-decode.js::CommandBufferError",
-        "site/js/command-decode.js::decodeCommands",
-        "site/js/frame-pacer.js::__file_root__",
-        "site/js/gl-bindings.js::resetFrameTextures",
-        "site/js/gl-bindings.js::upsertVolume",
-        "site/js/gl-ops.js::createMesh",
-        "site/js/gl-ops.js::createTexture",
-        "site/js/gl-ops.js::setCull",
-        "site/js/gl-ops.js::uploadVolumeTexture",
-        "site/js/gl-setup.js::HdrUnsupportedError",
-        "site/js/gl-setup.js::createTarget",
-        "site/js/gl-setup.js::deleteTarget",
-        "site/js/gl-setup.js::linkProgram",
-        "site/js/webgl2-dispatch.js::compileEagerPrograms",
-        "site/js/webgl2-dispatch.js::dispatchCommand",
-        "site/js/webgl2-dispatch.js::getOrCompileProgram",
-        "site/js/webgl2-dispatch.js::initExecutorGlState",
-        "site/js/webgl2-dispatch.js::runPacedCommands",
-        "site/js/webgl2-executor.js::PASS_PROGRAMS",
-        "site/js/webgl2-executor.js::PROGRAMS",
-        "site/js/webgl2-executor.js::fetchText"
-      ],
+      "imports": [],
       "name": "WebGL2Executor"
     },
     "site/js/webgl2-executor.js::__file_root__": {
@@ -4921,10 +4937,26 @@
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/command-decode.js::CommandBufferError",
         "site/js/command-decode.js::__file_root__",
         "site/js/frame-pacer.js::__file_root__",
         "site/js/gl-bindings.js::__file_root__",
-        "site/js/gl-setup.js::__file_root__"
+        "site/js/gl-bindings.js::upsertVolume",
+        "site/js/gl-ops.js::createMesh",
+        "site/js/gl-ops.js::createTexture",
+        "site/js/gl-ops.js::uploadVolumeTexture",
+        "site/js/gl-readback.js::readCanvasRgbaFrame",
+        "site/js/gl-readback.js::readPreTonemapHdrFrame",
+        "site/js/gl-setup.js::HdrUnsupportedError",
+        "site/js/gl-setup.js::__file_root__",
+        "site/js/gl-setup.js::createTarget",
+        "site/js/gl-setup.js::deleteTarget",
+        "site/js/gl-setup.js::linkProgram",
+        "site/js/webgl2-dispatch.js::compileEagerPrograms",
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-dispatch.js::getOrCompileProgram",
+        "site/js/webgl2-dispatch.js::initExecutorGlState",
+        "site/js/webgl2-dispatch.js::runPacedCommands"
       ],
       "name": "__file_root__"
     },
@@ -4989,16 +5021,13 @@
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
-        "site/js/command-decode.js::decodeCommands",
         "site/js/webgpu-executor.js::destroyExecutorResources",
+        "site/js/webgpu-executor.js::ensureExecutorScreenDepth",
         "site/js/webgpu-executor.js::initExecutorResources",
         "site/js/webgpu-executor.js::loadWgslSources",
         "site/js/webgpu-executor.js::precompileModules",
-        "site/js/wgpu-dispatch.js::countFrameRequirements",
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
-        "site/js/wgpu-dispatch.js::ensureFrameSlabs",
-        "site/js/wgpu-dispatch.js::flushFrameEncoder",
-        "site/js/wgpu-dispatch.js::resetWgpuFrameState",
+        "site/js/webgpu-executor.js::runExecutorFrame",
+        "site/js/webgpu-executor.js::startExecutorTimestampReadback",
         "site/js/wgpu-resources.js::createWgpuMesh",
         "site/js/wgpu-resources.js::createWgpuTarget",
         "site/js/wgpu-resources.js::createWgpuTexture",
@@ -5375,6 +5404,7 @@
     "site/js/webgpu-photo.js::WebGpuPhotoExecutor": {
       "filePath": "site/js/webgpu-photo.js",
       "importedBy": [
+        "site/js/webgpu-photo-reference.test.js::__file_root__",
         "site/js/webgpu-photo-session.js::__file_root__",
         "site/js/webgpu-photo-session.js::createPhotoRendererSession",
         "site/js/webgpu-photo.js::createPhotoExecutor",
@@ -5383,6 +5413,8 @@
       "imports": [
         "site/js/webgpu-photo-layout.js::buildParamsUniformBuffer",
         "site/js/webgpu-photo-layout.js::presentRgbaToCanvas",
+        "site/js/webgpu-photo-reference.js::readAccumFloatImage",
+        "site/js/webgpu-photo-reference.js::renderReferenceFrame",
         "site/js/webgpu-photo.js::attachDeviceLostHandler",
         "site/js/webgpu-photo.js::buildGpuTelemetry",
         "site/js/webgpu-photo.js::createFrameResources",
@@ -5398,6 +5430,7 @@
       "importedBy": [
         "site/demos/flagship-room/photo.js::createFlagshipPhotoController",
         "site/integration/webgpu-photo-parity.test.js::__file_root__",
+        "site/js/webgpu-photo-reference.test.js::__file_root__",
         "site/js/webgpu-photo.test.js::__file_root__"
       ],
       "imports": [
@@ -5411,6 +5444,11 @@
         "site/js/webgpu-photo-layout.js::presentRgbaToCanvas",
         "site/js/webgpu-photo-layout.js::supportsHardwareWebGpu",
         "site/js/webgpu-photo-layout.js::toUint8Array",
+        "site/js/webgpu-photo-reference.js::__file_root__",
+        "site/js/webgpu-photo-reference.js::accumToLinearRgb",
+        "site/js/webgpu-photo-reference.js::decodeFloatImage",
+        "site/js/webgpu-photo-reference.js::encodeFloatImage",
+        "site/js/webgpu-photo-reference.js::renderReferenceFrame",
         "site/js/webgpu-photo-session.js::__file_root__"
       ],
       "name": "__file_root__"
@@ -5595,7 +5633,7 @@
     "site/js/wgpu-dispatch.js::countFrameRequirements": {
       "filePath": "site/js/wgpu-dispatch.js",
       "importedBy": [
-        "site/js/webgpu-executor.js::WebGPUExecutor",
+        "site/js/webgpu-executor.js::runExecutorFrame",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -5618,7 +5656,7 @@
     "site/js/wgpu-dispatch.js::dispatchWgpuCommand": {
       "filePath": "site/js/wgpu-dispatch.js",
       "importedBy": [
-        "site/js/webgpu-executor.js::WebGPUExecutor",
+        "site/js/webgpu-executor.js::runExecutorFrame",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [
@@ -5642,7 +5680,7 @@
     "site/js/wgpu-dispatch.js::ensureFrameSlabs": {
       "filePath": "site/js/wgpu-dispatch.js",
       "importedBy": [
-        "site/js/webgpu-executor.js::WebGPUExecutor",
+        "site/js/webgpu-executor.js::runExecutorFrame",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [
@@ -5665,7 +5703,7 @@
     "site/js/wgpu-dispatch.js::flushFrameEncoder": {
       "filePath": "site/js/wgpu-dispatch.js",
       "importedBy": [
-        "site/js/webgpu-executor.js::WebGPUExecutor",
+        "site/js/webgpu-executor.js::runExecutorFrame",
         "site/js/webgpu-executor.test.js::__file_root__",
         "site/js/wgpu-dispatch.js::flushBeforeMidFrameUpload"
       ],
@@ -5699,7 +5737,7 @@
     "site/js/wgpu-dispatch.js::resetWgpuFrameState": {
       "filePath": "site/js/wgpu-dispatch.js",
       "importedBy": [
-        "site/js/webgpu-executor.js::WebGPUExecutor",
+        "site/js/webgpu-executor.js::runExecutorFrame",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -6475,6 +6513,8 @@
     "site/js/command-decode.js": {
       "importedBy": [
         "site/demos/analogies/analogies.js",
+        "site/demos/sea/gpu-compute.js",
+        "site/demos/sea/gpu-compute.test.js",
         "site/js/command-decode.test.js",
         "site/js/gl-bindings.js",
         "site/js/gl-bindings.test.js",
@@ -7525,7 +7565,8 @@
     "site/js/webgl2-dispatch.js": {
       "importedBy": [
         "site/js/webgl2-executor.js",
-        "site/js/webgl2-executor.test.js"
+        "site/js/webgl2-executor.test.js",
+        "site/js/webgl2-readback.test.js"
       ],
       "imports": [
         "site/js/command-decode.js",
@@ -7543,7 +7584,6 @@
         "site/demos/avalanche/demo.js",
         "site/demos/breakage/demo.js",
         "site/demos/camera/demo.js",
-        "site/demos/caustics/demo.js",
         "site/demos/caves/demo.js",
         "site/demos/circuit-3d-parallel/demo.js",
         "site/demos/circuit-3d/demo.js",
@@ -7581,7 +7621,6 @@
         "site/demos/physics/ui-controller.js",
         "site/demos/quakes/demo.js",
         "site/demos/rc-charging/demo.js",
-        "site/demos/rivers/demo.js",
         "site/demos/sandbox/components/board-area.js",
         "site/demos/sea/demo.js",
         "site/demos/shadows/demo.js",
@@ -7592,13 +7631,13 @@
         "site/demos/thermal/demo.js",
         "site/demos/walk/demo.js",
         "site/demos/weather/demo.js",
-        "site/demos/wildfire/demo.js",
         "site/demos/wind/demo.js",
         "site/demos/winter/demo.js",
         "site/examples/box-drop/main.js",
         "site/js/chart-canvas.js",
         "site/js/renderer-select.js",
         "site/js/webgl2-executor.test.js",
+        "site/js/webgl2-readback.test.js",
         "site/js/webgpu-executor.test.js"
       ],
       "imports": [
@@ -7609,6 +7648,7 @@
         "site/js/gl-bindings.js",
         "site/js/gl-bindings.js",
         "site/js/gl-ops.js",
+        "site/js/gl-readback.js",
         "site/js/gl-setup.js",
         "site/js/gl-setup.js",
         "site/js/webgl2-dispatch.js"
@@ -7703,11 +7743,13 @@
       "importedBy": [
         "site/demos/flagship-room/photo.js",
         "site/integration/webgpu-photo-parity.test.js",
+        "site/js/webgpu-photo-reference.test.js",
         "site/js/webgpu-photo-session.js",
         "site/js/webgpu-photo.test.js"
       ],
       "imports": [
         "site/js/webgpu-photo-layout.js",
+        "site/js/webgpu-photo-reference.js",
         "site/js/webgpu-photo-session.js"
       ]
     },
@@ -7744,7 +7786,6 @@
     "site/js/wgpu-pipelines.js": {
       "importedBy": [
         "scripts/shader-parity/wgsl-runner.js",
-        "site/js/shader-limits.test.js",
         "site/js/shader-limits.test.js",
         "site/js/webgpu-executor.js",
         "site/js/webgpu-executor.js",

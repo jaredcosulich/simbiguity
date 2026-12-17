@@ -52,6 +52,7 @@
 //! | 36 | `ViewportRect`   | x y width height (`u32`) sub-viewport for shadow-atlas cascades |
 //! | 37 | `BindShadowLayer` | target id, layer `0..4` (`u32`)                          |
 //! | 38 | `UploadBakedAtlas` | width height layers (`u32`), then `width · height · layers · 4` `f32` |
+//! | 39 | `UploadCloudDetail` | size (`u32`), then `size³` packed RGBA8 `u32`s (3D Worley erosion + curl noise) |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -879,6 +880,15 @@ pub enum Command {
         /// `width · height · layers · 4` linear RGBA floats.
         texels: Vec<f32>,
     },
+    /// Uploads the `size × size × size` 3D RGBA8 high-frequency cloud detail
+    /// volume (`R` = 3-octave Worley erosion, `GBA` = divergence-free 3D curl
+    /// noise) sampled by [`Program::Clouds`] as `u_cloudDetail`.
+    UploadCloudDetail {
+        /// Side length of the cube (typically `32`).
+        size: u32,
+        /// `size³` packed RGBA8 words.
+        texels: Vec<u32>,
+    },
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -1067,42 +1077,47 @@ impl CommandBuffer {
                 width,
                 height,
                 texels,
-            } => {
-                w.extend([*width, *height]);
-                w.extend_from_slice(texels);
-                31
             }
-            Command::UploadGrass {
+            | Command::UploadGrass {
                 width,
                 height,
                 texels,
             } => {
                 w.extend([*width, *height]);
                 w.extend_from_slice(texels);
-                32
+                if matches!(c, Command::UploadTerrain { .. }) {
+                    31
+                } else {
+                    32
+                }
             }
             Command::UploadSkyIbl {
                 width,
                 height,
                 texels,
-            } => {
-                w.extend([*width, *height]);
-                w.extend(texels.iter().map(|f| f.to_bits()));
-                33
             }
-            Command::UploadLightLut {
+            | Command::UploadLightLut {
                 width,
                 height,
                 texels,
             } => {
                 w.extend([*width, *height]);
                 w.extend(texels.iter().map(|f| f.to_bits()));
-                34
+                if matches!(c, Command::UploadSkyIbl { .. }) {
+                    33
+                } else {
+                    34
+                }
             }
-            Command::UploadGradingLut { size, texels } => {
+            Command::UploadGradingLut { size, texels }
+            | Command::UploadCloudDetail { size, texels } => {
                 w.push(*size);
                 w.extend_from_slice(texels);
-                35
+                if matches!(c, Command::UploadGradingLut { .. }) {
+                    35
+                } else {
+                    39
+                }
             }
             Command::ViewportRect {
                 x,
@@ -1240,9 +1255,7 @@ impl CommandBuffer {
         w[header] = 34 | (payload << 8);
     }
 
-    /// Appends a [`Command::UploadGradingLut`] command directly from packed
-    /// RGBA8 words without cloning into a `Vec`.
-    pub fn push_upload_grading_lut(&mut self, size: u32, texels: &[u32]) {
+    fn push_upload_volume_3d(&mut self, op: u32, size: u32, texels: &[u32]) {
         let w = &mut self.words;
         let header = w.len();
         w.reserve(2 + texels.len());
@@ -1250,7 +1263,19 @@ impl CommandBuffer {
         w.push(size);
         w.extend_from_slice(texels);
         let payload = (w.len() - header - 1) as u32;
-        w[header] = 35 | (payload << 8);
+        w[header] = op | (payload << 8);
+    }
+
+    /// Appends a [`Command::UploadGradingLut`] command directly from packed
+    /// RGBA8 words without cloning into a `Vec`.
+    pub fn push_upload_grading_lut(&mut self, size: u32, texels: &[u32]) {
+        self.push_upload_volume_3d(35, size, texels);
+    }
+
+    /// Appends a [`Command::UploadCloudDetail`] command directly from packed
+    /// RGBA8 words without cloning into a `Vec`.
+    pub fn push_upload_cloud_detail(&mut self, size: u32, texels: &[u32]) {
+        self.push_upload_volume_3d(39, size, texels);
     }
     /// Appends a SetLights command directly from an iterator of packed
     /// lights, without building a `Vec` first (no per-frame allocation).
@@ -1590,6 +1615,23 @@ mod tests {
         });
         assert_eq!(streamed.words(), built.words());
         assert_eq!(streamed.words()[2], 35 | (9 << 8));
+    }
+
+    /// `push_upload_cloud_detail` streams the packed RGBA8 3D cloud detail +
+    /// curl volume without cloning, writing the exact words of
+    /// `Command::UploadCloudDetail` (opcode 39).
+    #[test]
+    fn push_upload_cloud_detail_matches_enum() {
+        let texels = [0x8080_8011u32, 2, 3, 4, 5, 6, 7, 8];
+        let mut streamed = CommandBuffer::new();
+        streamed.push_upload_cloud_detail(2, &texels);
+        let mut built = CommandBuffer::new();
+        built.push(&Command::UploadCloudDetail {
+            size: 2,
+            texels: texels.to_vec(),
+        });
+        assert_eq!(streamed.words(), built.words());
+        assert_eq!(streamed.words()[2], 39 | (9 << 8));
     }
 
     /// `push_depth_draw` writes the exact words of `SetUniformMat4(Model)`,

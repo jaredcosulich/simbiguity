@@ -24,6 +24,7 @@
 
 use crate::bloom::{half, LEVELS};
 use crate::camera::PhysicalCamera;
+use crate::clouds::CloudFrame;
 use crate::commands::{Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform};
 use crate::taa::{TaaFrame, HISTORY_TARGETS};
 use crate::tonemap::GradingPreset;
@@ -67,9 +68,13 @@ pub const SSS_BLUR_TARGET: u32 = 30;
 /// the vertical [`Program::Sss`] pass.
 pub const SSS_LIT_TARGET: u32 = 31;
 
-/// Quarter-resolution target [`Program::Clouds`] writes: exposed in-scattered
-/// cloud light (rgb) and transmittance (a) per pixel.
+/// Half-resolution target [`Program::Clouds`] writes on even frames (ping-pong
+/// slot 0): exposed in-scattered cloud light (rgb) and transmittance (a).
 pub const CLOUD_TARGET: u32 = 32;
+
+/// Half-resolution ping-pong history target [`Program::Clouds`] writes on odd
+/// frames for temporal reprojection and 2×2 checkerboard updates (slot 1).
+pub const CLOUD_HISTORY_TARGET: u32 = 42;
 
 /// Full-resolution target holding the scene composited with volumetric clouds
 /// and sky by [`Program::CloudApply`] (before the air/fog pass).
@@ -503,17 +508,20 @@ impl HdrPipeline {
         out.push(&Command::FullscreenPass(Program::CloudShadow));
     }
 
-    /// Creates quarter-resolution [`CLOUD_TARGET`] (`level_size(2)`) and
-    /// full-resolution [`CLOUD_LIT_TARGET`] for the volumetric cloud passes.
+    /// Creates half-resolution ping-pong cloud targets ([`CLOUD_TARGET`],
+    /// [`CLOUD_HISTORY_TARGET`] at `level_size(1)`) and full-resolution
+    /// [`CLOUD_LIT_TARGET`] for temporal volumetric cloud passes.
     pub fn clouds_begin(&self, out: &mut CommandBuffer) {
-        let (qw, qh) = self.level_size(2);
+        let (hw, hh) = self.level_size(1);
         let (w, h) = self.level_size(0);
-        out.push(&Command::CreateTarget {
-            id: CLOUD_TARGET,
-            width: qw,
-            height: qh,
-            format: TargetFormat::Color,
-        });
+        for id in [CLOUD_TARGET, CLOUD_HISTORY_TARGET] {
+            out.push(&Command::CreateTarget {
+                id,
+                width: hw,
+                height: hh,
+                format: TargetFormat::Color,
+            });
+        }
         out.push(&Command::CreateTarget {
             id: CLOUD_LIT_TARGET,
             width: w,
@@ -527,22 +535,53 @@ impl HdrPipeline {
         out.push(&Command::SetBlend(Blend::Off));
     }
 
-    /// Quarter-resolution volumetric cloud ray march ([`Program::Clouds`],
-    /// already bound) into [`CLOUD_TARGET`], reading the scene depth on unit 2.
+    /// Half-resolution volumetric cloud ray march ([`Program::Clouds`], already
+    /// bound) into [`CLOUD_TARGET`] without temporal reprojection, reading the
+    /// scene depth on unit 2.
     pub fn clouds_march_pass(&self, jitter_phase: f32, out: &mut CommandBuffer) {
-        self.pass_into(Some(CLOUD_TARGET), 2, out);
+        self.pass_into(Some(CLOUD_TARGET), 1, out);
         out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
-        out.push(&self.params(2, [jitter_phase, 0.0]));
+        out.push(&self.params(1, [jitter_phase, 0.0]));
+        out.push(&Command::FullscreenPass(Program::Clouds));
+    }
+
+    /// Half-resolution temporally reprojected volumetric cloud ray march
+    /// ([`Program::Clouds`], already bound) into `cloud_frame.write`, reading
+    /// the previous cloud frame from `cloud_frame.read` (unit 0) and scene
+    /// depth (unit 2).
+    pub fn clouds_march_pass_temporal(
+        &self,
+        cloud_frame: &CloudFrame,
+        reproject: [f32; 16],
+        out: &mut CommandBuffer,
+    ) {
+        self.pass_into(Some(cloud_frame.write), 1, out);
+        out.push(&texture(0, cloud_frame.read, 0));
+        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
+        out.push(&Command::SetUniformMat4(Uniform::Reproject, reproject));
+        out.push(&self.params(1, [cloud_frame.jitter_phase, cloud_frame.checker_phase]));
         out.push(&Command::FullscreenPass(Program::Clouds));
     }
 
     /// Full-resolution depth-aware cloud composite ([`Program::CloudApply`],
-    /// already bound) over `source` into [`CLOUD_LIT_TARGET`]. Returns
-    /// [`CLOUD_LIT_TARGET`].
+    /// already bound) over `source` reading [`CLOUD_TARGET`] into
+    /// [`CLOUD_LIT_TARGET`]. Returns [`CLOUD_LIT_TARGET`].
     pub fn clouds_apply_pass(&self, source: u32, out: &mut CommandBuffer) -> u32 {
+        self.clouds_apply_pass_from(source, CLOUD_TARGET, out)
+    }
+
+    /// Full-resolution depth-aware cloud composite ([`Program::CloudApply`],
+    /// already bound) over `source` reading `cloud_target` into
+    /// [`CLOUD_LIT_TARGET`]. Returns [`CLOUD_LIT_TARGET`].
+    pub fn clouds_apply_pass_from(
+        &self,
+        source: u32,
+        cloud_target: u32,
+        out: &mut CommandBuffer,
+    ) -> u32 {
         self.pass_into(Some(CLOUD_LIT_TARGET), 0, out);
         out.push(&texture(0, source, 0));
-        out.push(&texture(1, CLOUD_TARGET, 0));
+        out.push(&texture(1, cloud_target, 0));
         out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
         out.push(&self.params(0, [0.0, 0.0]));
         out.push(&Command::FullscreenPass(Program::CloudApply));
@@ -1698,13 +1737,19 @@ mod tests {
     }
 
     /// `cloud_shadow_begin`/`cloud_shadow_pass` create the 128² cloud shadow map,
-    /// `clouds_begin`/`clouds_march_pass` run the quarter-res volumetric ray march,
-    /// and `clouds_apply_pass` composites at full resolution into `CLOUD_LIT_TARGET`
-    /// without reading any target it writes.
+    /// `clouds_begin`/`clouds_march_pass` create half-res ping-pong cloud targets
+    /// (`CLOUD_TARGET` and `CLOUD_HISTORY_TARGET`), `clouds_march_pass_temporal`
+    /// reads history from `cloud_frame.read` and writes `cloud_frame.write`, and
+    /// `clouds_apply_pass`/`clouds_apply_pass_from` composite at full resolution
+    /// into `CLOUD_LIT_TARGET` without reading any target it writes.
     #[test]
     fn cloud_pipeline_passes_wire_targets_without_feedback() {
         let pipe = HdrPipeline::new(640, 400);
         let mut lit = 0;
+        let mut hist = crate::clouds::CloudHistory::new();
+        let vp = simbiguity_math::Mat4::IDENTITY;
+        let cf0 = hist.begin(&vp, 320, 200);
+        let cf1 = hist.begin(&vp, 320, 200);
         let cmds = commands(|o| {
             pipe.cloud_shadow_begin(o);
             o.push(&Command::SetProgram(Program::CloudShadow));
@@ -1712,13 +1757,24 @@ mod tests {
             pipe.clouds_begin(o);
             o.push(&Command::SetProgram(Program::Clouds));
             pipe.clouds_march_pass(0.25, o);
+            pipe.clouds_march_pass_temporal(&cf0, [0.0; 16], o);
+            pipe.clouds_march_pass_temporal(&cf1, [0.0; 16], o);
             o.push(&Command::SetProgram(Program::CloudApply));
-            lit = pipe.clouds_apply_pass(SCENE_TARGET, o);
+            let lit0 = pipe.clouds_apply_pass(SCENE_TARGET, o);
+            assert_eq!(lit0, CLOUD_LIT_TARGET);
+            lit = pipe.clouds_apply_pass_from(SCENE_TARGET, cf1.write, o);
         });
         assert_eq!(lit, CLOUD_LIT_TARGET);
         assert_eq!(
             passes(&cmds),
-            alloc::vec![Program::CloudShadow, Program::Clouds, Program::CloudApply]
+            alloc::vec![
+                Program::CloudShadow,
+                Program::Clouds,
+                Program::Clouds,
+                Program::Clouds,
+                Program::CloudApply,
+                Program::CloudApply,
+            ]
         );
         assert!(cmds.contains(&Command::CreateTarget {
             id: CLOUD_SHADOW_TARGET,
@@ -1726,12 +1782,14 @@ mod tests {
             height: CLOUD_SHADOW_SIZE,
             format: TargetFormat::Color,
         }));
-        assert!(cmds.contains(&Command::CreateTarget {
-            id: CLOUD_TARGET,
-            width: 160,
-            height: 100,
-            format: TargetFormat::Color,
-        }));
+        for id in [CLOUD_TARGET, CLOUD_HISTORY_TARGET] {
+            assert!(cmds.contains(&Command::CreateTarget {
+                id,
+                width: 320,
+                height: 200,
+                format: TargetFormat::Color,
+            }));
+        }
         assert!(cmds.contains(&Command::CreateTarget {
             id: CLOUD_LIT_TARGET,
             width: 640,

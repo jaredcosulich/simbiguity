@@ -2227,3 +2227,56 @@ fn gpu_capture_bridge_validates_inputs_and_errors() {
     .is_err());
     let _ = fs::remove_dir_all(&fake_root);
 }
+
+/// Plan acceptance value (target): the canonical realism-board cumulus `clouds`
+/// scene stays within FLIP <= 0.12 against its path-traced reference and honors
+/// its floor entry in `site/realism-floor.txt`.
+#[test]
+fn clouds_flip_vs_reference() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+    let floor = floors
+        .get("clouds")
+        .expect("clouds row missing from site/realism-floor.txt");
+    let max_flip = floor
+        .max_flip
+        .expect("clouds flip ceiling missing from site/realism-floor.txt");
+    assert!(
+        max_flip <= 0.12,
+        "clouds realism floor max_flip={max_flip} exceeds acceptance ceiling 0.12"
+    );
+
+    let demo = build_demo("clouds").expect("canonical clouds cumulus demo must build");
+    let layer = demo
+        .scene
+        .clouds
+        .as_ref()
+        .expect("clouds demo must carry an active CloudLayer");
+    assert!(layer.is_active(), "clouds demo layer must be active");
+
+    let (score, _, _, _) = score_scene(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        96,
+        60,
+        4,
+        None,
+    );
+    assert!(
+        score.flip_mean.is_finite() && score.flip_mean <= 0.12,
+        "clouds_flip_vs_reference={} exceeds 0.12",
+        score.flip_mean
+    );
+    assert!(
+        score.flip_mean <= max_flip,
+        "clouds_flip_vs_reference={} exceeds realism-floor.txt ceiling {}",
+        score.flip_mean,
+        max_flip
+    );
+}

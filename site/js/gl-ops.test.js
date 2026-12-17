@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 
 import {
   createMesh, createMeshVao, createTexture, drawInstanced, drawInstancedTransforms, setBlend, setCull, setDepth,
-  setSurfaceDefaults, updateMeshVertices, uploadGradingLutTexture, uploadGrassTexture, uploadTerrainTexture,
-  uploadVolumeTexture,
+  setSurfaceDefaults, updateMeshVertices, uploadCloudDetailTexture, uploadGradingLutTexture, uploadGrassTexture,
+  uploadTerrainTexture, uploadVolumeTexture,
 } from "./gl-ops.js";
 import { uploadBakedArrayTexture } from "./gl-setup.js";
 import { BAKED_ATLAS_UNIT, uploadBakedArrayAtlas } from "./gl-bindings.js";
@@ -338,5 +338,20 @@ describe("uploadGradingLutTexture", () => {
     const firstAtlas = uploadBakedArrayAtlas(arrGl, null, { width: 2, height: 2, layers: 2, texels: new Float32Array(32) }, BAKED_ATLAS_UNIT);
     const sameAtlas = uploadBakedArrayAtlas(arrGl, firstAtlas, { width: 2, height: 2, layers: 2, texels: new Float32Array(32) }, BAKED_ATLAS_UNIT);
     assert.equal(sameAtlas.tex, firstAtlas.tex);
+  });
+});
+
+describe("uploadCloudDetailTexture", () => {
+  // Creates a LINEAR REPEAT RGBA8 3D texture for tileable cloud Worley erosion plus curl noise and refills in place.
+  it("allocates linear repeating RGBA8 3D cloud detail texture and updates in place", () => {
+    const { gl, calls } = recordingGl();
+    const tex = uploadCloudDetailTexture(gl, 2, new Uint32Array(8));
+    assert.ok(calls.some((c) => c[0] === "texImage3D" && c[3] === "RGBA8" && c[4] === 2 && c[5] === 2 && c[6] === 2));
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "LINEAR").length, 2);
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "REPEAT").length, 3);
+    calls.length = 0;
+    assert.equal(uploadCloudDetailTexture(gl, 2, new Uint32Array(8), tex, true), tex);
+    assert.ok(calls.some((c) => c[0] === "texSubImage3D"));
+    assert.ok(!calls.some((c) => c[0] === "texImage3D"));
   });
 });

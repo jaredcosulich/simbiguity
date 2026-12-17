@@ -348,3 +348,16 @@ describe("decodeCommands bakedAtlas", () => {
     assert.throws(() => decodeCommands(words([head(38, 7), 1, 1, 2, 0, 0, 0, 0])), /bad length 7 for opcode 38/);
   });
 });
+
+describe("decodeCommands cloudDetail", () => {
+  // UploadCloudDetail opcode 39 carries cube side size and size^3 packed RGBA8 u32 texels.
+  it("decodes a 3D cloud detail cube and rejects mismatched texel counts", () => {
+    const texels = [0x80808011, 2, 3, 4, 5, 6, 7, 8];
+    const [c] = decodeCommands(words([head(39, 9), 2, ...texels]));
+    assert.equal(c.op, "cloudDetail");
+    assert.equal(c.size, 2);
+    assert.deepEqual(Array.from(c.texels), texels);
+    assert.throws(() => decodeCommands(words([head(39, 0)])), /bad length 0 for opcode 39/);
+    assert.throws(() => decodeCommands(words([head(39, 5), 2, 1, 2, 3, 4])), /bad length 5 for opcode 39/);
+  });
+});

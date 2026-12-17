@@ -217,9 +217,22 @@ fn p1_volumetric_and_cloud_helpers_respect_physical_bounds() {
     assert!(sky.iter().all(|c| c.is_finite() && *c > 0.0));
 
     let vol = CloudNoiseVolume::generate(42, 8);
+    let detail = simbiguity_render::clouds::CloudDetailVolume::generate(
+        simbiguity_render::clouds::CLOUD_DETAIL_SEED,
+        8,
+    );
     let clear = CloudLayer::clear();
     assert_eq!(
-        eval_gpu_cloud_density(&clear, &vol, Vec3::new(0.0, 1500.0, 0.0), eye, true, true),
+        eval_gpu_cloud_density(
+            &clear,
+            &vol,
+            Some(&detail),
+            Vec3::new(0.0, 1500.0, 0.0),
+            eye,
+            true,
+            1.0,
+            true
+        ),
         0.0
     );
     let layer = CloudLayer {
@@ -233,9 +246,9 @@ fn p1_volumetric_and_cloud_helpers_respect_physical_bounds() {
         sky_nits: 3_200.0,
         ..CloudLayer::clear()
     };
-    let miss_down = eval_clouds_frag_pixel(&layer, &vol, eye, -Vec3::Y, 1e-4);
+    let miss_down = eval_clouds_frag_pixel(&layer, &vol, &detail, eye, -Vec3::Y, 1e-4);
     assert_eq!(miss_down, [0.0, 0.0, 0.0, 1.0]);
-    let hit_up = eval_clouds_frag_pixel(&layer, &vol, eye, Vec3::Y, 1e-4);
+    let hit_up = eval_clouds_frag_pixel(&layer, &vol, &detail, eye, Vec3::Y, 1e-4);
     assert!(hit_up[3] < 1.0 && hit_up[0] > 0.0);
 
     let shadow_grid = eval_cloud_shadow_grid(&layer, &vol, 2, 1000.0);

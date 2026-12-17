@@ -151,6 +151,7 @@ function initExecutorResources(exec, canvas, adapter, device, sources, options) 
   exec.skyIbl = null;
   exec.lightLut = null;
   exec.gradingLut = null;
+  exec.cloudDetail = null;
   exec.uniformBuffer = null;
   exec.uniformCapacityBytes = 0;
   exec.uniformCpu = null;
@@ -228,6 +229,7 @@ function destroyExecutorResources(exec) {
     exec.skyIbl,
     exec.lightLut,
     exec.gradingLut,
+    exec.cloudDetail,
   ]) {
     r?.texture?.destroy?.();
   }

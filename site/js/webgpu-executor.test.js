@@ -364,4 +364,32 @@ describe("WebGPUExecutor command replay", () => {
     exec.destroy();
     assert.equal(externalDestroyed, false);
   });
+
+  // Verifies WebGPUExecutor handles UploadCloudDetail opcode 39 and builds the 5-binding volume_clouds bind group.
+  it("uploads 3D cloud detail volume and builds volume_clouds bind group with history binding", async () => {
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    assert.equal(exec.cloudDetail, null);
+    assert.ok(exec.neutral.neutralCloudDetail3d);
+
+    const cmds = encodeCommands([
+      [39, [2, 0x80808011, 2, 3, 4, 5, 6, 7, 8]],
+      [15, [32, 160, 100, TARGET_COLOR]],
+      [15, [42, 160, 100, TARGET_COLOR]],
+      [16, [32]],
+      [17, [0, 42, 0]],
+      [3, [18]],
+      [18, [18]],
+    ]);
+    exec.execute(cmds);
+    assert.ok(exec.cloudDetail && exec.cloudDetail.view);
+    const bg = buildGroup1BindGroup(exec, 18);
+    assert.ok(bg);
+    exec.destroy();
+  });
 });

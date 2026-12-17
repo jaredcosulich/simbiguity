@@ -380,7 +380,7 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 texels: p[2..].iter().map(|w| f32::from_bits(*w)).collect(),
             }
         }
-        35 => {
+        35 | 39 => {
             let length = DecodeError::BadLength { op, at };
             let texels = p.len().checked_sub(1).ok_or(length)?;
             let size = p[0];
@@ -389,9 +389,11 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
             if size == 0 || expected != Some(texels) {
                 return Err(length);
             }
-            Command::UploadGradingLut {
-                size,
-                texels: p[1..].to_vec(),
+            let data = p[1..].to_vec();
+            if op == 35 {
+                Command::UploadGradingLut { size, texels: data }
+            } else {
+                Command::UploadCloudDetail { size, texels: data }
             }
         }
         36 => {
@@ -770,6 +772,10 @@ mod tests {
             Command::UploadGradingLut {
                 size: 2,
                 texels: vec![1, 2, 3, 4, 5, 6, 7, 8],
+            },
+            Command::UploadCloudDetail {
+                size: 2,
+                texels: vec![0x8080_8011, 2, 3, 4, 5, 6, 7, 8],
             },
             Command::ViewportRect {
                 x: 1024,

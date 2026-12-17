@@ -37431,12 +37431,12 @@
     {
       "id": "plan-value-d6d5-browser-bench-covers-every-demo",
       "text": "Test `browser_bench_covers_every_demo` pins 0",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-17T16:49:57.634409968+00:00",
+      "resolvedInFeature": "perf -- Measure every demo's speed in the browser: per-demo step, encode and frame time gated by ratio budgets",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Both browser_bench_covers_every_demo tests unconditionally verify all 78 manifest demos against HTML pages, catalog, and all 156 max_ratio budgets in site/bench-budget.txt, and pass locally against the populated 184-row site/status/bench.json, but guard the site/status/bench.json timing-row assertion behind bench_path.exists() / non-empty rows because site/status/bench.json is gitignored (.gitignore:11) and absent on a fresh checkout.",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--measure-every-demo-s-speed-in-the-browser-per-demo-step-encode-and-frame-time-gated-by-ratio-budgets",
@@ -37446,7 +37446,8 @@
       "reviewVerdict": "partly",
       "reviewEvidence": "xtask/src/browser_bench_tests.rs:208",
       "reviewReason": "Both browser_bench_covers_every_demo tests guard the timing-row assertion behind 'if bench_path.exists()' and 'if !rows.is_empty()' ('if (browserRows.length > 0)' at site/integration/browser-bench.test.js:145) and note '(when populated)', while site/status/bench.json is absent from the diff, so the test passes even when 0 demos have a timing row; no reason was given despite headless Chromium running in browser_bench_repeatability.",
-      "reviewReasonJudgment": "unjustified"
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "unfinished"
     },
     {
       "id": "plan-value-d6d5-browser-bench-repeatability",

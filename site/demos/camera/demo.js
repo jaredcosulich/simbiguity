@@ -1,7 +1,8 @@
 import { boot } from "../../js/boot.js";
+import { pickExecutor } from "../../js/engines/bridge.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { loadCircuit3D } from "../../js/simbiguity-render.js";
-import { FramePacer, WebGL2Executor, startFrameLoop } from "../../js/webgl2-executor.js";
+import { FramePacer, startFrameLoop } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindControls, fillDials, syncControls } from "./controls.js";
 import { readoutText, writeReadouts } from "./readouts.js";
@@ -10,10 +11,9 @@ import { drawOrExplain } from "./unsupported.js";
 
 async function main() {
   const canvas = document.getElementById("view");
-  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
   const { Camera } = await loadCircuit3D(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
   let state = stateFromHash(location.hash);
-  const exec = await WebGL2Executor.create(gl, state.noFloat ? { floatTargets: false } : {});
+  const exec = await pickExecutor(canvas, state.noFloat ? { floatTargets: false } : {});
   const pacer = new FramePacer();
   let view = null;
   let lastDaylight = null;

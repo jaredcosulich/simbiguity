@@ -85,7 +85,8 @@
     "scripts/shader-parity/composite-runner.js::__file_root__": {
       "filePath": "scripts/shader-parity/composite-runner.js",
       "importedBy": [
-        "site/integration/p0-shader-parity.test.js::__file_root__"
+        "site/integration/p0-shader-parity.test.js::__file_root__",
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__"
       ],
       "imports": [
         "scripts/shader-parity/parity-common.js::gridRgbError"
@@ -96,6 +97,7 @@
       "filePath": "scripts/shader-parity/composite-runner.js",
       "importedBy": [
         "scripts/shader-parity/composite-runner.js::runCompositeParityInBrowser",
+        "scripts/shader-parity/wgsl-parity-rust.js::__file_root__",
         "site/integration/p0-shader-parity.test.js::__file_root__"
       ],
       "imports": [
@@ -131,6 +133,7 @@
       "filePath": "scripts/shader-parity/composite-runner.js",
       "importedBy": [
         "scripts/shader-parity/composite-runner.js::runCompositeParityInBrowser",
+        "scripts/shader-parity/wgsl-parity-rust.js::__file_root__",
         "site/integration/p0-shader-parity.test.js::__file_root__"
       ],
       "imports": [
@@ -138,6 +141,122 @@
         "scripts/shader-parity/parity-common.js::summarizeNamedGrids"
       ],
       "name": "summarizeCompositeVariant"
+    },
+    "scripts/shader-parity/flip-metric.js::computeFlipRgba": {
+      "filePath": "scripts/shader-parity/flip-metric.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-runner.js::compareFlagshipDemosWebGpuVsWebGl2",
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/shader-parity/flip-metric.js::csfFilter",
+        "scripts/shader-parity/flip-metric.js::extractFeatures",
+        "scripts/shader-parity/flip-metric.js::toYcxczPlanes",
+        "scripts/shader-parity/flip-metric.js::xyzToHuntLab",
+        "scripts/shader-parity/flip-metric.js::ycxczToXyz"
+      ],
+      "name": "computeFlipRgba"
+    },
+    "scripts/shader-parity/flip-metric.js::convolveSeparable": {
+      "filePath": "scripts/shader-parity/flip-metric.js",
+      "importedBy": [
+        "scripts/shader-parity/flip-metric.js::csfFilter",
+        "scripts/shader-parity/flip-metric.js::extractFeatures"
+      ],
+      "imports": [],
+      "name": "convolveSeparable"
+    },
+    "scripts/shader-parity/flip-metric.js::csfFilter": {
+      "filePath": "scripts/shader-parity/flip-metric.js",
+      "importedBy": [
+        "scripts/shader-parity/flip-metric.js::computeFlipRgba"
+      ],
+      "imports": [
+        "scripts/shader-parity/flip-metric.js::convolveSeparable",
+        "scripts/shader-parity/flip-metric.js::gaussian1d"
+      ],
+      "name": "csfFilter"
+    },
+    "scripts/shader-parity/flip-metric.js::extractFeatures": {
+      "filePath": "scripts/shader-parity/flip-metric.js",
+      "importedBy": [
+        "scripts/shader-parity/flip-metric.js::computeFlipRgba"
+      ],
+      "imports": [
+        "scripts/shader-parity/flip-metric.js::convolveSeparable"
+      ],
+      "name": "extractFeatures"
+    },
+    "scripts/shader-parity/flip-metric.js::gaussian1d": {
+      "filePath": "scripts/shader-parity/flip-metric.js",
+      "importedBy": [
+        "scripts/shader-parity/flip-metric.js::csfFilter"
+      ],
+      "imports": [],
+      "name": "gaussian1d"
+    },
+    "scripts/shader-parity/flip-metric.js::labF": {
+      "filePath": "scripts/shader-parity/flip-metric.js",
+      "importedBy": [
+        "scripts/shader-parity/flip-metric.js::xyzToHuntLab"
+      ],
+      "imports": [],
+      "name": "labF"
+    },
+    "scripts/shader-parity/flip-metric.js::linearRgbToXyz": {
+      "filePath": "scripts/shader-parity/flip-metric.js",
+      "importedBy": [
+        "scripts/shader-parity/flip-metric.js::toYcxczPlanes"
+      ],
+      "imports": [],
+      "name": "linearRgbToXyz"
+    },
+    "scripts/shader-parity/flip-metric.js::srgbToLinear": {
+      "filePath": "scripts/shader-parity/flip-metric.js",
+      "importedBy": [
+        "scripts/shader-parity/flip-metric.js::toYcxczPlanes",
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "srgbToLinear"
+    },
+    "scripts/shader-parity/flip-metric.js::toYcxczPlanes": {
+      "filePath": "scripts/shader-parity/flip-metric.js",
+      "importedBy": [
+        "scripts/shader-parity/flip-metric.js::computeFlipRgba"
+      ],
+      "imports": [
+        "scripts/shader-parity/flip-metric.js::linearRgbToXyz",
+        "scripts/shader-parity/flip-metric.js::srgbToLinear",
+        "scripts/shader-parity/flip-metric.js::xyzToYcxcz"
+      ],
+      "name": "toYcxczPlanes"
+    },
+    "scripts/shader-parity/flip-metric.js::xyzToHuntLab": {
+      "filePath": "scripts/shader-parity/flip-metric.js",
+      "importedBy": [
+        "scripts/shader-parity/flip-metric.js::computeFlipRgba"
+      ],
+      "imports": [
+        "scripts/shader-parity/flip-metric.js::labF"
+      ],
+      "name": "xyzToHuntLab"
+    },
+    "scripts/shader-parity/flip-metric.js::xyzToYcxcz": {
+      "filePath": "scripts/shader-parity/flip-metric.js",
+      "importedBy": [
+        "scripts/shader-parity/flip-metric.js::toYcxczPlanes"
+      ],
+      "imports": [],
+      "name": "xyzToYcxcz"
+    },
+    "scripts/shader-parity/flip-metric.js::ycxczToXyz": {
+      "filePath": "scripts/shader-parity/flip-metric.js",
+      "importedBy": [
+        "scripts/shader-parity/flip-metric.js::computeFlipRgba"
+      ],
+      "imports": [],
+      "name": "ycxczToXyz"
     },
     "scripts/shader-parity/mutation-utils.js::buildShaderVariants": {
       "filePath": "scripts/shader-parity/mutation-utils.js",
@@ -462,6 +581,7 @@
       "filePath": "scripts/shader-parity/shadow-filter.js",
       "importedBy": [
         "scripts/shader-parity/shadow-filter.js::runShadowParityInBrowser",
+        "scripts/shader-parity/wgsl-parity-rust.js::__file_root__",
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
       "imports": [
@@ -536,6 +656,7 @@
       "filePath": "scripts/shader-parity/shadow-filter.js",
       "importedBy": [
         "scripts/shader-parity/shadow-filter.js::runShadowParityInBrowser",
+        "scripts/shader-parity/wgsl-parity-rust.js::__file_root__",
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
       "imports": [
@@ -708,6 +829,7 @@
       "importedBy": [
         "scripts/shader-parity/webgl2-harness.js::resolveWebGL2Backend",
         "scripts/shader-parity/webgl2-runner.js::__file_root__",
+        "scripts/shader-parity/wgsl-runner.js::checkDemoFallbackAndOverrides",
         "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser",
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
@@ -798,6 +920,7 @@
       "filePath": "scripts/shader-parity/webgl2-runner.js",
       "importedBy": [
         "scripts/shader-parity/webgl2-runner.js::launchAndRenderShadowVariants",
+        "scripts/shader-parity/wgsl-parity-rust.js::__file_root__",
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
       "imports": [],
@@ -807,6 +930,7 @@
       "filePath": "scripts/shader-parity/webgl2-runner.js",
       "importedBy": [
         "scripts/shader-parity/webgl2-runner.js::launchAndRenderShadowVariants",
+        "scripts/shader-parity/wgsl-parity-rust.js::__file_root__",
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
       "imports": [],
@@ -834,6 +958,91 @@
       ],
       "imports": [],
       "name": "renderShadowVariantsInPage"
+    },
+    "scripts/shader-parity/wgsl-parity-rust.js::__file_root__": {
+      "filePath": "scripts/shader-parity/wgsl-parity-rust.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/shader-parity/composite-runner.js::loadRustCompositeRef",
+        "scripts/shader-parity/composite-runner.js::summarizeCompositeVariant",
+        "scripts/shader-parity/shadow-filter.js::loadRustShadowFilterRef",
+        "scripts/shader-parity/shadow-filter.js::summarizeVariantParity",
+        "scripts/shader-parity/webgl2-runner.js::buildShadowMaps",
+        "scripts/shader-parity/webgl2-runner.js::buildShadowSceneGeometry",
+        "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser"
+      ],
+      "name": "__file_root__"
+    },
+    "scripts/shader-parity/wgsl-parity-rust.js::runWgslCompositeParityInBrowser": {
+      "filePath": "scripts/shader-parity/wgsl-parity-rust.js",
+      "importedBy": [
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "runWgslCompositeParityInBrowser"
+    },
+    "scripts/shader-parity/wgsl-parity-rust.js::runWgslShadowParityInBrowser": {
+      "filePath": "scripts/shader-parity/wgsl-parity-rust.js",
+      "importedBy": [
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "runWgslShadowParityInBrowser"
+    },
+    "scripts/shader-parity/wgsl-runner.js::MIME": {
+      "filePath": "scripts/shader-parity/wgsl-runner.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-runner.js::startSiteServer"
+      ],
+      "imports": [],
+      "name": "MIME"
+    },
+    "scripts/shader-parity/wgsl-runner.js::checkDemoFallbackAndOverrides": {
+      "filePath": "scripts/shader-parity/wgsl-runner.js",
+      "importedBy": [
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/shader-parity/webgl2-harness.js::loadPlaywright",
+        "scripts/shader-parity/wgsl-runner.js::startSiteServer",
+        "scripts/webgpu-prototype/webgpu-harness.js::WEBGPU_HEADLESS_ARGS"
+      ],
+      "name": "checkDemoFallbackAndOverrides"
+    },
+    "scripts/shader-parity/wgsl-runner.js::compareFlagshipDemosWebGpuVsWebGl2": {
+      "filePath": "scripts/shader-parity/wgsl-runner.js",
+      "importedBy": [
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/shader-parity/flip-metric.js::computeFlipRgba",
+        "scripts/shader-parity/wgsl-runner.js::startSiteServer",
+        "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser"
+      ],
+      "name": "compareFlagshipDemosWebGpuVsWebGl2"
+    },
+    "scripts/shader-parity/wgsl-runner.js::startSiteServer": {
+      "filePath": "scripts/shader-parity/wgsl-runner.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-runner.js::checkDemoFallbackAndOverrides",
+        "scripts/shader-parity/wgsl-runner.js::compareFlagshipDemosWebGpuVsWebGl2",
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/shader-parity/wgsl-runner.js::MIME"
+      ],
+      "name": "startSiteServer"
+    },
+    "scripts/shader-parity/wgsl-runner.js::verifyAllWgslPipelinesInBrowser": {
+      "filePath": "scripts/shader-parity/wgsl-runner.js",
+      "importedBy": [
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser",
+        "site/js/wgpu-pipelines.js::WGSL_PROGRAMS"
+      ],
+      "name": "verifyAllWgslPipelinesInBrowser"
     }
   },
   "files": {
@@ -859,13 +1068,22 @@
     },
     "scripts/shader-parity/composite-runner.js": {
       "importedBy": [
-        "site/integration/p0-shader-parity.test.js"
+        "scripts/shader-parity/wgsl-parity-rust.js",
+        "site/integration/p0-shader-parity.test.js",
+        "site/integration/webgpu-renderer-parity.test.js"
       ],
       "imports": [
         "scripts/shader-parity/composite-mutations.js",
         "scripts/shader-parity/parity-common.js",
         "scripts/shader-parity/webgl2-harness.js"
       ]
+    },
+    "scripts/shader-parity/flip-metric.js": {
+      "importedBy": [
+        "scripts/shader-parity/wgsl-runner.js",
+        "site/integration/webgpu-renderer-parity.test.js"
+      ],
+      "imports": []
     },
     "scripts/shader-parity/mutation-utils.js": {
       "importedBy": [
@@ -912,6 +1130,7 @@
     },
     "scripts/shader-parity/shadow-filter.js": {
       "importedBy": [
+        "scripts/shader-parity/wgsl-parity-rust.js",
         "site/integration/shadow-parity.test.js"
       ],
       "imports": [
@@ -940,6 +1159,7 @@
         "scripts/shader-parity/shadow-filter.js",
         "scripts/shader-parity/twinkle-runner.js",
         "scripts/shader-parity/webgl2-runner.js",
+        "scripts/shader-parity/wgsl-runner.js",
         "scripts/webgpu-prototype/webgpu-harness.js",
         "site/integration/p0-shader-parity.test.js",
         "site/integration/shadow-parity.test.js"
@@ -950,11 +1170,34 @@
       "importedBy": [
         "scripts/shader-parity/shadow-filter.js",
         "scripts/shader-parity/shadow-filter.js",
+        "scripts/shader-parity/wgsl-parity-rust.js",
         "site/integration/shadow-parity.test.js"
       ],
       "imports": [
         "scripts/shader-parity/cascade-runner.js",
         "scripts/shader-parity/webgl2-harness.js"
+      ]
+    },
+    "scripts/shader-parity/wgsl-parity-rust.js": {
+      "importedBy": [
+        "site/integration/webgpu-renderer-parity.test.js"
+      ],
+      "imports": [
+        "scripts/shader-parity/composite-runner.js",
+        "scripts/shader-parity/shadow-filter.js",
+        "scripts/shader-parity/webgl2-runner.js",
+        "scripts/webgpu-prototype/webgpu-harness.js"
+      ]
+    },
+    "scripts/shader-parity/wgsl-runner.js": {
+      "importedBy": [
+        "site/integration/webgpu-renderer-parity.test.js"
+      ],
+      "imports": [
+        "scripts/shader-parity/flip-metric.js",
+        "scripts/shader-parity/webgl2-harness.js",
+        "scripts/webgpu-prototype/webgpu-harness.js",
+        "site/js/wgpu-pipelines.js"
       ]
     }
   }

@@ -1,0 +1,1364 @@
+// Physically based shading in real light units (WGSL port of site/js/shaders/pbr.frag).
+// Mirrors crates/simbiguity-render/src/{brdf,brdf_layers,brdf_fresnel,shadow_filter,shadow_cascades,ltc,probes,bake,ibl,photometry,projector,screen_gi,subsurface}.rs.
+
+@group(1) @binding(0) var t_albedo: texture_2d<f32>;
+@group(1) @binding(1) var t_metalRough: texture_2d<f32>;
+@group(1) @binding(2) var t_normal: texture_2d<f32>;
+@group(1) @binding(3) var t_shadowMaps: texture_2d_array<f32>;
+@group(1) @binding(4) var t_bakedAtlas: texture_2d_array<f32>;
+@group(1) @binding(5) var t_shadowCube0: texture_cube<f32>;
+@group(1) @binding(6) var t_shadowCube1: texture_cube<f32>;
+@group(1) @binding(7) var t_shadowCube2: texture_cube<f32>;
+@group(1) @binding(8) var t_shadowCube3: texture_cube<f32>;
+@group(1) @binding(9) var t_heightMap: texture_2d<f32>;
+@group(1) @binding(10) var t_projMap: texture_2d<f32>;
+@group(1) @binding(11) var t_essLut: texture_2d<f32>;
+@group(1) @binding(12) var t_fresnelLut: texture_2d<f32>;
+@group(1) @binding(13) var t_probes: texture_2d<f32>;
+
+const PI: f32 = 3.14159265358979;
+const DIELECTRIC_F0: f32 = 0.04;
+const MIN_ROUGHNESS: f32 = 0.045;
+const SPECULAR_AA_VARIANCE: f32 = 0.25;
+const SPECULAR_AA_THRESHOLD: f32 = 0.25;
+const TOKSVIG_MAX_VARIANCE: f32 = 0.5;
+const MAX_LIGHTS: i32 = 8;
+
+const MAX_FILTER_TEXELS: f32 = 24.0;
+const MIN_FILTER_TEXELS: f32 = 1.5;
+const BIAS_CONSTANT: f32 = 0.5;
+const BIAS_SLOPE: f32 = 1.0;
+const NORMAL_BIAS_BASE: f32 = 1.5;
+const NORMAL_BIAS_SLOPE: f32 = 2.0;
+const MAX_SLOPE: f32 = 4.0;
+const NEAR: f32 = 0.02;
+const NOTHING: f32 = 1.0e30;
+const PCF_TAPS: i32 = 12;
+const POM_STEPS: i32 = 8;
+const PROBE_INNER: f32 = 6.0;
+const PROBE_TILE: f32 = 8.0;
+
+const POISSON_12 = array<vec2<f32>, 12>(
+  vec2<f32>( 0.204124,  0.000000), vec2<f32>(-0.260699,  0.238822), vec2<f32>( 0.039904, -0.454688), vec2<f32>( 0.328595,  0.428593),
+  vec2<f32>(-0.603011, -0.106664), vec2<f32>( 0.571225, -0.363367), vec2<f32>(-0.191064,  0.710747), vec2<f32>(-0.364379, -0.701590),
+  vec2<f32>( 0.790557,  0.288710), vec2<f32>(-0.822442,  0.339492), vec2<f32>( 0.396472, -0.847237), vec2<f32>( 0.292982,  0.934074),
+);
+
+struct FsIn {
+  @builtin(position) pos: vec4<f32>,
+  @location(0) v_world: vec3<f32>,
+  @location(1) v_normal: vec3<f32>,
+  @location(2) v_uv: vec2<f32>,
+  @location(3) v_tangent: vec4<f32>,
+  @location(4) v_tint: vec4<f32>,
+  @location(5) v_uv2: vec2<f32>,
+};
+
+struct FragOut {
+  @location(0) o_color: vec4<f32>,
+  @location(1) o_emissive: vec4<f32>,
+  @location(2) o_surface: vec4<f32>,
+  @location(3) o_indirect: vec4<f32>,
+};
+
+struct SplitLobes {
+  diff: vec3<f32>,
+  spec: vec3<f32>,
+};
+
+struct MappedNorm {
+  n: vec3<f32>,
+  len: f32,
+};
+
+fn gl_mod(x: f32, y: f32) -> f32 {
+  return x - y * floor(x / y);
+}
+
+fn oct_encode(d_in: vec3<f32>) -> vec2<f32> {
+  let d = d_in / (abs(d_in.x) + abs(d_in.y) + abs(d_in.z));
+  var p = d.xy;
+  if (d.z < 0.0) {
+    p = (1.0 - abs(p.yx)) * vec2<f32>(select(-1.0, 1.0, p.x >= 0.0), select(-1.0, 1.0, p.y >= 0.0));
+  }
+  return p;
+}
+
+fn probe_texel(i: f32, d: vec3<f32>, part: f32) -> vec4<f32> {
+  let size = vec2<f32>(textureDimensions(t_probes));
+  let cols = u.u_probeSpacing.w;
+  var tile = vec2<f32>(gl_mod(i, cols), floor(i / cols)) * PROBE_TILE;
+  tile.y += part * size.y * 0.5;
+  let px = tile + 1.0 + (oct_encode(d) * 0.5 + 0.5) * PROBE_INNER;
+  return textureSampleLevel(t_probes, s_linear_clamp, px / size, 0.0);
+}
+
+fn probe_covers(x: vec3<f32>) -> bool {
+  if (u.u_probeCounts.w < 0.5) { return false; }
+  let lo = u.u_probeOrigin.xyz - 0.5 * u.u_probeSpacing.xyz;
+  let hi = u.u_probeOrigin.xyz + (u.u_probeCounts.xyz - 0.5) * u.u_probeSpacing.xyz;
+  return all(x >= lo - vec3<f32>(1e-4)) && all(x <= hi + vec3<f32>(1e-4));
+}
+
+fn probe_irradiance(x: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
+  let biased = x + n * u.u_probeOrigin.w;
+  let counts = u.u_probeCounts.xyz;
+  let c = clamp((biased - u.u_probeOrigin.xyz) / u.u_probeSpacing.xyz, vec3<f32>(0.0), counts - 1.0);
+  let base = clamp(floor(c), vec3<f32>(0.0), counts - 2.0);
+  let alpha = clamp(c - base, vec3<f32>(0.0), vec3<f32>(1.0));
+  var sum = vec3<f32>(0.0);
+  var total = 0.0;
+  for (var k: i32 = 0; k < 8; k++) {
+    let off = vec3<f32>(f32(k & 1), f32((k >> 1) & 1), f32((k >> 2) & 1));
+    let g = base + off;
+    let idx = g.x + counts.x * (g.y + counts.y * g.z);
+    let probe = u.u_probeOrigin.xyz + g * u.u_probeSpacing.xyz;
+    let tri = mix(1.0 - alpha, alpha, off);
+    let toProbe = probe - x;
+    let lt = length(toProbe);
+    let dirTo = select(n, toProbe / lt, lt > 1e-9);
+    let facing = (dot(dirTo, n) + 1.0) * 0.5;
+    var w = facing * facing + 0.2;
+    let fromProbe = biased - probe;
+    let d = length(fromProbe);
+    if (d > 1e-9) {
+      let m = probe_texel(idx, fromProbe / d, 1.0).rg;
+      if (d > m.x) {
+        let variance = abs(m.y - m.x * m.x);
+        let gap = d - m.x;
+        let cheb = variance / max(variance + gap * gap, 1e-12);
+        w *= max(cheb * cheb * cheb, 0.05);
+      }
+    }
+    if (w < 0.2) { w = w * w * w / 0.04; }
+    w = max(w * tri.x * tri.y * tri.z, 0.0);
+    sum += w * probe_texel(idx, n, 0.0).rgb;
+    total += w;
+  }
+  return select(vec3<f32>(0.0), sum / total, total > 1e-12);
+}
+
+fn baked_weight(k: i32) -> vec3<f32> {
+  if (k == 0) { return u.u_bakedWeight0.rgb; }
+  if (k == 1) { return u.u_bakedWeight1.rgb; }
+  if (k == 2) { return u.u_bakedWeight2.rgb; }
+  if (k == 3) { return u.u_bakedWeight3.rgb; }
+  if (k == 4) { return u.u_bakedWeight4.rgb; }
+  if (k == 5) { return u.u_bakedWeight5.rgb; }
+  if (k == 6) { return u.u_bakedWeight6.rgb; }
+  return u.u_bakedWeight7.rgb;
+}
+
+fn charlie_directional_albedo(nv: f32, sheenRough: f32) -> f32 {
+  let c = clamp(nv, 0.0, 1.0);
+  let r = clamp(sheenRough, MIN_ROUGHNESS, 1.0);
+  let s = r / (r + 0.25);
+  let g = 1.0 - c;
+  let g3 = g * g * g;
+  return clamp((-0.1296 + 0.3354 * s) + (0.1606 + 0.1137 * s) * g + (1.2315 - 1.3157 * s) * g3, 0.0, 1.0);
+}
+
+fn baked_lightmap_irradiance(uv2: vec2<f32>) -> vec3<f32> {
+  let atlasSize = vec2<f32>(textureDimensions(t_bakedAtlas));
+  let lmSize = vec2<f32>(max(u.u_bakedVolSpacing.w, 1.0), max(u.u_bakedVolCounts.w, 1.0));
+  let px = clamp(uv2 * lmSize, vec2<f32>(0.5), lmSize - 0.5);
+  let atlasUv = px / atlasSize;
+  var sum = vec3<f32>(0.0);
+  let count = i32(u.u_bakedParams.x + 0.5);
+  for (var k: i32 = 0; k < MAX_LIGHTS; k++) {
+    if (k >= count) { break; }
+    let w = baked_weight(k);
+    if (w.r <= 0.0 && w.g <= 0.0 && w.b <= 0.0) { continue; }
+    sum += w * textureSampleLevel(t_bakedAtlas, s_linear_clamp, atlasUv, k, 0.0).rgb;
+  }
+  return sum;
+}
+
+fn box_parallax_dir(p: vec3<f32>, r: vec3<f32>, bmin: vec3<f32>, bmax: vec3<f32>, c: vec3<f32>) -> vec3<f32> {
+  let safeR = vec3<f32>(
+    select(r.x, select(-1e-6, 1e-6, r.x >= 0.0), abs(r.x) < 1e-6),
+    select(r.y, select(-1e-6, 1e-6, r.y >= 0.0), abs(r.y) < 1e-6),
+    select(r.z, select(-1e-6, 1e-6, r.z >= 0.0), abs(r.z) < 1e-6),
+  );
+  let invR = 1.0 / safeR;
+  let t0 = (bmin - p) * invR;
+  let t1 = (bmax - p) * invR;
+  let tFar = max(t0, t1);
+  let tHit = max(min(tFar.x, min(tFar.y, tFar.z)), 0.0);
+  let hit = p + r * tHit;
+  let toHit = hit - c;
+  return select(r, normalize(toHit), dot(toHit, toHit) > 1e-12);
+}
+
+fn baked_reflection(p: vec3<f32>, rDir: vec3<f32>, rough: f32) -> vec3<f32> {
+  let dir = box_parallax_dir(p, normalize(rDir), u.u_bakedBoxMin.xyz, u.u_bakedBoxMax.xyz, u.u_bakedReflPos.xyz);
+  let mMax = max(u.u_bakedParams.z - 1.0, 0.0);
+  let lod = clamp(rough, 0.0, 1.0) * mMax;
+  let m0 = floor(lod);
+  let m1 = min(m0 + 1.0, mMax);
+  let frac = lod - m0;
+  let size = vec2<f32>(textureDimensions(t_bakedAtlas));
+  let inner = max(u.u_bakedParams.w, 2.0);
+  let tile = max(u.u_bakedReflPos.w, inner + 2.0);
+  let reflY0 = u.u_bakedVolCounts.w;
+  let oct = oct_encode(dir) * 0.5 + 0.5;
+  let uv0 = vec2<f32>(m0 * tile + 1.0 + oct.x * inner, reflY0 + 1.0 + oct.y * inner) / size;
+  let uv1 = vec2<f32>(m1 * tile + 1.0 + oct.x * inner, reflY0 + 1.0 + oct.y * inner) / size;
+  var sum = vec3<f32>(0.0);
+  let count = i32(u.u_bakedParams.x + 0.5);
+  for (var k: i32 = 0; k < MAX_LIGHTS; k++) {
+    if (k >= count) { break; }
+    let w = baked_weight(k);
+    if (w.r <= 0.0 && w.g <= 0.0 && w.b <= 0.0) { continue; }
+    let c0 = textureSampleLevel(t_bakedAtlas, s_linear_clamp, uv0, k, 0.0).rgb;
+    let c1 = textureSampleLevel(t_bakedAtlas, s_linear_clamp, uv1, k, 0.0).rgb;
+    sum += w * mix(c0, c1, frac);
+  }
+  return sum;
+}
+
+fn baked_vol_texel(layer: i32, idx: f32, d: vec3<f32>, part: f32) -> vec4<f32> {
+  let size = vec2<f32>(textureDimensions(t_bakedAtlas));
+  let cols = max(u.u_bakedBoxMax.w, 1.0);
+  let volY0 = u.u_bakedVolCounts.w + max(u.u_bakedReflPos.w, 4.0);
+  let volHalfH = max(u.u_bakedVolCounts.z, 1.0) * PROBE_TILE;
+  var tile = vec2<f32>(gl_mod(idx, cols), floor(idx / cols)) * PROBE_TILE;
+  tile.y += volY0 + part * volHalfH;
+  let px = tile + 1.0 + (oct_encode(d) * 0.5 + 0.5) * PROBE_INNER;
+  return textureSampleLevel(t_bakedAtlas, s_linear_clamp, px / size, layer, 0.0);
+}
+
+fn baked_volume_irradiance(x: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
+  let biased = x + n * u.u_bakedVolOrigin.w;
+  let counts = u.u_bakedVolCounts.xyz;
+  let c = clamp((biased - u.u_bakedVolOrigin.xyz) / u.u_bakedVolSpacing.xyz, vec3<f32>(0.0), max(counts - 1.0, vec3<f32>(0.0)));
+  let base = clamp(floor(c), vec3<f32>(0.0), max(counts - 2.0, vec3<f32>(0.0)));
+  let alpha = clamp(c - base, vec3<f32>(0.0), vec3<f32>(1.0));
+  let lightCount = i32(u.u_bakedParams.x + 0.5);
+  var sum = vec3<f32>(0.0);
+  var total = 0.0;
+  for (var corner: i32 = 0; corner < 8; corner++) {
+    let off = vec3<f32>(f32(corner & 1), f32((corner >> 1) & 1), f32((corner >> 2) & 1));
+    let g = min(base + off, max(counts - 1.0, vec3<f32>(0.0)));
+    let idx = g.x + counts.x * (g.y + counts.y * g.z);
+    let probe = u.u_bakedVolOrigin.xyz + g * u.u_bakedVolSpacing.xyz;
+    let tri = mix(1.0 - alpha, alpha, off);
+    let toProbe = probe - x;
+    let lt = length(toProbe);
+    let dirTo = select(n, toProbe / lt, lt > 1e-9);
+    let facing = (dot(dirTo, n) + 1.0) * 0.5;
+    var w = facing * facing + 0.2;
+    let fromProbe = biased - probe;
+    let d = length(fromProbe);
+    if (d > 1e-9) {
+      let m = baked_vol_texel(0, idx, fromProbe / d, 1.0).rg;
+      if (d > m.x) {
+        let variance = abs(m.y - m.x * m.x);
+        let gap = d - m.x;
+        let cheb = variance / max(variance + gap * gap, 1e-12);
+        w *= max(cheb * cheb * cheb, 0.05);
+      }
+    }
+    if (w < 0.2) { w = w * w * w / 0.04; }
+    w = max(w * tri.x * tri.y * tri.z, 0.0);
+    if (w <= 0.0) { continue; }
+    var mixed = vec3<f32>(0.0);
+    for (var l: i32 = 0; l < MAX_LIGHTS; l++) {
+      if (l >= lightCount) { break; }
+      let lw = baked_weight(l);
+      if (lw.r <= 0.0 && lw.g <= 0.0 && lw.b <= 0.0) { continue; }
+      mixed += lw * baked_vol_texel(l, idx, n, 0.0).rgb;
+    }
+    sum += w * mixed;
+    total += w;
+  }
+  return select(vec3<f32>(0.0), sum / total, total > 1e-12);
+}
+
+fn env_brdf(f0: vec3<f32>, roughness: f32, nv: f32) -> vec3<f32> {
+  let c0 = vec4<f32>(-1.0, -0.0275, -0.572, 0.022);
+  let c1 = vec4<f32>(1.0, 0.0425, 1.04, -0.04);
+  let r = roughness * c0 + c1;
+  let a004 = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y;
+  let ab = vec2<f32>(-1.04, 1.04) * a004 + r.zw;
+  return clamp(f0 * ab.x + ab.y, vec3<f32>(0.0), vec3<f32>(1.0));
+}
+
+fn ggx_d(nh: f32, a: f32) -> f32 {
+  let a2 = a * a;
+  let d = nh * nh * (a2 - 1.0) + 1.0;
+  return a2 / (PI * d * d);
+}
+
+fn visibility(nv: f32, nl: f32, a: f32) -> f32 {
+  let a2 = a * a;
+  let gv = nl * sqrt(nv * nv * (1.0 - a2) + a2);
+  let gl = nv * sqrt(nl * nl * (1.0 - a2) + a2);
+  return 0.5 / (gv + gl);
+}
+
+fn schlick_f(f0: vec3<f32>, vh: f32) -> vec3<f32> {
+  let x = clamp(1.0 - vh, 0.0, 1.0);
+  let x5 = x * x * x * x * x;
+  return f0 + (1.0 - f0) * x5;
+}
+
+fn clearcoat_lobe(nv: f32, nl: f32, nh: f32, vh: f32, coat: f32, coatRough: f32) -> vec2<f32> {
+  let c = clamp(coat, 0.0, 1.0);
+  if (c <= 0.0 || nv <= 0.0 || nl <= 0.0) { return vec2<f32>(0.0); }
+  let r = clamp(coatRough, MIN_ROUGHNESS, 1.0);
+  let a = r * r;
+  let d = ggx_d(nh, a);
+  let v = visibility(nv, nl, a);
+  let f = schlick_f(vec3<f32>(DIELECTRIC_F0), vh).x * c;
+  return vec2<f32>(d * v * f, f);
+}
+
+fn charlie_d(nh: f32, sheenRough: f32) -> f32 {
+  let a = clamp(sheenRough, MIN_ROUGHNESS, 1.0);
+  let invA = 1.0 / a;
+  let sin2h = max(1.0 - nh * nh, 0.0);
+  if (sin2h <= 0.0) { return 0.0; }
+  return (2.0 + invA) * pow(sin2h, invA * 0.5) / (2.0 * PI);
+}
+
+fn neubelt_v(nv: f32, nl: f32) -> f32 {
+  if (nv <= 0.0 || nl <= 0.0) { return 0.0; }
+  let denom = 4.0 * (nl + nv - nl * nv);
+  return select(0.0, 1.0 / denom, denom > 0.0);
+}
+
+fn sheen_albedo_approx(nx: f32, sheenRough: f32) -> f32 {
+  let c = clamp(nx, 0.0, 1.0);
+  let g = 1.0 - c;
+  let r = clamp(sheenRough, MIN_ROUGHNESS, 1.0);
+  return (0.08 + 0.36 * g * g * g) * (0.4 + 0.6 * r);
+}
+
+fn aniso_alphas(a: f32, aniso: f32) -> vec2<f32> {
+  let k = clamp(aniso, -1.0, 1.0);
+  let fl = MIN_ROUGHNESS * MIN_ROUGHNESS;
+  return vec2<f32>(max(a * (1.0 + k), fl), max(a * (1.0 - k), fl));
+}
+
+fn ggx_d_aniso(nh: f32, th: f32, bh: f32, at: f32, ab: f32) -> f32 {
+  let a2 = at * ab;
+  let x = ab * th;
+  let y = at * bh;
+  let z = a2 * nh;
+  let d = x * x + y * y + z * z;
+  return select(0.0, (a2 * a2 * a2) / (PI * d * d), d > 0.0);
+}
+
+fn smith_v_aniso(nv: f32, nl: f32, tv: f32, bv: f32, tl: f32, bl: f32, at: f32, ab: f32) -> f32 {
+  let atv = at * tv;
+  let abv = ab * bv;
+  let atl = at * tl;
+  let abl = ab * bl;
+  let gv = nl * sqrt(atv * atv + abv * abv + nv * nv);
+  let gl = nv * sqrt(atl * atl + abl * abl + nl * nl);
+  let denom = gv + gl;
+  return select(0.0, 0.5 / denom, denom > 0.0);
+}
+
+fn sample_ess_lut(nv: f32, rough: f32) -> f32 {
+  if (u.u_lightLutParams.w > 0.5) {
+    let s = max(u.u_lightLutParams.x, 2.0);
+    let totalH = max(u.u_lightLutParams.y, s);
+    let uu = (s + clamp(rough, 0.0, 1.0) * (s - 1.0) + 0.5) / (2.0 * s);
+    let vv = (sqrt(max(1.0 - clamp(nv, 0.0, 1.0), 0.0)) * (s - 1.0) + 0.5) / totalH;
+    return max(textureSampleLevel(t_essLut, s_linear_clamp, vec2<f32>(uu, vv), 0.0).r, 1e-4);
+  }
+  let uv = (vec2<f32>(clamp(nv, 0.0, 1.0), clamp(rough, 0.0, 1.0)) * 31.0 + 0.5) / 32.0;
+  return max(textureSampleLevel(t_essLut, s_linear_clamp, uv, 0.0).r, 1e-4);
+}
+
+fn sky_sh_irradiance(n: vec3<f32>) -> vec3<f32> {
+  let n4 = vec4<f32>(n, 1.0);
+  let x1 = vec3<f32>(dot(u.u_skySh0, n4), dot(u.u_skySh1, n4), dot(u.u_skySh2, n4));
+  let vB = n.xyzz * n.yzzx;
+  let x2 = vec3<f32>(dot(u.u_skySh3, vB), dot(u.u_skySh4, vB), dot(u.u_skySh5, vB));
+  let vC = n.x * n.x - n.y * n.y;
+  return max(x1 + x2 + u.u_skySh6.rgb * vC, vec3<f32>(0.0));
+}
+
+fn sample_ies_profile(iesWord: f32, fromLight: vec3<f32>, axis: vec3<f32>) -> f32 {
+  if (iesWord < 0.5 || u.u_lightLutParams.w < 0.5 || u.u_lightLutParams.z < 0.5) { return 1.0; }
+  let rowIdx = clamp(floor(iesWord - 0.5), 0.0, u.u_lightLutParams.z - 1.0);
+  let s = max(u.u_lightLutParams.x, 2.0);
+  let totalH = max(u.u_lightLutParams.y, s + 1.0);
+  let width = 2.0 * s;
+  let cosT = clamp(dot(fromLight, normalize(axis)), -1.0, 1.0);
+  let thetaFrac = acos(cosT) / PI;
+  let uu = (thetaFrac * (width - 1.0) + 0.5) / width;
+  let vv = (s + rowIdx + 0.5) / totalH;
+  return max(textureSampleLevel(t_essLut, s_linear_clamp, vec2<f32>(uu, vv), 0.0).r, 0.0);
+}
+
+fn ltc_edge(a: vec3<f32>, b: vec3<f32>) -> f32 {
+  let x = clamp(dot(a, b), -1.0, 1.0);
+  let y = abs(x);
+  let num = 0.8543985 + (0.4965155 + 0.0145206 * y) * y;
+  let den = 3.4175940 + (4.1616724 + y) * y;
+  let v = num / den;
+  let ts = select(0.5 * inverseSqrt(max(1.0 - x * x, 1e-7)) - v, v, x > 0.0);
+  return cross(a, b).z * ts;
+}
+
+fn ltc_quad_form_factor(q0: vec3<f32>, q1: vec3<f32>, q2: vec3<f32>, q3: vec3<f32>, twoSided: bool) -> f32 {
+  var cfg: i32 = 0;
+  if (q0.z > 0.0) { cfg += 1; }
+  if (q1.z > 0.0) { cfg += 2; }
+  if (q2.z > 0.0) { cfg += 4; }
+  if (q3.z > 0.0) { cfg += 8; }
+  if (cfg == 0) { return 0.0; }
+
+  var l0 = q0;
+  var l1 = q1;
+  var l2 = q2;
+  var l3 = q3;
+  var l4 = q3;
+  var n: i32 = 4;
+
+  if (cfg == 1) {
+    n = 3;
+    l1 = -q1.z * q0 + q0.z * q1;
+    l2 = -q3.z * q0 + q0.z * q3;
+  } else if (cfg == 2) {
+    n = 3;
+    l0 = -q0.z * q1 + q1.z * q0;
+    l2 = -q2.z * q1 + q1.z * q2;
+  } else if (cfg == 3) {
+    n = 4;
+    l2 = -q2.z * q1 + q1.z * q2;
+    l3 = -q3.z * q0 + q0.z * q3;
+  } else if (cfg == 4) {
+    n = 3;
+    l0 = -q3.z * q2 + q2.z * q3;
+    l1 = -q1.z * q2 + q2.z * q1;
+  } else if (cfg == 5) {
+    n = 0;
+  } else if (cfg == 6) {
+    n = 4;
+    l0 = -q0.z * q1 + q1.z * q0;
+    l3 = -q3.z * q2 + q2.z * q3;
+  } else if (cfg == 7) {
+    n = 5;
+    l4 = -q3.z * q0 + q0.z * q3;
+    l3 = -q3.z * q2 + q2.z * q3;
+  } else if (cfg == 8) {
+    n = 3;
+    l0 = -q0.z * q3 + q3.z * q0;
+    l1 = -q2.z * q3 + q3.z * q2;
+    l2 = q3;
+  } else if (cfg == 9) {
+    n = 4;
+    l1 = -q1.z * q0 + q0.z * q1;
+    l2 = -q2.z * q3 + q3.z * q2;
+  } else if (cfg == 10) {
+    n = 0;
+  } else if (cfg == 11) {
+    n = 5;
+    l4 = l3;
+    l3 = -q2.z * q3 + q3.z * q2;
+    l2 = -q2.z * q1 + q1.z * q2;
+  } else if (cfg == 12) {
+    n = 4;
+    l1 = -q1.z * q2 + q2.z * q1;
+    l0 = -q0.z * q3 + q3.z * q0;
+  } else if (cfg == 13) {
+    n = 5;
+    l4 = l3;
+    l3 = l2;
+    l2 = -q1.z * q2 + q2.z * q1;
+    l1 = -q1.z * q0 + q0.z * q1;
+  } else if (cfg == 14) {
+    n = 5;
+    l4 = -q0.z * q3 + q3.z * q0;
+    l0 = -q0.z * q1 + q1.z * q0;
+  }
+  if (n < 3) { return 0.0; }
+
+  l0 = normalize(l0);
+  l1 = normalize(l1);
+  l2 = normalize(l2);
+  var sum = ltc_edge(l0, l1) + ltc_edge(l1, l2);
+  if (n == 3) {
+    sum += ltc_edge(l2, l0);
+  } else if (n == 4) {
+    l3 = normalize(l3);
+    sum += ltc_edge(l2, l3) + ltc_edge(l3, l0);
+  } else {
+    l3 = normalize(l3);
+    l4 = normalize(l4);
+    sum += ltc_edge(l2, l3) + ltc_edge(l3, l4) + ltc_edge(l4, l0);
+  }
+  let f = select(max(sum, 0.0), abs(sum), twoSided);
+  return clamp(f, 0.0, 1.0);
+}
+
+fn eval_ltc_quad(
+  x: vec3<f32>, n: vec3<f32>, v: vec3<f32>, center: vec3<f32>, halfR: vec3<f32>, halfU: vec3<f32>,
+  radiance: f32, color: vec3<f32>, f0: vec3<f32>, r: f32, metallic: f32, transmission: f32,
+  twoSided: bool,
+) -> SplitLobes {
+  var out = SplitLobes(vec3<f32>(0.0), vec3<f32>(0.0));
+  let nv = dot(n, v);
+  if (nv <= 0.0 || radiance <= 0.0) { return out; }
+  let lightN = cross(halfR, halfU);
+  if (!twoSided && dot(x - center, lightN) <= 0.0) { return out; }
+
+  let t1Raw = v - n * nv;
+  let t1 = select(
+    normalize(cross(n, select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), abs(n.x) < 0.9))),
+    normalize(t1Raw),
+    dot(t1Raw, t1Raw) > 1e-10,
+  );
+  let t2 = cross(n, t1);
+
+  let p0 = center - halfR - halfU - x;
+  let p1 = center - halfR + halfU - x;
+  let p2 = center + halfR + halfU - x;
+  let p3 = center + halfR - halfU - x;
+
+  let l0 = vec3<f32>(dot(p0, t1), dot(p0, t2), dot(p0, n));
+  let l1 = vec3<f32>(dot(p1, t1), dot(p1, t2), dot(p1, n));
+  let l2 = vec3<f32>(dot(p2, t1), dot(p2, t2), dot(p2, n));
+  let l3 = vec3<f32>(dot(p3, t1), dot(p3, t2), dot(p3, n));
+
+  let hasSpec = u.u_lightLutParams.w > 0.5;
+  var mInv = vec4<f32>(1.0, 0.0, 0.0, 1.0);
+  var amp = vec4<f32>(0.0);
+  if (hasSpec) {
+    let s = max(u.u_lightLutParams.x, 2.0);
+    let totalH = max(u.u_lightLutParams.y, s);
+    let uu = clamp(r, 0.0, 1.0) * (s - 1.0) + 0.5;
+    let vv = (sqrt(max(1.0 - clamp(nv, 0.0, 1.0), 0.0)) * (s - 1.0) + 0.5) / totalH;
+    mInv = textureSampleLevel(t_essLut, s_linear_clamp, vec2<f32>(uu / (2.0 * s), vv), 0.0);
+    amp = textureSampleLevel(t_essLut, s_linear_clamp, vec2<f32>((s + uu) / (2.0 * s), vv), 0.0);
+  }
+  let fv = schlick_f(f0, nv);
+  let diffAlb = (1.0 - fv) * color * (1.0 - metallic) * (1.0 - transmission) * (1.0 - clamp(u_transmissionDiffuse(), 0.0, 1.0));
+  let specScale = f0 * (amp.r - amp.g) + amp.g;
+
+  let passes = select(1, 2, hasSpec);
+  for (var pidx: i32 = 0; pidx < 2; pidx++) {
+    if (pidx >= passes) { break; }
+    let q0 = select(vec3<f32>(mInv.x * l0.x + mInv.y * l0.z, l0.y, mInv.z * l0.x + mInv.w * l0.z), l0, pidx == 0);
+    let q1 = select(vec3<f32>(mInv.x * l1.x + mInv.y * l1.z, l1.y, mInv.z * l1.x + mInv.w * l1.z), l1, pidx == 0);
+    let q2 = select(vec3<f32>(mInv.x * l2.x + mInv.y * l2.z, l2.y, mInv.z * l2.x + mInv.w * l2.z), l2, pidx == 0);
+    let q3 = select(vec3<f32>(mInv.x * l3.x + mInv.y * l3.z, l3.y, mInv.z * l3.x + mInv.w * l3.z), l3, pidx == 0);
+    let ff = ltc_quad_form_factor(q0, q1, q2, q3, select(true, twoSided, pidx == 0));
+    if (pidx == 0) {
+      out.diff = diffAlb * (radiance * ff);
+    } else {
+      out.spec = specScale * (radiance * ff);
+    }
+  }
+  return out;
+}
+
+fn sphere_light_form_factor(cosT: f32, d: f32, radius: f32) -> f32 {
+  let h = d / max(radius, 1e-6);
+  if (cosT * h >= 1.0) {
+    let s = min(radius / d, 1.0);
+    return s * s * max(cosT, 0.0);
+  }
+  if (cosT * h <= -1.0) { return 0.0; }
+  let x = sqrt(max(h * h - 1.0, 0.0));
+  let sinT = sqrt(max(1.0 - cosT * cosT, 0.0));
+  let y = clamp(-x * cosT / max(sinT, 1e-6), -1.0, 1.0);
+  let root = sqrt(max(1.0 - y * y, 0.0));
+  let t1 = cosT * acos(y) - x * sinT * root;
+  let t2 = atan2(sinT * root, max(x, 1e-6));
+  return clamp((t1 / (h * h) + t2) / PI, 0.0, 1.0);
+}
+
+fn multiscatter_scale(f0: vec3<f32>, ess: f32) -> vec3<f32> {
+  let e = clamp(ess, 1e-4, 1.0);
+  return 1.0 + f0 * (1.0 / e - 1.0);
+}
+
+fn range_window(d: f32, range: f32) -> f32 {
+  if (range <= 0.0) { return 1.0; }
+  let x = d / range;
+  let w = clamp(1.0 - x * x * x * x, 0.0, 1.0);
+  return w * w;
+}
+
+fn spot_cone(cosAngle: f32, cosOuter: f32, cosInner: f32) -> f32 {
+  if (cosAngle <= cosOuter) { return 0.0; }
+  let t = clamp((cosAngle - cosOuter) / max(cosInner - cosOuter, 1e-4), 0.0, 1.0);
+  return t * t;
+}
+
+fn projected(lp: vec3<f32>, axis: vec3<f32>, tw: f32, th: f32, blur: f32, x: vec3<f32>) -> vec3<f32> {
+  let right = normalize(cross(axis, vec3<f32>(0.0, 1.0, 0.0)));
+  let up = cross(right, axis);
+  let q = x - lp;
+  let z = dot(q, axis);
+  if (z <= 0.0) { return vec3<f32>(0.0); }
+  let uv = 0.5 + 0.5 * vec2<f32>(dot(q, right) / (z * tw), dot(q, up) / (z * th));
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return vec3<f32>(0.0); }
+  if (blur <= 0.0) { return textureSampleLevel(t_projMap, s_linear_repeat, uv, 0.0).rgb; }
+  let r = vec2<f32>(blur, blur * tw / th);
+  var sum = textureSampleLevel(t_projMap, s_linear_repeat, uv, 0.0).rgb;
+  for (var k: i32 = 0; k < 6; k++) {
+    let a = f32(k) * 1.0471976;
+    let d = vec2<f32>(cos(a), sin(a));
+    sum += textureSampleLevel(t_projMap, s_linear_repeat, uv + d * r * 0.5, 0.0).rgb;
+    sum += textureSampleLevel(t_projMap, s_linear_repeat, uv + vec2<f32>(cos(a + 0.5236), sin(a + 0.5236)) * r, 0.0).rgb;
+  }
+  return sum / 13.0;
+}
+
+fn dielectric_f0(ior: f32) -> f32 {
+  let n = select(1.5, ior, ior > 1.0);
+  let r = (n - 1.0) / (n + 1.0);
+  return r * r;
+}
+
+fn sample_fresnel_lut(cosTheta: f32, filmV: f32) -> vec3<f32> {
+  let sz = vec2<f32>(textureDimensions(t_fresnelLut));
+  let uu = (clamp(cosTheta, 0.0, 1.0) * (sz.x - 1.0) + 0.5) / sz.x;
+  let vv = select(0.5, (clamp(filmV, 0.0, 1.0) * (sz.y - 1.0) + 0.5) / sz.y, sz.y > 1.5);
+  return textureSampleLevel(t_fresnelLut, s_linear_clamp, vec2<f32>(uu, vv), 0.0).rgb;
+}
+
+fn effective_film_v(uv: vec2<f32>, n: vec3<f32>) -> f32 {
+  if (u.u_film.w < -0.5) {
+    let sz = vec2<f32>(textureDimensions(t_heightMap));
+    let ty = (clamp(uv.y, 0.0, 1.0) * (sz.y - 1.0) + 0.5) / sz.y;
+    return clamp(textureSampleLevel(t_heightMap, s_linear_repeat, vec2<f32>(uv.x, ty), 0.0).r, 0.0, 1.0);
+  }
+  var d = u.u_film.y;
+  if (u.u_film.w > 0.0) {
+    let wave = 0.55 * sin(uv.x * 12.56637 + uv.y * 6.28318)
+             + 0.45 * cos(uv.y * 9.42478 - uv.x * 6.28318);
+    let drain = 0.5 * (1.0 - clamp(n.y, -1.0, 1.0));
+    d = max(0.0, d + u.u_film.w * (0.6 * wave + 0.8 * (drain - 0.5)));
+  }
+  let maxD = max(u.u_film.z, 1.0);
+  return clamp(d / maxD, 0.0, 1.0);
+}
+
+fn eval_fresnel(f0: vec3<f32>, cosTheta: f32, filmV: f32) -> vec3<f32> {
+  if (u.u_film.x > 0.5) {
+    return sample_fresnel_lut(cosTheta, filmV);
+  }
+  return schlick_f(f0, cosTheta);
+}
+
+fn diffuse_transmission(albedoT: vec3<f32>, nl: f32) -> vec3<f32> {
+  let back = max(-nl, 0.0);
+  if (back <= 0.0) { return vec3<f32>(0.0); }
+  return clamp(albedoT, vec3<f32>(0.0), vec3<f32>(1.0)) * (back / PI);
+}
+
+fn specular_aa_variance(filteredNormalLen: f32, dndx: vec3<f32>, dndy: vec3<f32>) -> f32 {
+  let l = clamp(filteredNormalLen, 0.01, 1.0);
+  let tok = select(0.0, min((1.0 - l) / l, TOKSVIG_MAX_VARIANCE), filteredNormalLen < 1.0);
+  let d2 = dot(dndx, dndx) + dot(dndy, dndy);
+  let geo = min(2.0 * SPECULAR_AA_VARIANCE * d2, SPECULAR_AA_THRESHOLD);
+  return clamp(tok + geo, 0.0, 1.0);
+}
+
+fn specular_aa_roughness(roughness: f32, variance: f32) -> f32 {
+  let r = clamp(roughness, MIN_ROUGHNESS, 1.0);
+  if (variance <= 0.0) { return r; }
+  let a = r * r;
+  let a2 = clamp(a * a + variance, a * a, 1.0);
+  return clamp(sqrt(sqrt(a2)), r, 1.0);
+}
+
+fn brdf_split(
+  n: vec3<f32>, t: vec3<f32>, b: vec3<f32>, v: vec3<f32>, l: vec3<f32>, color: vec3<f32>,
+  r: f32, a: f32, coatRough: f32, sheenRough: f32, metallic: f32, ior: f32,
+  transmission: f32, ms: vec3<f32>, filmV: f32,
+) -> SplitLobes {
+  var out = SplitLobes(vec3<f32>(0.0), vec3<f32>(0.0));
+  let nv = dot(n, v);
+  let nl = dot(n, l);
+  if (nv <= 0.0 || nl <= 0.0) { return out; }
+  let vl = v + l;
+  let vl2 = dot(vl, vl);
+  if (vl2 < 1e-10) { return out; }
+  let h = vl * inverseSqrt(vl2);
+  let nh = clamp(dot(n, h), 0.0, 1.0);
+  let vh = clamp(dot(v, h), 0.0, 1.0);
+  let df0 = dielectric_f0(ior);
+  let f0 = df0 * (1.0 - metallic) + color * metallic;
+  let F = eval_fresnel(f0, vh, filmV);
+  var dv: f32;
+  if (u.u_coat.z != 0.0) {
+    let ab = aniso_alphas(a, u.u_coat.z);
+    dv = ggx_d_aniso(nh, dot(t, h), dot(b, h), ab.x, ab.y)
+      * smith_v_aniso(nv, nl, dot(t, v), dot(b, v), dot(t, l), dot(b, l), ab.x, ab.y);
+  } else {
+    dv = ggx_d(nh, a) * visibility(nv, nl, a);
+  }
+  let diffuse = color * (1.0 - metallic) * (1.0 - transmission) * (1.0 - clamp(u_transmissionDiffuse(), 0.0, 1.0)) / PI;
+  out.diff = (1.0 - F) * diffuse;
+  out.spec = dv * F * ms;
+
+  let sheen = clamp(u.u_sheen.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
+  let sheenMax = max(sheen.r, max(sheen.g, sheen.b));
+  if (sheenMax > 0.0) {
+    let sr = clamp(sheenRough, MIN_ROUGHNESS, 1.0);
+    let sv = charlie_d(nh, sr) * neubelt_v(nv, nl);
+    let eS = max(sheen_albedo_approx(nv, sr), sheen_albedo_approx(nl, sr));
+    let atten = clamp(1.0 - sheenMax * eS, 0.0, 1.0);
+    out.diff *= atten;
+    out.spec = out.spec * atten + sheen * sv;
+  }
+
+  if (u.u_coat.x > 0.0) {
+    let cc = clearcoat_lobe(nv, nl, nh, vh, u.u_coat.x, coatRough);
+    out.diff *= (1.0 - cc.y);
+    out.spec = out.spec * (1.0 - cc.y) + vec3<f32>(cc.x);
+  }
+  return out;
+}
+
+fn srgb(c_in: vec3<f32>) -> vec3<f32> {
+  let c = clamp(c_in, vec3<f32>(0.0), vec3<f32>(1.0));
+  return mix(c * 12.92, 1.055 * pow(c, vec3<f32>(1.0 / 2.4)) - 0.055, step(vec3<f32>(0.0031308), c));
+}
+
+fn parallax_uv(uv: vec2<f32>, n: vec3<f32>, v: vec3<f32>, tangent: vec4<f32>) -> vec2<f32> {
+  let par = u_parallax();
+  if (par <= 0.0) { return uv; }
+  var t = tangent.xyz - n * dot(n, tangent.xyz);
+  if (dot(t, t) < 1e-12) { return uv; }
+  t = normalize(t);
+  let b = cross(n, t) * select(1.0, -1.0, tangent.w < 0.0);
+  let vts = vec3<f32>(dot(v, t), dot(v, b), max(dot(v, n), 0.25));
+  let maxOff = (vts.xy / vts.z) * par;
+  let dUv = maxOff / f32(POM_STEPS);
+  let dLayer = 1.0 / f32(POM_STEPS);
+  var curLayer = 0.0;
+  var curUv = uv;
+  var curDepth = 1.0 - textureSampleLevel(t_heightMap, s_linear_repeat, curUv, 0.0).r;
+  for (var i: i32 = 0; i < POM_STEPS; i++) {
+    if (curLayer >= curDepth) { break; }
+    curUv -= dUv;
+    curDepth = 1.0 - textureSampleLevel(t_heightMap, s_linear_repeat, curUv, 0.0).r;
+    curLayer += dLayer;
+  }
+  let prevUv = curUv + dUv;
+  let afterDepth = curDepth - curLayer;
+  let beforeDepth = (1.0 - textureSampleLevel(t_heightMap, s_linear_repeat, prevUv, 0.0).r) - (curLayer - dLayer);
+  let denom = afterDepth - beforeDepth;
+  let weight = select(0.0, clamp(afterDepth / denom, 0.0, 1.0), abs(denom) > 1e-5);
+  return mix(curUv, prevUv, weight);
+}
+
+fn snow_hash3(p_in: vec3<f32>) -> vec3<f32> {
+  var p = fract(p_in * vec3<f32>(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.xxy + p.yxx) * p.zyx);
+}
+
+fn snow_glint(worldPos: vec3<f32>, n: vec3<f32>, v: vec3<f32>, l: vec3<f32>, strength: f32) -> f32 {
+  if (strength <= 0.0) { return 0.0; }
+  if (dot(n, l) <= 0.0 || dot(n, v) <= 0.0) { return 0.0; }
+  let h = normalize(v + l);
+  let cell = floor(worldPos * 72.0);
+  let rnd = snow_hash3(cell);
+  let facet = normalize(n + (rnd - 0.5) * 0.72);
+  let align = max(dot(facet, h), 0.0);
+  let sparkle = smoothstep(0.9945, 0.9994, align);
+  let sparse = step(0.45, rnd.x);
+  return sparkle * sparkle * sparse * strength;
+}
+
+fn triplanar_weights(n: vec3<f32>) -> vec3<f32> {
+  let a = abs(n);
+  var w = a * a;
+  w = w * w;
+  let s = w.x + w.y + w.z;
+  return select(vec3<f32>(0.0, 1.0, 0.0), w / s, s > 1e-12);
+}
+
+fn mapped_normal(n: vec3<f32>, uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, tangent: vec4<f32>) -> MappedNorm {
+  let raw = (textureSampleGrad(t_normal, s_linear_repeat, uv, ddx, ddy).xyz * 255.0 - 128.0) / 127.0;
+  let strength = clamp(u.u_uvScale.z, 0.0, 1.0);
+  let outLen = mix(1.0, clamp(length(raw), 0.0, 1.0), strength);
+  let ts = vec3<f32>(raw.xy * u.u_uvScale.z, raw.z);
+  var t = tangent.xyz - n * dot(n, tangent.xyz);
+  if (dot(t, t) < 1e-12) { return MappedNorm(n, outLen); }
+  t = normalize(t);
+  let b = cross(n, t) * select(1.0, -1.0, tangent.w < 0.0);
+  return MappedNorm(normalize(t * ts.x + b * ts.y + n * ts.z), outLen);
+}
+
+// Single-texel fetch from 2D shadow array slot s (converts GL bottom-left row to WebGPU top-left).
+fn fetch_shadow_2d(s: i32, tc: vec2<i32>) -> f32 {
+  let atlasH = i32(textureDimensions(t_shadowMaps).y);
+  return textureLoad(t_shadowMaps, vec2<i32>(tc.x, atlasH - 1 - tc.y), s, 0).r;
+}
+
+// Nearest distance sample from point-light cube shadow slot s (compensates WebGPU render-to-cube Y flip).
+fn sample_shadow_cube(s: i32, d_in: vec3<f32>) -> f32 {
+  let ad = abs(d_in);
+  let d = select(vec3<f32>(d_in.x, -d_in.y, d_in.z), vec3<f32>(d_in.x, d_in.y, -d_in.z), ad.y >= ad.x && ad.y >= ad.z);
+  if (s == 0) { return textureSampleLevel(t_shadowCube0, s_nearest_clamp, d, 0.0).r; }
+  if (s == 1) { return textureSampleLevel(t_shadowCube1, s_nearest_clamp, d, 0.0).r; }
+  if (s == 2) { return textureSampleLevel(t_shadowCube2, s_nearest_clamp, d, 0.0).r; }
+  return textureSampleLevel(t_shadowCube3, s_nearest_clamp, d, 0.0).r;
+}
+
+fn stored_2d(s: i32, mat: mat4x4<f32>, origin: vec2<i32>, dim: i32, q: vec3<f32>) -> f32 {
+  let c = mat * vec4<f32>(q, 1.0);
+  if (c.w <= 0.0) { return NOTHING; }
+  let uv = c.xy / c.w * 0.5 + 0.5;
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return NOTHING; }
+  let tc = clamp(vec2<i32>(floor(uv * f32(dim))), vec2<i32>(0), vec2<i32>(dim - 1)) + origin;
+  return fetch_shadow_2d(s, tc);
+}
+
+fn compare_bilinear_2d(s: i32, uv: vec2<f32>, origin: vec2<i32>, dim: i32, refDist: f32) -> f32 {
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return 1.0; }
+  let p = uv * f32(dim) - 0.5;
+  let i0 = vec2<i32>(floor(p));
+  let f = p - vec2<f32>(i0);
+  let hi = vec2<i32>(dim - 1);
+  let c0 = clamp(i0, vec2<i32>(0), hi) + origin;
+  let c1 = clamp(i0 + vec2<i32>(1), vec2<i32>(0), hi) + origin;
+  let b00 = select(1.0, 0.0, fetch_shadow_2d(s, vec2<i32>(c0.x, c0.y)) < refDist);
+  let b10 = select(1.0, 0.0, fetch_shadow_2d(s, vec2<i32>(c1.x, c0.y)) < refDist);
+  let b01 = select(1.0, 0.0, fetch_shadow_2d(s, vec2<i32>(c0.x, c1.y)) < refDist);
+  let b11 = select(1.0, 0.0, fetch_shadow_2d(s, vec2<i32>(c1.x, c1.y)) < refDist);
+  return mix(mix(b00, b10, f.x), mix(b01, b11, f.x), f.y);
+}
+
+fn compare_bilinear_cube(s: i32, d: vec3<f32>, res: f32, refDist: f32) -> f32 {
+  let ad = abs(d);
+  var fnv: vec3<f32>;
+  var du: vec3<f32>;
+  var dv: vec3<f32>;
+  var uu: f32;
+  var vv: f32;
+  if (ad.x >= ad.y && ad.x >= ad.z) {
+    let ma = max(ad.x, 1e-6);
+    if (d.x >= 0.0) {
+      fnv = vec3<f32>(1.0, 0.0, 0.0); du = vec3<f32>(0.0, 0.0, -1.0); dv = vec3<f32>(0.0, -1.0, 0.0);
+      uu = -d.z / ma; vv = -d.y / ma;
+    } else {
+      fnv = vec3<f32>(-1.0, 0.0, 0.0); du = vec3<f32>(0.0, 0.0, 1.0); dv = vec3<f32>(0.0, -1.0, 0.0);
+      uu = d.z / ma; vv = -d.y / ma;
+    }
+  } else if (ad.y >= ad.x && ad.y >= ad.z) {
+    let ma = max(ad.y, 1e-6);
+    if (d.y >= 0.0) {
+      fnv = vec3<f32>(0.0, 1.0, 0.0); du = vec3<f32>(1.0, 0.0, 0.0); dv = vec3<f32>(0.0, 0.0, 1.0);
+      uu = d.x / ma; vv = d.z / ma;
+    } else {
+      fnv = vec3<f32>(0.0, -1.0, 0.0); du = vec3<f32>(1.0, 0.0, 0.0); dv = vec3<f32>(0.0, 0.0, -1.0);
+      uu = d.x / ma; vv = -d.z / ma;
+    }
+  } else {
+    let ma = max(ad.z, 1e-6);
+    if (d.z >= 0.0) {
+      fnv = vec3<f32>(0.0, 0.0, 1.0); du = vec3<f32>(1.0, 0.0, 0.0); dv = vec3<f32>(0.0, -1.0, 0.0);
+      uu = d.x / ma; vv = -d.y / ma;
+    } else {
+      fnv = vec3<f32>(0.0, 0.0, -1.0); du = vec3<f32>(-1.0, 0.0, 0.0); dv = vec3<f32>(0.0, -1.0, 0.0);
+      uu = -d.x / ma; vv = -d.y / ma;
+    }
+  }
+  let p = (vec2<f32>(uu, vv) * 0.5 + 0.5) * res - 0.5;
+  let i0 = floor(p);
+  let f = p - i0;
+  let invRes = 2.0 / max(res, 1.0);
+  let ndc0 = (i0 + 0.5) * invRes - 1.0;
+  let ndc1 = ndc0 + invRes;
+  let b00 = select(1.0, 0.0, sample_shadow_cube(s, fnv + du * ndc0.x + dv * ndc0.y) < refDist);
+  let b10 = select(1.0, 0.0, sample_shadow_cube(s, fnv + du * ndc1.x + dv * ndc0.y) < refDist);
+  let b01 = select(1.0, 0.0, sample_shadow_cube(s, fnv + du * ndc0.x + dv * ndc1.y) < refDist);
+  let b11 = select(1.0, 0.0, sample_shadow_cube(s, fnv + du * ndc1.x + dv * ndc1.y) < refDist);
+  return mix(mix(b00, b10, f.x), mix(b01, b11, f.x), f.y);
+}
+
+fn slope_of(nl: f32) -> f32 {
+  let c = clamp(nl, 0.05, 1.0);
+  return min(sqrt(1.0 - c * c) / c, MAX_SLOPE);
+}
+
+fn penumbra_width(size: f32, receiver: f32, blocker: f32, sun: bool) -> f32 {
+  let gap = max(receiver - blocker, 0.0);
+  return select(size * gap / max(blocker, NEAR), size * gap, sun);
+}
+
+fn shadow_factor_slice(
+  s: i32, kind: i32, mat: mat4x4<f32>, origin: vec2<i32>, dim: i32, texel: f32, size: f32,
+  x: vec3<f32>, n: vec3<f32>, l: vec3<f32>, lp: vec3<f32>, rot: mat2x2<f32>,
+) -> f32 {
+  let sun = kind == 0;
+  let nl = clamp(dot(n, l), 0.0, 1.0);
+  let sinTheta = sqrt(max(1.0 - nl * nl, 0.0));
+  let nOff = texel * (NORMAL_BIAS_BASE + NORMAL_BIAS_SLOPE * sinTheta);
+  let p = x + n * nOff;
+  let dr = select(length(p - lp), -dot(p, lp), sun);
+  let dr2 = dr * dr;
+  let pDist = dot(p - lp, -n);
+  let bias = texel * (BIAS_CONSTANT + BIAS_SLOPE * slope_of(nl));
+  let follow = 1.0 / max(nl, 1.0 / sqrt(1.0 + MAX_SLOPE * MAX_SLOPE));
+  let ray = -l;
+  let ta = normalize(cross(ray, select(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 1.0, 0.0), abs(ray.y) < 0.99)));
+  let tb = cross(ray, ta);
+
+  let minRadius = MIN_FILTER_TEXELS * texel;
+  let limit = MAX_FILTER_TEXELS * texel;
+  let search = clamp(select(size * 3.0, size * 4.0, sun), minRadius, limit);
+  let maxSearchDelta = MAX_SLOPE * search;
+  let pDistPos = max(pDist, 1e-4);
+  var sum = 0.0;
+  var found = 0.0;
+  for (var i: i32 = 0; i < PCF_TAPS; i++) {
+    let o = rot * POISSON_12[i] * search;
+    let off = ta * o.x + tb * o.y;
+    let d = select(stored_2d(s, mat, origin, dim, p + off), sample_shadow_cube(s, (p + off) - lp), kind == 2);
+    let offN = dot(off, n);
+    let expected = select(
+      clamp(pDistPos * sqrt(dr2 + dot(o, o)) / max(pDistPos - offN, 0.05 * dr), max(dr - maxSearchDelta, NEAR), dr + maxSearchDelta),
+      dr + offN * follow,
+      sun,
+    );
+    if (d < expected - bias) {
+      sum += d;
+      found += 1.0;
+    }
+  }
+  if (found == 0.0) { return 1.0; }
+  let radius = clamp(penumbra_width(size, dr, sum / found, sun), minRadius, limit);
+  let maxPcfDelta = MAX_SLOPE * radius;
+  var lit = 0.0;
+  for (var i: i32 = 0; i < PCF_TAPS; i++) {
+    let o = rot * POISSON_12[i] * radius;
+    let off = ta * o.x + tb * o.y;
+    let offN = dot(off, n);
+    let expected = select(
+      clamp(pDistPos * sqrt(dr2 + dot(o, o)) / max(pDistPos - offN, 0.05 * dr), max(dr - maxPcfDelta, NEAR), dr + maxPcfDelta),
+      dr + offN * follow,
+      sun,
+    );
+    let refDist = expected - bias;
+    if (kind == 2) {
+      lit += compare_bilinear_cube(s, (p + off) - lp, f32(dim), refDist);
+    } else {
+      let c = mat * vec4<f32>(p + off, 1.0);
+      lit += select(compare_bilinear_2d(s, c.xy / c.w * 0.5 + 0.5, origin, dim, refDist), 1.0, c.w <= 0.0);
+    }
+  }
+  return lit / f32(PCF_TAPS);
+}
+
+fn shadow_factor(s: i32, x: vec3<f32>, n: vec3<f32>, l: vec3<f32>, lp_in: vec3<f32>, pos: vec4<f32>) -> f32 {
+  let prm = u.u_shadowParams[s];
+  let kind = i32(prm.z + 0.5);
+  let sun = kind == 0;
+  let lp = select(lp_in, normalize(lp_in), sun);
+  let ignCoord = gl_frag_coord(pos) + 5.588238 * gl_mod(u_shadowFrame(), 16.0);
+  let ang = 6.2831853 * fract(52.9829189 * fract(dot(ignCoord, vec2<f32>(0.06711056, 0.00583715))));
+  let ca = cos(ang);
+  let sa = sin(ang);
+  let rot = mat2x2<f32>(vec2<f32>(ca, sa), vec2<f32>(-sa, ca));
+
+  let cascaded = sun && u.u_shadowCascadeSplits.w > 0.5 && i32(u.u_shadowCascadeSplits.w - 0.5) == s;
+  let q = select(i32(prm.w + 0.5), i32(u.u_shadowCascadeTexels.w + 0.5), cascaded);
+  var baseCascade: i32 = 0;
+  var blendW = 0.0;
+  if (cascaded) {
+    let viewDepth = dot(x - u.u_eye.xyz, u.u_shadowCascadeDir.xyz);
+    let s0 = u.u_shadowCascadeSplits.x;
+    let s1 = u.u_shadowCascadeSplits.y;
+    let cNear = u.u_shadowCascadeDir.w;
+    baseCascade = select(select(2, 1, viewDepth <= s1), 0, viewDepth <= s0);
+    if (baseCascade == 0) {
+      let band = max(0.1 * (s0 - cNear), 0.05);
+      blendW = smoothstep(s0 - band, s0, viewDepth);
+    } else if (baseCascade == 1) {
+      let band = max(0.1 * (s1 - s0), 0.05);
+      blendW = smoothstep(s1 - band, s1, viewDepth);
+    }
+  }
+
+  var vis = 1.0;
+  for (var pidx: i32 = 0; pidx < 2; pidx++) {
+    if (pidx == 1 && blendW <= 0.0) { break; }
+    let ci = select(0, select(baseCascade + 1, baseCascade, pidx == 0), cascaded);
+    var cm = u.u_shadowMat[s];
+    if (cascaded && ci == 1) { cm = u.u_shadowCascadeMat1; }
+    else if (cascaded && ci == 2) { cm = u.u_shadowCascadeMat2; }
+    var co = vec2<i32>(0, 0);
+    if (cascaded && ci == 1) { co = vec2<i32>(q, 0); }
+    else if (cascaded && ci == 2) { co = vec2<i32>(0, q); }
+    var ct = select(prm.x * length(lp - x), prm.x, sun);
+    if (cascaded) {
+      ct = select(select(u.u_shadowCascadeTexels.z, u.u_shadowCascadeTexels.y, ci == 1), u.u_shadowCascadeTexels.x, ci == 0);
+    }
+    let vPass = shadow_factor_slice(s, kind, cm, co, q, ct, prm.y, x, n, l, lp, rot);
+    vis = select(mix(vis, vPass, blendW), vPass, pidx == 0);
+  }
+  return vis;
+}
+
+@fragment
+fn fs_main(in: FsIn) -> FragOut {
+  // Precompute UV & triplanar derivatives in uniform control flow for textureSampleGrad.
+  let baseUv = in.v_uv * u.u_uvScale.xy + u.u_triplanar.xy;
+  let ddx_uv = dpdx(baseUv);
+  let ddy_uv = dpdy(baseUv);
+  let ts = select(1.0, u.u_triplanar.z, u.u_triplanar.z > 0.0);
+  let uvX = in.v_world.zy * ts + u.u_triplanar.xy;
+  let uvY = in.v_world.xz * ts + u.u_triplanar.xy;
+  let uvZ = in.v_world.xy * ts + u.u_triplanar.xy;
+  let ddx_x = dpdx(uvX); let ddy_x = dpdy(uvX);
+  let ddx_y = dpdx(uvY); let ddy_y = dpdy(uvY);
+  let ddx_z = dpdx(uvZ); let ddy_z = dpdy(uvZ);
+
+  var n = normalize(in.v_normal);
+  let v = normalize(u.u_eye.xyz - in.v_world);
+  if (dot(n, v) < 0.0) { n = -n; }
+
+  var texAlb = vec3<f32>(0.0);
+  var mr = vec4<f32>(0.0);
+  var normalLen = 1.0;
+
+  if (u.u_triplanar.w > 0.5) {
+    let tw = triplanar_weights(n);
+    var triN = vec3<f32>(0.0);
+    let strength = clamp(u.u_uvScale.z, 0.0, 1.0);
+    var triLen = 0.0;
+    if (tw.x > 0.005) {
+      texAlb += textureSampleGrad(t_albedo, s_linear_repeat, uvX, ddx_x, ddy_x).rgb * tw.x;
+      mr += textureSampleGrad(t_metalRough, s_linear_repeat, uvX, ddx_x, ddy_x) * tw.x;
+      let rawX = (textureSampleGrad(t_normal, s_linear_repeat, uvX, ddx_x, ddy_x).xyz * 255.0 - 128.0) / 127.0;
+      triLen += mix(1.0, clamp(length(rawX), 0.0, 1.0), strength) * tw.x;
+      let nx = vec3<f32>(rawX.xy * u.u_uvScale.z, rawX.z);
+      triN += normalize(vec3<f32>(n.x, n.y + nx.y, n.z + nx.x)) * tw.x;
+    }
+    if (tw.y > 0.005) {
+      texAlb += textureSampleGrad(t_albedo, s_linear_repeat, uvY, ddx_y, ddy_y).rgb * tw.y;
+      mr += textureSampleGrad(t_metalRough, s_linear_repeat, uvY, ddx_y, ddy_y) * tw.y;
+      let rawY = (textureSampleGrad(t_normal, s_linear_repeat, uvY, ddx_y, ddy_y).xyz * 255.0 - 128.0) / 127.0;
+      triLen += mix(1.0, clamp(length(rawY), 0.0, 1.0), strength) * tw.y;
+      let ny = vec3<f32>(rawY.xy * u.u_uvScale.z, rawY.z);
+      triN += normalize(vec3<f32>(n.x + ny.x, n.y, n.z + ny.y)) * tw.y;
+    }
+    if (tw.z > 0.005) {
+      texAlb += textureSampleGrad(t_albedo, s_linear_repeat, uvZ, ddx_z, ddy_z).rgb * tw.z;
+      mr += textureSampleGrad(t_metalRough, s_linear_repeat, uvZ, ddx_z, ddy_z) * tw.z;
+      let rawZ = (textureSampleGrad(t_normal, s_linear_repeat, uvZ, ddx_z, ddy_z).xyz * 255.0 - 128.0) / 127.0;
+      triLen += mix(1.0, clamp(length(rawZ), 0.0, 1.0), strength) * tw.z;
+      let nz = vec3<f32>(rawZ.xy * u.u_uvScale.z, rawZ.z);
+      triN += normalize(vec3<f32>(n.x + nz.x, n.y + nz.y, n.z)) * tw.z;
+    }
+    normalLen = select(1.0, triLen, triLen > 0.0);
+    if (dot(triN, triN) > 1e-12) {
+      let triNLen = length(triN);
+      normalLen *= clamp(triNLen, 0.0, 1.0);
+      n = triN / triNLen;
+    }
+  } else {
+    let uv = parallax_uv(baseUv, n, v, in.v_tangent);
+    let mn = mapped_normal(n, uv, ddx_uv, ddy_uv, in.v_tangent);
+    n = mn.n;
+    normalLen = mn.len;
+    texAlb = textureSampleGrad(t_albedo, s_linear_repeat, uv, ddx_uv, ddy_uv).rgb;
+    mr = textureSampleGrad(t_metalRough, s_linear_repeat, uv, ddx_uv, ddy_uv);
+  }
+
+  let aaVar = specular_aa_variance(normalLen, dpdx(n), dpdy(n));
+
+  var t = in.v_tangent.xyz - n * dot(n, in.v_tangent.xyz);
+  if (dot(t, t) < 1e-12) {
+    let helper = select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), abs(n.x) < 0.9);
+    t = normalize(cross(n, helper));
+  } else {
+    t = normalize(t);
+  }
+  var b = cross(n, t) * select(1.0, -1.0, in.v_tangent.w < 0.0);
+  if (u.u_coat.w != 0.0) {
+    let cr = cos(u.u_coat.w);
+    let sr = sin(u.u_coat.w);
+    let tr = t * cr + b * sr;
+    b = b * cr - t * sr;
+    t = tr;
+  }
+
+  var color = u.u_color.rgb * in.v_tint.rgb * texAlb;
+  let ao = select(mr.r, 1.0, u.u_snow.x > 0.0 && u.u_snow.w > 0.5);
+  var r = specular_aa_roughness(u.u_surface.x * mr.g, aaVar);
+  var a = r * r;
+  let coatRough = specular_aa_roughness(u.u_coat.y, aaVar);
+  let sheenRough = specular_aa_roughness(u.u_sheen.w, aaVar);
+  var metallic = clamp(u.u_surface.y * mr.b, 0.0, 1.0);
+  var transmission = clamp(u.u_surface.z, 0.0, 1.0);
+  var ior = select(1.5, u.u_surface.w, u.u_surface.w > 0.0);
+
+  var snowCov = 0.0;
+  if (u.u_snow.x > 0.0) {
+    let mask = select(1.0, mr.r, u.u_snow.w > 0.5);
+    snowCov = clamp(u.u_snow.x * mask, 0.0, 1.0);
+    if (snowCov > 0.0) {
+      let sAlb = clamp(u.u_snow.y, 0.45, 0.95);
+      let snowColor = vec3<f32>(sAlb * 0.96, sAlb * 0.99, min(sAlb * 1.03, 0.97));
+      let snowRough = mix(0.68, 0.84, clamp((sAlb - 0.50) / 0.35, 0.0, 1.0));
+      color = mix(color, snowColor, snowCov);
+      r = mix(r, snowRough, snowCov);
+      a = r * r;
+      metallic = mix(metallic, 0.0, snowCov);
+      transmission = mix(transmission, 0.0, snowCov);
+      ior = mix(ior, 1.309, snowCov);
+    }
+  }
+
+  let df0 = dielectric_f0(ior);
+  let f0 = df0 * (1.0 - metallic) + color * metallic;
+  let nv = clamp(dot(n, v), 0.0, 1.0);
+  let filmV = effective_film_v(in.v_uv, n);
+  let ms = select(vec3<f32>(1.0), multiscatter_scale(f0, sample_ess_lut(nv, r)), u.u_uvScale.w > 0.5);
+  let fv = eval_fresnel(f0, nv, filmV);
+
+  let baked = u.u_bakedParams.x > 0.5;
+  let bakedUseLm = baked && u.u_bakedParams.y > 0.5 && in.v_uv2.x >= 0.0;
+  let probed = !baked && probe_covers(in.v_world);
+  let useSkyIbl = !baked && u.u_skySh6.w > 0.5 && (!probed || u.u_skyIblParams.w > 0.5);
+  let ambVal = u_ambient();
+  var irradiance: vec3<f32>;
+  if (baked) {
+    if (bakedUseLm) {
+      irradiance = baked_lightmap_irradiance(in.v_uv2);
+    } else if (u.u_bakedBoxMin.w > 0.5) {
+      irradiance = baked_volume_irradiance(in.v_world, n);
+    } else {
+      irradiance = vec3<f32>(ambVal);
+    }
+  } else if (probed && u.u_skyIblParams.w < 0.5) {
+    irradiance = probe_irradiance(in.v_world, n);
+  } else if (useSkyIbl) {
+    irradiance = sky_sh_irradiance(n);
+  } else {
+    irradiance = vec3<f32>(ambVal);
+  }
+
+  var spec: vec3<f32>;
+  var coatFc = 0.0;
+  var diffF = fv;
+  if (baked || probed || useSkyIbl) {
+    let baseSpec = select(
+      env_brdf(f0, r, nv),
+      clamp(fv * env_brdf(vec3<f32>(1.0), r, nv), vec3<f32>(0.0), vec3<f32>(1.0)),
+      u.u_film.x > 0.5,
+    );
+    diffF = baseSpec;
+    if (u.u_coat.x > 0.0) {
+      let c = clamp(u.u_coat.x, 0.0, 1.0);
+      let coatSpec = env_brdf(vec3<f32>(DIELECTRIC_F0), coatRough, nv).x * c;
+      coatFc = schlick_f(vec3<f32>(DIELECTRIC_F0), nv).x * c;
+      spec = clamp(baseSpec * (1.0 - coatFc) + vec3<f32>(coatSpec), vec3<f32>(0.0), vec3<f32>(1.0));
+    } else {
+      spec = baseSpec;
+    }
+    spec = clamp(spec * ms, vec3<f32>(0.0), vec3<f32>(1.0));
+  } else {
+    spec = fv;
+  }
+
+  var diffuseIndirect = (1.0 - diffF) * color * (1.0 - metallic) * (1.0 - transmission) * irradiance * ao / PI;
+  if (snowCov > 0.0) {
+    diffuseIndirect += vec3<f32>(0.07, 0.13, 0.22) * color * snowCov * irradiance * ao / PI;
+  }
+
+  let sheenColor = clamp(u.u_sheen.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
+  let sheenMax = max(sheenColor.r, max(sheenColor.g, sheenColor.b));
+  if (sheenMax > 0.0) {
+    let sr = clamp(sheenRough, MIN_ROUGHNESS, 1.0);
+    let eS = select(sheen_albedo_approx(nv, sr), charlie_directional_albedo(nv, sr), baked);
+    let atten = clamp(1.0 - sheenMax * eS, 0.0, 1.0);
+    diffuseIndirect = diffuseIndirect * atten + sheenColor * eS * irradiance / PI;
+    spec *= atten;
+  }
+  if (!baked && !probed && !useSkyIbl && u.u_coat.x > 0.0) {
+    coatFc = schlick_f(vec3<f32>(DIELECTRIC_F0), nv).x * clamp(u.u_coat.x, 0.0, 1.0);
+    spec = spec * (1.0 - coatFc) + vec3<f32>(coatFc);
+  }
+  if (coatFc > 0.0) {
+    diffuseIndirect *= (1.0 - coatFc);
+  }
+
+  let isSss = u.u_subsurface.w != 0.0 && u.u_color.a >= 1.0;
+  let split = !isSss && u.u_gi.x > 0.5 && u.u_color.a >= 1.0;
+  var specEnv = irradiance / PI;
+  if (baked && !split) {
+    specEnv = mix(baked_reflection(in.v_world, reflect(-v, n), r), irradiance / PI, r * r * (1.0 - metallic));
+  }
+  let specIndirect = spec * mix(1.0, ao, 0.5) * specEnv;
+  var nits = select(select(diffuseIndirect + specIndirect, specIndirect, isSss), vec3<f32>(0.0), split);
+  var sssDiffNits = select(vec3<f32>(0.0), diffuseIndirect, isSss);
+
+  let frontDist = length(in.v_world - u.u_eye.xyz);
+  var thinT = vec3<f32>(0.0);
+  if (isSss) {
+    let backDist = textureLoad(t_fresnelLut, vec2<i32>(in.pos.xy), 0).r;
+    var thick = select(max(backDist - frontDist, 0.002), u.u_subsurface.w, u.u_subsurface.w > 0.0);
+    if (u.u_subsurface.w < 0.0 && backDist <= frontDist) {
+      thick = 0.05;
+    }
+    let sssD = max(u.u_subsurface.xyz, vec3<f32>(1e-5));
+    thinT = 0.25 * exp(-thick / sssD) + 0.75 * exp(-thick / (3.0 * sssD));
+  }
+
+  let lcCount = u_lightCount();
+  let transDiffVal = u_transmissionDiffuse();
+  for (var i: i32 = 0; i < MAX_LIGHTS; i++) {
+    if (i >= lcCount) { break; }
+    let p = u.u_lights[i * 4];
+    let c = u.u_lights[i * 4 + 1];
+    let s = u.u_lights[i * 4 + 2];
+    let k = u.u_lights[i * 4 + 3];
+    let lightKind = i32(p.w + 0.5);
+    let slot = i32(k.z + 0.5) - 1;
+    var tint = c.rgb;
+
+    let toLight = p.xyz - in.v_world;
+    let d2 = max(dot(toLight, toLight), 1e-8);
+    let d = sqrt(d2);
+    let lCenter = select(toLight / d, normalize(p.xyz), lightKind == 0);
+
+    let wantShadow = slot >= 0 && (lightKind >= 4 || dot(n, lCenter) > 0.0);
+    let shadowVis = select(1.0, shadow_factor(slot, in.v_world, n, lCenter, p.xyz, in.pos), wantShadow);
+
+    if (lightKind == 5 || lightKind == 6) {
+      var atten = range_window(d, s.w) * shadowVis;
+      if (atten <= 0.0) { continue; }
+      if (k.w > 0.5) {
+        atten *= sample_ies_profile(k.w, -lCenter, vec3<f32>(0.0, -1.0, 0.0));
+      }
+      var halfR: vec3<f32>;
+      var halfU: vec3<f32>;
+      let twoSided = (lightKind == 5);
+      if (lightKind == 5) {
+        let dir = normalize(s.xyz);
+        let sideRaw = cross(dir, in.v_world - p.xyz);
+        let side = select(
+          normalize(cross(dir, select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), abs(dir.x) < 0.9))),
+          normalize(sideRaw),
+          dot(sideRaw, sideRaw) > 1e-10,
+        );
+        halfR = dir * max(k.x, 1e-4);
+        halfU = side * max(k.y, 1e-4);
+      } else {
+        let halfW = max(length(s.xyz), 1e-4);
+        let rDir = s.xyz / halfW;
+        let b1 = normalize(cross(rDir, select(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 1.0, 0.0), abs(rDir.y) < 0.99)));
+        let b2 = cross(rDir, b1);
+        let uDir = b1 * cos(k.x) + b2 * sin(k.x);
+        halfR = rDir * halfW;
+        halfU = uDir * max(k.y, 1e-4);
+      }
+      let ltc = eval_ltc_quad(in.v_world, n, v, p.xyz, halfR, halfU, c.w * atten, color, f0, r, metallic, transmission, twoSided);
+      if (isSss) {
+        sssDiffNits += ltc.diff * tint;
+        nits += ltc.spec * tint;
+      } else {
+        nits += (ltc.diff + ltc.spec) * tint;
+      }
+      continue;
+    }
+
+    var l = lCenter;
+    var aEff = a;
+    var eDiff: f32;
+    var eSpec: f32;
+    var eBack: f32;
+    if (lightKind == 4) {
+      let radius = max(k.x, 1e-4);
+      let iesMul = select(1.0, sample_ies_profile(k.w, -lCenter, s.xyz), k.w > 0.5);
+      let rw = range_window(d, s.w) * iesMul;
+      let ff = sphere_light_form_factor(dot(n, lCenter), d, radius);
+      eBack = (c.w / d2) * rw;
+      eDiff = (c.w / (radius * radius)) * ff * rw * shadowVis;
+      let refl = reflect(-v, n);
+      let centerToRay = dot(toLight, refl) * refl - toLight;
+      let ctrLen = length(centerToRay);
+      let closest = toLight + select(vec3<f32>(0.0), centerToRay * clamp(radius / ctrLen, 0.0, 1.0), ctrLen > 1e-6);
+      l = normalize(closest);
+      aEff = clamp(a + radius / (2.0 * d), a, 1.0);
+      let normRatio = a / aEff;
+      eSpec = eBack * shadowVis * max(dot(n, l), 0.0) * (normRatio * normRatio);
+    } else {
+      if (lightKind == 0) {
+        eBack = c.w;
+        if (u.u_cloudShadow.w > 0.5) {
+          let cuv = (in.v_world.xz - u.u_cloudShadow.xy) * u.u_cloudShadow.z + 0.5;
+          if (cuv.x >= 0.0 && cuv.y >= 0.0 && cuv.x <= 1.0 && cuv.y <= 1.0) {
+            eBack *= textureSampleLevel(t_projMap, s_linear_clamp, cuv, 0.0).r;
+          }
+        }
+      } else {
+        eBack = c.w / d2 * range_window(d, s.w);
+        if (lightKind == 3) { tint *= projected(p.xyz, s.xyz, k.x, k.y, k.w, in.v_world); }
+        else if (lightKind == 2) { eBack *= spot_cone(dot(-l, s.xyz), k.x, k.y); }
+        if (lightKind <= 2 && k.w > 0.5) {
+          let iesAxis = select(vec3<f32>(0.0, -1.0, 0.0), s.xyz, length(s.xyz) > 0.5);
+          eBack *= sample_ies_profile(k.w, -l, iesAxis);
+        }
+      }
+      eDiff = eBack * max(dot(n, l), 0.0) * shadowVis;
+      eSpec = eDiff;
+    }
+
+    let lobes = brdf_split(n, t, b, v, l, color, r, aEff, coatRough, sheenRough, metallic, ior, transmission, ms, filmV);
+    var dLobe = lobes.diff;
+    let sLobe = lobes.spec;
+    if (lightKind == 4) {
+      dLobe = (1.0 - fv) * color * (1.0 - metallic) * (1.0 - transmission) * (1.0 - clamp(transDiffVal, 0.0, 1.0)) / PI;
+    }
+    if (isSss) {
+      sssDiffNits += dLobe * eDiff * tint;
+      nits += sLobe * eSpec * tint;
+      let backH = normalize(l + n * 0.35);
+      let viewBack = pow(clamp(dot(v, -backH), 0.0, 1.0), 3.0);
+      let wrapBack = clamp(dot(-n, l) * 0.5 + 0.5, 0.0, 1.0);
+      let transTerm = 0.55 * viewBack + 0.35 * wrapBack;
+      sssDiffNits += color * (1.0 - metallic) * thinT * transTerm * eBack * tint / PI;
+    } else {
+      nits += (dLobe * eDiff + sLobe * eSpec) * tint;
+      if (transDiffVal > 0.0) {
+        let td = clamp(transDiffVal, 0.0, 1.0);
+        let albedoT = color * (1.0 - metallic) * td;
+        nits += diffuse_transmission(albedoT, dot(n, l)) * eBack * tint;
+      }
+    }
+    if (snowCov > 0.0) {
+      let nlRaw = dot(n, l);
+      let wrap = max(clamp((nlRaw + 0.35) / 1.35, 0.0, 1.0) - max(nlRaw, 0.0), 0.0);
+      nits += vec3<f32>(0.14, 0.22, 0.32) * color * snowCov * wrap * eBack * shadowVis * tint / PI;
+      let glint = snow_glint(in.v_world, n, v, l, snowCov * u.u_snow.z);
+      if (glint > 0.0) {
+        nits += vec3<f32>(1.0, 1.02, 1.08) * glint * 18.0 * eSpec * tint;
+      }
+    }
+  }
+
+  let expVal = u_exposure();
+  let glow = color * u_emissive();
+  let light = nits * expVal + glow;
+  var out: FragOut;
+  if (isSss) {
+    out.o_color = vec4<f32>(light, u.u_color.a);
+    out.o_emissive = vec4<f32>(glow, 1.0);
+    out.o_surface = vec4<f32>(sssDiffNits * expVal, 1.0);
+    out.o_indirect = vec4<f32>(u.u_subsurface.xyz, frontDist);
+  } else {
+    let hdrOut = min(light, vec3<f32>(60000.0));
+    out.o_color = vec4<f32>(select(srgb(light), hdrOut, u_linearOut() > 0.5), u.u_color.a);
+    out.o_emissive = vec4<f32>(min(glow, vec3<f32>(60000.0)), 1.0);
+    out.o_surface = select(vec4<f32>(0.0), vec4<f32>(spec, r), split);
+    out.o_indirect = select(vec4<f32>(0.0), vec4<f32>(diffuseIndirect * expVal, 1.0), split);
+  }
+  return out;
+}

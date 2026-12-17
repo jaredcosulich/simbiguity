@@ -1,0 +1,337 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import {
+  CommandBufferError,
+  MAGIC,
+  NO_TEXTURE,
+  SCREEN,
+  TARGET_COLOR,
+  TARGET_GI_SCENE,
+  TARGET_SCENE,
+  TARGET_SHADOW,
+  TARGET_SHADOW_CUBE,
+  VERSION,
+} from "./command-decode.js";
+import { PROGRAMS } from "./webgl2-executor.js";
+import {
+  PROGRAM_LAYOUT_FAMILY,
+  WGPU_PASS_PROGRAMS,
+  WGSL_PROGRAMS,
+  buildPipelineKey,
+  createPipelineLayouts,
+  getOrCompileModule,
+  getOrCreatePipeline,
+  vertexBuffersForKind,
+} from "./wgpu-pipelines.js";
+import {
+  createNeutralResources,
+  createSharedSamplers,
+  createWgpuMesh,
+  createWgpuTarget,
+  createWgpuTexture,
+  deleteWgpuTarget,
+  destroyWgpuMesh,
+  updateWgpuMesh,
+  uploadWgpuFloat2d,
+  uploadWgpuFloat2dArray,
+  uploadWgpuGradingLut3d,
+  uploadWgpuPacked2d,
+  uploadWgpuVolume,
+} from "./wgpu-resources.js";
+import { buildGroup1BindGroup, recordWgpuDraw } from "./wgpu-bindgroups.js";
+import {
+  computeWgpuViewport,
+  countFrameRequirements,
+  dispatchWgpuCommand,
+  ensureFrameSlabs,
+  flushFrameEncoder,
+  resetWgpuFrameState,
+} from "./wgpu-dispatch.js";
+import { WebGPUExecutor, loadWgslSources } from "./webgpu-executor.js";
+
+function installMockGpuGlobals() {
+  globalThis.GPUBufferUsage = {
+    MAP_READ: 0x0001,
+    COPY_SRC: 0x0004,
+    COPY_DST: 0x0008,
+    INDEX: 0x0010,
+    VERTEX: 0x0020,
+    UNIFORM: 0x0040,
+    STORAGE: 0x0080,
+    QUERY_RESOLVE: 0x0200,
+  };
+  globalThis.GPUTextureUsage = {
+    COPY_SRC: 0x01,
+    COPY_DST: 0x02,
+    TEXTURE_BINDING: 0x04,
+    RENDER_ATTACHMENT: 0x10,
+  };
+  globalThis.GPUShaderStage = { VERTEX: 1, FRAGMENT: 2, COMPUTE: 4 };
+  globalThis.GPUMapMode = { READ: 1, WRITE: 2 };
+}
+
+function makeMockWebGpuEnv() {
+  installMockGpuGlobals();
+  const log = [];
+  const device = {
+    features: new Set(),
+    queue: {
+      writeBuffer(buf, off, data) { log.push({ op: "writeBuffer", buf, off, len: data.byteLength }); },
+      writeTexture(dst, data, layout, size) { log.push({ op: "writeTexture", dst, size }); },
+      submit(cmds) { log.push({ op: "submit", count: cmds.length }); },
+      async onSubmittedWorkDone() {},
+    },
+    createBindGroupLayout(desc) { return { kind: "bgl", desc }; },
+    createPipelineLayout(desc) { return { kind: "pl", desc }; },
+    createSampler(desc) { return { kind: "sampler", desc }; },
+    createBuffer(desc) { return { kind: "buffer", desc, destroy() { log.push({ op: "destroyBuffer", label: desc.label }); } }; },
+    createTexture(desc) {
+      return {
+        kind: "texture",
+        desc,
+        createView(vdesc) { return { kind: "view", desc, vdesc }; },
+        destroy() { log.push({ op: "destroyTexture", format: desc.format }); },
+      };
+    },
+    createShaderModule(desc) {
+      log.push({ op: "shaderModule", label: desc.label });
+      return {
+        kind: "module",
+        desc,
+        async getCompilationInfo() { return { messages: [] }; },
+      };
+    },
+    createRenderPipeline(desc) {
+      log.push({ op: "pipeline", label: desc.label, targets: desc.fragment.targets.length, cull: desc.primitive.cullMode });
+      return { kind: "pipeline", desc };
+    },
+    createBindGroup(desc) { return { kind: "bg", desc }; },
+    createCommandEncoder() {
+      return {
+        beginRenderPass(desc) {
+          log.push({ op: "beginPass", loadOp: desc.colorAttachments[0].loadOp, attachments: desc.colorAttachments.length });
+          return {
+            setPipeline(p) { log.push({ op: "setPipeline", label: p.desc.label }); },
+            setViewport(x, y, w, h) { log.push({ op: "setViewport", x, y, w, h }); },
+            setBindGroup(i, bg, dyn) { log.push({ op: "setBindGroup", i, dyn }); },
+            setVertexBuffer(s, b, o = 0) { log.push({ op: "setVertexBuffer", s, o }); },
+            setIndexBuffer(b, fmt) { log.push({ op: "setIndexBuffer", fmt }); },
+            draw(v) { log.push({ op: "draw", v }); },
+            drawIndexed(c, i, f) { log.push({ op: "drawIndexed", c, i, f }); },
+            end() { log.push({ op: "endPass" }); },
+          };
+        },
+        finish() { return { kind: "cmdbuf" }; },
+      };
+    },
+  };
+  const context = {
+    configured: null,
+    configure(cfg) { this.configured = cfg; },
+    getCurrentTexture() { return { createView() { return { kind: "screenView" }; } }; },
+  };
+  const canvas = {
+    width: 320,
+    height: 200,
+    getContext(kind) { return kind === "webgpu" ? context : null; },
+  };
+  const sources = Object.fromEntries(
+    [...new Set(WGSL_PROGRAMS.flat())].map((name) => [name, "// mock wgsl"]),
+  );
+  return { log, device, context, canvas, sources };
+}
+
+function encodeCommands(cmds) {
+  const words = [MAGIC, VERSION];
+  const f32 = new Float32Array(1);
+  const u32 = new Uint32Array(f32.buffer);
+  const fword = (v) => { f32[0] = v; return u32[0]; };
+  for (const [op, payload] of cmds) {
+    words.push((op & 0xff) | (payload.length << 8));
+    for (const w of payload) words.push(typeof w === "number" ? w : fword(w.f));
+  }
+  return new Uint32Array(words);
+}
+
+describe("WebGPU program registry and pipeline helpers", () => {
+  // Verifies WGSL_PROGRAMS mirrors every WebGL2 PROGRAMS slot and pass set 1-to-1.
+  it("matches all 30 WebGL2 program ids and layout families", () => {
+    assert.equal(WGSL_PROGRAMS.length, PROGRAMS.length);
+    assert.equal(PROGRAM_LAYOUT_FAMILY.length, PROGRAMS.length);
+    assert.equal(WGPU_PASS_PROGRAMS.has(5), true);
+    assert.equal(WGPU_PASS_PROGRAMS.has(7), true);
+    assert.equal(WGPU_PASS_PROGRAMS.has(4), false);
+    assert.equal(vertexBuffersForKind("fullscreen").length, 0);
+    assert.equal(vertexBuffersForKind("mesh").length, 3);
+    assert.equal(vertexBuffersForKind("instanced_xform").length, 3);
+    assert.notEqual(
+      buildPipelineKey(4, "rgba16float", 4, true, 0, true, true, 0),
+      buildPipelineKey(4, "rgba16float", 4, true, 1, true, false, 2),
+    );
+  });
+
+  // Verifies computeWgpuViewport flips OpenGL bottom-left Y coordinates to WebGPU top-left Y.
+  it("flips OpenGL viewport Y to WebGPU top-left coordinates", () => {
+    assert.deepEqual(
+      computeWgpuViewport({ x: 0, y: 0, width: 512, height: 512 }, 1024, 1024),
+      { x: 0, y: 512, width: 512, height: 512 },
+    );
+    assert.deepEqual(
+      computeWgpuViewport({ x: 512, y: 512, width: 512, height: 512 }, 1024, 1024),
+      { x: 512, y: 0, width: 512, height: 512 },
+    );
+    assert.deepEqual(
+      countFrameRequirements([{ op: "draw" }, { op: "instanced", offsets: new Float32Array(6) }, { op: "pass" }]),
+      { draws: 3, instanceFloats: 16 },
+    );
+  });
+});
+
+describe("WebGPUExecutor command replay", () => {
+  // Verifies WebGPUExecutor uploads meshes, textures, volumes, creates targets, and replays a multi-pass frame.
+  it("replays shadow scene and fullscreen tonemap commands onto mock WebGPU device", async () => {
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    assert.equal(exec.backend, "webgpu");
+    assert.equal(exec.supportsHdr, true);
+    assert.equal(exec.hasMesh(0), false);
+    exec.uploadMesh(0, new Float32Array(18), new Uint32Array([0, 1, 2]));
+    assert.equal(exec.hasMesh(0), true);
+    exec.uploadTexture(1, 2, 2, new Uint8Array(16), true);
+    exec.uploadVolume(2, 2, 2, 2, new Uint8Array(8), false);
+    assert.equal(exec.lastGpuMs(), null);
+
+    const words = encodeCommands([
+      [15, [0, 320, 200, TARGET_GI_SCENE]],
+      [15, [1, 128, 128, TARGET_SHADOW]],
+      [15, [2, 64, 64, TARGET_SHADOW_CUBE]],
+      [15, [3, 160, 100, TARGET_COLOR]],
+      [15, [4, 320, 200, TARGET_SCENE]],
+      [37, [1, 0]],
+      [1, [{ f: 1e30 }, { f: 0 }, { f: 0 }, { f: 1 }]],
+      [2, [128, 128]],
+      [3, [8]],
+      [7, [0]],
+      [8, [3, 0]],
+      [19, [2, 2]],
+      [1, [{ f: 1e30 }, { f: 0 }, { f: 0 }, { f: 1 }]],
+      [16, [0]],
+      [1, [{ f: 0.1 }, { f: 0.2 }, { f: 0.3 }, { f: 1 }]],
+      [2, [320, 200]],
+      [11, [1, 1]],
+      [25, [0]],
+      [3, [4]],
+      [14, [1, NO_TEXTURE, NO_TEXTURE]],
+      [20, [0, 1]],
+      [20, [1, 2]],
+      [7, [0]],
+      [8, [3, 0]],
+      [16, [SCREEN]],
+      [1, [{ f: 0 }, { f: 0 }, { f: 0 }, { f: 1 }]],
+      [17, [0, 0, 0]],
+      [17, [1, 3, 0]],
+      [3, [7]],
+      [18, [7]],
+    ]);
+    exec.execute(words);
+    assert.ok(env.log.some((e) => e.op === "drawIndexed" && e.c === 3));
+    assert.ok(env.log.some((e) => e.op === "draw" && e.v === 3));
+    assert.ok(env.log.some((e) => e.op === "submit"));
+    const done = await exec.executePaced(words);
+    assert.equal(done, true);
+    exec.destroy();
+  });
+
+  // Verifies WebGPUExecutor rejects invalid meshes, targets, and mismatched fullscreen pass ids with CommandBufferError.
+  it("throws CommandBufferError on missing mesh target or mismatched pass id", async () => {
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    assert.throws(() => exec.execute(encodeCommands([[7, [99]]])), CommandBufferError);
+    assert.throws(() => exec.execute(encodeCommands([[16, [77]]])), CommandBufferError);
+    assert.throws(() => exec.execute(encodeCommands([[3, [4]], [18, [7]]])), CommandBufferError);
+    assert.throws(() => exec.execute(encodeCommands([[3, [4]], [18, [4]]])), CommandBufferError);
+    exec.destroy();
+  });
+
+  // Verifies all exported WebGPU resource, pipeline, bind-group, dispatch, and shader-loader helpers directly.
+  it("exercises direct resource pipeline bindgroup dispatch and shader loader helpers", async () => {
+    const env = makeMockWebGpuEnv();
+    const fetched = await loadWgslSources({
+      shaderBaseUrl: "http://127.0.0.1/js/webgpu-executor.js",
+      fetchImpl: async () => ({ ok: true, text: async () => "// wgsl" }),
+    });
+    assert.equal(Object.keys(fetched).length, new Set(WGSL_PROGRAMS.flat()).size);
+
+    const samplers = createSharedSamplers(env.device);
+    const layouts = createPipelineLayouts(env.device);
+    const neutral = createNeutralResources(env.device);
+    assert.ok(samplers.linearRepeat && layouts.group0Layout && neutral.shadowArray);
+
+    const mesh = createWgpuMesh(env.device, new Float32Array(18), new Uint32Array([0, 1, 2]));
+    assert.equal(updateWgpuMesh(env.device, mesh, new Float32Array(18)), true);
+    assert.equal(updateWgpuMesh(env.device, mesh, new Float32Array(6)), false);
+    destroyWgpuMesh(mesh);
+
+    const tex = createWgpuTexture(env.device, 2, 2, new Uint8Array(16), false);
+    const vol = uploadWgpuVolume(env.device, 2, 2, 2, new Uint8Array(8));
+    const f2d = uploadWgpuFloat2d(env.device, 2, 2, new Float32Array(16));
+    const f2da = uploadWgpuFloat2dArray(env.device, 2, 2, 2, new Float32Array(32));
+    const p2d = uploadWgpuPacked2d(env.device, 2, 2, new Uint32Array(4));
+    const lut = uploadWgpuGradingLut3d(env.device, 2, new Uint32Array(8));
+    const tgt = createWgpuTarget(env.device, 16, 16, TARGET_GI_SCENE);
+    assert.ok(tex.view && vol.view && f2d.view && f2da.view && p2d.view && lut.view && tgt.attachments.length === 5);
+    deleteWgpuTarget(tgt);
+
+    const exec = await WebGPUExecutor.create(env.canvas, { info: {} }, env.device, { sources: env.sources });
+    const mod = getOrCompileModule(env.device, exec.modules, exec.sources, "pbr.wgsl");
+    assert.ok(mod);
+    const pipe = getOrCreatePipeline(
+      exec,
+      4,
+      { colorFormat: "rgba16float", colorCount: 4, hasDepth: true },
+      exec.state,
+    );
+    assert.ok(pipe);
+    assert.ok(buildGroup1BindGroup(exec, 4));
+    assert.equal(buildGroup1BindGroup(exec, 0), null);
+
+    ensureFrameSlabs(exec, { draws: 2, instanceFloats: 16 });
+    resetWgpuFrameState(exec);
+    const frame = {
+      encoder: env.device.createCommandEncoder(),
+      pass: null,
+      passSpec: null,
+      screenView: null,
+      drawCount: 0,
+      instanceFloatCursor: 0,
+      hasOps: false,
+      timestampWritten: false,
+    };
+    dispatchWgpuCommand(exec, frame, { op: "program", id: 7 });
+    recordWgpuDraw(
+      exec,
+      frame,
+      () => {
+        frame.pass = frame.encoder.beginRenderPass({ colorAttachments: [{ view: {}, loadOp: "load", storeOp: "store" }] });
+        frame.passSpec = { width: 320, height: 200, colorFormat: "bgra8unorm", colorCount: 1, hasDepth: true };
+      },
+      "pass",
+      { op: "pass", id: 7 },
+    );
+    flushFrameEncoder(exec, frame, false);
+    assert.ok(env.log.some((e) => e.op === "submit"));
+    neutral.destroy();
+    exec.destroy();
+  });
+});

@@ -1,8 +1,9 @@
 import { boot } from "../../js/boot.js";
+import { pickExecutor } from "../../js/engines/bridge.js";
 import { SHOTS } from "../../js/indirect-bridge.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { loadCircuit3D } from "../../js/simbiguity-render.js";
-import { FramePacer, WebGL2Executor, startFrameLoop } from "../../js/webgl2-executor.js";
+import { FramePacer, startFrameLoop } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawOrExplain } from "../camera/unsupported.js";
 import { bindControls, pressedStates, syncControls } from "./controls.js";
@@ -16,10 +17,9 @@ function hold(view, seconds) {
 
 async function main() {
   const canvas = document.getElementById("view");
-  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
   const { Indirect } = await loadCircuit3D(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
   let state = stateFromHash(location.hash);
-  const exec = await WebGL2Executor.create(gl, state.noFloat ? { floatTargets: false } : {});
+  const exec = await pickExecutor(canvas, state.noFloat ? { floatTargets: false } : {});
   const cost = document.getElementById("r-cost");
   let view = null;
   let dirty = true;

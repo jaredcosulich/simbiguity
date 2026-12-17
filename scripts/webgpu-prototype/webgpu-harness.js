@@ -22,9 +22,12 @@ import {
   terminateChildProcess,
 } from "../shader-parity/webgl2-harness.js";
 
-/** Chromium flags enabling headless WebGPU (Dawn + Vulkan SwiftShader fallback). */
+/** Chromium flags enabling headless WebGPU (Dawn + Vulkan SwiftShader + ANGLE compositor). */
 export const WEBGPU_HEADLESS_ARGS = Object.freeze([
   "--enable-unsafe-webgpu",
+  "--use-gl=angle",
+  "--use-angle=swiftshader",
+  "--enable-unsafe-swiftshader",
   "--use-vulkan=swiftshader",
   "--enable-features=Vulkan",
   "--ignore-gpu-blocklist",

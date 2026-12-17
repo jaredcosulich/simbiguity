@@ -1,6 +1,7 @@
 // baked.js — baked lightmap fetching, live light-mixing state, URL hash sync,
 // and control handler wiring for the Flagship Period Room demo.
 
+import { isSoftwareExecutor } from "../../js/renderer-select.js";
 import { hashFromState } from "./state.js";
 
 const bakeCache = new Map();
@@ -10,13 +11,11 @@ export function clearBakeCache() {
   bakeCache.clear();
 }
 
-/** Caps backing-store DPR to 1 on software WebGL2 rasterisers (SwiftShader/llvmpipe). */
-export function effectiveDpr(gl, rawDpr = 1) {
+/** Caps backing-store DPR to 1 on software rasterisers (SwiftShader/llvmpipe or WebGPU fallback). */
+export function effectiveDpr(execOrGl, rawDpr = 1) {
   const dpr = rawDpr || 1;
-  if (!gl || dpr <= 1) return dpr;
-  const dbg = gl.getExtension?.("WEBGL_debug_renderer_info");
-  const name = String((dbg && gl.getParameter?.(dbg.UNMASKED_RENDERER_WEBGL)) || gl.getParameter?.(gl.RENDERER) || "");
-  return /swiftshader|llvmpipe|software/i.test(name) ? 1 : dpr;
+  if (!execOrGl || dpr <= 1) return dpr;
+  return isSoftwareExecutor(execOrGl) ? 1 : dpr;
 }
 
 /** Fetches and caches the `.sbbake` binary for `noon` or `lamplight`. */

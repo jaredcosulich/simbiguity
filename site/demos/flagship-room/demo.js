@@ -1,6 +1,6 @@
 import { boot } from "../../js/boot.js";
 import { loadCircuit3D } from "../../js/simbiguity-render.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { pickExecutor } from "../../js/engines/bridge.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawOrExplain, drawOrExplainPaced } from "../camera/unsupported.js";
 import {
@@ -64,12 +64,12 @@ function applyInitialCameraPose(view, state, pose) {
   }
 }
 
-function createCanvasResizer(canvas, gl) {
+function createCanvasResizer(canvas, exec) {
   return () => {
     const [w, h] = canvasSize(
       canvas.clientWidth,
       canvas.clientHeight,
-      effectiveDpr(gl, window.devicePixelRatio),
+      effectiveDpr(exec, window.devicePixelRatio),
     );
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
@@ -83,7 +83,6 @@ function wireFlagshipInteractions({
   doc,
   win,
   canvas,
-  gl,
   keys,
   getState,
   setState,
@@ -130,7 +129,7 @@ function wireFlagshipInteractions({
     const [w, h] = canvasSize(
       canvas.clientWidth,
       canvas.clientHeight,
-      effectiveDpr(gl, win.devicePixelRatio),
+      effectiveDpr(exec, win.devicePixelRatio),
     );
     if (canvas.width !== w || canvas.height !== h) void draw();
   }).observe(canvas);
@@ -140,7 +139,6 @@ async function main() {
   const canvas = document.getElementById("view");
   const photoCanvas = document.getElementById("photo-view");
   const unsupported = document.getElementById("unsupported");
-  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
 
   let state = stateFromHash(location.hash, location.search);
   const wantInitialBake =
@@ -153,7 +151,7 @@ async function main() {
     new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url),
   );
   const Flagship = mod.Flagship;
-  const exec = await WebGL2Executor.create(gl, {});
+  const exec = await pickExecutor(canvas, {});
   await yieldTask();
 
   let view = new Flagship(state);
@@ -180,7 +178,7 @@ async function main() {
   let drawing = false;
   const keys = new Set();
 
-  const resizeCanvas = createCanvasResizer(canvas, gl);
+  const resizeCanvas = createCanvasResizer(canvas, exec);
 
   async function draw() {
     if (drawing) return;
@@ -252,7 +250,6 @@ async function main() {
     doc: document,
     win: window,
     canvas,
-    gl,
     keys,
     getState: () => state,
     setState: (next) => {

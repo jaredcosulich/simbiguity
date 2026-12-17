@@ -273,3 +273,11 @@ export function bridgeFromExports(exports, spec) {
   checkBridge(exports, spec);
   return new Bridge(exports, spec.engine);
 }
+
+export {
+  describeRendererBackend,
+  exposeRendererBackend,
+  isSoftwareExecutor,
+  parseRendererOverride,
+  pickExecutor,
+} from "../renderer-select.js";

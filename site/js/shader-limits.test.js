@@ -4,7 +4,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { WGSL_PROGRAMS } from "./wgpu-pipelines.js";
+
 const SHADERS = join(dirname(fileURLToPath(import.meta.url)), "shaders");
+const WGSL_SHADERS = join(SHADERS, "wgsl");
 
 // WebGL2 promises every GPU at least 16 texture units per shader stage
 // (MAX_TEXTURE_IMAGE_UNITS / MAX_VERTEX_TEXTURE_IMAGE_UNITS). Many GPUs
@@ -20,6 +23,13 @@ function samplers(src) {
     for (let k = 0; k < Number(m[2] ?? 1); k++) found.push(m[1]);
   }
   return found;
+}
+
+/** The sampled texture bindings a WGSL source declares, comments removed. */
+function wgslTextures(src) {
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+  const re = /@binding\(\d+\)\s+var\s+(\w+)\s*:\s*texture_\w+/gm;
+  return [...code.matchAll(re)].map((m) => m[1]);
 }
 
 describe("shader texture budget", () => {
@@ -43,5 +53,20 @@ describe("shader texture budget", () => {
   it("keeps pbr.frag at 14 samplers or fewer with headroom to grow", () => {
     const count = samplers(readFileSync(join(SHADERS, "pbr.frag"), "utf8")).length;
     assert.ok(count <= 14, `expected pbr.frag to use <= 14 samplers, got ${count}`);
+  });
+
+  // Verifies every WGSL program file exists and stays within WebGPU core's 16 sampled textures per stage.
+  it("keeps every WGSL shader present and within WebGPU 16-texture limit", () => {
+    const files = readdirSync(WGSL_SHADERS).filter((f) => f.endsWith(".wgsl"));
+    const referenced = [...new Set(WGSL_PROGRAMS.flat())];
+    const missing = referenced.filter((f) => !files.includes(f));
+    assert.deepEqual(missing, []);
+    const over = files
+      .map((f) => ({ f, t: wgslTextures(readFileSync(join(WGSL_SHADERS, f), "utf8")) }))
+      .filter(({ t }) => t.length > GUARANTEED_UNITS)
+      .map(({ f, t }) => `${f}: ${t.length} textures (${t.join(", ")})`);
+    assert.deepEqual(over, []);
+    const pbrCount = wgslTextures(readFileSync(join(WGSL_SHADERS, "pbr.wgsl"), "utf8")).length;
+    assert.ok(pbrCount <= 14, `expected pbr.wgsl to use <= 14 textures, got ${pbrCount}`);
   });
 });

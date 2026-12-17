@@ -1983,6 +1983,24 @@
     "testFile": "site/js/engines/surf.test.js"
   },
   {
+    "description": "Returns combined RENDER_ATTACHMENT and TEXTURE_BINDING usage flags for render target textures.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "TEX_USAGE_RENDER",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Returns combined TEXTURE_BINDING and COPY_DST usage flags for sampled GPU textures.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "TEX_USAGE_SAMPLE",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Scene preset tab bar component switching between double-bridge, foraging, slime-mould, and maze views.",
     "filePath": "site/demos/ants/components/tabs.js",
     "name": "Tabs",
@@ -2257,6 +2275,15 @@
     }
   },
   {
+    "description": "Full WebGPU draw-command buffer executor at API and visual parity with WebGL2Executor.",
+    "filePath": "site/js/webgpu-executor.js",
+    "name": "WebGPUExecutor",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Reusable WebGPU compute Photo Mode executor. Holds a compiled `pathtrace.wgsl` compute pipeline, uploaded `WGPT` scene storage buffers, progressive accumulation buffers, opportunistic `timestamp-query` telemetry, and clean `device.lost` recovery.",
     "filePath": "site/js/webgpu-photo.js",
     "name": "WebGpuPhotoExecutor",
@@ -2460,6 +2487,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Resolves active color views, depth view, format, and dimensions for either the screen canvas or bound render target.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "activeTargetSpec",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Inclusive cell-index bounds `(lo, hi)` of all `true` cells in `liquid`, or `None` when there is no liquid at all.",
@@ -3653,6 +3689,15 @@
     "filePath": "site/js/webgpu-photo-layout.js",
     "name": "align4",
     "testFile": "site/js/webgpu-photo-layout.test.js"
+  },
+  {
+    "description": "Rounds a GPU buffer byte length up to a 4-byte multiple with a minimum of 4 bytes.",
+    "filePath": "site/js/wgpu-texture-pack.js",
+    "name": "alignBufferBytes",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-texture-pack.test.js"
   },
   {
     "description": "Every material in the shared catalog, in a stable order.",
@@ -8711,6 +8756,15 @@
     "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
   },
   {
+    "description": "Maps command-buffer blend mode constants to WebGPU GPUBlendState descriptors.",
+    "filePath": "site/js/wgpu-pipelines.js",
+    "name": "blendForMode",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Alpha-blends a species overlay RGB colour onto a landscape pixel in place.",
     "filePath": "crates/simbiguity-life-wasm/src/spatial_view/render.rs",
     "name": "blend_rgb",
@@ -9625,6 +9679,24 @@
     "testFile": "site/demos/life/daisyworld-globe.test.js"
   },
   {
+    "description": "Builds default (-1, -1) lightmap UV coordinates marking a mesh as unbaked.",
+    "filePath": "site/js/wgpu-texture-pack.js",
+    "name": "buildDefaultLightmapUvs",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-texture-pack.test.js"
+  },
+  {
+    "description": "Builds default UV and tangent vertex attributes matching WebGL2 surface defaults.",
+    "filePath": "site/js/wgpu-texture-pack.js",
+    "name": "buildDefaultSurface",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-texture-pack.test.js"
+  },
+  {
     "description": "Builds the argument payload for rhythmsApi.evalFireflies from fireflies demo state.",
     "filePath": "site/demos/fireflies/state.js",
     "name": "buildEvalArgs",
@@ -9639,6 +9711,15 @@
     "filePath": "site/js/webgpu-photo.js",
     "name": "buildGpuTelemetry",
     "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
+    "description": "Assembles the Group 1 texture bind group for a program layout family while avoiding render-target read-write hazards.",
+    "filePath": "site/js/wgpu-bindgroups.js",
+    "name": "buildGroup1BindGroup",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Constructs UI event handler callbacks connecting preset tabs, action buttons, and physical sliders to the avalanche controller.",
@@ -9680,6 +9761,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Computes std140-aligned float offsets and total 256-byte-aligned stride for all command-buffer uniform slots.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "buildLayout",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
   },
   {
     "description": "Builds the argument payload for rhythmsApi.initLiveFireflies from fireflies demo state.",
@@ -9752,6 +9842,15 @@
       "pbr-lighting"
     ],
     "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
+    "description": "Builds a unique pipeline cache key from program id, target format, depth, blend, and cull state.",
+    "filePath": "site/js/wgpu-pipelines.js",
+    "name": "buildPipelineKey",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Creates the preset patch object that preserves the current `paused` mode.",
@@ -9832,6 +9931,15 @@
       "path-tracing"
     ],
     "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
+    "description": "Generates the shared WGSL Uniforms struct, Group 0 bindings, scalar accessors, and coordinate helpers.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "buildWgslUniformsPreamble",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
   },
   {
     "description": "Constructs 3D tapered-tube core, branch, and corona halo meshes plus return-stroke light anchors from a 3D discharge.",
@@ -14637,6 +14745,15 @@
     "testFile": "site/js/engines/bridge.test.js"
   },
   {
+    "description": "Loads a live demo in headless Chromium to verify WebGPU override, WebGL2 override, and WebGPU-absent fallback.",
+    "filePath": "scripts/shader-parity/wgsl-runner.js",
+    "name": "checkDemoFallbackAndOverrides",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
     "description": "Verifies COMPILE_STATUS for an already-started WebGL2 shader stage, throwing the driver's info log on failure.",
     "filePath": "site/js/gl-setup.js",
     "name": "checkShader",
@@ -18690,6 +18807,15 @@
     "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
   },
   {
+    "description": "Ends the currently open GPURenderPassEncoder on a frame recording object if present.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "closePass",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Critical damping 2*sqrt(k*I) for the door closer: the fastest close that never overshoots.",
     "filePath": "crates/simbiguity-physics-view/src/mechanisms.rs",
     "name": "closer_damping",
@@ -19635,6 +19761,15 @@
     "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
+    "description": "Renders flagship demos on identical Rust command buffers through WebGPU and WebGL2 and computes FLIP.",
+    "filePath": "scripts/shader-parity/wgsl-runner.js",
+    "name": "compareFlagshipDemosWebGpuVsWebGl2",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
     "description": "Invokes xtask webgpu-prototype compare-flip to evaluate FLIP error and mean sRGB of a GPU RGBA8 render against CPU PhotoRenderer.",
     "filePath": "scripts/webgpu-prototype/runner.js",
     "name": "compareGpuFrameWithCpu",
@@ -19799,6 +19934,15 @@
     "testFile": "site/demos/forest/controls.test.js"
   },
   {
+    "description": "Computes Andersson et al. 2020 FLIP perceptual error between two top-down RGBA8 images.",
+    "filePath": "scripts/shader-parity/flip-metric.js",
+    "name": "computeFlipRgba",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
     "description": "Computes plot bounds, axis scales, threshold line X coordinate, operating point, and curve polylines for the Bagnold flux chart.",
     "filePath": "site/demos/dunes/flux-chart.js",
     "name": "computeFluxChartLayout",
@@ -19852,6 +19996,15 @@
     "filePath": "site/demos/signals/charts.js",
     "name": "computeSymmetricRange",
     "testFile": "site/demos/signals/charts.test.js"
+  },
+  {
+    "description": "Converts an OpenGL bottom-left viewport rectangle into a clamped WebGPU top-left viewport.",
+    "filePath": "site/js/wgpu-bindgroups.js",
+    "name": "computeWgpuViewport",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Evaluates classification accuracy of a LogisticModel on a labelled dataset.",
@@ -20737,6 +20890,15 @@
     "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
   },
   {
+    "description": "Applies a separable 1D horizontal and vertical convolution over a float image plane.",
+    "filePath": "scripts/shader-parity/flip-metric.js",
+    "name": "convolveSeparable",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
     "description": "Applies a separable 2D convolution using horizontal and vertical 1D kernels with clamp-to-edge boundary handling.",
     "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "convolve_separable",
@@ -21067,6 +21229,15 @@
       "public-api"
     ],
     "testFile": "repo-rules/src/public_api_tests.rs"
+  },
+  {
+    "description": "Pre-counts draw calls and padded instance vertex floats required for a decoded frame command stream.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "countFrameRequirements",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Counts function imports in a WebAssembly import section so code section indices align with the name section.",
@@ -21602,6 +21773,15 @@
     "testFile": "site/demos/materials/metal-controls.test.js"
   },
   {
+    "description": "Allocates 1x1 neutral placeholder textures so unbound Group 1 texture slots remain valid.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "createNeutralResources",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Creates the orbits demo controller managing WASM scene lifecycle, WebGL2 uploads, live stepping, and DOM updates.",
     "filePath": "site/demos/orbits/controller.js",
     "name": "createOrbitsController",
@@ -21641,6 +21821,15 @@
     "testFile": "site/js/webgpu-photo.test.js"
   },
   {
+    "description": "Creates Group 0 and all seven Group 1 bind-group layouts and matching GPUPipelineLayouts.",
+    "filePath": "site/js/wgpu-pipelines.js",
+    "name": "createPipelineLayouts",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Creates a probe reader wrapper reading recorded Float64Array samples from WASM linear memory",
     "filePath": "site/js/simbiguity.js",
     "name": "createProbeReader",
@@ -21648,6 +21837,15 @@
       "browser-api"
     ],
     "testFile": "site/integration/ac.test.js"
+  },
+  {
+    "description": "Allocates one zero-initialized per-program uniform state Float32Array.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "createProgramUniformState",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
   },
   {
     "description": "Creates the stateful 3D Rivers controller managing the WASM scene, GPU mesh/texture uploads, interactive controls, and live animation stepping.",
@@ -21681,6 +21879,15 @@
       "shadows"
     ],
     "testFile": "site/js/gl-setup.test.js"
+  },
+  {
+    "description": "Creates the four shared linear, clamp, nearest, and 3D repeat samplers bound in Group 0.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "createSharedSamplers",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Creates spatial playback state and `bindControls` handler callbacks for the Spatial Landscape tab. @param {Document} doc @param {{ getState: () => any, getSim: () => any, applyStateToSim: () => void, syncOnly: () => void, draw: () => void, replaceHash: (hash: string) => void, setIntervalFn?: typeof setInterval, clearIntervalFn?: typeof clearInterval }} hooks",
@@ -21737,6 +21944,24 @@
     "testFile": "site/demos/garden/trunk-handlers.test.js"
   },
   {
+    "description": "Allocates independent per-program uniform state arrays for all shader programs.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "createUniformBank",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
+  },
+  {
+    "description": "Allocates a 4-byte-aligned GPUBuffer and uploads a typed array via queue.writeBuffer.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "createUploadedBuffer",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Initialises timer and sample-buffer state for the interactive visitor simple/choice reaction-time test.",
     "filePath": "site/demos/perception/reaction-view.js",
     "name": "createUserRt",
@@ -21778,6 +22003,33 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/walk/runner.test.js"
+  },
+  {
+    "description": "Creates GPU vertex, surface, lightmap UV, and index buffers for an uploaded mesh.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "createWgpuMesh",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Allocates WebGPU colour, depth, 2D-array shadow, or cube shadow render targets matching command target formats.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "createWgpuTarget",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Creates and uploads an RGBA8 or sRGB 2D texture with its full generated mipmap chain.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "createWgpuTexture",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Creates the wildfire demo controller coordinating WASM physics stepping, WebGL2 rendering, URL hash synchronization, and UI controls.",
@@ -22353,6 +22605,15 @@
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
+    "description": "Filters a YCxCz plane with the two-Gaussian FLIP contrast sensitivity function.",
+    "filePath": "scripts/shader-parity/flip-metric.js",
+    "name": "csfFilter",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
     "description": "Applies a two-Gaussian spatial contrast-sensitivity filter to a single image plane.",
     "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "csf_filter",
@@ -22402,6 +22663,15 @@
       "caves"
     ],
     "testFile": "crates/simbiguity-groundwater/tests/acceptance.rs"
+  },
+  {
+    "description": "Maps command-buffer cull mode codes to WebGPU primitive cullMode strings.",
+    "filePath": "site/js/wgpu-pipelines.js",
+    "name": "cullForMode",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Marks liquid cells deeper than `cull_limit` as grid-only interior cells with exact zero volume bias: promotes every candidate holding exactly `per_cell` particles and pairs `per_cell - 1` / `per_cell + 1` candidates so the total particle-equivalent volume promoted equals the particles culled, then culls all particles residing inside any interior cell.",
@@ -23922,6 +24192,15 @@
     "testFile": "site/js/gl-setup.test.js"
   },
   {
+    "description": "Destroys all GPU textures owned by a WebGPU render target.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "deleteWgpuTarget",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "How different two colours look, by the CIEDE2000 formula (CIE 142-2001), with the standard weights `kL = kC = kH = 1`. It is ΔE*ab (straight-line distance in Lab) with corrections that make it match what people actually see: lightness differences matter less in very light and very dark colours, chroma differences less in vivid ones, and blues get a rotation term. The implementation follows Sharma, Wu & Dalal (2005), whose published test pairs are in this module's tests.",
     "filePath": "crates/simbiguity-colour/src/difference.rs",
     "name": "delta_e_2000",
@@ -24169,6 +24448,15 @@
     "testFile": "site/demos/gaits/readouts.test.js"
   },
   {
+    "description": "Formats short label, backend id, and adapter detail metadata for a WebGPU or WebGL2 executor.",
+    "filePath": "site/js/renderer-select.js",
+    "name": "describeRendererBackend",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/renderer-select.test.js"
+  },
+  {
     "description": "Formats the live swimming readout strings (swimming mode, speed, Strouhal number, slip ratio, thrust, drag, and mechanical power).",
     "filePath": "site/demos/gaits/readouts.js",
     "name": "describeSwimState",
@@ -24242,10 +24530,28 @@
     "testFile": "crates/simbiguity-props/tests/acceptance.rs"
   },
   {
+    "description": "Destroys all GPU meshes, textures, volumes, targets, slabs, and query sets owned by a WebGPUExecutor.",
+    "filePath": "site/js/webgpu-executor.js",
+    "name": "destroyExecutorResources",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Releases an array of GPU buffers and an optional query set, ignoring double-destroy errors.",
     "filePath": "site/js/webgpu-photo.js",
     "name": "destroyGpuResources",
     "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
+    "description": "Destroys the vertex, surface, lightmap, and index buffers of a WebGPU mesh.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "destroyWgpuMesh",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Determinant of a transform's 3x3 part; negative means the transform mirrors and the winding must flip.",
@@ -24503,6 +24809,15 @@
     }
   },
   {
+    "description": "Handles mid-frame probe, baked atlas, terrain, grass bend, sky IBL, light LUT, and 3D grading LUT uploads.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "dispatchAtlasUpload",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Dispatches one decoded render command against a WebGL2Executor instance, including baked atlas uploads.",
     "filePath": "site/js/webgl2-dispatch.js",
     "name": "dispatchCommand",
@@ -24513,6 +24828,24 @@
     "filePath": "site/js/webgpu-photo.js",
     "name": "dispatchComputePass",
     "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
+    "description": "Dispatches render target creation, target/slice binding, shadow binding, and auxiliary texture bind commands.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "dispatchResourceCommand",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Dispatches a single decoded draw-command opcode onto a WebGPUExecutor frame encoder.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "dispatchWgpuCommand",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Looks up a mutable ForestView slot by handle and invokes the callback, setting the last error on invalid or freed handles.",
@@ -28223,6 +28556,15 @@
     "testFile": "site/demos/landscape/controller.test.js"
   },
   {
+    "description": "Allocates or grows the dynamic uniform slab and instance vertex buffer slab for a frame.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "ensureFrameSlabs",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Allocates or reuses the offscreen 2D canvas and ImageData buffer matching the wildfire grid dimensions.",
     "filePath": "site/demos/wildfire/render.js",
     "name": "ensureOffscreen",
@@ -29556,6 +29898,15 @@
     }
   },
   {
+    "description": "Publishes the active renderer backend on document.body.dataset.renderer and the optional #r-renderer element.",
+    "filePath": "site/js/renderer-select.js",
+    "name": "exposeRendererBackend",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/renderer-select.test.js"
+  },
+  {
     "description": "Camera exposure multiplier for an EV100 value: 1 over 1.2 times 2 to the EV.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "exposure",
@@ -29583,6 +29934,15 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Extracts first- and second-order edge and point spatial feature maps for FLIP.",
+    "filePath": "scripts/shader-parity/flip-metric.js",
+    "name": "extractFeatures",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
   },
   {
     "description": "Extracts `[t, value]` series arrays from a packed WASM snapshot history buffer.",
@@ -30886,6 +31246,15 @@
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
+    "description": "Constructs normalized Gaussian first- and second-derivative kernels for FLIP feature detection.",
+    "filePath": "scripts/shader-parity/flip-metric.js",
+    "name": "featureKernels",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
     "description": "Builds normalized 1D Gaussian, first-derivative, and zero-mean second-derivative kernels for FLIP edge and point feature detection.",
     "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "feature_kernels",
@@ -30948,6 +31317,15 @@
     "tags": [
       "3d-rendering"
     ]
+  },
+  {
+    "description": "Fetches a single WGSL shader source file relative to the WebGPU executor base URL.",
+    "filePath": "site/js/webgpu-executor.js",
+    "name": "fetchWgslText",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Downloads missing Diffuse, Rough and nor_gl 1k PNG maps for a Poly Haven asset into the cache.",
@@ -33477,6 +33855,15 @@
     "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
+    "description": "Converts a 32-bit float scalar to an IEEE-754 binary16 bit pattern with round-to-nearest-even.",
+    "filePath": "site/js/wgpu-texture-pack.js",
+    "name": "float32ToHalf",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-texture-pack.test.js"
+  },
+  {
     "description": "One half-float RGBA texture, linearly filtered and clamped at the edges, for a render target.",
     "filePath": "site/js/gl-setup.js",
     "name": "floatTexture",
@@ -34423,6 +34810,24 @@
       "webgl2"
     ],
     "testFile": "site/js/gl-pace.test.js"
+  },
+  {
+    "description": "Flushes recorded GPU commands before a mid-frame queue.writeBuffer or queue.writeTexture upload.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "flushBeforeMidFrameUpload",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Uploads staged uniform and instance slabs, resolves timestamp queries, and submits the command encoder.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "flushFrameEncoder",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Evaluates a FlyerState snapshot at a given throttle and wind speed and packs it into the WASM output buffer.",
@@ -36735,6 +37140,15 @@
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
   },
   {
+    "description": "Builds a discrete normalized 1D Gaussian kernel for a given standard deviation.",
+    "filePath": "scripts/shader-parity/flip-metric.js",
+    "name": "gaussian1d",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
     "description": "Builds a normalized 1D Gaussian convolution kernel for a given standard deviation in pixels.",
     "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "gaussian_1d",
@@ -36790,6 +37204,15 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-physics/src/mechanisms.rs"
+  },
+  {
+    "description": "Generates a complete 2x2 box-filtered mipmap chain with sRGB-aware linear downsampling.",
+    "filePath": "site/js/wgpu-texture-pack.js",
+    "name": "generateMipChain",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-texture-pack.test.js"
   },
   {
     "description": "Generates a packed 3D color-grading LUT cube (Neutral, Film, Warm, or Cool) as RGBA8 texels for GPU upload.",
@@ -36902,10 +37325,28 @@
     ]
   },
   {
+    "description": "Compiles and caches a WGSL shader module prepended with the shared uniforms preamble.",
+    "filePath": "site/js/wgpu-pipelines.js",
+    "name": "getOrCompileModule",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Returns a cached WebGL2 shader program by id or lazily compiles and links it on first use.",
     "filePath": "site/js/webgl2-dispatch.js",
     "name": "getOrCompileProgram",
     "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
+    "description": "Looks up or lazily creates a GPURenderPipeline for the active program, target spec, and raster state.",
+    "filePath": "site/js/wgpu-pipelines.js",
+    "name": "getOrCreatePipeline",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Returns the cached compiled or in-flight WebGL2 shader handle for a stage and filename, starting compilation on a cache miss.",
@@ -41728,6 +42169,15 @@
     "testFile": "site/js/webgl2-executor.test.js"
   },
   {
+    "description": "Initializes canvas context configuration, layouts, samplers, neutral textures, and runtime state for WebGPUExecutor.",
+    "filePath": "site/js/webgpu-executor.js",
+    "name": "initExecutorResources",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Acquires a WebGL2 context, creates WebGL2Executor with software-renderer backing scale, and binds orbit/zoom.",
     "filePath": "site/demos/gaits/paddock-controller.js",
     "name": "initPanelExecutor",
@@ -42642,6 +43092,15 @@
     "testFile": "site/demos/fluids/state.test.js"
   },
   {
+    "description": "Detects whether an active WebGPU or WebGL2 executor is backed by a software rasterizer such as SwiftShader.",
+    "filePath": "site/js/renderer-select.js",
+    "name": "isSoftwareExecutor",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/renderer-select.test.js"
+  },
+  {
     "description": "Runtime shape guard verifying a report.json validation item has string id/crate and finite measured value.",
     "filePath": "site/status/validation-section.js",
     "name": "isValidationEntry",
@@ -43464,6 +43923,15 @@
       "cr3bp"
     ],
     "testFile": "crates/simbiguity-orbits/tests/acceptance.rs"
+  },
+  {
+    "description": "Evaluates the CIE Lab cube-root transfer nonlinearity for FLIP colour differences.",
+    "filePath": "scripts/shader-parity/flip-metric.js",
+    "name": "labF",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
   },
   {
     "description": "`t^(1/3)` above the small threshold, a straight line below it, as the CIE defines CIELAB (so very dark colours do not produce a cliff).",
@@ -46162,6 +46630,15 @@
     "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
+    "description": "Converts linear sRGB values to CIE XYZ tristimulus coordinates.",
+    "filePath": "scripts/shader-parity/flip-metric.js",
+    "name": "linearRgbToXyz",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
     "description": "Generates evenly spaced fractional axis ticks with formatted labels for Signals demo plots.",
     "filePath": "site/demos/signals/charts.js",
     "name": "linearTicks",
@@ -46170,6 +46647,15 @@
       "demo"
     ],
     "testFile": "site/demos/signals/charts.test.js"
+  },
+  {
+    "description": "Encodes a linear intensity float into an 8-bit sRGB byte.",
+    "filePath": "site/js/wgpu-texture-pack.js",
+    "name": "linearToSrgbByte",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-texture-pack.test.js"
   },
   {
     "description": "Converts a linear sRGB radiance triple to CIELAB relative to `ref_white`, dividing by `y_scale` so a surface at `y_scale` maps to `L* = 100`.",
@@ -47139,6 +47625,15 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/weather.test.js"
+  },
+  {
+    "description": "Fetches every unique WGSL shader source referenced by WGSL_PROGRAMS.",
+    "filePath": "site/js/webgpu-executor.js",
+    "name": "loadWgslSources",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Fetches, instantiates, and wraps the simbiguity_wildfire_wasm WebAssembly module.",
@@ -51406,6 +51901,15 @@
     "testFile": "crates/simbiguity-rivers/src/reconstruct.rs"
   },
   {
+    "description": "Computes the number of mipmap levels for given 2D texture dimensions.",
+    "filePath": "site/js/wgpu-texture-pack.js",
+    "name": "mipCountFor",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-texture-pack.test.js"
+  },
+  {
     "description": "Builds the glossy metal sphere plus small bright tungsten lamp scene that showcases multiple importance sampling.",
     "filePath": "crates/simbiguity-render-wasm/src/materials_scene.rs",
     "name": "mis_scene",
@@ -53839,6 +54343,15 @@
     "testFile": "crates/simbiguity-optics/src/mirror.rs"
   },
   {
+    "description": "Begins a WebGPU render pass on the active target with clear or load ops and optional timestamp writes.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "openPass",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Reports OpenCircuit for each non-shorted battery with nonzero EMF that delivers no current.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "open_batteries",
@@ -54844,6 +55357,15 @@
     "testFile": "site/js/gl-pace.test.js"
   },
   {
+    "description": "Packs a Float32Array of RGBA texels into an IEEE-754 binary16 Uint16Array for rgba16float uploads.",
+    "filePath": "site/js/wgpu-texture-pack.js",
+    "name": "packRgba16f",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-texture-pack.test.js"
+  },
+  {
     "description": "Serializes TraceScene analytic lights into 80-byte little-endian records with a non-empty placeholder when absent.",
     "filePath": "xtask/src/webgpu_pack.rs",
     "name": "pack_analytic_lights",
@@ -55807,6 +56329,15 @@
       "ui"
     ],
     "testFile": "site/demos/lightning/state.test.js"
+  },
+  {
+    "description": "Parses ?webgpu=0/1 and ?renderer=webgl2/webgpu URL query overrides into an explicit backend choice.",
+    "filePath": "site/js/renderer-select.js",
+    "name": "parseRendererOverride",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/renderer-select.test.js"
   },
   {
     "description": "Validates and parses the 20-word WGPT binary header of scene.bin into section counts and byte offsets.",
@@ -58931,6 +59462,15 @@
     "testFile": "site/demos/camera/state.test.js"
   },
   {
+    "description": "Selects and initializes WebGPUExecutor when available or falls back cleanly to WebGL2Executor.",
+    "filePath": "site/js/renderer-select.js",
+    "name": "pickExecutor",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/renderer-select.test.js"
+  },
+  {
     "description": "Selects the nearest and tallest overlapping living tree around a clicked world point.",
     "filePath": "site/demos/forest/stand-view.js",
     "name": "pickNearestTree",
@@ -61376,6 +61916,15 @@
       "moisture"
     ],
     "testFile": "crates/simbiguity-moisture/src/lib.rs"
+  },
+  {
+    "description": "Pre-compiles eager WGSL modules and verifies compilation info before acquiring a canvas context.",
+    "filePath": "site/js/webgpu-executor.js",
+    "name": "precompileModules",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Maps a preconditioner name (\"multigrid\" or \"mic0\") to its bridge code, defaulting to multigrid.",
@@ -66032,6 +66581,15 @@
     "testFile": "crates/simbiguity-learn/src/masked_tests.rs"
   },
   {
+    "description": "Records one indexed mesh, instanced, instanced-transform, or fullscreen-triangle WebGPU draw call.",
+    "filePath": "site/js/wgpu-bindgroups.js",
+    "name": "recordWgpuDraw",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Runs Jansen-Rit cortical column warm-up and records the EEG voltage trace alongside its min, max, and mean summary statistics.",
     "filePath": "crates/simbiguity-rhythms-wasm/src/cortex.rs",
     "name": "record_cortex_trace",
@@ -66960,6 +67518,15 @@
       "landing-page"
     ],
     "testFile": "site/js/home/gallery.test.js"
+  },
+  {
+    "description": "Browser-side page evaluator rendering a batch of WASM demos via either WebGPUExecutor or WebGL2Executor.",
+    "filePath": "scripts/shader-parity/wgsl-runner.js",
+    "name": "renderDemosOnBackendInPage",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
   },
   {
     "description": "Syncs SDT slider readouts, evaluates WASM SDT metrics, and renders the distributions and ROC canvases.",
@@ -67918,6 +68485,24 @@
       "engine-status"
     ],
     "testFile": "site/status/validation-section.test.js"
+  },
+  {
+    "description": "Browser-side Dawn WebGPU runner evaluating composite.wgsl post-processing stages into rgba32float.",
+    "filePath": "scripts/shader-parity/wgsl-parity-rust.js",
+    "name": "renderWgslCompositeParityInPage",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
+    "description": "Browser-side Dawn WebGPU runner evaluating pbr.wgsl shadow filtering against Rust reference maps.",
+    "filePath": "scripts/shader-parity/wgsl-parity-rust.js",
+    "name": "renderWgslShadowParityInPage",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
   },
   {
     "description": "Renders a wildfire snapshot onto a 2D canvas with hillshade, fuel cover, active flame bloom, wind arrows, peak marker, and scale bar.",
@@ -71339,6 +71924,15 @@
     "testFile": "xtask/src/release_tests.rs"
   },
   {
+    "description": "Looks up an uploaded texture view by id or throws CommandBufferError if missing.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "requireUploadedTexture",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Validates that a numeric parameter is finite and non-negative.",
     "filePath": "crates/simbiguity-quakes/src/error.rs",
     "name": "require_non_negative",
@@ -71398,6 +71992,15 @@
       "layered-surfaces"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Resets per-frame render target, texture, shadow, and viewport bindings at frame start.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "resetWgpuFrameState",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Computes the residual `res = b - A x` (0 on non-Interior cells).",
@@ -73580,6 +74183,24 @@
       "shadows"
     ],
     "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Runs WGSL composite.wgsl tonemap, vision, bloom, vignette, LUT, and grain parity against Rust truth.",
+    "filePath": "scripts/shader-parity/wgsl-parity-rust.js",
+    "name": "runWgslCompositeParityInBrowser",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
+    "description": "Runs WGSL pbr.wgsl shadow-filter parity against Rust shadow_filter.rs reference grids.",
+    "filePath": "scripts/shader-parity/wgsl-parity-rust.js",
+    "name": "runWgslShadowParityInBrowser",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
   },
   {
     "description": "Executes cargo run -q -p xtask -- shader-parity-ref and parses its JSON reference payload from stdout.",
@@ -79678,6 +80299,15 @@
     "testFile": "crates/simbiguity-texture/src/image.rs"
   },
   {
+    "description": "Decodes an sRGB channel scalar to linear light intensity.",
+    "filePath": "scripts/shader-parity/flip-metric.js",
+    "name": "srgbToLinear",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
     "description": "Linear light 0..1 to the sRGB-encoded value a screen expects: a short linear segment, then a 1/2.4 power curve.",
     "filePath": "crates/simbiguity-render/src/tonemap.rs",
     "name": "srgb_encode",
@@ -79748,6 +80378,15 @@
       "room"
     ],
     "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
+    "description": "Copies a program uniform snapshot into a draw slab slice and stamps target and viewport metadata.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "stampUniformMeta",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
   },
   {
     "description": "Adds conductance g between two MNA unknowns, skipping the reference node.",
@@ -79947,6 +80586,15 @@
       "webgl2"
     ],
     "testFile": "site/js/gl-setup.test.js"
+  },
+  {
+    "description": "Starts a local CORS-enabled static HTTP server serving the site directory on 127.0.0.1.",
+    "filePath": "scripts/shader-parity/wgsl-runner.js",
+    "name": "startSiteServer",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
   },
   {
     "description": "Starts an ephemeral 127.0.0.1 HTTP server serving an in-memory route map so headless WebGPU pages load WGSL and binary buffers over a secure origin.",
@@ -84897,6 +85545,15 @@
     "testFile": "site/js/webgpu-photo-layout.test.js"
   },
   {
+    "description": "Converts an RGBA8 image buffer into opponent-colour YCxCz float planes.",
+    "filePath": "scripts/shader-parity/flip-metric.js",
+    "name": "toYcxczPlanes",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
     "description": "Converts the f64 mixing accumulator into the f32 samples the page plays.",
     "filePath": "crates/simbiguity-audio/src/modal.rs",
     "name": "to_f32",
@@ -85636,6 +86293,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Requests a WebGPU adapter with optional software fallback when forced by URL or configuration.",
+    "filePath": "site/js/renderer-select.js",
+    "name": "tryAcquireWebGpuAdapter",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/renderer-select.test.js"
   },
   {
     "description": "Scene: turns a key in the five-lever demo lock and reports bolt, key angle and highest lever lifts.",
@@ -86582,6 +87248,15 @@
     ]
   },
   {
+    "description": "Updates an uploaded mesh position-and-normal vertex buffer in place when float count matches.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "updateWgpuMesh",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Update two-lane best dot-product and vertex-index accumulators with a pair of candidate hull vertices",
     "filePath": "crates/simbiguity-physics/src/gjk.rs",
     "name": "update_best_x2",
@@ -87031,6 +87706,51 @@
       "fluids"
     ],
     "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Uploads or updates a 2D rgba16float texture packed from Float32Array texels.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "uploadWgpuFloat2d",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Uploads or updates a 2D-array rgba16float texture for baked lightmap atlases.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "uploadWgpuFloat2dArray",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Uploads or updates a 3D RGBA8 colour-grading lookup table texture.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "uploadWgpuGradingLut3d",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Uploads or updates a packed RGBA8 2D texture from Uint32Array texel words.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "uploadWgpuPacked2d",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Uploads or updates an R8 3D density volume texture.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "uploadWgpuVolume",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Emits an UploadBakedAtlas command once per BakedLight version so runtime weight changes avoid texture re-uploads.",
@@ -87551,6 +88271,15 @@
     "testFile": "site/demos/camera/readouts.test.js"
   },
   {
+    "description": "Compiles all WGSL shader modules and creates all 30 GPURenderPipelines in real Dawn WebGPU.",
+    "filePath": "scripts/shader-parity/wgsl-runner.js",
+    "name": "verifyAllWgslPipelinesInBrowser",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
     "description": "Catalogue entry: vermilion darkening in light, Blue Wool 5.",
     "filePath": "crates/simbiguity-chemistry/src/catalog.rs",
     "name": "vermilion_darkening",
@@ -87564,6 +88293,15 @@
     "filePath": "crates/simbiguity/src/lib.rs",
     "name": "version",
     "testFile": "crates/simbiguity/src/lib.rs"
+  },
+  {
+    "description": "Returns GPUVertexBufferLayout definitions matching each vertex shader input layout kind.",
+    "filePath": "site/js/wgpu-pipelines.js",
+    "name": "vertexBuffersForKind",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "The shared mesh vertex where the surface crosses an edge between two samples, with its normal from the interpolated gradient.",
@@ -89747,6 +90485,15 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-render/src/rain.rs"
+  },
+  {
+    "description": "Builds static HTTP routes serving WGSL shader files and WebGPU runtime modules for parity tests.",
+    "filePath": "scripts/shader-parity/wgsl-parity-rust.js",
+    "name": "wgslSupportRoutes",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
   },
   {
     "description": "How far one wheel event pushes the held point: one fixed step per notch whatever the device reports.",
@@ -93589,6 +94336,42 @@
     }
   },
   {
+    "description": "Writes a scalar float uniform value into a program uniform state buffer.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "writeUniformF32",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
+  },
+  {
+    "description": "Writes packed light vectors and active light count into a program uniform state buffer.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "writeUniformLights",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
+  },
+  {
+    "description": "Writes a column-major 4x4 matrix into a program uniform state buffer.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "writeUniformMat4",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
+  },
+  {
+    "description": "Writes a 4-component float vector into a program uniform state buffer.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "writeUniformVec4",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
+  },
+  {
     "description": "Regenerates site/js/engines/<engine>.exports.js idempotently for every bridge crate.",
     "filePath": "repo-rules/src/bridge_exports.rs",
     "name": "write_all",
@@ -94578,6 +95361,24 @@
     "testFile": "crates/simbiguity-sky/src/preetham.rs"
   },
   {
+    "description": "Transforms CIE XYZ coordinates into Hunt-adjusted CIE Lab for FLIP colour metric evaluation.",
+    "filePath": "scripts/shader-parity/flip-metric.js",
+    "name": "xyzToHuntLab",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
+    "description": "Converts CIE XYZ tristimulus values into YCxCz opponent space.",
+    "filePath": "scripts/shader-parity/flip-metric.js",
+    "name": "xyzToYcxcz",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
     "description": "Converts CIE XYZ to CIE L*a*b* with the Andersson et al. 2020 Hunt lightness chroma adjustment.",
     "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "xyz_to_hunt_lab",
@@ -94620,6 +95421,15 @@
       "soft-bodies"
     ],
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
+  },
+  {
+    "description": "Inverts YCxCz opponent coordinates back to CIE XYZ tristimulus space.",
+    "filePath": "scripts/shader-parity/flip-metric.js",
+    "name": "ycxczToXyz",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
   },
   {
     "description": "Converts YCxCz opponent colour coordinates back to CIE XYZ.",

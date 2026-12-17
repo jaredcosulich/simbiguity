@@ -1,6 +1,7 @@
 import { boot } from "../../js/boot.js";
+import { pickExecutor } from "../../js/engines/bridge.js";
 import { loadHouse } from "../../js/engines/house.js";
-import { FramePacer, WebGL2Executor } from "../../js/webgl2-executor.js";
+import { FramePacer } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindHouseControls, bindWalkLookInput, createExposureLoop, syncHouseUi } from "./controls.js";
 import {
@@ -11,10 +12,9 @@ const yieldTask = () => new Promise((r) => setTimeout(r, 0));
 
 async function main() {
   const canvas = document.getElementById("view");
-  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
   const [{ House }, exec] = await Promise.all([
     loadHouse(new URL("../../pkg/simbiguity_house_wasm.wasm", import.meta.url)),
-    WebGL2Executor.create(gl),
+    pickExecutor(canvas),
   ]);
   await yieldTask();
 

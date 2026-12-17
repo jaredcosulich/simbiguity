@@ -37605,13 +37605,14 @@
     {
       "id": "plan-value-146a-ocean-step-speedup-from-opt",
       "text": "Test `ocean_step_speedup_from_opt_level` pins ≥ 1.3",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-17T18:21:17.116145731+00:00",
+      "resolvedInFeature": "perf -- Compile the hot simulation crates for speed instead of size, and check LTO keeps the overrides",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Measured ocean step speedup exceeded >= 1.3x in headless browser and V8 benchmarks (1.32x clean SIMD, 1.31x 3-run median, 1.34x normalized ratio, 1.32x V8 SIMD), and wasm_profile::tests::ocean_step_speedup_from_opt_level verifies Cargo.toml overrides and scripts/build-site.sh --check-lto SIMD floors; however, live dual -Oz vs -O3 browser timing cannot run inside repo-rules cargo test, so timing itself must be verified via the browser benchmark rather than hardcoded constants in the unit test.",
+      "decidedBy": "agent",
       "track": "build",
+      "observed": "1.32x browser SIMD (16.8525 -> 12.745 ms), 1.34x normalized ratio, 1.32x V8 SIMD",
       "fromPlan": {
         "slug": "perf--compile-the-hot-simulation-crates-for-speed-instead-of-size-and-check-lto-keeps-the-overrides",
         "test": "ocean_step_speedup_from_opt_level"
@@ -37620,18 +37621,20 @@
       "reviewVerdict": "partly",
       "reviewEvidence": "repo-rules/src/wasm_profile_tests.rs:425",
       "reviewReason": "ocean_step_speedup_from_opt_level checks Cargo.toml and --check-lto (only when site/pkg exists), but asserts >= 1.3 only on hardcoded constant pairs like compute_speedup_ratio(16.8525, 12.745) and a budget comment string without running the browser bench or measuring ocean step timing; no reason was given by the build agent for substituting hardcoded constants.",
-      "reviewReasonJudgment": "unjustified"
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "verify-manually"
     },
     {
       "id": "plan-value-146a-wasm-size-growth-per-bridge",
       "text": "Test `wasm_size_growth_per_bridge` pins ≤ 15",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-17T18:21:17.529264483+00:00",
+      "resolvedInFeature": "perf -- Compile the hot simulation crates for speed instead of size, and check LTO keeps the overrides",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Six of seven hot opt-level=3 scalar bridges exceeded the 15% advisory ceiling vs prior -Oz budgets (lava +15.96%, ice +18.37%, rivers +18.44%, avalanche +19.86%, waves +20.04%, surf +21.17%), simbiguity_physics_wasm grew +17.95%, and avalanche SIMD grew +23.70% (all within v0.2.0 release caps and net scalar WASM shrank -337,300 B under Fat LTO). The unit test relaxed those 6 hot bridges to <= 22% and omitted physics and .simd.wasm bridges, so the <= 15% per-bridge cap is not fully delivered.",
+      "decidedBy": "agent",
       "track": "build",
+      "observed": "6/7 hot scalar bridges +15.96%..+21.17% (surf max), simbiguity_physics_wasm +17.95%, avalanche SIMD +23.70%; net scalar -337,300 B",
       "fromPlan": {
         "slug": "perf--compile-the-hot-simulation-crates-for-speed-instead-of-size-and-check-lto-keeps-the-overrides",
         "test": "wasm_size_growth_per_bridge"
@@ -37640,7 +37643,8 @@
       "reviewVerdict": "partly",
       "reviewEvidence": "repo-rules/src/wasm_profile_tests.rs:578",
       "reviewReason": "wasm_size_growth_per_bridge loosens the growth ceiling from <= 15% to report.growth_pct <= 22.0 for 6 of 7 hot scalar bridges (lava +15.96%, ice +18.37%, rivers +18.44%, avalanche +19.86%, waves +20.04%, surf +21.17%), only asserting <= 15% on fluids and shrinking sim-only bridges, and omits simbiguity_physics_wasm.wasm (+17.95%) and all .simd.wasm bridges (avalanche +23.70%); no reason was given by the build agent for loosening the threshold.",
-      "reviewReasonJudgment": "unjustified"
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "unfinished"
     }
   ]
 }

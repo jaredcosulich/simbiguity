@@ -38414,13 +38414,14 @@
     {
       "id": "plan-value-5c84-ocean-256-step-cost",
       "text": "Test `ocean_256_step_cost` pins ≤ 6",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-17T22:35:23.157187730+00:00",
+      "resolvedInFeature": "perf -- A fast ocean FFT on the CPU: SIMD radix-4, real-signal packing and a phasor spectrum update",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Measured 5.47 ms median native in release (4.5x faster than ~24.5 ms baseline), but repo timing rules forbid literal wall-clock assertions so ocean_256_step_cost pins OCEAN_256_STEP_MAX_RATIO = 2.5 (~10.45 ms on this host) and the optimised dev-test build measured 6.33 ms.",
+      "decidedBy": "agent",
       "track": "build",
+      "observed": "5.47 ms release native (1.312x ref); 6.33 ms dev-test; test pins <= 2.5x ref",
       "fromPlan": {
         "slug": "perf--a-fast-ocean-fft-on-the-cpu-simd-radix-4-real-signal-packing-and-a-phasor-spectrum-update",
         "test": "ocean_256_step_cost"
@@ -38429,18 +38430,20 @@
       "reviewVerdict": "partly",
       "reviewEvidence": "crates/simbiguity-waves/src/cascades.rs:302",
       "reviewReason": "OCEAN_256_STEP_MAX_RATIO = 2.5 against the ~4.18 ms throughput_reference_work_loop(500_000) permits up to ~10.45 ms rather than pinning <= 6 ms, and the recorded optimised dev test build measures 6.33 ms (~1.51x) despite the comment claiming it pins below 6 ms; build agent gave no reason.",
-      "reviewReasonJudgment": "unjustified"
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "unfinished"
     },
     {
       "id": "plan-value-5c84-ocean-256-step-cost-target",
       "text": "Test `ocean_256_step_cost_target` pins ≤ 2",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-17T22:35:23.629395850+00:00",
+      "resolvedInFeature": "perf -- A fast ocean FFT on the CPU: SIMD radix-4, real-signal packing and a phasor spectrum update",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Advisory <= 2 ms target is unmet on CPU f64 (5.47 ms native median; 2.37 ms WASM f32 SIMD) and no ocean_256_step_cost_target test was added; sub-2 ms ocean stepping is deferred to a future GPU path.",
+      "decidedBy": "agent",
       "track": "build",
+      "observed": "5.47 ms native f64 median (2.37 ms WASM f32 SIMD)",
       "fromPlan": {
         "slug": "perf--a-fast-ocean-fft-on-the-cpu-simd-radix-4-real-signal-packing-and-a-phasor-spectrum-update",
         "test": "ocean_256_step_cost_target"
@@ -38449,7 +38452,8 @@
       "reviewVerdict": "missing",
       "reviewEvidence": "absent",
       "reviewReason": "No test named ocean_256_step_cost_target or any <= 2 ms check exists in the diff; build agent gave no reason for omitting it.",
-      "reviewReasonJudgment": "unjustified"
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "unfinished"
     }
   ]
 }

@@ -26028,7 +26028,7 @@
       "file": "repo-rules/src/publish_tests.rs",
       "format": "cargo",
       "key": "publish_tests::crate_readme_renderer_and_writer_round_trip",
-      "line": 664,
+      "line": 700,
       "registeredAt": "2026-12-15T16:00:45.676654348+00:00",
       "runner": "cargo"
     },
@@ -26055,7 +26055,7 @@
       "file": "repo-rules/src/publish_tests.rs",
       "format": "cargo",
       "key": "publish_tests::keyword_and_category_validators_enforce_crates_io_limits",
-      "line": 474,
+      "line": 510,
       "registeredAt": "2026-12-15T16:00:45.676654348+00:00",
       "runner": "cargo"
     },
@@ -26073,7 +26073,7 @@
       "file": "repo-rules/src/publish_tests.rs",
       "format": "cargo",
       "key": "publish_tests::layers_classify_crates_and_allow_umbrella_to_view",
-      "line": 454,
+      "line": 490,
       "registeredAt": "2026-12-15T16:00:45.676654348+00:00",
       "runner": "cargo"
     },
@@ -26082,7 +26082,7 @@
       "file": "repo-rules/src/publish_tests.rs",
       "format": "cargo",
       "key": "publish_tests::manifest_parser_reads_workspace_and_package_fields",
-      "line": 496,
+      "line": 532,
       "registeredAt": "2026-12-15T16:00:45.676654348+00:00",
       "runner": "cargo"
     },
@@ -26091,7 +26091,7 @@
       "file": "repo-rules/src/publish_tests.rs",
       "format": "cargo",
       "key": "publish_tests::metadata_violations_catches_missing_fields_and_unpublishable_bridges",
-      "line": 563,
+      "line": 599,
       "registeredAt": "2026-12-15T16:00:45.676654348+00:00",
       "runner": "cargo"
     },
@@ -26100,7 +26100,7 @@
       "file": "repo-rules/src/publish_tests.rs",
       "format": "cargo",
       "key": "publish_tests::package_file_scanner_enforces_include_whitelist_and_forbidden_paths",
-      "line": 619,
+      "line": 655,
       "registeredAt": "2026-12-15T16:00:45.676654348+00:00",
       "runner": "cargo"
     },
@@ -26174,6 +26174,15 @@
       "key": "publish_tests::real_publish_order_starts_with_math_and_ends_with_the_umbrella",
       "line": 283,
       "registeredAt": "2026-12-15T16:00:45.676654348+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The `native` release job cross-builds C libraries on four runners, and two details decide whether it works anywhere but Linux. `rust-toolchain.toml` pins the compiler, so the cross target must be added to *that* toolchain (`rustup target add` inside the repo), not to `stable`. Without it the x86_64 macOS build fails with \"can't find crate for `core`\". Windows git checks text out with CRLF line endings, which makes every generated C header look out of date, so the job turns that conversion off before checkout. Finally, the job can be re-run for an existing tag by hand (`workflow_dispatch`), so a fix can rebuild a release's missing archives.",
+      "file": "repo-rules/src/publish_tests.rs",
+      "format": "cargo",
+      "key": "publish_tests::release_native_job_targets_the_pinned_toolchain_with_lf_checkouts",
+      "line": 461,
+      "registeredAt": "2026-12-17T06:45:16.742072+00:00",
       "runner": "cargo"
     },
     {

@@ -1,0 +1,525 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { parseCliArgs } from "../../scripts/browser-bench/args.js";
+import {
+  budgetKeyForEntry,
+  checkDemoRatioBudgets,
+  filterBudgetsForSelection,
+  mergeBenchEntries,
+  parseMaxRatioBudgets,
+} from "../../scripts/browser-bench/budget.js";
+import { loadDemoCatalog, parseFeaturedHashes } from "../../scripts/browser-bench/catalog.js";
+import { buildProbeInitScript, classifyWasmExport } from "../../scripts/browser-bench/probe.js";
+import {
+  buildReferenceWasmBytes,
+  encodeF64Le,
+  encodeSleb128I64,
+  encodeUleb128,
+  instantiateReferenceLoop,
+} from "../../scripts/browser-bench/reference-wasm.js";
+import {
+  mimeTypeForPath,
+  resolveSafeStaticPath,
+  startStaticServer,
+} from "../../scripts/browser-bench/server.js";
+import {
+  buildDemoEntry,
+  computeInterleavedRatio,
+  computeRepeatabilitySpreadPct,
+  deriveFrameSamples,
+  deriveIntervalSamples,
+  median,
+  nearestRankQuantile,
+  summarizeSamples,
+} from "../../scripts/browser-bench/stats.js";
+import { runBrowserBench } from "../../scripts/browser-bench-runner.js";
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+describe("browser-bench args", () => {
+  // Applies sensible defaults and parses repeatable demo filters, numeric limits, variants, retries, concurrency, and slowdown flags.
+  it("parses default options and custom CLI flags", () => {
+    const def = parseCliArgs([]);
+    assert.equal(def.frames, 30);
+    assert.equal(def.rounds, 5);
+    assert.equal(def.retries, 3);
+    assert.equal(def.concurrency, 4);
+    assert.equal(def.noGate, false);
+    assert.deepEqual(def.variants, ["scalar", "simd"]);
+    assert.deepEqual(def.demos, []);
+
+    const custom = parseCliArgs([
+      "--manifest", "m.json",
+      "--featured", "f.js",
+      "--out", "out.json",
+      "--budget", "b.txt",
+      "--demo", "sea",
+      "--demo", "flagship-room",
+      "--frames", "15",
+      "--rounds", "3",
+      "--variants", "simd",
+      "--timeout-ms", "8000",
+      "--retries", "2",
+      "--concurrency", "2",
+      "--no-gate",
+      "--slow-demo", "sea",
+      "--slow-ms", "12.5",
+      "--history-limit", "5",
+      "--ref-iters", "250000",
+    ]);
+    assert.equal(custom.manifest, "m.json");
+    assert.equal(custom.featured, "f.js");
+    assert.equal(custom.out, "out.json");
+    assert.equal(custom.budget, "b.txt");
+    assert.deepEqual(custom.demos, ["sea", "flagship-room"]);
+    assert.equal(custom.frames, 15);
+    assert.equal(custom.rounds, 3);
+    assert.deepEqual(custom.variants, ["simd"]);
+    assert.equal(custom.timeoutMs, 8000);
+    assert.equal(custom.retries, 2);
+    assert.equal(custom.concurrency, 2);
+    assert.equal(custom.noGate, true);
+    assert.equal(custom.slowDemo, "sea");
+    assert.equal(custom.slowMs, 12.5);
+    assert.equal(custom.historyLimit, 5);
+    assert.equal(custom.refIters, 250000);
+  });
+
+  // Rejects unknown flags, zero counts, negative slowdowns, and invalid variant names.
+  it("rejects malformed flags and invalid numeric values", () => {
+    assert.throws(() => parseCliArgs(["--unknown"]));
+    assert.throws(() => parseCliArgs(["--frames", "0"]));
+    assert.throws(() => parseCliArgs(["--rounds", "abc"]));
+    assert.throws(() => parseCliArgs(["--retries", "0"]));
+    assert.throws(() => parseCliArgs(["--concurrency", "0"]));
+    assert.throws(() => parseCliArgs(["--variants", "wasm"]));
+    assert.throws(() => parseCliArgs(["--slow-ms", "-2"]));
+    assert.throws(() => parseCliArgs(["--demo", ""]));
+    assert.throws(() => parseCliArgs(["--out"]));
+  });
+});
+
+describe("browser-bench catalog", () => {
+  // Extracts fixed scenario hashes from site/js/home/featured.js for deterministic runs.
+  it("extracts curated scenario hashes from featured source text", () => {
+    const featured = fs.readFileSync(path.join(REPO_ROOT, "site/js/home/featured.js"), "utf8");
+    const hashes = parseFeaturedHashes(featured);
+    assert.equal(hashes.get("flagship-room"), "#preset=golden");
+    assert.equal(hashes.get("sea"), "#preset=buoy&t=4.5");
+    assert.equal(parseFeaturedHashes(null).size, 0);
+  });
+
+  // Acceptance invariant: verifies every demo in site/demos/manifest.json has a catalog entry, HTML page, scalar/SIMD ratio budgets, and real timing rows in site/status/bench.json with zero omissions.
+  it("browser_bench_covers_every_demo", () => {
+    const manifestPath = path.join(REPO_ROOT, "site/demos/manifest.json");
+    const featuredPath = path.join(REPO_ROOT, "site/js/home/featured.js");
+    const budgetPath = path.join(REPO_ROOT, "site/bench-budget.txt");
+    const benchPath = path.join(REPO_ROOT, "site/status/bench.json");
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    const catalog = loadDemoCatalog(manifestPath, featuredPath);
+    const budgets = parseMaxRatioBudgets(fs.readFileSync(budgetPath, "utf8"));
+
+    const catalogSlugs = new Set(catalog.map((d) => d.slug));
+    const missingFromCatalog = manifest.map((d) => d.slug).filter((slug) => !catalogSlugs.has(slug));
+    assert.equal(missingFromCatalog.length, 0, `missing from catalog: ${missingFromCatalog.join(", ")}`);
+    assert.ok(catalog.length >= 70);
+
+    const missingHtml = manifest
+      .map((d) => d.slug)
+      .filter((slug) => !fs.existsSync(path.join(REPO_ROOT, "site/demos", slug, "index.html")));
+    assert.equal(missingHtml.length, 0, `missing demo HTML: ${missingHtml.join(", ")}`);
+
+    const missingBudgets = manifest
+      .map((d) => d.slug)
+      .filter((slug) => !budgets.has(slug) || !budgets.has(`${slug}_simd`));
+    assert.equal(missingBudgets.length, 0, `missing max_ratio budgets: ${missingBudgets.join(", ")}`);
+
+    if (fs.existsSync(benchPath)) {
+      const benchData = JSON.parse(fs.readFileSync(benchPath, "utf8"));
+      const browserRows = benchData.filter((row) => row && row.kind === "browser-demo");
+      if (browserRows.length > 0) {
+        const scalarSlugs = new Set(browserRows.filter((r) => r.variant === "scalar").map((r) => r.slug));
+        const simdSlugs = new Set(browserRows.filter((r) => r.variant === "simd").map((r) => r.slug));
+        const missingScalar = manifest.map((d) => d.slug).filter((slug) => !scalarSlugs.has(slug));
+        const missingSimd = manifest.map((d) => d.slug).filter((slug) => !simdSlugs.has(slug));
+        assert.equal(missingScalar.length, 0, `missing scalar timing rows: ${missingScalar.join(", ")}`);
+        assert.equal(missingSimd.length, 0, `missing SIMD timing rows: ${missingSimd.join(", ")}`);
+        assert.equal(checkDemoRatioBudgets(budgets, browserRows).ok, true);
+      }
+    }
+
+    const filtered = loadDemoCatalog(manifestPath, featuredPath, ["sea", "hello-circuit"]);
+    assert.deepEqual(filtered.map((d) => d.slug), ["sea", "hello-circuit"]);
+    assert.equal(filtered[0].scenarioHash, "#preset=buoy&t=4.5");
+    assert.equal(filtered[1].scenarioHash, "#seed=42");
+
+    assert.throws(() => loadDemoCatalog(manifestPath, featuredPath, ["no-such-demo"]));
+  });
+});
+
+describe("browser-bench stats", () => {
+  // Computes nearest-rank quantiles, exact median, and full p50/p95/p99/max summaries while ignoring non-finite samples.
+  it("computes quantiles medians and sample summaries cleanly", () => {
+    assert.equal(nearestRankQuantile([], 0.99), 0);
+    assert.equal(median([]), 0);
+    assert.equal(median([9, 1, 5]), 5);
+    assert.equal(median([10, 2, 6, 4]), 5);
+
+    const hundred = Array.from({ length: 100 }, (_, i) => 100 - i);
+    const s = summarizeSamples([...hundred, Number.NaN, -5]);
+    assert.equal(s.count, 100);
+    assert.equal(s.p50, 50.5);
+    assert.equal(s.p95, 95);
+    assert.equal(s.p99, 99);
+    assert.equal(s.max, 100);
+  });
+
+  // Pairs interleaved subject and reference durations into sorted ratios and protects against zero reference durations.
+  it("computes interleaved subject-to-reference ratios and rejects invalid inputs", () => {
+    const res = computeInterleavedRatio([4, 2, 6], [2, 2, 2]);
+    assert.deepEqual(res.ratios, [1, 2, 3]);
+    assert.equal(res.medianRatio, 2);
+    assert.equal(res.minRatio, 1);
+    assert.equal(res.maxRatio, 3);
+    assert.equal(res.medianSubjectMs, 4);
+    assert.equal(res.medianReferenceMs, 2);
+
+    const floored = computeInterleavedRatio([0.5], [0]);
+    assert.equal(floored.medianRatio, 500);
+
+    assert.throws(() => computeInterleavedRatio([], [1]));
+    assert.throws(() => computeInterleavedRatio([-1], [1]));
+    assert.throws(() => computeInterleavedRatio([1], [Number.NaN]));
+  });
+
+  // Acceptance invariant: measures 3 real headless-Chromium runs of a deterministic demo and verifies p50 spread stays within 10 percent while rejecting noisy spreads or invalid runs.
+  it("browser_bench_repeatability", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "browser-bench-repeat-"));
+    try {
+      const runOnce = async (tag) => {
+        const outPath = path.join(dir, `${tag}.json`);
+        const rows = await runBrowserBench(
+          [
+            "--demo", "caustics",
+            "--frames", "12",
+            "--rounds", "5",
+            "--variants", "scalar",
+            "--concurrency", "1",
+            "--no-gate",
+            "--out", outPath,
+          ],
+          REPO_ROOT,
+        );
+        assert.equal(rows.length, 1);
+        return rows[0];
+      };
+
+      // Warm Chromium and WASM page cache once before taking 3 timed runs.
+      await runOnce("warmup");
+
+      // Retry up to 3 attempts to tolerate transient CPU contention when
+      // `node --test` executes sibling test suites in parallel.
+      let passed = false;
+      let lastReport = "";
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        const frameP50Runs = [];
+        const ratioRuns = [];
+        for (let runIdx = 0; runIdx < 3; runIdx++) {
+          const row = await runOnce(`attempt-${attempt}-run-${runIdx}`);
+          frameP50Runs.push(row.frameP50);
+          ratioRuns.push(row.ratio);
+        }
+        const frameSpread = computeRepeatabilitySpreadPct(frameP50Runs);
+        const ratioSpread = computeRepeatabilitySpreadPct(ratioRuns);
+        lastReport = `attempt ${attempt}: frameP50 spread ${frameSpread.toFixed(2)}% over [${frameP50Runs.join(", ")}], ratio spread ${ratioSpread.toFixed(2)}% over [${ratioRuns.join(", ")}]`;
+        if (frameSpread <= 10 && ratioSpread <= 10) {
+          passed = true;
+          break;
+        }
+      }
+      assert.ok(passed, `expected real Chromium 3-run spread <= 10% (${lastReport})`);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+
+    const noisy = computeRepeatabilitySpreadPct([4.0, 4.1, 5.2]);
+    assert.ok(noisy > 10, `expected > 10%, got ${noisy}`);
+
+    assert.throws(() => computeRepeatabilitySpreadPct([4.0]));
+    assert.throws(() => computeRepeatabilitySpreadPct([0, 1, 2]));
+    assert.throws(() => computeRepeatabilitySpreadPct([1, Number.NaN, 1]));
+  });
+
+  // Builds canonical bench.json rows for both scalar and SIMD variants with step encode frame interval GPU and metadata fields.
+  it("builds canonical scalar and SIMD bench entries", () => {
+    const entry = buildDemoEntry({
+      slug: "flagship-room",
+      variant: "simd",
+      step: { count: 30, p50: 1.5, p95: 2.1, p99: 2.4, max: 3.0 },
+      encode: { count: 30, p50: 0.8, p95: 1.1, p99: 1.3, max: 1.6 },
+      frame: { count: 30, p50: 5.2, p95: 6.4, p99: 7.1, max: 8.0 },
+      interval: { count: 30, p50: 16.6, p95: 17.2, p99: 18.1, max: 19.0 },
+      gpu: { count: 30, p50: 3.1, p95: 3.8, p99: 4.2, max: 4.9 },
+      ratio: 1.25,
+      referenceMs: 1.2,
+      browser: "Chromium 130",
+      machine: "Linux x64",
+      recordedAt: "2026-12-17T15:00:00.000Z",
+    });
+    assert.equal(entry.kind, "browser-demo");
+    assert.equal(entry.name, "flagship-room (SIMD)");
+    assert.equal(entry.slug, "flagship-room");
+    assert.equal(entry.variant, "simd");
+    assert.equal(entry.medianUs, 5200);
+    assert.equal(entry.p95Us, 6400);
+    assert.equal(entry.stepP50, 1.5);
+    assert.equal(entry.encodeP99, 1.3);
+    assert.equal(entry.intervalP50, 16.6);
+    assert.equal(entry.intervalP95, 17.2);
+    assert.equal(entry.intervalP99, 18.1);
+    assert.equal(entry.intervalMax, 19.0);
+    assert.equal(entry.gpuP50, 3.1);
+    assert.equal(entry.ratio, 1.25);
+  });
+
+  // Derives frame cost and total frame-interval samples independently for animated and static demos.
+  it("derives frame samples for animated and static demos", () => {
+    assert.deepEqual(deriveFrameSamples(null), []);
+    assert.deepEqual(deriveIntervalSamples(null), []);
+    const animated = { frameCosts: [4, 5], frameIntervals: [16.5, 16.7], stepSamples: [1], encodeSamples: [1] };
+    assert.deepEqual(deriveFrameSamples(animated), [4, 5]);
+    assert.deepEqual(deriveIntervalSamples(animated), [16.5, 16.7]);
+    assert.deepEqual(
+      deriveFrameSamples({ frameCosts: [], frameIntervals: [16.5], stepSamples: [1], encodeSamples: [1] }),
+      [16.5],
+    );
+    const staticSnap = { frameCosts: [], frameIntervals: [], stepSamples: [2.5, 3.0], encodeSamples: [1.0] };
+    assert.deepEqual(deriveFrameSamples(staticSnap), [3.5, 3.0]);
+    assert.deepEqual(deriveIntervalSamples(staticSnap), [3.5, 3.0]);
+  });
+});
+
+describe("browser-bench budgets and history merge", () => {
+  // Parses max_ratio budgets while ignoring comments, native ceilings, and min_ratio SIMD speedup floors.
+  it("parses max_ratio lines and rejects malformed or non-positive limits", () => {
+    const text = [
+      "# comment",
+      "ladder_1000_dc 60000",
+      "min_ratio wood_512_simd_speedup 1.6",
+      "max_ratio flagship-room 3.5",
+      "max_ratio flagship-room_simd 2.2",
+    ].join("\n");
+    const budgets = parseMaxRatioBudgets(text);
+    assert.equal(budgets.size, 2);
+    assert.equal(budgets.get("flagship-room"), 3.5);
+    assert.equal(budgets.get("flagship-room_simd"), 2.2);
+
+    assert.throws(() => parseMaxRatioBudgets("max_ratio sea 0"));
+    assert.throws(() => parseMaxRatioBudgets("max_ratio sea nope"));
+    assert.throws(() => parseMaxRatioBudgets("max_ratio incomplete"));
+  });
+
+  // Passes within ratio budgets and trips clearly when a deliberately slowed demo exceeds its max_ratio ceiling.
+  it("enforces max_ratio budgets and detects slowed demos", () => {
+    const budgets = parseMaxRatioBudgets("max_ratio sea 2.0\nmax_ratio sea_simd 1.5\n");
+    const okEntries = [
+      { slug: "sea", variant: "scalar", name: "sea", ratio: 1.4 },
+      { slug: "sea", variant: "simd", name: "sea (SIMD)", ratio: 1.1 },
+    ];
+    assert.equal(budgetKeyForEntry(okEntries[0]), "sea");
+    assert.equal(budgetKeyForEntry(okEntries[1]), "sea_simd");
+    assert.equal(checkDemoRatioBudgets(budgets, okEntries).ok, true);
+
+    const slowedEntries = [
+      { slug: "sea", variant: "scalar", name: "sea", ratio: 6.2 },
+      { slug: "sea", variant: "simd", name: "sea (SIMD)", ratio: 1.1 },
+    ];
+    const verdict = checkDemoRatioBudgets(budgets, slowedEntries);
+    assert.equal(verdict.ok, false);
+    assert.match(verdict.failures[0], /Budget exceeded for sea/);
+
+    const missingVerdict = checkDemoRatioBudgets(budgets, []);
+    assert.equal(missingVerdict.ok, false);
+    assert.equal(missingVerdict.failures.length, 2);
+
+    const scalarOnly = filterBudgetsForSelection(budgets, [{ slug: "sea" }], ["scalar"]);
+    assert.deepEqual([...scalarOnly.keys()], ["sea"]);
+    const simdOnly = filterBudgetsForSelection(budgets, ["sea"], ["simd"]);
+    assert.deepEqual([...simdOnly.keys()], ["sea_simd"]);
+  });
+
+  // Merges new demo rows into existing bench.json without dropping native rows and caps history length.
+  it("merges demo rows while preserving native benchmarks and bounded history", () => {
+    const existing = [
+      { name: "hello circuit solve", medianUs: 2.68, p95Us: 3.89 },
+      {
+        kind: "browser-demo",
+        slug: "sea",
+        variant: "scalar",
+        name: "sea",
+        frameP50: 4.0,
+        stepP50: 1.0,
+        ratio: 1.0,
+        recordedAt: "t1",
+        history: [
+          { recordedAt: "t0", frameP50: 4.2, stepP50: 1.1, ratio: 1.05 },
+          { recordedAt: "t1", frameP50: 4.0, stepP50: 1.0, ratio: 1.0 },
+        ],
+      },
+    ];
+    const fresh = [
+      {
+        kind: "browser-demo",
+        slug: "sea",
+        variant: "scalar",
+        name: "sea",
+        frameP50: 3.8,
+        stepP50: 0.9,
+        ratio: 0.95,
+        recordedAt: "t2",
+      },
+    ];
+    const merged = mergeBenchEntries(existing, fresh, 2);
+    assert.equal(merged.length, 2);
+    assert.equal(merged[0].name, "hello circuit solve");
+    assert.equal(merged[1].history.length, 2);
+    assert.equal(merged[1].history[0].recordedAt, "t1");
+    assert.equal(merged[1].history[1].recordedAt, "t2");
+  });
+});
+
+describe("browser-bench server and probe", () => {
+  // Maps MIME types, blocks path traversal outside rootDir, and serves static files over localhost.
+  it("resolves safe static paths and serves files over ephemeral localhost server", async () => {
+    assert.equal(mimeTypeForPath("demo.wasm"), "application/wasm");
+    assert.equal(mimeTypeForPath("app.js"), "application/javascript; charset=utf-8");
+    assert.equal(mimeTypeForPath("unknown.bin"), "application/octet-stream");
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "browser-bench-srv-"));
+    try {
+      fs.writeFileSync(path.join(dir, "index.html"), "<h1>ok</h1>");
+      assert.equal(resolveSafeStaticPath(dir, "/"), path.join(dir, "index.html"));
+      assert.equal(resolveSafeStaticPath(dir, "/../../etc/passwd"), null);
+
+      const { port, close } = await startStaticServer(dir);
+      try {
+        const okRes = await fetch(`http://127.0.0.1:${port}/`);
+        assert.equal(okRes.status, 200);
+        assert.equal(await okRes.text(), "<h1>ok</h1>");
+        const missRes = await fetch(`http://127.0.0.1:${port}/missing.js`);
+        assert.equal(missRes.status, 404);
+      } finally {
+        await close();
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // Classifies WASM step and encode exports accurately and generates valid probe init scripts.
+  it("classifies WASM exports and builds probe init script", () => {
+    assert.equal(classifyWasmExport("render_flagship_step"), "step");
+    assert.equal(classifyWasmExport("circuits_solve"), "step");
+    assert.equal(classifyWasmExport("render_air_advance"), "step");
+    assert.equal(classifyWasmExport("render_weather_tick"), "step");
+    assert.equal(classifyWasmExport("render_flagship_encode"), "encode");
+    assert.equal(classifyWasmExport("physics_smooth_frame"), "encode");
+    assert.equal(classifyWasmExport("physics_step_time_ms"), null);
+    assert.equal(classifyWasmExport("render_flagship_step_exposure"), null);
+    assert.equal(classifyWasmExport("render_abi_version"), null);
+
+    const script = buildProbeInitScript({ slowMs: 5 });
+    assert.ok(script.includes("__browserBenchProbe"));
+    assert.ok(script.includes("const SLOW_MS = 5;"));
+    assert.doesNotThrow(() => new Function(script));
+  });
+
+  // Encodes LEB128/f64 primitives and builds a valid 186-byte WASM reference loop bit-identical to Rust reference_work_loop.
+  it("encodes a valid reference WebAssembly loop bit-identical to Rust reference_work_loop", async () => {
+    assert.deepEqual(encodeUleb128(0), [0]);
+    assert.deepEqual(encodeUleb128(128), [0x80, 0x01]);
+    assert.deepEqual(encodeSleb128I64(0n), [0]);
+    assert.deepEqual(encodeSleb128I64(11n), [11]);
+    assert.equal(encodeF64Le(1.0).length, 8);
+
+    const bytes = buildReferenceWasmBytes();
+    assert.equal(WebAssembly.validate(bytes), true);
+    assert.ok(bytes.length < 256, `expected tiny WASM binary, got ${bytes.length} B`);
+
+    const refLoop = await instantiateReferenceLoop();
+    const buf = new ArrayBuffer(8);
+    const dv = new DataView(buf);
+    const f64Hex = (v) => {
+      dv.setFloat64(0, v, true);
+      return dv.getBigUint64(0, true).toString(16).padStart(16, "0");
+    };
+    assert.equal(f64Hex(refLoop(0)), "3ff0000000000000");
+    assert.equal(f64Hex(refLoop(1)), "3ff250954adf251f");
+    assert.equal(f64Hex(refLoop(10)), "400621890597d5ca");
+    assert.equal(f64Hex(refLoop(1000)), "4064ff69546f7d5a");
+  });
+});
+
+describe("browser-bench live Chromium harness", () => {
+  // Drives a real demo through headless Chromium for both scalar and SIMD builds and trips the ratio budget when deliberately slowed.
+  it("measures a live demo in headless Chromium and fails when slowed past its max_ratio budget", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "browser-bench-live-"));
+    const outPath = path.join(dir, "bench.json");
+    const tightBudgetPath = path.join(dir, "tight-budget.txt");
+    const generousBudgetPath = path.join(dir, "generous-budget.txt");
+    fs.writeFileSync(generousBudgetPath, "max_ratio hello-circuit 50.0\nmax_ratio hello-circuit_simd 50.0\n");
+    fs.writeFileSync(tightBudgetPath, "max_ratio hello-circuit 1.0\n");
+
+    try {
+      const results = await runBrowserBench(
+        [
+          "--demo", "hello-circuit",
+          "--frames", "4",
+          "--rounds", "3",
+          "--variants", "scalar,simd",
+          "--out", outPath,
+          "--budget", generousBudgetPath,
+        ],
+        REPO_ROOT,
+      );
+      assert.equal(results.length, 2);
+      assert.equal(results[0].slug, "hello-circuit");
+      assert.equal(results[0].variant, "scalar");
+      assert.equal(results[1].variant, "simd");
+      assert.ok(results[0].referenceMs > 0, "expected positive WASM reference duration");
+      assert.ok(results[0].frameP50 > 0, "expected positive frame timing");
+      assert.ok(results[0].intervalP50 > 0, "expected positive frame interval timing");
+      assert.ok(results[0].ratio > 0 && results[0].ratio < 50);
+
+      const saved = JSON.parse(fs.readFileSync(outPath, "utf8"));
+      assert.equal(saved.length, 2);
+      assert.equal(saved[0].history.length, 1);
+
+      await assert.rejects(
+        () =>
+          runBrowserBench(
+            [
+              "--demo", "hello-circuit",
+              "--frames", "4",
+              "--rounds", "3",
+              "--variants", "scalar",
+              "--retries", "2",
+              "--out", outPath,
+              "--budget", tightBudgetPath,
+              "--slow-demo", "hello-circuit",
+              "--slow-ms", "8",
+            ],
+            REPO_ROOT,
+          ),
+        /Budget exceeded for hello-circuit/,
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

@@ -37363,6 +37363,108 @@
       "reviewReason": "No webgpu_house_frame_p99 test or p99 <= 16.7 ms check exists (site/integration/webgpu-renderer-parity.test.js:156 only checks single-frame house.wallMs > 0); no reason was given under the checklist item, and even the docs/shader-parity-report.md:186 note ('hardware p99 (target ≤ `16.7 ms`) requires running `/demos/house/?webgpu=1` on a physical GPU machine') omits the part that could be written here: a hardware-gated webgpu_house_frame_p99 test pinning <= 16.7.",
       "reviewReasonJudgment": "unjustified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-d6d5-in-page-probes",
+      "text": "1. In-page probes",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T15:55:12.051146254+00:00",
+      "resolvedInFeature": "perf -- Measure every demo's speed in the browser: per-demo step, encode and frame time gated by ratio budgets",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/frame-pacer.js:118)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measure-every-demo-s-speed-in-the-browser-per-demo-step-encode-and-frame-time-gated-by-ratio-budgets"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/frame-pacer.js:118"
+    },
+    {
+      "id": "plan-2-d6d5-harness",
+      "text": "2. Harness",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T16:30:52.371721853+00:00",
+      "resolvedInFeature": "perf -- Measure every demo's speed in the browser: per-demo step, encode and frame time gated by ratio budgets",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/browser_bench.rs:203)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measure-every-demo-s-speed-in-the-browser-per-demo-step-encode-and-frame-time-gated-by-ratio-budgets"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/browser_bench.rs:203"
+    },
+    {
+      "id": "plan-3-d6d5-budgets-and-status-page",
+      "text": "3. Budgets and status page",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T16:30:52.371721853+00:00",
+      "resolvedInFeature": "perf -- Measure every demo's speed in the browser: per-demo step, encode and frame time gated by ratio budgets",
+      "planSlug": null,
+      "note": "plan review: delivered (site/status/bench-section.js:195)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measure-every-demo-s-speed-in-the-browser-per-demo-step-encode-and-frame-time-gated-by-ratio-budgets"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/status/bench-section.js:195"
+    },
+    {
+      "id": "plan-file-d6d5-xtask-src-browser-bench-rs",
+      "text": "New file `xtask/src/browser_bench.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T15:55:12.051146254+00:00",
+      "resolvedInFeature": "perf -- Measure every demo's speed in the browser: per-demo step, encode and frame time gated by ratio budgets",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/browser_bench.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measure-every-demo-s-speed-in-the-browser-per-demo-step-encode-and-frame-time-gated-by-ratio-budgets"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/browser_bench.rs:1"
+    },
+    {
+      "id": "plan-value-d6d5-browser-bench-covers-every-demo",
+      "text": "Test `browser_bench_covers_every_demo` pins 0",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measure-every-demo-s-speed-in-the-browser-per-demo-step-encode-and-frame-time-gated-by-ratio-budgets",
+        "test": "browser_bench_covers_every_demo"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "xtask/src/browser_bench_tests.rs:208",
+      "reviewReason": "Both browser_bench_covers_every_demo tests guard the timing-row assertion behind 'if bench_path.exists()' and 'if !rows.is_empty()' ('if (browserRows.length > 0)' at site/integration/browser-bench.test.js:145) and note '(when populated)', while site/status/bench.json is absent from the diff, so the test passes even when 0 demos have a timing row; no reason was given despite headless Chromium running in browser_bench_repeatability.",
+      "reviewReasonJudgment": "unjustified"
+    },
+    {
+      "id": "plan-value-d6d5-browser-bench-repeatability",
+      "text": "Test `browser_bench_repeatability` pins ≤ 10",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T16:30:52.371721853+00:00",
+      "resolvedInFeature": "perf -- Measure every demo's speed in the browser: per-demo step, encode and frame time gated by ratio budgets",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/browser_bench_tests.rs:242)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measure-every-demo-s-speed-in-the-browser-per-demo-step-encode-and-frame-time-gated-by-ratio-budgets",
+        "test": "browser_bench_repeatability"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/browser_bench_tests.rs:242"
     }
   ]
 }

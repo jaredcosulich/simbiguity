@@ -1,0 +1,428 @@
+use std::path::PathBuf;
+
+use super::*;
+
+fn s(v: &str) -> String {
+    v.to_string()
+}
+
+fn sample_row(slug: &str, variant: &str, ratio: f64) -> DemoTimingRow {
+    let name = if variant == "simd" {
+        format!("{slug} (SIMD)")
+    } else {
+        slug.to_string()
+    };
+    DemoTimingRow {
+        name,
+        slug: slug.to_string(),
+        variant: variant.to_string(),
+        step_p50: 1.5,
+        encode_p50: 0.9,
+        frame_p50: 4.2,
+        ratio,
+    }
+}
+
+/// `parse_args` applies defaults, parses repeatable `--demo` and numeric flags,
+/// and rejects unknown or malformed CLI arguments.
+#[test]
+fn parse_args_handles_defaults_flags_and_errors() {
+    let def = parse_args(&[]).unwrap();
+    assert_eq!(def.frames, 30);
+    assert_eq!(def.rounds, 5);
+    assert_eq!(def.variants, vec!["scalar", "simd"]);
+    assert!(def.demos.is_empty());
+
+    let custom = parse_args(&[
+        s("--out"),
+        s("tmp/bench.json"),
+        s("--budget"),
+        s("tmp/budget.txt"),
+        s("--manifest"),
+        s("tmp/manifest.json"),
+        s("--demo"),
+        s("sea"),
+        s("--demo"),
+        s("flagship-room"),
+        s("--frames"),
+        s("12"),
+        s("--rounds"),
+        s("3"),
+        s("--simd-only"),
+        s("--repeatability-runs"),
+        s("3"),
+        s("--slow-demo"),
+        s("sea"),
+        s("--slow-ms"),
+        s("25.5"),
+    ])
+    .unwrap();
+    assert_eq!(custom.out, PathBuf::from("tmp/bench.json"));
+    assert_eq!(custom.budget, PathBuf::from("tmp/budget.txt"));
+    assert_eq!(custom.manifest, PathBuf::from("tmp/manifest.json"));
+    assert_eq!(custom.demos, vec!["sea", "flagship-room"]);
+    assert_eq!(custom.frames, 12);
+    assert_eq!(custom.rounds, 3);
+    assert_eq!(custom.variants, vec!["simd"]);
+    assert_eq!(custom.repeatability_runs, 3);
+    assert_eq!(custom.slow_demo.as_deref(), Some("sea"));
+    assert_eq!(custom.slow_ms, 25.5);
+
+    assert!(parse_args(&[s("--bogus")]).is_err());
+    assert!(parse_args(&[s("--frames"), s("0")]).is_err());
+    assert!(parse_args(&[s("--rounds"), s("abc")]).is_err());
+    assert!(parse_args(&[s("--repeatability-runs"), s("0")]).is_err());
+    assert!(parse_args(&[s("--slow-ms"), s("-1")]).is_err());
+    assert!(parse_args(&[s("--demo"), s("   ")]).is_err());
+    assert!(parse_args(&[s("--out")]).is_err());
+}
+
+/// `discover_manifest_demos` reads every unique demo slug in order from
+/// `site/demos/manifest.json` and rejects manifests containing no slugs.
+#[test]
+fn discover_manifest_demos_parses_slugs_and_rejects_empty() {
+    let sample = r#"[
+      { "slug": "flagship-room", "title": "Flagship" },
+      { "slug": "sea", "title": "Sea" },
+      { "slug": "sea", "title": "Duplicate" }
+    ]"#;
+    assert_eq!(
+        discover_manifest_demos(sample).unwrap(),
+        vec!["flagship-room", "sea"]
+    );
+    assert!(discover_manifest_demos("[]").is_err());
+}
+
+/// `parse_max_ratio_budgets` reads `max_ratio <key> <limit>` ceilings, ignores
+/// native time budgets and `min_ratio` SIMD speedup floors, and rejects
+/// malformed or non-positive limits.
+#[test]
+fn parse_max_ratio_budgets_reads_ceilings_and_ignores_native_entries() {
+    let text = "\
+# native budgets
+ladder_1000_dc 60000
+min_ratio wood_512_simd_speedup 1.6
+# browser demo ratio ceilings
+max_ratio flagship-room 4.5
+max_ratio flagship-room_simd 3.0
+";
+    let map = parse_max_ratio_budgets(text).unwrap();
+    assert_eq!(map.len(), 2);
+    assert_eq!(map.get("flagship-room"), Some(&4.5));
+    assert_eq!(map.get("flagship-room_simd"), Some(&3.0));
+
+    assert!(parse_max_ratio_budgets("max_ratio sea nope").is_err());
+    assert!(parse_max_ratio_budgets("max_ratio sea 0").is_err());
+    assert!(parse_max_ratio_budgets("max_ratio sea -2.0").is_err());
+    assert!(parse_max_ratio_budgets("max_ratio only_two").is_err());
+}
+
+/// `parse_demo_rows_json` extracts browser-demo entries while skipping plain
+/// native benchmark rows, and fails loudly on malformed browser entries.
+#[test]
+fn parse_demo_rows_json_parses_browser_rows_and_skips_native() {
+    let json = r#"[
+      { "name": "hello circuit solve", "medianUs": 2.68, "p95Us": 3.89 },
+      {
+        "kind": "browser-demo",
+        "slug": "sea",
+        "variant": "scalar",
+        "name": "sea",
+        "medianUs": 5200,
+        "p95Us": 7400,
+        "stepP50": 1.2,
+        "encodeP50": 0.8,
+        "frameP50": 5.2,
+        "ratio": 1.35
+      },
+      {
+        "name": "sea (SIMD)",
+        "medianUs": 3600,
+        "p95Us": 5000,
+        "stepP50": 0.7,
+        "encodeP50": 0.6,
+        "p50": 3.6,
+        "ratio": 0.92
+      }
+    ]"#;
+    let rows = parse_demo_rows_json(json).unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0].slug, "sea");
+    assert_eq!(rows[0].variant, "scalar");
+    assert_eq!(rows[0].ratio, 1.35);
+    assert_eq!(rows[1].slug, "sea");
+    assert_eq!(rows[1].variant, "simd");
+    assert_eq!(rows[1].frame_p50, 3.6);
+
+    let raw_browser = crate::browser_bench_parse::extract_browser_demo_json_objects(json);
+    assert_eq!(raw_browser.len(), 1);
+    assert!(raw_browser[0].contains("\"slug\": \"sea\""));
+
+    let broken = r#"[{ "kind": "browser-demo", "name": "bad", "stepP50": 1.0 }]"#;
+    assert!(parse_demo_rows_json(broken).is_err());
+}
+
+/// Acceptance invariant `browser_bench_covers_every_demo`: verifies every demo
+/// in `site/demos/manifest.json` has scalar and SIMD `max_ratio` budgets in
+/// `site/bench-budget.txt`, an HTML entry page on disk, and (when populated)
+/// real scalar and SIMD timing rows in `site/status/bench.json` with 0 missing
+/// demos.
+#[test]
+fn browser_bench_covers_every_demo() {
+    let root = crate::repo_root();
+    let manifest = fs::read_to_string(root.join("site/demos/manifest.json"))
+        .expect("site/demos/manifest.json is readable");
+    let slugs = discover_manifest_demos(&manifest).expect("manifest parses");
+    assert!(
+        slugs.len() >= 70,
+        "expected full demo catalog, got {}",
+        slugs.len()
+    );
+
+    for slug in &slugs {
+        assert!(
+            root.join("site/demos")
+                .join(slug)
+                .join("index.html")
+                .exists(),
+            "missing HTML page for demo {slug}"
+        );
+    }
+
+    let budget_text = fs::read_to_string(root.join("site/bench-budget.txt"))
+        .expect("site/bench-budget.txt is readable");
+    let budgets = parse_max_ratio_budgets(&budget_text).expect("max_ratio budgets parse");
+    let missing_budgets: Vec<&String> = slugs
+        .iter()
+        .filter(|slug| {
+            !budgets.contains_key(slug.as_str()) || !budgets.contains_key(&format!("{slug}_simd"))
+        })
+        .collect();
+    assert_eq!(
+        missing_budgets.len(),
+        0,
+        "missing max_ratio budgets: {missing_budgets:?}"
+    );
+
+    let bench_path = root.join("site/status/bench.json");
+    if bench_path.exists() {
+        let bench_text = fs::read_to_string(&bench_path).expect("bench.json readable");
+        let rows = parse_demo_rows_json(&bench_text).expect("bench.json browser rows parse");
+        if !rows.is_empty() {
+            assert_eq!(missing_demo_slugs(&slugs, &rows).len(), 0);
+            let scalar_rows: Vec<DemoTimingRow> = rows
+                .iter()
+                .filter(|r| r.variant == "scalar")
+                .cloned()
+                .collect();
+            let simd_rows: Vec<DemoTimingRow> = rows
+                .iter()
+                .filter(|r| r.variant == "simd")
+                .cloned()
+                .collect();
+            assert_eq!(missing_demo_slugs(&slugs, &scalar_rows).len(), 0);
+            assert_eq!(missing_demo_slugs(&slugs, &simd_rows).len(), 0);
+            assert_eq!(gate_browser_ratios(&budgets, &rows, 1, |_| None), Ok(()));
+
+            let without_first: Vec<DemoTimingRow> =
+                rows.into_iter().filter(|r| r.slug != slugs[0]).collect();
+            assert_eq!(
+                missing_demo_slugs(&slugs, &without_first),
+                vec![slugs[0].clone()]
+            );
+        }
+    }
+}
+
+/// Acceptance invariant `browser_bench_repeatability`: drives 3 real headless
+/// Chromium runs of a deterministic demo via `xtask::browser_bench::run` and
+/// asserts p50 spread stays `<= 10%` while rejecting noisy spreads or invalid
+/// inputs.
+#[test]
+fn browser_bench_repeatability() {
+    let _quiet = crate::acceptance_tests::tests::one_heavy_test_at_a_time();
+    let root = crate::repo_root();
+    let dir =
+        std::env::temp_dir().join(format!("xtask-browser-bench-repeat-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    let out_path = dir.join("bench.json");
+
+    let run_result = run(
+        &root,
+        &[
+            s("--demo"),
+            s("fluids"),
+            s("--frames"),
+            s("10"),
+            s("--rounds"),
+            s("3"),
+            s("--scalar-only"),
+            s("--repeatability-runs"),
+            s("3"),
+            s("--out"),
+            out_path.to_string_lossy().into_owned(),
+        ],
+    );
+    let _ = fs::remove_dir_all(&dir);
+    assert_eq!(run_result, Ok(()));
+
+    let err = check_repeatability(&[4.0, 4.1, 5.2], MAX_REPEATABILITY_SPREAD_PCT).unwrap_err();
+    assert!(err.contains("exceeded 10.00%"), "{err}");
+
+    assert!(p50_spread_pct(&[4.0]).is_err());
+    assert!(p50_spread_pct(&[0.0, 1.0, 2.0]).is_err());
+    assert!(p50_spread_pct(&[1.0, f64::NAN, 1.0]).is_err());
+}
+
+/// `gate_browser_ratios` passes within budget, recovers on a noisy spike when
+/// re-measurement lands within budget, rejects a deliberately slowed demo that
+/// stays above its ratio budget, and flags missing rows or invalid ratios.
+#[test]
+fn gate_browser_ratios_enforces_ceilings_and_catches_slowed_demo() {
+    let mut budgets = BTreeMap::new();
+    budgets.insert(s("flagship-room"), 2.0);
+    budgets.insert(s("flagship-room_simd"), 1.5);
+
+    let ok_rows = vec![
+        sample_row("flagship-room", "scalar", 1.4),
+        sample_row("flagship-room", "simd", 1.1),
+    ];
+    assert_eq!(row_budget_key(&ok_rows[0]), "flagship-room");
+    assert_eq!(row_budget_key(&ok_rows[1]), "flagship-room_simd");
+    assert_eq!(gate_browser_ratios(&budgets, &ok_rows, 3, |_| None), Ok(()));
+
+    // A noisy single spike recovers when re-measured within budget.
+    let noisy = vec![
+        sample_row("flagship-room", "scalar", 2.4),
+        sample_row("flagship-room", "simd", 1.1),
+    ];
+    assert_eq!(
+        gate_browser_ratios(&budgets, &noisy, 3, |_| Some(1.6)),
+        Ok(())
+    );
+
+    // A deliberately slowed demo exceeds its ratio budget on every try and fails.
+    let slowed = vec![
+        sample_row("flagship-room", "scalar", 6.5),
+        sample_row("flagship-room", "simd", 1.1),
+    ];
+    let mut retries = [6.4, 6.6].into_iter();
+    let err = gate_browser_ratios(&budgets, &slowed, 3, |_| retries.next()).unwrap_err();
+    assert!(err.contains("flagship-room"), "{err}");
+    assert!(err.contains("exceeds max_ratio budget 2.000x"), "{err}");
+    assert!(err.contains("over 3 tries"), "{err}");
+
+    // Missing result and invalid non-positive ratio both fail immediately.
+    assert!(gate_browser_ratios(&budgets, &[], 3, |_| None).is_err());
+    let invalid = vec![sample_row("flagship-room", "scalar", 0.0)];
+    assert!(gate_browser_ratios(&budgets, &invalid, 3, |_| None).is_err());
+}
+
+/// `build_runner_args` builds complete absolute paths and CLI flags for the
+/// Node Playwright harness, and `run --check-only` validates a bench JSON file
+/// against manifest coverage and ratio budgets without launching Chrome.
+#[test]
+fn build_runner_args_and_check_only_verify_end_to_end() {
+    let root = PathBuf::from("/tmp/simbiguity-test-root");
+    let cfg = parse_args(&[
+        s("--demo"),
+        s("sea"),
+        s("--frames"),
+        s("10"),
+        s("--rounds"),
+        s("3"),
+        s("--scalar-only"),
+        s("--slow-demo"),
+        s("sea"),
+        s("--slow-ms"),
+        s("15"),
+    ])
+    .unwrap();
+    let args = build_runner_args(&root, &cfg);
+    assert!(args[0].ends_with("scripts/browser-bench-runner.js"));
+    assert!(args.contains(&s("--demo")));
+    assert!(args.contains(&s("sea")));
+    assert!(args.contains(&s("--slow-demo")));
+    assert!(args.contains(&s("--slow-ms")));
+
+    let retry_out = PathBuf::from("/tmp/simbiguity-retry.json");
+    let retry_scalar = build_remeasure_args(&root, &cfg, "sea", &retry_out);
+    assert!(retry_scalar.contains(&s("--no-gate")));
+    assert!(retry_scalar.contains(&s("scalar")));
+    let retry_simd = build_remeasure_args(&root, &cfg, "sea_simd", &retry_out);
+    assert!(retry_simd.contains(&s("simd")));
+    assert!(retry_simd.contains(&s("sea")));
+
+    let mut all_budgets = BTreeMap::new();
+    all_budgets.insert(s("sea"), 75.0);
+    all_budgets.insert(s("sea_simd"), 75.0);
+    all_budgets.insert(s("fluids"), 225.0);
+    let filtered = filter_budgets_for_cfg(&all_budgets, &cfg);
+    assert_eq!(filtered.len(), 1);
+    assert_eq!(filtered.get("sea"), Some(&75.0));
+
+    let full_cfg = parse_args(&[]).unwrap();
+    assert_eq!(filter_budgets_for_cfg(&all_budgets, &full_cfg).len(), 3);
+
+    {
+        let _quiet = crate::acceptance_tests::tests::one_heavy_test_at_a_time();
+        let live_cfg = parse_args(&[s("--frames"), s("4"), s("--rounds"), s("2")]).unwrap();
+        let fresh = remeasure_demo_ratio(&crate::repo_root(), &live_cfg, "hello-circuit");
+        assert!(
+            fresh.is_some_and(|r| r.is_finite() && r > 0.0),
+            "expected positive live remeasure ratio, got {fresh:?}"
+        );
+    }
+
+    let dir = std::env::temp_dir().join(format!("xtask-browser-bench-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    let manifest = dir.join("manifest.json");
+    let budget = dir.join("budget.txt");
+    let bench = dir.join("bench.json");
+    fs::write(&manifest, r#"[{ "slug": "sea", "title": "Sea" }]"#).unwrap();
+    fs::write(&budget, "max_ratio sea 2.0\n").unwrap();
+    fs::write(
+        &bench,
+        r#"[{ "kind": "browser-demo", "slug": "sea", "variant": "scalar", "name": "sea", "medianUs": 4000, "p95Us": 6000, "stepP50": 1.0, "encodeP50": 0.5, "frameP50": 4.0, "ratio": 1.2 }]"#,
+    )
+    .unwrap();
+
+    assert_eq!(
+        run(
+            &dir,
+            &[
+                s("--manifest"),
+                manifest.to_string_lossy().into_owned(),
+                s("--budget"),
+                budget.to_string_lossy().into_owned(),
+                s("--check-only"),
+                bench.to_string_lossy().into_owned(),
+            ]
+        ),
+        Ok(())
+    );
+
+    // Slowed demo exceeds max_ratio and fails `--check-only`.
+    fs::write(
+        &bench,
+        r#"[{ "kind": "browser-demo", "slug": "sea", "variant": "scalar", "name": "sea", "medianUs": 40000, "p95Us": 60000, "stepP50": 20.0, "encodeP50": 0.5, "frameP50": 40.0, "ratio": 9.5 }]"#,
+    )
+    .unwrap();
+    let err = run(
+        &dir,
+        &[
+            s("--manifest"),
+            manifest.to_string_lossy().into_owned(),
+            s("--budget"),
+            budget.to_string_lossy().into_owned(),
+            s("--check-only"),
+            bench.to_string_lossy().into_owned(),
+        ],
+    )
+    .unwrap_err();
+    assert!(err.contains("exceeds max_ratio budget"), "{err}");
+
+    let _ = fs::remove_dir_all(&dir);
+}

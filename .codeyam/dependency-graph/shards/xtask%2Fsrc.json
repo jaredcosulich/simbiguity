@@ -1,5 +1,14 @@
 {
   "entities": {
+    "xtask/src/acceptance_tests.rs::one_heavy_test_at_a_time": {
+      "filePath": "xtask/src/acceptance_tests.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_tests.rs::browser_bench_repeatability",
+        "xtask/src/browser_bench_tests.rs::build_runner_args_and_check_only_verify_end_to_end"
+      ],
+      "imports": [],
+      "name": "one_heavy_test_at_a_time"
+    },
     "xtask/src/bake.rs::BakeCliArgs": {
       "filePath": "xtask/src/bake.rs",
       "importedBy": [
@@ -442,7 +451,8 @@
     "xtask/src/bench.rs::TRIES": {
       "filePath": "xtask/src/bench.rs",
       "importedBy": [
-        "xtask/src/bench.rs::check_bench"
+        "xtask/src/bench.rs::check_bench",
+        "xtask/src/browser_bench.rs::run"
       ],
       "imports": [],
       "name": "TRIES"
@@ -529,6 +539,29 @@
         "sort"
       ]
     },
+    "xtask/src/bench.rs::merge_native_with_existing_browser_rows": {
+      "filePath": "xtask/src/bench.rs",
+      "importedBy": [
+        "xtask/src/bench.rs::run"
+      ],
+      "imports": [
+        "xtask/src/browser_bench_parse.rs::extract_browser_demo_json_objects"
+      ],
+      "name": "merge_native_with_existing_browser_rows",
+      "namedMethods": [
+        "ends_with",
+        "enumerate",
+        "extract_browser_demo_json_objects",
+        "from",
+        "is_empty",
+        "iter",
+        "push",
+        "push_str",
+        "strip_suffix",
+        "to_string",
+        "trim_end"
+      ]
+    },
     "xtask/src/bench.rs::parse_bench_results": {
       "filePath": "xtask/src/bench.rs",
       "importedBy": [
@@ -601,12 +634,14 @@
         "xtask/src/main.rs::main"
       ],
       "imports": [
+        "xtask/src/bench.rs::merge_native_with_existing_browser_rows",
         "xtask/src/bench_fixtures.rs::run_all",
         "xtask/src/bench_fixtures.rs::run_single",
         "xtask/src/bench_fixtures.rs::to_json"
       ],
       "name": "run",
       "namedMethods": [
+        "as_deref",
         "clone",
         "cloned",
         "create_dir_all",
@@ -616,9 +651,11 @@
         "len",
         "map_err",
         "new",
+        "ok",
         "ok_or_else",
         "parent",
         "push",
+        "read_to_string",
         "run_all",
         "run_single",
         "starts_with",
@@ -1134,6 +1171,935 @@
         "new",
         "p95_us",
         "push_str"
+      ]
+    },
+    "xtask/src/browser_bench.rs::DemoTimingRow": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::gate_browser_ratios",
+        "xtask/src/browser_bench.rs::missing_demo_slugs",
+        "xtask/src/browser_bench.rs::row_budget_key",
+        "xtask/src/browser_bench_parse.rs::parse_demo_rows_json"
+      ],
+      "imports": [
+        "xtask/src/browser_bench.rs::DemoTimingRow::encode_p50",
+        "xtask/src/browser_bench.rs::DemoTimingRow::frame_p50",
+        "xtask/src/browser_bench.rs::DemoTimingRow::name",
+        "xtask/src/browser_bench.rs::DemoTimingRow::ratio",
+        "xtask/src/browser_bench.rs::DemoTimingRow::slug",
+        "xtask/src/browser_bench.rs::DemoTimingRow::step_p50",
+        "xtask/src/browser_bench.rs::DemoTimingRow::variant"
+      ],
+      "name": "DemoTimingRow"
+    },
+    "xtask/src/browser_bench.rs::DemoTimingRow::encode_p50": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::DemoTimingRow"
+      ],
+      "imports": [],
+      "name": "DemoTimingRow::encode_p50"
+    },
+    "xtask/src/browser_bench.rs::DemoTimingRow::frame_p50": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::DemoTimingRow",
+        "xtask/src/browser_bench.rs::run"
+      ],
+      "imports": [],
+      "name": "DemoTimingRow::frame_p50"
+    },
+    "xtask/src/browser_bench.rs::DemoTimingRow::name": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::DemoTimingRow",
+        "xtask/src/browser_bench.rs::gate_browser_ratios",
+        "xtask/src/browser_bench.rs::remeasure_demo_ratio",
+        "xtask/src/browser_bench.rs::run"
+      ],
+      "imports": [],
+      "name": "DemoTimingRow::name"
+    },
+    "xtask/src/browser_bench.rs::DemoTimingRow::ratio": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::DemoTimingRow",
+        "xtask/src/browser_bench.rs::gate_browser_ratios",
+        "xtask/src/browser_bench.rs::remeasure_demo_ratio"
+      ],
+      "imports": [],
+      "name": "DemoTimingRow::ratio"
+    },
+    "xtask/src/browser_bench.rs::DemoTimingRow::slug": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::DemoTimingRow",
+        "xtask/src/browser_bench.rs::filter_budgets_for_cfg",
+        "xtask/src/browser_bench.rs::missing_demo_slugs",
+        "xtask/src/browser_bench.rs::row_budget_key"
+      ],
+      "imports": [],
+      "name": "DemoTimingRow::slug"
+    },
+    "xtask/src/browser_bench.rs::DemoTimingRow::step_p50": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::DemoTimingRow"
+      ],
+      "imports": [],
+      "name": "DemoTimingRow::step_p50"
+    },
+    "xtask/src/browser_bench.rs::DemoTimingRow::variant": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::DemoTimingRow",
+        "xtask/src/browser_bench.rs::row_budget_key"
+      ],
+      "imports": [],
+      "name": "DemoTimingRow::variant"
+    },
+    "xtask/src/browser_bench.rs::MAX_REPEATABILITY_SPREAD_PCT": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::run"
+      ],
+      "imports": [],
+      "name": "MAX_REPEATABILITY_SPREAD_PCT"
+    },
+    "xtask/src/browser_bench.rs::__file_root__": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_tests.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "xtask/src/browser_bench.rs::check_repeatability": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::run"
+      ],
+      "imports": [
+        "xtask/src/browser_bench.rs::p50_spread_pct"
+      ],
+      "name": "check_repeatability",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "xtask/src/browser_bench.rs::filter_budgets_for_cfg": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::run"
+      ],
+      "imports": [
+        "xtask/src/browser_bench.rs::DemoTimingRow::slug",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig"
+      ],
+      "name": "filter_budgets_for_cfg",
+      "namedMethods": [
+        "any",
+        "as_str",
+        "clone",
+        "collect",
+        "filter",
+        "is_empty",
+        "is_some",
+        "iter",
+        "len",
+        "map",
+        "strip_suffix"
+      ]
+    },
+    "xtask/src/browser_bench.rs::gate_browser_ratios": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::run"
+      ],
+      "imports": [
+        "xtask/src/browser_bench.rs::DemoTimingRow",
+        "xtask/src/browser_bench.rs::DemoTimingRow::name",
+        "xtask/src/browser_bench.rs::DemoTimingRow::ratio",
+        "xtask/src/browser_bench.rs::row_budget_key"
+      ],
+      "name": "gate_browser_ratios",
+      "namedMethods": [
+        "clone",
+        "collect",
+        "get",
+        "insert",
+        "is_finite",
+        "is_some_and",
+        "iter",
+        "join",
+        "last",
+        "len",
+        "map",
+        "max",
+        "name",
+        "new",
+        "ok_or_else",
+        "push",
+        "ratio"
+      ]
+    },
+    "xtask/src/browser_bench.rs::missing_demo_slugs": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::run"
+      ],
+      "imports": [
+        "xtask/src/browser_bench.rs::DemoTimingRow",
+        "xtask/src/browser_bench.rs::DemoTimingRow::slug"
+      ],
+      "name": "missing_demo_slugs",
+      "namedMethods": [
+        "as_str",
+        "cloned",
+        "collect",
+        "contains",
+        "filter",
+        "iter",
+        "map"
+      ]
+    },
+    "xtask/src/browser_bench.rs::p50_spread_pct": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::check_repeatability"
+      ],
+      "imports": [],
+      "name": "p50_spread_pct",
+      "namedMethods": [
+        "any",
+        "into",
+        "is_finite",
+        "iter",
+        "len",
+        "sort_by",
+        "to_vec",
+        "total_cmp"
+      ]
+    },
+    "xtask/src/browser_bench.rs::remeasure_demo_ratio": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::run"
+      ],
+      "imports": [
+        "xtask/src/browser_bench.rs::DemoTimingRow::name",
+        "xtask/src/browser_bench.rs::DemoTimingRow::ratio",
+        "xtask/src/browser_bench.rs::row_budget_key",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig",
+        "xtask/src/browser_bench_cli.rs::build_remeasure_args",
+        "xtask/src/browser_bench_parse.rs::parse_demo_rows_json"
+      ],
+      "name": "remeasure_demo_ratio",
+      "namedMethods": [
+        "args",
+        "chars",
+        "collect",
+        "current_dir",
+        "find",
+        "id",
+        "into_iter",
+        "is_ascii_alphanumeric",
+        "join",
+        "map",
+        "new",
+        "ok",
+        "output",
+        "process",
+        "read_to_string",
+        "remove_file",
+        "success",
+        "temp_dir"
+      ]
+    },
+    "xtask/src/browser_bench.rs::row_budget_key": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::gate_browser_ratios",
+        "xtask/src/browser_bench.rs::remeasure_demo_ratio"
+      ],
+      "imports": [
+        "xtask/src/browser_bench.rs::DemoTimingRow",
+        "xtask/src/browser_bench.rs::DemoTimingRow::slug",
+        "xtask/src/browser_bench.rs::DemoTimingRow::variant"
+      ],
+      "name": "row_budget_key",
+      "namedMethods": [
+        "clone",
+        "slug"
+      ]
+    },
+    "xtask/src/browser_bench.rs::run": {
+      "filePath": "xtask/src/browser_bench.rs",
+      "importedBy": [
+        "xtask/src/main.rs::main"
+      ],
+      "imports": [
+        "xtask/src/bench.rs::TRIES",
+        "xtask/src/browser_bench.rs::DemoTimingRow::frame_p50",
+        "xtask/src/browser_bench.rs::DemoTimingRow::name",
+        "xtask/src/browser_bench.rs::MAX_REPEATABILITY_SPREAD_PCT",
+        "xtask/src/browser_bench.rs::check_repeatability",
+        "xtask/src/browser_bench.rs::filter_budgets_for_cfg",
+        "xtask/src/browser_bench.rs::gate_browser_ratios",
+        "xtask/src/browser_bench.rs::missing_demo_slugs",
+        "xtask/src/browser_bench.rs::remeasure_demo_ratio",
+        "xtask/src/browser_bench_cli.rs::build_runner_args",
+        "xtask/src/browser_bench_cli.rs::parse_args",
+        "xtask/src/browser_bench_parse.rs::discover_manifest_demos",
+        "xtask/src/browser_bench_parse.rs::parse_demo_rows_json",
+        "xtask/src/browser_bench_parse.rs::parse_max_ratio_budgets"
+      ],
+      "name": "run",
+      "namedMethods": [
+        "args",
+        "as_deref",
+        "clone",
+        "current_dir",
+        "display",
+        "entry",
+        "exists",
+        "from_utf8_lossy",
+        "into",
+        "is_absolute",
+        "is_empty",
+        "is_some",
+        "join",
+        "len",
+        "map_err",
+        "new",
+        "or_default",
+        "output",
+        "push",
+        "read_to_string",
+        "success",
+        "to_path_buf",
+        "to_string",
+        "trim",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/browser_bench_cli.rs::BrowserBenchConfig": {
+      "filePath": "xtask/src/browser_bench_cli.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::filter_budgets_for_cfg",
+        "xtask/src/browser_bench.rs::remeasure_demo_ratio",
+        "xtask/src/browser_bench_cli.rs::build_remeasure_args",
+        "xtask/src/browser_bench_cli.rs::build_runner_args",
+        "xtask/src/browser_bench_cli.rs::parse_args"
+      ],
+      "imports": [
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::budget",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::check_only",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::default",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::demos",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::frames",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::manifest",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::out",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::repeatability_runs",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::rounds",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::slow_demo",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::slow_ms",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::variants"
+      ],
+      "name": "BrowserBenchConfig"
+    },
+    "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::budget": {
+      "filePath": "xtask/src/browser_bench_cli.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::default",
+        "xtask/src/browser_bench_cli.rs::build_runner_args",
+        "xtask/src/browser_bench_cli.rs::parse_args"
+      ],
+      "imports": [],
+      "name": "BrowserBenchConfig::budget"
+    },
+    "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::check_only": {
+      "filePath": "xtask/src/browser_bench_cli.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::default",
+        "xtask/src/browser_bench_cli.rs::parse_args"
+      ],
+      "imports": [],
+      "name": "BrowserBenchConfig::check_only"
+    },
+    "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::default": {
+      "filePath": "xtask/src/browser_bench_cli.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig",
+        "xtask/src/browser_bench_cli.rs::parse_args"
+      ],
+      "imports": [
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::budget",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::check_only",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::demos",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::frames",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::manifest",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::out",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::repeatability_runs",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::rounds",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::slow_demo",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::slow_ms",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::variants"
+      ],
+      "name": "BrowserBenchConfig::default",
+      "namedMethods": [
+        "from",
+        "into",
+        "new"
+      ]
+    },
+    "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::demos": {
+      "filePath": "xtask/src/browser_bench_cli.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::default",
+        "xtask/src/browser_bench_cli.rs::build_runner_args",
+        "xtask/src/browser_bench_cli.rs::parse_args"
+      ],
+      "imports": [],
+      "name": "BrowserBenchConfig::demos"
+    },
+    "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::frames": {
+      "filePath": "xtask/src/browser_bench_cli.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::default",
+        "xtask/src/browser_bench_cli.rs::build_remeasure_args",
+        "xtask/src/browser_bench_cli.rs::build_runner_args",
+        "xtask/src/browser_bench_cli.rs::parse_args"
+      ],
+      "imports": [],
+      "name": "BrowserBenchConfig::frames"
+    },
+    "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::manifest": {
+      "filePath": "xtask/src/browser_bench_cli.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::default",
+        "xtask/src/browser_bench_cli.rs::build_remeasure_args",
+        "xtask/src/browser_bench_cli.rs::build_runner_args",
+        "xtask/src/browser_bench_cli.rs::parse_args"
+      ],
+      "imports": [],
+      "name": "BrowserBenchConfig::manifest"
+    },
+    "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::out": {
+      "filePath": "xtask/src/browser_bench_cli.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::default",
+        "xtask/src/browser_bench_cli.rs::build_remeasure_args",
+        "xtask/src/browser_bench_cli.rs::build_runner_args",
+        "xtask/src/browser_bench_cli.rs::parse_args"
+      ],
+      "imports": [],
+      "name": "BrowserBenchConfig::out"
+    },
+    "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::repeatability_runs": {
+      "filePath": "xtask/src/browser_bench_cli.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::default",
+        "xtask/src/browser_bench_cli.rs::parse_args"
+      ],
+      "imports": [],
+      "name": "BrowserBenchConfig::repeatability_runs"
+    },
+    "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::rounds": {
+      "filePath": "xtask/src/browser_bench_cli.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::default",
+        "xtask/src/browser_bench_cli.rs::build_remeasure_args",
+        "xtask/src/browser_bench_cli.rs::build_runner_args",
+        "xtask/src/browser_bench_cli.rs::parse_args"
+      ],
+      "imports": [],
+      "name": "BrowserBenchConfig::rounds"
+    },
+    "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::slow_demo": {
+      "filePath": "xtask/src/browser_bench_cli.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::default",
+        "xtask/src/browser_bench_cli.rs::build_remeasure_args",
+        "xtask/src/browser_bench_cli.rs::build_runner_args",
+        "xtask/src/browser_bench_cli.rs::parse_args"
+      ],
+      "imports": [],
+      "name": "BrowserBenchConfig::slow_demo"
+    },
+    "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::slow_ms": {
+      "filePath": "xtask/src/browser_bench_cli.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::default",
+        "xtask/src/browser_bench_cli.rs::build_remeasure_args",
+        "xtask/src/browser_bench_cli.rs::build_runner_args",
+        "xtask/src/browser_bench_cli.rs::parse_args"
+      ],
+      "imports": [],
+      "name": "BrowserBenchConfig::slow_ms"
+    },
+    "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::variants": {
+      "filePath": "xtask/src/browser_bench_cli.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::default",
+        "xtask/src/browser_bench_cli.rs::build_remeasure_args",
+        "xtask/src/browser_bench_cli.rs::build_runner_args",
+        "xtask/src/browser_bench_cli.rs::parse_args"
+      ],
+      "imports": [],
+      "name": "BrowserBenchConfig::variants"
+    },
+    "xtask/src/browser_bench_cli.rs::build_remeasure_args": {
+      "filePath": "xtask/src/browser_bench_cli.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::remeasure_demo_ratio"
+      ],
+      "imports": [
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::frames",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::manifest",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::out",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::rounds",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::slow_demo",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::slow_ms",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::variants"
+      ],
+      "name": "build_remeasure_args",
+      "namedMethods": [
+        "clone",
+        "frames",
+        "into",
+        "into_owned",
+        "is_absolute",
+        "join",
+        "manifest",
+        "push",
+        "rounds",
+        "strip_suffix",
+        "to_path_buf",
+        "to_string",
+        "to_string_lossy"
+      ]
+    },
+    "xtask/src/browser_bench_cli.rs::build_runner_args": {
+      "filePath": "xtask/src/browser_bench_cli.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::run"
+      ],
+      "imports": [
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::budget",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::demos",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::frames",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::manifest",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::out",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::rounds",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::slow_demo",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::slow_ms",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::variants"
+      ],
+      "name": "build_runner_args",
+      "namedMethods": [
+        "budget",
+        "clone",
+        "frames",
+        "into",
+        "into_owned",
+        "is_absolute",
+        "join",
+        "manifest",
+        "out",
+        "push",
+        "rounds",
+        "to_path_buf",
+        "to_string",
+        "to_string_lossy",
+        "variants"
+      ]
+    },
+    "xtask/src/browser_bench_cli.rs::parse_args": {
+      "filePath": "xtask/src/browser_bench_cli.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::run"
+      ],
+      "imports": [
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::budget",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::check_only",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::default",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::demos",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::frames",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::manifest",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::out",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::repeatability_runs",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::rounds",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::slow_demo",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::slow_ms",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::variants",
+        "xtask/src/browser_bench_cli.rs::parse_positive_usize"
+      ],
+      "name": "parse_args",
+      "namedMethods": [
+        "as_str",
+        "clone",
+        "default",
+        "from",
+        "get",
+        "into",
+        "is_empty",
+        "is_finite",
+        "len",
+        "map_err",
+        "ok_or",
+        "parse",
+        "push",
+        "trim"
+      ]
+    },
+    "xtask/src/browser_bench_cli.rs::parse_positive_usize": {
+      "filePath": "xtask/src/browser_bench_cli.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_cli.rs::parse_args"
+      ],
+      "imports": [],
+      "name": "parse_positive_usize",
+      "namedMethods": [
+        "map_err",
+        "ok_or_else",
+        "parse"
+      ]
+    },
+    "xtask/src/browser_bench_parse.rs::discover_manifest_demos": {
+      "filePath": "xtask/src/browser_bench_parse.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::run"
+      ],
+      "imports": [],
+      "name": "discover_manifest_demos",
+      "namedMethods": [
+        "insert",
+        "into",
+        "is_empty",
+        "lines",
+        "new",
+        "push",
+        "split_once",
+        "strip_prefix",
+        "to_string",
+        "trim"
+      ]
+    },
+    "xtask/src/browser_bench_parse.rs::extract_browser_demo_json_objects": {
+      "filePath": "xtask/src/browser_bench_parse.rs",
+      "importedBy": [
+        "xtask/src/bench.rs::merge_native_with_existing_browser_rows",
+        "xtask/src/browser_bench_tests.rs::parse_demo_rows_json_parses_browser_rows_and_skips_native"
+      ],
+      "imports": [
+        "xtask/src/browser_bench_parse.rs::json_string_field",
+        "xtask/src/browser_bench_parse.rs::split_json_objects"
+      ],
+      "name": "extract_browser_demo_json_objects",
+      "namedMethods": [
+        "as_deref",
+        "collect",
+        "filter",
+        "into_iter"
+      ]
+    },
+    "xtask/src/browser_bench_parse.rs::json_f64_field": {
+      "filePath": "xtask/src/browser_bench_parse.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_parse.rs::parse_demo_rows_json"
+      ],
+      "imports": [],
+      "name": "json_f64_field",
+      "namedMethods": [
+        "find",
+        "is_ascii_digit",
+        "len",
+        "ok",
+        "parse",
+        "split_once",
+        "trim_start",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/browser_bench_parse.rs::json_string_field": {
+      "filePath": "xtask/src/browser_bench_parse.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_parse.rs::extract_browser_demo_json_objects",
+        "xtask/src/browser_bench_parse.rs::parse_demo_rows_json"
+      ],
+      "imports": [],
+      "name": "json_string_field",
+      "namedMethods": [
+        "split_once",
+        "strip_prefix",
+        "to_string",
+        "trim_start"
+      ]
+    },
+    "xtask/src/browser_bench_parse.rs::parse_demo_rows_json": {
+      "filePath": "xtask/src/browser_bench_parse.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::remeasure_demo_ratio",
+        "xtask/src/browser_bench.rs::run"
+      ],
+      "imports": [
+        "xtask/src/browser_bench.rs::DemoTimingRow",
+        "xtask/src/browser_bench_parse.rs::json_f64_field",
+        "xtask/src/browser_bench_parse.rs::json_string_field",
+        "xtask/src/browser_bench_parse.rs::split_json_objects"
+      ],
+      "name": "parse_demo_rows_json",
+      "namedMethods": [
+        "as_deref",
+        "ends_with",
+        "into",
+        "is_some",
+        "map",
+        "new",
+        "ok_or_else",
+        "or_else",
+        "push",
+        "strip_suffix",
+        "to_string",
+        "unwrap_or",
+        "unwrap_or_else"
+      ]
+    },
+    "xtask/src/browser_bench_parse.rs::parse_max_ratio_budgets": {
+      "filePath": "xtask/src/browser_bench_parse.rs",
+      "importedBy": [
+        "xtask/src/browser_bench.rs::run"
+      ],
+      "imports": [],
+      "name": "parse_max_ratio_budgets",
+      "namedMethods": [
+        "collect",
+        "copied",
+        "first",
+        "insert",
+        "is_empty",
+        "is_finite",
+        "len",
+        "lines",
+        "map_err",
+        "new",
+        "parse",
+        "split_whitespace",
+        "starts_with",
+        "to_string",
+        "trim"
+      ]
+    },
+    "xtask/src/browser_bench_parse.rs::split_json_objects": {
+      "filePath": "xtask/src/browser_bench_parse.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_parse.rs::extract_browser_demo_json_objects",
+        "xtask/src/browser_bench_parse.rs::parse_demo_rows_json"
+      ],
+      "imports": [],
+      "name": "split_json_objects",
+      "namedMethods": [
+        "as_bytes",
+        "enumerate",
+        "iter",
+        "new",
+        "push",
+        "take"
+      ]
+    },
+    "xtask/src/browser_bench_tests.rs::__file_root__": {
+      "filePath": "xtask/src/browser_bench_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/browser_bench.rs::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "xtask/src/browser_bench_tests.rs::browser_bench_covers_every_demo": {
+      "filePath": "xtask/src/browser_bench_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/main.rs::repo_root"
+      ],
+      "name": "browser_bench_covers_every_demo",
+      "namedMethods": [
+        "as_str",
+        "clone",
+        "cloned",
+        "collect",
+        "contains_key",
+        "exists",
+        "expect",
+        "filter",
+        "into_iter",
+        "is_empty",
+        "iter",
+        "join",
+        "len",
+        "read_to_string",
+        "repo_root"
+      ]
+    },
+    "xtask/src/browser_bench_tests.rs::browser_bench_repeatability": {
+      "filePath": "xtask/src/browser_bench_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/acceptance_tests.rs::one_heavy_test_at_a_time",
+        "xtask/src/browser_bench_tests.rs::s",
+        "xtask/src/main.rs::repo_root"
+      ],
+      "name": "browser_bench_repeatability",
+      "namedMethods": [
+        "contains",
+        "create_dir_all",
+        "id",
+        "into_owned",
+        "is_err",
+        "join",
+        "one_heavy_test_at_a_time",
+        "process",
+        "remove_dir_all",
+        "repo_root",
+        "temp_dir",
+        "to_string_lossy",
+        "unwrap",
+        "unwrap_err"
+      ]
+    },
+    "xtask/src/browser_bench_tests.rs::build_runner_args_and_check_only_verify_end_to_end": {
+      "filePath": "xtask/src/browser_bench_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/acceptance_tests.rs::one_heavy_test_at_a_time",
+        "xtask/src/browser_bench_tests.rs::s",
+        "xtask/src/main.rs::repo_root"
+      ],
+      "name": "build_runner_args_and_check_only_verify_end_to_end",
+      "namedMethods": [
+        "contains",
+        "create_dir_all",
+        "ends_with",
+        "from",
+        "get",
+        "id",
+        "insert",
+        "into_owned",
+        "is_finite",
+        "is_some_and",
+        "join",
+        "len",
+        "new",
+        "one_heavy_test_at_a_time",
+        "process",
+        "remove_dir_all",
+        "repo_root",
+        "temp_dir",
+        "to_string_lossy",
+        "unwrap",
+        "unwrap_err",
+        "write"
+      ]
+    },
+    "xtask/src/browser_bench_tests.rs::gate_browser_ratios_enforces_ceilings_and_catches_slowed_demo": {
+      "filePath": "xtask/src/browser_bench_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/browser_bench_tests.rs::s",
+        "xtask/src/browser_bench_tests.rs::sample_row"
+      ],
+      "name": "gate_browser_ratios_enforces_ceilings_and_catches_slowed_demo",
+      "namedMethods": [
+        "contains",
+        "insert",
+        "into_iter",
+        "is_err",
+        "new",
+        "next",
+        "unwrap_err"
+      ]
+    },
+    "xtask/src/browser_bench_tests.rs::parse_args_handles_defaults_flags_and_errors": {
+      "filePath": "xtask/src/browser_bench_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/browser_bench_tests.rs::s"
+      ],
+      "name": "parse_args_handles_defaults_flags_and_errors",
+      "namedMethods": [
+        "as_deref",
+        "budget",
+        "demos",
+        "frames",
+        "from",
+        "is_empty",
+        "is_err",
+        "manifest",
+        "out",
+        "repeatability_runs",
+        "rounds",
+        "slow_demo",
+        "slow_ms",
+        "unwrap",
+        "variants"
+      ]
+    },
+    "xtask/src/browser_bench_tests.rs::parse_demo_rows_json_parses_browser_rows_and_skips_native": {
+      "filePath": "xtask/src/browser_bench_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/browser_bench_parse.rs::extract_browser_demo_json_objects"
+      ],
+      "name": "parse_demo_rows_json_parses_browser_rows_and_skips_native",
+      "namedMethods": [
+        "contains",
+        "extract_browser_demo_json_objects",
+        "frame_p50",
+        "is_err",
+        "len",
+        "ratio",
+        "slug",
+        "unwrap",
+        "variant"
+      ]
+    },
+    "xtask/src/browser_bench_tests.rs::s": {
+      "filePath": "xtask/src/browser_bench_tests.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_tests.rs::browser_bench_repeatability",
+        "xtask/src/browser_bench_tests.rs::build_runner_args_and_check_only_verify_end_to_end",
+        "xtask/src/browser_bench_tests.rs::gate_browser_ratios_enforces_ceilings_and_catches_slowed_demo",
+        "xtask/src/browser_bench_tests.rs::parse_args_handles_defaults_flags_and_errors"
+      ],
+      "imports": [],
+      "name": "s",
+      "namedMethods": [
+        "to_string"
+      ]
+    },
+    "xtask/src/browser_bench_tests.rs::sample_row": {
+      "filePath": "xtask/src/browser_bench_tests.rs",
+      "importedBy": [
+        "xtask/src/browser_bench_tests.rs::gate_browser_ratios_enforces_ceilings_and_catches_slowed_demo"
+      ],
+      "imports": [],
+      "name": "sample_row",
+      "namedMethods": [
+        "to_string"
       ]
     },
     "xtask/src/budget_restore.rs::BudgetSnapshot": {
@@ -2571,7 +3537,7 @@
         "xtask/src/fit_material.rs::parse_args"
       ],
       "imports": [
-        "xtask/src/main.rs::now_iso8601"
+        "xtask/src/site_report_cmd.rs::now_iso8601"
       ],
       "name": "today_date",
       "namedMethods": [
@@ -6472,7 +7438,7 @@
     "xtask/src/libtest_output.rs::parse": {
       "filePath": "xtask/src/libtest_output.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report"
+        "xtask/src/site_report_cmd.rs::site_report"
       ],
       "imports": [
         "xtask/src/libtest_output.rs::TestResult",
@@ -6646,43 +7612,15 @@
         "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json",
         "xtask/src/shader_parity_p0_tests.rs::specular_aa_parity_helpers_and_moonlit_twinkle_target_work",
         "xtask/src/shader_parity_tests.rs::format_shadow_filter_json_emits_valid_json_payload",
-        "xtask/src/shader_parity_tests.rs::shadow_cascades_ref_selects_all_three_cascades_and_formats_json"
+        "xtask/src/shader_parity_tests.rs::shadow_cascades_ref_selects_all_three_cascades_and_formats_json",
+        "xtask/src/site_report_cmd.rs::site_report"
       ],
-      "imports": [],
+      "imports": [
+        "xtask/src/site_report_cmd.rs::civil_from_days",
+        "xtask/src/site_report_cmd.rs::manifest_value",
+        "xtask/src/site_report_cmd.rs::now_iso8601"
+      ],
       "name": "__file_root__"
-    },
-    "xtask/src/main.rs::civil_from_days": {
-      "filePath": "xtask/src/main.rs",
-      "importedBy": [
-        "xtask/src/main.rs::now_iso8601"
-      ],
-      "imports": [],
-      "name": "civil_from_days",
-      "namedMethods": [
-        "div_euclid",
-        "from",
-        "rem_euclid"
-      ]
-    },
-    "xtask/src/main.rs::git": {
-      "filePath": "xtask/src/main.rs",
-      "importedBy": [
-        "xtask/src/main.rs::site_report"
-      ],
-      "imports": [],
-      "name": "git",
-      "namedMethods": [
-        "args",
-        "current_dir",
-        "from_utf8_lossy",
-        "new",
-        "ok",
-        "output",
-        "success",
-        "then",
-        "to_string",
-        "trim"
-      ]
     },
     "xtask/src/main.rs::import_mesh_cmd": {
       "filePath": "xtask/src/main.rs",
@@ -6725,12 +7663,12 @@
         "xtask/src/bake.rs::run",
         "xtask/src/bench.rs::check_bench",
         "xtask/src/bench.rs::run",
+        "xtask/src/browser_bench.rs::run",
         "xtask/src/fit_material.rs::run",
         "xtask/src/main.rs::import_mesh_cmd",
         "xtask/src/main.rs::repo_root",
         "xtask/src/main.rs::run_subcommand",
         "xtask/src/main.rs::sample_glb_cmd",
-        "xtask/src/main.rs::site_report",
         "xtask/src/new_engine.rs::run",
         "xtask/src/publish.rs::crate_readmes",
         "xtask/src/publish.rs::print_order",
@@ -6747,6 +7685,7 @@
         "xtask/src/release.rs::readme",
         "xtask/src/release.rs::run",
         "xtask/src/shader_parity.rs::run",
+        "xtask/src/site_report_cmd.rs::site_report",
         "xtask/src/timing_survey.rs::run",
         "xtask/src/webgpu_prototype.rs::run"
       ],
@@ -6777,50 +7716,17 @@
         "write_all"
       ]
     },
-    "xtask/src/main.rs::manifest_value": {
-      "filePath": "xtask/src/main.rs",
-      "importedBy": [
-        "xtask/src/main.rs::site_report"
-      ],
-      "imports": [],
-      "name": "manifest_value",
-      "namedMethods": [
-        "and_then",
-        "lines",
-        "replace",
-        "split_once",
-        "starts_with",
-        "strip_prefix",
-        "strip_suffix",
-        "trim"
-      ]
-    },
-    "xtask/src/main.rs::now_iso8601": {
-      "filePath": "xtask/src/main.rs",
-      "importedBy": [
-        "xtask/src/fit_material.rs::today_date",
-        "xtask/src/main.rs::site_report"
-      ],
-      "imports": [
-        "xtask/src/main.rs::civil_from_days"
-      ],
-      "name": "now_iso8601",
-      "namedMethods": [
-        "as_secs",
-        "duration_since",
-        "map",
-        "now",
-        "unwrap_or"
-      ]
-    },
     "xtask/src/main.rs::repo_root": {
       "filePath": "xtask/src/main.rs",
       "importedBy": [
         "xtask/src/bake_tests.rs::bake_cli_rejects_unknown_demo_and_preset",
         "xtask/src/bake_tests.rs::flagship_bake_size",
         "xtask/src/bake_tests.rs::flagship_room_baked_flip_vs_reference",
+        "xtask/src/browser_bench_tests.rs::browser_bench_covers_every_demo",
+        "xtask/src/browser_bench_tests.rs::browser_bench_repeatability",
+        "xtask/src/browser_bench_tests.rs::build_runner_args_and_check_only_verify_end_to_end",
         "xtask/src/main.rs::main",
-        "xtask/src/main.rs::site_report"
+        "xtask/src/site_report_cmd.rs::site_report"
       ],
       "imports": [],
       "name": "repo_root",
@@ -6838,30 +7744,6 @@
       ],
       "imports": [],
       "name": "run_subcommand"
-    },
-    "xtask/src/main.rs::run_tests": {
-      "filePath": "xtask/src/main.rs",
-      "importedBy": [
-        "xtask/src/main.rs::site_report"
-      ],
-      "imports": [],
-      "name": "run_tests",
-      "namedMethods": [
-        "args",
-        "create",
-        "current_dir",
-        "from",
-        "into",
-        "map_err",
-        "new",
-        "status",
-        "stderr",
-        "stdout",
-        "to_string",
-        "try_clone",
-        "unwrap_or_else",
-        "var"
-      ]
     },
     "xtask/src/main.rs::sample_glb_cmd": {
       "filePath": "xtask/src/main.rs",
@@ -6884,95 +7766,6 @@
         "skinned_cube",
         "to_glb",
         "write"
-      ]
-    },
-    "xtask/src/main.rs::site_report": {
-      "filePath": "xtask/src/main.rs",
-      "importedBy": [
-        "xtask/src/main.rs::main"
-      ],
-      "imports": [
-        "crates/simbiguity-reference/src/flip.rs::DEFAULT_SAMPLES",
-        "xtask/src/libtest_output.rs::parse",
-        "xtask/src/main.rs::git",
-        "xtask/src/main.rs::manifest_value",
-        "xtask/src/main.rs::now_iso8601",
-        "xtask/src/main.rs::repo_root",
-        "xtask/src/main.rs::run_tests",
-        "xtask/src/main.rs::workspace_repository",
-        "xtask/src/realism_demos.rs::evaluate_for_report",
-        "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports",
-        "xtask/src/report.rs::Build",
-        "xtask/src/report.rs::CrateInput",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::unmatched_proves",
-        "xtask/src/report_json.rs::to_json"
-      ],
-      "name": "site_report",
-      "namedMethods": [
-        "as_deref",
-        "as_str",
-        "capabilities",
-        "clone",
-        "collect",
-        "contains",
-        "count",
-        "crates",
-        "create_dir_all",
-        "dangling_proves",
-        "dedup",
-        "display",
-        "evaluate_for_report",
-        "exists",
-        "extend",
-        "filter",
-        "from",
-        "get",
-        "ground_truth_validation_reports",
-        "into_iter",
-        "is_empty",
-        "iter",
-        "join",
-        "len",
-        "load_crate",
-        "map",
-        "map_err",
-        "model_card_gaps",
-        "new",
-        "ok_or",
-        "ok_or_else",
-        "parent",
-        "parse",
-        "push",
-        "read_to_string",
-        "scan",
-        "sort",
-        "sum",
-        "to_json",
-        "to_string",
-        "unmatched_proves",
-        "unwrap_or_default",
-        "write"
-      ]
-    },
-    "xtask/src/main.rs::workspace_repository": {
-      "filePath": "xtask/src/main.rs",
-      "importedBy": [
-        "xtask/src/main.rs::site_report"
-      ],
-      "imports": [],
-      "name": "workspace_repository",
-      "namedMethods": [
-        "find_map",
-        "join",
-        "lines",
-        "ok",
-        "read_to_string",
-        "split_once",
-        "then",
-        "to_string",
-        "trim",
-        "trim_matches"
       ]
     },
     "xtask/src/main_tests.rs::MANIFEST": {
@@ -9185,7 +9978,9 @@
     },
     "xtask/src/realism.rs::__file_root__": {
       "filePath": "xtask/src/realism.rs",
-      "importedBy": [],
+      "importedBy": [
+        "xtask/src/site_report_cmd.rs::site_report"
+      ],
       "imports": [
         "crates/simbiguity-reference/src/flip.rs::DEFAULT_HEIGHT",
         "crates/simbiguity-reference/src/flip.rs::DEFAULT_SAMPLES",
@@ -12295,9 +13090,9 @@
     "xtask/src/realism_demos.rs::evaluate_for_report": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
         "xtask/src/realism.rs::__file_root__",
-        "xtask/src/realism_demos.rs::run_cmd"
+        "xtask/src/realism_demos.rs::run_cmd",
+        "xtask/src/site_report_cmd.rs::site_report"
       ],
       "imports": [
         "crates/simbiguity-reference/src/flip.rs::DEFAULT_HEIGHT",
@@ -12934,8 +13729,8 @@
     "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports": {
       "filePath": "xtask/src/realism_ground_truth_validation.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
-        "xtask/src/realism_ground_truth.rs::__file_root__"
+        "xtask/src/realism_ground_truth.rs::__file_root__",
+        "xtask/src/site_report_cmd.rs::site_report"
       ],
       "imports": [
         "xtask/src/realism_demos.rs::parse_floors",
@@ -14819,8 +15614,8 @@
     "xtask/src/report.rs::Build": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
-        "xtask/src/report_json.rs::to_json"
+        "xtask/src/report_json.rs::to_json",
+        "xtask/src/site_report_cmd.rs::site_report"
       ],
       "imports": [
         "xtask/src/report.rs::Build::commit",
@@ -15064,12 +15859,12 @@
     "xtask/src/report.rs::CrateInput": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
         "xtask/src/report.rs::crate_summary",
         "xtask/src/report.rs::join",
         "xtask/src/report.rs::join_crate_capabilities",
         "xtask/src/report.rs::join_crate_tests",
-        "xtask/src/report.rs::join_crate_validations"
+        "xtask/src/report.rs::join_crate_validations",
+        "xtask/src/site_report_cmd.rs::site_report"
       ],
       "imports": [
         "xtask/src/libtest_output.rs::TestResult",
@@ -16068,7 +16863,8 @@
     "xtask/src/report.rs::__file_root__": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report_tests.rs::__file_root__"
+        "xtask/src/report_tests.rs::__file_root__",
+        "xtask/src/site_report_cmd.rs::__file_root__"
       ],
       "imports": [
         "xtask/src/main.rs::__file_root__",
@@ -16165,7 +16961,7 @@
     "xtask/src/report.rs::join": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report"
+        "xtask/src/site_report_cmd.rs::site_report"
       ],
       "imports": [
         "xtask/src/report.rs::CapabilityReport::tests",
@@ -16391,7 +17187,7 @@
     "xtask/src/report.rs::unmatched_proves": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report"
+        "xtask/src/site_report_cmd.rs::site_report"
       ],
       "imports": [
         "xtask/src/report.rs::CapabilityReport::krate",
@@ -16799,8 +17595,8 @@
     "xtask/src/report_json.rs::to_json": {
       "filePath": "xtask/src/report_json.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
-        "xtask/src/report.rs::__file_root__"
+        "xtask/src/report.rs::__file_root__",
+        "xtask/src/site_report_cmd.rs::site_report"
       ],
       "imports": [
         "xtask/src/report.rs::Build",
@@ -20263,6 +21059,201 @@
         "quadrant_size"
       ]
     },
+    "xtask/src/site_report_cmd.rs::__file_root__": {
+      "filePath": "xtask/src/site_report_cmd.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/report.rs::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "xtask/src/site_report_cmd.rs::civil_from_days": {
+      "filePath": "xtask/src/site_report_cmd.rs",
+      "importedBy": [
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/site_report_cmd.rs::now_iso8601"
+      ],
+      "imports": [],
+      "name": "civil_from_days",
+      "namedMethods": [
+        "div_euclid",
+        "from",
+        "rem_euclid"
+      ]
+    },
+    "xtask/src/site_report_cmd.rs::git": {
+      "filePath": "xtask/src/site_report_cmd.rs",
+      "importedBy": [
+        "xtask/src/site_report_cmd.rs::site_report"
+      ],
+      "imports": [],
+      "name": "git",
+      "namedMethods": [
+        "args",
+        "current_dir",
+        "from_utf8_lossy",
+        "new",
+        "ok",
+        "output",
+        "success",
+        "then",
+        "to_string",
+        "trim"
+      ]
+    },
+    "xtask/src/site_report_cmd.rs::manifest_value": {
+      "filePath": "xtask/src/site_report_cmd.rs",
+      "importedBy": [
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/site_report_cmd.rs::site_report"
+      ],
+      "imports": [],
+      "name": "manifest_value",
+      "namedMethods": [
+        "and_then",
+        "lines",
+        "replace",
+        "split_once",
+        "starts_with",
+        "strip_prefix",
+        "strip_suffix",
+        "trim"
+      ]
+    },
+    "xtask/src/site_report_cmd.rs::now_iso8601": {
+      "filePath": "xtask/src/site_report_cmd.rs",
+      "importedBy": [
+        "xtask/src/fit_material.rs::today_date",
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/site_report_cmd.rs::site_report"
+      ],
+      "imports": [
+        "xtask/src/site_report_cmd.rs::civil_from_days"
+      ],
+      "name": "now_iso8601",
+      "namedMethods": [
+        "as_secs",
+        "duration_since",
+        "map",
+        "now",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/site_report_cmd.rs::run_tests": {
+      "filePath": "xtask/src/site_report_cmd.rs",
+      "importedBy": [
+        "xtask/src/site_report_cmd.rs::site_report"
+      ],
+      "imports": [],
+      "name": "run_tests",
+      "namedMethods": [
+        "args",
+        "create",
+        "current_dir",
+        "from",
+        "into",
+        "map_err",
+        "new",
+        "status",
+        "stderr",
+        "stdout",
+        "to_string",
+        "try_clone",
+        "unwrap_or_else",
+        "var"
+      ]
+    },
+    "xtask/src/site_report_cmd.rs::site_report": {
+      "filePath": "xtask/src/site_report_cmd.rs",
+      "importedBy": [
+        "xtask/src/main.rs::main"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/flip.rs::DEFAULT_SAMPLES",
+        "xtask/src/libtest_output.rs::parse",
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/main.rs::repo_root",
+        "xtask/src/realism.rs::__file_root__",
+        "xtask/src/realism_demos.rs::evaluate_for_report",
+        "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports",
+        "xtask/src/report.rs::Build",
+        "xtask/src/report.rs::CrateInput",
+        "xtask/src/report.rs::join",
+        "xtask/src/report.rs::unmatched_proves",
+        "xtask/src/report_json.rs::to_json",
+        "xtask/src/site_report_cmd.rs::git",
+        "xtask/src/site_report_cmd.rs::manifest_value",
+        "xtask/src/site_report_cmd.rs::now_iso8601",
+        "xtask/src/site_report_cmd.rs::run_tests",
+        "xtask/src/site_report_cmd.rs::workspace_repository"
+      ],
+      "name": "site_report",
+      "namedMethods": [
+        "as_deref",
+        "as_str",
+        "capabilities",
+        "clone",
+        "collect",
+        "contains",
+        "count",
+        "crates",
+        "create_dir_all",
+        "dangling_proves",
+        "dedup",
+        "display",
+        "evaluate_for_report",
+        "exists",
+        "extend",
+        "filter",
+        "from",
+        "get",
+        "ground_truth_validation_reports",
+        "into_iter",
+        "is_empty",
+        "iter",
+        "join",
+        "len",
+        "load_crate",
+        "map",
+        "map_err",
+        "model_card_gaps",
+        "new",
+        "ok_or",
+        "ok_or_else",
+        "parent",
+        "parse",
+        "push",
+        "read_to_string",
+        "scan",
+        "sort",
+        "sum",
+        "to_json",
+        "to_string",
+        "unmatched_proves",
+        "unwrap_or_default",
+        "write"
+      ]
+    },
+    "xtask/src/site_report_cmd.rs::workspace_repository": {
+      "filePath": "xtask/src/site_report_cmd.rs",
+      "importedBy": [
+        "xtask/src/site_report_cmd.rs::site_report"
+      ],
+      "imports": [],
+      "name": "workspace_repository",
+      "namedMethods": [
+        "find_map",
+        "join",
+        "lines",
+        "ok",
+        "read_to_string",
+        "split_once",
+        "then",
+        "to_string",
+        "trim",
+        "trim_matches"
+      ]
+    },
     "xtask/src/timing_survey.rs::SURVEY_PREFIX": {
       "filePath": "xtask/src/timing_survey.rs",
       "importedBy": [
@@ -23639,6 +24630,8 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/browser_bench_tests.rs",
+        "xtask/src/browser_bench_tests.rs",
         "xtask/src/main.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/simd_tests.rs",
@@ -23725,6 +24718,7 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/browser_bench.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
@@ -23744,7 +24738,8 @@
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
-        "xtask/src/bench_fixtures.rs"
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/browser_bench_parse.rs"
       ]
     },
     "xtask/src/bench_fixtures.rs": {
@@ -23812,6 +24807,86 @@
         "xtask/src/walk_path.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/walk_path.rs"
+      ]
+    },
+    "xtask/src/browser_bench.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "declaresModules": [
+        "xtask/src/browser_bench_tests.rs"
+      ],
+      "importedBy": [
+        "xtask/src/browser_bench_parse.rs",
+        "xtask/src/browser_bench_tests.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
+      ],
+      "imports": [
+        "xtask/src/bench.rs",
+        "xtask/src/browser_bench_cli.rs",
+        "xtask/src/browser_bench_cli.rs",
+        "xtask/src/browser_bench_cli.rs",
+        "xtask/src/browser_bench_cli.rs",
+        "xtask/src/browser_bench_parse.rs",
+        "xtask/src/browser_bench_parse.rs",
+        "xtask/src/browser_bench_parse.rs",
+        "xtask/src/browser_bench_tests.rs"
+      ],
+      "testGatedModules": [
+        "xtask/src/browser_bench_tests.rs"
+      ]
+    },
+    "xtask/src/browser_bench_cli.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/browser_bench.rs",
+        "xtask/src/browser_bench.rs",
+        "xtask/src/browser_bench.rs",
+        "xtask/src/browser_bench.rs",
+        "xtask/src/main.rs"
+      ],
+      "imports": []
+    },
+    "xtask/src/browser_bench_parse.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/bench.rs",
+        "xtask/src/browser_bench.rs",
+        "xtask/src/browser_bench.rs",
+        "xtask/src/browser_bench.rs",
+        "xtask/src/browser_bench_tests.rs",
+        "xtask/src/main.rs"
+      ],
+      "imports": [
+        "xtask/src/browser_bench.rs"
+      ]
+    },
+    "xtask/src/browser_bench_tests.rs": {
+      "declaredBy": [
+        "xtask/src/browser_bench.rs"
+      ],
+      "importedBy": [
+        "xtask/src/browser_bench.rs"
+      ],
+      "imports": [
+        "xtask/src/acceptance_tests.rs",
+        "xtask/src/acceptance_tests.rs",
+        "xtask/src/browser_bench.rs",
+        "xtask/src/browser_bench_parse.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
+      ],
+      "namedMethods": [
+        "get",
+        "is_err",
+        "len",
+        "unwrap"
       ]
     },
     "xtask/src/budget_restore.rs": {
@@ -23882,7 +24957,7 @@
         "xtask/src/fit_material_specs.rs",
         "xtask/src/fit_material_specs.rs",
         "xtask/src/fit_material_specs.rs",
-        "xtask/src/main.rs"
+        "xtask/src/site_report_cmd.rs"
       ]
     },
     "xtask/src/fit_material_fetch.rs": {
@@ -24174,11 +25249,12 @@
       "importedBy": [
         "xtask/src/libtest_output_tests.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report_tests.rs",
-        "xtask/src/report_tests.rs"
+        "xtask/src/report_tests.rs",
+        "xtask/src/site_report_cmd.rs",
+        "xtask/src/site_report_cmd.rs"
       ],
       "imports": [
         "xtask/src/libtest_output_tests.rs"
@@ -24213,6 +25289,9 @@
         "xtask/src/bake_tests.rs",
         "xtask/src/bench.rs",
         "xtask/src/bench_fixtures.rs",
+        "xtask/src/browser_bench.rs",
+        "xtask/src/browser_bench_cli.rs",
+        "xtask/src/browser_bench_parse.rs",
         "xtask/src/budget_restore.rs",
         "xtask/src/cpu_clock.rs",
         "xtask/src/deflate.rs",
@@ -24262,6 +25341,7 @@
         "xtask/src/shader_parity_pbr_baked.rs",
         "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/simd_tests.rs",
+        "xtask/src/site_report_cmd.rs",
         "xtask/src/timing_survey.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/wasm_size_reduction.rs",
@@ -24274,7 +25354,9 @@
         "xtask/src/acceptance_tests.rs",
         "xtask/src/acceptance_tests.rs",
         "xtask/src/bake_tests.rs",
-        "xtask/src/fit_material.rs",
+        "xtask/src/browser_bench_tests.rs",
+        "xtask/src/browser_bench_tests.rs",
+        "xtask/src/browser_bench_tests.rs",
         "xtask/src/gltf.rs",
         "xtask/src/gltf.rs",
         "xtask/src/gltf_tests.rs",
@@ -24324,10 +25406,15 @@
         "xtask/src/report_tests.rs",
         "xtask/src/report_tests.rs",
         "xtask/src/shader_parity_p0_tests.rs",
-        "xtask/src/shader_parity_tests.rs"
+        "xtask/src/shader_parity_tests.rs",
+        "xtask/src/site_report_cmd.rs",
+        "xtask/src/site_report_cmd.rs",
+        "xtask/src/site_report_cmd.rs",
+        "xtask/src/site_report_cmd.rs",
+        "xtask/src/site_report_cmd.rs",
+        "xtask/src/site_report_cmd.rs"
       ],
       "imports": [
-        "crates/simbiguity-reference/src/flip.rs",
         "xtask/src/acceptance_tests.rs",
         "xtask/src/bake.rs",
         "xtask/src/bake.rs",
@@ -24336,6 +25423,10 @@
         "xtask/src/bench.rs",
         "xtask/src/bench.rs",
         "xtask/src/bench_fixtures.rs",
+        "xtask/src/browser_bench.rs",
+        "xtask/src/browser_bench.rs",
+        "xtask/src/browser_bench_cli.rs",
+        "xtask/src/browser_bench_parse.rs",
         "xtask/src/budget_restore.rs",
         "xtask/src/cpu_clock.rs",
         "xtask/src/deflate.rs",
@@ -24352,7 +25443,6 @@
         "xtask/src/import_mesh.rs",
         "xtask/src/import_mesh.rs",
         "xtask/src/import_prim.rs",
-        "xtask/src/libtest_output.rs",
         "xtask/src/libtest_output.rs",
         "xtask/src/main_tests.rs",
         "xtask/src/new_engine.rs",
@@ -24381,10 +25471,8 @@
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
-        "xtask/src/realism_demos.rs",
         "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_ground_truth.rs",
-        "xtask/src/realism_ground_truth_validation.rs",
         "xtask/src/realism_ground_truth_validation.rs",
         "xtask/src/realism_image.rs",
         "xtask/src/realism_render.rs",
@@ -24399,11 +25487,6 @@
         "xtask/src/release.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/report.rs",
-        "xtask/src/report.rs",
-        "xtask/src/report.rs",
-        "xtask/src/report.rs",
-        "xtask/src/report.rs",
-        "xtask/src/report_json.rs",
         "xtask/src/report_json.rs",
         "xtask/src/screenshot_tests.rs",
         "xtask/src/shader_parity.rs",
@@ -24414,6 +25497,11 @@
         "xtask/src/shader_parity_pbr_baked.rs",
         "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/simd_tests.rs",
+        "xtask/src/site_report_cmd.rs",
+        "xtask/src/site_report_cmd.rs",
+        "xtask/src/site_report_cmd.rs",
+        "xtask/src/site_report_cmd.rs",
+        "xtask/src/site_report_cmd.rs",
         "xtask/src/timing_survey.rs",
         "xtask/src/timing_survey.rs",
         "xtask/src/walk_path.rs",
@@ -24857,7 +25945,8 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "xtask/src/site_report_cmd.rs"
       ],
       "imports": [
         "crates/simbiguity-reference/src/flip.rs",
@@ -25055,7 +26144,6 @@
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism.rs",
@@ -25074,6 +26162,7 @@
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
+        "xtask/src/site_report_cmd.rs",
         "xtask/src/webgpu_prototype.rs",
         "xtask/src/webgpu_prototype.rs"
       ],
@@ -25143,7 +26232,8 @@
         "xtask/src/main.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism_demos.rs",
-        "xtask/src/realism_ground_truth_validation.rs"
+        "xtask/src/realism_ground_truth_validation.rs",
+        "xtask/src/site_report_cmd.rs"
       ],
       "imports": [
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
@@ -25163,8 +26253,8 @@
       ],
       "importedBy": [
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/realism_ground_truth.rs"
+        "xtask/src/realism_ground_truth.rs",
+        "xtask/src/site_report_cmd.rs"
       ],
       "imports": [
         "xtask/src/main.rs",
@@ -25422,10 +26512,6 @@
       ],
       "importedBy": [
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_ground_truth_validation.rs",
         "xtask/src/report_json.rs",
@@ -25435,7 +26521,12 @@
         "xtask/src/report_json.rs",
         "xtask/src/report_json.rs",
         "xtask/src/report_json.rs",
-        "xtask/src/report_tests.rs"
+        "xtask/src/report_tests.rs",
+        "xtask/src/site_report_cmd.rs",
+        "xtask/src/site_report_cmd.rs",
+        "xtask/src/site_report_cmd.rs",
+        "xtask/src/site_report_cmd.rs",
+        "xtask/src/site_report_cmd.rs"
       ],
       "imports": [
         "xtask/src/libtest_output.rs",
@@ -25461,9 +26552,9 @@
       ],
       "importedBy": [
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/report.rs",
-        "xtask/src/report.rs"
+        "xtask/src/report.rs",
+        "xtask/src/site_report_cmd.rs"
       ],
       "imports": [
         "xtask/src/report.rs",
@@ -25966,6 +27057,40 @@
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs"
+      ]
+    },
+    "xtask/src/site_report_cmd.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/fit_material.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/flip.rs",
+        "xtask/src/libtest_output.rs",
+        "xtask/src/libtest_output.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_ground_truth.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report_json.rs"
       ]
     },
     "xtask/src/timing_survey.rs": {

@@ -1468,7 +1468,7 @@
       "file": "xtask/src/bench.rs",
       "format": "cargo",
       "key": "bench::tests::gate_fails_when_every_try_is_over_budget",
-      "line": 337,
+      "line": 371,
       "registeredAt": "2026-12-05T22:00:17.036954+00:00",
       "runner": "cargo"
     },
@@ -1477,7 +1477,7 @@
       "file": "xtask/src/bench.rs",
       "format": "cargo",
       "key": "bench::tests::gate_passes_when_a_retry_is_within_budget",
-      "line": 326,
+      "line": 360,
       "registeredAt": "2026-12-05T22:00:17.036954+00:00",
       "runner": "cargo"
     },
@@ -1486,7 +1486,7 @@
       "file": "xtask/src/bench.rs",
       "format": "cargo",
       "key": "bench::tests::gate_ratios_enforces_minimum_simd_speedups",
-      "line": 431,
+      "line": 465,
       "registeredAt": "2026-12-08T14:03:08.330236133+00:00",
       "runner": "cargo"
     },
@@ -1495,7 +1495,7 @@
       "file": "xtask/src/bench.rs",
       "format": "cargo",
       "key": "bench::tests::gate_remeasures_only_benchmarks_over_budget",
-      "line": 351,
+      "line": 385,
       "registeredAt": "2026-12-05T22:00:17.036954+00:00",
       "runner": "cargo"
     },
@@ -1504,8 +1504,17 @@
       "file": "xtask/src/bench.rs",
       "format": "cargo",
       "key": "bench::tests::gate_reports_a_missing_result",
-      "line": 366,
+      "line": 400,
       "registeredAt": "2026-12-05T22:00:17.036954+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `merge_native_with_existing_browser_rows` preserves existing browser-demo entries when native `xtask bench --out` rewrites `bench.json`.",
+      "file": "xtask/src/bench.rs",
+      "format": "cargo",
+      "key": "bench::tests::merge_native_with_existing_browser_rows_preserves_browser_demos",
+      "line": 513,
+      "registeredAt": "2026-12-17T16:24:20.566817923+00:00",
       "runner": "cargo"
     },
     {
@@ -1513,7 +1522,7 @@
       "file": "xtask/src/bench.rs",
       "format": "cargo",
       "key": "bench::tests::parse_ratio_budget_reads_min_ratio_entries",
-      "line": 408,
+      "line": 442,
       "registeredAt": "2026-12-08T14:03:08.330236133+00:00",
       "runner": "cargo"
     },
@@ -1522,7 +1531,7 @@
       "file": "xtask/src/bench.rs",
       "format": "cargo",
       "key": "bench::tests::test_parse_bench_results_missing_median",
-      "line": 308,
+      "line": 342,
       "registeredAt": "2026-11-28T17:20:05.700390375+00:00",
       "runner": "cargo"
     },
@@ -1531,7 +1540,7 @@
       "file": "xtask/src/bench.rs",
       "format": "cargo",
       "key": "bench::tests::test_parse_bench_results_valid",
-      "line": 288,
+      "line": 322,
       "registeredAt": "2026-11-28T17:20:05.700390375+00:00",
       "runner": "cargo"
     },
@@ -1540,7 +1549,7 @@
       "file": "xtask/src/bench.rs",
       "format": "cargo",
       "key": "bench::tests::test_parse_budget_invalid_number",
-      "line": 280,
+      "line": 314,
       "registeredAt": "2026-11-28T17:20:05.700390375+00:00",
       "runner": "cargo"
     },
@@ -1549,7 +1558,7 @@
       "file": "xtask/src/bench.rs",
       "format": "cargo",
       "key": "bench::tests::test_parse_budget_valid",
-      "line": 264,
+      "line": 298,
       "registeredAt": "2026-11-28T17:20:05.700390375+00:00",
       "runner": "cargo"
     },
@@ -2628,6 +2637,62 @@
       "key": "bridge_headers::tests::write_all_and_check_all_detect_missing_and_stale_headers",
       "line": 280,
       "registeredAt": "2026-12-15T17:10:21.830163679+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Acceptance invariant `browser_bench_covers_every_demo`: verifies every demo slug declared in the real `site/demos/manifest.json` is discovered and that `missing_demo_slugs` reports 0 when all are covered and names any omission.",
+      "format": "cargo",
+      "key": "browser_bench::tests::browser_bench_covers_every_demo",
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Acceptance invariant `browser_bench_repeatability`: verifies p50 spread across 3 runs is `<= 10%` for repeatable timings and fails when spread exceeds 10% or inputs are invalid.",
+      "format": "cargo",
+      "key": "browser_bench::tests::browser_bench_repeatability",
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`build_runner_args` builds complete absolute paths and CLI flags for the Node Playwright harness, and `run --check-only` validates a bench JSON file against manifest coverage and ratio budgets without launching Chrome.",
+      "format": "cargo",
+      "key": "browser_bench::tests::build_runner_args_and_check_only_verify_end_to_end",
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`discover_manifest_demos` reads every unique demo slug in order from `site/demos/manifest.json` and rejects manifests containing no slugs.",
+      "format": "cargo",
+      "key": "browser_bench::tests::discover_manifest_demos_parses_slugs_and_rejects_empty",
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`gate_browser_ratios` passes within budget, recovers on a noisy spike when re-measurement lands within budget, rejects a deliberately slowed demo that stays above its ratio budget, and flags missing rows or invalid ratios.",
+      "format": "cargo",
+      "key": "browser_bench::tests::gate_browser_ratios_enforces_ceilings_and_catches_slowed_demo",
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_args` applies defaults, parses repeatable `--demo` and numeric flags, and rejects unknown or malformed CLI arguments.",
+      "format": "cargo",
+      "key": "browser_bench::tests::parse_args_handles_defaults_flags_and_errors",
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_demo_rows_json` extracts browser-demo entries while skipping plain native benchmark rows, and fails loudly on malformed browser entries.",
+      "format": "cargo",
+      "key": "browser_bench::tests::parse_demo_rows_json_parses_browser_rows_and_skips_native",
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_max_ratio_budgets` reads `max_ratio <key> <limit>` ceilings, ignores native time budgets and `min_ratio` SIMD speedup floors, and rejects malformed or non-positive limits.",
+      "format": "cargo",
+      "key": "browser_bench::tests::parse_max_ratio_budgets_reads_ceilings_and_ignores_native_entries",
+      "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "cargo"
     },
     {
@@ -30676,7 +30741,7 @@
       "file": "xtask/tests/cli.rs",
       "format": "cargo",
       "key": "shader_parity_ref_subcommand_outputs_json_and_reports_errors",
-      "line": 46,
+      "line": 47,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "cargo"
     },
@@ -31710,7 +31775,7 @@
       "file": "xtask/tests/cli.rs",
       "format": "cargo",
       "key": "site_report_error_fails_the_command",
-      "line": 35,
+      "line": 36,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -33422,6 +33487,13 @@
       "key": "status::tests::render_bridge_reports_abi_version_1",
       "line": 117,
       "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "",
+      "format": "cargo",
+      "key": "status::tests::render_timing_reference_matches_deterministic_work_loop",
+      "registeredAt": "2026-12-17T16:33:35Z",
       "runner": "cargo"
     },
     {
@@ -35547,6 +35619,24 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › browser_bench_covers_every_demo",
+      "line": 118,
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › browser_bench_repeatability",
+      "line": 201,
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "node"
+    },
+    {
       "description": "Each torch is a cell and a 1.5 V, 0.75 W bulb across the same two nodes, one torch per chemistry, and the table rows get the cells' names.",
       "file": "site/demos/rc-charging/torch-preset.test.js",
       "format": "junit-xml",
@@ -35616,6 +35706,15 @@
       "key": "test › builds burst pulses for event mode",
       "line": 146,
       "registeredAt": "2026-12-10T22:16:15.176417389+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › builds canonical scalar and SIMD bench entries",
+      "line": 259,
+      "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
     {
@@ -36550,7 +36649,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › clamps times outside its range into the end buckets",
-      "line": 27,
+      "line": 36,
       "registeredAt": "2026-12-07T12:25:06.726891448+00:00",
       "runner": "node"
     },
@@ -36615,6 +36714,15 @@
       "key": "test › clamps zero dimensions safely without producing NaN",
       "line": 26,
       "registeredAt": "2026-12-15T22:37:47.813446906+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › classifies WASM exports and builds probe init script",
+      "line": 425,
+      "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
     {
@@ -36696,6 +36804,15 @@
       "key": "test › classifies symbols into diagnostic bloat categories",
       "line": 240,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/status/bench-section.test.js",
+      "format": "junit-xml",
+      "key": "test › classifies zero-ms browser demo entries as demos rather than native benchmarks",
+      "line": 252,
+      "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
     {
@@ -36888,6 +37005,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › computes interleaved subject-to-reference ratios and rejects invalid inputs",
+      "line": 183,
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "node"
+    },
+    {
       "description": "Computes positive isotropic scaling and finite offsets for standard canvas sizes.",
       "file": "site/demos/perception/canvas.test.js",
       "format": "junit-xml",
@@ -36948,6 +37074,15 @@
       "key": "test › computes pressed states formatted slider text and chart metadata",
       "line": 65,
       "registeredAt": "2026-12-15T00:04:48.575653207+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › computes quantiles medians and sample summaries cleanly",
+      "line": 167,
+      "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
     {
@@ -37360,7 +37495,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › counts dropped frames against the measured refresh",
-      "line": 92,
+      "line": 101,
       "registeredAt": "2026-12-07T12:25:06.726990080+00:00",
       "runner": "node"
     },
@@ -38683,7 +38818,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › degrades to an inline unavailable note when bench data is null or undefined",
-      "line": 145,
+      "line": 164,
       "registeredAt": "2026-12-07T20:40:57.049061511+00:00",
       "runner": "node"
     },
@@ -38748,6 +38883,15 @@
       "key": "test › demo.js history.replaceState hash write",
       "line": 6,
       "registeredAt": "2026-11-28T02:49:36.733828261+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › derives frame samples for animated and static demos",
+      "line": 291,
+      "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
     {
@@ -39178,7 +39322,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › does not record idle frames",
-      "line": 255,
+      "line": 335,
       "registeredAt": "2026-12-07T12:25:06.727172182+00:00",
       "runner": "node"
     },
@@ -39885,6 +40029,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › encodes a valid reference WebAssembly loop bit-identical to Rust reference_work_loop",
+      "line": 443,
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "node"
+    },
+    {
       "description": "Emits compact preset hash for defaults and round-trips customized aurora state.",
       "file": "site/demos/aurora/state.test.js",
       "format": "junit-xml",
@@ -39972,6 +40125,15 @@
       "key": "test › enforces hardware-only policy in supportsHardwareWebGpu across adapter cases",
       "line": 207,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › enforces max_ratio budgets and detects slowed demos",
+      "line": 328,
+      "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
     {
@@ -40377,6 +40539,15 @@
       "key": "test › extracts centerline bed water surface and Froude arrays",
       "line": 8,
       "registeredAt": "2026-12-15T15:07:05.503125126+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › extracts curated scenario hashes from featured source text",
+      "line": 109,
+      "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
     {
@@ -41167,7 +41338,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › forgets everything on reset",
-      "line": 36,
+      "line": 45,
       "registeredAt": "2026-12-07T12:25:06.727401863+00:00",
       "runner": "node"
     },
@@ -41946,6 +42117,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/status/bench-section.test.js",
+      "format": "junit-xml",
+      "key": "test › formats millisecond ratio and speedup cells with em-dash fallbacks",
+      "line": 293,
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "node"
+    },
+    {
       "description": "formatDuration switches to minutes and hours for longer spans.",
       "file": "site/demos/moisture/state.test.js",
       "format": "junit-xml",
@@ -42657,6 +42837,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/js/frame-pacer.test.js",
+      "format": "junit-xml",
+      "key": "test › forwards per-frame step and encode timings to pacer and onTiming",
+      "line": 408,
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "node"
+    },
+    {
       "description": "Photo controls forward scene preset, begin dimensions, budget, progress and copy RGBA pixels out of linear memory.",
       "file": "site/js/materials-bridge.test.js",
       "format": "junit-xml",
@@ -43014,6 +43203,15 @@
       "key": "test › groups large numbers with spaces",
       "line": 19,
       "registeredAt": "2026-12-06T17:21:02.755630350+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/status/bench-section.test.js",
+      "format": "junit-xml",
+      "key": "test › groups scalar and SIMD variants by slug",
+      "line": 278,
+      "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
     {
@@ -43642,7 +43840,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › ignores non-number interval and invalid GPU timings",
-      "line": 125,
+      "line": 134,
       "registeredAt": "2026-12-09T13:00:17.826130957+00:00",
       "runner": "node"
     },
@@ -44245,7 +44443,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › keeps full resolution while frames are cheap",
-      "line": 48,
+      "line": 57,
       "registeredAt": "2026-12-07T12:25:06.727611015+00:00",
       "runner": "node"
     },
@@ -45861,11 +46059,20 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › measures a live demo in headless Chromium and fails when slowed past its max_ratio budget",
+      "line": 470,
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "node"
+    },
+    {
       "description": "Reads completed nanosecond GPU queries into milliseconds and drops disjoint samples.",
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › measures completed GPU queries and discards disjoint events",
-      "line": 144,
+      "line": 224,
       "registeredAt": "2026-12-09T13:00:17.826164858+00:00",
       "runner": "node"
     },
@@ -45903,6 +46110,15 @@
       "key": "test › merges basin, dispersion, camera, and preset hash fields",
       "line": 55,
       "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › merges demo rows while preserving native benchmarks and bounded history",
+      "line": 357,
+      "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
     {
@@ -46252,7 +46468,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › never shrinks below the minimum scale",
-      "line": 62,
+      "line": 71,
       "registeredAt": "2026-12-07T12:25:06.728051239+00:00",
       "runner": "node"
     },
@@ -47094,6 +47310,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › parses default options and custom CLI flags",
+      "line": 46,
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "node"
+    },
+    {
       "description": "Returns default bubble state when given an empty or missing hash.",
       "file": "site/demos/films/state.test.js",
       "format": "junit-xml",
@@ -47145,6 +47370,15 @@
       "key": "test › parses heart axis swap and mislabel parameters",
       "line": 30,
       "registeredAt": "2026-12-10T22:31:57.032450678+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › parses max_ratio lines and rejects malformed or non-positive limits",
+      "line": 309,
+      "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
     {
@@ -47422,7 +47656,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › passes seconds since the last frame and the scale",
-      "line": 241,
+      "line": 321,
       "registeredAt": "2026-12-07T12:25:06.728196468+00:00",
       "runner": "node"
     },
@@ -48228,6 +48462,23 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/js/simbiguity-render.test.js",
+      "format": "junit-xml",
+      "key": "test › publishes WASM exports onto target and ignores missing target",
+      "registeredAt": "2026-12-17T16:33:35Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/js/frame-pacer.test.js",
+      "format": "junit-xml",
+      "key": "test › publishes pacer on target object and ignores missing target",
+      "line": 203,
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "node"
+    },
+    {
       "description": "One notch is one step whatever the device's delta; down pushes away.",
       "file": "site/demos/hands/controls.test.js",
       "format": "junit-xml",
@@ -49006,7 +49257,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › reads zero when empty",
-      "line": 8,
+      "line": 17,
       "registeredAt": "2026-12-07T12:25:06.728527756+00:00",
       "runner": "node"
     },
@@ -49150,7 +49401,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › recovers after enough calm frames",
-      "line": 77,
+      "line": 86,
       "registeredAt": "2026-12-07T12:25:06.728543158+00:00",
       "runner": "node"
     },
@@ -49947,6 +50198,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › rejects malformed flags and invalid numeric values",
+      "line": 94,
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "node"
+    },
+    {
       "description": "Verifies bindTexturesSlot throws CommandBufferError when a slot references an un-uploaded texture id.",
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
@@ -50379,6 +50639,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/status/bench-section.test.js",
+      "format": "junit-xml",
+      "key": "test › renders per-demo step encode frame and SIMD vs scalar columns alongside native benchmarks",
+      "line": 188,
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "node"
+    },
+    {
       "description": "Verifies caustics depth chart draws the irradiance curve, axis ticks, and optional focal depth marker.",
       "file": "site/demos/caustics/depth-chart.test.js",
       "format": "junit-xml",
@@ -50536,7 +50805,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › renders the heading and table rows for valid entries",
-      "line": 121,
+      "line": 140,
       "registeredAt": "2026-12-07T20:40:57.049046929+00:00",
       "runner": "node"
     },
@@ -50761,7 +51030,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › reports no refresh before measuring and resets cleanly",
-      "line": 105,
+      "line": 114,
       "registeredAt": "2026-12-07T12:25:06.728625276+00:00",
       "runner": "node"
     },
@@ -50770,7 +51039,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › reports null when timer extension is absent",
-      "line": 135,
+      "line": 215,
       "registeredAt": "2026-12-09T13:00:17.826147953+00:00",
       "runner": "node"
     },
@@ -50779,7 +51048,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › reports p50 and p99 to the top of their bucket",
-      "line": 15,
+      "line": 24,
       "registeredAt": "2026-12-07T12:25:06.728640949+00:00",
       "runner": "node"
     },
@@ -51009,6 +51278,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › resolves safe static paths and serves files over ephemeral localhost server",
+      "line": 398,
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "node"
+    },
+    {
       "description": "sceneCodeFor maps every valid preset name and integer code and rejects unknown names",
       "file": "site/js/engines/rivers.test.js",
       "format": "junit-xml",
@@ -51157,7 +51435,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › returns an empty array when given an empty benchmark list",
-      "line": 164,
+      "line": 183,
       "registeredAt": "2026-12-07T20:40:57.049076163+00:00",
       "runner": "node"
     },
@@ -51616,7 +51894,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › returns null on a non-ok HTTP status",
-      "line": 82,
+      "line": 101,
       "registeredAt": "2026-12-07T20:40:57.048983995+00:00",
       "runner": "node"
     },
@@ -51643,7 +51921,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › returns null when JSON parsing fails",
-      "line": 88,
+      "line": 107,
       "registeredAt": "2026-12-07T20:40:57.049000209+00:00",
       "runner": "node"
     },
@@ -51652,7 +51930,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › returns null when an entry has an invalid shape or non-finite timing",
-      "line": 105,
+      "line": 124,
       "registeredAt": "2026-12-07T20:40:57.049031676+00:00",
       "runner": "node"
     },
@@ -51679,7 +51957,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › returns null when fetch rejects",
-      "line": 74,
+      "line": 93,
       "registeredAt": "2026-12-07T20:40:57.048965798+00:00",
       "runner": "node"
     },
@@ -51733,7 +52011,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › returns null when the parsed payload is not an array",
-      "line": 99,
+      "line": 118,
       "registeredAt": "2026-12-07T20:40:57.049015923+00:00",
       "runner": "node"
     },
@@ -51913,7 +52191,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › returns validated entries on a valid JSON response",
-      "line": 62,
+      "line": 81,
       "registeredAt": "2026-12-07T20:40:57.048941812+00:00",
       "runner": "node"
     },
@@ -54082,7 +54360,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › shrinks on a late interval even when the cost is small",
-      "line": 70,
+      "line": 79,
       "registeredAt": "2026-12-07T12:25:06.729168219+00:00",
       "runner": "node"
     },
@@ -54091,7 +54369,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › shrinks scale when GPU timer exceeds budget",
-      "line": 117,
+      "line": 126,
       "registeredAt": "2026-12-09T13:00:17.826113141+00:00",
       "runner": "node"
     },
@@ -54100,7 +54378,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › shrinks the scale by the square root of the overload",
-      "line": 56,
+      "line": 65,
       "registeredAt": "2026-12-07T12:25:06.729183291+00:00",
       "runner": "node"
     },
@@ -54586,7 +54864,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › stops when asked",
-      "line": 264,
+      "line": 344,
       "registeredAt": "2026-12-07T12:25:06.729231310+00:00",
       "runner": "node"
     },
@@ -54642,6 +54920,15 @@
       "key": "test › summarizes cascade probe readings and detects ambiguous or unlit results",
       "line": 190,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/js/frame-pacer.test.js",
+      "format": "junit-xml",
+      "key": "test › summarizes empty and populated histograms with exact max",
+      "line": 189,
+      "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
     {
@@ -55747,7 +56034,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › tracks WebGL2 fenceSync backpressure when timer query is absent",
-      "line": 184,
+      "line": 264,
       "registeredAt": "2026-12-09T17:39:59.097404759+00:00",
       "runner": "node"
     },
@@ -55767,6 +56054,15 @@
       "key": "test › tracks active walk keys and starts walk loop once",
       "line": 238,
       "registeredAt": "2026-12-09T22:41:02.315192810+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/js/frame-pacer.test.js",
+      "format": "junit-xml",
+      "key": "test › tracks step encode GPU and interval percentiles and resets them",
+      "line": 142,
+      "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
     {
@@ -56670,6 +56966,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/js/frame-pacer.test.js",
+      "format": "junit-xml",
+      "key": "test › validates finite non-negative durations",
+      "line": 178,
+      "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "node"
+    },
+    {
       "description": "sceneCodeFor and decodeReadouts handle valid scene names, numeric codes, and invalid inputs",
       "file": "site/integration/lightning-wasm.test.js",
       "format": "junit-xml",
@@ -56764,7 +57069,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › waits when gpuTimer reports busy",
-      "line": 313,
+      "line": 393,
       "registeredAt": "2026-12-09T17:39:59.097550103+00:00",
       "runner": "node"
     },
@@ -57781,7 +58086,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › yields after slow drawn frames",
-      "line": 276,
+      "line": 356,
       "registeredAt": "2026-12-09T17:39:59.097489640+00:00",
       "runner": "node"
     },
@@ -64670,7 +64975,7 @@
       "file": "xtask/tests/cli.rs",
       "format": "cargo",
       "key": "unknown_subcommand_prints_usage",
-      "line": 26,
+      "line": 27,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },

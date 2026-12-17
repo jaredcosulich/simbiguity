@@ -917,13 +917,13 @@
     "testFile": "crates/simbiguity-puzzle/src/lib.rs"
   },
   {
-    "description": "Non-blocking WebGL2 GPU frame timer via EXT_disjoint_timer_query_webgl2 for dynamic resolution.",
-    "filePath": "site/js/frame-pacer.js",
+    "description": "Non-blocking WebGL2 GPU frame timer using EXT_disjoint_timer_query_webgl2 with fenceSync backpressure fallback.",
+    "filePath": "site/js/gpu-timer.js",
     "name": "GpuTimer",
     "tags": [
       "smoothness",
       "3d-rendering",
-      "realistic-look"
+      "browser-bench"
     ],
     "testFile": "site/js/frame-pacer.test.js"
   },
@@ -9560,6 +9560,15 @@
     "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
+    "description": "Derives the canonical max_ratio budget lookup key for a scalar or SIMD browser demo entry.",
+    "filePath": "scripts/browser-bench/budget.js",
+    "name": "budgetKeyForEntry",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Constructs headless Chromium CLI flags for ANGLE plus SwiftShader WebGL2 and ephemeral DevTools CDP execution.",
     "filePath": "scripts/shader-parity/webgl2-harness.js",
     "name": "buildCdpChromeArgs",
@@ -9695,6 +9704,15 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/wgpu-texture-pack.test.js"
+  },
+  {
+    "description": "Constructs a canonical browser-demo entry for site/status/bench.json with per-phase stats and metadata.",
+    "filePath": "scripts/browser-bench/stats.js",
+    "name": "buildDemoEntry",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Builds the argument payload for rhythmsApi.evalFireflies from fireflies demo state.",
@@ -9857,6 +9875,24 @@
     "filePath": "site/demos/surf/handlers.js",
     "name": "buildPresetPatch",
     "testFile": "site/demos/surf/handlers.test.js"
+  },
+  {
+    "description": "Composes the browser init script that instruments WASM exports, requestAnimationFrame, and the reference timing loop.",
+    "filePath": "scripts/browser-bench/probe.js",
+    "name": "buildProbeInitScript",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
+    "description": "Encodes the 186-byte WebAssembly 1.0 reference_work_loop binary bit-identical to Rust simbiguity_core::timing::reference_work_loop.",
+    "filePath": "scripts/browser-bench/reference-wasm.js",
+    "name": "buildReferenceWasmBytes",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Creates the reset patch object restoring active preset defaults in live mode.",
@@ -11894,6 +11930,12 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Constructs single-demo Node harness CLI arguments with --no-gate for retrying an over-budget scalar or SIMD demo key.",
+    "filePath": "xtask/src/browser_bench_cli.rs",
+    "name": "build_remeasure_args",
+    "testFile": "xtask/src/browser_bench_tests.rs"
+  },
+  {
     "description": "Assemble the fluid pressure-projection right-hand side divergence vector two x-cells at a time with F64x2",
     "filePath": "crates/simbiguity-fluids/src/poisson.rs",
     "name": "build_rhs_simd",
@@ -11966,6 +12008,16 @@
       "engine-status"
     ],
     "testFile": "xtask/src/realism_ground_truth_validation.rs"
+  },
+  {
+    "description": "Constructs CLI arguments for invoking scripts/browser-bench-runner.js from a BrowserBenchConfig.",
+    "filePath": "xtask/src/browser_bench_cli.rs",
+    "name": "build_runner_args",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
     "description": "Builds animated 3D saltation grain-streamer ribbons above active exposed sand or snow crests when wind exceeds threshold.",
@@ -14754,6 +14806,15 @@
     "testFile": "site/integration/webgpu-renderer-parity.test.js"
   },
   {
+    "description": "Evaluates measured browser-demo ratios against parsed max_ratio ceilings and reports every failure.",
+    "filePath": "scripts/browser-bench/budget.js",
+    "name": "checkDemoRatioBudgets",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Verifies COMPILE_STATUS for an already-started WebGL2 shader stage, throwing the driver's info log on failure.",
     "filePath": "site/js/gl-setup.js",
     "name": "checkShader",
@@ -15606,6 +15667,16 @@
       "wasm-budget"
     ],
     "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
+    "description": "Verifies that repeated p50 benchmark runs remain within the configured percentage spread ceiling.",
+    "filePath": "xtask/src/browser_bench.rs",
+    "name": "check_repeatability",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
     "description": "Shared right-hand-side length check returning DimensionMismatch.",
@@ -17700,8 +17771,8 @@
     }
   },
   {
-    "description": "Converts days since the Unix epoch to a calendar date.",
-    "filePath": "xtask/src/main.rs",
+    "description": "Converts days since Unix epoch into UTC year, month, and day using Howard Hinnant's civil calendar algorithm.",
+    "filePath": "xtask/src/site_report_cmd.rs",
     "name": "civil_from_days",
     "tags": [
       "engine-status"
@@ -18314,6 +18385,15 @@
       "demo"
     ],
     "testFile": "site/demos/tides/state.test.js"
+  },
+  {
+    "description": "Classifies a WASM export name as a simulation step, scene encode, or untimed helper.",
+    "filePath": "scripts/browser-bench/probe.js",
+    "name": "classifyWasmExport",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Classifies an Iribarren surf-similarity number into Spilling, Plunging, or Surging/Collapsing breaker regimes.",
@@ -19962,6 +20042,15 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Computes sorted subject-to-reference timing ratios and medians across paired interleaved rounds.",
+    "filePath": "scripts/browser-bench/stats.js",
+    "name": "computeInterleavedRatio",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Computes DPI-scaled plot bounds inside the cut-away soil canvas",
     "filePath": "site/demos/garden/soil-panel.js",
     "name": "computePlotRect",
@@ -19980,6 +20069,15 @@
       "wind"
     ],
     "testFile": "site/demos/wind/profile-chart.test.js"
+  },
+  {
+    "description": "Computes percentage spread (max minus min over median) across repeated p50 benchmark runs.",
+    "filePath": "scripts/browser-bench/stats.js",
+    "name": "computeRepeatabilitySpreadPct",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Computes percentage positions along [0, maxSpeed] for a species' Froude threshold slider ticks.",
@@ -24243,6 +24341,16 @@
     "testFile": "site/status/report-view.test.js"
   },
   {
+    "description": "Extracts base demo slug and scalar or SIMD variant label from a browser benchmark entry.",
+    "filePath": "site/status/bench-section.js",
+    "name": "demoIdentity",
+    "tags": [
+      "engine-status",
+      "browser-bench"
+    ],
+    "testFile": "site/status/bench-section.test.js"
+  },
+  {
     "description": "Chooses a demo's curated hero.png still when available, otherwise falling back to its manifest thumbnail.",
     "filePath": "site/js/home/gallery.js",
     "name": "demoImageSrc",
@@ -24403,6 +24511,21 @@
       "ecology"
     ],
     "testFile": "crates/simbiguity-life/src/tests.rs"
+  },
+  {
+    "description": "Selects rAF frame costs, rAF intervals, or synthesized step-plus-encode durations for a demo snapshot.",
+    "filePath": "scripts/browser-bench/stats.js",
+    "name": "deriveFrameSamples",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
+    "description": "Extracts total rAF frame-to-frame interval samples independently from frameCosts, falling back to deriveFrameSamples for static demos.",
+    "filePath": "scripts/browser-bench/stats.js",
+    "name": "deriveIntervalSamples",
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Derives the linear sRGB to scotopic luminance weights from V′(λ), scaled by 1700/683; SCOTOPIC_RGB is this rounded.",
@@ -24793,6 +24916,16 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
+    "description": "Extracts every unique demo slug in order from site/demos/manifest.json.",
+    "filePath": "xtask/src/browser_bench_parse.rs",
+    "name": "discover_manifest_demos",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
     "description": "Projects a 2D topoplot disk coordinate (u, v) onto the upper spherical head cap.",
@@ -28161,6 +28294,15 @@
     "testFile": "site/js/engines/optics.test.js"
   },
   {
+    "description": "Encodes an IEEE-754 double as eight little-endian WebAssembly f64.const bytes.",
+    "filePath": "scripts/browser-bench/reference-wasm.js",
+    "name": "encodeF64Le",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Encodes a JS hemisphere string ('left' or 'right') into the perception WASM ABI integer code.",
     "filePath": "site/js/engines/perception.js",
     "name": "encodeHemisphere",
@@ -28179,6 +28321,33 @@
       "browser-api"
     ],
     "testFile": "site/demos/perception/decoders.test.js"
+  },
+  {
+    "description": "Encodes a 64-bit integer as signed LEB128 bytes for WebAssembly i64.const immediates.",
+    "filePath": "scripts/browser-bench/reference-wasm.js",
+    "name": "encodeSleb128I64",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
+    "description": "Encodes a non-negative integer as unsigned LEB128 bytes for WebAssembly sections and lengths.",
+    "filePath": "scripts/browser-bench/reference-wasm.js",
+    "name": "encodeUleb128",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
+    "description": "Encodes a length-prefixed UTF-8 WebAssembly export name.",
+    "filePath": "scripts/browser-bench/reference-wasm.js",
+    "name": "encodeUtf8Name",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Converts a LightSource variant into the flat f32 fields expected by the WGSL Light storage struct.",
@@ -29949,6 +30118,12 @@
     "filePath": "site/demos/epidemics/chart-view.js",
     "name": "extractHistorySeries",
     "testFile": "site/demos/epidemics/chart-view.test.js"
+  },
+  {
+    "description": "Extracts raw JSON object strings for every kind=browser-demo entry in bench.json so native bench writes can preserve them verbatim.",
+    "filePath": "xtask/src/browser_bench_parse.rs",
+    "name": "extract_browser_demo_json_objects",
+    "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
     "description": "Finds the argument inside `<callee>(...)` in `body`, resolving `REF_ITERS` if that constant is declared in the same function body.",
@@ -32038,6 +32213,12 @@
     "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
+    "description": "Filters a parsed max_ratio budget map to only the demo slugs and scalar/SIMD variants selected in a subset run.",
+    "filePath": "scripts/browser-bench/budget.js",
+    "name": "filterBudgetsForSelection",
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Filters demo manifest records by subject category and case-insensitive substring match across title, description, slug, and subject.",
     "filePath": "site/js/home/gallery.js",
     "name": "filterDemos",
@@ -32064,6 +32245,12 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Scopes max_ratio budgets to the requested demo slugs and variants during subset xtask browser-bench runs while keeping full enforcement on full or --check-only runs.",
+    "filePath": "xtask/src/browser_bench.rs",
+    "name": "filter_budgets_for_cfg",
+    "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
     "description": "CPU reference of `pbr.frag`'s percentage-closer filter over [`POISSON_DISK_12`]. Evaluates the lit fraction in `[0, 1]` at `uv` on a `size × size` distance map with filter radius `radius_texels` (clamped to [`MIN_FILTER_TEXELS`] on the bilinear path, or `1.0` on the legacy nearest path), disc rotation `angle` (radians), and `receiver_distance`. When `bilinear` is `true`, each tap performs a 2×2 bilinear-weighted comparison ([`compare_bilinear`]); when `false`, each tap snaps to the nearest texel.",
@@ -35539,6 +35726,12 @@
     "testFile": "site/demos/bioelectric/readouts.test.js"
   },
   {
+    "description": "Formats a browser demo's recorded history array into a concise run-count and ratio-trend summary label.",
+    "filePath": "site/status/bench-section.js",
+    "name": "formatHistorySummary",
+    "testFile": "site/status/bench-section.test.js"
+  },
+  {
     "description": "Formats a fractional solar hour into a zero-padded HH:MM clock string.",
     "filePath": "site/demos/landscape/readouts.js",
     "name": "formatHour",
@@ -35643,6 +35836,16 @@
       "demo"
     ],
     "testFile": "site/demos/tides/readouts.test.js"
+  },
+  {
+    "description": "Formats a finite millisecond number to two decimals or returns an em-dash fallback.",
+    "filePath": "site/status/bench-section.js",
+    "name": "formatMs",
+    "tags": [
+      "engine-status",
+      "browser-bench"
+    ],
+    "testFile": "site/status/bench-section.test.js"
   },
   {
     "description": "Formats half-centre oscillator spike counts, alternations, cycle period, and phase pattern label.",
@@ -35835,6 +36038,16 @@
     "testFile": "site/demos/orbits/state.test.js"
   },
   {
+    "description": "Formats a subject-to-reference timing ratio with a multiplier suffix or returns an em-dash.",
+    "filePath": "site/status/bench-section.js",
+    "name": "formatRatio",
+    "tags": [
+      "engine-status",
+      "browser-bench"
+    ],
+    "testFile": "site/status/bench-section.test.js"
+  },
+  {
     "description": "Formats a reading with its unit, or an em dash when there is none.",
     "filePath": "site/demos/hello-circuit/readouts.js",
     "name": "formatReading",
@@ -36025,6 +36238,16 @@
       "ui"
     ],
     "testFile": "site/demos/quakes/format.test.js"
+  },
+  {
+    "description": "Computes and formats scalar-over-SIMD speedup ratio or returns an em-dash when either timing is absent.",
+    "filePath": "site/status/bench-section.js",
+    "name": "formatSpeedup",
+    "tags": [
+      "engine-status",
+      "browser-bench"
+    ],
+    "testFile": "site/status/bench-section.test.js"
   },
   {
     "description": "Formats raw forest WASM readout JSON into sidebar display strings.",
@@ -37102,6 +37325,16 @@
     "testFile": "xtask/src/bench.rs"
   },
   {
+    "description": "Enforces max_ratio ceilings across browser-demo rows with bounded retry re-measurements.",
+    "filePath": "xtask/src/browser_bench.rs",
+    "name": "gate_browser_ratios",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
+  },
+  {
     "description": "Compare SIMD-over-scalar speedup ratios from simd_speedup_summary against minimum floors with bounded retries",
     "filePath": "xtask/src/bench.rs",
     "name": "gate_ratios",
@@ -37481,8 +37714,17 @@
     ]
   },
   {
+    "description": "Runs git in the repo and returns stdout, or an error with git's stderr.",
+    "filePath": "xtask/src/release.rs",
+    "name": "git",
+    "tags": [
+      "public-api"
+    ],
+    "testFile": "xtask/src/release_tests.rs"
+  },
+  {
     "description": "Runs a git command and returns its trimmed output on success.",
-    "filePath": "xtask/src/main.rs",
+    "filePath": "xtask/src/site_report_cmd.rs",
     "name": "git",
     "tags": [
       "engine-status"
@@ -37491,15 +37733,6 @@
       "justification": "spawns git as a subprocess",
       "kind": "platform-glue"
     }
-  },
-  {
-    "description": "Runs git in the repo and returns stdout, or an error with git's stderr.",
-    "filePath": "xtask/src/release.rs",
-    "name": "git",
-    "tags": [
-      "public-api"
-    ],
-    "testFile": "xtask/src/release_tests.rs"
   },
   {
     "description": "Wraps a verified glaciers WASM bridge into the public scene-builder browser API.",
@@ -38677,6 +38910,16 @@
       "shader-parity"
     ],
     "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
+    "description": "Pairs scalar and SIMD browser benchmark entries per demo slug for side-by-side status table rows.",
+    "filePath": "site/status/bench-section.js",
+    "name": "groupDemoVariants",
+    "tags": [
+      "engine-status",
+      "browser-bench"
+    ],
+    "testFile": "site/status/bench-section.test.js"
   },
   {
     "description": "Groups manifest demos by canonical subject order and collects unmapped slugs into a trailing More bucket.",
@@ -42698,6 +42941,15 @@
     "testFile": "site/js/engines/engines.test.js"
   },
   {
+    "description": "Instantiates the self-contained reference WebAssembly module and returns its reference_work_loop export.",
+    "filePath": "scripts/browser-bench/reference-wasm.js",
+    "name": "instantiateReferenceLoop",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Instantiate a WebAssembly module from a fetched HTTP response using streaming compilation with ArrayBuffer fallback",
     "filePath": "site/js/engines/bridge.js",
     "name": "instantiateResponse",
@@ -43014,6 +43266,16 @@
     "testFile": "site/status/bench-section.test.js"
   },
   {
+    "description": "Identifies browser-measured demo timing entries without misclassifying zero-millisecond step timings as native.",
+    "filePath": "site/status/bench-section.js",
+    "name": "isBrowserDemoEntry",
+    "tags": [
+      "engine-status",
+      "browser-bench"
+    ],
+    "testFile": "site/status/bench-section.test.js"
+  },
+  {
     "description": "Returns true when CI or SHADOW_PARITY_REQUIRED environment flags forbid skipping headless WebGL2 parity tests.",
     "filePath": "scripts/shader-parity/webgl2-harness.js",
     "name": "isCiOrRequired",
@@ -43052,6 +43314,16 @@
       "fall"
     ],
     "testFile": "site/demos/garden/state.test.js"
+  },
+  {
+    "description": "Validates required name, medianUs, and p95Us fields on benchmark JSON entries.",
+    "filePath": "site/status/bench-section.js",
+    "name": "isNativeBenchEntry",
+    "tags": [
+      "engine-status",
+      "browser-bench"
+    ],
+    "testFile": "site/status/bench-section.test.js"
   },
   {
     "description": "Identifies major offscreen render targets where executePaced inserts a GPU fence flush between passes.",
@@ -43099,6 +43371,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/renderer-select.test.js"
+  },
+  {
+    "description": "Validates that a frame sub-phase duration is a finite non-negative millisecond number.",
+    "filePath": "site/js/frame-pacer.js",
+    "name": "isValidDuration",
+    "tags": [
+      "smoothness",
+      "browser-bench"
+    ],
+    "testFile": "site/js/frame-pacer.test.js"
   },
   {
     "description": "Runtime shape guard verifying a report.json validation item has string id/crate and finite measured value.",
@@ -43657,6 +43939,16 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
   },
   {
+    "description": "Reads a numeric f64 field from a JSON object substring without external JSON dependencies.",
+    "filePath": "xtask/src/browser_bench_parse.rs",
+    "name": "json_f64_field",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
+  },
+  {
     "description": "Extracts string elements from an array field on a parsed Json object, returning an empty vector when absent.",
     "filePath": "repo-rules/src/static_checks.rs",
     "name": "json_string_array",
@@ -43665,6 +43957,16 @@
       "static-checks"
     ],
     "testFile": "repo-rules/src/static_checks_tests.rs"
+  },
+  {
+    "description": "Reads a quoted string field from a JSON object substring without external JSON dependencies.",
+    "filePath": "xtask/src/browser_bench_parse.rs",
+    "name": "json_string_field",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
     "description": "Julian centuries since J2000.0 for a Julian day, the time variable of every slowly changing astronomical quantity.",
@@ -47078,6 +47380,15 @@
     "testFile": "site/js/engines/engines.test.js"
   },
   {
+    "description": "Loads every demo from site/demos/manifest.json with curated deterministic scenario hashes and optional slug filtering.",
+    "filePath": "scripts/browser-bench/catalog.js",
+    "name": "loadDemoCatalog",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Fetches, instantiates and checks the epidemics bridge. @param {string | URL | BufferSource | WebAssembly.Module} source",
     "filePath": "site/js/engines/epidemics.js",
     "name": "loadEpidemics",
@@ -47368,6 +47679,15 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Resolves the Playwright module from standard Node resolution or the system global module path.",
+    "filePath": "scripts/browser-bench-runner.js",
+    "name": "loadPlaywright",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Resolves Playwright from local project or system node_modules paths and returns null when absent.",
@@ -50687,8 +51007,8 @@
     "testFile": "xtask/src/release_tests.rs"
   },
   {
-    "description": "Reads a key from a Cargo.toml's package table.",
-    "filePath": "xtask/src/main.rs",
+    "description": "Reads the first string value for a given key under a Cargo.toml [package] table.",
+    "filePath": "xtask/src/site_report_cmd.rs",
     "name": "manifest_value",
     "tags": [
       "engine-status"
@@ -51391,6 +51711,12 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Runs browser demo-variant measurements across a bounded worker pool so full-catalog sweeps complete reliably.",
+    "filePath": "scripts/browser-bench-runner.js",
+    "name": "measureAllTasks",
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Computes scaled WebGL2 backing pixel dimensions for the 3D caustics canvas using device pixel ratio and FramePacer scale.",
     "filePath": "site/demos/caustics/demo.js",
     "name": "measureCanvas",
@@ -51405,6 +51731,15 @@
       "caustics",
       "demo"
     ]
+  },
+  {
+    "description": "Opens one demo in headless Chromium for a scalar or SIMD build and captures per-phase timings and reference ratios.",
+    "filePath": "scripts/browser-bench-runner.js",
+    "name": "measureDemoVariant",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Compares GPU-readback shadow visibility against a Rust-emitted reference grid across the interior pixel margin.",
@@ -51593,6 +51928,15 @@
     "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
+    "description": "Computes the arithmetic median of finite non-negative millisecond samples.",
+    "filePath": "scripts/browser-bench/stats.js",
+    "name": "median",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Returns the exact median of the 3x3 luminance neighbourhood centred at pixel coordinates (x, y).",
     "filePath": "xtask/src/realism_twinkle.rs",
     "name": "median_3x3",
@@ -51627,6 +51971,15 @@
     "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
+    "description": "Merges fresh browser-demo entries into existing bench.json preserving native rows and bounded per-demo history.",
+    "filePath": "scripts/browser-bench/budget.js",
+    "name": "mergeBenchEntries",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Merges parsed URL hash query parameters into the active caustics demo state and returns the updated state plus preset overrides.",
     "filePath": "site/demos/caustics/controls.js",
     "name": "mergeHashState",
@@ -51645,6 +51998,12 @@
       "weather"
     ],
     "testFile": "site/demos/weather/state.test.js"
+  },
+  {
+    "description": "Preserves existing browser-demo entries in bench.json when native xtask bench --out refreshes native benchmark rows.",
+    "filePath": "xtask/src/bench.rs",
+    "name": "merge_native_with_existing_browser_rows",
+    "testFile": "xtask/src/bench.rs"
   },
   {
     "description": "Which mesh ids still need uploading: those added since last time in the same session, or all of them for a new one.",
@@ -51870,6 +52229,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/sss_scenes.rs"
   },
   {
+    "description": "Maps a static asset filename extension to its HTTP Content-Type header value.",
+    "filePath": "scripts/browser-bench/server.js",
+    "name": "mimeTypeForPath",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Probes downward across a node bottom footprint to measure its minimum vertical gap to support.",
     "filePath": "xtask/src/realism_checks.rs",
     "name": "min_downward_gap",
@@ -51928,6 +52296,16 @@
       "model-cards"
     ],
     "testFile": "repo-rules/src/capabilities_tests.rs"
+  },
+  {
+    "description": "Returns every manifest demo slug lacking a browser timing row.",
+    "filePath": "xtask/src/browser_bench.rs",
+    "name": "missing_demo_slugs",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
     "description": "Returns every render-dependent *-wasm bridge crate whose testPartitions entry in editor.json is missing or omits simbiguity-render from dependsOn.",
@@ -53368,6 +53746,15 @@
     "testFile": "crates/simbiguity-physics/src/hands/pick.rs"
   },
   {
+    "description": "Computes the nearest-rank p-quantile of finite non-negative samples matching Rust timing::quantile.",
+    "filePath": "scripts/browser-bench/stats.js",
+    "name": "nearestRankQuantile",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Returns the index of the centroid minimising squared Euclidean distance to a point.",
     "filePath": "crates/simbiguity-learn/src/cluster.rs",
     "name": "nearest_centroid",
@@ -54070,8 +54457,8 @@
     "testFile": "xtask/src/cpu_clock.rs"
   },
   {
-    "description": "The current UTC time as an ISO 8601 timestamp, without a date crate.",
-    "filePath": "xtask/src/main.rs",
+    "description": "Formats the current UTC system clock as an ISO-8601 YYYY-MM-DDTHH:MM:SSZ timestamp without external date crates.",
+    "filePath": "xtask/src/site_report_cmd.rs",
     "name": "now_iso8601",
     "tags": [
       "engine-status"
@@ -55338,6 +55725,16 @@
     "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
   },
   {
+    "description": "Calculates percentage spread across multiple p50 benchmark runs.",
+    "filePath": "xtask/src/browser_bench.rs",
+    "name": "p50_spread_pct",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
+  },
+  {
     "description": "p99 over median of a walk's frame costs, the machine-independent smoothness budget; infinite when the median is 0.",
     "filePath": "xtask/src/walk_path.rs",
     "name": "p99_ratio",
@@ -56037,6 +56434,15 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Parses CLI flags for scripts/browser-bench-runner.js including demo filters, variants, budgets, and fault injection.",
+    "filePath": "scripts/browser-bench/args.js",
+    "name": "parseCliArgs",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Parses CLI flags and positional file paths for the scripts/wasm-size.js command.",
     "filePath": "scripts/wasm-size.js",
     "name": "parseCliArgs",
@@ -56058,6 +56464,15 @@
       "metals"
     ],
     "testFile": "site/demos/materials/state.test.js"
+  },
+  {
+    "description": "Extracts slug-to-scenarioHash mappings from site/js/home/featured.js source text.",
+    "filePath": "scripts/browser-bench/catalog.js",
+    "name": "parseFeaturedHashes",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Reads the crate, status and search filters from the URL hash, dropping unknown statuses.",
@@ -56289,6 +56704,24 @@
     "testFile": "site/demos/turbid/state.test.js"
   },
   {
+    "description": "Parses max_ratio upper-bound budget lines while ignoring comments, native ceilings, and min_ratio floors.",
+    "filePath": "scripts/browser-bench/budget.js",
+    "name": "parseMaxRatioBudgets",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
+    "description": "Parses and validates a finite non-negative numeric CLI argument.",
+    "filePath": "scripts/browser-bench/args.js",
+    "name": "parseNonNegativeNumber",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Parses and clamps a finite numeric URL hash parameter with a fallback default for the aurora demo.",
     "filePath": "site/demos/aurora/state.js",
     "name": "parseNum",
@@ -56329,6 +56762,15 @@
       "ui"
     ],
     "testFile": "site/demos/lightning/state.test.js"
+  },
+  {
+    "description": "Parses and validates a positive integer CLI argument.",
+    "filePath": "scripts/browser-bench/args.js",
+    "name": "parsePositiveInt",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Parses ?webgpu=0/1 and ?renderer=webgl2/webgpu URL query overrides into an explicit backend choice.",
@@ -56374,6 +56816,15 @@
     }
   },
   {
+    "description": "Parses and deduplicates a comma-separated list of scalar and/or simd build variants.",
+    "filePath": "scripts/browser-bench/args.js",
+    "name": "parseVariants",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Parses a WebAssembly binary into per-section byte totals, imported function count, function names, and code body ranges.",
     "filePath": "scripts/wasm-size/parse.js",
     "name": "parseWasmSections",
@@ -56401,6 +56852,16 @@
       "wasm-budget"
     ],
     "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
+    "description": "Parses CLI flags for xtask browser-bench into a validated BrowserBenchConfig.",
+    "filePath": "xtask/src/browser_bench_cli.rs",
+    "name": "parse_args",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
     "description": "Parses CLI arguments for xtask fit-material including material filter, cache dir, date and check mode.",
@@ -56532,6 +56993,16 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/stars.rs"
+  },
+  {
+    "description": "Parses browser-demo timing rows from a bench.json payload while skipping native rows.",
+    "filePath": "xtask/src/browser_bench_parse.rs",
+    "name": "parse_demo_rows_json",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
     "description": "Parses one site/demos/<slug>/demo.toml manifest using a zero-dependency TOML subset parser.",
@@ -56766,6 +57237,16 @@
     "testFile": "xtask/src/gltf_tests.rs"
   },
   {
+    "description": "Parses max_ratio upper-bound budget entries while ignoring comments, native ceilings, and min_ratio lines.",
+    "filePath": "xtask/src/browser_bench_parse.rs",
+    "name": "parse_max_ratio_budgets",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
+  },
+  {
     "description": "Parses shared --width, --height, and --frames CLI arguments for moonlit-twinkle and shader-parity-ref moonlit-twinkle commands.",
     "filePath": "xtask/src/realism_twinkle.rs",
     "name": "parse_moonlit_twinkle_args",
@@ -56898,6 +57379,16 @@
     "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
     "name": "parse_pool_kind",
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Parses and validates a positive integer flag value for xtask browser-bench.",
+    "filePath": "xtask/src/browser_bench_cli.rs",
+    "name": "parse_positive_usize",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
     "description": "Parses a numeric pressure preconditioner code (0 multigrid, 1 MIC0) from the WASM boundary or records an error message.",
@@ -57326,6 +57817,16 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
+  },
+  {
+    "description": "Partitions bench.json rows into native microbenchmark entries and browser-demo entries.",
+    "filePath": "site/status/bench-section.js",
+    "name": "partitionBenchEntries",
+    "tags": [
+      "engine-status",
+      "browser-bench"
+    ],
+    "testFile": "site/status/bench-section.test.js"
   },
   {
     "description": "Partitions a slice of triangle indices in place around a chosen SAH axis and bin threshold.",
@@ -62913,6 +63414,15 @@
     "testFile": "crates/simbiguity-wind-wasm/src/determinism.rs"
   },
   {
+    "description": "Emits the in-page __browserBenchProbe API and embedded 186-byte reference WASM runner source.",
+    "filePath": "scripts/browser-bench/probe.js",
+    "name": "probeApiSource",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Arranges the bridge's probe readouts into [colour, name, temperature] rows.",
     "filePath": "site/demos/thermal/readouts.js",
     "name": "probeRows",
@@ -63559,6 +64069,16 @@
       "public-api"
     ],
     "testFile": "repo-rules/src/public_api_tests.rs"
+  },
+  {
+    "description": "Publishes the active FramePacer instance onto a browser window target for automated benchmark probes.",
+    "filePath": "site/js/frame-pacer.js",
+    "name": "publishPacerProbe",
+    "tags": [
+      "smoothness",
+      "browser-bench"
+    ],
+    "testFile": "site/js/frame-pacer.test.js"
   },
   {
     "description": "Runs cargo publish for one crate with idempotent skip handling and HTTP 429 retry backoff.",
@@ -65323,6 +65843,15 @@
       "chemistry"
     ],
     "testFile": "crates/simbiguity-chemistry/src/scenes.rs"
+  },
+  {
+    "description": "Emits the requestAnimationFrame instrumentation wrapper that records per-frame costs, intervals, and GPU samples.",
+    "filePath": "scripts/browser-bench/probe.js",
+    "name": "rafWrapperSource",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Handrail height at x along the staircase: the stair slope rise/run plus the rail height above the nosings.",
@@ -67112,6 +67641,12 @@
     "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
   {
+    "description": "Invokes the headless Chromium harness on a single over-budget demo key to supply real retry re-measurements to gate_browser_ratios.",
+    "filePath": "xtask/src/browser_bench.rs",
+    "name": "remeasure_demo_ratio",
+    "testFile": "xtask/src/browser_bench_tests.rs"
+  },
+  {
     "description": "Drops the chemistry scene behind a handle, or reports the handle error.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/slot.rs",
     "name": "remove",
@@ -67520,6 +68055,26 @@
     "testFile": "site/js/home/gallery.test.js"
   },
   {
+    "description": "Renders a single status table row with step, encode, frame, scalar vs SIMD, speedup, and ratio columns.",
+    "filePath": "site/status/bench-section.js",
+    "name": "renderDemoRow",
+    "tags": [
+      "engine-status",
+      "browser-bench"
+    ],
+    "testFile": "site/status/bench-section.test.js"
+  },
+  {
+    "description": "Renders the per-demo browser WebAssembly timing table and browser/machine caption.",
+    "filePath": "site/status/bench-section.js",
+    "name": "renderDemoTable",
+    "tags": [
+      "engine-status",
+      "browser-bench"
+    ],
+    "testFile": "site/status/bench-section.test.js"
+  },
+  {
     "description": "Browser-side page evaluator rendering a batch of WASM demos via either WebGPUExecutor or WebGL2Executor.",
     "filePath": "scripts/shader-parity/wgsl-runner.js",
     "name": "renderDemosOnBackendInPage",
@@ -67730,6 +68285,12 @@
     "testFile": "site/js/home/hero.test.js"
   },
   {
+    "description": "Renders an expandable details cell showing a browser demo's historical frame, step, and ratio snapshots on the status page.",
+    "filePath": "site/status/bench-section.js",
+    "name": "renderHistoryCell",
+    "testFile": "site/status/bench-section.test.js"
+  },
+  {
     "description": "Helper for renderLabels",
     "filePath": "site/js/plot-labels.js",
     "name": "renderLabels",
@@ -67812,6 +68373,16 @@
       "engine-status",
       "model-cards"
     ]
+  },
+  {
+    "description": "Renders the native microbenchmark table showing median and p95 microseconds.",
+    "filePath": "site/status/bench-section.js",
+    "name": "renderNativeTable",
+    "tags": [
+      "engine-status",
+      "browser-bench"
+    ],
+    "testFile": "site/status/bench-section.test.js"
   },
   {
     "description": "Runs the two-neuron half-centre oscillator and draws Panel 3 voltage, conductance, and readout views.",
@@ -72137,6 +72708,15 @@
     "testFile": "site/demos/caustics/controls.test.js"
   },
   {
+    "description": "Resolves a URL path beneath a root directory while blocking path-traversal attempts.",
+    "filePath": "scripts/browser-bench/server.js",
+    "name": "resolveSafeStaticPath",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Merges tab defaults, animal coat preset overrides, and explicit query parameters into a scene config.",
     "filePath": "site/demos/patterns/config.js",
     "name": "resolveSceneConfig",
@@ -72330,6 +72910,12 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
+    "description": "Re-measures browser demo entries that exceeded their max_ratio ceiling up to opts.retries times before failing the budget gate.",
+    "filePath": "scripts/browser-bench-runner.js",
+    "name": "retryOverBudgetEntries",
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Sabine reverberation time 0.161 V / A in seconds for a room volume and total absorption.",
@@ -73451,6 +74037,15 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Rounds a finite number to a fixed decimal precision for deterministic JSON output.",
+    "filePath": "scripts/browser-bench/stats.js",
+    "name": "round",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Helper for round",
     "filePath": "site/demos/circuit-3d/state.js",
     "name": "round",
@@ -73487,6 +74082,15 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Intercepts page WASM requests to force scalar .wasm or SIMD .simd.wasm builds cleanly.",
+    "filePath": "scripts/browser-bench-runner.js",
+    "name": "routeWasmVariant",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Evaluates Routh's linear stability criterion mu < 0.03852 for equilateral Lagrange points L4 and L5.",
     "filePath": "crates/simbiguity-orbits/src/three_body.rs",
     "name": "routh_stable",
@@ -73495,6 +74099,16 @@
       "cr3bp"
     ],
     "testFile": "crates/simbiguity-orbits/tests/acceptance.rs"
+  },
+  {
+    "description": "Returns the canonical max_ratio budget key for a scalar or SIMD DemoTimingRow.",
+    "filePath": "xtask/src/browser_bench.rs",
+    "name": "row_budget_key",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
     "description": "The flame readouts table rows: light, heat, colour temperature, burning rate, fuel left, burn-out time, smoke, flicker, lean, air speed and plume.",
@@ -73997,6 +74611,16 @@
     }
   },
   {
+    "description": "Orchestrates xtask browser-bench execution, optional check-only validation, coverage checks, repeatability, and ratio gating.",
+    "filePath": "xtask/src/browser_bench.rs",
+    "name": "run",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
+  },
+  {
     "description": "Entry point for xtask fit-material orchestrating scan fetching, parameter fitting and output writing.",
     "filePath": "xtask/src/fit_material.rs",
     "name": "run",
@@ -74081,6 +74705,15 @@
       "justification": "Thin CLI batch filesystem runner composing tested wasm-size library modules",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Orchestrates static serving, headless Chromium demo measurement across variants, bench.json merging, and max_ratio gating.",
+    "filePath": "scripts/browser-bench-runner.js",
+    "name": "runBrowserBench",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Loads Rust cascade references and shader sources and runs air.frag and motes.frag cascade selection parity in headless SwiftShader WebGL2.",
@@ -74428,7 +75061,7 @@
   },
   {
     "description": "Runs one crate's tests with stdout and stderr interleaved into one log file.",
-    "filePath": "xtask/src/main.rs",
+    "filePath": "xtask/src/site_report_cmd.rs",
     "name": "run_tests",
     "tags": [
       "engine-status"
@@ -77989,8 +78622,8 @@
     "testFile": "xtask/src/new_engine_tests.rs"
   },
   {
-    "description": "Runs every crate's tests, reads sources and manifests, and writes site/status/report.json.",
-    "filePath": "xtask/src/main.rs",
+    "description": "Runs workspace crate tests, evaluates realism and validation reports, and writes site/status/report.json.",
+    "filePath": "xtask/src/site_report_cmd.rs",
     "name": "site_report",
     "tags": [
       "engine-status"
@@ -80120,6 +80753,16 @@
     "testFile": "xtask/src/new_engine_tests.rs"
   },
   {
+    "description": "Splits a top-level JSON array of objects into individual object slices respecting quoted strings.",
+    "filePath": "xtask/src/browser_bench_parse.rs",
+    "name": "split_json_objects",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
+  },
+  {
     "description": "Splits a multi-entry capabilities.toml into per-capability (slug, toml) blocks.",
     "filePath": "repo-rules/src/capabilities_store.rs",
     "name": "split_manifest_blocks",
@@ -80605,6 +81248,15 @@
       "path-tracing"
     ],
     "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
+    "description": "Starts an ephemeral localhost HTTP static server with COOP/COEP headers for high-resolution browser timing.",
+    "filePath": "scripts/browser-bench/server.js",
+    "name": "startStaticServer",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Schedules a random foreperiod before lighting the simple or 2-choice reaction-time lamp.",
@@ -82535,6 +83187,16 @@
     "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
+    "description": "Summarizes a FrameHistogram into count, p50, p95, p99, and exact max milliseconds.",
+    "filePath": "site/js/frame-pacer.js",
+    "name": "summarizeHistogram",
+    "tags": [
+      "smoothness",
+      "browser-bench"
+    ],
+    "testFile": "site/js/frame-pacer.test.js"
+  },
+  {
     "description": "Computes post-warmup twinkle fraction and p99/max per-pixel temporal luminance standard deviation over a sequence of luminance frames.",
     "filePath": "scripts/shader-parity/twinkle-runner.js",
     "name": "summarizeLuminanceFrames",
@@ -82562,6 +83224,15 @@
       "pbr-lighting"
     ],
     "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
+    "description": "Summarizes raw millisecond timing samples into count, p50, p95, p99, and max.",
+    "filePath": "scripts/browser-bench/stats.js",
+    "name": "summarizeSamples",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Converts per-variant GPU shadow readbacks into soft frame 0, soft frame 7, active sun floor, and all-dark parity metrics.",
@@ -89121,6 +89792,15 @@
     "testFile": "crates/simbiguity-evolution-wasm/src/tests.rs"
   },
   {
+    "description": "Wraps a WebAssembly section payload with its section ID and ULEB128 byte length.",
+    "filePath": "scripts/browser-bench/reference-wasm.js",
+    "name": "wasmSection",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Rewrite a plain .wasm URL string or URL object to its sibling .simd.wasm path while preserving query and hash parts",
     "filePath": "site/js/engines/bridge.js",
     "name": "wasmUrlFor",
@@ -89129,6 +89809,15 @@
       "simd"
     ],
     "testFile": "site/js/engines/bridge.test.js"
+  },
+  {
+    "description": "Emits the WebAssembly instantiation wrapper that times step and encode exports and supports slowdown injection.",
+    "filePath": "scripts/browser-bench/probe.js",
+    "name": "wasmWrapperSource",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Reads what a coupling needs at the start of a sub-step: a gear or rack offset, a ratchet's last tooth, an escapement's pendulum angle.",
@@ -93488,7 +94177,7 @@
   },
   {
     "description": "The repository URL from the workspace Cargo.toml.",
-    "filePath": "xtask/src/main.rs",
+    "filePath": "xtask/src/site_report_cmd.rs",
     "name": "workspace_repository",
     "tags": [
       "engine-status"

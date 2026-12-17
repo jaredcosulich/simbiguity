@@ -59,17 +59,24 @@ pub mod cascades;
 pub mod error;
 pub mod line;
 pub mod ocean;
+pub mod ocean_f32;
 mod ocean_grid;
+mod ocean_normals_f32;
+mod ocean_normals_f64;
 pub mod ocean_params;
+mod ocean_phasor_f32;
+mod ocean_phasor_f64;
+mod ocean_spectrum;
 pub mod pipe;
 pub mod spectrum;
 pub mod string;
 pub mod tank;
 
-pub use cascades::{OceanCascades, DEFAULT_CASCADE_SIZES};
+pub use cascades::{OceanCascades, OceanCascadesF32, DEFAULT_CASCADE_SIZES};
 pub use error::WaveError;
 pub use line::{End, Line, LineInput, LineParams};
 pub use ocean::Ocean;
+pub use ocean_f32::OceanF32;
 pub use ocean_params::{OceanParams, OceanSnapshot};
 pub use pipe::{Pipe, PipeEnd, PipeParams, END_CORRECTION, SPEED_OF_SOUND};
 pub use spectrum::{

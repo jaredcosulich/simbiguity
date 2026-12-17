@@ -38344,6 +38344,112 @@
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
       "reviewEvidence": "xtask/src/stencil_simd_tests.rs:490"
+    },
+    {
+      "id": "plan-1-5c84-fft-rewrite",
+      "text": "1. FFT rewrite",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T19:43:42.484336861+00:00",
+      "resolvedInFeature": "perf -- A fast ocean FFT on the CPU: SIMD radix-4, real-signal packing and a phasor spectrum update",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-math/src/fft.rs:192)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-fast-ocean-fft-on-the-cpu-simd-radix-4-real-signal-packing-and-a-phasor-spectrum-update"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-math/src/fft.rs:192"
+    },
+    {
+      "id": "plan-2-5c84-spectrum-update",
+      "text": "2. Spectrum update",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T19:43:42.484336861+00:00",
+      "resolvedInFeature": "perf -- A fast ocean FFT on the CPU: SIMD radix-4, real-signal packing and a phasor spectrum update",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-waves/src/ocean.rs:145)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-fast-ocean-fft-on-the-cpu-simd-radix-4-real-signal-packing-and-a-phasor-spectrum-update"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-waves/src/ocean.rs:145"
+    },
+    {
+      "id": "plan-3-5c84-cascades",
+      "text": "3. Cascades",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T19:43:42.484336861+00:00",
+      "resolvedInFeature": "perf -- A fast ocean FFT on the CPU: SIMD radix-4, real-signal packing and a phasor spectrum update",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-waves/src/cascades.rs:58)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-fast-ocean-fft-on-the-cpu-simd-radix-4-real-signal-packing-and-a-phasor-spectrum-update"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-waves/src/cascades.rs:58"
+    },
+    {
+      "id": "plan-value-5c84-fft-matches-reference-dft",
+      "text": "Test `fft_matches_reference_dft` pins 0 ± 0.000000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T19:43:42.484336861+00:00",
+      "resolvedInFeature": "perf -- A fast ocean FFT on the CPU: SIMD radix-4, real-signal packing and a phasor spectrum update",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-math/src/fft.rs:834)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-fast-ocean-fft-on-the-cpu-simd-radix-4-real-signal-packing-and-a-phasor-spectrum-update",
+        "test": "fft_matches_reference_dft"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-math/src/fft.rs:834"
+    },
+    {
+      "id": "plan-value-5c84-ocean-256-step-cost",
+      "text": "Test `ocean_256_step_cost` pins ≤ 6",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-fast-ocean-fft-on-the-cpu-simd-radix-4-real-signal-packing-and-a-phasor-spectrum-update",
+        "test": "ocean_256_step_cost"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-waves/src/cascades.rs:302",
+      "reviewReason": "OCEAN_256_STEP_MAX_RATIO = 2.5 against the ~4.18 ms throughput_reference_work_loop(500_000) permits up to ~10.45 ms rather than pinning <= 6 ms, and the recorded optimised dev test build measures 6.33 ms (~1.51x) despite the comment claiming it pins below 6 ms; build agent gave no reason.",
+      "reviewReasonJudgment": "unjustified"
+    },
+    {
+      "id": "plan-value-5c84-ocean-256-step-cost-target",
+      "text": "Test `ocean_256_step_cost_target` pins ≤ 2",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-fast-ocean-fft-on-the-cpu-simd-radix-4-real-signal-packing-and-a-phasor-spectrum-update",
+        "test": "ocean_256_step_cost_target"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "No test named ocean_256_step_cost_target or any <= 2 ms check exists in the diff; build agent gave no reason for omitting it.",
+      "reviewReasonJudgment": "unjustified"
     }
   ]
 }

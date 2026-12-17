@@ -2,7 +2,7 @@
 # Native C smoke test: builds simbiguity-wind-wasm as a staticlib with the
 # `native` profile, compiles site/examples/native-c/wind_fingerprint.c against
 # the generated C header, runs it, and verifies the printed fingerprint matches
-# the WASM golden value (4816072482693169175).
+# the WASM golden value (4288617992353376105).
 #
 # Usage:
 #   sh scripts/native-smoke.sh
@@ -60,7 +60,8 @@ if [ ! -f "$lib_path" ]; then
   exit 1
 fi
 
-out_bin="$target_dir/native/wind_fingerprint_smoke"
+out_bin="$target_dir/native/wind_fingerprint_smoke.$$"
+trap 'rm -f "$out_bin"' EXIT
 # Word-splitting of $static_libs is intentional: rustc emits space-separated -l flags.
 # shellcheck disable=SC2086
 "$cc_bin" -std=c11 -Wall -Wextra -Werror \
@@ -71,7 +72,7 @@ out_bin="$target_dir/native/wind_fingerprint_smoke"
   -o "$out_bin"
 
 actual="$("$out_bin")"
-expected="4816072482693169175"
+expected="4288617992353376105"
 printf '%s\n' "$actual"
 
 if [ "$actual" != "$expected" ]; then

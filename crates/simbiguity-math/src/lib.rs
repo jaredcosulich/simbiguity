@@ -46,7 +46,7 @@ pub mod stencil;
 pub mod vec;
 
 pub use cg::{conjugate_gradient, conjugate_gradient_with_scratch, CgScratch, SolveStats};
-pub use fft::{fft2d, fft_in_place, ifft2d, ifft_in_place, Complex, FftError, FftPlan};
+pub use fft::{fft2d, fft_in_place, ifft2d, ifft_in_place, Complex, FftError, FftPlan, FftPlanF32};
 pub use float::{clamp_f32, clamp_f64};
 pub use linsolve::{lu_solve, Lu, SolveError};
 pub use mat::{DenseMatrix, Mat4};

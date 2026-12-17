@@ -5981,6 +5981,18 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
+    "description": "Reads an f64 slice element on wasm32 without emitting a bounds-check panic stub.",
+    "filePath": "crates/simbiguity-math/src/fft/f64_core_wasm.rs",
+    "name": "at",
+    "tags": [
+      "ocean-fft"
+    ],
+    "untestabilityReason": {
+      "justification": "wasm32-only single-line slice::get wrapper exercised by wasm determinism integration tests",
+      "kind": "trivial-wrapper"
+    }
+  },
+  {
     "description": "Deterministic arctangent within 4 ulp via reciprocal and half-angle reductions.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "atan",
@@ -8458,6 +8470,15 @@
       "ocean"
     ],
     "testFile": "crates/simbiguity-waves/src/ocean_grid.rs"
+  },
+  {
+    "description": "Bilinearly interpolates a periodic N x N f32 field at fractional cell coordinates.",
+    "filePath": "crates/simbiguity-waves/src/ocean_grid.rs",
+    "name": "bilerp_f32",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_f32.rs"
   },
   {
     "description": "Performs periodic bilinear interpolation over a scalar f64 ocean patch grid such as foam or vertical velocity.",
@@ -11935,6 +11956,15 @@
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
+    "description": "Precomputes the mixed radix-2/4 digit-reversal base gather indices for a power-of-two FFT length.",
+    "filePath": "crates/simbiguity-math/src/fft.rs",
+    "name": "build_gather_base",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
     "description": "Helper build geometric cdf supporting fast-path Werner slab transport for flat bedrock, zero obstacles, uniform u*, and cardinal X-aligned wind (wz == 0).",
     "filePath": "crates/simbiguity-aeolian/src/werner_flat_x.rs",
     "name": "build_geometric_cdf",
@@ -12170,6 +12200,15 @@
     "filePath": "crates/simbiguity-evolution-wasm/src/scene_presets.rs",
     "name": "build_initial_sims",
     "testFile": "crates/simbiguity-evolution-wasm/src/tests.rs"
+  },
+  {
+    "description": "Synthesizes the deterministic JONSWAP initial ocean spectrum, dispersion frequencies, and unit wavevectors.",
+    "filePath": "crates/simbiguity-waves/src/ocean_spectrum.rs",
+    "name": "build_initial_spectrum",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_spectrum.rs"
   },
   {
     "description": "Samples prey density along the landscape diagonal into a plot Series showing the travelling Fisher-KPP front profile.",
@@ -12916,6 +12955,24 @@
       "hurricanes"
     ],
     "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
+    "description": "Precomputes cos and sin quarter-turn packing twiddles in f32 for N-point real-signal FFTs.",
+    "filePath": "crates/simbiguity-math/src/fft/f32_real.rs",
+    "name": "build_real_twiddles_f32",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft/f32_plan.rs"
+  },
+  {
+    "description": "Precomputes cos and sin quarter-turn packing twiddles in f64 for N-point real-signal FFTs.",
+    "filePath": "crates/simbiguity-math/src/fft/f64_real.rs",
+    "name": "build_real_twiddles_f64",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft.rs"
   },
   {
     "description": "Divides a rendered FLIP heatmap into an 8x5 tile grid and ranks the top 10 highest-error image regions with hit geometry labels.",
@@ -15219,6 +15276,15 @@
       "realtime-budget"
     ],
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+  },
+  {
+    "description": "Builds per-cascade OceanParams with non-overlapping wavenumber passbands for 3-cascade ocean synthesis.",
+    "filePath": "crates/simbiguity-waves/src/ocean_spectrum.rs",
+    "name": "cascade_band_params",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_spectrum.rs"
   },
   {
     "description": "Projects a world-space point into normalized [0, 1]^2 UV coordinates inside a sun shadow cascade.",
@@ -20857,6 +20923,24 @@
     ]
   },
   {
+    "description": "Runs one radix-4 SIMD F32x4 butterfly stage across an 8-column cache-line strip in single precision.",
+    "filePath": "crates/simbiguity-math/src/fft/f32_kernel.rs",
+    "name": "column_strip_8_stage",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft/f32_plan.rs"
+  },
+  {
+    "description": "Runs one radix-4 SIMD F64x2 butterfly stage across an 8-column cache-line strip in double precision.",
+    "filePath": "crates/simbiguity-math/src/fft/f64_kernel.rs",
+    "name": "column_strip_8_stage",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
     "description": "Concatenates the E_ss, spectral Fresnel, and IES LUT sections of scene.bin into one contiguous storage buffer and computes their f32 element offsets.",
     "filePath": "scripts/webgpu-prototype/scene-layout.js",
     "name": "combineLutSections",
@@ -21443,6 +21527,15 @@
     "testFile": "crates/simbiguity-render/src/taa/resolve.rs"
   },
   {
+    "description": "Computes the combined vertical and horizontal displacement bounds across all ocean cascades for atlas encoding.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "name": "compute_displacement_bounds",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
+  },
+  {
     "description": "Helper compute donor alpha simd supporting symmetric donor-cell positivity flux limiting in SIMD (F64x2) and scalar forms.",
     "filePath": "crates/simbiguity-avalanche/src/flux_limit.rs",
     "name": "compute_donor_alpha_simd",
@@ -21630,10 +21723,22 @@
     "testFile": "crates/simbiguity-physics/src/world.rs"
   },
   {
-    "description": "Computes upward unit surface normals and horizontal-Jacobian whitecap foam across a periodic `n × n` displacement grid with side length `patch_size`.",
-    "filePath": "crates/simbiguity-waves/src/ocean_grid.rs",
-    "name": "compute_normals_and_foam",
-    "testFile": "crates/simbiguity-waves/src/ocean_grid.rs"
+    "description": "Computes finite-difference surface normals and Jacobian whitecap foam over an f32 SoA ocean grid.",
+    "filePath": "crates/simbiguity-waves/src/ocean_normals_f32.rs",
+    "name": "compute_normals_and_foam_soa_f32",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_normals_f32.rs"
+  },
+  {
+    "description": "Computes finite-difference surface normals and Jacobian whitecap foam over an f64 SoA ocean grid.",
+    "filePath": "crates/simbiguity-waves/src/ocean_normals_f64.rs",
+    "name": "compute_normals_and_foam_soa_f64",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_normals_f64.rs"
   },
   {
     "description": "Computes the Vicsek polarization order parameter phi across 2D heading angles.",
@@ -26765,6 +26870,24 @@
       "engine-status"
     ],
     "testFile": "xtask/src/report_tests.rs"
+  },
+  {
+    "description": "Computes the finite-depth linear dispersion phase speed at the JONSWAP peak frequency.",
+    "filePath": "crates/simbiguity-waves/src/ocean_spectrum.rs",
+    "name": "dominant_phase_speed_for",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_spectrum.rs"
+  },
+  {
+    "description": "Computes the dominant wavelength corresponding to the JONSWAP spectral peak.",
+    "filePath": "crates/simbiguity-waves/src/ocean_spectrum.rs",
+    "name": "dominant_wavelength_for",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_spectrum.rs"
   },
   {
     "description": "Computes Donders's subtraction (choice mean minus simple mean) and its two-sample standard error from reaction-time slices.",
@@ -33861,6 +33984,24 @@
     "testFile": "crates/simbiguity-fluids/src/surface.rs"
   },
   {
+    "description": "Packs Hermitian ocean height and horizontal chop spectra into two complex f32 SoA grids using F32x4 SIMD.",
+    "filePath": "crates/simbiguity-waves/src/ocean_phasor_f32.rs",
+    "name": "fill_packed_spectra_f32",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_phasor_f32.rs"
+  },
+  {
+    "description": "Packs Hermitian ocean height and horizontal chop spectra into two complex f64 SoA grids using F64x2 SIMD.",
+    "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
+    "name": "fill_packed_spectra_f64",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_phasor_f64.rs"
+  },
+  {
     "description": "Packs layered grains deterministically into the crater-impact sand bed.",
     "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
     "name": "fill_sand_bed",
@@ -33868,6 +34009,24 @@
       "granular-materials"
     ],
     "testFile": "crates/simbiguity-physics-view/src/granular.rs"
+  },
+  {
+    "description": "Packs one conjugate spectral bin pair into f32 complex SoA buffers for non-vectorized boundary columns.",
+    "filePath": "crates/simbiguity-waves/src/ocean_phasor_f32.rs",
+    "name": "fill_scalar_bin_f32",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_phasor_f32.rs"
+  },
+  {
+    "description": "Packs one conjugate spectral bin pair into f64 complex SoA buffers for non-vectorized boundary columns.",
+    "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
+    "name": "fill_scalar_bin_f64",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_phasor_f64.rs"
   },
   {
     "description": "Generates an axisymmetric soda-straw and carrot stalactite radius-vs-height profile.",
@@ -39610,6 +39769,15 @@
       "simd"
     ],
     "testFile": "xtask/src/bench.rs"
+  },
+  {
+    "description": "Maps a stage-1 output index to its mixed radix-2/4 bit-reversed source slot for length 2^bits.",
+    "filePath": "crates/simbiguity-math/src/fft.rs",
+    "name": "gather_index",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft.rs"
   },
   {
     "description": "Accumulates 3x3 current-frame neighbourhood statistics in YCoCg space and weighted upscaling color.",
@@ -45570,6 +45738,15 @@
     "testFile": "crates/simbiguity-waves/src/ocean_grid.rs"
   },
   {
+    "description": "Inverts the Gerstner horizontal chop displacement on an f32 ocean grid via fixed-point iteration.",
+    "filePath": "crates/simbiguity-waves/src/ocean_grid.rs",
+    "name": "invert_chop_f32",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_f32.rs"
+  },
+  {
     "description": "Extracts the script path from sh or bash repo-local script invocations while allowing trailing arguments.",
     "filePath": "repo-rules/src/realtime_budget_gate.rs",
     "name": "invoked_repo_script",
@@ -46004,6 +46181,15 @@
       "spatial"
     ],
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Tests whether a step interval matches the cached uniform-dt phasor rotor within floating-point rounding tolerance.",
+    "filePath": "crates/simbiguity-waves/src/ocean_spectrum.rs",
+    "name": "is_same_dt",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_spectrum.rs"
   },
   {
     "description": "Classifies whether an artifact filename names a scalar non-SIMD WASM bridge ending in .wasm without .simd.wasm.",
@@ -47707,6 +47893,51 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
+    "description": "Loads two contiguous f64 values from a slice into an F64x2 SIMD register.",
+    "filePath": "crates/simbiguity-math/src/fft/f64_kernel.rs",
+    "name": "ld2",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
+    "description": "Loads two contiguous f64 phasor or spectrum values into an F64x2 SIMD register.",
+    "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
+    "name": "ld2",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_phasor_f64.rs"
+  },
+  {
+    "description": "Loads four contiguous f32 values from a slice into an F32x4 SIMD register.",
+    "filePath": "crates/simbiguity-math/src/fft/f32_kernel.rs",
+    "name": "ld4",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft/f32_plan.rs"
+  },
+  {
+    "description": "Loads four contiguous f32 ocean grid samples into an F32x4 SIMD register.",
+    "filePath": "crates/simbiguity-waves/src/ocean_normals_f32.rs",
+    "name": "ld4",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_normals_f32.rs"
+  },
+  {
+    "description": "Loads four contiguous f32 phasor or spectrum values into an F32x4 SIMD register.",
+    "filePath": "crates/simbiguity-waves/src/ocean_phasor_f32.rs",
+    "name": "ld4",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_phasor_f32.rs"
   },
   {
     "description": "Catalogue entry: lead white darkening to lead sulfide in coal-smoke air, fitted to noticeably darker after 40 years.",
@@ -57896,6 +58127,15 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-orbits-wasm/src/tests.rs"
+  },
+  {
+    "description": "Evaluates surface horizontal orbital velocity from wave slope and vertical velocity for buoy drag.",
+    "filePath": "crates/simbiguity-waves/src/ocean_spectrum.rs",
+    "name": "orbital_horizontal_velocity",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_spectrum.rs"
   },
   {
     "description": "Wraps validated simbiguity-orbits-wasm exports into a high-level scene factory API.",
@@ -68878,6 +69118,78 @@
     "testFile": "crates/simbiguity-chemistry/src/scenes.rs"
   },
   {
+    "description": "Applies one in-place radix-4 decimation-in-time block in single precision using F32x4 SIMD lanes.",
+    "filePath": "crates/simbiguity-math/src/fft/f32_kernel.rs",
+    "name": "radix4_block_f32",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft/f32_plan.rs"
+  },
+  {
+    "description": "Applies one in-place radix-4 decimation-in-time block in double precision using F64x2 SIMD lanes.",
+    "filePath": "crates/simbiguity-math/src/fft/f64_kernel.rs",
+    "name": "radix4_block_f64",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
+    "description": "Computes a twiddled four-wide F32x4 radix-4 decimation-in-time butterfly with plain IEEE-754 ops.",
+    "filePath": "crates/simbiguity-math/src/fft/f32_kernel.rs",
+    "name": "radix4_butterfly_f32x4",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft/f32_plan.rs"
+  },
+  {
+    "description": "Computes a twiddled two-wide F64x2 radix-4 decimation-in-time butterfly with plain IEEE-754 ops.",
+    "filePath": "crates/simbiguity-math/src/fft/f64_kernel.rs",
+    "name": "radix4_butterfly_f64x2",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
+    "description": "Computes a twiddle-free four-wide F32x4 radix-4 butterfly for Stage 1 and butterfly finalization.",
+    "filePath": "crates/simbiguity-math/src/fft/f32_kernel.rs",
+    "name": "radix4_stage1_f32x4",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft/f32_plan.rs"
+  },
+  {
+    "description": "Computes a twiddle-free two-wide F64x2 radix-4 butterfly for Stage 1 and butterfly finalization.",
+    "filePath": "crates/simbiguity-math/src/fft/f64_kernel.rs",
+    "name": "radix4_stage1_f64x2",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
+    "description": "Computes a twiddle-free scalar f32 radix-4 butterfly for Stage 1 of 1D single-precision transforms.",
+    "filePath": "crates/simbiguity-math/src/fft/f32_kernel.rs",
+    "name": "radix4_stage1_scalar",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft/f32_plan.rs"
+  },
+  {
+    "description": "Computes a twiddle-free scalar f64 radix-4 butterfly for Stage 1 of 1D double-precision transforms.",
+    "filePath": "crates/simbiguity-math/src/fft/f64_kernel.rs",
+    "name": "radix4_stage1_scalar",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
     "description": "Emits the requestAnimationFrame instrumentation wrapper that records per-frame costs, intervals, and GPU samples.",
     "filePath": "scripts/browser-bench/probe.js",
     "name": "rafWrapperSource",
@@ -79710,6 +80022,24 @@
     "testFile": "repo-rules/src/bridge_headers_tests.rs"
   },
   {
+    "description": "Evaluates a single periodic-boundary cell normal and Jacobian foam score in single precision.",
+    "filePath": "crates/simbiguity-waves/src/ocean_normals_f32.rs",
+    "name": "scalar_normal_foam_f32",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_normals_f32.rs"
+  },
+  {
+    "description": "Evaluates a single periodic-boundary cell normal and Jacobian foam score in double precision.",
+    "filePath": "crates/simbiguity-waves/src/ocean_normals_f64.rs",
+    "name": "scalar_normal_foam_f64",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_normals_f64.rs"
+  },
+  {
     "description": "Scales every component of a three-vector by one number.",
     "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
     "name": "scale3",
@@ -79755,6 +80085,24 @@
       "demo"
     ],
     "testFile": "site/demos/neurons/chart-primitives.test.js"
+  },
+  {
+    "description": "Scales an f32 slice in place by a constant factor using four-wide F32x4 SIMD lanes.",
+    "filePath": "crates/simbiguity-math/src/fft/f32_kernel.rs",
+    "name": "scale_f32_simd",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft/f32_plan.rs"
+  },
+  {
+    "description": "Scales an f64 slice in place by a constant factor using two-wide F64x2 SIMD lanes.",
+    "filePath": "crates/simbiguity-math/src/fft/f64_kernel.rs",
+    "name": "scale_f64_simd",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft.rs"
   },
   {
     "description": "Helper scale face scalar supporting symmetric donor-cell positivity flux limiting in SIMD (F64x2) and scalar forms.",
@@ -80748,6 +81096,18 @@
       "waves"
     ],
     "testFile": "site/demos/waves/format.test.js"
+  },
+  {
+    "description": "Writes an f64 slice element on wasm32 without emitting a bounds-check panic stub.",
+    "filePath": "crates/simbiguity-math/src/fft/f64_core_wasm.rs",
+    "name": "set",
+    "tags": [
+      "ocean-fft"
+    ],
+    "untestabilityReason": {
+      "justification": "wasm32-only single-line slice::get_mut wrapper exercised by wasm determinism integration tests",
+      "kind": "trivial-wrapper"
+    }
   },
   {
     "description": "readouts.js — sidebar metric formatting for the 3D lava flows showcase.",
@@ -82531,6 +82891,24 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-wind/src/turbulence.rs"
+  },
+  {
+    "description": "Computes interior-row normals and whitecap foam four cells at a time using F32x4 SIMD.",
+    "filePath": "crates/simbiguity-waves/src/ocean_normals_f32.rs",
+    "name": "simd_interior_row_f32",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_normals_f32.rs"
+  },
+  {
+    "description": "Computes interior-row normals and whitecap foam two cells at a time using F64x2 SIMD.",
+    "filePath": "crates/simbiguity-waves/src/ocean_normals_f64.rs",
+    "name": "simd_interior_row_f64",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_normals_f64.rs"
   },
   {
     "description": "Compute scalar-over-SIMD speedup ratios across matched benchmark result pairs",
@@ -85185,6 +85563,69 @@
     "filePath": "crates/simbiguity-render-wasm/src/sss_scenes.rs",
     "name": "sss_studio",
     "testFile": "crates/simbiguity-render-wasm/src/sss_scenes.rs"
+  },
+  {
+    "description": "Stores an F64x2 SIMD register into two contiguous f64 slice elements.",
+    "filePath": "crates/simbiguity-math/src/fft/f64_kernel.rs",
+    "name": "st2",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
+    "description": "Stores two f64 phasor or spectrum values from an F64x2 SIMD register.",
+    "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
+    "name": "st2",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_phasor_f64.rs"
+  },
+  {
+    "description": "Stores two f64 values from an F64x2 SIMD register in reversed lane order for conjugate frequency bins.",
+    "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
+    "name": "st2_rev",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_phasor_f64.rs"
+  },
+  {
+    "description": "Stores an F32x4 SIMD register into four contiguous f32 slice elements.",
+    "filePath": "crates/simbiguity-math/src/fft/f32_kernel.rs",
+    "name": "st4",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft/f32_plan.rs"
+  },
+  {
+    "description": "Stores four f32 ocean grid values from an F32x4 SIMD register.",
+    "filePath": "crates/simbiguity-waves/src/ocean_normals_f32.rs",
+    "name": "st4",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_normals_f32.rs"
+  },
+  {
+    "description": "Stores four f32 phasor or spectrum values from an F32x4 SIMD register.",
+    "filePath": "crates/simbiguity-waves/src/ocean_phasor_f32.rs",
+    "name": "st4",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_phasor_f32.rs"
+  },
+  {
+    "description": "Stores four f32 values from an F32x4 SIMD register in reversed lane order for conjugate frequency bins.",
+    "filePath": "crates/simbiguity-waves/src/ocean_phasor_f32.rs",
+    "name": "st4_rev",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_phasor_f32.rs"
   },
   {
     "description": "The stiff leapfrog scheme's stability number, the square root of C squared plus four mu squared; at most 1 is stable.",
@@ -91323,6 +91764,15 @@
     ]
   },
   {
+    "description": "Executes a one-shot 1D forward or inverse radix-4 FFT over an AoS Complex buffer via Radix4Core.",
+    "filePath": "crates/simbiguity-math/src/fft.rs",
+    "name": "transform_1d_aos_one_shot",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
     "description": "Applies a separable 2D radix-2 forward or inverse FFT over a row-major buffer by transforming rows, transposing, transforming columns, and transposing back.",
     "filePath": "crates/simbiguity-math/src/fft.rs",
     "name": "transform_2d",
@@ -93315,6 +93765,24 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-wind/src/types.rs"
+  },
+  {
+    "description": "Checks that a slice length exactly equals the expected FFT dimension, returning DimensionMismatch otherwise.",
+    "filePath": "crates/simbiguity-math/src/fft.rs",
+    "name": "validate_len",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
+    "description": "Checks that a scratch slice meets the minimum length required by a 2D or real-packed FFT.",
+    "filePath": "crates/simbiguity-math/src/fft.rs",
+    "name": "validate_min_len",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft.rs"
   },
   {
     "description": "Validates all five dead and live moisture fractions in FuelMoisture are finite and non-negative.",

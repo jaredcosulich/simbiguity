@@ -1934,9 +1934,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buoy",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -1957,9 +1955,12 @@
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::radius",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::roll",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step",
+        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step_f32",
+        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step_surface",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::tilt_deg",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::vel",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/spectrum.rs::GRAVITY"
       ],
       "name": "FloatingBuoy"
@@ -1969,7 +1970,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::new",
-        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step"
+        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step_surface"
       ],
       "imports": [],
       "name": "FloatingBuoy::ang_vel"
@@ -1979,7 +1980,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::new",
-        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step"
+        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step_surface"
       ],
       "imports": [],
       "name": "FloatingBuoy::draft"
@@ -2041,7 +2042,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::new",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::orientation",
-        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step"
+        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step_surface"
       ],
       "imports": [],
       "name": "FloatingBuoy::pitch"
@@ -2051,7 +2052,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::new",
-        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step",
+        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step_surface",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::sync_buoy_nodes"
       ],
       "imports": [
@@ -2068,7 +2069,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::new",
-        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step"
+        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step_surface"
       ],
       "imports": [],
       "name": "FloatingBuoy::radius"
@@ -2079,7 +2080,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::new",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::orientation",
-        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step"
+        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step_surface"
       ],
       "imports": [],
       "name": "FloatingBuoy::roll"
@@ -2090,8 +2091,49 @@
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy"
       ],
       "imports": [
+        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step_surface",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades"
+      ],
+      "inherentMethod": true,
+      "name": "FloatingBuoy::step",
+      "namedMethods": [
+        "height_at",
+        "step_surface",
+        "velocity_at"
+      ]
+    },
+    "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step_f32": {
+      "filePath": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs",
+      "importedBy": [
+        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy"
+      ],
+      "imports": [
+        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step_surface",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32"
+      ],
+      "inherentMethod": true,
+      "name": "FloatingBuoy::step_f32",
+      "namedMethods": [
+        "height_at",
+        "step_surface",
+        "velocity_at"
+      ]
+    },
+    "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step_surface": {
+      "filePath": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs",
+      "importedBy": [
+        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy",
+        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step",
+        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step_f32"
+      ],
+      "imports": [
         "crates/simbiguity-math/src/float.rs::atan2",
         "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::ang_vel",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::draft",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::pitch",
@@ -2099,16 +2141,13 @@
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::radius",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::roll",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::vel",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/spectrum.rs::GRAVITY"
       ],
       "inherentMethod": true,
-      "name": "FloatingBuoy::step",
+      "name": "FloatingBuoy::step_surface",
       "namedMethods": [
         "clamp",
-        "clamp_f64",
-        "height_at",
-        "velocity_at"
+        "clamp_f64"
       ]
     },
     "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::tilt_deg": {
@@ -2141,7 +2180,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::new",
-        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step"
+        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step_surface"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -2157,9 +2196,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -2198,9 +2235,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
@@ -2242,11 +2277,8 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::apply_sea_lighting",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -2306,8 +2338,6 @@
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::attach_ocean_layer",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
@@ -2406,9 +2436,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::step_spray",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [],
@@ -2496,9 +2524,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -2549,6 +2575,22 @@
         "with_ior"
       ]
     },
+    "crates/simbiguity-waves-wasm/src/ocean_pack.rs::compute_displacement_bounds": {
+      "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+      "importedBy": [
+        "crates/simbiguity-waves-wasm/src/ocean_pack.rs::pack_ocean_textures"
+      ],
+      "imports": [],
+      "name": "compute_displacement_bounds",
+      "namedMethods": [
+        "abs",
+        "dx",
+        "dz",
+        "from",
+        "height",
+        "max"
+      ]
+    },
     "crates/simbiguity-waves-wasm/src/ocean_pack.rs::encode_normal_byte": {
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
       "importedBy": [
@@ -2587,10 +2629,8 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::pack_ocean_textures",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
@@ -2600,23 +2640,28 @@
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::OceanTextures::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::OceanTextures::mr_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::OceanTextures::normal_pixels",
+        "crates/simbiguity-waves-wasm/src/ocean_pack.rs::compute_displacement_bounds",
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::encode_normal_byte",
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::encode_signed",
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::encode_unit",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascades"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32"
       ],
       "name": "pack_ocean_textures",
       "namedMethods": [
-        "abs",
         "as_mut",
         "cascades",
         "clamp",
-        "displacement",
+        "dx",
+        "dz",
         "enumerate",
         "foam",
+        "from",
+        "height",
         "iter",
         "max",
-        "normals"
+        "norm_x",
+        "norm_y",
+        "norm_z"
       ]
     },
     "crates/simbiguity-waves-wasm/src/ocean_pack.rs::step_spray": {
@@ -2624,8 +2669,6 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
@@ -2644,7 +2687,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::SprayParticle::life",
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::SprayParticle::pos",
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::SprayParticle::vel",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/spectrum.rs::GRAVITY"
       ],
       "name": "step_spray",
@@ -2670,11 +2713,9 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_height",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_width",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::detail_size",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::pack_ocean_textures",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::build_ocean_cascades"
       ],
@@ -2706,11 +2747,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::with_ocean",
         "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::with_ocean_status",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "xtask/src/realism_builders.rs::build_sea_demo"
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
@@ -2763,6 +2801,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::pack_ocean_textures",
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::step_spray",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::LIVE_OCEAN_RES",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::apply_sea_lighting",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_height",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_tex_id",
@@ -2806,6 +2845,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::spray_instance_idx",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::spray_rng",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step_weather_wind",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::time",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::update_camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::use_weather_wind",
@@ -2815,13 +2855,11 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::build_ocean_cascades",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::mr_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::normal_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::wind_speed",
         "crates/simbiguity-waves/src/cascades.rs::DEFAULT_CASCADE_SIZES",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/error.rs::WaveError",
         "crates/simbiguity-waves/src/ocean_params.rs::OceanParams",
         "crates/simbiguity-waves/src/spectrum.rs::SpectrumKind",
@@ -2844,12 +2882,32 @@
       ],
       "name": "OceanWorld"
     },
+    "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::apply_sea_lighting": {
+      "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
+      ],
+      "imports": [
+        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::hour",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::wind_speed"
+      ],
+      "inherentMethod": true,
+      "name": "OceanWorld::apply_sea_lighting",
+      "namedMethods": [
+        "set_daylight"
+      ]
+    },
     "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_height": {
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -2862,10 +2920,8 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::pack_ocean_textures",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::atlas_pixels"
       ],
@@ -2918,6 +2974,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::step_spray",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::LIVE_OCEAN_RES",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::apply_sea_lighting",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_tex_id",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::base_wind_speed",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buf",
@@ -2948,6 +3005,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::spray_instance_idx",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::spray_rng",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step_weather_wind",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::time",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::update_camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::use_weather_wind",
@@ -2956,13 +3014,11 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::build_ocean_cascades",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::mr_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::normal_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::wind_speed",
         "crates/simbiguity-waves/src/cascades.rs::DEFAULT_CASCADE_SIZES",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/error.rs::WaveError",
         "crates/simbiguity-waves/src/ocean_params.rs::OceanParams",
         "crates/simbiguity-waves/src/spectrum.rs::SpectrumKind",
@@ -2992,9 +3048,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_texture_id",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3006,8 +3060,6 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3020,8 +3072,6 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3035,9 +3085,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
@@ -3049,10 +3097,8 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::encode",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3067,9 +3113,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buoy_height",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buoy_tilt_deg",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::update_camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
@@ -3083,8 +3127,6 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3098,9 +3140,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
@@ -3113,8 +3153,6 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3131,9 +3169,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::update_camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
@@ -3148,142 +3184,13 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::encode",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::update_camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::camera"
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
-        "crates/simbiguity-core/src/rng.rs::Rng",
-        "crates/simbiguity-core/src/simulation.rs::Seconds",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/camera.rs::OrbitCamera",
-        "crates/simbiguity-render/src/clipmap.rs::FlatHeightfield",
-        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
-        "crates/simbiguity-render/src/frame.rs::FrameBuf",
-        "crates/simbiguity-render/src/frame.rs::encode_frame",
-        "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
-        "crates/simbiguity-render/src/look.rs::Look::apply",
-        "crates/simbiguity-render/src/look.rs::Look::apply_core",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::default",
-        "crates/simbiguity-render/src/look.rs::Look::ev100",
-        "crates/simbiguity-render/src/look.rs::Look::flags",
-        "crates/simbiguity-render/src/look.rs::Look::governor",
-        "crates/simbiguity-render/src/look.rs::Look::post",
-        "crates/simbiguity-render/src/look.rs::Look::realistic",
-        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
-        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
-        "crates/simbiguity-render/src/look.rs::Look::teaching",
-        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
-        "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/scene.rs::Instances",
-        "crates/simbiguity-render/src/scene.rs::Material",
-        "crates/simbiguity-render/src/scene.rs::NodeId",
-        "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::TextureId",
-        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy",
-        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::add_buoy_meshes",
-        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::sync_buoy_nodes",
-        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting",
-        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::water_body_color",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs::SPRAY_COUNT",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs::attach_ocean_layer",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs::pack_ocean_textures",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs::step_spray",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::LIVE_OCEAN_RES",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_height",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_tex_id",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_texture_id",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_width",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::base_wind_speed",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buf",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buoy",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buoy_height",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buoy_nodes",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buoy_tilt_deg",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::cam_target_y",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::cmd_ptr",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::cmds",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::depth",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::detail_size",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::dominant_wavelength",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::encode",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::fetch",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::foam_coverage",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::height_at",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::hour",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::mesh",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::mesh_count",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::mr_tex_id",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::mr_texture_id",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::normal_tex_id",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::normal_texture_id",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::ocean",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::pack_ocean_textures",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::phase_speed",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::seed",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_weather_wind",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::significant_height",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::spray",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::spray_instance_idx",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::spray_rng",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::time",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::update_camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::use_weather_wind",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::velocity_y_at",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::weather",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_dir",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::build_ocean_cascades",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::mr_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::normal_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::scene",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::wind_speed",
-        "crates/simbiguity-waves/src/cascades.rs::DEFAULT_CASCADE_SIZES",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
-        "crates/simbiguity-waves/src/error.rs::WaveError",
-        "crates/simbiguity-waves/src/ocean_params.rs::OceanParams",
-        "crates/simbiguity-waves/src/spectrum.rs::SpectrumKind",
-        "crates/simbiguity-weather/src/climate.rs::Climate",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::apply",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::build",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::drivers",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::gusts",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::hours_since_start_of_day_zero",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::new",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::noises",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::restore",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::run_until",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::script",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::scripted",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::snapshot",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::start_hour",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::step",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::update"
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera"
       ],
-      "inherentMethod": true,
       "name": "OceanWorld::camera"
     },
     "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::cmd_ptr": {
@@ -3291,8 +3198,6 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3310,11 +3215,9 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::cmd_ptr",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::encode",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3327,11 +3230,9 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step_weather_wind",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::build_ocean_cascades"
       ],
@@ -3342,8 +3243,6 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3356,8 +3255,6 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3374,8 +3271,6 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3383,9 +3278,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buf",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::cmds",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::scene"
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene"
       ],
       "inherentMethod": true,
       "name": "OceanWorld::encode",
@@ -3399,11 +3292,9 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step_weather_wind",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::build_ocean_cascades"
       ],
@@ -3414,8 +3305,6 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3432,9 +3321,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3450,10 +3337,9 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::apply_sea_lighting",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
@@ -3465,15 +3351,12 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
         "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::scene"
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene"
       ],
       "inherentMethod": true,
       "name": "OceanWorld::mesh",
@@ -3486,13 +3369,10 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::scene"
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene"
       ],
       "inherentMethod": true,
       "name": "OceanWorld::mesh_count",
@@ -3505,10 +3385,8 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::mr_texture_id",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3520,8 +3398,6 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3535,8 +3411,6 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::update_camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::build_ocean_cascades"
@@ -3579,12 +3453,12 @@
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::add_buoy_meshes",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::sync_buoy_nodes",
-        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting",
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::SPRAY_COUNT",
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::attach_ocean_layer",
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::pack_ocean_textures",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::LIVE_OCEAN_RES",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::apply_sea_lighting",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_tex_id",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::base_wind_speed",
@@ -3616,10 +3490,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::build_ocean_cascades",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::mr_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::normal_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::wind_speed",
         "crates/simbiguity-waves/src/error.rs::WaveError",
         "crates/simbiguity-weather/src/climate.rs::Climate",
@@ -3643,6 +3515,7 @@
       "name": "OceanWorld::new",
       "namedMethods": [
         "add_mesh",
+        "apply_sea_lighting",
         "apply_to_scene",
         "clamp",
         "default",
@@ -3653,7 +3526,6 @@
         "pack_ocean_textures",
         "push",
         "realistic",
-        "set_daylight",
         "sphere",
         "to_radians",
         "unlit",
@@ -3667,10 +3539,8 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::normal_texture_id",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3682,8 +3552,6 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3697,23 +3565,22 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::dominant_wavelength",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::foam_coverage",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::height_at",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::pack_ocean_textures",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::phase_speed",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::significant_height",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step_weather_wind",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::update_camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::velocity_y_at",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascades"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32"
       ],
       "name": "OceanWorld::ocean"
     },
@@ -3722,9 +3589,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
@@ -3739,7 +3604,6 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::mr_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::normal_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::wind_speed"
       ],
       "inherentMethod": true,
@@ -3749,8 +3613,6 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -3766,8 +3628,8 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::apply_sea_lighting",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::encode",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::mesh",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::mesh_count",
@@ -3776,139 +3638,11 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::update_camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::scene"
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
-        "crates/simbiguity-core/src/rng.rs::Rng",
-        "crates/simbiguity-core/src/simulation.rs::Seconds",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/camera.rs::OrbitCamera",
-        "crates/simbiguity-render/src/clipmap.rs::FlatHeightfield",
-        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
-        "crates/simbiguity-render/src/frame.rs::FrameBuf",
-        "crates/simbiguity-render/src/frame.rs::encode_frame",
-        "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
-        "crates/simbiguity-render/src/look.rs::Look::apply",
-        "crates/simbiguity-render/src/look.rs::Look::apply_core",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::default",
-        "crates/simbiguity-render/src/look.rs::Look::ev100",
-        "crates/simbiguity-render/src/look.rs::Look::flags",
-        "crates/simbiguity-render/src/look.rs::Look::governor",
-        "crates/simbiguity-render/src/look.rs::Look::post",
-        "crates/simbiguity-render/src/look.rs::Look::realistic",
-        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
-        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
-        "crates/simbiguity-render/src/look.rs::Look::teaching",
-        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
-        "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/scene.rs::Instances",
-        "crates/simbiguity-render/src/scene.rs::Material",
-        "crates/simbiguity-render/src/scene.rs::NodeId",
-        "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::TextureId",
-        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy",
-        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::add_buoy_meshes",
-        "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::sync_buoy_nodes",
-        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting",
-        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::water_body_color",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs::SPRAY_COUNT",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs::attach_ocean_layer",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs::pack_ocean_textures",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs::step_spray",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::LIVE_OCEAN_RES",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_height",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_tex_id",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_texture_id",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_width",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::base_wind_speed",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buf",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buoy",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buoy_height",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buoy_nodes",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buoy_tilt_deg",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::cam_target_y",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::cmd_ptr",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::cmds",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::depth",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::detail_size",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::dominant_wavelength",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::encode",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::fetch",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::foam_coverage",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::height_at",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::hour",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::mesh",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::mesh_count",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::mr_tex_id",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::mr_texture_id",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::normal_tex_id",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::normal_texture_id",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::ocean",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::pack_ocean_textures",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::phase_speed",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::seed",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_weather_wind",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::significant_height",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::spray",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::spray_instance_idx",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::spray_rng",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::time",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::update_camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::use_weather_wind",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::velocity_y_at",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::weather",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_dir",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::build_ocean_cascades",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::mr_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::normal_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::scene",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::wind_speed",
-        "crates/simbiguity-waves/src/cascades.rs::DEFAULT_CASCADE_SIZES",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
-        "crates/simbiguity-waves/src/error.rs::WaveError",
-        "crates/simbiguity-waves/src/ocean_params.rs::OceanParams",
-        "crates/simbiguity-waves/src/spectrum.rs::SpectrumKind",
-        "crates/simbiguity-weather/src/climate.rs::Climate",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::apply",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::build",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::drivers",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::gusts",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::hours_since_start_of_day_zero",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::new",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::noises",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::restore",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::run_until",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::script",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::scripted",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::snapshot",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::start_hour",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::step",
-        "crates/simbiguity-weather/src/evolve.rs::WeatherSim::update"
+        "crates/simbiguity-render/src/scene.rs::Scene"
       ],
-      "inherentMethod": true,
       "name": "OceanWorld::scene"
     },
     "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::seed": {
@@ -3916,11 +3650,9 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step_weather_wind",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::build_ocean_cascades"
       ],
@@ -3932,15 +3664,12 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::cam_target_y",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::update_camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::camera"
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::update_camera"
       ],
       "inherentMethod": true,
       "name": "OceanWorld::set_camera",
@@ -3954,14 +3683,12 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
-        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting",
         "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::water_body_color",
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::pack_ocean_textures",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::apply_sea_lighting",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::base_wind_speed",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::depth",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::fetch",
@@ -3975,7 +3702,6 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_dir",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::build_ocean_cascades",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::wind_speed",
         "crates/simbiguity-waves/src/error.rs::WaveError"
       ],
@@ -3983,10 +3709,10 @@
       "name": "OceanWorld::set_params",
       "namedMethods": [
         "abs",
+        "apply_sea_lighting",
         "as_mut",
         "clamp",
         "pack_ocean_textures",
-        "set_daylight",
         "step"
       ]
     },
@@ -3995,8 +3721,6 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -4009,8 +3733,6 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -4027,9 +3749,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
@@ -4043,9 +3763,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
@@ -4057,9 +3775,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
@@ -4073,47 +3789,70 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step_weather_wind",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
-        "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::sync_buoy_nodes",
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::pack_ocean_textures",
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::step_spray",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buoy",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buoy_nodes",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::depth",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::fetch",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::ocean",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::pack_ocean_textures",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::seed",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::spray",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::spray_instance_idx",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::spray_rng",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step_weather_wind",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::time",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::update_camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::use_weather_wind",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::weather",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_dir",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::build_ocean_cascades",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::wind_speed"
       ],
       "inherentMethod": true,
       "name": "OceanWorld::step",
       "namedMethods": [
+        "clamp",
+        "pack_ocean_textures",
+        "step",
+        "step_f32",
+        "step_weather_wind",
+        "update_camera"
+      ]
+    },
+    "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step_weather_wind": {
+      "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
+      "importedBy": [
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::depth",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::fetch",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::ocean",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::seed",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::weather",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_dir",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::build_ocean_cascades",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::wind_speed"
+      ],
+      "inherentMethod": true,
+      "name": "OceanWorld::step_weather_wind",
+      "namedMethods": [
         "abs",
         "as_mut",
         "clamp",
-        "pack_ocean_textures",
         "state",
-        "step",
-        "update_camera"
+        "step"
       ]
     },
     "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::time": {
@@ -4121,9 +3860,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
@@ -4136,9 +3873,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
@@ -4155,9 +3890,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::ocean",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::scene"
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene"
       ],
       "inherentMethod": true,
       "name": "OceanWorld::update_camera",
@@ -4174,9 +3907,7 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_weather_wind",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
@@ -4188,8 +3919,6 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -4206,10 +3935,8 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step_weather_wind",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -4236,11 +3963,10 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step_weather_wind",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::build_ocean_cascades"
       ],
@@ -4251,13 +3977,13 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::apply_sea_lighting",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::pack_ocean_textures",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step_weather_wind",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::build_ocean_cascades",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::wind_speed"
       ],
@@ -4313,6 +4039,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::step_spray",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::LIVE_OCEAN_RES",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::apply_sea_lighting",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_height",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_tex_id",
@@ -4356,6 +4083,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::spray_instance_idx",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::spray_rng",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step_weather_wind",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::time",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::update_camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::use_weather_wind",
@@ -4364,13 +4092,11 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_dir",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::atlas_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::build_ocean_cascades",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::mr_pixels",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::normal_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::wind_speed",
         "crates/simbiguity-waves/src/cascades.rs::DEFAULT_CASCADE_SIZES",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/error.rs::WaveError",
         "crates/simbiguity-waves/src/ocean_params.rs::OceanParams",
         "crates/simbiguity-waves/src/spectrum.rs::SpectrumKind",
@@ -4407,10 +4133,8 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::pack_ocean_textures",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -4423,11 +4147,9 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step_weather_wind",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [
@@ -4440,7 +4162,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::wind_speed",
         "crates/simbiguity-waves/src/cascades.rs::DEFAULT_CASCADE_SIZES",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/error.rs::WaveError",
         "crates/simbiguity-waves/src/ocean_params.rs::OceanParams",
         "crates/simbiguity-waves/src/spectrum.rs::SpectrumKind"
@@ -4475,10 +4197,8 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::pack_ocean_textures",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [],
@@ -4489,10 +4209,8 @@
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::pack_ocean_textures",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [],
@@ -4525,13 +4243,13 @@
       "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::apply_sea_lighting",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::pack_ocean_textures",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_params",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step",
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step_weather_wind",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::build_ocean_cascades"
       ],
@@ -5224,6 +4942,7 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-waves/src/cascades.rs",
         "crates/simbiguity-waves/src/cascades.rs",
+        "crates/simbiguity-waves/src/cascades.rs",
         "crates/simbiguity-waves/src/ocean_params.rs",
         "crates/simbiguity-waves/src/spectrum.rs"
       ]
@@ -5299,8 +5018,7 @@
       ],
       "importedBy": [
         "crates/simbiguity-waves-wasm/src/lib.rs",
-        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
-        "xtask/src/realism_builders.rs"
+        "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",

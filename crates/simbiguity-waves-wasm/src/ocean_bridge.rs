@@ -377,8 +377,8 @@ mod tests {
     }
 
     /// Plan acceptance test (native half): deterministic ocean fixture produces
-    /// bit-identical sample hashes across repeated runs (checked against the
-    /// compiled WASM binary in `site/js/simbiguity-waves.test.js`).
+    /// bit-identical sample hashes across repeated runs (checked against both
+    /// scalar and SIMD WASM binaries in `site/integration/waves-wasm.test.js`).
     #[test]
     fn ocean_deterministic() {
         let run = || {
@@ -405,7 +405,7 @@ mod tests {
         let b = run();
         assert_eq!(a, b, "native ocean must be bit-identical across runs");
         assert_eq!(
-            a, 14_987_182_507_389_406_488_u64,
+            a, 4_626_124_139_108_492_220_u64,
             "native ocean hash must match scalar and SIMD WASM bit-for-bit"
         );
     }

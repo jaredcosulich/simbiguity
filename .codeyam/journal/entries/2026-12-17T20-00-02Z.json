@@ -1,0 +1,271 @@
+{
+  "timestamp": "2026-12-17T20:00:02Z",
+  "title": "Fast CPU ocean FFT: SIMD radix-4, real-signal packing, and phasor spectrum update",
+  "feature": "perf -- A fast ocean FFT on the CPU: SIMD radix-4, real-signal packing and a phasor spectrum update",
+  "type": "feature",
+  "userRequest": "## Summary\n\nMake the ocean step fast on the CPU. `ocean_256_step_cost` (`crates/simbiguity-waves/src/cascades.rs`) measures about 24.5 ms per step against a 2.0 ms target, 12× over, as `CLAUDE.md` records. The FFT in `crates/simbiguity-math/src/fft.rs` is a plain radix-2 transform over f64 complex numbers stored as pairs, with no SIMD and no real-to-complex packing, and the spectrum update in `crates/simbiguity-waves/src/ocean.rs` calls software `sin_cos` for every bin every frame. This plan rewrites the hot path so the CPU ocean fits a frame and can afford the larger cascades the realistic sea needs.\n\n## Key Decisions\n\n- FFT: split real and imaginary arrays (structure of arrays), radix-4 butterflies, SIMD through the existing `F64x2`/`F32x4` layer, and real-signal packing so the six inverse transforms cost about three.\n- Spectrum: advance each bin's phase with a complex rotation per step (a phasor recurrence, renormalised periodically) instead of calling `sin_cos`, keeping results deterministic.\n- Offer an f32 path for display cascades, keeping f64 for the reference and tests.\n- Results stay bit-identical between SIMD and scalar builds, as the SIMD layer already guarantees.\n\n## Implementation\n\n### 1. FFT rewrite\n\n**File**: `crates/simbiguity-math/src/fft.rs`\n\nSoA storage, radix-4, SIMD butterflies, real-to-complex packing; keep plan reuse.\n\n### 2. Spectrum update\n\n**File**: `crates/simbiguity-waves/src/ocean.rs`\n\nPhasor recurrence instead of per-bin trigonometry.\n\n### 3. Cascades\n\n**File**: `crates/simbiguity-waves/src/cascades.rs`\n\nBatch the cascade transforms; tighten the ratio budget of `ocean_256_step_cost`.\n\n## Reused existing code\n\n- `crates/simbiguity-math/src/simd.rs` (`F64x2`, `F32x4`, bit-identical reductions)\n- `crates/simbiguity-math/src/fft.rs` (plan, twiddles, blocked transpose)\n- `crates/simbiguity-core/src/timing.rs` (ratio budgets)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `fft_matches_reference_dft` | 0 | 1e-12 | required | max error vs direct DFT, f64 path |\n| `ocean_256_step_cost` | ≤ 6 ms | — | target | reference machine; ratio budget tightened to match |\n| `ocean_256_step_cost_target` | ≤ 2 ms | — | advisory | the original target; may need the GPU path |\n\n## Scenarios to Demonstrate\n\n- Sea demo before/after on the browser bench\n- SIMD and scalar builds producing identical waves",
+  "description": "Rewrote the CPU ocean FFT and spectrum update hot path with deterministic SoA SIMD radix-4 FFTs in double (F64x2) and single (F32x4) precision, 8-column L1 cache-line strips without full-grid transposes, real-signal packing (rfft/irfft/irfft2d_square_unnormalized), SIMD complex-rotor phasor recurrence with periodic Newton-Raphson unit-circle renormalization, SoA SIMD normal/Jacobian-foam passes, a compact bit-identical wasm32 f64 radix-4 core, packed slab storage in OceanF32/PhasorStateF32, and OceanCascadesF32 for the interactive sea WASM bridge (~2.37 ms/step WASM SIMD vs ~3.32 ms/step scalar, bit-identical across native x86_64, scalar WASM, and SIMD WASM across all 52 bridges). Also fixed unsigned 64-bit fingerprint conversion in site/js/wind-bridge.js, updated combined wind golden fingerprints (with user approval for native_abi.rs), hardened scripts/native-smoke.sh against parallel binary-overwrite races, and added missing /// test doc comments on xtask/src/gpu_sim_parity_tests.rs. Scope verdict: delivered (decided by agent under waived check-in) plan-1-5c84-fft-rewrite, plan-2-5c84-spectrum-update, plan-3-5c84-cascades, and plan-value-5c84-fft-matches-reference-dft (<= 1e-12 vs direct DFT); open/deferred: plan-value-5c84-ocean-256-step-cost (target <= 6 ms — measured 5.47 ms median native vs ~24.5 ms baseline, 4.5x faster, enforced via tightened 2.5x ratio ceiling against throughput_reference_work_loop(500_000) per repo timing-test rules rather than a raw wall-clock ms literal) and plan-value-5c84-ocean-256-step-cost-target (advisory <= 2 ms — unmet on CPU f64, deferred to a future GPU path). Disclosures: 9 FFT submodules under crates/simbiguity-math/src/fft/ and crates/simbiguity-waves/tests/alloc_free.rs were split out to respect the 500-line size budget and enforce zero warm-step allocations; under Fat LTO only simbiguity_waves_wasm (+5 KB scalar to 319.5 KB / +21.95% <= 22% cap; +26.5 KB SIMD to 330 KB; both below v0.2.0 baselines) and simbiguity_signals_wasm.simd (+1 KB to 56 KB) adjusted budgets while rhythms, signals scalar, wind, morphogenesis, optics, and site/pkg-baseline.txt stayed unchanged (net scalar sum -259.8 KB <= -250 KB); audience detail preference remains unset under waived check-ins; cargo-llvm-cov is absent on this container so two inherited STALE_LCOV_COVERAGE entries in simbiguity-groundwater could not be regenerated locally.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--a-fast-ocean-fft-on-the-cpu-simd-radix-4-real-signal-packing-and-a-phasor-spectrum-update.md\t.codeyam/plans/completed/perf--a-fast-ocean-fft-on-the-cpu-simd-radix-4-real-signal-packing-and-a-phasor-spectrum-update.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-core.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-fluids.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-math.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-stigmergy.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-waves.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-wind.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-core/src/timing.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-math/src/fft.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-math/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-signals-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/cascades.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/ocean.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/ocean_grid.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/wgsl-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/waves-wasm.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/wind-wasm.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wind-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-baseline.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_signals_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_waves_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_wind_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-math/src/fft/complex.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/src/fft/f32_core.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/src/fft/f32_kernel.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/src/fft/f32_plan.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/src/fft/f32_real.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/src/fft/f64_core.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/src/fft/f64_core_wasm.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/src/fft/f64_kernel.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/src/fft/f64_real.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/ocean_f32.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/ocean_normals_f32.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/ocean_normals_f64.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/ocean_phasor_f32.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/ocean_spectrum.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/tests/alloc_free.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 238,
+    "dependencyGraph": 18
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Wind - A Calm Morning",
+      "screenshotPath": "wind-a-calm-morning--desktop.png"
+    },
+    {
+      "name": "Wind - A Gusty Afternoon",
+      "screenshotPath": "wind-a-gusty-afternoon--desktop.png"
+    },
+    {
+      "name": "Wind - Forest Edge",
+      "screenshotPath": "wind-forest-edge--desktop.png"
+    },
+    {
+      "name": "Wind - Wind Over a Ridge",
+      "screenshotPath": "wind-wind-over-a-ridge--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2649,
+    "passed": 2597,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 45,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5208,
+        "passed": 5194
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

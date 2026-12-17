@@ -33,7 +33,7 @@
 //! | `hundred_sleeping_bodies_step_time` | `reference_work_loop(600_000)` | 7 | ~1.46× (2.45 ms / 1.71 ms) | 3.5× |
 //! | `dof_and_blur_cost_1080p` | `reference_work_loop(500_000)` | 7 | ~1.24× (1.74 ms / 1.41 ms) | 3.5× |
 //! | `probe_update_cost` | `baseline_probe_update` (self) | 7 | ~1.02× (26 ms / 26 ms) | 1.5× |
-//! | `ocean_256_step_cost` | `reference_fft2d_batch(6)` (self) | 5 | ~1.95× (24 ms / 12 ms; ~1.9× ref) | 4.0× |
+//! | `ocean_256_step_cost` | `throughput_reference_work_loop(500_000)` | 5 | ~1.51× (6.33 ms / 4.18 ms; native 4.95 ms) | 2.5× |
 
 use simbiguity_math::F64x2;
 use std::format;

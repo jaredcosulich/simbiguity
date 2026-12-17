@@ -3,7 +3,7 @@
 use simbiguity_math::float::{atan2, sqrt};
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_render::{Material, Mesh, NodeId, Scene};
-use simbiguity_waves::{OceanCascades, GRAVITY};
+use simbiguity_waves::{OceanCascades, OceanCascadesF32, GRAVITY};
 
 /// Maritime spar/can navigation buoy floating on the ocean surface.
 ///
@@ -45,19 +45,42 @@ impl FloatingBuoy {
 
     /// Steps the floating buoy forward by `dt` seconds against `ocean`.
     pub fn step(&mut self, ocean: &OceanCascades, dt: f64) {
+        self.step_surface(
+            |x, z| ocean.height_at(x, z),
+            |x, z| ocean.velocity_at(x, z),
+            dt,
+        );
+    }
+
+    /// Steps the floating buoy forward by `dt` seconds against a display-precision
+    /// (`f32`) three-cascade ocean.
+    pub(crate) fn step_f32(&mut self, ocean: &OceanCascadesF32, dt: f64) {
+        self.step_surface(
+            |x, z| ocean.height_at(x, z),
+            |x, z| ocean.velocity_at(x, z),
+            dt,
+        );
+    }
+
+    fn step_surface(
+        &mut self,
+        height_at: impl Fn(f64, f64) -> f64,
+        velocity_at: impl Fn(f64, f64) -> Vec3,
+        dt: f64,
+    ) {
         let sub_steps = 4;
         let h_dt = (dt.clamp(0.0, 0.1)) / (sub_steps as f64);
         let r = self.radius;
 
         for _ in 0..sub_steps {
-            let h_c = ocean.height_at(self.pos.x, self.pos.z);
-            let v_w = ocean.velocity_at(self.pos.x, self.pos.z);
+            let h_c = height_at(self.pos.x, self.pos.z);
+            let v_w = velocity_at(self.pos.x, self.pos.z);
 
             // Four float-collar sample points for multi-point wave-slope torque.
-            let h_px = ocean.height_at(self.pos.x + r, self.pos.z);
-            let h_mx = ocean.height_at(self.pos.x - r, self.pos.z);
-            let h_pz = ocean.height_at(self.pos.x, self.pos.z + r);
-            let h_mz = ocean.height_at(self.pos.x, self.pos.z - r);
+            let h_px = height_at(self.pos.x + r, self.pos.z);
+            let h_mx = height_at(self.pos.x - r, self.pos.z);
+            let h_pz = height_at(self.pos.x, self.pos.z + r);
+            let h_mz = height_at(self.pos.x, self.pos.z - r);
             let h_avg = 0.2 * (h_c + h_px + h_mx + h_pz + h_mz);
 
             // Archimedes heave: equilibrium draft is half the hull height.

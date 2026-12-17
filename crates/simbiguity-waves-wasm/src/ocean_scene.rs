@@ -11,7 +11,7 @@ use simbiguity_render::{
     NodeId, OrbitCamera, Scene, TextureId,
 };
 use simbiguity_waves::{
-    OceanCascades, OceanParams, SpectrumKind, WaveError, DEFAULT_CASCADE_SIZES,
+    OceanCascadesF32, OceanParams, SpectrumKind, WaveError, DEFAULT_CASCADE_SIZES,
 };
 use simbiguity_weather::{Climate, WeatherSim};
 
@@ -30,7 +30,7 @@ pub const LIVE_OCEAN_RES: usize = 64;
 /// `WeatherSim` wind coupling, `simbiguity-sky` daylight/atmosphere, and
 /// `simbiguity-render` frame encoder.
 pub struct OceanWorld {
-    ocean: OceanCascades,
+    ocean: OceanCascadesF32,
     wind_speed: f64,
     base_wind_speed: f64,
     wind_dir: f64,
@@ -65,7 +65,7 @@ fn build_ocean_cascades(
     fetch: f64,
     depth: f64,
     seed: u64,
-) -> Result<OceanCascades, WaveError> {
+) -> Result<OceanCascadesF32, WaveError> {
     let chop = (0.78 + 0.048 * wind_speed).clamp(0.78, 1.50);
     let foam_thresh = (0.48 + 0.020 * wind_speed).clamp(0.48, 0.84);
     let params = OceanParams {
@@ -83,7 +83,7 @@ fn build_ocean_cascades(
         k_min: 0.0,
         k_max: f64::INFINITY,
     };
-    OceanCascades::new(params, DEFAULT_CASCADE_SIZES)
+    OceanCascadesF32::new(params, DEFAULT_CASCADE_SIZES)
 }
 
 impl OceanWorld {
@@ -113,13 +113,6 @@ impl OceanWorld {
             scale: 1.0,
             offsets: Vec::new(),
         });
-
-        let (daylight, atmosphere, ev100, clear) = compute_sea_lighting(hour, wind_speed);
-        scene.set_daylight(&daylight);
-        scene.atmosphere = Some(atmosphere);
-        scene.ev100 = ev100;
-        scene.clear = clear;
-        Look::realistic().apply_to_scene(&mut scene);
 
         let mut climate = Climate::TEMPERATE_SPRING;
         climate.windiness = wind_speed.clamp(1.0, 20.0);
@@ -168,6 +161,8 @@ impl OceanWorld {
             buf: FrameBuf::new(),
             cmds: CommandBuffer::new(),
         };
+        world.apply_sea_lighting();
+        Look::realistic().apply_to_scene(&mut world.scene);
         world.update_camera();
         sync_buoy_nodes(&mut world.scene, &world.buoy, &world.buoy_nodes);
         world.pack_ocean_textures();
@@ -202,16 +197,20 @@ impl OceanWorld {
             self.ocean.step(self.time);
             self.pack_ocean_textures();
         }
-        let (daylight, atmosphere, ev100, clear) = compute_sea_lighting(self.hour, self.wind_speed);
-        self.scene.set_daylight(&daylight);
-        self.scene.atmosphere = Some(atmosphere);
-        self.scene.ev100 = ev100;
-        self.scene.clear = clear;
+        self.apply_sea_lighting();
         if let Some(ol) = self.scene.ocean.as_mut() {
             ol.water_color = water_body_color(self.depth);
             ol.depth = self.depth as f32;
         }
         Ok(())
+    }
+
+    fn apply_sea_lighting(&mut self) {
+        let (daylight, atmosphere, ev100, clear) = compute_sea_lighting(self.hour, self.wind_speed);
+        self.scene.set_daylight(&daylight);
+        self.scene.atmosphere = Some(atmosphere);
+        self.scene.ev100 = ev100;
+        self.scene.clear = clear;
     }
 
     /// Toggles live wind-speed coupling from `simbiguity-weather::WeatherSim`.
@@ -242,26 +241,11 @@ impl OceanWorld {
         self.time += dt;
 
         if self.use_weather_wind && dt > 0.0 {
-            if let Some(weather) = self.weather.as_mut() {
-                weather.step(Seconds(dt));
-                let wx_speed = weather.state().gust_speed.clamp(1.0, 22.0);
-                if (wx_speed - self.wind_speed).abs() > 0.6 {
-                    self.wind_speed = wx_speed;
-                    if let Ok(rebuilt) = build_ocean_cascades(
-                        self.wind_speed,
-                        self.wind_dir,
-                        self.fetch,
-                        self.depth,
-                        self.seed,
-                    ) {
-                        self.ocean = rebuilt;
-                    }
-                }
-            }
+            self.step_weather_wind(dt);
         }
 
         self.ocean.step(self.time);
-        self.buoy.step(&self.ocean, dt);
+        self.buoy.step_f32(&self.ocean, dt);
         step_spray(
             &mut self.spray,
             &mut self.spray_rng,
@@ -276,6 +260,25 @@ impl OceanWorld {
         self.update_camera();
         sync_buoy_nodes(&mut self.scene, &self.buoy, &self.buoy_nodes);
         self.pack_ocean_textures();
+    }
+
+    fn step_weather_wind(&mut self, dt: f64) {
+        if let Some(weather) = self.weather.as_mut() {
+            weather.step(Seconds(dt));
+            let wx_speed = weather.state().gust_speed.clamp(1.0, 22.0);
+            if (wx_speed - self.wind_speed).abs() > 0.6 {
+                self.wind_speed = wx_speed;
+                if let Ok(rebuilt) = build_ocean_cascades(
+                    self.wind_speed,
+                    self.wind_dir,
+                    self.fetch,
+                    self.depth,
+                    self.seed,
+                ) {
+                    self.ocean = rebuilt;
+                }
+            }
+        }
     }
 
     fn pack_ocean_textures(&mut self) {

@@ -18,29 +18,55 @@ cg.rs: pub fn conjugate_gradient(apply: impl Fn(&[f64], &mut [f64]), preconditio
 cg.rs: pub fn conjugate_gradient_scalar(apply: impl Fn(&[f64], &mut [f64]), precondition: impl Fn(&[f64], &mut [f64]), b: &[f64], x: &mut [f64], tolerance: f64, max_iterations: u32) -> SolveStats
 cg.rs: pub fn dot(a: &[f64], b: &[f64]) -> f64
 cg.rs: pub fn max_abs(a: &[f64]) -> f64
-fft.rs: pub struct Complex
-fft.rs: struct Complex :: pub re: f64
-fft.rs: struct Complex :: pub im: f64
-fft.rs: impl Complex :: pub const ZERO: Complex = Complex
-fft.rs: impl Complex :: pub const ONE: Complex = Complex
-fft.rs: impl Complex :: pub const I: Complex = Complex
-fft.rs: impl Complex :: pub const fn new(re: f64, im: f64) -> Complex
-fft.rs: impl Complex :: pub fn from_polar(r: f64, theta: f64) -> Complex
-fft.rs: impl Complex :: pub const fn conj(self) -> Complex
-fft.rs: impl Complex :: pub fn norm_sq(self) -> f64
-fft.rs: impl Complex :: pub fn norm(self) -> f64
-fft.rs: impl Complex :: pub fn scale(self, s: f64) -> Complex
-fft.rs: pub enum FftError
-fft.rs: FftError :: NotPowerOfTwo(usize)
-fft.rs: FftError :: DimensionMismatch
+fft/complex.rs: pub struct Complex
+fft/complex.rs: struct Complex :: pub re: f64
+fft/complex.rs: struct Complex :: pub im: f64
+fft/complex.rs: impl Complex :: pub const ZERO: Complex = Complex
+fft/complex.rs: impl Complex :: pub const ONE: Complex = Complex
+fft/complex.rs: impl Complex :: pub const I: Complex = Complex
+fft/complex.rs: impl Complex :: pub const fn new(re: f64, im: f64) -> Complex
+fft/complex.rs: impl Complex :: pub fn from_polar(r: f64, theta: f64) -> Complex
+fft/complex.rs: impl Complex :: pub const fn conj(self) -> Complex
+fft/complex.rs: impl Complex :: pub fn norm_sq(self) -> f64
+fft/complex.rs: impl Complex :: pub fn norm(self) -> f64
+fft/complex.rs: impl Complex :: pub fn scale(self, s: f64) -> Complex
+fft/complex.rs: pub enum FftError
+fft/complex.rs: FftError :: NotPowerOfTwo(usize)
+fft/complex.rs: FftError :: DimensionMismatch
+fft/f32_plan.rs: pub struct FftPlanF32
+fft/f32_plan.rs: impl FftPlanF32 :: pub fn new(len: usize) -> Result<FftPlanF32, FftError>
+fft/f32_plan.rs: impl FftPlanF32 :: pub fn len(&self) -> usize
+fft/f32_plan.rs: impl FftPlanF32 :: pub fn is_empty(&self) -> bool
+fft/f32_plan.rs: impl FftPlanF32 :: pub fn scratch_len_2d(&self) -> usize
+fft/f32_plan.rs: impl FftPlanF32 :: pub fn fft_soa(&self, re: &mut [f32], im: &mut [f32]) -> Result<(), FftError>
+fft/f32_plan.rs: impl FftPlanF32 :: pub fn ifft_soa(&self, re: &mut [f32], im: &mut [f32]) -> Result<(), FftError>
+fft/f32_plan.rs: impl FftPlanF32 :: pub fn ifft_soa_unnormalized(&self, re: &mut [f32], im: &mut [f32]) -> Result<(), FftError>
+fft/f32_plan.rs: impl FftPlanF32 :: pub fn ifft2d_soa_unnormalized(&self, re: &mut [f32], im: &mut [f32], scratch_re: &mut [f32], scratch_im: &mut [f32]) -> Result<(), FftError>
+fft/f32_plan.rs: impl FftPlanF32 :: pub fn ifft2d_batch_soa_unnormalized(&self, grids: &mut [(&mut [f32], &mut [f32])], scratch_re: &mut [f32], scratch_im: &mut [f32]) -> Result<(), FftError>
+fft/f32_real.rs: impl FftPlanF32 :: pub fn rfft(&self, input: &[f32], out_re: &mut [f32], out_im: &mut [f32]) -> Result<(), FftError>
+fft/f32_real.rs: impl FftPlanF32 :: pub fn irfft(&self, in_re: &[f32], in_im: &[f32], out: &mut [f32]) -> Result<(), FftError>
+fft/f32_real.rs: impl FftPlanF32 :: pub fn irfft_unnormalized(&self, in_re: &[f32], in_im: &[f32], out: &mut [f32]) -> Result<(), FftError>
+fft/f32_real.rs: impl FftPlanF32 :: pub fn irfft2d_square_unnormalized(&self, half_re: &mut [f32], half_im: &mut [f32], out: &mut [f32], scratch_re: &mut [f32], scratch_im: &mut [f32]) -> Result<(), FftError>
+fft/f64_real.rs: impl FftPlan :: pub fn rfft(&self, input: &[f64], out_re: &mut [f64], out_im: &mut [f64]) -> Result<(), FftError>
+fft/f64_real.rs: impl FftPlan :: pub fn irfft(&self, in_re: &[f64], in_im: &[f64], out: &mut [f64]) -> Result<(), FftError>
+fft/f64_real.rs: impl FftPlan :: pub fn irfft_unnormalized(&self, in_re: &[f64], in_im: &[f64], out: &mut [f64]) -> Result<(), FftError>
+fft/f64_real.rs: impl FftPlan :: pub fn irfft2d_square_unnormalized(&self, half_re: &mut [f64], half_im: &mut [f64], out: &mut [f64], scratch_re: &mut [f64], scratch_im: &mut [f64]) -> Result<(), FftError>
+fft.rs: pub use complex::{Complex, FftError}
+fft.rs: pub use f32_plan::FftPlanF32
 fft.rs: pub struct FftPlan
 fft.rs: impl FftPlan :: pub fn new(len: usize) -> Result<FftPlan, FftError>
 fft.rs: impl FftPlan :: pub fn len(&self) -> usize
 fft.rs: impl FftPlan :: pub fn is_empty(&self) -> bool
+fft.rs: impl FftPlan :: pub fn scratch_len_2d(&self) -> usize
 fft.rs: impl FftPlan :: pub fn fft(&self, data: &mut [Complex]) -> Result<(), FftError>
 fft.rs: impl FftPlan :: pub fn ifft(&self, data: &mut [Complex]) -> Result<(), FftError>
 fft.rs: impl FftPlan :: pub fn ifft_unnormalized(&self, data: &mut [Complex]) -> Result<(), FftError>
+fft.rs: impl FftPlan :: pub fn fft_soa(&self, re: &mut [f64], im: &mut [f64]) -> Result<(), FftError>
+fft.rs: impl FftPlan :: pub fn ifft_soa(&self, re: &mut [f64], im: &mut [f64]) -> Result<(), FftError>
+fft.rs: impl FftPlan :: pub fn ifft_soa_unnormalized(&self, re: &mut [f64], im: &mut [f64]) -> Result<(), FftError>
 fft.rs: impl FftPlan :: pub fn ifft2d_square_unnormalized(&self, data: &mut [Complex], scratch: &mut [Complex]) -> Result<(), FftError>
+fft.rs: impl FftPlan :: pub fn ifft2d_soa_unnormalized(&self, re: &mut [f64], im: &mut [f64], scratch_re: &mut [f64], scratch_im: &mut [f64]) -> Result<(), FftError>
+fft.rs: impl FftPlan :: pub fn ifft2d_batch_soa_unnormalized(&self, grids: &mut [(&mut [f64], &mut [f64])], scratch_re: &mut [f64], scratch_im: &mut [f64]) -> Result<(), FftError>
 fft.rs: pub fn fft_in_place(data: &mut [Complex]) -> Result<(), FftError>
 fft.rs: pub fn ifft_in_place(data: &mut [Complex]) -> Result<(), FftError>
 fft.rs: pub fn fft2d(data: &mut [Complex], width: usize, height: usize) -> Result<(), FftError>
@@ -79,7 +105,7 @@ lib.rs: pub mod sparse
 lib.rs: pub mod stencil
 lib.rs: pub mod vec
 lib.rs: pub use cg::{conjugate_gradient, conjugate_gradient_with_scratch, CgScratch, SolveStats}
-lib.rs: pub use fft::{fft2d, fft_in_place, ifft2d, ifft_in_place, Complex, FftError, FftPlan}
+lib.rs: pub use fft::{fft2d, fft_in_place, ifft2d, ifft_in_place, Complex, FftError, FftPlan, FftPlanF32}
 lib.rs: pub use float::{clamp_f32, clamp_f64}
 lib.rs: pub use linsolve::{lu_solve, Lu, SolveError}
 lib.rs: pub use mat::{DenseMatrix, Mat4}

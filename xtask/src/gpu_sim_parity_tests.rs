@@ -28,7 +28,7 @@ fn passing_summary() -> GpuSimParitySummary {
     }
 }
 
-// Verifies relative_rms and relative_mass_change error math and invalid-input rejections.
+/// Verifies relative_rms and relative_mass_change error math and invalid-input rejections.
 #[test]
 fn relative_rms_and_mass_change_compute_expected_errors_and_reject_invalid_inputs() {
     assert_eq!(relative_rms(&[2.0, 4.0], &[2.0, 4.0]).unwrap(), 0.0);
@@ -43,7 +43,7 @@ fn relative_rms_and_mass_change_compute_expected_errors_and_reject_invalid_input
     assert!(relative_mass_change(-5.0, 5.0).is_err());
 }
 
-// Verifies check_parity_acceptance enforces ocean, shallow-water mass, RD, wildfire, and caustics limits.
+/// Verifies check_parity_acceptance enforces ocean, shallow-water mass, RD, wildfire, and caustics limits.
 #[test]
 fn check_parity_acceptance_enforces_ocean_and_shallow_water_ceilings() {
     let ok = passing_summary();
@@ -74,7 +74,7 @@ fn check_parity_acceptance_enforces_ocean_and_shallow_water_ceilings() {
     assert!(check_parity_acceptance(&bad_ca).is_err());
 }
 
-// Verifies parse_runner_summary and format_parity_report round-trip JSON parity metrics and thresholds.
+/// Verifies parse_runner_summary and format_parity_report round-trip JSON parity metrics and thresholds.
 #[test]
 fn parse_runner_summary_and_format_report_round_trip_json_metrics() {
     let json = r#"{
@@ -103,7 +103,7 @@ fn parse_runner_summary_and_format_report_round_trip_json_metrics() {
     assert!(report.contains(&format!("{OCEAN_1024_TARGET_MS:.1}")));
 }
 
-// Verifies Hermitian spectrum packing in build_ocean_initial_buffers and full manifest fixture export.
+/// Verifies Hermitian spectrum packing in build_ocean_initial_buffers and full manifest fixture export.
 #[test]
 fn build_ocean_initial_buffers_and_export_parity_fixtures_produce_all_reference_files() {
     let params = OceanParams::open_sea(9.5, 80.0, 180.0, 16, 42);
@@ -147,7 +147,7 @@ fn build_ocean_initial_buffers_and_export_parity_fixtures_produce_all_reference_
     let _ = fs::remove_dir_all(&out_dir);
 }
 
-// Verifies write_f32_bin round-tripping and each individual engine fixture exporter's binary output.
+/// Verifies write_f32_bin round-tripping and each individual engine fixture exporter's binary output.
 #[test]
 fn write_f32_bin_and_individual_fixture_exporters_write_expected_binaries() {
     let out_dir = std::env::temp_dir().join(format!(

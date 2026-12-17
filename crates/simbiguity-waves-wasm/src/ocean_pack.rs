@@ -9,7 +9,7 @@ use simbiguity_math::float::sin_cos;
 use simbiguity_math::Vec3;
 use simbiguity_render::clipmap::{build_center_mesh, build_ring_mesh, Clipmap, ClipmapConfig};
 use simbiguity_render::{FlatHeightfield, Maps, Material, OceanLayer, Scene, Texture, TextureId};
-use simbiguity_waves::{OceanCascades, DEFAULT_CASCADE_SIZES, GRAVITY};
+use simbiguity_waves::{OceanCascadesF32, DEFAULT_CASCADE_SIZES, GRAVITY};
 
 use crate::ocean_lighting::water_body_color;
 
@@ -131,7 +131,7 @@ pub(crate) struct SprayParticle {
 pub(crate) fn step_spray(
     spray: &mut Vec<SprayParticle>,
     spray_rng: &mut Rng,
-    ocean: &OceanCascades,
+    ocean: &OceanCascadesF32,
     buoy_pos: Vec3,
     wind_dir: f64,
     wind_speed: f64,
@@ -197,7 +197,7 @@ pub(crate) fn step_spray(
 /// into `normal_pixels` + `mr_pixels` (`N × N` RGBA8), updating quantization
 /// scales on `scene.ocean`.
 pub(crate) fn pack_ocean_textures(
-    ocean: &OceanCascades,
+    ocean: &OceanCascadesF32,
     res: usize,
     wind_speed: f64,
     scene: &mut Scene,
@@ -208,16 +208,7 @@ pub(crate) fn pack_ocean_textures(
     let cascades = ocean.cascades();
     let atlas_w = res * 3;
 
-    let mut max_xz = 0.5_f64;
-    let mut max_y = 0.5_f64;
-    for c in cascades {
-        for d in c.displacement() {
-            max_xz = max_xz.max(d.x.abs()).max(d.z.abs());
-            max_y = max_y.max(d.y.abs());
-        }
-    }
-    max_xz *= 1.05;
-    max_y *= 1.05;
+    let (max_xz, max_y) = compute_displacement_bounds(cascades);
     let inv_xz = 1.0 / max_xz;
     let inv_y = 1.0 / max_y;
 
@@ -228,42 +219,43 @@ pub(crate) fn pack_ocean_textures(
     }
 
     for (ci, cascade) in cascades.iter().enumerate() {
-        let disp = cascade.displacement();
-        let norms = cascade.normals();
+        let dx = cascade.dx();
+        let h = cascade.height();
+        let dz = cascade.dz();
+        let nx = cascade.norm_x();
+        let ny = cascade.norm_y();
+        let nz = cascade.norm_z();
         let foam = cascade.foam();
         let x_off = ci * res;
         for iz in 0..res {
             for ix in 0..res {
                 let si = iz * res + ix;
-                let d = disp[si];
-                let nm = norms[si];
-                let fm = foam[si];
-
                 let top_p = (iz * atlas_w + x_off + ix) * 4;
-                atlas_pixels[top_p] = encode_signed(d.x * inv_xz);
-                atlas_pixels[top_p + 1] = encode_signed(d.y * inv_y);
-                atlas_pixels[top_p + 2] = encode_signed(d.z * inv_xz);
-                atlas_pixels[top_p + 3] = encode_unit(fm);
+                atlas_pixels[top_p] = encode_signed(f64::from(dx[si]) * inv_xz);
+                atlas_pixels[top_p + 1] = encode_signed(f64::from(h[si]) * inv_y);
+                atlas_pixels[top_p + 2] = encode_signed(f64::from(dz[si]) * inv_xz);
+                atlas_pixels[top_p + 3] = encode_unit(f64::from(foam[si]));
 
                 let bot_p = ((res + iz) * atlas_w + x_off + ix) * 4;
-                atlas_pixels[bot_p] = encode_signed(nm.x);
-                atlas_pixels[bot_p + 1] = encode_unit(nm.y);
-                atlas_pixels[bot_p + 2] = encode_signed(nm.z);
+                atlas_pixels[bot_p] = encode_signed(f64::from(nx[si]));
+                atlas_pixels[bot_p + 1] = encode_unit(f64::from(ny[si]));
+                atlas_pixels[bot_p + 2] = encode_signed(f64::from(nz[si]));
                 atlas_pixels[bot_p + 3] = 255;
             }
         }
     }
 
     let detail = &cascades[2];
-    let d_norms = detail.normals();
+    let d_nx = detail.norm_x();
+    let d_ny = detail.norm_y();
+    let d_nz = detail.norm_z();
     let d_foam = detail.foam();
     for i in 0..(res * res) {
-        let nm = d_norms[i];
-        let fm = d_foam[i];
+        let fm = f64::from(d_foam[i]);
         let p = i * 4;
-        normal_pixels[p] = encode_normal_byte(nm.x);
-        normal_pixels[p + 1] = encode_normal_byte(nm.z);
-        normal_pixels[p + 2] = encode_normal_byte(nm.y.max(0.1));
+        normal_pixels[p] = encode_normal_byte(f64::from(d_nx[i]));
+        normal_pixels[p + 1] = encode_normal_byte(f64::from(d_nz[i]));
+        normal_pixels[p + 2] = encode_normal_byte(f64::from(d_ny[i]).max(0.1));
         normal_pixels[p + 3] = 255;
 
         let rough_mult = 0.08 + 0.88 * fm.clamp(0.0, 1.0);
@@ -274,16 +266,49 @@ pub(crate) fn pack_ocean_textures(
     }
 }
 
+#[cfg_attr(
+    all(target_arch = "wasm32", not(target_feature = "simd128")),
+    inline(never)
+)]
+fn compute_displacement_bounds(cascades: &[simbiguity_waves::OceanF32; 3]) -> (f64, f64) {
+    let mut max_xz = 0.5_f32;
+    let mut max_y = 0.5_f32;
+    for c in cascades {
+        for &v in c.dx() {
+            max_xz = max_xz.max(v.abs());
+        }
+        for &v in c.dz() {
+            max_xz = max_xz.max(v.abs());
+        }
+        for &v in c.height() {
+            max_y = max_y.max(v.abs());
+        }
+    }
+    (f64::from(max_xz) * 1.05, f64::from(max_y) * 1.05)
+}
+
+#[cfg_attr(
+    all(target_arch = "wasm32", not(target_feature = "simd128")),
+    inline(never)
+)]
 pub(crate) fn encode_signed(v: f64) -> u8 {
     let clamped = v.clamp(-1.0, 1.0);
     ((clamped * 0.5 + 0.5) * 255.0 + 0.5) as u8
 }
 
+#[cfg_attr(
+    all(target_arch = "wasm32", not(target_feature = "simd128")),
+    inline(never)
+)]
 pub(crate) fn encode_unit(v: f64) -> u8 {
     let clamped = v.clamp(0.0, 1.0);
     (clamped * 255.0 + 0.5) as u8
 }
 
+#[cfg_attr(
+    all(target_arch = "wasm32", not(target_feature = "simd128")),
+    inline(never)
+)]
 pub(crate) fn encode_normal_byte(v: f64) -> u8 {
     let clamped = v.clamp(-1.0, 1.0);
     (clamped * 127.0 + 128.5).clamp(0.0, 255.0) as u8

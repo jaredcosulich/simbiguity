@@ -79,6 +79,18 @@ pub fn write_u32_slice(out: &mut String, values: &[u32]) {
     out.push(']');
 }
 
+/// Appends a JSON array of packed `[f32; 4]` GPU uniforms.
+pub fn write_arr4_f32_slice(out: &mut String, values: &[[f32; 4]]) {
+    out.push('[');
+    for (i, &v) in values.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        write_arr4_f32(out, v);
+    }
+    out.push(']');
+}
+
 /// Appends a JSON array of `[r,g,b]` pixels.
 pub fn write_rgb_grid(out: &mut String, pixels: &[[f64; 3]]) {
     out.push('[');
@@ -87,6 +99,18 @@ pub fn write_rgb_grid(out: &mut String, pixels: &[[f64; 3]]) {
             out.push(',');
         }
         write_arr3(out, *p);
+    }
+    out.push(']');
+}
+
+/// Appends a JSON array of `[r,g,b,a]` pixels.
+pub fn write_rgba_grid(out: &mut String, pixels: &[[f64; 4]]) {
+    out.push('[');
+    for (i, p) in pixels.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        let _ = write!(out, "[{},{},{},{}]", p[0], p[1], p[2], p[3]);
     }
     out.push(']');
 }

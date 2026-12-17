@@ -100,14 +100,22 @@ export function findChromeBinary(env = process.env) {
   return null;
 }
 
+/** Serializes an ordered list of named helper functions into a browser script prelude. */
+export function buildHelperPrelude(helpers = []) {
+  if (!Array.isArray(helpers) || helpers.length === 0) return "";
+  return helpers.map((fn) => fn.toString()).join("\n");
+}
+
 /** Evaluates a self-contained function inside a Playwright Chromium page with SwiftShader WebGL2. */
-export async function evaluateWithPlaywright(pw, pageFn, arg) {
+export async function evaluateWithPlaywright(pw, pageFn, arg, { helpers = [] } = {}) {
   const browser = await pw.chromium.launch({
     headless: true,
     args: [...SWIFTSHADER_ARGS],
   });
   try {
     const page = await browser.newPage();
+    const prelude = buildHelperPrelude(helpers);
+    if (prelude) await page.addScriptTag({ content: prelude });
     return await page.evaluate(pageFn, arg);
   } finally {
     await browser.close();
@@ -322,7 +330,12 @@ export function removeProfileDir(dir) {
  * Evaluates a self-contained function inside headless Chrome/Chromium using
  * direct Chrome DevTools Protocol (CDP) with SwiftShader WebGL2 and zero npm deps.
  */
-export async function evaluateWithCdp(chromePath, pageFn, arg, { timeoutMs = 30_000 } = {}) {
+export async function evaluateWithCdp(
+  chromePath,
+  pageFn,
+  arg,
+  { timeoutMs = 30_000, helpers = [] } = {},
+) {
   if (!chromePath || !fs.existsSync(chromePath)) {
     throw new Error(`Chrome/Chromium binary not found at ${chromePath}`);
   }
@@ -335,7 +348,9 @@ export async function evaluateWithCdp(chromePath, pageFn, arg, { timeoutMs = 30_
   try {
     const port = await waitForDevToolsPort(child, timeoutMs);
     const pageWsUrl = await resolvePageWebSocketUrl(port, timeoutMs);
-    const expression = `(${pageFn.toString()})(${JSON.stringify(arg)})`;
+    const prelude = buildHelperPrelude(helpers);
+    const call = `(${pageFn.toString()})(${JSON.stringify(arg)})`;
+    const expression = prelude ? `(() => {\n${prelude}\nreturn ${call};\n})()` : call;
     return await sendCdpEvaluate(pageWsUrl, expression, timeoutMs);
   } finally {
     await terminateChildProcess(child);
@@ -409,7 +424,7 @@ export function resolveWebGL2Backend({
 export async function runInWebGL2Browser(
   pageFn,
   arg,
-  { repoRoot, backend = "auto", chromePath, requireBrowser = false, timeoutMs = 30_000 } = {},
+  { repoRoot, backend = "auto", chromePath, requireBrowser = false, timeoutMs = 30_000, helpers = [] } = {},
 ) {
   const mustRun = requireBrowser || isCiOrRequired();
   const resolved = resolveWebGL2Backend({ repoRoot, backend, chromePath });
@@ -419,7 +434,7 @@ export async function runInWebGL2Browser(
   }
   const value =
     resolved.backend === "cdp"
-      ? await evaluateWithCdp(resolved.chromePath, pageFn, arg, { timeoutMs })
-      : await evaluateWithPlaywright(resolved.pw, pageFn, arg);
+      ? await evaluateWithCdp(resolved.chromePath, pageFn, arg, { timeoutMs, helpers })
+      : await evaluateWithPlaywright(resolved.pw, pageFn, arg, { helpers });
   return { available: true, backend: resolved.backend, value };
 }

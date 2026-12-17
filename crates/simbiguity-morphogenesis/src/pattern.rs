@@ -221,8 +221,8 @@ impl Pattern {
         self.refresh_state();
     }
 
-    /// Advances the pattern by `dt` time units, automatically subdividing into
-    /// CFL-stable substeps when needed.
+    /// Advances the pattern by `dt` time units using an unconditionally stable
+    /// alternating-direction implicit (ADI) diffusion step.
     pub fn step_dt(&mut self, dt: f64) -> Result<(), MorphogenesisError> {
         if !dt.is_finite() || dt < 0.0 {
             return Err(MorphogenesisError::InvalidTimeStep { dt });
@@ -230,28 +230,19 @@ impl Pattern {
         if dt == 0.0 {
             return Ok(());
         }
-        let (d_u, d_v) = self.model.diffusions();
-        let d_max = if d_u > d_v { d_u } else { d_v };
-        let dx = self.domain.dx(self.scale);
-        let dy_min = self.domain.min_spacing(self.scale);
-        let inv_sum = 1.0 / (dx * dx) + 1.0 / (dy_min * dy_min);
-        let dt_cfl = 0.42 / (d_max * inv_sum);
-        let substeps = if dt <= dt_cfl {
-            1usize
-        } else {
-            let ratio = dt / dt_cfl;
-            let f = float::floor(ratio);
-            let c = if ratio > f { f + 1.0 } else { f };
-            let n = c as usize;
-            if n < 1 {
-                1
-            } else {
-                n
+        let growth = self.domain.growth_rate;
+        let dilution = if growth > 0.0 { 2.0 * growth } else { 0.0 };
+
+        self.step_adi(dt, dilution);
+
+        core::mem::swap(&mut self.u, &mut self.u_next);
+        core::mem::swap(&mut self.v, &mut self.v_next);
+
+        if growth > 0.0 {
+            self.scale *= float::exp(growth * dt);
+            if !matches!(self.domain.kind, crate::domain::DomainKind::Plane { .. }) {
+                self.rebuild_metric_cache();
             }
-        };
-        let sub_dt = dt / (substeps as f64);
-        for _ in 0..substeps {
-            self.step_single(sub_dt);
         }
         self.elapsed += dt;
         self.refresh_state();

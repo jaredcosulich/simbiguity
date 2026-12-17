@@ -4143,6 +4143,7 @@
         "crates/simbiguity-life/tests/spatial_acceptance.rs::refuge_raises_minimum_prey",
         "crates/simbiguity-life/tests/spatial_acceptance.rs::seasonal_migration_follows_habitat_gradient",
         "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::stiff_implicit_adi_diffusion_conserves_mass_and_beats_explicit_cfl",
         "crates/simbiguity-life/tests/spatial_acceptance.rs::stochastic_noise_determinism_queries_and_traits"
       ],
       "imports": [
@@ -4163,6 +4164,7 @@
         "crates/simbiguity-life/src/spatial.rs::SpatialInput::SetHabitat",
         "crates/simbiguity-life/src/spatial.rs::SpatialInput::SetStochastic",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::dynamics",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::faces",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::grid",
@@ -4196,9 +4198,11 @@
         "crates/simbiguity-life/src/spatial.rs::SpatialState::stochastic_noise",
         "crates/simbiguity-life/src/spatial.rs::SpatialState::time",
         "crates/simbiguity-life/src/spatial.rs::State",
+        "crates/simbiguity-life/src/spatial.rs::adi_sweep_strided",
         "crates/simbiguity-life/src/spatial.rs::state",
         "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
         "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole",
         "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
         "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid",
         "crates/simbiguity-life/src/spatial/reactions.rs::SPATIAL_MAX_REACTION_DT",
@@ -4238,6 +4242,36 @@
         "set_stochastic"
       ]
     },
+    "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep": {
+      "filePath": "crates/simbiguity-life/src/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::faces",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::grid",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::habitat",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::scratch",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::species",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
+        "crates/simbiguity-life/src/spatial.rs::SpatialState::densities",
+        "crates/simbiguity-life/src/spatial.rs::SpatialState::grid",
+        "crates/simbiguity-life/src/spatial.rs::SpatialState::habitat",
+        "crates/simbiguity-life/src/spatial.rs::SpatialState::species",
+        "crates/simbiguity-life/src/spatial.rs::adi_sweep_strided",
+        "crates/simbiguity-life/src/spatial.rs::state",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_transport_substep"
+      ],
+      "inherentMethod": true,
+      "name": "SpatialPopulations::apply_implicit_transport_substep",
+      "namedMethods": [
+        "len"
+      ]
+    },
     "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::dynamics": {
       "filePath": "crates/simbiguity-life/src/spatial.rs",
       "importedBy": [
@@ -4262,10 +4296,12 @@
       "filePath": "crates/simbiguity-life/src/spatial.rs",
       "importedBy": [
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::rebuild_faces",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion",
-        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::with_dynamics"
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::with_dynamics",
+        "crates/simbiguity-life/src/spatial.rs::adi_sweep_strided"
       ],
       "imports": [
         "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances"
@@ -4276,6 +4312,7 @@
       "filePath": "crates/simbiguity-life/src/spatial.rs",
       "importedBy": [
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::new",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::rebuild_faces",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
@@ -4298,6 +4335,7 @@
       "importedBy": [
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::new",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::rebuild_faces",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
@@ -4420,6 +4458,7 @@
       "filePath": "crates/simbiguity-life/src/spatial.rs",
       "importedBy": [
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::with_dynamics"
@@ -4472,6 +4511,7 @@
         "crates/simbiguity-life/src/spatial.rs::SpatialInput::Release",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::new",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::species_slice",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
@@ -4515,6 +4555,7 @@
       "filePath": "crates/simbiguity-life/src/spatial.rs",
       "importedBy": [
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::dynamics",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::grid",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::habitat",
@@ -4546,6 +4587,7 @@
         "crates/simbiguity-life/src/spatial.rs::SpatialInput::SetStochastic",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::dynamics",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::faces",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::grid",
@@ -4576,9 +4618,11 @@
         "crates/simbiguity-life/src/spatial.rs::SpatialState::stochastic_noise",
         "crates/simbiguity-life/src/spatial.rs::SpatialState::time",
         "crates/simbiguity-life/src/spatial.rs::State",
+        "crates/simbiguity-life/src/spatial.rs::adi_sweep_strided",
         "crates/simbiguity-life/src/spatial.rs::state",
         "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
         "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig",
+        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole",
         "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
         "crates/simbiguity-life/src/spatial/habitat.rs::HabitatGrid",
         "crates/simbiguity-life/src/spatial/reactions.rs::SPATIAL_MAX_REACTION_DT",
@@ -4588,7 +4632,10 @@
         "crates/simbiguity-life/src/spatial/transport.rs::apply_stochastic_substep",
         "crates/simbiguity-life/src/spatial/transport.rs::apply_transport_substep"
       ],
-      "name": "SpatialPopulations::state"
+      "name": "SpatialPopulations::state",
+      "namedMethods": [
+        "too_many_arguments"
+      ]
     },
     "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step": {
       "filePath": "crates/simbiguity-life/src/spatial.rs",
@@ -4614,6 +4661,7 @@
       ],
       "imports": [
         "crates/simbiguity-life/src/spatial.rs::CFL_SAFETY",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::dynamics",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::faces",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::grid",
@@ -4639,6 +4687,13 @@
       "inherentMethod": true,
       "name": "SpatialPopulations::step_reaction_diffusion",
       "namedMethods": [
+        "any",
+        "apply_implicit_transport_substep",
+        "fold",
+        "iter",
+        "map",
+        "max",
+        "min",
         "saturating_add"
       ]
     },
@@ -4818,6 +4873,7 @@
       "filePath": "crates/simbiguity-life/src/spatial.rs",
       "importedBy": [
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::species_slice",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion",
@@ -4849,6 +4905,7 @@
       "filePath": "crates/simbiguity-life/src/spatial.rs",
       "importedBy": [
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::grid",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::new",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::rebuild_faces",
@@ -4868,6 +4925,7 @@
       "importedBy": [
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::habitat",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::new",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::rebuild_faces",
@@ -4905,6 +4963,7 @@
         "crates/simbiguity-life/src/spatial.rs::SpatialInput::Release",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::new",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::species",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::species_slice",
@@ -4977,15 +5036,30 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams",
-        "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesRole",
         "crates/simbiguity-life/src/spatial/dynamics.rs::fisher_wave_speed"
       ],
       "name": "__file_root__"
+    },
+    "crates/simbiguity-life/src/spatial.rs::adi_sweep_strided": {
+      "filePath": "crates/simbiguity-life/src/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::faces"
+      ],
+      "name": "adi_sweep_strided",
+      "namedMethods": [
+        "rev"
+      ]
     },
     "crates/simbiguity-life/src/spatial.rs::state": {
       "filePath": "crates/simbiguity-life/src/spatial.rs",
       "importedBy": [
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::dynamics",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::grid",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::habitat",

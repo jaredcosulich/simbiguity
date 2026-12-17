@@ -10,13 +10,17 @@
 //! subject to zero flow through the ground (`W = 0` at `η = 0`) and open
 //! boundaries (`λ = 0`) at the domain lid and lateral edges. Solving the
 //! resulting symmetric positive-definite elliptic Poisson system via
-//! vertical-line preconditioned conjugate gradient (PCG) drives discrete
-//! divergence below `10⁻⁶ s⁻¹`, bends flow smoothly around and over hills, and
-//! accelerates flow over ridge crests by `ΔS ≈ (α₂/α₁) · H/L` (Sherman 1978;
-//! Taylor & Lee 1984).
+//! horizontal semi-coarsening multigrid-preconditioned conjugate gradient
+//! (MGPCG) drives discrete divergence below `10⁻⁶ s⁻¹`, bends flow smoothly
+//! around and over hills, and accelerates flow over ridge crests by
+//! `ΔS ≈ (α₂/α₁) · H/L` (Sherman 1978; Taylor & Lee 1984).
 
 mod fluxes;
+mod level;
+mod multigrid;
+#[cfg(test)]
 mod pcg;
+mod poisson;
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -31,7 +35,8 @@ use fluxes::{
     compute_terrain_and_friction, populate_eta_fluxes, populate_x_fluxes, populate_z_fluxes,
     project_fluxes, reconstruct_cell_velocities,
 };
-use pcg::solve_poisson_pcg;
+use multigrid::{MgScratch, ShermanMultigrid};
+use poisson::solve_poisson_mgpcg;
 
 /// Default horizontal-to-vertical precision ratio `α₂ / α₁` calibrated to
 /// Taylor & Lee (1984) neutral ridge speed-up (`ΔS ≈ 1.6 · H / L`).
@@ -47,6 +52,7 @@ pub const BLENDING_HEIGHT_M: f64 = 80.0;
 /// Scratch space for the mass-consistent Poisson solver, reused across steps
 /// to eliminate memory allocations in the simulation loop.
 #[derive(Debug, Clone, PartialEq)]
+#[allow(dead_code)]
 pub(crate) struct MassConsistentScratch {
     /// Dh/dx terrain slopes, size `nx * nz`.
     pub dh_dx: Vec<f64>,
@@ -78,8 +84,14 @@ pub(crate) struct MassConsistentScratch {
     pub z: Vec<f64>,
     /// Conjugate search direction vector, size `nx * ny * nz`.
     pub p: Vec<f64>,
-    /// Matrix-vector product vector `A * p`, size `nx * ny * nz`.
+    /// Matrix-vector product / post-solve residual buffer, size `nx * ny * nz`.
     pub ap: Vec<f64>,
+    /// Cached horizontal semi-coarsening multigrid hierarchy (rebuilt only if terrain changes).
+    pub mg: Option<ShermanMultigrid>,
+    /// Reusable per-level scratch storage for [`ShermanMultigrid::v_cycle`].
+    pub mg_scratch: Option<MgScratch>,
+    /// Reusable conjugate gradient scratch vectors.
+    pub cg_scratch: simbiguity_math::CgScratch,
 }
 
 impl MassConsistentScratch {
@@ -104,6 +116,9 @@ impl MassConsistentScratch {
             z: vec![0.0; n],
             p: vec![0.0; n],
             ap: vec![0.0; n],
+            mg: None,
+            mg_scratch: None,
+            cg_scratch: simbiguity_math::CgScratch::new(n),
         }
     }
 }
@@ -222,7 +237,6 @@ impl MassConsistentField {
             ref_height,
         );
 
-        // If mean wind is effectively zero, the zero field is already divergence-free.
         if mean_speed <= 1e-12 {
             self.cell_vel.fill(Vec3::ZERO);
             self.max_divergence = 0.0;
@@ -252,9 +266,9 @@ impl MassConsistentField {
         populate_eta_fluxes(self, scratch);
 
         // Solve symmetric positive-definite Poisson system A * lambda = b
-        // where b = d_eta * dx^2 * div_vol(v0).
+        // via allocation-free horizontal semi-coarsening MGPCG.
         let k_v = 1.0 / (alpha_ratio * alpha_ratio);
-        solve_poisson_pcg(
+        solve_poisson_mgpcg(
             self.nx,
             self.ny,
             self.nz,
@@ -352,22 +366,22 @@ impl MassConsistentField {
 }
 
 #[inline]
-pub(super) fn cell_idx(nx: usize, ny: usize, ix: usize, iy: usize, iz: usize) -> usize {
+pub(crate) fn cell_idx(nx: usize, ny: usize, ix: usize, iy: usize, iz: usize) -> usize {
     (iz * nx + ix) * ny + iy
 }
 
 #[inline]
-pub(super) fn u_idx(nx: usize, ny: usize, ix: usize, iy: usize, iz: usize) -> usize {
+pub(crate) fn u_idx(nx: usize, ny: usize, ix: usize, iy: usize, iz: usize) -> usize {
     (iz * (nx + 1) + ix) * ny + iy
 }
 
 #[inline]
-pub(super) fn w_idx(nx: usize, ny: usize, ix: usize, iy: usize, iz: usize) -> usize {
+pub(crate) fn w_idx(nx: usize, ny: usize, ix: usize, iy: usize, iz: usize) -> usize {
     (iz * nx + ix) * ny + iy
 }
 
 #[inline]
-pub(super) fn e_idx(nx: usize, ny: usize, ix: usize, iy: usize, iz: usize) -> usize {
+pub(crate) fn e_idx(nx: usize, ny: usize, ix: usize, iy: usize, iz: usize) -> usize {
     (iz * nx + ix) * (ny + 1) + iy
 }
 

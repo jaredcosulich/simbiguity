@@ -2800,12 +2800,12 @@
   },
   {
     "description": "Adds each node's temperature change to its temperature.",
-    "filePath": "crates/simbiguity-thermal/src/network.rs",
+    "filePath": "crates/simbiguity-thermal/src/solver.rs",
     "name": "add_in_place",
     "tags": [
       "heat"
     ],
-    "testFile": "crates/simbiguity-thermal/src/network.rs"
+    "testFile": "crates/simbiguity-thermal/src/solver.rs"
   },
   {
     "description": "Adds the tent-weight contribution of deep `interior` cells (which carry no particles) onto neighbouring narrow-band cells so seam cells see normal density `1.0` instead of an artificial drop beside the interior.",
@@ -3027,6 +3027,28 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
+  },
+  {
+    "description": "Advances 2D linear hillslope diffusion using O(N) Peaceman-Rachford Crank-Nicolson ADI sweeps for moderate-to-stiff Fourier numbers.",
+    "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
+    "name": "adi_diffusion_steps",
+    "tags": [
+      "perf",
+      "solvers",
+      "terrain"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/hillslope.rs"
+  },
+  {
+    "description": "Runs a conservative 1D tridiagonal Thomas sweep along any strided grid axis for implicit ADI spatial population diffusion using exact finite-volume face conductances.",
+    "filePath": "crates/simbiguity-life/src/spatial.rs",
+    "name": "adi_sweep_strided",
+    "tags": [
+      "perf",
+      "solvers",
+      "life"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
     "description": "Exposure of eyes adjusted to a screen of the given luminance, EV = log₂(L/(1.2·0.6)), never adjusting past the threshold of vision DARKEST_VISIBLE.",
@@ -4761,6 +4783,17 @@
     "testFile": "crates/simbiguity-physics/src/granular/contacts.rs"
   },
   {
+    "description": "Adds a computed delta update slice element-by-element into a species field buffer.",
+    "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
+    "name": "apply_delta_into",
+    "tags": [
+      "perf",
+      "solvers",
+      "morphogenesis"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/src/stepper.rs"
+  },
+  {
     "description": "Configures orbital space lighting for the 3D Dipole Magnetic Bottle preset.",
     "filePath": "crates/simbiguity-aurora-wasm/src/presets.rs",
     "name": "apply_dipole_lighting",
@@ -4883,6 +4916,17 @@
       "lighting"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
+    "description": "Applies the 3D active-cell Laplace operator with boundary Dirichlet clamping and electrode exclusion to a potential vector.",
+    "filePath": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs",
+    "name": "apply_laplace_3d",
+    "tags": [
+      "perf",
+      "solvers",
+      "lightning"
+    ],
+    "testFile": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs"
   },
   {
     "description": "Evaluates `out = A x` on a level (0 on non-Interior cells).",
@@ -5431,6 +5475,23 @@
     "testFile": "crates/simbiguity-fluids/src/multigrid/coarsen.rs"
   },
   {
+    "description": "Assembles the coarse 3D Laplace stencil and inverse diagonal from a coarsened Dirichlet fixed mask.",
+    "filePath": "crates/simbiguity-lightning/src/laplace/multigrid3d_ops.rs",
+    "name": "assemble_coarse_level_3d",
+    "testFile": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs"
+  },
+  {
+    "description": "Builds the 3D cell mask, active-cell list, Dirichlet boundary RHS, and anisotropic inverse-spacing-squared weights for the lightning Laplace solve.",
+    "filePath": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs",
+    "name": "assemble_laplace_3d_system",
+    "tags": [
+      "perf",
+      "solvers",
+      "lightning"
+    ],
+    "testFile": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs"
+  },
+  {
     "description": "Helper for assemble_matrix",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "assemble_matrix",
@@ -5470,6 +5531,17 @@
     }
   },
   {
+    "description": "Computes the discrete flux-divergence right-hand side for the Sherman mass-consistent Poisson equation on the stretched terrain-following grid.",
+    "filePath": "crates/simbiguity-wind/src/mass_consistent/poisson.rs",
+    "name": "assemble_sherman_rhs",
+    "tags": [
+      "perf",
+      "solvers",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/mass_consistent/poisson.rs"
+  },
+  {
     "description": "Helper for assemble_sparse_matrix",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "assemble_sparse_matrix",
@@ -5477,6 +5549,17 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Assembles the sparse CSC Jacobian matrix and residual right-hand side for the implicit Newton-Raphson thermal network step.",
+    "filePath": "crates/simbiguity-thermal/src/solver.rs",
+    "name": "assemble_system",
+    "tags": [
+      "perf",
+      "solvers",
+      "thermal"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/solver.rs"
   },
   {
     "description": "Assembles deduplicated periodic Voronoi cell vertex rings into a Foam2d half-edge network.",
@@ -6654,13 +6737,13 @@
   },
   {
     "description": "Update solution and residual vectors in one F64x2 pass while tracking the infinity norm of the updated residual",
-    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+    "filePath": "crates/simbiguity-math/src/cg.rs",
     "name": "axpy_pair_and_max_abs",
     "tags": [
       "fluids",
       "simd"
     ],
-    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+    "testFile": "crates/simbiguity-math/src/cg.rs"
   },
   {
     "description": "`dst[i] += w * src[i]`, vectorised with [`F64x2`].",
@@ -10398,6 +10481,12 @@
     "testFile": "crates/simbiguity-fluids/src/multigrid/coarsen.rs"
   },
   {
+    "description": "Precomputes 1D clamped cell-centered trilinear interpolation weights along an axis coarsened from nf to nc.",
+    "filePath": "crates/simbiguity-lightning/src/laplace/multigrid3d_ops.rs",
+    "name": "build_axis_interp_3d",
+    "testFile": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs"
+  },
+  {
     "description": "Builds a two-channel synthetic BakedLight fixture exercising lightmap, reflection probe, and irradiance volume sampling.",
     "filePath": "xtask/src/shader_parity_pbr_baked.rs",
     "name": "build_baked_parity_fixture",
@@ -11839,6 +11928,17 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Builds the 1D linear prolongation weights for open-boundary horizontal coarsening so coarse cells preserve constant and linear modes.",
+    "filePath": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs",
+    "name": "build_open_interp",
+    "tags": [
+      "perf",
+      "solvers",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs"
   },
   {
     "description": "Builds a compact unit sphere mesh shared by fireflies, star tiers, moon disk, and torch flame.",
@@ -14970,12 +15070,12 @@
   },
   {
     "description": "Converts degrees Celsius to kelvin by adding 273.15.",
-    "filePath": "crates/simbiguity-thermal/src/network.rs",
+    "filePath": "crates/simbiguity-thermal/src/laws.rs",
     "name": "celsius_to_kelvin",
     "tags": [
       "heat"
     ],
-    "testFile": "crates/simbiguity-thermal/src/network.rs"
+    "testFile": "crates/simbiguity-thermal/src/laws.rs"
   },
   {
     "description": "Maps the storm center world coordinate to its flat row-major grid cell index.",
@@ -19554,6 +19654,23 @@
     "testFile": "crates/simbiguity-fluids/src/multigrid/coarsen.rs"
   },
   {
+    "description": "Coarsens the 3D Dirichlet fixed-cell mask with Dirichlet priority over each 2x2x2 child block.",
+    "filePath": "crates/simbiguity-lightning/src/laplace/multigrid3d_ops.rs",
+    "name": "coarsen_fixed_3d",
+    "testFile": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs"
+  },
+  {
+    "description": "Restricts fine-grid column Jacobian volumes onto a coarser horizontal grid level by summing contributing fine columns.",
+    "filePath": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs",
+    "name": "coarsen_j_col",
+    "tags": [
+      "perf",
+      "solvers",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs"
+  },
+  {
     "description": "Coarsens fine cell kinds onto a coarse grid using McAdams fluid/air/solid priority.",
     "filePath": "crates/simbiguity-fluids/src/multigrid/coarsen.rs",
     "name": "coarsen_kinds",
@@ -21236,12 +21353,12 @@
   },
   {
     "description": "Fourier's law for a slab: heat flow k·A·ΔT/L in watts.",
-    "filePath": "crates/simbiguity-thermal/src/network.rs",
+    "filePath": "crates/simbiguity-thermal/src/laws.rs",
     "name": "conduction_watts",
     "tags": [
       "heat"
     ],
-    "testFile": "crates/simbiguity-thermal/src/network.rs"
+    "testFile": "crates/simbiguity-thermal/src/laws.rs"
   },
   {
     "description": "Computes downward conductive heat loss from molten lava into the underlying volcanic bed.",
@@ -21335,33 +21452,33 @@
   },
   {
     "description": "Textbook preconditioned conjugate gradient for symmetric positive (semi-)definite systems given as matrix-free products.",
-    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+    "filePath": "crates/simbiguity-math/src/cg.rs",
     "name": "conjugate_gradient",
     "tags": [
       "fluids"
     ],
-    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+    "testFile": "crates/simbiguity-math/src/cg.rs"
   },
   {
     "description": "Scalar reference preconditioned conjugate-gradient solver used to verify SIMD CG bit-identity",
-    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+    "filePath": "crates/simbiguity-math/src/cg.rs",
     "name": "conjugate_gradient_scalar",
     "tags": [
       "fluids",
       "simd"
     ],
-    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+    "testFile": "crates/simbiguity-math/src/cg.rs"
   },
   {
     "description": "Solves a symmetric positive-definite linear system with preconditioned conjugate gradient using reusable scratch buffers.",
-    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+    "filePath": "crates/simbiguity-math/src/cg.rs",
     "name": "conjugate_gradient_with_scratch",
     "tags": [
       "fluids",
       "poisson",
       "performance"
     ],
-    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+    "testFile": "crates/simbiguity-math/src/cg.rs"
   },
   {
     "description": "Measures the fraction of scene materials relying on flat constant ambient shading rather than directional or IBL lighting.",
@@ -25900,15 +26017,6 @@
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
   },
   {
-    "description": "The dot product of two vectors, summed in a fixed order so it is deterministic.",
-    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
-    "name": "dot",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
-  },
-  {
     "description": "Computes the inner product of two equal-length f64 grid vectors for conjugate gradient.",
     "filePath": "crates/simbiguity-groundwater/src/aquifer/multigrid.rs",
     "name": "dot",
@@ -25917,6 +26025,15 @@
       "caves"
     ],
     "testFile": "crates/simbiguity-groundwater/tests/acceptance.rs"
+  },
+  {
+    "description": "The dot product of two vectors, summed in a fixed order so it is deterministic.",
+    "filePath": "crates/simbiguity-math/src/cg.rs",
+    "name": "dot",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-math/src/cg.rs"
   },
   {
     "description": "The dot product of two 3-vectors, for the colour matrix rows.",
@@ -25949,13 +26066,13 @@
   },
   {
     "description": "Scalar reference inner product matching the left-to-right IEEE-754 summation order of the SIMD CG solver",
-    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+    "filePath": "crates/simbiguity-math/src/cg.rs",
     "name": "dot_scalar",
     "tags": [
       "fluids",
       "simd"
     ],
-    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+    "testFile": "crates/simbiguity-math/src/cg.rs"
   },
   {
     "description": "Target id of bloom downsample level n in the HDR frame graph.",
@@ -31777,6 +31894,17 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/flip/extrapolate.rs"
+  },
+  {
+    "description": "Prefactors the 1D constant-coefficient tridiagonal ADI operator for fixed-base-level or zero-flux hillslope boundaries.",
+    "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
+    "name": "factor_1d_tridiag",
+    "tags": [
+      "perf",
+      "solvers",
+      "terrain"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/hillslope.rs"
   },
   {
     "description": "Perlin quintic C2 interpolation curve 6t^5 - 15t^4 + 10t^3 for 3D cloud gradient noise.",
@@ -37905,6 +38033,17 @@
     "filePath": "crates/simbiguity-ice/src/pack.rs",
     "name": "free_drift_wind_factor",
     "testFile": "crates/simbiguity-ice/tests/acceptance.rs"
+  },
+  {
+    "description": "Maps each non-fixed thermal node to its dense unknown index in the reduced linear system.",
+    "filePath": "crates/simbiguity-thermal/src/solver.rs",
+    "name": "free_slots",
+    "tags": [
+      "perf",
+      "solvers",
+      "thermal"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/solver.rs"
   },
   {
     "description": "Computes hydrostatic ice-surface freeboard above waterline for an ice sheet carrying a snow load.",
@@ -45143,12 +45282,12 @@
   },
   {
     "description": "Converts kelvin to degrees Celsius by subtracting 273.15.",
-    "filePath": "crates/simbiguity-thermal/src/network.rs",
+    "filePath": "crates/simbiguity-thermal/src/laws.rs",
     "name": "kelvin_to_celsius",
     "tags": [
       "heat"
     ],
-    "testFile": "crates/simbiguity-thermal/src/network.rs"
+    "testFile": "crates/simbiguity-thermal/src/laws.rs"
   },
   {
     "description": "fdlibm cosine polynomial on the reduced interval.",
@@ -52502,12 +52641,12 @@
   },
   {
     "description": "The largest absolute value in a vector: the solver's residual measure.",
-    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+    "filePath": "crates/simbiguity-math/src/cg.rs",
     "name": "max_abs",
     "tags": [
       "fluids"
     ],
-    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+    "testFile": "crates/simbiguity-math/src/cg.rs"
   },
   {
     "description": "Largest absolute matrix entry; scales the singular-pivot tolerance.",
@@ -52520,13 +52659,13 @@
   },
   {
     "description": "Scalar reference infinity-norm helper used to verify the SIMD max-abs reduction",
-    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+    "filePath": "crates/simbiguity-math/src/cg.rs",
     "name": "max_abs_scalar",
     "tags": [
       "fluids",
       "simd"
     ],
-    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+    "testFile": "crates/simbiguity-math/src/cg.rs"
   },
   {
     "description": "Computes the maximum per-channel linear RGB difference between two mean albedos.",
@@ -52553,6 +52692,17 @@
       "performance"
     ],
     "testFile": "crates/simbiguity-wind/src/mass_consistent/pcg.rs"
+  },
+  {
+    "description": "Computes the maximum absolute physical velocity divergence across all cells from the staggered contravariant fluxes and cell volumes.",
+    "filePath": "crates/simbiguity-wind/src/mass_consistent/poisson.rs",
+    "name": "max_physical_divergence",
+    "tags": [
+      "perf",
+      "solvers",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/mass_consistent/poisson.rs"
   },
   {
     "description": "Computes the steepest interior D8 slope angle in radians across a heightfield.",
@@ -53345,6 +53495,17 @@
       "browser-bench"
     ],
     "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
+    "description": "Returns the minimum physical Jacobian cell volume across the 3D terrain-following wind grid.",
+    "filePath": "crates/simbiguity-wind/src/mass_consistent/poisson.rs",
+    "name": "min_cell_volume",
+    "tags": [
+      "perf",
+      "solvers",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/mass_consistent/poisson.rs"
   },
   {
     "description": "Probes downward across a node bottom footprint to measure its minimum vertical gap to support.",
@@ -63494,6 +63655,23 @@
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
+    "description": "Applies the trailing Chebyshev-damped vertical-line Thomas smoothing sweep on a horizontal semi-coarsening multigrid level.",
+    "filePath": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs",
+    "name": "post_smooth",
+    "tags": [
+      "perf",
+      "solvers",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs"
+  },
+  {
+    "description": "Runs two-stage Chebyshev damped Jacobi post-smoothing in reversed weight order to keep the 3D V-cycle strictly symmetric.",
+    "filePath": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs",
+    "name": "post_smooth_3d",
+    "testFile": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs"
+  },
+  {
     "description": "Evaluates Emanuel thermodynamic potential intensity from C_k/C_d, SST, outflow temperature, and enthalpy disequilibrium.",
     "filePath": "crates/simbiguity-hurricanes/src/intensity.rs",
     "name": "potential_intensity",
@@ -63698,6 +63876,23 @@
       "multigrid"
     ],
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
+    "description": "Applies the leading Chebyshev-damped vertical-line Thomas smoothing sweep and computes the level residual for restriction.",
+    "filePath": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs",
+    "name": "pre_smooth_and_residual",
+    "tags": [
+      "perf",
+      "solvers",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs"
+  },
+  {
+    "description": "Runs two-stage Chebyshev damped Jacobi pre-smoothing from zero and computes the free-cell residual b - A x.",
+    "filePath": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs",
+    "name": "pre_smooth_and_residual_3d",
+    "testFile": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs"
   },
   {
     "description": "Moves J2000 equatorial coordinates to the equator and equinox of a date by Meeus's rigorous precession, 21.2 and 21.4.",
@@ -65036,6 +65231,23 @@
       "multigrid"
     ],
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
+    "description": "Applies separable trilinear prolongation adding coarse 3D grid corrections onto free fine-level cells.",
+    "filePath": "crates/simbiguity-lightning/src/laplace/multigrid3d_ops.rs",
+    "name": "prolong_3d",
+    "testFile": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs"
+  },
+  {
+    "description": "Prolongates a coarse-grid horizontal correction onto the fine grid using bilinear open-boundary weights and adds it in place.",
+    "filePath": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs",
+    "name": "prolong_add_horiz",
+    "tags": [
+      "perf",
+      "solvers",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs"
   },
   {
     "description": "Bilinearly prolongates coarse-grid error corrections onto free fine-grid cells.",
@@ -67127,12 +67339,12 @@
   },
   {
     "description": "Stefan–Boltzmann: power ε·σ·A·T⁴ radiated by a surface at T kelvin.",
-    "filePath": "crates/simbiguity-thermal/src/network.rs",
+    "filePath": "crates/simbiguity-thermal/src/laws.rs",
     "name": "radiated_watts",
     "tags": [
       "heat"
     ],
-    "testFile": "crates/simbiguity-thermal/src/network.rs"
+    "testFile": "crates/simbiguity-thermal/src/laws.rs"
   },
   {
     "description": "A surface of a catalog material as a radiation link with the catalog emissivity; refuses materials with no emissivity.",
@@ -74425,6 +74637,23 @@
     "testFile": "crates/simbiguity-lightning/src/laplace/mod.rs"
   },
   {
+    "description": "Applies scaled-transpose separable full-weighting restriction from a fine 3D residual grid to the next coarse level.",
+    "filePath": "crates/simbiguity-lightning/src/laplace/multigrid3d_ops.rs",
+    "name": "restrict_3d",
+    "testFile": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs"
+  },
+  {
+    "description": "Restricts a fine-grid residual onto the coarser horizontal grid using the exact transpose of the bilinear open-boundary prolongation operator.",
+    "filePath": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs",
+    "name": "restrict_horiz",
+    "tags": [
+      "perf",
+      "solvers",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs"
+  },
+  {
     "description": "Turns an engine result into the bridge's status code.",
     "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
     "name": "result",
@@ -77801,12 +78030,12 @@
   },
   {
     "description": "Spreads the solved temperature changes of the free nodes back over every node, zero for boundaries.",
-    "filePath": "crates/simbiguity-thermal/src/network.rs",
+    "filePath": "crates/simbiguity-thermal/src/solver.rs",
     "name": "scatter",
     "tags": [
       "heat"
     ],
-    "testFile": "crates/simbiguity-thermal/src/network.rs"
+    "testFile": "crates/simbiguity-thermal/src/solver.rs"
   },
   {
     "description": "Rotates a photon unit direction vector by deflection cosine and azimuth angle following MCML scattering geometry.",
@@ -81058,6 +81287,12 @@
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
   },
   {
+    "description": "Applies one damped Jacobi smoothing sweep x_out = x_in + omega * D^-1 (b - A x_in) over free cells of a 3D multigrid level.",
+    "filePath": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs",
+    "name": "smooth_step_3d",
+    "testFile": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs"
+  },
+  {
     "description": "Fast fused `F64x2` damped Jacobi on uniform all-fluid 3D interiors: `out = (1 - ω) x + (ω / 6) (b + x_{i±1} + x_{j±1} + x_{k±1})`.",
     "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
     "name": "smooth_uniform_3d",
@@ -81829,6 +82064,17 @@
     "testFile": "crates/simbiguity-physics/src/joints_tests.rs"
   },
   {
+    "description": "Solves the coarsest horizontal semi-coarsening level accurately using vertical-line Thomas relaxation sweeps.",
+    "filePath": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs",
+    "name": "solve_coarsest",
+    "tags": [
+      "perf",
+      "solvers",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs"
+  },
+  {
     "description": "One sequential-impulse sweep over a coupling's rules, clamping one-sided rules to push only one way.",
     "filePath": "crates/simbiguity-physics/src/mechanism_rows.rs",
     "name": "solve_coupling",
@@ -81961,6 +82207,17 @@
     "testFile": "crates/simbiguity-orbits/src/tests.rs"
   },
   {
+    "description": "Solves the 3D lightning electrostatic Laplace equation using geometric multigrid-preconditioned conjugate gradient with Gauss-Seidel smoothing.",
+    "filePath": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs",
+    "name": "solve_laplace_3d_mgpcg",
+    "tags": [
+      "perf",
+      "solvers",
+      "lightning"
+    ],
+    "testFile": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs"
+  },
+  {
     "description": "Solves the Modified Beer–Lambert law at two or more wavelengths for `(ΔHbO₂, ΔHbR)` (`mol/L`) using [`simbiguity_math::lu_solve`]. - For 2 wavelengths, solves the exact `2 × 2` system directly. - For 3+ wavelengths, solves the `2 × 2` normal equations `Aᵀ A x = Aᵀ b`. - Returns [`TurbidError::SingularWavelengths`] when wavelengths are duplicate or yield a numerically singular extinction matrix.",
     "filePath": "crates/simbiguity-turbid/src/spectroscopy.rs",
     "name": "solve_mbll",
@@ -82002,6 +82259,17 @@
       "moisture"
     ],
     "testFile": "crates/simbiguity-moisture/src/lib.rs"
+  },
+  {
+    "description": "Solves the anisotropic Sherman mass-consistent Poisson equation using horizontal semi-coarsening multigrid-preconditioned conjugate gradient.",
+    "filePath": "crates/simbiguity-wind/src/mass_consistent/poisson.rs",
+    "name": "solve_poisson_mgpcg",
+    "tags": [
+      "perf",
+      "solvers",
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/mass_consistent/poisson.rs"
   },
   {
     "description": "Solves the mass-consistent wind Lagrange-multiplier Poisson system with vertical-line-preconditioned conjugate gradient.",
@@ -82054,6 +82322,28 @@
       "samara"
     ],
     "testFile": "crates/simbiguity-plants/src/fall/tests.rs"
+  },
+  {
+    "description": "Solves for the steady-state temperature vector of a thermal network via damped Newton-Raphson with sparse LU factorisation.",
+    "filePath": "crates/simbiguity-thermal/src/solver.rs",
+    "name": "solve_steady_state",
+    "tags": [
+      "perf",
+      "solvers",
+      "thermal"
+    ],
+    "testFile": "crates/simbiguity-thermal/src/solver.rs"
+  },
+  {
+    "description": "Solves a prefactored constant-off-diagonal 1D tridiagonal system in place during hillslope ADI sweeps.",
+    "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
+    "name": "solve_tridiag_factored",
+    "tags": [
+      "perf",
+      "solvers",
+      "terrain"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/hillslope.rs"
   },
   {
     "description": "Exact Thomas algorithm solver for the 1D tridiagonal SPD Kirchhoff-Richards Jacobian.",
@@ -82983,12 +83273,12 @@
   },
   {
     "description": "Adds one link's slopes and heat flow into the nodal heat-balance system, the stamp of nodal analysis.",
-    "filePath": "crates/simbiguity-thermal/src/network.rs",
+    "filePath": "crates/simbiguity-thermal/src/solver.rs",
     "name": "stamp_link",
     "tags": [
       "heat"
     ],
-    "testFile": "crates/simbiguity-thermal/src/network.rs"
+    "testFile": "crates/simbiguity-thermal/src/solver.rs"
   },
   {
     "description": "Adds an ideal voltage source with unknown current k: plus and minus one incidence entries and the EMF on the right-hand side.",
@@ -84988,13 +85278,13 @@
   },
   {
     "description": "Compute r = b - a in place across pairs of elements using F64x2",
-    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+    "filePath": "crates/simbiguity-math/src/cg.rs",
     "name": "sub_in_place",
     "tags": [
       "fluids",
       "simd"
     ],
-    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+    "testFile": "crates/simbiguity-math/src/cg.rs"
   },
   {
     "description": "A unique number for the sub-cell holding a point, used to skip sub-cells that already hold water when filling.",
@@ -85938,6 +86228,28 @@
       "sweep"
     ],
     "testFile": "crates/simbiguity-geometry/src/extrude.rs"
+  },
+  {
+    "description": "Runs one delta-form ADI sweep (row then column) for a single species on a doubly periodic planar Gray-Scott domain.",
+    "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
+    "name": "sweep_plane_species",
+    "tags": [
+      "perf",
+      "solvers",
+      "morphogenesis"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/src/stepper.rs"
+  },
+  {
+    "description": "Runs one delta-form ADI sweep (azimuthal cyclic then axial Neumann) for a single species on a surface of revolution.",
+    "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
+    "name": "sweep_revolution_species",
+    "tags": [
+      "perf",
+      "solvers",
+      "morphogenesis"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/src/stepper.rs"
   },
   {
     "description": "Computes the unit bisecting tangent along an open or closed sweep path.",
@@ -87994,6 +88306,17 @@
     "testFile": "crates/simbiguity-render/src/subsurface.rs"
   },
   {
+    "description": "Solves a constant-subdiagonal tridiagonal system in place using a precomputed upper diagonal and reciprocal pivot factors.",
+    "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
+    "name": "thomas_const_sub_in_place",
+    "tags": [
+      "perf",
+      "solvers",
+      "morphogenesis"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/src/tridiag.rs"
+  },
+  {
     "description": "Computes the circular cross-section height profile for a single yarn thread.",
     "filePath": "crates/simbiguity-texture/src/cloth.rs",
     "name": "thread_profile",
@@ -89966,13 +90289,13 @@
   },
   {
     "description": "Update the conjugate-gradient search direction p = z + beta * p using F64x2",
-    "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
+    "filePath": "crates/simbiguity-math/src/cg.rs",
     "name": "update_direction",
     "tags": [
       "fluids",
       "simd"
     ],
-    "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+    "testFile": "crates/simbiguity-math/src/cg.rs"
   },
   {
     "description": "Reads an existing repository file, applies a pure text transformation, and returns a PlannedEdit storing both before and after contents.",

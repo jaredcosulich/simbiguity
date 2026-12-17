@@ -12,7 +12,7 @@
 
 #include "simbiguity_wind.h"
 
-static const uint64_t GOLDEN_RIDGE_FINGERPRINT = 6150647478997732096ULL;
+static const uint64_t GOLDEN_RIDGE_FINGERPRINT = 4816072482693169175ULL;
 
 static void print_last_error(const char* step) {
     const uint8_t* ptr = wind_last_error_ptr();

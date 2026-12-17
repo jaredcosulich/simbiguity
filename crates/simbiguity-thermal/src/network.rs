@@ -45,250 +45,19 @@
 //! which is exactly the nodal-analysis system the circuits engine solves for
 //! a resistor–capacitor network, with temperature in place of voltage.
 
-use alloc::vec;
 use alloc::vec::Vec;
 
 use simbiguity_core::{Seconds, Simulation, Snapshot};
-use simbiguity_math::{lu_solve, DenseMatrix};
 
 use crate::error::{in_range, ThermalError};
-
-/// The Stefan–Boltzmann constant σ, W/(m²·K⁴): a perfect black body at
-/// temperature `T` kelvin radiates `σ·T⁴` watts from every square metre.
-/// CODATA 2018 value (exact since the 2019 SI redefinition).
-pub const STEFAN_BOLTZMANN: f64 = 5.670_374_419e-8;
-
-/// 0 °C in kelvin. Radiation needs absolute temperatures, so the engine
-/// works in kelvin throughout; convert at the edges with
-/// [`celsius_to_kelvin`] and [`kelvin_to_celsius`].
-pub const ZERO_CELSIUS: f64 = 273.15;
-
-/// Degrees Celsius to kelvin: `T_K = T_°C + 273.15`.
-pub fn celsius_to_kelvin(celsius: f64) -> f64 {
-    celsius + ZERO_CELSIUS
-}
-
-/// Kelvin to degrees Celsius: `T_°C = T_K − 273.15`.
-pub fn kelvin_to_celsius(kelvin: f64) -> f64 {
-    kelvin - ZERO_CELSIUS
-}
-
-/// Fourier's law for a flat slab: the heat flow `k·A·ΔT/L` in watts through
-/// a slab of conductivity `k` W/(m·K), face area `A` m² and thickness `L` m
-/// whose faces differ by `ΔT` kelvin. A 20 cm brick wall (k = 0.72) of
-/// 10 m² with 20 K across it conducts 720 W.
-pub fn conduction_watts(conductivity: f64, area: f64, thickness: f64, delta_t: f64) -> f64 {
-    conductivity * area * delta_t / thickness
-}
-
-/// Stefan–Boltzmann: the power `ε·σ·A·T⁴` in watts radiated by a surface of
-/// emissivity `ε`, area `A` m² at `T` kelvin. One square metre of black body
-/// (ε = 1) at 1000 K, a dull red glow, radiates about 56.7 kW.
-pub fn radiated_watts(emissivity: f64, area: f64, kelvin: f64) -> f64 {
-    let t2 = kelvin * kelvin;
-    emissivity * STEFAN_BOLTZMANN * area * t2 * t2
-}
-
-/// A handle to a node, handed out by [`ThermalNetwork::add_mass`] or
-/// [`ThermalNetwork::add_boundary`]. Its number is the node's position in
-/// [`ThermalState::temperatures`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct NodeId(usize);
-
-impl NodeId {
-    /// The node's index into [`ThermalState::temperatures`].
-    pub const fn index(self) -> usize {
-        self.0
-    }
-}
-
-/// A handle to a link, handed out by [`ThermalNetwork::link`]. Its number is
-/// the link's position in [`ThermalState::flows`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct LinkId(usize);
-
-impl LinkId {
-    /// The link's index into [`ThermalState::flows`].
-    pub const fn index(self) -> usize {
-        self.0
-    }
-}
-
-/// How a link carries heat between its two nodes.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum LinkKind {
-    /// Through a solid slab (Fourier's law): conductance `k·A/L`.
-    Conduction {
-        /// Thermal conductivity `k`, W/(m·K).
-        conductivity: f64,
-        /// Face area `A`, m².
-        area: f64,
-        /// Thickness `L` along the heat flow, m.
-        thickness: f64,
-    },
-    /// Between a surface and a moving fluid (Newton's law of cooling):
-    /// conductance `h·A`.
-    Convection {
-        /// Heat-transfer coefficient `h`, W/(m²·K). Still indoor air is
-        /// roughly 2–25; wind or a fan pushes it far higher.
-        coefficient: f64,
-        /// Wetted area `A`, m².
-        area: f64,
-    },
-    /// Radiation from a small surface to large surroundings
-    /// (Stefan–Boltzmann): `q = ε·σ·A·(T₁⁴ − T₂⁴)`.
-    Radiation {
-        /// Emissivity `ε` of the radiating surface, `0..=1`.
-        emissivity: f64,
-        /// Radiating area `A`, m².
-        area: f64,
-    },
-    /// A plain conductance `G` in W/K, for anything already lumped: a
-    /// measured U-value times area, ventilation (`ṁ·c`), or a value carried
-    /// straight over from the electrical analogy (`G = 1/R`).
-    Conductance(f64),
-}
-
-impl LinkKind {
-    /// Checks every number is finite and physical.
-    fn validate(self) -> Result<LinkKind, ThermalError> {
-        match self {
-            LinkKind::Conduction {
-                conductivity,
-                area,
-                thickness,
-            } => {
-                in_range(conductivity, 0.0, f64::MAX, "conductivity")?;
-                in_range(area, 0.0, f64::MAX, "area")?;
-                in_range(thickness, f64::MIN_POSITIVE, f64::MAX, "thickness")?;
-            }
-            LinkKind::Convection { coefficient, area } => {
-                in_range(coefficient, 0.0, f64::MAX, "convection coefficient")?;
-                in_range(area, 0.0, f64::MAX, "area")?;
-            }
-            LinkKind::Radiation { emissivity, area } => {
-                in_range(emissivity, 0.0, 1.0, "emissivity")?;
-                in_range(area, 0.0, f64::MAX, "area")?;
-            }
-            LinkKind::Conductance(g) => {
-                in_range(g, 0.0, f64::MAX, "conductance")?;
-            }
-        }
-        Ok(self)
-    }
-
-    /// The conductance `G` in W/K between nodes at `t1` and `t2` kelvin, so
-    /// that the heat flow from 1 to 2 is `G·(t1 − t2)`. Constant for every
-    /// kind except radiation, whose `G = ε·σ·A·(t1² + t2²)(t1 + t2)` grows
-    /// steeply with temperature.
-    pub fn conductance(self, t1: f64, t2: f64) -> f64 {
-        match self {
-            LinkKind::Conduction {
-                conductivity,
-                area,
-                thickness,
-            } => conductivity * area / thickness,
-            LinkKind::Convection { coefficient, area } => coefficient * area,
-            LinkKind::Radiation { emissivity, area } => {
-                emissivity * STEFAN_BOLTZMANN * area * (t1 * t1 + t2 * t2) * (t1 + t2)
-            }
-            LinkKind::Conductance(g) => g,
-        }
-    }
-
-    /// How fast the heat flow from 1 to 2 changes as each end warms, W/K:
-    /// `(∂q/∂t1, −∂q/∂t2)`. For a linear link both are just `G`. For
-    /// radiation, `q = ε·σ·A·(t1⁴ − t2⁴)` steepens with temperature, so the
-    /// slopes are `4·ε·σ·A·t1³` and `4·ε·σ·A·t2³`: the tangent lines Newton's
-    /// method follows to find a radiating steady state.
-    pub fn slopes(self, t1: f64, t2: f64) -> (f64, f64) {
-        match self {
-            LinkKind::Radiation { emissivity, area } => {
-                let k = 4.0 * emissivity * STEFAN_BOLTZMANN * area;
-                (k * t1 * t1 * t1, k * t2 * t2 * t2)
-            }
-            _ => {
-                let g = self.conductance(t1, t2);
-                (g, g)
-            }
-        }
-    }
-
-    /// The heat flow in watts from a node at `t1` to a node at `t2` kelvin
-    /// (negative when heat flows the other way).
-    pub fn heat_flow(self, t1: f64, t2: f64) -> f64 {
-        self.conductance(t1, t2) * (t1 - t2)
-    }
-
-    /// The thermal resistance `R = 1/G` in K/W at `t1`, `t2`: the thermal
-    /// twin of an electrical resistance. Layers in series add their
-    /// resistances, just like resistors in series.
-    pub fn resistance(self, t1: f64, t2: f64) -> f64 {
-        1.0 / self.conductance(t1, t2)
-    }
-}
-
-/// One lump of the network.
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct Node {
-    /// Heat capacity `C`, J/K (ignored for a boundary).
-    capacity: f64,
-    /// Held at its temperature regardless of heat flow.
-    fixed: bool,
-    /// Heat put in by a source (a fire, a bulb, a heater), W.
-    power: f64,
-}
-
-/// A link between two nodes.
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct Link {
-    a: usize,
-    b: usize,
-    kind: LinkKind,
-}
-
-/// Everything an observer can read from a thermal network.
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct ThermalState {
-    /// Simulated time, s.
-    pub time: f64,
-    /// Every node's temperature in kelvin, indexed by [`NodeId::index`].
-    pub temperatures: Vec<f64>,
-    /// Every link's heat flow in watts from its first node to its second,
-    /// indexed by [`LinkId::index`], at the current temperatures.
-    pub flows: Vec<f64>,
-    /// Why the most recent [`Simulation::step`] or [`Simulation::apply`]
-    /// failed, if it did. A failed step leaves the temperatures unchanged.
-    pub last_error: Option<ThermalError>,
-}
-
-/// A change requested from outside the network.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum ThermalInput {
-    /// Sets the heat a source pours into a node, W (0 turns it off). A
-    /// caller coupling engines passes a bulb's wasted electrical power here.
-    SetPower {
-        /// The heated node.
-        node: NodeId,
-        /// Heating power, W (negative for a cooler, such as a fridge coil).
-        watts: f64,
-    },
-    /// Sets a node's temperature, K: moves a boundary (the outdoors cools at
-    /// night) or resets a mass (a fresh cup of tea).
-    SetTemperature {
-        /// The node.
-        node: NodeId,
-        /// New temperature, K.
-        kelvin: f64,
-    },
-    /// Replaces how a link carries heat (open a window, draw the curtains).
-    SetLink {
-        /// The link.
-        link: LinkId,
-        /// Its new kind.
-        kind: LinkKind,
-    },
-}
+pub use crate::laws::{
+    celsius_to_kelvin, conduction_watts, kelvin_to_celsius, radiated_watts, LinkId, LinkKind,
+    NodeId, ThermalInput, ThermalState, STEFAN_BOLTZMANN, ZERO_CELSIUS,
+};
+use crate::solver::{
+    add_in_place, assemble_system, free_slots, scatter, solve_steady_state, Link, Node, Slope,
+    ThermalSolverCache, RADIATION_ROUNDS,
+};
 
 /// A network of heat capacities joined by conduction, convection and
 /// radiation, stepped in time by backward Euler. See the [module
@@ -315,6 +84,7 @@ pub struct ThermalNetwork {
     nodes: Vec<Node>,
     links: Vec<Link>,
     state: ThermalState,
+    cache: ThermalSolverCache,
 }
 
 impl ThermalNetwork {
@@ -352,6 +122,7 @@ impl ThermalNetwork {
             power: 0.0,
         });
         self.state.temperatures.push(kelvin);
+        self.cache.invalidate();
         Ok(NodeId(self.nodes.len() - 1))
     }
 
@@ -372,6 +143,7 @@ impl ThermalNetwork {
         let ta = self.state.temperatures[a.0];
         let tb = self.state.temperatures[b.0];
         self.state.flows.push(kind.heat_flow(ta, tb));
+        self.cache.invalidate();
         Ok(LinkId(self.links.len() - 1))
     }
 
@@ -412,6 +184,7 @@ impl ThermalNetwork {
     pub fn set_link(&mut self, link: LinkId, kind: LinkKind) -> Result<(), ThermalError> {
         let i = self.check_link(link)?;
         self.links[i].kind = kind.validate()?;
+        self.cache.invalidate();
         self.refresh_flows();
         Ok(())
     }
@@ -483,19 +256,6 @@ impl ThermalNetwork {
         }
     }
 
-    /// Positions of the free nodes in the solve (boundaries are not unknowns).
-    fn free_slots(&self) -> (Vec<Option<usize>>, usize) {
-        let mut slot = vec![None; self.nodes.len()];
-        let mut n = 0;
-        for (i, node) in self.nodes.iter().enumerate() {
-            if !node.fixed {
-                slot[i] = Some(n);
-                n += 1;
-            }
-        }
-        (slot, n)
-    }
-
     /// Whether any node is free to change temperature (not a boundary).
     fn has_free_nodes(&self) -> bool {
         self.nodes.iter().any(|n| !n.fixed)
@@ -508,53 +268,18 @@ impl ThermalNetwork {
             .any(|l| matches!(l.kind, LinkKind::Radiation { .. }))
     }
 
-    /// Builds the heat-balance system `A·ΔT = b` over the `n` free nodes
-    /// (row-major `A`): each node's storage term `C·storage` and source
-    /// power, then every link's stamp, with flows evaluated at `temps`.
-    /// A time step stamps each link's conductance `G` (radiation
-    /// linearised); a steady-state round stamps its Newton `slopes`.
-    fn assemble(
-        &self,
-        slot: &[Option<usize>],
-        n: usize,
-        storage: f64,
-        temps: &[f64],
-        slope: Slope,
-    ) -> (Vec<f64>, Vec<f64>) {
-        let mut a = vec![0.0; n * n];
-        let mut b = vec![0.0; n];
-        for (node, s) in self.nodes.iter().zip(slot) {
-            if let Some(s) = *s {
-                a[s * n + s] += node.capacity * storage;
-                b[s] += node.power;
-            }
-        }
-        for l in &self.links {
-            let (ta, tb) = (temps[l.a], temps[l.b]);
-            let g = l.kind.conductance(ta, tb);
-            let k = match slope {
-                Slope::Conductance => (g, g),
-                Slope::Newton => l.kind.slopes(ta, tb),
-            };
-            stamp_link(&mut a, &mut b, n, (slot[l.a], slot[l.b]), k, g * (ta - tb));
-        }
-        (a, b)
-    }
-
     /// Solves for the change `ΔT` of every free node, given each node's
-    /// storage term `C/dt` (all zero for a steady state), the temperatures
-    /// `temps` the flows are evaluated at, and which slope to stamp.
+    /// storage term `C/dt`, the temperatures `temps` the flows are evaluated
+    /// at, and which slope to stamp.
     fn solve_change(
-        &self,
+        &mut self,
         storage: f64,
         temps: &[f64],
         slope: Slope,
     ) -> Result<Vec<f64>, ThermalError> {
-        let (slot, n) = self.free_slots();
-        let (a, b) = self.assemble(&slot, n, storage, temps, slope);
-        let matrix = DenseMatrix::from_row_major(n, n, a)
-            .ok_or(ThermalError::InvalidParameter("network size"))?;
-        let delta = lu_solve(&matrix, &b)?;
+        let (slot, n) = free_slots(&self.nodes);
+        let (a, b) = assemble_system(&self.nodes, &self.links, &slot, n, storage, temps, slope);
+        let delta = self.cache.solve_cached(&a, &b)?;
         Ok(scatter(&slot, &delta))
     }
 
@@ -563,8 +288,8 @@ impl ThermalNetwork {
     pub fn try_step(&mut self, dt: Seconds) -> Result<(), ThermalError> {
         let dt = in_range(dt.get(), f64::MIN_POSITIVE, f64::MAX, "time step")?;
         if self.has_free_nodes() {
-            let delta =
-                self.solve_change(1.0 / dt, &self.state.temperatures, Slope::Conductance)?;
+            let temps = self.state.temperatures.clone();
+            let delta = self.solve_change(1.0 / dt, &temps, Slope::Conductance)?;
             add_in_place(&mut self.state.temperatures, &delta);
         }
         self.state.time += dt;
@@ -583,84 +308,21 @@ impl ThermalNetwork {
     /// every free node: a closed box has no unique resting temperature
     /// without knowing its energy, and is reported as a solve error.
     pub fn steady_state(&self) -> Result<Vec<f64>, ThermalError> {
-        let mut temps = self.state.temperatures.clone();
         if !self.has_free_nodes() {
-            return Ok(temps);
+            return Ok(self.state.temperatures.clone());
         }
         let rounds = if self.has_radiation() {
             RADIATION_ROUNDS
         } else {
             1
         };
-        for _ in 0..rounds {
-            let delta = self.solve_change(0.0, &temps, Slope::Newton)?;
-            add_in_place(&mut temps, &delta);
-        }
-        Ok(temps)
-    }
-}
-
-/// How many Newton rounds [`ThermalNetwork::steady_state`] takes when the
-/// network radiates. A fixed count (not "until close") keeps the answer
-/// bit-identical on every machine; Newton doubles its correct digits each
-/// round once close, so 40 is far more than any scene here needs.
-const RADIATION_ROUNDS: usize = 40;
-
-/// Which slope a link stamps into the system matrix.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Slope {
-    /// The conductance `G` at the start of the step on both ends: the
-    /// linearised backward-Euler step.
-    Conductance,
-    /// Each end's tangent [`LinkKind::slopes`]: one Newton round.
-    Newton,
-}
-
-/// Adds one link into the system `A·ΔT = b`: its slopes `k = (k1, k2)`
-/// (how the flow changes as each end warms) and its flow `q` from its first
-/// node to its second at the evaluation temperatures. `slots` are the two
-/// nodes' rows, `None` for a boundary.
-///
-/// This is the *stamp* of nodal analysis. For a plain conductance
-/// `k1 = k2 = G`: `+G` on each free end's diagonal, `−G` between two free
-/// ends, and the flow leaves the first end's right-hand side and arrives
-/// at the second's. A boundary end contributes nothing to `A`, because its
-/// temperature never changes.
-fn stamp_link(
-    a: &mut [f64],
-    b: &mut [f64],
-    n: usize,
-    slots: (Option<usize>, Option<usize>),
-    k: (f64, f64),
-    q: f64,
-) {
-    let (k1, k2) = k;
-    if let Some(sa) = slots.0 {
-        a[sa * n + sa] += k1;
-        b[sa] -= q;
-    }
-    if let Some(sb) = slots.1 {
-        a[sb * n + sb] += k2;
-        b[sb] += q;
-    }
-    if let (Some(sa), Some(sb)) = slots {
-        a[sa * n + sb] -= k2;
-        a[sb * n + sa] -= k1;
-    }
-}
-
-/// Spreads the solved changes of the free nodes (`delta`, in solve order)
-/// back over every node: a free node gets its change, a boundary `0`.
-fn scatter(slot: &[Option<usize>], delta: &[f64]) -> Vec<f64> {
-    slot.iter()
-        .map(|s| s.and_then(|s| delta.get(s).copied()).unwrap_or(0.0))
-        .collect()
-}
-
-/// `temps[i] += delta[i]` for every node.
-fn add_in_place(temps: &mut [f64], delta: &[f64]) {
-    for (t, d) in temps.iter_mut().zip(delta) {
-        *t += d;
+        solve_steady_state(
+            &self.nodes,
+            &self.links,
+            &self.state.temperatures,
+            rounds,
+            &self.cache,
+        )
     }
 }
 
@@ -703,6 +365,7 @@ impl Snapshot for ThermalNetwork {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alloc::vec;
 
     /// The exact answer for a single mass cooling through one conductance:
     /// `T(t) = T_room + (T_0 − T_room)·e^(−t/τ)` with `τ = C/G`.
@@ -744,20 +407,6 @@ mod tests {
 
     // ---- The plan's acceptance values -------------------------------------
 
-    /// Fourier's law by hand: a 20 cm brick wall (k = 0.72 W/(m·K)) of 10 m²
-    /// with 20 K across it conducts q = k·A·ΔT/L = 0.72 × 10 × 20 / 0.2 =
-    /// 720 W. The same number comes out of a conduction link in a network.
-    #[test]
-    fn brick_wall_conducts_seven_hundred_twenty_watts() {
-        assert!((conduction_watts(0.72, 10.0, 0.2, 20.0) - 720.0).abs() < 1e-9);
-        let brick = LinkKind::Conduction {
-            conductivity: 0.72,
-            area: 10.0,
-            thickness: 0.2,
-        };
-        assert!((brick.heat_flow(293.15, 273.15) - 720.0).abs() < 1e-9);
-    }
-
     /// Newton's law of cooling: after one time constant (τ = C/G = 600 s)
     /// the tea has lost 1 − 1/e ≈ 63% of its 60 K lead over the room, so it
     /// reads 20 + 60/e ≈ 42.07 °C. Backward Euler with 1 s steps lands
@@ -779,17 +428,6 @@ mod tests {
         let fine = (tea_after(600.0, 1.0) - exact).abs();
         let ratio = coarse / fine;
         assert!((ratio - 2.0).abs() < 0.1, "error ratio {ratio}");
-    }
-
-    /// Stefan–Boltzmann by hand: one square metre of a perfect black body
-    /// (ε = 1) at 1000 K radiates σ·T⁴ = 5.670374e-8 × 10¹² ≈ 56 704 W,
-    /// the dull red glow of an electric hob: 56 kW and change.
-    #[test]
-    fn blackbody_square_metre_at_1000_k_radiates() {
-        let watts = radiated_watts(1.0, 1.0, 1000.0);
-        assert!((watts - 56_704.0).abs() < 1.0, "{watts} W");
-        let kilowatts = watts / 1000.0;
-        assert!((kilowatts - 56.0).abs() < 1.0, "{kilowatts} kW");
     }
 
     /// Heating with no losses is pure storage: 1 kW for 60 s pours 60 kJ
@@ -916,193 +554,25 @@ mod tests {
         assert_eq!(bits(&first), bits(&second));
     }
 
-    // ---- Laws and helpers --------------------------------------------------
-
-    /// Celsius and kelvin differ by exactly 273.15: water freezes at 0 °C =
-    /// 273.15 K and boils at 100 °C = 373.15 K, and the two helpers undo
-    /// each other.
-    #[test]
-    fn celsius_and_kelvin_convert_both_ways() {
-        assert_eq!(celsius_to_kelvin(0.0), 273.15);
-        assert_eq!(celsius_to_kelvin(100.0), 373.15);
-        assert_eq!(kelvin_to_celsius(273.15), 0.0);
-        assert!((kelvin_to_celsius(celsius_to_kelvin(37.0)) - 37.0).abs() < 1e-12);
-    }
-
-    /// Each link kind turns its physical numbers into a conductance:
-    /// conduction k·A/L, convection h·A, a plain G as given, and radiation
-    /// ε·σ·A·(T₁²+T₂²)(T₁+T₂), which grows steeply as things get hotter.
-    #[test]
-    fn link_kinds_give_their_textbook_conductances() {
-        let conduction = LinkKind::Conduction {
-            conductivity: 1.0,
-            area: 2.0,
-            thickness: 0.5,
-        };
-        assert_eq!(conduction.conductance(0.0, 0.0), 4.0);
-        let convection = LinkKind::Convection {
-            coefficient: 10.0,
-            area: 0.3,
-        };
-        assert!((convection.conductance(0.0, 0.0) - 3.0).abs() < 1e-12);
-        assert_eq!(LinkKind::Conductance(0.7).conductance(1.0, 2.0), 0.7);
-        let rad = LinkKind::Radiation {
-            emissivity: 1.0,
-            area: 1.0,
-        };
-        let cool = rad.conductance(300.0, 290.0);
-        let hot = rad.conductance(1000.0, 290.0);
-        assert!(hot > 10.0 * cool);
-    }
-
-    /// The radiation conductance is built so that `G·(T₁ − T₂)` is exactly
-    /// the Stefan–Boltzmann net exchange `ε·σ·A·(T₁⁴ − T₂⁴)`.
-    #[test]
-    fn radiation_link_flow_matches_stefan_boltzmann() {
-        let rad = LinkKind::Radiation {
-            emissivity: 0.8,
-            area: 0.5,
-        };
-        let expected = radiated_watts(0.8, 0.5, 400.0) - radiated_watts(0.8, 0.5, 300.0);
-        assert!((rad.heat_flow(400.0, 300.0) - expected).abs() < 1e-9);
-    }
-
-    /// Heat flows from hot to cold: the flow from 1 to 2 is positive when 1
-    /// is hotter and reverses sign when the ends are swapped. Resistance is
-    /// the reciprocal of conductance (R = 1/G).
-    #[test]
-    fn heat_flow_runs_hot_to_cold_and_resistance_is_reciprocal() {
-        let g = LinkKind::Conductance(4.0);
-        assert_eq!(g.heat_flow(310.0, 300.0), 40.0);
-        assert_eq!(g.heat_flow(300.0, 310.0), -40.0);
-        assert_eq!(g.resistance(0.0, 0.0), 0.25);
-    }
-
-    /// Links with impossible numbers are refused and the error names the
-    /// culprit: a negative conductivity, a zero thickness, an emissivity
-    /// above 1, a NaN conductance.
-    #[test]
-    fn link_validation_names_the_bad_number() {
-        let bad = |kind: LinkKind| kind.validate().unwrap_err();
-        assert_eq!(
-            bad(LinkKind::Conduction {
-                conductivity: -1.0,
-                area: 1.0,
-                thickness: 1.0
-            }),
-            ThermalError::InvalidParameter("conductivity")
-        );
-        assert_eq!(
-            bad(LinkKind::Conduction {
-                conductivity: 1.0,
-                area: 1.0,
-                thickness: 0.0
-            }),
-            ThermalError::InvalidParameter("thickness")
-        );
-        assert_eq!(
-            bad(LinkKind::Radiation {
-                emissivity: 1.5,
-                area: 1.0
-            }),
-            ThermalError::InvalidParameter("emissivity")
-        );
-        assert_eq!(
-            bad(LinkKind::Convection {
-                coefficient: 5.0,
-                area: -1.0
-            }),
-            ThermalError::InvalidParameter("area")
-        );
-        assert_eq!(
-            bad(LinkKind::Conductance(f64::NAN)),
-            ThermalError::InvalidParameter("conductance")
-        );
-        assert!(LinkKind::Conductance(0.0).validate().is_ok());
-    }
-
-    /// The link stamp of nodal analysis: between two free nodes it puts +g
-    /// on both diagonals and −g off the diagonal, and moves the flow q out
-    /// of the first node's right-hand side into the second's.
-    #[test]
-    fn stamp_link_between_two_free_nodes() {
-        let mut a = vec![0.0; 4];
-        let mut b = vec![0.0; 2];
-        stamp_link(&mut a, &mut b, 2, (Some(0), Some(1)), (3.0, 3.0), 6.0);
-        assert_eq!(a, vec![3.0, -3.0, -3.0, 3.0]);
-        assert_eq!(b, vec![-6.0, 6.0]);
-    }
-
-    /// With unequal Newton slopes (a radiating link whose ends differ in
-    /// temperature) each column carries its own end's slope: row 1 reads
-    /// `k1·ΔT1 − k2·ΔT2`, row 2 the negation, so the two rows still sum to
-    /// zero and heat is neither made nor lost.
-    #[test]
-    fn stamp_link_with_unequal_slopes_keeps_each_column_balanced() {
-        let mut a = vec![0.0; 4];
-        let mut b = vec![0.0; 2];
-        stamp_link(&mut a, &mut b, 2, (Some(0), Some(1)), (4.0, 1.0), 2.0);
-        assert_eq!(a, vec![4.0, -1.0, -4.0, 1.0]);
-        assert_eq!(a[0] + a[2], 0.0);
-        assert_eq!(a[1] + a[3], 0.0);
-    }
-
-    /// A linear link's slope is its conductance on both ends; a radiating
-    /// link's slope at each end is the tangent of `ε·σ·A·T⁴` there,
-    /// `4·ε·σ·A·T³`.
-    #[test]
-    fn slopes_are_conductance_or_the_t_to_the_fourth_tangent() {
-        assert_eq!(LinkKind::Conductance(2.0).slopes(400.0, 300.0), (2.0, 2.0));
-        let rad = LinkKind::Radiation {
-            emissivity: 0.5,
-            area: 2.0,
-        };
-        let (k1, k2) = rad.slopes(400.0, 300.0);
-        assert!((k1 - 4.0 * STEFAN_BOLTZMANN * 400f64.powi(3)).abs() < 1e-12);
-        assert!((k2 - 4.0 * STEFAN_BOLTZMANN * 300f64.powi(3)).abs() < 1e-12);
-    }
-
-    /// A boundary end of a link is not an unknown, so only the free end's
-    /// diagonal and right-hand side change; there is nothing off-diagonal.
-    #[test]
-    fn stamp_link_to_a_boundary_touches_only_the_free_end() {
-        let mut a = vec![0.0; 1];
-        let mut b = vec![0.0; 1];
-        stamp_link(&mut a, &mut b, 1, (Some(0), None), (2.0, 2.0), 5.0);
-        assert_eq!((a[0], b[0]), (2.0, -5.0));
-        let mut a = vec![0.0; 1];
-        let mut b = vec![0.0; 1];
-        stamp_link(&mut a, &mut b, 1, (None, Some(0)), (2.0, 2.0), 5.0);
-        assert_eq!((a[0], b[0]), (2.0, 5.0));
-    }
-
-    /// Scattering puts each solved change back on its own node and gives
-    /// every boundary a change of zero.
-    #[test]
-    fn scatter_returns_changes_in_node_order() {
-        let slot = [Some(0), None, Some(1)];
-        assert_eq!(scatter(&slot, &[1.5, -2.0]), vec![1.5, 0.0, -2.0]);
-        assert_eq!(scatter(&[None, None], &[]), vec![0.0, 0.0]);
-    }
-
-    /// Adding the changes in place moves each temperature by its own change.
-    #[test]
-    fn add_in_place_adds_element_by_element() {
-        let mut t = vec![300.0, 310.0];
-        add_in_place(&mut t, &[1.0, -2.5]);
-        assert_eq!(t, vec![301.0, 307.5]);
-    }
-
     /// The assembled system for the tea: one unknown, whose diagonal is
     /// C/dt + G = 300 + 0.5 for a 1 s step, and whose right-hand side is the
     /// flow out to the room, −G·(T_tea − T_room) = −30 W.
     #[test]
     fn assemble_builds_the_tea_heat_balance() {
         let (net, _, _) = tea_network();
-        let (slot, n) = net.free_slots();
+        let (slot, n) = free_slots(&net.nodes);
         assert_eq!((slot.clone(), n), (vec![Some(0), None], 1));
-        let (a, b) = net.assemble(&slot, n, 1.0, &net.state.temperatures, Slope::Conductance);
-        assert!((a[0] - 300.5).abs() < 1e-12);
+        let (a, b) = assemble_system(
+            &net.nodes,
+            &net.links,
+            &slot,
+            n,
+            1.0,
+            &net.state.temperatures,
+            Slope::Conductance,
+        );
+        let csc = a.to_csc();
+        assert!((csc.values[0] - 300.5).abs() < 1e-12);
         assert!((b[0] + 30.0).abs() < 1e-9);
     }
 

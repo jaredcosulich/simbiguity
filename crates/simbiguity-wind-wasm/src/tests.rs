@@ -99,7 +99,7 @@ fn c_abi_controls_and_error_handling() {
 }
 
 /// Matches `GOLDEN_RIDGE_FINGERPRINT` in `site/integration/wind-wasm.test.js`.
-pub const GOLDEN_RIDGE_FINGERPRINT: u64 = 6_150_647_478_997_732_096;
+pub const GOLDEN_RIDGE_FINGERPRINT: u64 = 4_816_072_482_693_169_175;
 
 /// Checks native fingerprint determinism for the Ridge preset after stepping 1.0 s
 /// (matched bit-for-bit by `site/integration/wind-wasm.test.js`).

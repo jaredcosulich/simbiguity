@@ -4859,6 +4859,41 @@
       "runner": "cargo"
     },
     {
+      "description": "Given too few iterations, the solver says it did not converge rather than pretending.",
+      "format": "cargo",
+      "key": "cg::tests::conjugate_gradient_reports_running_out_of_iterations",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "The textbook 3 × 3 system with tridiagonal (−1, 2, −1) matrix and right-hand side (1, 0, 1): every x = 1 satisfies it (2 − 1 = 1, −1 + 2 − 1 = 0). Conjugate gradient on n unknowns finishes in at most n steps, here within 3.",
+      "format": "cargo",
+      "key": "cg::tests::conjugate_gradient_solves_a_small_system_in_n_steps",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Starting from the exact answer, there is nothing to do: zero iterations, which is why warm-starting from last step's pressure pays.",
+      "format": "cargo",
+      "key": "cg::tests::conjugate_gradient_stops_at_once_on_the_answer",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "The dot product of (1, 2, 3) and (4, 5, 6) is 4 + 10 + 18 = 32, and the largest absolute entry of (1, −7, 3) is 7: the two measures the solver uses to decide each step and when to stop.",
+      "format": "cargo",
+      "key": "cg::tests::dot_and_max_abs_on_small_vectors",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Vectorised CG helpers (`dot`, `max_abs`, `sub_in_place`, `axpy_pair_and_max_abs`, `update_direction`) and `conjugate_gradient` must match their scalar twins bit for bit across even, odd and small vector lengths.",
+      "format": "cargo",
+      "key": "cg::tests::simd_cg_and_vector_helpers_match_scalar_bit_for_bit",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
       "description": "`fold_release` creates a new `## [<version>]` section directly beneath an emptied `## [Unreleased]`, appends under an existing release intro without discarding it, and is a no-op when `fragments` is empty.",
       "file": "repo-rules/src/changelog_tests.rs",
       "format": "cargo",
@@ -11387,15 +11422,6 @@
       "runner": "cargo"
     },
     {
-      "description": "Manhattan distance to air counts 0 in air, 1 on the top liquid row, increases by 1 per row deeper, caps at `max_dist`, and treats open box sides as adjacent air at distance 1.",
-      "file": "crates/simbiguity-fluids/src/flip/motion.rs",
-      "format": "cargo",
-      "key": "flip::motion::tests::distance_to_air_measures_depth_from_surface_and_open_sides",
-      "line": 685,
-      "registeredAt": "2026-12-08T19:06:15.662531067+00:00",
-      "runner": "cargo"
-    },
-    {
       "description": "A drain swallows whatever lands in it, and only that.",
       "file": "crates/simbiguity-fluids/src/flip/motion.rs",
       "format": "cargo",
@@ -11438,15 +11464,6 @@
       "key": "flip::motion::tests::move_particles_stops_at_a_wall",
       "line": 264,
       "registeredAt": "2026-12-07T02:15:06.609175344+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "Narrow-band rebalance culls particles deeper than `band + 1`, marks those deep cells interior while keeping them liquid, reseeds interior cells that approach the surface, maintains target particle counts on seam cells, and drains interior cells in a drain.",
-      "file": "crates/simbiguity-fluids/src/flip/motion.rs",
-      "format": "cargo",
-      "key": "flip::motion::tests::rebalance_narrow_band_culls_reseeds_and_drains_with_hysteresis",
-      "line": 708,
-      "registeredAt": "2026-12-08T19:06:15.662531067+00:00",
       "runner": "cargo"
     },
     {
@@ -14937,11 +14954,20 @@
       "runner": "cargo"
     },
     {
+      "description": "Crank–Nicolson 2D ADI hillslope diffusion (`0.20 < Fo <= 25.0`) agrees closely with fine explicit substeps on both fixed-base-level and zero-flux grids without explicit CFL substepping.",
+      "file": "crates/simbiguity-terrain/src/hillslope.rs",
+      "format": "cargo",
+      "key": "hillslope::tests::adi_hillslope_step_matches_explicit_reference_and_respects_boundaries",
+      "line": 460,
+      "registeredAt": "2026-12-17T17:07:50.855732517+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Implicit Red–Black Gauss–Seidel diffusion stays unconditionally stable at stiff Fourier numbers (`Fo > 25`), lowers peaks while raising neighbours, and honours both fixed-base-level and zero-flux boundaries.",
       "file": "crates/simbiguity-terrain/src/hillslope.rs",
       "format": "cargo",
       "key": "hillslope::tests::implicit_diffusion_step_solves_stiff_fixed_and_zero_flux_grids",
-      "line": 297,
+      "line": 392,
       "registeredAt": "2026-12-10T02:44:46.443755747+00:00",
       "runner": "cargo"
     },
@@ -16979,6 +17005,13 @@
       "runner": "cargo"
     },
     {
+      "description": "Plan acceptance test (`realtime_budget`): solving the DC operating point of a 1000-rung 1-ohm resistor ladder via sparse LU completes within 10 ms.",
+      "format": "cargo",
+      "key": "ladder_1000_dc",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "realtime-budget"
+    },
+    {
       "description": "`render_landscape_mesh_surface_ptr` returns a non-null pointer for every valid mesh index and null for out-of-range indices or invalid handles.",
       "file": "crates/simbiguity-render-wasm/src/landscape.rs",
       "format": "cargo",
@@ -17051,11 +17084,34 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies that `assemble_laplace_3d_system` and `apply_laplace_3d` produce zero residual on an exact linear vertical potential ramp between parallel 3D plates.",
+      "format": "cargo",
+      "key": "laplace::multigrid3d::tests::laplace_3d_system_and_operator_annihilate_linear_ramp",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that the self-contained 3D V-cycle preconditioner is strictly symmetric (`<M⁻¹x, y> == <x, M⁻¹y>`) and positive-definite (`<M⁻¹x, x> > 0`).",
+      "file": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs",
+      "format": "cargo",
+      "key": "laplace::multigrid3d::tests::multigrid_3d_v_cycle_is_symmetric_positive_definite",
+      "line": 486,
+      "registeredAt": "2026-12-17T17:44:16.685086140+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that `solve_laplace_3d_mgpcg` converges on a 17×17×17 grid with an internal conducting needle in far fewer iterations than SOR while preserving all fixed Dirichlet electrodes untouched.",
+      "format": "cargo",
+      "key": "laplace::multigrid3d::tests::solve_laplace_3d_mgpcg_converges_fast_with_internal_electrode",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies exact linear potential, electric field, and bilinear sampling between parallel plates.",
       "file": "crates/simbiguity-lightning/src/laplace/mod.rs",
       "format": "cargo",
       "key": "laplace::tests::laplace_2d_linear_plate_exact",
-      "line": 55,
+      "line": 57,
       "registeredAt": "2026-12-14T19:19:22.751754768+00:00",
       "runner": "cargo"
     },
@@ -17064,7 +17120,7 @@
       "file": "crates/simbiguity-lightning/src/laplace/mod.rs",
       "format": "cargo",
       "key": "laplace::tests::laplace_2d_low_level_operations",
-      "line": 135,
+      "line": 137,
       "registeredAt": "2026-12-14T19:19:22.751754768+00:00",
       "runner": "cargo"
     },
@@ -17073,7 +17129,7 @@
       "file": "crates/simbiguity-lightning/src/laplace/mod.rs",
       "format": "cargo",
       "key": "laplace::tests::laplace_3d_low_level_operations",
-      "line": 162,
+      "line": 164,
       "registeredAt": "2026-12-14T19:19:22.751754768+00:00",
       "runner": "cargo"
     },
@@ -17082,7 +17138,7 @@
       "file": "crates/simbiguity-lightning/src/laplace/mod.rs",
       "format": "cargo",
       "key": "laplace::tests::laplace_3d_solver_converges",
-      "line": 80,
+      "line": 82,
       "registeredAt": "2026-12-14T19:19:22.751754768+00:00",
       "runner": "cargo"
     },
@@ -17091,7 +17147,7 @@
       "file": "crates/simbiguity-lightning/src/laplace/mod.rs",
       "format": "cargo",
       "key": "laplace::tests::laplace_solver_residual",
-      "line": 33,
+      "line": 35,
       "registeredAt": "2026-12-14T19:19:22.751754768+00:00",
       "runner": "cargo"
     },
@@ -17100,7 +17156,7 @@
       "file": "crates/simbiguity-lightning/src/laplace/mod.rs",
       "format": "cargo",
       "key": "laplace::tests::laplace_validation_errors",
-      "line": 101,
+      "line": 103,
       "registeredAt": "2026-12-14T19:19:22.751754768+00:00",
       "runner": "cargo"
     },
@@ -17120,6 +17176,62 @@
       "key": "lava_volume_conserved",
       "line": 130,
       "registeredAt": "2026-12-14T22:31:51.685873215+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Stefan–Boltzmann by hand: one square metre of a perfect black body (ε = 1) at 1000 K radiates σ·T⁴ ≈ 56 704 W.",
+      "format": "cargo",
+      "key": "laws::tests::blackbody_square_metre_at_1000_k_radiates",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Fourier's law by hand: a 20 cm brick wall (k = 0.72 W/(m·K)) of 10 m² with 20 K across it conducts q = k·A·ΔT/L = 720 W.",
+      "format": "cargo",
+      "key": "laws::tests::brick_wall_conducts_seven_hundred_twenty_watts",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Celsius and kelvin differ by exactly 273.15 and the two helpers undo each other across freezing, boiling, and body temperature.",
+      "format": "cargo",
+      "key": "laws::tests::celsius_and_kelvin_convert_both_ways",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Heat flow runs hot to cold, reverses sign when ends swap, and resistance is the reciprocal of conductance.",
+      "format": "cargo",
+      "key": "laws::tests::heat_flow_runs_hot_to_cold_and_resistance_is_reciprocal",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Each link kind computes its textbook conductance, with radiation growing steeply with temperature.",
+      "format": "cargo",
+      "key": "laws::tests::link_kinds_give_their_textbook_conductances",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Links with non-physical parameters are rejected with the offending parameter name.",
+      "format": "cargo",
+      "key": "laws::tests::link_validation_names_the_bad_number",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Radiation link heat flow equals the difference of Stefan–Boltzmann powers at the two ends.",
+      "format": "cargo",
+      "key": "laws::tests::radiation_link_flow_matches_stefan_boltzmann",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A linear link's slope is its conductance; a radiating link's slopes are the T⁴ tangents `4·ε·σ·A·T³`.",
+      "format": "cargo",
+      "key": "laws::tests::slopes_are_conductance_or_the_t_to_the_fourth_tangent",
+      "registeredAt": "2026-12-17T16:09:20Z",
       "runner": "cargo"
     },
     {
@@ -18437,6 +18549,20 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `build_column_geometry` computes exact slopes and column thicknesses on a linear tilted ramp.",
+      "format": "cargo",
+      "key": "mass_consistent::flux::tests::build_column_geometry_matches_linear_ramp_slopes",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `lee_shelter_factor` equals 1.0 on flat/windward slopes and attenuates near-ground flow on downwind lee slopes.",
+      "format": "cargo",
+      "key": "mass_consistent::flux::tests::lee_shelter_factor_attenuates_only_downwind_lee_slopes",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies `compute_terrain_and_friction` computes exact linear slopes and positive column thicknesses across a sloped ramp.",
       "format": "cargo",
       "key": "mass_consistent::fluxes::tests::compute_terrain_and_friction_measures_ramp_slopes",
@@ -18451,6 +18577,20 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies that the Sherman operator `A` is symmetric positive-definite (`<u, A v> == <A u, v>` and `<u, A u> > 0`) on stretched terrain columns.",
+      "format": "cargo",
+      "key": "mass_consistent::level::tests::sherman_level_operator_is_symmetric_positive_definite",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that the horizontal semi-coarsening V-cycle preconditioner is symmetric positive-definite (`<u, M⁻¹ v> == <M⁻¹ u, v>` and `<u, M⁻¹ u> > 0`), which conjugate gradient strictly requires for convergence.",
+      "format": "cargo",
+      "key": "mass_consistent::multigrid::tests::sherman_multigrid_v_cycle_is_symmetric_positive_definite",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies `max_physical_divergence` scales cell residuals by `dx² · d_η · J` and returns zero for a zero residual vector.",
       "format": "cargo",
       "key": "mass_consistent::pcg::tests::max_physical_divergence_scales_residuals_by_cell_volume",
@@ -18462,6 +18602,20 @@
       "format": "cargo",
       "key": "mass_consistent::pcg::tests::solve_poisson_pcg_handles_zero_and_divergent_fluxes",
       "registeredAt": "2026-12-17T16:33:55Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that MGPCG converges in few iterations (under 25) on a 32×12×32 hill grid and reduces the residual below 1e-8.",
+      "format": "cargo",
+      "key": "mass_consistent::poisson::tests::sherman_mgpcg_converges_rapidly_on_stretched_hill_grid",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that zero initial flux divergence short-circuits cleanly and returns an all-zero Lagrange multiplier field.",
+      "format": "cargo",
+      "key": "mass_consistent::poisson::tests::solve_poisson_mgpcg_zero_rhs_returns_zero_lambda",
+      "registeredAt": "2026-12-17T16:09:20Z",
       "runner": "cargo"
     },
     {
@@ -21227,6 +21381,13 @@
       "runner": "cargo"
     },
     {
+      "description": "Plan acceptance test: implicit ADI advances a stiff Schnakenberg Turing pattern at least 3× faster than explicit CFL-limited substeps while matching the explicit trajectory at matched accuracy.",
+      "format": "cargo",
+      "key": "morphogenesis_step_speedup_implicit",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
       "description": "In series, only the most overloaded bulb blows; that opens the loop and saves the other one.",
       "file": "crates/simbiguity-circuits/tests/analysis.rs",
       "format": "cargo",
@@ -21326,33 +21487,6 @@
       "format": "cargo",
       "key": "multigrid::coarsen::tests::coarsen_kinds_follows_mcadams_priority",
       "registeredAt": "2026-12-17T16:33:55Z",
-      "runner": "cargo"
-    },
-    {
-      "description": "1D interpolation weights clamp at walls (w0=1, w1=0), zero the ghost neighbor at open boundaries (w0=0.75, w1=0), wrap on periodic axes, and collapse to identity on flat axes.",
-      "file": "crates/simbiguity-fluids/src/multigrid.rs",
-      "format": "cargo",
-      "key": "multigrid::tests::build_axis_interp_respects_wall_open_periodic_and_flat",
-      "line": 1092,
-      "registeredAt": "2026-12-08T19:06:15.662531067+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "`can_coarsen` stops once any active axis hits 2 or total cells drop to 16, and `coarsen_dims` halves active axes with ceiling rounding while keeping a flat z axis at 1.",
-      "file": "crates/simbiguity-fluids/src/multigrid.rs",
-      "format": "cargo",
-      "key": "multigrid::tests::coarsen_dims_and_can_coarsen_handle_2d_3d_and_odd_sizes",
-      "line": 1079,
-      "registeredAt": "2026-12-08T19:06:15.662531067+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "McAdams coarsening gives Dirichlet priority over Interior, and Interior priority over Neumann, so coarse cells never trap pressure behind solids.",
-      "file": "crates/simbiguity-fluids/src/multigrid.rs",
-      "format": "cargo",
-      "key": "multigrid::tests::coarsen_kinds_follows_mcadams_priority",
-      "line": 1117,
-      "registeredAt": "2026-12-08T19:06:15.662531067+00:00",
       "runner": "cargo"
     },
     {
@@ -21651,38 +21785,11 @@
       "runner": "cargo"
     },
     {
-      "description": "Adding the changes in place moves each temperature by its own change.",
-      "file": "crates/simbiguity-thermal/src/network.rs",
-      "format": "cargo",
-      "key": "network::tests::add_in_place_adds_element_by_element",
-      "line": 1090,
-      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
-      "runner": "cargo"
-    },
-    {
       "description": "The assembled system for the tea: one unknown, whose diagonal is C/dt + G = 300 + 0.5 for a 1 s step, and whose right-hand side is the flow out to the room, −G·(T_tea − T_room) = −30 W.",
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::assemble_builds_the_tea_heat_balance",
-      "line": 1100,
-      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "Stefan–Boltzmann by hand: one square metre of a perfect black body (ε = 1) at 1000 K radiates σ·T⁴ = 5.670374e-8 × 10¹² ≈ 56 704 W, the dull red glow of an electric hob.",
-      "file": "crates/simbiguity-thermal/src/network.rs",
-      "format": "cargo",
-      "key": "network::tests::blackbody_square_metre_at_1000_k_radiates",
-      "line": 788,
-      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "Fourier's law by hand: a 20 cm brick wall (k = 0.72 W/(m·K)) of 10 m² with 20 K across it conducts q = k·A·ΔT/L = 0.72 × 10 × 20 / 0.2 = 720 W. The same number comes out of a conduction link in a network.",
-      "file": "crates/simbiguity-thermal/src/network.rs",
-      "format": "cargo",
-      "key": "network::tests::brick_wall_conducts_seven_hundred_twenty_watts",
-      "line": 751,
+      "line": 561,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21691,16 +21798,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::capacity_is_none_for_a_boundary",
-      "line": 1279,
-      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "Celsius and kelvin differ by exactly 273.15: water freezes at 0 °C = 273.15 K and boils at 100 °C = 373.15 K, and the two helpers undo each other.",
-      "file": "crates/simbiguity-thermal/src/network.rs",
-      "format": "cargo",
-      "key": "network::tests::celsius_and_kelvin_convert_both_ways",
-      "line": 925,
+      "line": 749,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21718,7 +21816,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::cooling_converges_to_the_exact_exponential_as_dt_shrinks",
-      "line": 776,
+      "line": 425,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21727,7 +21825,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::energy_is_conserved_in_a_closed_network",
-      "line": 854,
+      "line": 492,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21745,7 +21843,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::floating_massless_node_fails_the_step_and_changes_nothing",
-      "line": 1170,
+      "line": 640,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21759,20 +21857,11 @@
       "runner": "cargo"
     },
     {
-      "description": "Heat flows from hot to cold: the flow from 1 to 2 is positive when 1 is hotter and reverses sign when the ends are swapped. Resistance is the reciprocal of conductance (R = 1/G).",
-      "file": "crates/simbiguity-thermal/src/network.rs",
-      "format": "cargo",
-      "key": "network::tests::heat_flow_runs_hot_to_cold_and_resistance_is_reciprocal",
-      "line": 974,
-      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
-      "runner": "cargo"
-    },
-    {
       "description": "Temperatures are absolute: a negative kelvin or a NaN heat capacity is refused before it can enter the network.",
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::impossible_nodes_are_refused",
-      "line": 1152,
+      "line": 622,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21781,7 +21870,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::inputs_apply_and_record_errors",
-      "line": 1223,
+      "line": 693,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21790,25 +21879,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::kilowatt_heater_warms_a_kilogram_of_water",
-      "line": 799,
-      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "Each link kind turns its physical numbers into a conductance: conduction k·A/L, convection h·A, a plain G as given, and radiation ε·σ·A·(T₁²+T₂²)(T₁+T₂), which grows steeply as things get hotter.",
-      "file": "crates/simbiguity-thermal/src/network.rs",
-      "format": "cargo",
-      "key": "network::tests::link_kinds_give_their_textbook_conductances",
-      "line": 936,
-      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "Links with impossible numbers are refused and the error names the culprit: a negative conductivity, a zero thickness, an emissivity above 1, a NaN conductance.",
-      "file": "crates/simbiguity-thermal/src/network.rs",
-      "format": "cargo",
-      "key": "network::tests::link_validation_names_the_bad_number",
-      "line": 985,
+      "line": 437,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21817,7 +21888,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::links_to_unknown_or_same_nodes_are_refused",
-      "line": 1137,
+      "line": 607,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21844,16 +21915,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::network_reports_radiation_and_free_nodes",
-      "line": 1112,
-      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "The radiation conductance is built so that `G·(T₁ − T₂)` is exactly the Stefan–Boltzmann net exchange `ε·σ·A·(T₁⁴ − T₂⁴)`.",
-      "file": "crates/simbiguity-thermal/src/network.rs",
-      "format": "cargo",
-      "key": "network::tests::radiation_link_flow_matches_stefan_boltzmann",
-      "line": 961,
+      "line": 582,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21867,57 +21929,12 @@
       "runner": "cargo"
     },
     {
-      "description": "Scattering puts each solved change back on its own node and gives every boundary a change of zero.",
-      "file": "crates/simbiguity-thermal/src/network.rs",
-      "format": "cargo",
-      "key": "network::tests::scatter_returns_changes_in_node_order",
-      "line": 1082,
-      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
-      "runner": "cargo"
-    },
-    {
       "description": "Setting a temperature directly pours a fresh cup or moves a boundary, and the link's heat flow follows at once; a negative kelvin or an unknown node is refused and changes nothing.",
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::set_temperature_moves_a_node_and_its_flows",
-      "line": 1258,
+      "line": 728,
       "registeredAt": "2026-12-06T22:13:44.915178339+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "A linear link's slope is its conductance on both ends; a radiating link's slope at each end is the tangent of `ε·σ·A·T⁴` there, `4·ε·σ·A·T³`.",
-      "file": "crates/simbiguity-thermal/src/network.rs",
-      "format": "cargo",
-      "key": "network::tests::slopes_are_conductance_or_the_t_to_the_fourth_tangent",
-      "line": 1054,
-      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "The link stamp of nodal analysis: between two free nodes it puts +g on both diagonals and −g off the diagonal, and moves the flow q out of the first node's right-hand side into the second's.",
-      "file": "crates/simbiguity-thermal/src/network.rs",
-      "format": "cargo",
-      "key": "network::tests::stamp_link_between_two_free_nodes",
-      "line": 1028,
-      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "A boundary end of a link is not an unknown, so only the free end's diagonal and right-hand side change; there is nothing off-diagonal.",
-      "file": "crates/simbiguity-thermal/src/network.rs",
-      "format": "cargo",
-      "key": "network::tests::stamp_link_to_a_boundary_touches_only_the_free_end",
-      "line": 1068,
-      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "With unequal Newton slopes (a radiating link whose ends differ in temperature) each column carries its own end's slope: row 1 reads `k1·ΔT1 − k2·ΔT2`, row 2 the negation, so the two rows still sum to zero and heat is neither made nor lost.",
-      "file": "crates/simbiguity-thermal/src/network.rs",
-      "format": "cargo",
-      "key": "network::tests::stamp_link_with_unequal_slopes_keeps_each_column_balanced",
-      "line": 1041,
-      "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
     {
@@ -21925,7 +21942,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::steady_state_balances_radiation_with_power",
-      "line": 1323,
+      "line": 793,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21934,7 +21951,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::steady_state_finds_a_radiator_far_hotter_than_its_room",
-      "line": 1348,
+      "line": 818,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21943,7 +21960,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::steady_state_of_boundaries_only_is_their_temperatures",
-      "line": 1371,
+      "line": 841,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21952,7 +21969,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::steady_state_of_cooling_tea_is_room_temperature",
-      "line": 1298,
+      "line": 768,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21961,7 +21978,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::steady_state_of_heated_box_is_power_times_resistance",
-      "line": 1308,
+      "line": 778,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21970,7 +21987,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::stiff_network_steps_stably_with_a_huge_step",
-      "line": 1203,
+      "line": 673,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21979,7 +21996,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::stored_energy_counts_masses_only",
-      "line": 1288,
+      "line": 758,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21988,7 +22005,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::tea_cools_to_forty_two_degrees_after_one_time_constant",
-      "line": 766,
+      "line": 415,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -21997,7 +22014,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::thermal_snapshot_restore_replay_is_bit_identical",
-      "line": 883,
+      "line": 521,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -22006,7 +22023,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::two_layer_wall_conducts_like_resistors_in_series",
-      "line": 816,
+      "line": 454,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -22015,7 +22032,7 @@
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
       "key": "network::tests::zero_time_step_is_refused",
-      "line": 1189,
+      "line": 659,
       "registeredAt": "2026-12-06T22:07:47.880359400+00:00",
       "runner": "cargo"
     },
@@ -24656,48 +24673,12 @@
       "runner": "cargo"
     },
     {
-      "description": "Given too few iterations, the solver says it did not converge rather than pretending.",
+      "description": "Verifies that the re-exported conjugate gradient solver and scratch-reusing entry point solve a symmetric positive-definite tridiagonal system to machine precision with identical results.",
       "file": "crates/simbiguity-fluids/src/poisson/cg.rs",
       "format": "cargo",
-      "key": "poisson::cg::tests::conjugate_gradient_reports_running_out_of_iterations",
-      "line": 382,
-      "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "The textbook 3 × 3 system with tridiagonal (−1, 2, −1) matrix and right-hand side (1, 0, 1): every x = 1 satisfies it (2 − 1 = 1, −1 + 2 − 1 = 0). Conjugate gradient on n unknowns finishes in at most n steps, here within 3.",
-      "file": "crates/simbiguity-fluids/src/poisson/cg.rs",
-      "format": "cargo",
-      "key": "poisson::cg::tests::conjugate_gradient_solves_a_small_system_in_n_steps",
-      "line": 351,
-      "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "Starting from the exact answer, there is nothing to do: zero iterations, which is why warm-starting from last step's pressure pays.",
-      "file": "crates/simbiguity-fluids/src/poisson/cg.rs",
-      "format": "cargo",
-      "key": "poisson::cg::tests::conjugate_gradient_stops_at_once_on_the_answer",
-      "line": 370,
-      "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "The dot product of (1, 2, 3) and (4, 5, 6) is 4 + 10 + 18 = 32, and the largest absolute entry of (1, −7, 3) is 7: the two measures the solver uses to decide each step and when to stop.",
-      "file": "crates/simbiguity-fluids/src/poisson/cg.rs",
-      "format": "cargo",
-      "key": "poisson::cg::tests::dot_and_max_abs_on_small_vectors",
-      "line": 401,
-      "registeredAt": "2026-12-07T02:15:06.609175344+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "Vectorised CG helpers (`dot`, `max_abs`, `sub_in_place`, `axpy_pair_and_max_abs`, `update_direction`) and `conjugate_gradient` must match their scalar twins bit for bit across even, odd and small vector lengths.",
-      "file": "crates/simbiguity-fluids/src/poisson/cg.rs",
-      "format": "cargo",
-      "key": "poisson::cg::tests::simd_cg_and_vector_helpers_match_scalar_bit_for_bit",
-      "line": 412,
-      "registeredAt": "2026-12-08T13:39:59.517978379+00:00",
+      "key": "poisson::cg::tests::reexported_cg_solves_spd_system_with_and_without_scratch",
+      "line": 18,
+      "registeredAt": "2026-12-17T17:44:16.685086140+00:00",
       "runner": "cargo"
     },
     {
@@ -32553,12 +32534,54 @@
       "runner": "cargo"
     },
     {
+      "description": "Adding the changes in place moves each temperature by its own change.",
+      "format": "cargo",
+      "key": "solver::tests::add_in_place_adds_element_by_element",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
       "description": "An awake body keeps its speed and mass in the solver, and the world sits after it at index n with no mass to push.",
       "file": "crates/simbiguity-physics/src/solver.rs",
       "format": "cargo",
       "key": "solver::tests::an_awake_body_keeps_its_speed_and_mass",
       "line": 588,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Scattering puts each solved change back on its own node and gives every boundary a change of zero.",
+      "format": "cargo",
+      "key": "solver::tests::scatter_returns_changes_in_node_order",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance test: sparse LU (including cached symbolic reuse and numeric refactorisation) matches dense LU within 1e-10 max relative difference on a multi-node radiating and conducting thermal network.",
+      "format": "cargo",
+      "key": "solver::tests::sparse_lu_matches_dense",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "The link stamp of nodal analysis: between two free nodes it puts +g on both diagonals and −g off the diagonal, and moves the flow q out of the first node's right-hand side into the second's.",
+      "format": "cargo",
+      "key": "solver::tests::stamp_link_between_two_free_nodes",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A boundary end of a link is not an unknown, so only the free end's diagonal and right-hand side change; there is nothing off-diagonal.",
+      "format": "cargo",
+      "key": "solver::tests::stamp_link_to_a_boundary_touches_only_the_free_end",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "With unequal Newton slopes (a radiating link whose ends differ in temperature) each column carries its own end's slope, so each column in CSC order sums to zero and heat is neither made nor lost.",
+      "format": "cargo",
+      "key": "solver::tests::stamp_link_with_unequal_slopes_keeps_each_column_balanced",
+      "registeredAt": "2026-12-17T16:09:20Z",
       "runner": "cargo"
     },
     {
@@ -33872,6 +33895,29 @@
       "key": "stefan_thickness_100_freezing_degree_days",
       "line": 22,
       "registeredAt": "2026-12-15T21:33:41.915170576+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that ADI on a tapering cylinder (asymmetric axial fluxes and varying circumference) conserves finite bounded solutions even far above the narrow tip's explicit CFL limit.",
+      "format": "cargo",
+      "key": "stepper::tests::adi_handles_asymmetric_tapered_cylinder_stably",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that delta-form ADI remains unconditionally stable at a step 20× larger than the explicit diffusion CFL limit without producing NaN or unbounded oscillations.",
+      "format": "cargo",
+      "key": "stepper::tests::adi_remains_stable_far_above_explicit_cfl_limit",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Stiff spatial diffusion far above the explicit CFL limit (`4*D*dt/dx² >> 1`) runs in a single conservative ADI pass per step, stays non-negative, keeps zero density inside barriers and predator refuges, conserves total mass to `<= 1e-12`, and agrees closely with fine explicit substeps.",
+      "file": "crates/simbiguity-life/tests/spatial_acceptance.rs",
+      "format": "cargo",
+      "key": "stiff_implicit_adi_diffusion_conserves_mass_and_beats_explicit_cfl",
+      "line": 488,
+      "registeredAt": "2026-12-17T17:07:50.855732517+00:00",
       "runner": "cargo"
     },
     {
@@ -65255,6 +65301,27 @@
       "key": "triangulation_attenuation_chain_and_determinism",
       "line": 303,
       "registeredAt": "2026-12-15T01:42:57.882284532+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies the row-major multi-column periodic sweep produces the exact same result as solving each column individually with `solve_in_place`.",
+      "format": "cargo",
+      "key": "tridiag::tests::cyclic_tridiag_row_major_columns_match_single_column_solve",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `CyclicTridiagFactor` matches the exact periodic operator `I - alpha * L_1d` across n = 2, 3, 4, and 17 cells for small and stiff diffusion weights, including alpha = 0 and bit-exact zero RHS.",
+      "format": "cargo",
+      "key": "tridiag::tests::cyclic_tridiag_solves_periodic_operator_for_all_sizes",
+      "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `TridiagFactor` solves both symmetric and asymmetric diagonally-dominant systems (matching tapered-cylinder axial fluxes) to machine precision, and leaves zero inputs bit-exact zero.",
+      "format": "cargo",
+      "key": "tridiag::tests::tridiag_factor_solves_asymmetric_system_and_zero_rhs",
+      "registeredAt": "2026-12-17T16:09:20Z",
       "runner": "cargo"
     },
     {

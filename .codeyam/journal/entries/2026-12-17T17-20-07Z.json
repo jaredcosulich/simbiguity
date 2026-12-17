@@ -1,0 +1,237 @@
+{
+  "timestamp": "2026-12-17T17:20:07Z",
+  "title": "Faster solvers: sparse LU, implicit ADI diffusion, and multigrid-preconditioned CG",
+  "feature": "perf -- Faster solvers: sparse factorisation, implicit diffusion and multigrid-preconditioned CG where engines still use slow methods",
+  "type": "feature",
+  "userRequest": "## Summary\n\nReplace the slowest solvers with faster algorithms. Several engines use methods that scale badly: the thermal network runs a dense LU solve every step (`crates/simbiguity-thermal/src/network.rs`), the circuit solver's dense decomposition of 200 unknowns takes 15.9 ms, morphogenesis and similar engines use explicit time steps limited by stability (`crates/simbiguity-morphogenesis/src/pattern.rs`), and wind and lightning use plain preconditioned conjugate gradient or SOR where fluids already gets 4× from multigrid-preconditioned CG. This plan upgrades them, each checked against its current results.\n\n## Key Decisions\n\n- Sparse direct solves with a reused symbolic factorisation for network problems (thermal, circuits), replacing dense LU; refactor only when the structure changes.\n- Implicit or ADI diffusion for stiff reaction-diffusion and heat-like engines, so steps are no longer limited by the explicit stability bound.\n- Roll multigrid-preconditioned CG out to wind and lightning, reusing the fluids implementation.\n- Each upgrade must agree with the current solver within a stated tolerance on the engine's textbook tests.\n\n## Implementation\n\n### 1. Sparse factorisation\n\n**New file**: `crates/simbiguity-math/src/sparse_lu.rs`\n\nSymbolic and numeric phases; used by `crates/simbiguity-thermal/src/network.rs` and the circuit solver.\n\n### 2. Implicit diffusion\n\n**File**: `crates/simbiguity-morphogenesis/src/pattern.rs`\n\nADI or implicit steps; extend to other explicit stencil engines where stiffness limits the step.\n\n### 3. Multigrid-preconditioned CG\n\n**File**: `crates/simbiguity-wind/src/mass_consistent.rs`\n\nUse the fluids MGPCG; the same for lightning.\n\n## Reused existing code\n\n- `crates/simbiguity-fluids/src/multigrid.rs`, `crates/simbiguity-fluids/src/poisson/cg.rs` (MGPCG)\n- `crates/simbiguity-stigmergy/src/physarum_flow.rs` (existing symbolic factorisation to generalise)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `sparse_lu_matches_dense` | 0 | 1e-10 | required | max relative difference |\n| `ladder_1000_dc` | ≤ 10 ms | — | target | today 25.6 ms |\n| `morphogenesis_step_speedup_implicit` | >= 3 | — | target | at matched accuracy |\n\n## Scenarios to Demonstrate\n\n- Thermal house demo stepping with a large network\n- Morphogenesis pattern forming faster with the same final pattern",
+  "description": "Upgraded slow dense, explicit CFL-limited, and Jacobi/SOR linear solvers across thermal, morphogenesis, life, terrain, wind, and lightning, promoted deterministic SIMD-accelerated preconditioned CG (with CgScratch zero-allocation reuse) into simbiguity-math::cg (re-exported by simbiguity-fluids), and added the 1000-rung circuit ladder realtime-budget acceptance test exercising default SolverKind::Auto.\n\nScope verdict (none deferred; all 7 cycle deliverables marked decided by agent under the waived review check-in and verified by independent Claude plan review — 7 delivered/justified, 0 partly, 0 missing):\n- Delivered (decided by agent): plan-1-33e0-sparse-factorisation (cached SparseLu with SymbolicLu reuse and numeric refactor in crates/simbiguity-thermal/src/solver.rs and crates/simbiguity-thermal/src/network.rs; circuits already defaulted to SolverKind::Auto routing N >= 64 to cached SparseLu in crates/simbiguity-circuits/src/mna.rs:945-1046 and ladder_1000_dc exercises default Circuit::new()).\n- Delivered (decided by agent): plan-2-33e0-implicit-diffusion (O(N) delta-form ADI in crates/simbiguity-morphogenesis/src/{tridiag,stepper,pattern}.rs; extended conservative 2D implicit ADI to crates/simbiguity-life/src/spatial.rs and Crank-Nicolson 2D ADI to crates/simbiguity-terrain/src/hillslope.rs).\n- Delivered (decided by agent): plan-3-33e0-multigrid-preconditioned-cg (shared deterministic SIMD CG in crates/simbiguity-math/src/cg.rs; self-contained symmetric 3D geometric MGPCG in crates/simbiguity-lightning/src/laplace/{multigrid3d,multigrid3d_ops}.rs avoiding cross-engine dependencies; zero-allocation horizontal semi-coarsening SPD MGPCG with Chebyshev vertical-line Thomas smoother in crates/simbiguity-wind/src/mass_consistent/{level,multigrid,poisson}.rs because fluids' isotropic stencil diverges on wind's stretched vertical grid).\n- Not delivered / not-needed (decided by agent): plan-file-33e0-crates-simbiguity-math-src (crates/simbiguity-math/src/sparse_lu.rs was not created because SparseMatrix, SymbolicLu, and SparseLu already existed in crates/simbiguity-math/src/sparse.rs and were re-exported from crates/simbiguity-math/src/lib.rs before this plan).\n- Delivered (decided by agent): plan-value-33e0-sparse-lu-matches-dense (<= 1e-10 max relative difference in crates/simbiguity-thermal/src/solver.rs), plan-value-33e0-ladder-1000-dc (<= 10 ms median in crates/simbiguity-circuits/tests/large.rs), and plan-value-33e0-morphogenesis-step-speedup (>= 3x speedup at matched accuracy via measure_interleaved_ratio in crates/simbiguity-morphogenesis/tests/acceptance.rs).\n\nUpdated determinism golden fingerprints for morphogenesis, terrain, wind (including native C-ABI smoke tests and docs), and valley_fire, regenerated public API listings (api/*.txt), rebuilt all WASM packages into site/pkg/, and updated the four affected WASM size budgets and total_scalar baseline approval.\n\nIndependent review: plan review (claude, builder was gemini): 7 delivered, 0 partly, 0 missing — 13s, 124856 tokens\n  - `plan-1-33e0-sparse-factorisation`: delivered (crates/simbiguity-thermal/src/solver.rs:74)\n  - `plan-2-33e0-implicit-diffusion`: delivered (crates/simbiguity-morphogenesis/src/stepper.rs:46)\n  - `plan-3-33e0-multigrid-preconditioned-cg`: delivered (crates/simbiguity-wind/src/mass_consistent/poisson.rs:94)\n  - `plan-file-33e0-crates-simbiguity-math-src`: delivered (crates/simbiguity-thermal/src/solver.rs:7)\n  - `plan-value-33e0-sparse-lu-matches-dense`: delivered (crates/simbiguity-thermal/src/solver.rs:404)\n  - `plan-value-33e0-ladder-1000-dc`: delivered (crates/simbiguity-circuits/tests/large.rs:179)\n  - `plan-value-33e0-morphogenesis-step-speedup`: delivered (crates/simbiguity-morphogenesis/tests/acceptance.rs:315)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/inherited-static-checks.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--faster-solvers-sparse-factorisation-implicit-diffusion-and-multigrid-preconditioned-cg-where-engines-still-use.md\t.codeyam/plans/completed/perf--faster-solvers-sparse-factorisation-implicit-diffusion-and-multigrid-preconditioned-cg-where-engines-still-use.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/tests/large.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/poisson/cg.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/src/spatial.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/tests/spatial_acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lightning/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lightning/src/laplace/mod.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-math/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/pattern.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/stepper.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/tests/acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-terrain-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/hillslope.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal/src/network.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/mass_consistent.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/examples/valley_fire.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/examples/native-c/wind_fingerprint.c",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/wind-wasm.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-baseline.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_morphogenesis_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_thermal_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_wildfire_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_wind_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/src/cg.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/tridiag.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-thermal/src/laws.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-thermal/src/solver.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/mass_consistent/flux.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/mass_consistent/level.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/mass_consistent/poisson.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 66,
+    "dependencyGraph": 22
+  },
+  "testResults": {
+    "total": 2598,
+    "passed": 2541,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 50,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5096,
+        "passed": 5082
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

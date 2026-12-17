@@ -7,6 +7,8 @@
 mod grid2d;
 mod grid3d;
 mod multigrid2d;
+mod multigrid3d;
+mod multigrid3d_ops;
 
 pub use grid2d::LaplaceGrid2d;
 pub use grid3d::LaplaceGrid3d;

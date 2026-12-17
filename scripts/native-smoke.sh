@@ -2,7 +2,7 @@
 # Native C smoke test: builds simbiguity-wind-wasm as a staticlib with the
 # `native` profile, compiles site/examples/native-c/wind_fingerprint.c against
 # the generated C header, runs it, and verifies the printed fingerprint matches
-# the WASM golden value (6150647478997732096).
+# the WASM golden value (4816072482693169175).
 #
 # Usage:
 #   sh scripts/native-smoke.sh
@@ -71,7 +71,7 @@ out_bin="$target_dir/native/wind_fingerprint_smoke"
   -o "$out_bin"
 
 actual="$("$out_bin")"
-expected="6150647478997732096"
+expected="4816072482693169175"
 printf '%s\n' "$actual"
 
 if [ "$actual" != "$expected" ]; then

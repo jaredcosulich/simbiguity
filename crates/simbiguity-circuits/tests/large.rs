@@ -138,3 +138,45 @@ fn lc_chain_200_section_delay() {
         }
     }
 }
+
+/// Plan acceptance test (`realtime_budget`): solving the DC operating point of
+/// a 1000-rung 1-ohm resistor ladder via the default `SolverKind::Auto`
+/// (which routes `N >= 64` automatically to cached `SparseLu`) completes within 10 ms.
+#[test]
+#[ignore = "realtime_budget"]
+fn ladder_1000_dc() {
+    let mut c = Circuit::new();
+    let ground = c.node();
+    c.set_ground(ground);
+
+    let mut top_nodes = Vec::with_capacity(1001);
+    for _ in 0..1001 {
+        top_nodes.push(c.node());
+    }
+    let v_source = c.add_battery(top_nodes[0], ground, 1.0);
+    for i in 0..1000 {
+        c.add_resistor(top_nodes[i], top_nodes[i + 1], 1.0);
+        c.add_resistor(top_nodes[i + 1], ground, 1.0);
+    }
+
+    // Warm up caches before timing.
+    let warm = CircuitSim::new(c.clone());
+    let current = warm.state().solution().unwrap().current(v_source);
+    assert!((current.abs() - 0.61803399).abs() < 1e-8);
+
+    let mut samples_ms = Vec::with_capacity(7);
+    for _ in 0..7 {
+        let start = std::time::Instant::now();
+        let sim = CircuitSim::new(c.clone());
+        let elapsed_ms = start.elapsed().as_secs_f64() * 1000.0;
+        let sol = sim.state().solution().unwrap();
+        assert!((sol.current(v_source).abs() - 0.61803399).abs() < 1e-8);
+        samples_ms.push(elapsed_ms);
+    }
+    samples_ms.sort_by(|a, b| a.total_cmp(b));
+    let median_ms = samples_ms[samples_ms.len() / 2];
+    assert!(
+        median_ms <= 10.0,
+        "1000-rung ladder DC solve median {median_ms:.3} ms exceeded 10.0 ms target (samples={samples_ms:?})"
+    );
+}

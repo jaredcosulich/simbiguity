@@ -274,29 +274,23 @@ impl SpatialPopulations {
     }
 
     fn step_reaction_diffusion(&mut self, dt: f64) {
-        let dx = self.state.grid.cell_size;
-        let inv_dx = 1.0 / dx;
+        let inv_dx = 1.0 / self.state.grid.cell_size;
         let inv_dx2 = inv_dx * inv_dx;
 
-        let mut max_rate = 0.0_f64;
-        for sp in &self.state.species {
-            let diff_rate = 4.0 * sp.diffusion * inv_dx2;
-            let adv_rate = 2.0 * sp.advection * self.faces.max_k_diff * inv_dx2;
-            let rate = diff_rate + adv_rate;
-            if rate > max_rate {
-                max_rate = rate;
-            }
-        }
+        // Advection bounds `h`; stiff diffusion runs via unconditional conservative 2D ADI.
+        let max_adv_rate = self
+            .state
+            .species
+            .iter()
+            .map(|sp| 2.0 * sp.advection * self.faces.max_k_diff * inv_dx2)
+            .fold(0.0_f64, f64::max);
 
         let mut max_h = match self.state.dynamics {
             LocalDynamics::DiffusionOnly => dt,
             _ => SPATIAL_MAX_REACTION_DT,
         };
-        if max_rate > 0.0 {
-            let cfl_dt = CFL_SAFETY / max_rate;
-            if cfl_dt < max_h {
-                max_h = cfl_dt;
-            }
+        if max_adv_rate > 0.0 {
+            max_h = max_h.min(CFL_SAFETY / max_adv_rate);
         }
         let substeps = if dt <= max_h {
             1usize
@@ -304,18 +298,27 @@ impl SpatialPopulations {
             ((dt / max_h) as usize).saturating_add(1)
         };
         let h = dt / (substeps as f64);
+        let needs_implicit = self.state.species.iter().any(|sp| {
+            sp.diffusion > 0.0
+                && (4.0 * sp.diffusion + 2.0 * sp.advection * self.faces.max_k_diff) * inv_dx2 * h
+                    > CFL_SAFETY
+        });
 
         for _ in 0..substeps {
-            apply_transport_substep(
-                self.state.grid,
-                &self.state.species,
-                &self.state.habitat,
-                &self.faces,
-                &mut self.state.densities,
-                &mut self.scratch,
-                h,
-                inv_dx2,
-            );
+            if needs_implicit {
+                self.apply_implicit_transport_substep(h, inv_dx2);
+            } else {
+                apply_transport_substep(
+                    self.state.grid,
+                    &self.state.species,
+                    &self.state.habitat,
+                    &self.faces,
+                    &mut self.state.densities,
+                    &mut self.scratch,
+                    h,
+                    inv_dx2,
+                );
+            }
             apply_reaction_substep(
                 self.state.dynamics,
                 &mut self.state.densities,
@@ -334,6 +337,109 @@ impl SpatialPopulations {
                     &mut self.rng,
                 );
             }
+        }
+    }
+
+    fn apply_implicit_transport_substep(&mut self, h: f64, inv_dx2: f64) {
+        let (nx, nz) = (self.state.grid.nx, self.state.grid.nz);
+        for sp_idx in 0..self.state.species.len() {
+            let sp = self.state.species[sp_idx];
+            if sp.advection > 0.0 {
+                let adv_only = [SpeciesConfig {
+                    diffusion: 0.0,
+                    ..sp
+                }];
+                apply_transport_substep(
+                    self.state.grid,
+                    &adv_only,
+                    &self.state.habitat,
+                    &self.faces,
+                    &mut self.state.densities[sp_idx..=sp_idx],
+                    &mut self.scratch,
+                    h,
+                    inv_dx2,
+                );
+            }
+            if sp.diffusion > 0.0 {
+                let alpha = sp.diffusion * inv_dx2 * h;
+                let (fx, fz) = if sp.role == SpeciesRole::Prey {
+                    (&self.faces.prey_x, &self.faces.prey_z)
+                } else {
+                    (&self.faces.pred_x, &self.faces.pred_z)
+                };
+                if nx > 1 {
+                    adi_sweep_strided(
+                        nz,
+                        nx,
+                        nx,
+                        1,
+                        nx - 1,
+                        1,
+                        alpha,
+                        fx,
+                        &mut self.state.densities[sp_idx],
+                        &mut self.scratch,
+                    );
+                }
+                if nz > 1 {
+                    adi_sweep_strided(
+                        nx,
+                        nz,
+                        1,
+                        nx,
+                        1,
+                        nx,
+                        alpha,
+                        fz,
+                        &mut self.state.densities[sp_idx],
+                        &mut self.scratch,
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// Conservative 1D Thomas sweep solving `(I - alpha * L_axis) u_next = u` along
+/// any strided grid axis using exact finite-volume face conductances.
+#[allow(clippy::too_many_arguments)]
+fn adi_sweep_strided(
+    lines: usize,
+    len: usize,
+    line_stride: usize,
+    elem_stride: usize,
+    f_line_stride: usize,
+    f_elem_stride: usize,
+    alpha: f64,
+    faces: &[f64],
+    field: &mut [f64],
+    c_prime: &mut [f64],
+) {
+    for l in 0..lines {
+        let base = l * line_stride;
+        let f_base = l * f_line_stride;
+        let mut prev_c = 0.0_f64;
+        let mut prev_u = 0.0_f64;
+        let mut prev_l = 0.0_f64;
+        for k in 0..len {
+            let c_r = if k + 1 < len {
+                alpha * faces[f_base + k * f_elem_stride]
+            } else {
+                0.0
+            };
+            let inv = 1.0 / (1.0 + prev_l + c_r + prev_l * prev_c);
+            prev_c = -c_r * inv;
+            c_prime[k] = prev_c;
+            let idx = base + k * elem_stride;
+            prev_u = (field[idx] + prev_l * prev_u) * inv;
+            field[idx] = prev_u;
+            prev_l = c_r;
+        }
+        let mut next_u = prev_u;
+        for k in (0..(len - 1)).rev() {
+            let idx = base + k * elem_stride;
+            next_u = field[idx] - c_prime[k] * next_u;
+            field[idx] = next_u;
         }
     }
 }

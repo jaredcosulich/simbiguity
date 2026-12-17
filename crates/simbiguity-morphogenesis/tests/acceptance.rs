@@ -219,3 +219,111 @@ fn pattern_256x256_step() {
         "256x256 reaction-diffusion step median {median_ms:.3} ms exceeded 2.0 ms budget"
     );
 }
+
+/// Plan acceptance test: implicit ADI advances a stiff Schnakenberg Turing
+/// pattern at least 3× faster than explicit CFL-limited substeps while
+/// matching the explicit trajectory at matched accuracy.
+#[test]
+fn morphogenesis_step_speedup_implicit() {
+    // Stiff Schnakenberg regime on a fine 64x64 grid (dx = 0.5, d_v = 20):
+    // explicit CFL bound is 0.42 / (20 * (4 + 4)) = 0.002625, forcing ~20
+    // explicit substeps per dt = 0.05 whereas implicit ADI takes 1 step.
+    let model = presets::leopard_model();
+    let domain = Domain::plane(64, 64, 0.5).expect("valid 64x64 fine plane");
+    let mut implicit_pat = Pattern::new(model, domain, 42).expect("implicit pattern");
+    implicit_pat.seed_noise(0.05);
+
+    let (d_u, d_v) = model.diffusions();
+    let dx = domain.dx(1.0);
+    let inv_dx2 = 1.0 / (dx * dx);
+    let dt = 0.05;
+    let dt_cfl = 0.42 / (d_v.max(d_u) * 2.0 * inv_dx2);
+    let substeps = ((dt / dt_cfl).ceil() as usize).max(1);
+    let sub_dt = dt / (substeps as f64);
+
+    let mut exp_u = implicit_pat.u_field().to_vec();
+    let mut exp_v = implicit_pat.v_field().to_vec();
+    let mut exp_u_next = exp_u.clone();
+    let mut exp_v_next = exp_v.clone();
+
+    let w = domain.width;
+    let h = domain.height;
+    let du = d_u * inv_dx2;
+    let dv = d_v * inv_dx2;
+    const ROUNDS: usize = 5;
+    const STEPS_PER_ROUND: usize = 8;
+    // Implicit ADI must be >= 3x faster than CFL-limited explicit substeps
+    // (implicit / explicit <= 1 / 3).
+    const MAX_RATIO: f64 = 1.0 / 3.0;
+
+    let measurement = simbiguity_core::timing::measure_interleaved_ratio(
+        ROUNDS,
+        || {
+            for _ in 0..STEPS_PER_ROUND {
+                implicit_pat.step_dt(dt).expect("implicit step");
+            }
+        },
+        || {
+            for _ in 0..STEPS_PER_ROUND {
+                for _ in 0..substeps {
+                    for y in 0..h {
+                        let row = y * w;
+                        let row_up = (if y == 0 { h - 1 } else { y - 1 }) * w;
+                        let row_dn = (if y + 1 == h { 0 } else { y + 1 }) * w;
+                        for x in 0..w {
+                            let xl = if x == 0 { w - 1 } else { x - 1 };
+                            let xr = if x + 1 == w { 0 } else { x + 1 };
+                            let i = row + x;
+                            let uc = exp_u[i];
+                            let vc = exp_v[i];
+                            let lap_u = du
+                                * (exp_u[row + xl]
+                                    + exp_u[row + xr]
+                                    + exp_u[row_up + x]
+                                    + exp_u[row_dn + x]
+                                    - 4.0 * uc);
+                            let lap_v = dv
+                                * (exp_v[row + xl]
+                                    + exp_v[row + xr]
+                                    + exp_v[row_up + x]
+                                    + exp_v[row_dn + x]
+                                    - 4.0 * vc);
+                            let (ru, rv) = model.react(uc, vc);
+                            exp_u_next[i] = uc + sub_dt * (ru + lap_u);
+                            exp_v_next[i] = vc + sub_dt * (rv + lap_v);
+                        }
+                    }
+                    core::mem::swap(&mut exp_u, &mut exp_u_next);
+                    core::mem::swap(&mut exp_v, &mut exp_v_next);
+                }
+            }
+        },
+    );
+
+    // Matched accuracy against explicit reference trajectory after all rounds.
+    let max_u_err = implicit_pat
+        .u_field()
+        .iter()
+        .zip(&exp_u)
+        .map(|(a, b)| (a - b).abs())
+        .fold(0.0_f64, f64::max);
+    let max_v_err = implicit_pat
+        .v_field()
+        .iter()
+        .zip(&exp_v)
+        .map(|(a, b)| (a - b).abs())
+        .fold(0.0_f64, f64::max);
+    assert!(
+        max_u_err < 0.05 && max_v_err < 0.05,
+        "implicit ADI diverged from explicit reference: max_u_err={max_u_err:.4}, max_v_err={max_v_err:.4}"
+    );
+
+    if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+        &measurement,
+        MAX_RATIO,
+        cfg!(not(coverage)),
+        "morphogenesis_step_speedup_implicit",
+    ) {
+        panic!("{msg}");
+    }
+}

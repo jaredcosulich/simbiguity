@@ -34,6 +34,7 @@ extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+pub mod cg;
 pub mod fft;
 pub mod float;
 pub mod linsolve;
@@ -43,6 +44,7 @@ pub mod simd;
 pub mod sparse;
 pub mod vec;
 
+pub use cg::{conjugate_gradient, conjugate_gradient_with_scratch, CgScratch, SolveStats};
 pub use fft::{fft2d, fft_in_place, ifft2d, ifft_in_place, Complex, FftError, FftPlan};
 pub use float::{clamp_f32, clamp_f64};
 pub use linsolve::{lu_solve, Lu, SolveError};

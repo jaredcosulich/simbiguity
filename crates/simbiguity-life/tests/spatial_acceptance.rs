@@ -479,3 +479,79 @@ fn garden_spatial_match_and_validation_errors() {
     assert!(sp.set_habitat(vec![]).is_err());
     assert!(sp.set_stochastic(-0.1, 1).is_err());
 }
+
+/// Stiff spatial diffusion far above the explicit CFL limit (`4*D*dt/dx² >> 1`)
+/// runs in a single conservative ADI pass per step, stays non-negative, keeps
+/// zero density inside barriers and predator refuges, conserves total mass to
+/// `<= 1e-12`, and agrees closely with fine explicit substeps.
+#[test]
+fn stiff_implicit_adi_diffusion_conserves_mass_and_beats_explicit_cfl() {
+    let grid = HabitatGrid::new(24, 20, 0.25).unwrap();
+    let mut habitat = Vec::with_capacity(grid.len());
+    for iz in 0..grid.nz {
+        for ix in 0..grid.nx {
+            if ix == 11 && iz > 3 && iz < 16 {
+                habitat.push(HabitatCell::barrier());
+            } else {
+                habitat.push(HabitatCell::new(1.0, 1.0 + 0.25 * ((ix + iz) % 2) as f64).unwrap());
+            }
+        }
+    }
+    let species = vec![
+        SpeciesConfig::prey(2.0, 0.0, 0.0),
+        SpeciesConfig::predator(1.5, 0.0, 0.0),
+    ];
+    let mut stiff = SpatialPopulations::with_dynamics(
+        grid,
+        habitat.clone(),
+        species.clone(),
+        LocalDynamics::DiffusionOnly,
+    )
+    .unwrap();
+    let mut fine =
+        SpatialPopulations::with_dynamics(grid, habitat, species, LocalDynamics::DiffusionOnly)
+            .unwrap();
+
+    stiff.release_patch(1.5, 2.0, 1.0, 0, 80.0).unwrap();
+    stiff.release_patch(4.5, 3.0, 1.0, 1, 50.0).unwrap();
+    stiff.add_refuge(&[(4, 4), (4, 5), (5, 4), (5, 5)]);
+
+    fine.release_patch(1.5, 2.0, 1.0, 0, 80.0).unwrap();
+    fine.release_patch(4.5, 3.0, 1.0, 1, 50.0).unwrap();
+    fine.add_refuge(&[(4, 4), (4, 5), (5, 4), (5, 5)]);
+
+    let prey0 = stiff.total(0);
+    let pred0 = stiff.total(1);
+
+    // Explicit CFL for D=2.0, dx=0.25 is 0.75 / 128 ≈ 0.00586.
+    // Step stiff ADI at dt = 0.05 (8.5× above explicit CFL) vs fine explicit dt = 0.0025.
+    for _ in 0..10 {
+        stiff.try_step(Seconds(0.05)).unwrap();
+        for _ in 0..20 {
+            fine.try_step(Seconds(0.0025)).unwrap();
+        }
+    }
+
+    assert!((stiff.total(0) - prey0).abs() / prey0 <= 1e-12);
+    assert!((stiff.total(1) - pred0).abs() / pred0 <= 1e-12);
+
+    let stiff_prey = stiff.species_slice(0).unwrap();
+    let fine_prey = fine.species_slice(0).unwrap();
+    let stiff_pred = stiff.species_slice(1).unwrap();
+    assert!(stiff_prey.iter().all(|&v| v.is_finite() && v >= 0.0));
+    assert!(stiff_pred.iter().all(|&v| v.is_finite() && v >= 0.0));
+    // Zero leakage into barrier cells and predator refuge cells.
+    assert_eq!(stiff_prey[8 * grid.nx + 11], 0.0);
+    assert_eq!(stiff_pred[4 * grid.nx + 4], 0.0);
+
+    let peak = fine_prey.iter().copied().fold(0.0_f64, f64::max);
+    let max_diff = stiff_prey
+        .iter()
+        .zip(fine_prey)
+        .map(|(a, b)| (a - b).abs())
+        .fold(0.0_f64, f64::max);
+    assert!(
+        max_diff / peak < 0.08,
+        "stiff ADI drifted too far from fine reference: max_diff={max_diff:.4}, peak={peak:.4}"
+    );
+}

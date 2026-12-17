@@ -92,9 +92,11 @@ extern crate alloc;
 extern crate std;
 
 pub mod error;
+mod laws;
 pub mod materials;
 pub mod network;
 pub mod scenes;
+mod solver;
 
 pub use error::ThermalError;
 pub use network::{

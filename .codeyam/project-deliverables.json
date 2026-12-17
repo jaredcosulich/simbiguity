@@ -37785,6 +37785,143 @@
       "reviewReason": "Test asserts parity_flip <= 0.18 instead of pinning <= 0.03 (only checking parity_ok == (parity_flip <= 0.03)); justified because this acceptance check is advisory and CPU render_live in crates/simbiguity-reference/src/render/{shade,indirect}.rs omits WebGL2 Look::realistic() SSAO, contact shadows, PCF soft shadows, bloom, vignetting, and per-texel texture sampling (making <= 0.03 impossible on real WebGL2 demos), while the real headless-Chromium capture and 0.03 advisory comparison are delivered at xtask/src/realism_tests.rs:1835-1877.",
       "reviewReasonJudgment": "justified",
       "unkeptReason": "not-a-requirement"
+    },
+    {
+      "id": "plan-1-33e0-sparse-factorisation",
+      "text": "1. Sparse factorisation",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T17:15:06.266084151+00:00",
+      "resolvedInFeature": "perf -- Faster solvers: sparse factorisation, implicit diffusion and multigrid-preconditioned CG where engines still use slow methods",
+      "planSlug": null,
+      "note": "Thermal network now uses cached SparseLu with SymbolicLu reuse and numeric refactor in crates/simbiguity-thermal/src/solver.rs (verified by sparse_lu_matches_dense <= 1e-10); simbiguity-circuits already defaulted to SolverKind::Auto (N >= 64 -> cached SparseLu + SymbolicLu + refactor in crates/simbiguity-circuits/src/mna.rs:945-1046) and ladder_1000_dc now exercises default Circuit::new() passing in <= 10 ms.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--faster-solvers-sparse-factorisation-implicit-diffusion-and-multigrid-preconditioned-cg-where-engines-still-use"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-thermal/src/solver.rs:74",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "solver::tests::sparse_lu_matches_dense"
+        },
+        {
+          "kind": "test",
+          "value": "ladder_1000_dc"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-thermal/src/solver.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-circuits/tests/large.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-33e0-implicit-diffusion",
+      "text": "2. Implicit diffusion",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T17:16:05.863963013+00:00",
+      "resolvedInFeature": "perf -- Faster solvers: sparse factorisation, implicit diffusion and multigrid-preconditioned CG where engines still use slow methods",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-morphogenesis/src/stepper.rs:46)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--faster-solvers-sparse-factorisation-implicit-diffusion-and-multigrid-preconditioned-cg-where-engines-still-use"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-morphogenesis/src/stepper.rs:46"
+    },
+    {
+      "id": "plan-3-33e0-multigrid-preconditioned-cg",
+      "text": "3. Multigrid-preconditioned CG",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T16:56:22.825894784+00:00",
+      "resolvedInFeature": "perf -- Faster solvers: sparse factorisation, implicit diffusion and multigrid-preconditioned CG where engines still use slow methods",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-wind/src/mass_consistent/poisson.rs:94)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--faster-solvers-sparse-factorisation-implicit-diffusion-and-multigrid-preconditioned-cg-where-engines-still-use"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-wind/src/mass_consistent/poisson.rs:94"
+    },
+    {
+      "id": "plan-file-33e0-crates-simbiguity-math-src",
+      "text": "New file `crates/simbiguity-math/src/sparse_lu.rs` exists",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-17T17:16:14.298779199+00:00",
+      "resolvedInFeature": "perf -- Faster solvers: sparse factorisation, implicit diffusion and multigrid-preconditioned CG where engines still use slow methods",
+      "planSlug": null,
+      "note": "SparseMatrix, SymbolicLu, and SparseLu (with symbolic analysis and numeric refactorisation) already existed in crates/simbiguity-math/src/sparse.rs and were already re-exported from crates/simbiguity-math/src/lib.rs before this plan; simbiguity-thermal and simbiguity-circuits consume simbiguity_math::sparse directly instead of duplicating a second sparse_lu.rs file.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--faster-solvers-sparse-factorisation-implicit-diffusion-and-multigrid-preconditioned-cg-where-engines-still-use"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-thermal/src/solver.rs:7",
+      "unkeptReason": "not-needed"
+    },
+    {
+      "id": "plan-value-33e0-sparse-lu-matches-dense",
+      "text": "Test `sparse_lu_matches_dense` pins 0 ± 0.0000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T16:56:22.825894784+00:00",
+      "resolvedInFeature": "perf -- Faster solvers: sparse factorisation, implicit diffusion and multigrid-preconditioned CG where engines still use slow methods",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-thermal/src/solver.rs:404)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--faster-solvers-sparse-factorisation-implicit-diffusion-and-multigrid-preconditioned-cg-where-engines-still-use",
+        "test": "sparse_lu_matches_dense"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-thermal/src/solver.rs:404"
+    },
+    {
+      "id": "plan-value-33e0-ladder-1000-dc",
+      "text": "Test `ladder_1000_dc` pins ≤ 10",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T16:56:22.825894784+00:00",
+      "resolvedInFeature": "perf -- Faster solvers: sparse factorisation, implicit diffusion and multigrid-preconditioned CG where engines still use slow methods",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-circuits/tests/large.rs:146)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--faster-solvers-sparse-factorisation-implicit-diffusion-and-multigrid-preconditioned-cg-where-engines-still-use",
+        "test": "ladder_1000_dc"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-circuits/tests/large.rs:179"
+    },
+    {
+      "id": "plan-value-33e0-morphogenesis-step-speedup",
+      "text": "Test `morphogenesis_step_speedup_implicit` pins ≥ 3",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T16:56:22.825894784+00:00",
+      "resolvedInFeature": "perf -- Faster solvers: sparse factorisation, implicit diffusion and multigrid-preconditioned CG where engines still use slow methods",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-morphogenesis/tests/acceptance.rs:227)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--faster-solvers-sparse-factorisation-implicit-diffusion-and-multigrid-preconditioned-cg-where-engines-still-use",
+        "test": "morphogenesis_step_speedup_implicit"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-morphogenesis/tests/acceptance.rs:315"
     }
   ]
 }

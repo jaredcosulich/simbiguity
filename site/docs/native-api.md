@@ -102,7 +102,7 @@ int main(void) {
         return 1;
     }
 
-    printf("%" PRIu64 "\n", wind_fingerprint(h)); /* 6150647478997732096 */
+    printf("%" PRIu64 "\n", wind_fingerprint(h)); /* 4816072482693169175 */
     wind_free(h);
     return 0;
 }
@@ -231,6 +231,6 @@ All simbiguity engines use fixed timesteps and explicitly seeded deterministic
 arithmetic with no hidden clock or OS randomness. Given the same inputs, a
 native library produces the **same bit-exact simulation state and 64-bit
 fingerprint** as the `.wasm` module in the browser — for example, the Wind
-Over Ridge preset advanced by `1.0` second yields `6150647478997732096` in
+Over Ridge preset advanced by `1.0` second yields `4816072482693169175` in
 both `site/examples/native-c/wind_fingerprint.c` and
 `site/integration/wind-wasm.test.js`.

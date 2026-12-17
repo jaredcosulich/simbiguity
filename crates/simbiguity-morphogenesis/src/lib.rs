@@ -72,6 +72,7 @@ pub mod presets;
 mod seeding;
 pub mod stability;
 mod stepper;
+mod stepper_scalar;
 mod tridiag;
 
 pub use domain::{Domain, DomainKind};

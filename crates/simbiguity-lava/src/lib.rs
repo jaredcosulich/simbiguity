@@ -60,14 +60,15 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
-use simbiguity_math::Vec2;
 
 pub mod bingham;
 pub mod cooling;
 pub mod error;
 mod params;
+mod queries;
 pub mod rheology;
 mod solver;
+mod solver_flux;
 mod state;
 
 pub use bingham::{
@@ -322,68 +323,32 @@ impl LavaFlow {
         Ok(())
     }
 
-    /// Cheap bilinearly interpolated lava thickness in metres at world position
-    /// `(x, z)` (metres). Returns `0.0` on dry ground.
-    #[inline]
-    pub fn thickness_at(&self, x: f64, z: f64) -> f64 {
-        self.state
-            .sample_bilinear(&self.state.thickness, x, z)
-            .max(0.0)
-    }
-
-    /// Cheap bilinearly interpolated lava core temperature in Kelvin at world
-    /// position `(x, z)` (metres).
-    #[inline]
-    pub fn temperature_at(&self, x: f64, z: f64) -> f64 {
-        self.state.sample_bilinear(&self.state.temperature, x, z)
-    }
-
-    /// Cheap bilinearly interpolated surface crust thickness in metres at world
-    /// position `(x, z)` (metres).
-    #[inline]
-    pub fn crust_at(&self, x: f64, z: f64) -> f64 {
-        self.state.sample_bilinear(&self.state.crust, x, z).max(0.0)
-    }
-
-    /// Bilinearly interpolated bed elevation in metres at `(x, z)`.
-    #[inline]
-    pub fn bed_at(&self, x: f64, z: f64) -> f64 {
-        self.state.sample_bilinear(&self.state.bed, x, z)
-    }
-
-    /// Bilinearly interpolated free-surface elevation (`bed + thickness`) in
-    /// metres at `(x, z)`.
-    #[inline]
-    pub fn surface_at(&self, x: f64, z: f64) -> f64 {
-        self.bed_at(x, z) + self.thickness_at(x, z)
-    }
-
-    /// Bilinearly interpolated depth-averaged horizontal velocity `(vx, vz)` in
-    /// m/s at world position `(x, z)`.
-    #[inline]
-    pub fn velocity_at(&self, x: f64, z: f64) -> Vec2 {
-        Vec2::new(
-            self.state.sample_bilinear(&self.state.vx, x, z),
-            self.state.sample_bilinear(&self.state.vz, x, z),
-        )
-    }
-
-    /// Total thermal power per unit area (W/m²) emitted at `(x, z)` (for
-    /// caller-side coupling to `simbiguity-thermal` without a crate dependency).
-    #[inline]
-    pub fn heat_flux_at(&self, x: f64, z: f64) -> f64 {
-        let h = self.thickness_at(x, z);
-        if h <= H_DRY {
-            return 0.0;
-        }
-        let temp = self.temperature_at(x, z);
-        let crust = self.crust_at(x, z);
-        total_heat_flux(temp, h, crust, &self.params)
-    }
-
     /// Convenience helper matching `step(Seconds(dt_s))`.
     pub fn advance(&mut self, dt_s: f64) {
         self.step(Seconds(dt_s));
+    }
+
+    /// Scalar reference twin of [`Simulation::step`], bit-identical to the
+    /// SIMD implementation for determinism tests and SIMD-vs-scalar benchmarks.
+    pub fn step_scalar(&mut self, dt: Seconds) {
+        self.step_impl::<false>(dt);
+    }
+
+    fn step_impl<const USE_SIMD: bool>(&mut self, dt: Seconds) {
+        let total_dt = dt.get();
+        if !(total_dt.is_finite() && total_dt > 0.0) {
+            self.state.substeps_last_step = 0;
+            return;
+        }
+        let mut remaining = total_dt;
+        let mut substeps = 0usize;
+        while remaining > 1.0e-12 && substeps < MAX_SUBSTEPS_PER_STEP {
+            let taken = self.substep_impl::<USE_SIMD>(remaining);
+            remaining -= taken;
+            substeps += 1;
+        }
+        self.state.time += total_dt - remaining.max(0.0);
+        self.state.substeps_last_step = substeps;
     }
 
     fn validate_vent(
@@ -427,20 +392,7 @@ impl Simulation for LavaFlow {
     type Input = LavaInput;
 
     fn step(&mut self, dt: Seconds) {
-        let total_dt = dt.get();
-        if !(total_dt.is_finite() && total_dt > 0.0) {
-            self.state.substeps_last_step = 0;
-            return;
-        }
-        let mut remaining = total_dt;
-        let mut substeps = 0usize;
-        while remaining > 1.0e-12 && substeps < MAX_SUBSTEPS_PER_STEP {
-            let taken = self.substep(remaining);
-            remaining -= taken;
-            substeps += 1;
-        }
-        self.state.time += total_dt - remaining.max(0.0);
-        self.state.substeps_last_step = substeps;
+        self.step_impl::<{ simbiguity_math::stencil::HAS_HW_SIMD }>(dt);
     }
 
     fn apply(&mut self, input: LavaInput) {

@@ -76,6 +76,7 @@ lib.rs: pub mod mat
 lib.rs: pub mod quat
 lib.rs: pub mod simd
 lib.rs: pub mod sparse
+lib.rs: pub mod stencil
 lib.rs: pub mod vec
 lib.rs: pub use cg::{conjugate_gradient, conjugate_gradient_with_scratch, CgScratch, SolveStats}
 lib.rs: pub use fft::{fft2d, fft_in_place, ifft2d, ifft_in_place, Complex, FftError, FftPlan}
@@ -85,6 +86,7 @@ lib.rs: pub use mat::{DenseMatrix, Mat4}
 lib.rs: pub use quat::Quat
 lib.rs: pub use simd::{F32x4, F64x2}
 lib.rs: pub use sparse::{SparseLu, SparseLuScratch, SparseMatrix, SymbolicLu}
+lib.rs: pub use stencil::{EdgeMode, Halo}
 lib.rs: pub use vec::{Vec2, Vec3}
 linsolve.rs: pub enum SolveError
 linsolve.rs: SolveError :: NotSquare
@@ -230,6 +232,53 @@ sparse.rs: struct SymbolicLu :: pub n: usize
 sparse.rs: struct SymbolicLu :: pub pinv: Vec<usize>
 sparse.rs: struct SymbolicLu :: pub p: Vec<usize>
 sparse.rs: impl SymbolicLu :: pub fn new(a: &SparseMatrix) -> Self
+stencil/advect.rs: pub fn gradient_2d(src: &[f64], grad_x: &mut [f64], grad_y: &mut [f64], width: usize, height: usize, inv_dx: f64, halo: Halo)
+stencil/advect.rs: pub fn gradient_2d_scalar(src: &[f64], grad_x: &mut [f64], grad_y: &mut [f64], width: usize, height: usize, inv_dx: f64, halo: Halo)
+stencil/advect.rs: pub fn upwind_grad_2d_x2(c: F64x2, l: F64x2, r: F64x2, u: F64x2, d: F64x2, vx: F64x2, vy: F64x2, inv_dx: F64x2) -> (F64x2, F64x2)
+stencil/advect.rs: pub fn upwind_advect_2d(src: &[f64], vx: &[f64], vy: &[f64], out: &mut [f64], width: usize, height: usize, dt: f64, inv_dx: f64, halo: Halo)
+stencil/advect.rs: pub fn upwind_advect_2d_scalar(src: &[f64], vx: &[f64], vy: &[f64], out: &mut [f64], width: usize, height: usize, dt: f64, inv_dx: f64, halo: Halo)
+stencil/advect.rs: pub fn upwind_advect_diffuse_2d(src: &[f64], vx: &[f64], vy: &[f64], out: &mut [f64], width: usize, height: usize, dt: f64, inv_dx: f64, diff_coeff: f64, halo: Halo)
+stencil/advect.rs: pub fn upwind_advect_diffuse_2d_scalar(src: &[f64], vx: &[f64], vy: &[f64], out: &mut [f64], width: usize, height: usize, dt: f64, inv_dx: f64, diff_coeff: f64, halo: Halo)
+stencil/laplacian.rs: pub fn laplacian_5pt(src: &[f64], out: &mut [f64], width: usize, height: usize, scale: f64, halo: Halo)
+stencil/laplacian.rs: pub fn laplacian_5pt_scalar(src: &[f64], out: &mut [f64], width: usize, height: usize, scale: f64, halo: Halo)
+stencil/laplacian.rs: pub fn laplacian_5pt_aniso(src: &[f64], out: &mut [f64], width: usize, height: usize, wx: f64, wy: f64, halo: Halo)
+stencil/laplacian.rs: pub fn laplacian_5pt_aniso_scalar(src: &[f64], out: &mut [f64], width: usize, height: usize, wx: f64, wy: f64, halo: Halo)
+stencil/laplacian.rs: pub fn step_diffusion_5pt(src: &[f64], out: &mut [f64], width: usize, height: usize, coeff: f64, halo: Halo)
+stencil/laplacian.rs: pub fn step_diffusion_5pt_scalar(src: &[f64], out: &mut [f64], width: usize, height: usize, coeff: f64, halo: Halo)
+stencil/laplacian.rs: pub fn weighted_5pt(src: &[f64], out: &mut [f64], width: usize, height: usize, w_center: f64, w_cardinal: f64, halo: Halo)
+stencil/laplacian.rs: pub fn weighted_5pt_scalar(src: &[f64], out: &mut [f64], width: usize, height: usize, w_center: f64, w_cardinal: f64, halo: Halo)
+stencil/laplacian.rs: pub fn stencil_9pt(src: &[f64], out: &mut [f64], width: usize, height: usize, w_center: f64, w_cardinal: f64, w_diag: f64, halo: Halo)
+stencil/laplacian.rs: pub fn stencil_9pt_scalar(src: &[f64], out: &mut [f64], width: usize, height: usize, w_center: f64, w_cardinal: f64, w_diag: f64, halo: Halo)
+stencil/laplacian.rs: pub fn laplacian_9pt(src: &[f64], out: &mut [f64], width: usize, height: usize, inv_dx2: f64, halo: Halo)
+stencil/laplacian.rs: pub fn laplacian_9pt_scalar(src: &[f64], out: &mut [f64], width: usize, height: usize, inv_dx2: f64, halo: Halo)
+stencil/ops.rs: pub fn max_d8_row_pair(top: &[f64], bot: &[f64], x_mode: EdgeMode) -> (f64, f64)
+stencil/ops.rs: pub fn max_d8_row_pair_scalar(top: &[f64], bot: &[f64], x_mode: EdgeMode) -> (f64, f64)
+stencil/ops.rs: pub fn cos_x2(x: F64x2) -> F64x2
+stencil/rows.rs: pub fn map_slice<FS, F1>(src: &[f64], dst: &mut [f64], mut simd_fn: FS, mut scalar_fn: F1) where FS: FnMut(F64x2) -> F64x2, F1: FnMut(f64) -> f64
+stencil/rows.rs: pub fn map_slice_scalar<F1>(src: &[f64], dst: &mut [f64], mut scalar_fn: F1) where F1: FnMut(f64) -> f64
+stencil/rows.rs: pub fn zip2_slice<FS, F1>(a: &[f64], b: &[f64], dst: &mut [f64], mut simd_fn: FS, mut scalar_fn: F1) where FS: FnMut(F64x2, F64x2) -> F64x2, F1: FnMut(f64, f64) -> f64
+stencil/rows.rs: pub fn zip2_slice_scalar<F1>(a: &[f64], b: &[f64], dst: &mut [f64], mut scalar_fn: F1) where F1: FnMut(f64, f64) -> f64
+stencil/rows.rs: pub fn zip3_slice<FS, F1>(a: &[f64], b: &[f64], c: &[f64], dst: &mut [f64], mut simd_fn: FS, mut scalar_fn: F1) where FS: FnMut(F64x2, F64x2, F64x2) -> F64x2, F1: FnMut(f64, f64, f64) -> f64
+stencil/rows.rs: pub fn zip3_slice_scalar<F1>(a: &[f64], b: &[f64], c: &[f64], dst: &mut [f64], mut scalar_fn: F1) where F1: FnMut(f64, f64, f64) -> f64
+stencil/rows.rs: pub fn for_each_stencil5_rows<FS, F1>(src: &[f64], out: &mut [f64], width: usize, height: usize, halo: Halo, mut simd_fn: FS, mut scalar_fn: F1) where FS: FnMut(F64x2, F64x2, F64x2, F64x2, F64x2) -> F64x2, F1: FnMut(f64, f64, f64, f64, f64) -> f64
+stencil/rows.rs: pub fn for_each_stencil5_rows_scalar<F1>(src: &[f64], out: &mut [f64], width: usize, height: usize, halo: Halo, mut scalar_fn: F1) where F1: FnMut(f64, f64, f64, f64, f64) -> f64
+stencil/zip_stencil.rs: pub fn for_each_zip2_stencil5_rows<FS, F1>(a: &[f64], b: &[f64], out_a: &mut [f64], out_b: &mut [f64], width: usize, height: usize, halo: Halo, mut simd_fn: FS, mut scalar_fn: F1) where FS: FnMut([F64x2; 5], [F64x2; 5]) -> (F64x2, F64x2), F1: FnMut([f64; 5], [f64; 5]) -> (f64, f64)
+stencil/zip_stencil.rs: pub fn for_each_zip2_stencil5_rows_scalar<F1>(a: &[f64], b: &[f64], out_a: &mut [f64], out_b: &mut [f64], width: usize, height: usize, halo: Halo, mut scalar_fn: F1) where F1: FnMut([f64; 5], [f64; 5]) -> (f64, f64)
+stencil.rs: pub use advect::{gradient_2d, gradient_2d_scalar, upwind_advect_2d, upwind_advect_2d_scalar, upwind_advect_diffuse_2d, upwind_advect_diffuse_2d_scalar, upwind_grad_2d_x2}
+stencil.rs: pub use laplacian::{laplacian_5pt, laplacian_5pt_aniso, laplacian_5pt_aniso_scalar, laplacian_5pt_scalar, laplacian_9pt, laplacian_9pt_scalar, stencil_9pt, stencil_9pt_scalar, step_diffusion_5pt, step_diffusion_5pt_scalar, weighted_5pt, weighted_5pt_scalar}
+stencil.rs: pub use ops::{cos_x2, max_d8_row_pair, max_d8_row_pair_scalar}
+stencil.rs: pub use rows::{for_each_stencil5_rows, for_each_stencil5_rows_scalar, map_slice, map_slice_scalar, zip2_slice, zip2_slice_scalar, zip3_slice, zip3_slice_scalar}
+stencil.rs: pub use zip_stencil::{for_each_zip2_stencil5_rows, for_each_zip2_stencil5_rows_scalar}
+stencil.rs: pub const HAS_HW_SIMD: bool = !cfg!(all(target_arch = "wasm32", not(target_feature = "simd128")))
+stencil.rs: pub enum EdgeMode
+stencil.rs: EdgeMode :: Clamp
+stencil.rs: EdgeMode :: Periodic
+stencil.rs: pub struct Halo
+stencil.rs: struct Halo :: pub x: EdgeMode
+stencil.rs: struct Halo :: pub y: EdgeMode
+stencil.rs: impl Halo :: pub const CLAMP: Self = Self
+stencil.rs: impl Halo :: pub const PERIODIC: Self = Self
+stencil.rs: impl Halo :: pub const fn new(x: EdgeMode, y: EdgeMode) -> Self
 vec.rs: pub struct Vec2
 vec.rs: struct Vec2 :: pub x: f64
 vec.rs: struct Vec2 :: pub y: f64

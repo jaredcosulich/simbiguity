@@ -5,7 +5,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
-use simbiguity_math::float;
+use simbiguity_math::{float, F64x2};
 
 use crate::domain::Domain;
 use crate::models::{check_non_negative, Model};
@@ -251,10 +251,27 @@ impl Pattern {
 
     pub(crate) fn refresh_state(&mut self) {
         let field = self.activator_field();
-        let mut min_v = f64::INFINITY;
-        let mut max_v = f64::NEG_INFINITY;
+        let n = field.len();
+        let mut min_v_vec = F64x2::splat(f64::INFINITY);
+        let mut max_v_vec = F64x2::splat(f64::NEG_INFINITY);
         let mut sum = 0.0_f64;
-        for &val in field {
+        let mut i = 0;
+        while i + 2 <= n {
+            let a = field[i];
+            let b = field[i + 1];
+            let v = F64x2::new(a, b);
+            min_v_vec = min_v_vec.min(v);
+            max_v_vec = max_v_vec.max(v);
+            sum += a;
+            sum += b;
+            i += 2;
+        }
+        let [mn0, mn1] = min_v_vec.to_array();
+        let [mx0, mx1] = max_v_vec.to_array();
+        let mut min_v = if mn0 < mn1 { mn0 } else { mn1 };
+        let mut max_v = if mx0 > mx1 { mx0 } else { mx1 };
+        if i < n {
+            let val = field[i];
             if val < min_v {
                 min_v = val;
             }

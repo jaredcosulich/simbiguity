@@ -2539,7 +2539,7 @@
   },
   {
     "description": "Clamps Conservatory garden populations strictly below EXTINCTION_THRESHOLD to exact zero.",
-    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
     "name": "absorb_garden_extinction",
     "tags": [
       "life",
@@ -2587,6 +2587,15 @@
     "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
   },
   {
+    "description": "Helper accumulate edge slopes with bedrock supporting steepest-descent D8 surface slope measurement for aeolian heightfields.",
+    "filePath": "crates/simbiguity-aeolian/src/slope.rs",
+    "name": "accumulate_edge_slopes_with_bedrock",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/slope.rs"
+  },
+  {
     "description": "Applies snowfall, steep-slope shedding, rain wetting, and clear-night hoarfrost deposition to a single SnowElement.",
     "filePath": "crates/simbiguity-snow/src/accumulate.rs",
     "name": "accumulate_element",
@@ -2607,7 +2616,7 @@
   },
   {
     "description": "Accumulates cardinal and diagonal maximum slope differences across an adjacent periodic row pair in L1 cache during flat-X aeolian dune stepping.",
-    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
     "name": "accumulate_row_pair_slope_periodic",
     "testFile": "crates/simbiguity-aeolian/tests/acceptance.rs"
   },
@@ -3437,6 +3446,33 @@
     "filePath": "crates/simbiguity-surf/src/tracers.rs",
     "name": "advect_tracer",
     "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Helper advect tracer cell supporting passive coastal tracer advection (aerated whitewater foam and Rhodamine WT rip-current dye) with positive-preserving upwind transport, diffusion, and exponential decay.",
+    "filePath": "crates/simbiguity-surf/src/tracers.rs",
+    "name": "advect_tracer_cell",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-surf/src/sim.rs"
+  },
+  {
+    "description": "Helper advect tracer pair simd supporting passive coastal tracer advection (aerated whitewater foam and Rhodamine WT rip-current dye) with positive-preserving upwind transport, diffusion, and exponential decay.",
+    "filePath": "crates/simbiguity-surf/src/tracers.rs",
+    "name": "advect_tracer_pair_simd",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-surf/src/sim.rs"
+  },
+  {
+    "description": "Scalar reference twin of advect_tracer.",
+    "filePath": "crates/simbiguity-surf/src/tracers.rs",
+    "name": "advect_tracer_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-surf/src/sim.rs"
   },
   {
     "description": "Wraps a verified aeolian WASM bridge into a high-level scene factory exposing SCENES and MATERIALS.",
@@ -4958,6 +4994,24 @@
     "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
+    "description": "Helper apply basal entrainment cell supporting savage-Hutter shallow granular flow structures, conservative flux-divergence update, basal snowpack entrainment, and substep entry points.",
+    "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
+    "name": "apply_basal_entrainment_cell",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
+  },
+  {
+    "description": "Helper apply boundary diffusion row supporting conservative finite-volume diffusion, habitat-gradient upwind advection, and seeded demographic noise.",
+    "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+    "name": "apply_boundary_diffusion_row",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-life/src/spatial.rs"
+  },
+  {
     "description": "Integrates glacier abrasion rates into a terrain Heightfield to carve a U-shaped trough.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/valley.rs",
     "name": "apply_carving_step",
@@ -4979,6 +5033,15 @@
     "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
     "name": "apply_conservative_update",
     "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
+  },
+  {
+    "description": "Helper apply conservative update scalar supporting savage-Hutter shallow granular flow structures, conservative flux-divergence update, basal snowpack entrainment, and substep entry points.",
+    "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
+    "name": "apply_conservative_update_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
   },
   {
     "description": "Position-based Coulomb static/kinetic friction against a stationary surface with outward unit normal `n` and normal separation `d_n` (single-pass).",
@@ -5015,9 +5078,18 @@
   },
   {
     "description": "Scales outgoing cell fluxes symmetrically across shared faces to preserve non-negative depth and exact mass conservation.",
-    "filePath": "crates/simbiguity-avalanche/src/flux.rs",
+    "filePath": "crates/simbiguity-avalanche/src/flux_limit.rs",
     "name": "apply_donor_positivity_scaling",
     "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
+  },
+  {
+    "description": "Scalar reference twin of apply_donor_positivity_scaling.",
+    "filePath": "crates/simbiguity-avalanche/src/flux_limit.rs",
+    "name": "apply_donor_positivity_scaling_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
   },
   {
     "description": "Applies drag forces (F = -c * v) to particles during the integration step",
@@ -5081,6 +5153,24 @@
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
   },
   {
+    "description": "Helper apply flat x splash closed supporting periodic and closed impact-splash (reptation) passes for flat-bedrock uniform-wind X-aligned transport.",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
+    "name": "apply_flat_x_splash_closed",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
+  },
+  {
+    "description": "Helper apply flat x splash periodic supporting periodic and closed impact-splash (reptation) passes for flat-bedrock uniform-wind X-aligned transport.",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
+    "name": "apply_flat_x_splash_periodic",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
+  },
+  {
     "description": "Computes and applies kinetic and static friction during a ground collision, correctly integrating exact stopping distance.",
     "filePath": "crates/simbiguity-physics/src/collide.rs",
     "name": "apply_friction_impulse",
@@ -5088,7 +5178,7 @@
   },
   {
     "description": "Applies one RK4 substep of three-species Conservatory garden dynamics per cell with refuge protection.",
-    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
     "name": "apply_garden_substep",
     "tags": [
       "life",
@@ -5116,6 +5206,15 @@
       "tonemap"
     ],
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
+  },
+  {
+    "description": "Helper apply heterogeneous diffusion supporting conservative finite-volume diffusion, habitat-gradient upwind advection, and seeded demographic noise.",
+    "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+    "name": "apply_heterogeneous_diffusion",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-life/src/spatial.rs"
   },
   {
     "description": "Configures warm IES drum-shade pendant and desk-lamp area lights with twilight window fill.",
@@ -5183,6 +5282,15 @@
     "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
+    "description": "Helper apply logistic substep scalar supporting local per-cell ODE reaction kernels and SIMD/scalar dispatch for spatial populations.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "name": "apply_logistic_substep_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-life/src/spatial.rs"
+  },
+  {
     "description": "Applies one RK4 substep of local Lotka-Volterra dynamics per cell while suspending predation inside refuges.",
     "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
     "name": "apply_lv_substep",
@@ -5191,6 +5299,15 @@
       "spatial"
     ],
     "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
+  },
+  {
+    "description": "Helper apply lv substep scalar supporting local per-cell ODE reaction kernels and SIMD/scalar dispatch for spatial populations.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "name": "apply_lv_substep_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-life/src/spatial.rs"
   },
   {
     "description": "Applies semi-implicit Manning bed-friction damping to cell momentum (hu, hv) without ever reversing flow direction.",
@@ -5284,6 +5401,15 @@
     "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
+    "description": "Helper apply powder entrainment cell supporting coupled suspended powder-snow cloud advection, entrainment from the dense avalanche front, buoyant expansion, turbulent spreading, and particle settling.",
+    "filePath": "crates/simbiguity-avalanche/src/powder.rs",
+    "name": "apply_powder_entrainment_cell",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
+  },
+  {
     "description": "Applies the vertical-column Thomas tridiagonal preconditioner to a residual vector.",
     "filePath": "crates/simbiguity-wind/src/mass_consistent/pcg.rs",
     "name": "apply_precond",
@@ -5366,8 +5492,26 @@
     "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
+    "description": "Helper apply rm substep scalar supporting local per-cell ODE reaction kernels and SIMD/scalar dispatch for spatial populations.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "name": "apply_rm_substep_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-life/src/spatial.rs"
+  },
+  {
+    "description": "Interleaved 2×F64x2 RK4 fast path for uniform open-habitat grids without barriers or refuges. Hoists 1.0 / k once outside the loop and overlaps two independent divpd chains across every RK4 stage while matching.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+    "name": "apply_rm_uniform_simd",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-life/src/spatial.rs"
+  },
+  {
     "description": "Applies the 5-point periodic Werner impact-splash stencil to a single sand row and immediately runs the 1D +X shadow scan while the row is L1-resident.",
-    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
     "name": "apply_row_splash_and_shadow_pos_x_periodic",
     "testFile": "crates/simbiguity-aeolian/tests/acceptance.rs"
   },
@@ -5386,6 +5530,24 @@
       "dunes"
     ],
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "Helper apply splash edge supporting periodic and closed impact-splash (reptation) passes for flat-bedrock uniform-wind X-aligned transport.",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
+    "name": "apply_splash_edge",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
+  },
+  {
+    "description": "Helper apply splash row periodic simd supporting periodic and closed impact-splash (reptation) passes for flat-bedrock uniform-wind X-aligned transport.",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
+    "name": "apply_splash_row_periodic_simd",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
   },
   {
     "description": "Applies splash `s` to every grid face bordering a deep narrow-band `interior` cell, then re-imposes wall boundary conditions.",
@@ -5440,6 +5602,15 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "Helper apply transport deltas supporting werner (1995) cellular aeolian dune transport: general 2D stochastic slab hopping and boundary/index primitives.",
+    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "name": "apply_transport_deltas",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
+  },
+  {
     "description": "Applies one conservative finite-volume diffusion and upwind habitat-gradient advection substep across all species.",
     "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
     "name": "apply_transport_substep",
@@ -5465,6 +5636,15 @@
     "filePath": "crates/simbiguity-avalanche/src/voellmy.rs",
     "name": "apply_voellmy_friction",
     "testFile": "crates/simbiguity-avalanche/tests/unit.rs"
+  },
+  {
+    "description": "Two-lane SIMD apply_voellmy_friction, bit-identical per lane.",
+    "filePath": "crates/simbiguity-avalanche/src/voellmy.rs",
+    "name": "apply_voellmy_friction_x2",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/voellmy.rs"
   },
   {
     "description": "Configures volcanic twilight directional lighting and the dynamic incandescent point light for the lava scene.",
@@ -7870,12 +8050,6 @@
     "testFile": "crates/simbiguity-render/src/pathtrace.rs"
   },
   {
-    "description": "Computes four f64 reciprocals using a single division via 4-wide Montgomery batch inversion for Rosenzweig-MacArthur RK4 updates.",
-    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
-    "name": "batch_inv4",
-    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
-  },
-  {
     "description": "Computes depth-limited surf-zone wave energy dissipation rate using the Battjes-Janssen (1978) bore model.",
     "filePath": "crates/simbiguity-surf/src/breaking.rs",
     "name": "battjes_janssen_dissipation",
@@ -8017,6 +8191,24 @@
     "testFile": "xtask/src/bench_fixtures.rs"
   },
   {
+    "description": "Helper bench aeolian 256 supporting native SIMD-vs-scalar benchmark fixtures for the 10 grid simulation engines built on simbiguity_math::stencil and simbiguity_math::simd.",
+    "filePath": "xtask/src/stencil_bench.rs",
+    "name": "bench_aeolian_256",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "xtask/src/stencil_bench.rs"
+  },
+  {
+    "description": "Helper bench avalanche 128 supporting native SIMD-vs-scalar benchmark fixtures for the 10 grid simulation engines built on simbiguity_math::stencil and simbiguity_math::simd.",
+    "filePath": "xtask/src/stencil_bench.rs",
+    "name": "bench_avalanche_128",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "xtask/src/stencil_bench.rs"
+  },
+  {
     "description": "Benchmark scalar versus SIMD 64x64 cloth XPBD stepping throughput for site/bench.json",
     "filePath": "xtask/src/bench_fixtures.rs",
     "name": "bench_cloth_64x64",
@@ -8037,8 +8229,35 @@
     "testFile": "xtask/src/bench_fixtures.rs"
   },
   {
+    "description": "Helper bench glaciers 256 supporting native SIMD-vs-scalar benchmark fixtures for the 10 grid simulation engines built on simbiguity_math::stencil and simbiguity_math::simd.",
+    "filePath": "xtask/src/stencil_bench.rs",
+    "name": "bench_glaciers_256",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "xtask/src/stencil_bench.rs"
+  },
+  {
+    "description": "Helper bench hurricanes 256 supporting native SIMD-vs-scalar benchmark fixtures for the 10 grid simulation engines built on simbiguity_math::stencil and simbiguity_math::simd.",
+    "filePath": "xtask/src/stencil_bench.rs",
+    "name": "bench_hurricanes_256",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "xtask/src/stencil_bench.rs"
+  },
+  {
+    "description": "Helper bench ice 256 supporting native SIMD-vs-scalar benchmark fixtures for the 10 grid simulation engines built on simbiguity_math::stencil and simbiguity_math::simd.",
+    "filePath": "xtask/src/stencil_bench.rs",
+    "name": "bench_ice_256",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "xtask/src/stencil_bench.rs"
+  },
+  {
     "description": "Benchmark fixture runner for a ladder circuit",
-    "filePath": "xtask/src/bench_fixtures.rs",
+    "filePath": "xtask/src/circuit_bench.rs",
     "name": "bench_ladder",
     "untestabilityReason": {
       "justification": "This is part of the test harness itself, running benchmarks.",
@@ -8046,13 +8265,40 @@
     }
   },
   {
+    "description": "Helper bench lava 256 supporting native SIMD-vs-scalar benchmark fixtures for the 10 grid simulation engines built on simbiguity_math::stencil and simbiguity_math::simd.",
+    "filePath": "xtask/src/stencil_bench.rs",
+    "name": "bench_lava_256",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "xtask/src/stencil_bench.rs"
+  },
+  {
+    "description": "Helper bench life 256 supporting native SIMD-vs-scalar benchmark fixtures for the 10 grid simulation engines built on simbiguity_math::stencil and simbiguity_math::simd.",
+    "filePath": "xtask/src/stencil_bench.rs",
+    "name": "bench_life_256",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "xtask/src/stencil_bench.rs"
+  },
+  {
     "description": "Benchmark fixture runner for LU decomposition matrix solver",
-    "filePath": "xtask/src/bench_fixtures.rs",
+    "filePath": "xtask/src/circuit_bench.rs",
     "name": "bench_lu",
     "untestabilityReason": {
       "justification": "This is part of the test harness itself, running benchmarks.",
       "kind": "test-fixture"
     }
+  },
+  {
+    "description": "Helper bench morphogenesis 256 supporting native SIMD-vs-scalar benchmark fixtures for the 10 grid simulation engines built on simbiguity_math::stencil and simbiguity_math::simd.",
+    "filePath": "xtask/src/stencil_bench.rs",
+    "name": "bench_morphogenesis_256",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "xtask/src/stencil_bench.rs"
   },
   {
     "description": "Benchmark scalar versus SIMD 64-cubed 3D fluid Poisson solver throughput for site/bench.json",
@@ -8077,12 +8323,39 @@
     "testFile": "xtask/src/bench_fixtures.rs"
   },
   {
+    "description": "Helper bench surf 128 supporting native SIMD-vs-scalar benchmark fixtures for the 10 grid simulation engines built on simbiguity_math::stencil and simbiguity_math::simd.",
+    "filePath": "xtask/src/stencil_bench.rs",
+    "name": "bench_surf_128",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "xtask/src/stencil_bench.rs"
+  },
+  {
+    "description": "Helper bench wildfire 512 supporting native SIMD-vs-scalar benchmark fixtures for the 10 grid simulation engines built on simbiguity_math::stencil and simbiguity_math::simd.",
+    "filePath": "xtask/src/stencil_bench.rs",
+    "name": "bench_wildfire_512",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "xtask/src/stencil_bench.rs"
+  },
+  {
     "description": "Run a benchmark fixture with explicit warmup and measured iteration counts and return summary statistics",
     "filePath": "xtask/src/bench_fixtures.rs",
     "name": "bench_with_counts",
     "tags": [
       "benchmarks",
       "simd"
+    ],
+    "testFile": "xtask/src/bench_fixtures.rs"
+  },
+  {
+    "description": "Internal SIMD/scalar stencil kernel helper bench with setup in bench_fixtures.rs.",
+    "filePath": "xtask/src/bench_fixtures.rs",
+    "name": "bench_with_setup",
+    "tags": [
+      "simd-stencil"
     ],
     "testFile": "xtask/src/bench_fixtures.rs"
   },
@@ -11660,6 +11933,15 @@
       "snow"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Helper build geometric cdf supporting fast-path Werner slab transport for flat bedrock, zero obstacles, uniform u*, and cardinal X-aligned wind (wz == 0).",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x.rs",
+    "name": "build_geometric_cdf",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
   },
   {
     "description": "Builds the 3D PBR alpine terrain and glacier ice heightfield mesh with vertex normals and UVs.",
@@ -16676,6 +16958,15 @@
     "testFile": "xtask/src/release_tests.rs"
   },
   {
+    "description": "Helper checked grid len supporting shared deterministic 2D SIMD stencil kernels built on crate::simd::F64x2.  Provides row-slice, bounds-check-free kernels for the grid simulation engines:  - **Row-wise map / zip**: map_",
+    "filePath": "crates/simbiguity-math/src/stencil.rs",
+    "name": "checked_grid_len",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil.rs"
+  },
+  {
     "description": "Accepts a scene input only as a finite number inside its range, otherwise refuses it as the named bad parameter.",
     "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
     "name": "checked_in",
@@ -21066,7 +21357,7 @@
   },
   {
     "description": "Precomputes per-cell terrain slope cosine cos(theta) and bed-parallel gravity accelerations (gx, gz).",
-    "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
+    "filePath": "crates/simbiguity-avalanche/src/earth_pressure.rs",
     "name": "compute_bed_geometry",
     "testFile": "crates/simbiguity-avalanche/tests/unit.rs"
   },
@@ -21152,10 +21443,28 @@
     "testFile": "crates/simbiguity-render/src/taa/resolve.rs"
   },
   {
+    "description": "Helper compute donor alpha simd supporting symmetric donor-cell positivity flux limiting in SIMD (F64x2) and scalar forms.",
+    "filePath": "crates/simbiguity-avalanche/src/flux_limit.rs",
+    "name": "compute_donor_alpha_simd",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
+  },
+  {
     "description": "Evaluates local velocity divergence and Rankine active/passive earth-pressure coefficient K_earth across every grid cell.",
-    "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
+    "filePath": "crates/simbiguity-avalanche/src/earth_pressure.rs",
     "name": "compute_earth_pressure_field",
     "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
+  },
+  {
+    "description": "Helper compute earth pressure field scalar supporting rankine active/passive earth-pressure field, bed slope geometry, and CFL maximum wave speed computation in SIMD (F64x2) and scalar forms.",
+    "filePath": "crates/simbiguity-avalanche/src/earth_pressure.rs",
+    "name": "compute_earth_pressure_field_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
   },
   {
     "description": "Computes a deterministic 64-bit FNV-1a fingerprint over animal pose, leg joints, dust count, and camera target.",
@@ -21182,6 +21491,33 @@
       "material-calibration"
     ],
     "testFile": "xtask/src/fit_material.rs"
+  },
+  {
+    "description": "Helper compute flat x hops cdf row supporting fast-path Werner slab transport for flat bedrock, zero obstacles, uniform u*, and cardinal X-aligned wind (wz == 0).",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x.rs",
+    "name": "compute_flat_x_hops_cdf_row",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
+  },
+  {
+    "description": "Helper compute flat x hops general row supporting fast-path Werner slab transport for flat bedrock, zero obstacles, uniform u*, and cardinal X-aligned wind (wz == 0).",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x.rs",
+    "name": "compute_flat_x_hops_general_row",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
+  },
+  {
+    "description": "Helper compute flat x hops grid supporting fast-path Werner slab transport for flat bedrock, zero obstacles, uniform u*, and cardinal X-aligned wind (wz == 0).",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x.rs",
+    "name": "compute_flat_x_hops_grid",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
   },
   {
     "description": "Computes aerated whitewater foam intensity from water depth, local Froude number, hydraulic-jump depth gradient, and flow speed.",
@@ -21213,7 +21549,7 @@
   },
   {
     "description": "Computes central-difference terrain slope gradients (dh/dx, dh/dz) across the wildfire heightfield.",
-    "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+    "filePath": "crates/simbiguity-wildfire/src/mtt_stencil.rs",
     "name": "compute_gradients",
     "tags": [
       "wildfire",
@@ -21403,8 +21739,17 @@
     "testFile": "crates/simbiguity-texture/src/stats.rs"
   },
   {
+    "description": "Helper compute row hops cdf fast simd supporting l1-streaming periodic +X flat-bedrock transport pass using SIMD splash, exact shadow fast-skip, and fused D8 row-pair slope reduction.",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
+    "name": "compute_row_hops_cdf_fast_simd",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
+  },
+  {
     "description": "Computes periodic +X Werner stochastic slab hops for one row using a branchless geometric-CDF fast path when unshadowed with full sand cover.",
-    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
     "name": "compute_row_hops_pos_x_periodic",
     "testFile": "crates/simbiguity-aeolian/tests/acceptance.rs"
   },
@@ -21436,7 +21781,7 @@
   },
   {
     "description": "Computes the 15-degree leeward airflow shadow mask in O(nx*nz) via upwind-to-downwind scanline sweeps.",
-    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "filePath": "crates/simbiguity-aeolian/src/shadow.rs",
     "name": "compute_shadow_zone",
     "tags": [
       "aeolian"
@@ -21445,7 +21790,7 @@
   },
   {
     "description": "Fast 1D row scanline 15-degree shadow-zone sweep for cardinal X-aligned wind directions.",
-    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "filePath": "crates/simbiguity-aeolian/src/shadow.rs",
     "name": "compute_shadow_zone_cardinal_x",
     "tags": [
       "aeolian"
@@ -21454,7 +21799,7 @@
   },
   {
     "description": "Fast 1D shadow-zone sweep reading only sand depths when bedrock is flat and obstacles are absent.",
-    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "filePath": "crates/simbiguity-aeolian/src/shadow.rs",
     "name": "compute_shadow_zone_flat_x",
     "tags": [
       "aeolian"
@@ -21671,6 +22016,15 @@
     "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
   },
   {
+    "description": "Scalar reference twin of compute_x_fluxes.",
+    "filePath": "crates/simbiguity-avalanche/src/flux.rs",
+    "name": "compute_x_fluxes_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
+  },
+  {
     "description": "Computes the live Yoda -3/2 self-thinning log-log slope across closed-canopy thinning years.",
     "filePath": "crates/simbiguity-plants-wasm/src/forest_readouts.rs",
     "name": "compute_yoda_slope",
@@ -21686,6 +22040,15 @@
     "filePath": "crates/simbiguity-avalanche/src/flux.rs",
     "name": "compute_z_fluxes",
     "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
+  },
+  {
+    "description": "Scalar reference twin of compute_z_fluxes.",
+    "filePath": "crates/simbiguity-avalanche/src/flux.rs",
+    "name": "compute_z_fluxes_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
   },
   {
     "description": "Names and formats a scene driver's plotted number: paper temperature, light received or activity left.",
@@ -22296,6 +22659,15 @@
       "tonemap"
     ],
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
+  },
+  {
+    "description": "Two-lane deterministic cosine bit-identical to calling float::cos on each lane independently.",
+    "filePath": "crates/simbiguity-math/src/stencil/ops.rs",
+    "name": "cos_x2",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/ops.rs"
   },
   {
     "description": "Computes cosine of geocentric zenith angle from observer latitude, body equatorial coordinates, and apparent sidereal time.",
@@ -25415,6 +25787,15 @@
       "sia"
     ],
     "testFile": "crates/simbiguity-glaciers/src/tests.rs"
+  },
+  {
+    "description": "Two-lane SIMD deformational_diffusivity, bit-identical per lane.",
+    "filePath": "crates/simbiguity-glaciers/src/sia.rs",
+    "name": "deformational_diffusivity_x2",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-glaciers/src/glacier.rs"
   },
   {
     "description": "Computes depth-averaged Glen n=3 deformational velocity of an inclined ice slab.",
@@ -29213,6 +29594,15 @@
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
+    "description": "Helper earth pressure cell supporting rankine active/passive earth-pressure field, bed slope geometry, and CFL maximum wave speed computation in SIMD (F64x2) and scalar forms.",
+    "filePath": "crates/simbiguity-avalanche/src/earth_pressure.rs",
+    "name": "earth_pressure_cell",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
+  },
+  {
     "description": "A studio easel, adjustable for canvas height, with a canvas on primed linen",
     "filePath": "crates/simbiguity-props/src/furniture/easel.rs",
     "name": "easel",
@@ -29263,6 +29653,24 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/coords.rs"
+  },
+  {
+    "description": "Helper edge left supporting shared deterministic 2D SIMD stencil kernels built on crate::simd::F64x2.  Provides row-slice, bounds-check-free kernels for the grid simulation engines:  - **Row-wise map / zip**: map_slice, ",
+    "filePath": "crates/simbiguity-math/src/stencil.rs",
+    "name": "edge_left",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil.rs"
+  },
+  {
+    "description": "Helper edge right supporting shared deterministic 2D SIMD stencil kernels built on crate::simd::F64x2.  Provides row-slice, bounds-check-free kernels for the grid simulation engines:  - **Row-wise map / zip**: map_slice,",
+    "filePath": "crates/simbiguity-math/src/stencil.rs",
+    "name": "edge_right",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil.rs"
   },
   {
     "description": "Edge-wear mask (`0..=1`) driven by convex mesh mean curvature (`curvature > 0`, m⁻¹), `age_years`, `handling` (`0..=1`), and tileable noise at `(u, v)`. Flat or concave surfaces (`curvature <= 0`) return `0.0`.",
@@ -30705,6 +31113,15 @@
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
   },
   {
+    "description": "Helper eval coriolis cell supporting four-lane F32x4 SIMD and bit-identical scalar row evaluators for crate::Storm 2D output grids.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "name": "eval_coriolis_cell",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/storm.rs"
+  },
+  {
     "description": "Evaluates event-locked trial averaging and the empirical 1/sqrt(N) noise-shrinkage curve into a flat f64 buffer for the signals WASM bridge.",
     "filePath": "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs",
     "name": "eval_epochs",
@@ -30713,6 +31130,24 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
+    "description": "Helper eval equator cell supporting four-lane F32x4 SIMD and bit-identical scalar row evaluators for crate::Storm 2D output grids.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "name": "eval_equator_cell",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/storm.rs"
+  },
+  {
+    "description": "Helper eval face pair simd supporting 1D HLL numerical fluxes and steep deflection berm wall reflection in scalar and two-lane F64x2 SIMD forms.",
+    "filePath": "crates/simbiguity-avalanche/src/flux_hll.rs",
+    "name": "eval_face_pair_simd",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
   },
   {
     "description": "Evaluates the 10 Hz alpha + 50 Hz mains hum + white noise filter pipeline and Welch PSDs into a flat f64 buffer for the signals WASM bridge.",
@@ -30884,6 +31319,15 @@
       "shader-parity"
     ],
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
+  },
+  {
+    "description": "Helper eval surface cell supporting instantaneous asymmetric surf-zone surface elevation and swash-zone beach wetness updates.",
+    "filePath": "crates/simbiguity-surf/src/surface.rs",
+    "name": "eval_surface_cell",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-surf/src/sim.rs"
   },
   {
     "description": "Evaluates PLV, instantaneous phase differences, Welch coherence, and cross-correlation between two oscillations into a flat f64 buffer for the signals WASM bridge.",
@@ -32397,6 +32841,15 @@
     "testFile": "crates/simbiguity-lava/src/tests.rs"
   },
   {
+    "description": "Two-lane SIMD face_bingham_flux, bit-identical per lane.",
+    "filePath": "crates/simbiguity-lava/src/bingham.rs",
+    "name": "face_bingham_flux_x2",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-lava/src/solver.rs"
+  },
+  {
     "description": "The fluid cells on either side of a face, if any, for building the pressure system.",
     "filePath": "crates/simbiguity-fluids/src/poisson/project.rs",
     "name": "face_cells",
@@ -32417,7 +32870,7 @@
   },
   {
     "description": "Applies static Coulomb angle-of-repose locking, steep deflection-berm wall reflection, and uphill diffusion blocking before HLL flux evaluation.",
-    "filePath": "crates/simbiguity-avalanche/src/flux.rs",
+    "filePath": "crates/simbiguity-avalanche/src/flux_hll.rs",
     "name": "face_flux_with_berm_wall",
     "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
   },
@@ -32986,12 +33439,21 @@
   },
   {
     "description": "Evaluates deterministic single-iteration Newton-Raphson inverse square root in f32 for sub-2ms 256x256 grid steps.",
-    "filePath": "crates/simbiguity-hurricanes/src/rainbands.rs",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
     "name": "fast_inv_sqrt_f32",
     "tags": [
       "hurricanes"
     ],
     "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
+    "description": "Helper fast inv sqrt f32 x4 supporting four-lane F32x4 SIMD and bit-identical scalar row evaluators for crate::Storm 2D output grids.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "name": "fast_inv_sqrt_f32_x4",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/storm.rs"
   },
   {
     "description": "Computes the linear-theory dominant pattern wavelength 2*pi / k_peak for a Turing-unstable model.",
@@ -33302,8 +33764,17 @@
     "testFile": "site/js/table.test.js"
   },
   {
+    "description": "Populates cache[idx] on cache miss, reusing hint_cache whenever (fuel, moisture, wind, slope) match hint_idx bit-for-bit.",
+    "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+    "name": "fill_cell_cache_with_hint",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-wildfire/src/step.rs"
+  },
+  {
     "description": "Evaluates one branch-free grid row of winds, pressure, rain rate, and spiral cloud coverage for rotating cyclones.",
-    "filePath": "crates/simbiguity-hurricanes/src/rainbands.rs",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
     "name": "fill_coriolis_row",
     "tags": [
       "hurricanes"
@@ -33321,7 +33792,7 @@
   },
   {
     "description": "Evaluates one grid row of disorganized tropical cloud coverage and weak winds when Coriolis vanishes.",
-    "filePath": "crates/simbiguity-hurricanes/src/rainbands.rs",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
     "name": "fill_equator_row",
     "tags": [
       "hurricanes"
@@ -33420,12 +33891,30 @@
   },
   {
     "description": "Populates all six 2D Storm output grids from the radial LUT using trig-identity spiral evaluation.",
-    "filePath": "crates/simbiguity-hurricanes/src/rainbands.rs",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
     "name": "fill_storm_grids",
     "tags": [
       "hurricanes"
     ],
     "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
+    "description": "Helper fill storm grids impl supporting four-lane F32x4 SIMD and bit-identical scalar row evaluators for crate::Storm 2D output grids.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "name": "fill_storm_grids_impl",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/storm.rs"
+  },
+  {
+    "description": "Scalar reference twin of fill_storm_grids.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "name": "fill_storm_grids_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/storm.rs"
   },
   {
     "description": "Computes the linear sRGB Airy interference colour of a free-standing soap film under CIE D65 daylight.",
@@ -33982,6 +34471,15 @@
     "testFile": "crates/simbiguity-epidemics/src/network/tests.rs"
   },
   {
+    "description": "Helper finalize cell scalar supporting adaptive explicit finite-volume solver steps for crate::LavaFlow.",
+    "filePath": "crates/simbiguity-lava/src/solver.rs",
+    "name": "finalize_cell_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-lava/src/solver.rs"
+  },
+  {
     "description": "Normalizes a chart's 2D coordinates to its local origin and computes its world-space width and height.",
     "filePath": "crates/simbiguity-geometry/src/lightmap_uv.rs",
     "name": "finalize_chart",
@@ -34006,6 +34504,15 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
+    "description": "Helper finalize streaming wrap rows supporting l1-streaming periodic +X flat-bedrock transport pass using SIMD splash, exact shadow fast-skip, and fused D8 row-pair slope reduction.",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
+    "name": "finalize_streaming_wrap_rows",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
   },
   {
     "description": "Looks a material up by its stable id such as oak or cast-iron; unknown ids are an error, never a default.",
@@ -36927,6 +37434,24 @@
     }
   },
   {
+    "description": "Evaluates a 5-point stencil (center, left, right, up, down) over a row-major width × height grid with boundary policy halo.  Interior columns 1..(width - 1) are processed two cells at a time via simd_fn over.",
+    "filePath": "crates/simbiguity-math/src/stencil/rows.rs",
+    "name": "for_each_stencil5_rows",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/rows.rs"
+  },
+  {
+    "description": "Scalar reference twin of for_each_stencil5_rows.",
+    "filePath": "crates/simbiguity-math/src/stencil/rows.rs",
+    "name": "for_each_stencil5_rows_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/rows.rs"
+  },
+  {
     "description": "Iterates over every #[test] function in a Rust source file, passing its attributes, name, and body to a visitor.",
     "filePath": "repo-rules/src/timing_budget.rs",
     "name": "for_each_test_fn",
@@ -36935,6 +37460,24 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
+    "description": "Fused two-field 5-point stencil visitor over coupled width × height grids (a, b) -> (out_a, out_b) with boundary policy halo.  Keeps both fields' active three-row windows hot in L1 cache and evaluates interior column.",
+    "filePath": "crates/simbiguity-math/src/stencil/zip_stencil.rs",
+    "name": "for_each_zip2_stencil5_rows",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/zip_stencil.rs"
+  },
+  {
+    "description": "Scalar reference twin of for_each_zip2_stencil5_rows.",
+    "filePath": "crates/simbiguity-math/src/stencil/zip_stencil.rs",
+    "name": "for_each_zip2_stencil5_rows_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/zip_stencil.rs"
   },
   {
     "description": "Looks up the photograph-calibrated material record for a procedural Preset variant.",
@@ -39011,7 +39554,7 @@
   },
   {
     "description": "Evaluates local three-species Conservatory garden derivatives with optional predator-free refuge protection.",
-    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
     "name": "garden_deriv",
     "tags": [
       "life",
@@ -39031,7 +39574,7 @@
   },
   {
     "description": "Steps three-species Conservatory garden populations by one classic RK4 substep.",
-    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
     "name": "garden_rk4",
     "tags": [
       "life",
@@ -39980,6 +40523,24 @@
       "tonemap"
     ],
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
+  },
+  {
+    "description": "Central-difference 2D gradient (df/dx, df/dy) with cell spacing 1 / inv_dx.  Under EdgeMode::Clamp, boundary cells use one-sided differences with stride inv_dx and interior cells use centered differences with stride.",
+    "filePath": "crates/simbiguity-math/src/stencil/advect.rs",
+    "name": "gradient_2d",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/advect.rs"
+  },
+  {
+    "description": "Scalar reference twin of gradient_2d.",
+    "filePath": "crates/simbiguity-math/src/stencil/advect.rs",
+    "name": "gradient_2d_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/advect.rs"
   },
   {
     "description": "Computes the cyclonic gradient-wind balance root combining pressure gradient, Coriolis, and centrifugal forces.",
@@ -42402,9 +42963,18 @@
   },
   {
     "description": "Computes 1D HLL shallow granular numerical fluxes across a cell interface given left and right states and earth-pressure coefficients.",
-    "filePath": "crates/simbiguity-avalanche/src/flux.rs",
+    "filePath": "crates/simbiguity-avalanche/src/flux_hll.rs",
     "name": "hll_flux_1d",
     "testFile": "crates/simbiguity-avalanche/tests/unit.rs"
+  },
+  {
+    "description": "Two-lane SIMD hll_flux_1d, bit-identical per lane.",
+    "filePath": "crates/simbiguity-avalanche/src/flux_hll.rs",
+    "name": "hll_flux_1d_x2",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
   },
   {
     "description": "Computes branchless HLL shallow-water flux using precomputed left and right gravity-wave celerities.",
@@ -46247,6 +46817,60 @@
       "landscape"
     ],
     "testFile": "site/js/landscape-bridge.test.js"
+  },
+  {
+    "description": "5-point isotropic Laplacian (l + r + u + d - 4 * c) * scale across a width × height grid with boundary policy halo.",
+    "filePath": "crates/simbiguity-math/src/stencil/laplacian.rs",
+    "name": "laplacian_5pt",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/laplacian.rs"
+  },
+  {
+    "description": "Anisotropic difference-centered 5-point Laplacian wx * ((l - c) + (r - c)) + wy * ((u - c) + (d - c)).",
+    "filePath": "crates/simbiguity-math/src/stencil/laplacian.rs",
+    "name": "laplacian_5pt_aniso",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/laplacian.rs"
+  },
+  {
+    "description": "Scalar reference twin of laplacian_5pt_aniso.",
+    "filePath": "crates/simbiguity-math/src/stencil/laplacian.rs",
+    "name": "laplacian_5pt_aniso_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/laplacian.rs"
+  },
+  {
+    "description": "Scalar reference twin of laplacian_5pt.",
+    "filePath": "crates/simbiguity-math/src/stencil/laplacian.rs",
+    "name": "laplacian_5pt_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/laplacian.rs"
+  },
+  {
+    "description": "Isotropic 9-point Mehrstellen / Patra–Karttunen Laplacian: (4*(l + r + u + d) + (ul + ur + dl + dr) - 20*c) * (inv_dx2 / 6).",
+    "filePath": "crates/simbiguity-math/src/stencil/laplacian.rs",
+    "name": "laplacian_9pt",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/laplacian.rs"
+  },
+  {
+    "description": "Scalar reference twin of laplacian_9pt.",
+    "filePath": "crates/simbiguity-math/src/stencil/laplacian.rs",
+    "name": "laplacian_9pt_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/laplacian.rs"
   },
   {
     "description": "Returns the largest power of two less than or equal to n (minimum 2) for selecting Welch FFT segment sizes.",
@@ -51031,7 +51655,7 @@
   },
   {
     "description": "Steps two-species Lotka-Volterra prey and predator densities by one RK4 substep.",
-    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
     "name": "lv_rk4",
     "tags": [
       "life",
@@ -53029,6 +53653,24 @@
     "testFile": "crates/simbiguity-rhythms/src/jansen_rit.rs"
   },
   {
+    "description": "Maps src into dst two lanes at a time with F64x2, falling back to scalar_fn for a trailing odd element.",
+    "filePath": "crates/simbiguity-math/src/stencil/rows.rs",
+    "name": "map_slice",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/rows.rs"
+  },
+  {
+    "description": "Scalar reference twin of map_slice.",
+    "filePath": "crates/simbiguity-math/src/stencil/rows.rs",
+    "name": "map_slice_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/rows.rs"
+  },
+  {
     "description": "A `size × size` tile of Carrara marble tiles covering 1 m × 1 m, with domain-warped calcite veins and recessed mortar grout joints for parallax occlusion mapping. Vectorised two texels at a time via [`F64x2`].",
     "filePath": "crates/simbiguity-texture/src/stone.rs",
     "name": "marble",
@@ -53368,6 +54010,33 @@
     "testFile": "xtask/src/fit_material.rs"
   },
   {
+    "description": "Helper max d8 edges supporting d8 row-pair maximum slope reductions and deterministic two-lane SIMD cosine.",
+    "filePath": "crates/simbiguity-math/src/stencil/ops.rs",
+    "name": "max_d8_edges",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/ops.rs"
+  },
+  {
+    "description": "Computes the maximum cardinal (E, S) and diagonal (SE, SW) absolute height differences between two adjacent rows top and bot of equal length.  Covers columns 1..(len - 1) in F64x2 pairs and edges 0 / len - 1.",
+    "filePath": "crates/simbiguity-math/src/stencil/ops.rs",
+    "name": "max_d8_row_pair",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/ops.rs"
+  },
+  {
+    "description": "Scalar reference twin of max_d8_row_pair.",
+    "filePath": "crates/simbiguity-math/src/stencil/ops.rs",
+    "name": "max_d8_row_pair_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/ops.rs"
+  },
+  {
     "description": "Solves for the EOS-80 crossover salinity (~24.7 psu) where temperature of maximum density equals freezing point.",
     "filePath": "crates/simbiguity-ice/src/water.rs",
     "name": "max_density_freezing_crossover_psu",
@@ -53406,7 +54075,7 @@
   },
   {
     "description": "Computes the steepest D8 slope angle in degrees across a bedrock-plus-sand heightfield.",
-    "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
+    "filePath": "crates/simbiguity-aeolian/src/slope.rs",
     "name": "max_slope_deg",
     "tags": [
       "aeolian"
@@ -53415,12 +54084,21 @@
   },
   {
     "description": "Fast-path steepest D8 slope angle measurement for flat zero-bedrock dune heightfields.",
-    "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
+    "filePath": "crates/simbiguity-aeolian/src/slope.rs",
     "name": "max_slope_deg_flat",
     "tags": [
       "aeolian"
     ],
     "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Scalar reference twin of max_slope_deg_flat.",
+    "filePath": "crates/simbiguity-aeolian/src/slope.rs",
+    "name": "max_slope_deg_flat_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/slope.rs"
   },
   {
     "description": "Computes inverted-pendulum maximum walking speed sqrt(g * L)",
@@ -53433,9 +54111,18 @@
   },
   {
     "description": "Computes the maximum combined flow plus granular gravity wave speed across the grid for CFL substepping.",
-    "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
+    "filePath": "crates/simbiguity-avalanche/src/earth_pressure.rs",
     "name": "max_wave_speed",
     "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
+  },
+  {
+    "description": "Scalar reference twin of max_wave_speed.",
+    "filePath": "crates/simbiguity-avalanche/src/earth_pressure.rs",
+    "name": "max_wave_speed_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
   },
   {
     "description": "Reports whether a crate in one architectural Layer is permitted to depend on another Layer.",
@@ -63916,6 +64603,15 @@
     "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
   },
   {
+    "description": "Helper plunge factor for supporting wave breaking criteria, surf-similarity (Iribarren) breaker classification, McCowan depth-limited breaking, and Battjes–Janssen bore dissipation.",
+    "filePath": "crates/simbiguity-surf/src/breaking.rs",
+    "name": "plunge_factor_for",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-surf/src/sim.rs"
+  },
+  {
     "description": "Computes Phase-Locking Value |mean(exp(i(phi_a - phi_b)))| directly from two phase arrays.",
     "filePath": "crates/simbiguity-signals/src/sync.rs",
     "name": "plv_from_phases",
@@ -68282,8 +68978,17 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Helper rankine bounds supporting rankine active/passive earth-pressure field, bed slope geometry, and CFL maximum wave speed computation in SIMD (F64x2) and scalar forms.",
+    "filePath": "crates/simbiguity-avalanche/src/earth_pressure.rs",
+    "name": "rankine_bounds",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
+  },
+  {
     "description": "Computes the smooth Rankine active/passive earth-pressure coefficient K_act/pass from internal and basal friction angles and divergence.",
-    "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
+    "filePath": "crates/simbiguity-avalanche/src/earth_pressure.rs",
     "name": "rankine_earth_pressure",
     "testFile": "crates/simbiguity-avalanche/tests/unit.rs"
   },
@@ -69646,6 +70351,15 @@
     "testFile": "crates/simbiguity-evolution-wasm/src/tests.rs"
   },
   {
+    "description": "Helper record face flux supporting x- and Z-interface Bingham gravity-current face-flux evaluation in SIMD (F64x2) and bit-identical scalar forms for crate::LavaFlow.",
+    "filePath": "crates/simbiguity-lava/src/solver_flux.rs",
+    "name": "record_face_flux",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-lava/src/solver.rs"
+  },
+  {
     "description": "Records a dead or felled canopy tree into the bounded fallen-log history with a deterministic fall azimuth.",
     "filePath": "crates/simbiguity-plants/src/forest/dynamics.rs",
     "name": "record_fallen",
@@ -69731,6 +70445,15 @@
       "chemistry"
     ],
     "testFile": "crates/simbiguity-chemistry/src/catalog.rs"
+  },
+  {
+    "description": "Redistributes excess loose sand from idx proportionally across the count over-steepened neighbours in nbr_idx[..count], updating next_active.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche_cell.rs",
+    "name": "redistribute_excess",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/avalanche.rs"
   },
   {
     "description": "Redistributes dry surface snow from windward to leeward slopes above 4 m/s wind speed while strictly conserving total SWE.",
@@ -69901,6 +70624,15 @@
     "filePath": "crates/simbiguity-surf/src/dispersion.rs",
     "name": "refraction_coefficient",
     "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Helper refreeze cell scalar supporting free-drift velocity field and open-lead refreezing kernels for IcePack.",
+    "filePath": "crates/simbiguity-ice/src/pack_forcing.rs",
+    "name": "refreeze_cell_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-ice/src/pack.rs"
   },
   {
     "description": "Queries the WASM CausticPool depth-profile sweep and caches the curve points for plotting.",
@@ -70079,7 +70811,7 @@
   },
   {
     "description": "Slumps a single over-steepened cell toward its D8 neighbours while conserving loose sand.",
-    "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche_cell.rs",
     "name": "relax_cell",
     "tags": [
       "aeolian"
@@ -70097,12 +70829,21 @@
   },
   {
     "description": "Fast-path D8 angle-of-repose relaxation for interior cells using direct index offsets.",
-    "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche_cell.rs",
     "name": "relax_interior_cell",
     "tags": [
       "aeolian"
     ],
     "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Scans interior columns 1..(nx - 1) of row row two lanes at a time in F64x2, fast-rejecting stable pairs and calling relax_interior_cell only when a cell exceeds the angle of repose.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
+    "name": "relax_interior_row_simd",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/avalanche.rs"
   },
   {
     "description": "Runs deterministic spring-repulsion relaxation and normalization on ContactNetwork node coordinates.",
@@ -70121,6 +70862,24 @@
     "testFile": "crates/simbiguity-wildfire/tests/acceptance.rs"
   },
   {
+    "description": "Scalar reference twin of relax_neighbors.",
+    "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+    "name": "relax_neighbors_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-wildfire/src/step.rs"
+  },
+  {
+    "description": "Helper relax pair simd supporting finney (2002) minimum-travel-time (MTT) incremental grid propagation with elliptical wavelets, slope-aware surface distances, and wind-driven ember spotting.  References: - Finney, M. A.",
+    "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+    "name": "relax_pair_simd",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-wildfire/src/step.rs"
+  },
+  {
     "description": "Mass-conserving active-queue D8 avalanching enforcing the material angle of repose.",
     "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
     "name": "relax_repose",
@@ -70128,6 +70887,33 @@
       "aeolian"
     ],
     "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Helper relax repose impl supporting active-queue D8 angle-of-repose avalanching for aeolian heightfields.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
+    "name": "relax_repose_impl",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/avalanche.rs"
+  },
+  {
+    "description": "Scalar reference twin of relax_repose.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
+    "name": "relax_repose_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/avalanche.rs"
+  },
+  {
+    "description": "Helper relax single tail supporting finney (2002) minimum-travel-time (MTT) incremental grid propagation with elliptical wavelets, slope-aware surface distances, and wind-driven ember spotting.  References: - Finney, M. ",
+    "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+    "name": "relax_single_tail",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-wildfire/src/step.rs"
   },
   {
     "description": "Performs mass-conserving 8-neighbour talus slumping toward each exposed rock stratum's cited angle of repose.",
@@ -75864,6 +76650,15 @@
     "testFile": "crates/simbiguity-learn/src/linear_tests.rs"
   },
   {
+    "description": "Helper ridge cell scalar supporting thorndike/Hibler pressure-ridging kernels and scalar advection reference twin for IcePack.",
+    "filePath": "crates/simbiguity-ice/src/pack_ridge.rs",
+    "name": "ridge_cell_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-ice/src/pack.rs"
+  },
+  {
     "description": "Fits closed-form ridge regression through the origin solving (X^T X + lambda I) w = X^T y.",
     "filePath": "crates/simbiguity-learn/src/linear.rs",
     "name": "ridge_no_intercept",
@@ -75872,6 +76667,15 @@
       "linear"
     ],
     "testFile": "crates/simbiguity-learn/src/linear_tests.rs"
+  },
+  {
+    "description": "Helper ridge pair simd supporting thorndike/Hibler pressure-ridging kernels and scalar advection reference twin for IcePack.",
+    "filePath": "crates/simbiguity-ice/src/pack_ridge.rs",
+    "name": "ridge_pair_simd",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-ice/src/pack.rs"
   },
   {
     "description": "Multi-octave ridged fractal Brownian motion noise for arctic fjord mountain crests.",
@@ -76325,7 +77129,7 @@
   },
   {
     "description": "Shared fourth-order Runge-Kutta integrator for coupled two-species local ODE systems.",
-    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
     "name": "rk4_2d",
     "tags": [
       "life",
@@ -76364,14 +77168,41 @@
     "testFile": "crates/simbiguity-life/src/tests.rs"
   },
   {
+    "description": "Helper rm deriv x2 supporting scalar RK4 integrators for spatial local ODEs and an interleaved 2×F64x2 uniform-habitat Rosenzweig–MacArthur fast path.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+    "name": "rm_deriv_x2",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-life/src/spatial.rs"
+  },
+  {
     "description": "Steps two-species Rosenzweig-MacArthur densities with local carrying capacity and optional refuge protection.",
-    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
     "name": "rm_rk4",
     "tags": [
       "life",
       "spatial"
     ],
     "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
+  },
+  {
+    "description": "Helper rm rk4 pair x2 supporting scalar RK4 integrators for spatial local ODEs and an interleaved 2×F64x2 uniform-habitat Rosenzweig–MacArthur fast path.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+    "name": "rm_rk4_pair_x2",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-life/src/spatial.rs"
+  },
+  {
+    "description": "Helper rm rk4 quad x2 supporting scalar RK4 integrators for spatial local ODEs and an interleaved 2×F64x2 uniform-habitat Rosenzweig–MacArthur fast path.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+    "name": "rm_rk4_quad_x2",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-life/src/spatial.rs"
   },
   {
     "description": "Computes the root-mean-square magnitude of a slice of f64 values.",
@@ -76822,6 +77653,15 @@
       "xtask"
     ],
     "testFile": "xtask/src/browser_bench_tests.rs"
+  },
+  {
+    "description": "Helper row neighbors supporting shared deterministic 2D SIMD stencil kernels built on crate::simd::F64x2.  Provides row-slice, bounds-check-free kernels for the grid simulation engines:  - **Row-wise map / zip**: map_sli",
+    "filePath": "crates/simbiguity-math/src/stencil.rs",
+    "name": "row_neighbors",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil.rs"
   },
   {
     "description": "The flame readouts table rows: light, heat, colour temperature, burning rate, fuel left, burn-out time, smoke, flicker, lean, air speed and plume.",
@@ -78041,6 +78881,24 @@
     }
   },
   {
+    "description": "Runs a circuit or LU benchmark fixture if name matches.",
+    "filePath": "xtask/src/circuit_bench.rs",
+    "name": "run_single",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "xtask/src/bench_fixtures.rs"
+  },
+  {
+    "description": "Runs a single stencil-engine benchmark fixture if name matches one of the 10 grid-simulation SIMD/scalar pairs.",
+    "filePath": "xtask/src/stencil_bench.rs",
+    "name": "run_single",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "xtask/src/stencil_bench.rs"
+  },
+  {
     "description": "Maps an xtask subcommand Result into ExitCode::SUCCESS or prints a prefixed error and returns ExitCode::FAILURE.",
     "filePath": "xtask/src/main.rs",
     "name": "run_subcommand",
@@ -78294,6 +79152,15 @@
     "filePath": "crates/simbiguity-evolution/src/binomial.rs",
     "name": "sample_binv_prepared",
     "testFile": "crates/simbiguity-evolution/tests/acceptance.rs"
+  },
+  {
+    "description": "Helper sample bounces supporting l1-streaming periodic +X flat-bedrock transport pass using SIMD splash, exact shadow fast-skip, and fused D8 row-pair slope reduction.",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
+    "name": "sample_bounces",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
   },
   {
     "description": "Draws a Binomial(n, p) variate via Kachitvichyanukul & Schmeiser BTPE rejection sampling from precomputed parameters.",
@@ -78890,6 +79757,15 @@
     "testFile": "site/demos/neurons/chart-primitives.test.js"
   },
   {
+    "description": "Helper scale face scalar supporting symmetric donor-cell positivity flux limiting in SIMD (F64x2) and scalar forms.",
+    "filePath": "crates/simbiguity-avalanche/src/flux_limit.rs",
+    "name": "scale_face_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
+  },
+  {
     "description": "Returns a copy of a LightSource with its photometric intensity scaled by a live multiplier.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/bake.rs",
     "name": "scale_light_intensity",
@@ -78919,6 +79795,24 @@
     "filePath": "crates/simbiguity-fluids/src/multigrid/transfer.rs",
     "name": "scale_row",
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
+    "description": "Helper scale x fluxes simd supporting symmetric donor-cell positivity flux limiting in SIMD (F64x2) and scalar forms.",
+    "filePath": "crates/simbiguity-avalanche/src/flux_limit.rs",
+    "name": "scale_x_fluxes_simd",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
+  },
+  {
+    "description": "Helper scale z fluxes simd supporting symmetric donor-cell positivity flux limiting in SIMD (F64x2) and scalar forms.",
+    "filePath": "crates/simbiguity-avalanche/src/flux_limit.rs",
+    "name": "scale_z_fluxes_simd",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
   },
   {
     "description": "Bias rate, mass scale and impulse scale for one solver sweep: soft drift correction, or plain velocity rules in the relax pass.",
@@ -79540,7 +80434,7 @@
   },
   {
     "description": "Expands the active avalanche queue to include immediate D8 neighbours of modified cells.",
-    "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche_cell.rs",
     "name": "seed_active_queue",
     "tags": [
       "aeolian"
@@ -79625,7 +80519,7 @@
   },
   {
     "description": "Checks whether a 48-neighbor stencil ray crosses any non-burnable mineral-earth firebreak cell using supercover sampling.",
-    "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+    "filePath": "crates/simbiguity-wildfire/src/mtt_stencil.rs",
     "name": "segment_is_clear",
     "tags": [
       "wildfire",
@@ -82187,6 +83081,15 @@
       "sliding"
     ],
     "testFile": "crates/simbiguity-glaciers/src/tests.rs"
+  },
+  {
+    "description": "Two-lane SIMD sliding_diffusivity, bit-identical per lane.",
+    "filePath": "crates/simbiguity-glaciers/src/sliding.rs",
+    "name": "sliding_diffusivity_x2",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-glaciers/src/glacier.rs"
   },
   {
     "description": "tan of a surface's tilt from the light, capped at MAX_SLOPE for grazing surfaces.",
@@ -85273,6 +86176,24 @@
     "testFile": "crates/simbiguity-plants/src/forest/tests.rs"
   },
   {
+    "description": "General symmetric 9-point stencil w_center * c + w_cardinal * (l + r + u + d) + w_diag * (ul + ur + dl + dr).",
+    "filePath": "crates/simbiguity-math/src/stencil/laplacian.rs",
+    "name": "stencil_9pt",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/laplacian.rs"
+  },
+  {
+    "description": "Scalar reference twin of stencil_9pt.",
+    "filePath": "crates/simbiguity-math/src/stencil/laplacian.rs",
+    "name": "stencil_9pt_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/laplacian.rs"
+  },
+  {
     "description": "Advances one live animation step for the active scene.",
     "filePath": "site/demos/quakes/scene-controller.js",
     "name": "stepAnimationFrame",
@@ -85381,15 +86302,42 @@
   },
   {
     "description": "Updates mean water-level setup via depth-averaged mass continuity with gentle relaxation and open offshore clamping.",
-    "filePath": "crates/simbiguity-surf/src/circulation.rs",
+    "filePath": "crates/simbiguity-surf/src/continuity.rs",
     "name": "step_continuity_substep",
     "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Scalar reference twin of step_continuity_substep.",
+    "filePath": "crates/simbiguity-surf/src/continuity.rs",
+    "name": "step_continuity_substep_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-surf/src/sim.rs"
   },
   {
     "description": "Advances the dense granular core and basal snowpack by one CFL-safe explicit substep, returning entrained volume.",
     "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
     "name": "step_dense_substep",
     "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
+  },
+  {
+    "description": "Helper step dense substep impl supporting savage-Hutter shallow granular flow structures, conservative flux-divergence update, basal snowpack entrainment, and substep entry points.",
+    "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
+    "name": "step_dense_substep_impl",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
+  },
+  {
+    "description": "Scalar reference twin of step_dense_substep.",
+    "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
+    "name": "step_dense_substep_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
   },
   {
     "description": "Advances moisture content by one backward-Euler Newton step in Kirchhoff potential and returns conservative face fluxes.",
@@ -85401,6 +86349,24 @@
     "testFile": "crates/simbiguity-moisture/src/lib.rs"
   },
   {
+    "description": "Explicit 5-point diffusion step out = c + coeff * (l + r + u + d - 4 * c).  With Halo::CLAMP, replicate edges naturally produce exact zero-flux Neumann stencils ((l + r + u - 3*c) on edges, (l + u - 2*c) on corners).",
+    "filePath": "crates/simbiguity-math/src/stencil/laplacian.rs",
+    "name": "step_diffusion_5pt",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/laplacian.rs"
+  },
+  {
+    "description": "Scalar reference twin of step_diffusion_5pt.",
+    "filePath": "crates/simbiguity-math/src/stencil/laplacian.rs",
+    "name": "step_diffusion_5pt_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/laplacian.rs"
+  },
+  {
     "description": "Helper for step_explicit_euler",
     "filePath": "crates/simbiguity-physics/src/integrate.rs",
     "name": "step_explicit_euler",
@@ -85408,6 +86374,24 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Helper step flat x impl supporting fast-path Werner slab transport for flat bedrock, zero obstacles, uniform u*, and cardinal X-aligned wind (wz == 0).",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x.rs",
+    "name": "step_flat_x_impl",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
+  },
+  {
+    "description": "Runs the fused L1-streaming periodic +X transport, splash, shadow, and slope pass across all rows.",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
+    "name": "step_flat_x_streaming_periodic",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
   },
   {
     "description": "Steps rigid bodies with hands holding some of them: each grip is solved first in every biased sweep, then joints, then contacts, so stops and walls win over the hand.",
@@ -85458,16 +86442,61 @@
     "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
   },
   {
+    "description": "Helper step momentum cell supporting wave-averaged 2D shallow-water circulation solver (wave setup, setdown, longshore drift, and sandbar-gap rip currents).",
+    "filePath": "crates/simbiguity-surf/src/circulation.rs",
+    "name": "step_momentum_cell",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-surf/src/sim.rs"
+  },
+  {
+    "description": "Helper step momentum interior pair simd supporting wave-averaged 2D shallow-water circulation solver (wave setup, setdown, longshore drift, and sandbar-gap rip currents).",
+    "filePath": "crates/simbiguity-surf/src/circulation.rs",
+    "name": "step_momentum_interior_pair_simd",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-surf/src/sim.rs"
+  },
+  {
     "description": "Updates depth-averaged cross-shore and longshore velocities from setup gradients, radiation stress, eddy viscosity, and quadratic drag.",
     "filePath": "crates/simbiguity-surf/src/circulation.rs",
     "name": "step_momentum_substep",
     "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
+    "description": "Helper step plane with model supporting explicit finite-difference SIMD stepping kernels for flat periodic planes and conservative surfaces of revolution (cylinders and tapering tails).",
+    "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
+    "name": "step_plane_with_model",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs"
+  },
+  {
+    "description": "Helper step powder cell scalar supporting coupled suspended powder-snow cloud advection, entrainment from the dense avalanche front, buoyant expansion, turbulent spreading, and particle settling.",
+    "filePath": "crates/simbiguity-avalanche/src/powder.rs",
+    "name": "step_powder_cell_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
+  },
+  {
     "description": "Advances the coupled suspended powder-snow cloud via upwind advection, lateral diffusion, Froude-scaled entrainment, and settling.",
     "filePath": "crates/simbiguity-avalanche/src/powder.rs",
     "name": "step_powder_cloud",
     "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
+  },
+  {
+    "description": "Helper step powder interior row simd supporting coupled suspended powder-snow cloud advection, entrainment from the dense avalanche front, buoyant expansion, turbulent spreading, and particle settling.",
+    "filePath": "crates/simbiguity-avalanche/src/powder.rs",
+    "name": "step_powder_interior_row_simd",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
   },
   {
     "description": "Advances the predator in autonomous swooping pursuit or user-steered mode within stage bounds.",
@@ -85488,6 +86517,33 @@
       "spatial"
     ],
     "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
+  },
+  {
+    "description": "Helper step revolution cell scalar supporting explicit finite-difference SIMD stepping kernels for flat periodic planes and conservative surfaces of revolution (cylinders and tapering tails).",
+    "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
+    "name": "step_revolution_cell_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs"
+  },
+  {
+    "description": "Helper step revolution interior row simd supporting explicit finite-difference SIMD stepping kernels for flat periodic planes and conservative surfaces of revolution (cylinders and tapering tails).",
+    "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
+    "name": "step_revolution_interior_row_simd",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs"
+  },
+  {
+    "description": "Helper step revolution with model supporting explicit finite-difference SIMD stepping kernels for flat periodic planes and conservative surfaces of revolution (cylinders and tapering tails).",
+    "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
+    "name": "step_revolution_with_model",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs"
   },
   {
     "description": "Integrates rigid bodies forward by dt, updating positions, velocities, and applying impulses.",
@@ -85526,12 +86582,21 @@
   },
   {
     "description": "Fast-path Werner slab transport with fused splash gather for flat bedrock, uniform wind, and cardinal X flow.",
-    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x.rs",
     "name": "step_slab_transport_flat_x_uniform",
     "tags": [
       "aeolian"
     ],
     "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Scalar reference twin of step_slab_transport_flat_x_uniform.",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x.rs",
+    "name": "step_slab_transport_flat_x_uniform_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
   },
   {
     "description": "Advances living spray droplets, emits new droplets off foamy crests in gale winds (`≥ 10 m/s`), and writes instance offsets into `scene`.",
@@ -86003,6 +87068,15 @@
       "contact-sounds"
     ],
     "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
+    "description": "Helper store f32x4 to f64 supporting four-lane F32x4 SIMD and bit-identical scalar row evaluators for crate::Storm 2D output grids.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "name": "store_f32x4_to_f64",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-hurricanes/src/storm.rs"
   },
   {
     "description": "Cold fallback storing grazing or total-internal-reflection vertex pairs from refract_row into the row scratch buffers.",
@@ -91448,9 +92522,18 @@
   },
   {
     "description": "Evaluates the time-varying skewed wave elevation, swash runup, breaking curl fraction, and wet-sand inundation map.",
-    "filePath": "crates/simbiguity-surf/src/wave_field.rs",
+    "filePath": "crates/simbiguity-surf/src/surface.rs",
     "name": "update_instantaneous_surface",
     "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Scalar reference twin of update_instantaneous_surface.",
+    "filePath": "crates/simbiguity-surf/src/surface.rs",
+    "name": "update_instantaneous_surface_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-surf/src/sim.rs"
   },
   {
     "description": "Configures volumetric DensityVolume sea-smoke fog above open polar leads in sub-zero air.",
@@ -91527,6 +92610,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
+  },
+  {
+    "description": "Helper update surface row simd supporting instantaneous asymmetric surf-zone surface elevation and swash-zone beach wetness updates.",
+    "filePath": "crates/simbiguity-surf/src/surface.rs",
+    "name": "update_surface_row_simd",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-surf/src/sim.rs"
   },
   {
     "description": "Helper for update_view",
@@ -91989,6 +93081,69 @@
       "snow"
     ],
     "testFile": "crates/simbiguity-snow/src/tests.rs"
+  },
+  {
+    "description": "First-order explicit 2D upwind advection out = c - dt * (vx * dc/dx + vy * dc/dy) with boundary policy halo.",
+    "filePath": "crates/simbiguity-math/src/stencil/advect.rs",
+    "name": "upwind_advect_2d",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/advect.rs"
+  },
+  {
+    "description": "Scalar reference twin of upwind_advect_2d.",
+    "filePath": "crates/simbiguity-math/src/stencil/advect.rs",
+    "name": "upwind_advect_2d_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/advect.rs"
+  },
+  {
+    "description": "Fused first-order 2D upwind advection + 5-point diffusion: out = c - dt * (vx * dc/dx + vy * dc/dy) + diff_coeff * (l + r + u + d - 4 * c).  When diff_coeff == 0.0, omits the diffusion term completely so results.",
+    "filePath": "crates/simbiguity-math/src/stencil/advect.rs",
+    "name": "upwind_advect_diffuse_2d",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/advect.rs"
+  },
+  {
+    "description": "Scalar reference twin of upwind_advect_diffuse_2d.",
+    "filePath": "crates/simbiguity-math/src/stencil/advect.rs",
+    "name": "upwind_advect_diffuse_2d_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/advect.rs"
+  },
+  {
+    "description": "Helper upwind cell scalar supporting deterministic central-difference 2D gradient and first-order upwind advection kernels.",
+    "filePath": "crates/simbiguity-math/src/stencil/advect.rs",
+    "name": "upwind_cell_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/advect.rs"
+  },
+  {
+    "description": "Two-lane SIMD first-order upwind spatial derivatives (dc/dx, dc/dy) for velocity (vx, vy), bit-identical to branching if v >= 0 { (c - prev) * inv_dx } else { (next - c) * inv_dx }.",
+    "filePath": "crates/simbiguity-math/src/stencil/advect.rs",
+    "name": "upwind_grad_2d_x2",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/advect.rs"
+  },
+  {
+    "description": "Helper upwind slope boost supporting werner (1995) cellular aeolian dune transport: general 2D stochastic slab hopping and boundary/index primitives.",
+    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "name": "upwind_slope_boost",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
   },
   {
     "description": "Computes the V1 vertical-meridian boundary |v_max(u)| in millimetres for canvas plotting.",
@@ -94674,6 +95829,24 @@
       "rothermel"
     ],
     "testFile": "crates/simbiguity-wildfire/tests/acceptance.rs"
+  },
+  {
+    "description": "Symmetric weighted 5-point stencil w_center * c + w_cardinal * (l + r + u + d).",
+    "filePath": "crates/simbiguity-math/src/stencil/laplacian.rs",
+    "name": "weighted_5pt",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/laplacian.rs"
+  },
+  {
+    "description": "Scalar reference twin of weighted_5pt.",
+    "filePath": "crates/simbiguity-math/src/stencil/laplacian.rs",
+    "name": "weighted_5pt_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/laplacian.rs"
   },
   {
     "description": "Estimates one-sided power spectral density by Welch's method with a Hann window and 50% overlap.",
@@ -99843,6 +101016,24 @@
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
   },
   {
+    "description": "Helper write x boundary fluxes supporting grid-wide x- and z-interface HLL flux assembly for Savage-Hutter flow.",
+    "filePath": "crates/simbiguity-avalanche/src/flux.rs",
+    "name": "write_x_boundary_fluxes",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
+  },
+  {
+    "description": "Helper write z boundary fluxes supporting grid-wide x- and z-interface HLL flux assembly for Savage-Hutter flow.",
+    "filePath": "crates/simbiguity-avalanche/src/flux.rs",
+    "name": "write_z_boundary_fluxes",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
+  },
+  {
     "description": "A walnut writing box with a hinged lid",
     "filePath": "crates/simbiguity-props/src/clutter.rs",
     "name": "writing_box",
@@ -100168,6 +101359,51 @@
       "contact-sounds"
     ],
     "testFile": "crates/simbiguity-audio/src/modal.rs"
+  },
+  {
+    "description": "Zips two slices a and b into dst two lanes at a time with F64x2.",
+    "filePath": "crates/simbiguity-math/src/stencil/rows.rs",
+    "name": "zip2_slice",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/rows.rs"
+  },
+  {
+    "description": "Scalar reference twin of zip2_slice.",
+    "filePath": "crates/simbiguity-math/src/stencil/rows.rs",
+    "name": "zip2_slice_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/rows.rs"
+  },
+  {
+    "description": "Helper zip2 stencil5 interior row supporting fused two-field 5-point stencil row visitors for coupled reaction–diffusion systems.",
+    "filePath": "crates/simbiguity-math/src/stencil/zip_stencil.rs",
+    "name": "zip2_stencil5_interior_row",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/zip_stencil.rs"
+  },
+  {
+    "description": "Zips three slices a, b, and c into dst two lanes at a time with F64x2.",
+    "filePath": "crates/simbiguity-math/src/stencil/rows.rs",
+    "name": "zip3_slice",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/rows.rs"
+  },
+  {
+    "description": "Scalar reference twin of zip3_slice.",
+    "filePath": "crates/simbiguity-math/src/stencil/rows.rs",
+    "name": "zip3_slice_scalar",
+    "tags": [
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/rows.rs"
   },
   {
     "description": "Wraps raw scanline bytes in an uncompressed stored-DEFLATE zlib stream with Adler-32 trailer.",

@@ -21,6 +21,7 @@ mod dynamics;
 mod habitat;
 mod queries;
 mod reactions;
+mod reactions_rk4;
 mod transport;
 
 use alloc::vec;
@@ -38,7 +39,9 @@ pub use dynamics::{
 pub use habitat::{HabitatCell, HabitatGrid};
 
 use reactions::{apply_reaction_substep, step_reaction_only, SPATIAL_MAX_REACTION_DT};
-use transport::{apply_stochastic_substep, apply_transport_substep, FaceConductances};
+use transport::{
+    adi_sweep_strided, apply_stochastic_substep, apply_transport_substep, FaceConductances,
+};
 
 /// Explicit finite-volume CFL safety factor (`< 1.0` preserves positivity).
 const CFL_SAFETY: f64 = 0.75;
@@ -238,6 +241,16 @@ impl SpatialPopulations {
     /// Advances the spatial simulation by `dt`, returning an error if `dt` is
     /// negative or non-finite.
     pub fn try_step(&mut self, dt: Seconds) -> Result<(), LifeError> {
+        self.try_step_impl::<{ simbiguity_math::stencil::HAS_HW_SIMD }>(dt)
+    }
+
+    /// Scalar reference twin of [`SpatialPopulations::try_step`] that produces
+    /// bit-identical fields without SIMD stencil paths.
+    pub fn try_step_scalar(&mut self, dt: Seconds) -> Result<(), LifeError> {
+        self.try_step_impl::<false>(dt)
+    }
+
+    fn try_step_impl<const USE_SIMD: bool>(&mut self, dt: Seconds) -> Result<(), LifeError> {
         if !dt.0.is_finite() || dt.0 < 0.0 {
             return Err(LifeError::InvalidTimeStep);
         }
@@ -252,15 +265,16 @@ impl SpatialPopulations {
             .any(|s| s.diffusion > 0.0 || s.advection > 0.0);
 
         if !any_transport && self.state.stochastic_noise == 0.0 {
-            step_reaction_only(
+            step_reaction_only::<USE_SIMD>(
                 self.state.dynamics,
                 &mut self.state.densities,
                 &self.state.habitat,
                 &self.state.refuge,
+                self.faces.uniform_open_k,
                 dt.0,
             );
         } else {
-            self.step_reaction_diffusion(dt.0);
+            self.step_reaction_diffusion_impl::<USE_SIMD>(dt.0);
         }
 
         self.state.time += dt.0;
@@ -273,7 +287,7 @@ impl SpatialPopulations {
             .rebuild(self.state.grid, &self.state.habitat, &self.state.refuge);
     }
 
-    fn step_reaction_diffusion(&mut self, dt: f64) {
+    fn step_reaction_diffusion_impl<const USE_SIMD: bool>(&mut self, dt: f64) {
         let inv_dx = 1.0 / self.state.grid.cell_size;
         let inv_dx2 = inv_dx * inv_dx;
 
@@ -306,9 +320,9 @@ impl SpatialPopulations {
 
         for _ in 0..substeps {
             if needs_implicit {
-                self.apply_implicit_transport_substep(h, inv_dx2);
+                self.apply_implicit_transport_substep::<USE_SIMD>(h, inv_dx2);
             } else {
-                apply_transport_substep(
+                apply_transport_substep::<USE_SIMD>(
                     self.state.grid,
                     &self.state.species,
                     &self.state.habitat,
@@ -319,11 +333,12 @@ impl SpatialPopulations {
                     inv_dx2,
                 );
             }
-            apply_reaction_substep(
+            apply_reaction_substep::<USE_SIMD>(
                 self.state.dynamics,
                 &mut self.state.densities,
                 &self.state.habitat,
                 &self.state.refuge,
+                self.faces.uniform_open_k,
                 h,
             );
             if self.state.stochastic_noise > 0.0 {
@@ -340,7 +355,7 @@ impl SpatialPopulations {
         }
     }
 
-    fn apply_implicit_transport_substep(&mut self, h: f64, inv_dx2: f64) {
+    fn apply_implicit_transport_substep<const USE_SIMD: bool>(&mut self, h: f64, inv_dx2: f64) {
         let (nx, nz) = (self.state.grid.nx, self.state.grid.nz);
         for sp_idx in 0..self.state.species.len() {
             let sp = self.state.species[sp_idx];
@@ -349,7 +364,7 @@ impl SpatialPopulations {
                     diffusion: 0.0,
                     ..sp
                 }];
-                apply_transport_substep(
+                apply_transport_substep::<USE_SIMD>(
                     self.state.grid,
                     &adv_only,
                     &self.state.habitat,
@@ -396,50 +411,6 @@ impl SpatialPopulations {
                     );
                 }
             }
-        }
-    }
-}
-
-/// Conservative 1D Thomas sweep solving `(I - alpha * L_axis) u_next = u` along
-/// any strided grid axis using exact finite-volume face conductances.
-#[allow(clippy::too_many_arguments)]
-fn adi_sweep_strided(
-    lines: usize,
-    len: usize,
-    line_stride: usize,
-    elem_stride: usize,
-    f_line_stride: usize,
-    f_elem_stride: usize,
-    alpha: f64,
-    faces: &[f64],
-    field: &mut [f64],
-    c_prime: &mut [f64],
-) {
-    for l in 0..lines {
-        let base = l * line_stride;
-        let f_base = l * f_line_stride;
-        let mut prev_c = 0.0_f64;
-        let mut prev_u = 0.0_f64;
-        let mut prev_l = 0.0_f64;
-        for k in 0..len {
-            let c_r = if k + 1 < len {
-                alpha * faces[f_base + k * f_elem_stride]
-            } else {
-                0.0
-            };
-            let inv = 1.0 / (1.0 + prev_l + c_r + prev_l * prev_c);
-            prev_c = -c_r * inv;
-            c_prime[k] = prev_c;
-            let idx = base + k * elem_stride;
-            prev_u = (field[idx] + prev_l * prev_u) * inv;
-            field[idx] = prev_u;
-            prev_l = c_r;
-        }
-        let mut next_u = prev_u;
-        for k in (0..(len - 1)).rev() {
-            let idx = base + k * elem_stride;
-            next_u = field[idx] - c_prime[k] * next_u;
-            field[idx] = next_u;
         }
     }
 }
@@ -491,5 +462,44 @@ impl Snapshot for SpatialPopulations {
 
     fn restore(&mut self, snapshot: &SpatialPopulations) {
         *self = snapshot.clone();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies `SpatialPopulations::try_step_scalar` matches `try_step`
+    /// bit-for-bit across uniform open habitats, refuge cells, and barriers.
+    #[test]
+    fn try_step_scalar_matches_try_step_bit_for_bit() {
+        let grid = HabitatGrid::new(19, 15, 1.0).expect("grid");
+        let species = alloc::vec![
+            SpeciesConfig::prey(0.20, 0.0, 0.45),
+            SpeciesConfig::predator(0.20, 0.0, 0.25),
+        ];
+        for heterogeneous in [false, true] {
+            let mut habitat = alloc::vec![HabitatCell::uniform(1.0); grid.len()];
+            if heterogeneous {
+                habitat[0] = HabitatCell::barrier();
+                habitat[10] = HabitatCell::uniform(1.6);
+            }
+            let mut simd = SpatialPopulations::with_dynamics(
+                grid,
+                habitat,
+                species.clone(),
+                LocalDynamics::RosenzweigMacArthur(RosenzweigMacArthurParams::spirals()),
+            )
+            .expect("spatial");
+            if heterogeneous {
+                simd.add_refuge(&[(5, 5), (6, 5)]);
+            }
+            let mut scalar = simd.clone();
+            for _ in 0..4 {
+                simd.try_step(Seconds(1.0 / 30.0)).expect("simd");
+                scalar.try_step_scalar(Seconds(1.0 / 30.0)).expect("scalar");
+            }
+            assert_eq!(simd, scalar);
+        }
     }
 }

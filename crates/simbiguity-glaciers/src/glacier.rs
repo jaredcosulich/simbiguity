@@ -303,13 +303,14 @@ impl Glacier {
     pub fn step_years(&mut self, years: f64) {
         self.step(Seconds(years * SECONDS_PER_YEAR));
     }
-}
 
-impl Simulation for Glacier {
-    type State = GlacierState;
-    type Input = GlacierInput;
+    /// Scalar reference twin of [`Simulation::step`], bit-identical to the
+    /// SIMD implementation for determinism tests and SIMD-vs-scalar benchmarks.
+    pub fn step_scalar(&mut self, dt: Seconds) {
+        self.step_impl::<false>(dt);
+    }
 
-    fn step(&mut self, dt: Seconds) {
+    fn step_impl<const USE_SIMD: bool>(&mut self, dt: Seconds) {
         let total_dt = dt.get();
         if !(total_dt.is_finite() && total_dt > 0.0) {
             return;
@@ -317,7 +318,7 @@ impl Simulation for Glacier {
         let mut remaining = total_dt;
         let mut substeps = 0usize;
         while remaining > 1e-9 && substeps < MAX_SUBSTEPS_PER_STEP {
-            let took = self.run_substep(remaining);
+            let took = self.run_substep_impl::<USE_SIMD>(remaining);
             remaining -= took;
             substeps += 1;
             if took <= 0.0 {
@@ -326,7 +327,20 @@ impl Simulation for Glacier {
         }
         self.state.time_s += total_dt - remaining.max(0.0);
         self.state.substeps_last_step = substeps;
-        self.refresh_diagnostics();
+        if USE_SIMD {
+            self.refresh_diagnostics();
+        } else {
+            self.refresh_diagnostics_scalar();
+        }
+    }
+}
+
+impl Simulation for Glacier {
+    type State = GlacierState;
+    type Input = GlacierInput;
+
+    fn step(&mut self, dt: Seconds) {
+        self.step_impl::<{ simbiguity_math::stencil::HAS_HW_SIMD }>(dt);
     }
 
     fn apply(&mut self, input: Self::Input) {
@@ -399,6 +413,61 @@ impl Snapshot for Glacier {
                 .resize((self.state.width - 1) * self.state.height, 0.0);
             self.flux_z
                 .resize(self.state.width * (self.state.height - 1), 0.0);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use alloc::vec::Vec;
+
+    use super::*;
+
+    /// Verifies `Glacier::step_scalar` produces bit-identical thickness,
+    /// velocity, sliding, and abrasion fields to `Simulation::step`.
+    #[test]
+    fn step_scalar_matches_step_bit_for_bit() {
+        let (w, h) = (16, 12);
+        let mut bed = Vec::with_capacity(w * h);
+        for iz in 0..h {
+            let dz = (iz as f64 - 5.5) / 5.5;
+            for ix in 0..w {
+                bed.push(3200.0 - 50.0 * ix as f64 + 180.0 * dz * dz);
+            }
+        }
+        let mut simd = Glacier::new(w, h, &bed, 300.0).expect("valid glacier");
+        simd.set_boundary(Boundary::OpenEnds);
+        let seed: Vec<f64> = bed
+            .iter()
+            .map(|&b| ((b - 2700.0) * 0.14).clamp(0.0, 80.0))
+            .collect();
+        simd.set_thickness(&seed).expect("valid thickness");
+        let mut scalar = simd.clone();
+
+        for _ in 0..3 {
+            simd.step(Seconds(SECONDS_PER_YEAR));
+            scalar.step_scalar(Seconds(SECONDS_PER_YEAR));
+        }
+        assert_eq!(simd.state(), scalar.state());
+        assert_eq!(simd.rng, scalar.rng);
+        for (a, b) in simd.state().thickness.iter().zip(&scalar.state().thickness) {
+            assert_eq!(a.to_bits(), b.to_bits());
+        }
+        for (a, b) in simd
+            .state()
+            .surface_vx
+            .iter()
+            .zip(&scalar.state().surface_vx)
+        {
+            assert_eq!(a.to_bits(), b.to_bits());
+        }
+        for (a, b) in simd
+            .state()
+            .surface_vz
+            .iter()
+            .zip(&scalar.state().surface_vz)
+        {
+            assert_eq!(a.to_bits(), b.to_bits());
         }
     }
 }

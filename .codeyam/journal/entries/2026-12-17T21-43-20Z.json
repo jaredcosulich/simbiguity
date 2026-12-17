@@ -1,0 +1,509 @@
+{
+  "timestamp": "2026-12-17T21:43:20Z",
+  "title": "perf -- SIMD stencil kernels for the grid simulations, bit-identical to scalar",
+  "feature": "perf -- SIMD stencil kernels for the grid simulations, bit-identical to scalar",
+  "type": "feature",
+  "userRequest": "## Summary\n\nSpeed up the grid simulations with SIMD. About ten engines step 256² f64 grids with stencil updates and no SIMD: morphogenesis, wildfire, lava, glaciers, avalanche, surf, ice, hurricanes, aeolian and life. Where the fluids engine adopted SIMD it gained 1.7–2.2×. This plan adds shared stencil kernels to the SIMD layer and moves each grid engine onto them.\n\n## Key Decisions\n\n- A small set of shared, tested kernels in the math crate: 5- and 9-point Laplacian, upwind advection, gradient, and row-wise map/zip with halo handling. Each engine expresses its update with them instead of hand-written loops.\n- Keep f64 and bit-identical results between SIMD and scalar builds (the layer's existing contract), so tests and replays are unchanged. An optional f32 path is out of scope here.\n- Remove per-cell bounds checks by iterating over row slices.\n- Each engine's real-time budget test (for example wildfire 512² at 4 ms) gets a SIMD-vs-scalar speedup floor in `site/bench-budget.txt`.\n\n## Implementation\n\n### 1. Stencil kernels\n\n**New file**: `crates/simbiguity-math/src/stencil.rs`\n\nKernels built on `crates/simbiguity-math/src/simd.rs`.\n\n### 2. Engine adoption\n\n**File**: `crates/simbiguity-morphogenesis/src/pattern.rs`\n\nMove the reaction-diffusion update onto the kernels; repeat in wildfire, lava, glaciers, avalanche, surf, ice, hurricanes, aeolian and life.\n\n### 3. Speedup floors\n\n**File**: `site/bench-budget.txt`\n\nAdd SIMD speedup rows for each converted engine.\n\n## Reused existing code\n\n- `crates/simbiguity-math/src/simd.rs` (`F64x2`, `F32x4`)\n- `crates/simbiguity-fluids` (advect and Poisson SIMD patterns)\n- `xtask/src/bench_fixtures.rs` (`SIMD_SPEEDUP_PAIRS`)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `stencil_simd_matches_scalar` | 0 | — | required | bit differences between SIMD and scalar results |\n| `morphogenesis_256_simd_speedup` | >= 1.5 | — | target | native and browser bench |\n| `wildfire_512_simd_speedup` | >= 1.5 | — | target | native and browser bench |\n\n## Scenarios to Demonstrate\n\n- Each converted demo's step time before/after on the browser bench\n- Replay of a saved run giving identical results after the change",
+  "description": "Added shared deterministic SIMD stencil kernels in crates/simbiguity-math/src/stencil.rs (split into 5 submodules advect.rs, laplacian.rs, ops.rs, rows.rs, and zip_stencil.rs to stay within the 500-line file budget, all re-exported from simbiguity_math::stencil) with compile-time HAS_HW_SIMD gating so scalar WebAssembly builds omit SIMD vector loops. Migrated all 10 grid simulation engines (morphogenesis including delta-form ADI RHS and 2-lane SIMD row-pair/column tridiagonal sweeps in tridiag.rs, wildfire, lava, glaciers, avalanche, surf, ice, hurricanes, aeolian, life including implicit ADI transport compatibility) onto the SIMD kernels with bit-identical *_scalar reference twins, added 20 SIMD/scalar benchmark fixtures in xtask/src/stencil_bench.rs with min_ratio speedup floors in site/bench-budget.txt (1.46x-3.48x native; morphogenesis_256 2.22x, wildfire_512 3.48x), extended cross-architecture native/wasm32-simd128 parity checks, verified all 10 demos in headless Chromium, rebuilt all 104 Fat LTO WASM artifacts via scripts/build-site.sh with --check-lto (net total_scalar 11,395,500 B under 11,400,000 B cap; morphogenesis scalar tightened to 67,500 B, life scalar 115,500 B, tightened .simd.wasm budgets with # reason: comments), and refreshed api/*.txt listings.\n\nScope verdict: Delivered all 7 cycle deliverables (plan-1-64d3-stencil-kernels, plan-2-64d3-engine-adoption, plan-3-64d3-speedup-floors, plan-file-64d3-crates-simbiguity-math-src, plan-value-64d3-stencil-simd-matches-scalar, plan-value-64d3-morphogenesis-256-simd-speedup, plan-value-64d3-wildfire-512-simd-speedup); none deferred. Note: all 7 deliverables are marked decided by agent under the waived check-in and have not yet been confirmed by the user.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--simd-stencil-kernels-for-the-grid-simulations-bit-identical-to-scalar.md\t.codeyam/plans/completed/perf--simd-stencil-kernels-for-the-grid-simulations-bit-identical-to-scalar.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-aeolian.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-avalanche.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-core.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-fluids.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-glaciers.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-hurricanes.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-ice.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-lava.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-life.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-math.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-morphogenesis.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-stigmergy.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-surf.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-wildfire.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-wind.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/src/avalanche.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/src/field.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/src/werner.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/flux.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/powder.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/savage_hutter.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/sim.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/voellmy.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers/src/balance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers/src/glacier.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers/src/sia.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers/src/sliding.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers/src/solver.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/src/rainbands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/src/storm.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ice/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ice/src/pack.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lava/src/bingham.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lava/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lava/src/solver.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/src/spatial.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/src/spatial/transport.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-math/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/models.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/pattern.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/stepper.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-surf/src/breaking.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-surf/src/circulation.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-surf/src/currents.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-surf/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-surf/src/sim.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-surf/src/tracers.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-surf/src/wave_field.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/ellipse.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/interventions.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/mtt.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/sim.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/step.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-baseline.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_aeolian_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_avalanche_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_glaciers_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_ice_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_lava_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_life_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_morphogenesis_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_surf_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_wildfire_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/bench_fixtures.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/simd_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/src/avalanche_cell.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/src/field_step.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/src/shadow.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/src/slope.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/src/werner_flat_x.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/earth_pressure.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/flux_hll.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche/src/flux_limit.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-glaciers/src/diagnostics.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-glaciers/src/update.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-hurricanes/src/storm_queries.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-ice/src/pack_advect.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-ice/src/pack_forcing.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-ice/src/pack_ridge.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/src/queries.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava/src/solver_flux.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/src/stencil.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/src/stencil/advect.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/src/stencil/laplacian.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/src/stencil/ops.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/src/stencil/rows.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-math/src/stencil/zip_stencil.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-surf/src/continuity.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-surf/src/surface.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wildfire/src/mtt_stencil.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/circuit_bench.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/stencil_bench.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/stencil_simd_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 67,
+    "dependencyGraph": 30
+  },
+  "testResults": {
+    "total": 2634,
+    "passed": 2581,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 46,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5136,
+        "passed": 5122
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

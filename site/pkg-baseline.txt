@@ -72,12 +72,12 @@ simbiguity_optics_wasm.simd.wasm 46251
 simbiguity_sky_wasm.wasm 40302
 simbiguity_sky_wasm.simd.wasm 39657
 
-approve simbiguity_life_wasm.wasm 113000 # Daisyworld + SpatialPopulations 2D reaction-diffusion/advection/refuge engine, RGBA map, and determinism contract exports added to simbiguity-life-wasm since v0.2.0 (tightened under real Fat LTO; measured 110640 B)
-approve simbiguity_life_wasm.simd.wasm 112000 # SIMD build of simbiguity-life-wasm tightened under real Fat LTO (measured 109484 B)
+approve simbiguity_life_wasm.wasm 115500 # Daisyworld + SpatialPopulations 2D reaction-diffusion/advection/refuge engine, RGBA map, and determinism contract exports added to simbiguity-life-wasm since v0.2.0 under real Fat LTO (measured 113272 B)
+approve simbiguity_life_wasm.simd.wasm 120500 # SIMD build of simbiguity-life-wasm with SpatialPopulations SIMD128 diffusion & RK4 reaction stencil kernels under real Fat LTO (measured 118015 B)
 approve simbiguity_optics_wasm.wasm 184500 # 3D sunlit ceramic pool & pebble creek scene with simbiguity-render HDR/transmission/SkyIbl pipeline and dispersive RGB spectral caustics, tightened under real Fat LTO with simbiguity-optics opt-level = 3 (caustics 1.20x scalar / 1.09x SIMD; measured 180550 B)
 approve simbiguity_optics_wasm.simd.wasm 182500 # SIMD build of simbiguity-optics-wasm tightened under real Fat LTO with simbiguity-optics opt-level = 3 (measured 178830 B)
 approve simbiguity_sky_wasm.wasm 43000 # Determinism contract exports added to simbiguity-sky-wasm since v0.2.0, tightened under real Fat LTO (measured 41833 B)
 approve simbiguity_sky_wasm.simd.wasm 42000 # SIMD build of simbiguity-sky-wasm tightened under real Fat LTO (measured 40907 B)
 approve simbiguity_plants_wasm.wasm 457000 # Photorealistic 3D forest succession stand in simbiguity-plants-wasm tightened under real Fat LTO (measured 447720 B)
 approve simbiguity_plants_wasm.simd.wasm 452000 # SIMD build of simbiguity-plants-wasm tightened under real Fat LTO (measured 442792 B)
-approve total_scalar 11400000 # 52 bridges built with real Fat LTO (`cargo rustc --lib --crate-type cdylib`) and opt-level = 3 on hot simulation crates plus faster solvers (sparse LU in thermal +28000 B, implicit ADI in morphogenesis +5500 B, horizontal semi-coarsening MGPCG in wind +16500 B and wildfire +22500 B): net scalar budget sum 11394500 B
+approve total_scalar 11400000 # 52 bridges built with real Fat LTO (`cargo rustc --lib --crate-type cdylib`) and opt-level = 3 on hot simulation crates plus faster solvers and SIMD stencil kernels (net scalar budget sum 11395500 B)

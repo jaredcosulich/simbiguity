@@ -5,7 +5,8 @@ use simbiguity_core::{Seconds, Simulation, Snapshot};
 
 use crate::byram::{fireline_intensity_from_heat_per_area, flame_length};
 use crate::mtt::{
-    ensure_cell_cache, relax_neighbors, CellBurnState, CellSpreadCache, HeapEntry, STENCIL_48,
+    ensure_cell_cache, relax_neighbors, relax_neighbors_scalar, CellBurnState, CellSpreadCache,
+    HeapEntry, STENCIL_48,
 };
 use crate::sim::Wildfire;
 use crate::spotting::try_loft_ember;
@@ -17,6 +18,19 @@ const MIN_BURNOUT_DURATION_S: f64 = 12.0;
 
 impl Wildfire {
     pub(crate) fn activate_cell(&mut self, idx: usize, arrival_time: f64, cached: CellSpreadCache) {
+        self.activate_cell_impl::<{ simbiguity_math::stencil::HAS_HW_SIMD }>(
+            idx,
+            arrival_time,
+            cached,
+        );
+    }
+
+    fn activate_cell_impl<const USE_SIMD: bool>(
+        &mut self,
+        idx: usize,
+        arrival_time: f64,
+        cached: CellSpreadCache,
+    ) {
         self.burn_state[idx] = CellBurnState::Burning;
         self.arrival_s[idx] = arrival_time;
         let res = cached.result;
@@ -43,25 +57,48 @@ impl Wildfire {
         self.active_burning.push(idx);
 
         let prev_len = self.frontier.len();
-        relax_neighbors(
-            idx,
-            arrival_time,
-            self.width,
-            self.height,
-            self.cell_size_m,
-            self.env_epoch,
-            &self.heights,
-            &self.fuel_codes,
-            &self.moisture,
-            &self.wind_x,
-            &self.wind_z,
-            &self.dh_dx,
-            &self.dh_dz,
-            &self.burn_state,
-            &mut self.arrival_s,
-            &mut self.cache,
-            &mut self.frontier,
-        );
+        if USE_SIMD {
+            relax_neighbors(
+                idx,
+                arrival_time,
+                self.width,
+                self.height,
+                self.cell_size_m,
+                self.env_epoch,
+                self.has_non_burnable,
+                &self.heights,
+                &self.fuel_codes,
+                &self.moisture,
+                &self.wind_x,
+                &self.wind_z,
+                &self.dh_dx,
+                &self.dh_dz,
+                &self.burn_state,
+                &mut self.arrival_s,
+                &mut self.cache,
+                &mut self.frontier,
+            );
+        } else {
+            relax_neighbors_scalar(
+                idx,
+                arrival_time,
+                self.width,
+                self.height,
+                self.cell_size_m,
+                self.env_epoch,
+                &self.heights,
+                &self.fuel_codes,
+                &self.moisture,
+                &self.wind_x,
+                &self.wind_z,
+                &self.dh_dx,
+                &self.dh_dz,
+                &self.burn_state,
+                &mut self.arrival_s,
+                &mut self.cache,
+                &mut self.frontier,
+            );
+        }
         if self.frontier.len() > prev_len {
             self.record_touched_around(idx);
         }
@@ -169,25 +206,48 @@ impl Wildfire {
 
         let active_copy = self.active_burning.clone();
         for idx in active_copy {
-            relax_neighbors(
-                idx,
-                now,
-                self.width,
-                self.height,
-                self.cell_size_m,
-                self.env_epoch,
-                &self.heights,
-                &self.fuel_codes,
-                &self.moisture,
-                &self.wind_x,
-                &self.wind_z,
-                &self.dh_dx,
-                &self.dh_dz,
-                &self.burn_state,
-                &mut self.arrival_s,
-                &mut self.cache,
-                &mut self.frontier,
-            );
+            if simbiguity_math::stencil::HAS_HW_SIMD {
+                relax_neighbors(
+                    idx,
+                    now,
+                    self.width,
+                    self.height,
+                    self.cell_size_m,
+                    self.env_epoch,
+                    self.has_non_burnable,
+                    &self.heights,
+                    &self.fuel_codes,
+                    &self.moisture,
+                    &self.wind_x,
+                    &self.wind_z,
+                    &self.dh_dx,
+                    &self.dh_dz,
+                    &self.burn_state,
+                    &mut self.arrival_s,
+                    &mut self.cache,
+                    &mut self.frontier,
+                );
+            } else {
+                relax_neighbors_scalar(
+                    idx,
+                    now,
+                    self.width,
+                    self.height,
+                    self.cell_size_m,
+                    self.env_epoch,
+                    &self.heights,
+                    &self.fuel_codes,
+                    &self.moisture,
+                    &self.wind_x,
+                    &self.wind_z,
+                    &self.dh_dx,
+                    &self.dh_dz,
+                    &self.burn_state,
+                    &mut self.arrival_s,
+                    &mut self.cache,
+                    &mut self.frontier,
+                );
+            }
             self.record_touched_around(idx);
         }
         self.refresh_summary();
@@ -219,13 +279,13 @@ impl Wildfire {
         self.state.peak_intensity_kw_m = peak_i;
         self.state.peak_flame_length_m = peak_l;
     }
-}
+    /// Scalar reference twin of [`Simulation::step`], bit-identical to the
+    /// SIMD implementation for determinism tests and SIMD-vs-scalar benchmarks.
+    pub fn step_scalar(&mut self, dt: Seconds) {
+        self.step_impl::<false>(dt);
+    }
 
-impl Simulation for Wildfire {
-    type State = WildfireState;
-    type Input = WildfireInput;
-
-    fn step(&mut self, dt: Seconds) {
+    fn step_impl<const USE_SIMD: bool>(&mut self, dt: Seconds) {
         let dt_s = dt.get();
         if !dt_s.is_finite() || dt_s <= 0.0 {
             return;
@@ -263,7 +323,7 @@ impl Simulation for Wildfire {
             if cached.result.spread_rate_m_s <= 0.0 {
                 continue;
             }
-            self.activate_cell(idx, entry.arrival_s, cached);
+            self.activate_cell_impl::<USE_SIMD>(idx, entry.arrival_s, cached);
         }
 
         let mut i = 0;
@@ -281,6 +341,15 @@ impl Simulation for Wildfire {
 
         self.state.elapsed_s = target_time;
         self.refresh_summary();
+    }
+}
+
+impl Simulation for Wildfire {
+    type State = WildfireState;
+    type Input = WildfireInput;
+
+    fn step(&mut self, dt: Seconds) {
+        self.step_impl::<{ simbiguity_math::stencil::HAS_HW_SIMD }>(dt);
     }
 
     fn apply(&mut self, input: Self::Input) {
@@ -364,11 +433,80 @@ impl Snapshot for Wildfire {
         self.frontier_touched.clone_from(&snapshot.frontier_touched);
         self.frontier = snapshot.frontier.clone();
         self.env_epoch = snapshot.env_epoch;
+        self.has_non_burnable = self.fuel_codes.contains(&0);
         self.spotting_enabled = snapshot.spotting_enabled;
         self.rng = snapshot.rng.clone();
         self.state = snapshot.state.clone();
         for entry in &mut self.cache {
             entry.epoch = 0;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use alloc::vec;
+    use simbiguity_core::{Seconds, Simulation};
+
+    use crate::{TerrainGrid, Wildfire};
+
+    /// Verifies Wildfire::step_scalar matches Simulation::step bit-for-bit on
+    /// both uniform interior terrain and sloped terrain with firebreaks.
+    #[test]
+    fn step_scalar_matches_step_bit_for_bit() {
+        let w = 25;
+        let h = 25;
+        let mut heights = vec![0.0; w * h];
+        for r in 0..h {
+            for c in 0..w {
+                heights[r * w + c] = 0.6 * c as f64 + 0.25 * r as f64;
+            }
+        }
+        let mut sim_uniform = Wildfire::uniform(
+            TerrainGrid::new(w, h, 4.0, heights.clone()).expect("grid"),
+            1,
+            11,
+        )
+        .expect("uniform");
+        sim_uniform.set_wind(2.8, 0.7).expect("wind");
+        sim_uniform.ignite_cell(10, 12).expect("ignite");
+        let mut sim_uniform_scalar = sim_uniform.clone();
+
+        let mut fuel = vec![1u16; w * h];
+        for r in 5..20 {
+            fuel[r * w + 15] = 0;
+        }
+        let mut sim_break = Wildfire::new(
+            TerrainGrid::new(w, h, 4.0, heights).expect("grid"),
+            &fuel,
+            17,
+        )
+        .expect("firebreak");
+        sim_break.set_wind(3.2, -0.4).expect("wind");
+        sim_break.ignite_cell(8, 12).expect("ignite");
+        let mut sim_break_scalar = sim_break.clone();
+
+        for _ in 0..25 {
+            sim_uniform.step(Seconds(1.0));
+            sim_uniform_scalar.step_scalar(Seconds(1.0));
+            sim_break.step(Seconds(1.0));
+            sim_break_scalar.step_scalar(Seconds(1.0));
+        }
+
+        for (a, b) in [
+            (&sim_uniform, &sim_uniform_scalar),
+            (&sim_break, &sim_break_scalar),
+        ] {
+            assert_eq!(a.burn_states(), b.burn_states());
+            for (&ta, &tb) in a.arrival_times().iter().zip(b.arrival_times().iter()) {
+                assert_eq!(ta.to_bits(), tb.to_bits());
+            }
+            for (&ia, &ib) in a.intensity_map().iter().zip(b.intensity_map().iter()) {
+                assert_eq!(ia.to_bits(), ib.to_bits());
+            }
+            for (&fa, &fb) in a.flame_length_map().iter().zip(b.flame_length_map().iter()) {
+                assert_eq!(fa.to_bits(), fb.to_bits());
+            }
         }
     }
 }

@@ -21,6 +21,7 @@ mod browser_bench_cli;
 mod browser_bench_parse;
 #[cfg(test)]
 mod budget_restore;
+mod circuit_bench;
 mod cpu_clock;
 mod deflate;
 mod fit_material;
@@ -89,6 +90,9 @@ mod shader_parity_pbr_baked;
 mod shader_parity_pbr_env;
 mod simd_tests;
 mod site_report_cmd;
+mod stencil_bench;
+#[cfg(test)]
+mod stencil_simd_tests;
 #[cfg(test)]
 mod taa_acceptance_tests;
 mod timing_survey;

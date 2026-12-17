@@ -42,6 +42,7 @@ pub mod mat;
 pub mod quat;
 pub mod simd;
 pub mod sparse;
+pub mod stencil;
 pub mod vec;
 
 pub use cg::{conjugate_gradient, conjugate_gradient_with_scratch, CgScratch, SolveStats};
@@ -52,4 +53,5 @@ pub use mat::{DenseMatrix, Mat4};
 pub use quat::Quat;
 pub use simd::{F32x4, F64x2};
 pub use sparse::{SparseLu, SparseLuScratch, SparseMatrix, SymbolicLu};
+pub use stencil::{EdgeMode, Halo};
 pub use vec::{Vec2, Vec3};

@@ -13,6 +13,7 @@
 //!   *Fire growth using minimum travel time methods* (CJFR 32:1420–1424).
 
 use simbiguity_math::float::{clamp_f64, cos, exp, sqrt};
+use simbiguity_math::F64x2;
 
 /// Maximum length-to-breadth ratio clamped per Finney (1998) / BehavePlus so
 /// extreme winds cannot collapse the flank axis to zero.
@@ -125,5 +126,45 @@ impl FireEllipse {
         let e = self.eccentricity;
         let denom = (1.0 - e * c).max(1e-9);
         self.head_rate_m_s * (1.0 - e) / denom
+    }
+
+    /// Two-lane SIMD [`Self::rate_for_cos`], bit-identical per lane.
+    #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+    pub fn rate_for_cos_x2(head_rate: F64x2, eccentricity: F64x2, cos_theta: F64x2) -> F64x2 {
+        let zero = F64x2::splat(0.0);
+        let one = F64x2::splat(1.0);
+        let c = cos_theta.clamp(F64x2::splat(-1.0), one);
+        let denom = (one - eccentricity * c).max(F64x2::splat(1e-9));
+        let rate = head_rate * (one - eccentricity) / denom;
+        F64x2::select(head_rate.le(zero), zero, rate)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies that FireEllipse::rate_for_cos_x2 matches rate_for_cos
+    /// bit-for-bit across active, zero-rate, and out-of-range cosines.
+    #[test]
+    fn rate_for_cos_x2_matches_scalar_bit_for_bit() {
+        let e0 = FireEllipse::from_head_and_wind(0.85, 4.2);
+        let e1 = FireEllipse::from_head_and_wind(0.0, 2.0);
+        let e2 = FireEllipse::from_head_and_wind(1.4, 9.5);
+        for (a, b, c0, c1) in [
+            (e0, e2, 1.0, -1.0),
+            (e0, e1, 0.35, 0.7),
+            (e2, e0, -1.25, 1.25),
+            (e1, e2, 0.0, -0.4),
+        ] {
+            let [r0, r1] = FireEllipse::rate_for_cos_x2(
+                F64x2::new(a.head_rate_m_s, b.head_rate_m_s),
+                F64x2::new(a.eccentricity, b.eccentricity),
+                F64x2::new(c0, c1),
+            )
+            .to_array();
+            assert_eq!(r0.to_bits(), a.rate_for_cos(c0).to_bits());
+            assert_eq!(r1.to_bits(), b.rate_for_cos(c1).to_bits());
+        }
     }
 }

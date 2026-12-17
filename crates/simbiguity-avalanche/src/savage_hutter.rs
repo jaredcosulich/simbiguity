@@ -1,16 +1,23 @@
-//! Savage-Hutter Rankine active/passive earth pressure, terrain slope
-//! geometry, positivity-preserving HLL shallow granular flux solver, and basal
-//! snowpack entrainment.
+//! Savage-Hutter shallow granular flow structures, conservative flux-divergence
+//! update, basal snowpack entrainment, and substep entry points.
 
 use alloc::vec;
 use alloc::vec::Vec;
 
-use simbiguity_math::float::{clamp_f64, cos, sqrt};
+use simbiguity_math::float::sqrt;
+use simbiguity_math::F64x2;
 
-use crate::flux::{apply_donor_positivity_scaling, compute_x_fluxes, compute_z_fluxes};
-use crate::voellmy::{apply_voellmy_friction, VoellmyParams, DRY_DEPTH_EPS, GRAVITY};
-
+pub use crate::earth_pressure::{compute_bed_geometry, rankine_earth_pressure};
+pub(crate) use crate::earth_pressure::{
+    compute_earth_pressure_field, compute_earth_pressure_field_scalar, max_wave_speed,
+    max_wave_speed_scalar,
+};
 pub use crate::flux::hll_flux_1d;
+use crate::flux::{
+    apply_donor_positivity_scaling, apply_donor_positivity_scaling_scalar, compute_x_fluxes,
+    compute_x_fluxes_scalar, compute_z_fluxes, compute_z_fluxes_scalar,
+};
+use crate::voellmy::{apply_voellmy_friction, apply_voellmy_friction_x2, VoellmyParams};
 
 /// Domain boundary behavior for the shallow granular grid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,153 +78,31 @@ impl SolverScratch {
     }
 }
 
-/// Computes Rankine active/passive earth-pressure coefficient `K` from internal
-/// friction angle `phi_rad`, basal friction angle `delta_rad`, and horizontal
-/// velocity divergence `div_u` (`s⁻¹`).
-///
-/// - `div_u > 0` (extensional spreading): approaches `K_act <= 1.0`.
-/// - `div_u < 0` (compressional piling): approaches `K_pass >= 1.0`.
-/// - `phi_rad == 0` (inviscid hydrostatic limit): returns `1.0`.
-#[inline]
-pub fn rankine_earth_pressure(phi_rad: f64, delta_rad: f64, div_u: f64) -> f64 {
-    if phi_rad <= 1.0e-6 {
-        return 1.0;
-    }
-    let phi = clamp_f64(phi_rad, 0.0, 1.05);
-    let delta = clamp_f64(delta_rad, 0.0, (phi - 0.005).max(0.0));
-    let c_phi = cos(phi);
-    let c_delta = cos(delta).max(1.0e-6);
-    let ratio = c_phi / c_delta;
-    let disc = sqrt((1.0 - ratio * ratio).max(0.0));
-    let inv_c2 = 2.0 / (c_phi * c_phi);
-    let k_act = clamp_f64(inv_c2 * (1.0 - disc) - 1.0, 0.2, 1.0);
-    let k_pass = clamp_f64(inv_c2 * (1.0 + disc) - 1.0, 1.0, 4.0);
-
-    // Smooth switch between passive (div_u < 0) and active (div_u > 0).
-    let eps = 0.05;
-    let w_act = 0.5 * (1.0 + div_u / sqrt(div_u * div_u + eps * eps));
-    k_pass + (k_act - k_pass) * w_act
-}
-
-/// Precomputes local terrain slope cosine and bed-parallel gravity accelerations.
-pub fn compute_bed_geometry(bed: &[f64], width: usize, height: usize, dx: f64) -> BedGeometry {
-    let n = width * height;
-    let mut cos_theta = vec![1.0; n];
-    let mut gx = vec![0.0; n];
-    let mut gz = vec![0.0; n];
-    let inv_dx = 1.0 / dx;
-
-    for iz in 0..height {
-        let row = iz * width;
-        for ix in 0..width {
-            let bx = if ix == 0 {
-                (bed[row + 1] - bed[row]) * inv_dx
-            } else if ix + 1 == width {
-                (bed[row + ix] - bed[row + ix - 1]) * inv_dx
-            } else {
-                (bed[row + ix + 1] - bed[row + ix - 1]) * (0.5 * inv_dx)
-            };
-
-            let bz = if iz == 0 {
-                (bed[row + width + ix] - bed[row + ix]) * inv_dx
-            } else if iz + 1 == height {
-                (bed[row + ix] - bed[row - width + ix]) * inv_dx
-            } else {
-                (bed[row + width + ix] - bed[row - width + ix]) * (0.5 * inv_dx)
-            };
-
-            let c = 1.0 / sqrt(1.0 + bx * bx + bz * bz);
-            let idx = row + ix;
-            cos_theta[idx] = c;
-            gx[idx] = -GRAVITY * bx * c;
-            gz[idx] = -GRAVITY * bz * c;
-        }
-    }
-
-    BedGeometry { cos_theta, gx, gz }
-}
-
-/// Computes the maximum wave + flow speed across the grid for CFL sub-stepping.
-pub(crate) fn max_wave_speed(
-    h: &[f64],
-    qx: &[f64],
-    qz: &[f64],
-    cos_theta: &[f64],
-    k_max: f64,
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+fn apply_basal_entrainment_cell(
+    h_new: &mut f64,
+    qx_flux: f64,
+    qz_flux: f64,
+    snowpack_cell: &mut f64,
+    params: &VoellmyParams,
+    dt: f64,
+    cell_area: f64,
 ) -> f64 {
-    let mut vmax = 0.0_f64;
-    for i in 0..h.len() {
-        let hi = h[i];
-        if hi > DRY_DEPTH_EPS {
-            let inv_h = 1.0 / hi;
-            let vx = (qx[i] * inv_h).abs();
-            let vz = (qz[i] * inv_h).abs();
-            let c = sqrt((k_max * GRAVITY * hi * cos_theta[i]).max(0.0));
-            let s = vx.max(vz) + c;
-            if s > vmax {
-                vmax = s;
-            }
+    if *h_new > 0.05 && *snowpack_cell > 1.0e-4 {
+        let speed = sqrt(qx_flux * qx_flux + qz_flux * qz_flux) / *h_new;
+        let excess = speed - params.entrainment_threshold_speed;
+        if excess > 0.0 {
+            let erode = (params.entrainment_rate * excess * dt).min(*snowpack_cell);
+            *snowpack_cell -= erode;
+            *h_new += erode;
+            return erode * cell_area;
         }
     }
-    vmax
-}
-
-/// Evaluates Rankine active/passive earth-pressure coefficient `K_earth` at each cell.
-#[allow(clippy::too_many_arguments)]
-fn compute_earth_pressure_field(
-    width: usize,
-    height: usize,
-    inv_dx: f64,
-    boundary: Boundary,
-    phi: f64,
-    delta: f64,
-    h: &[f64],
-    qx: &[f64],
-    qz: &[f64],
-    k_earth: &mut [f64],
-) {
-    for iz in 0..height {
-        let row = iz * width;
-        for ix in 0..width {
-            let idx = row + ix;
-            if h[idx] <= DRY_DEPTH_EPS {
-                k_earth[idx] = 1.0;
-                continue;
-            }
-            let u_at = |x: usize, z: usize| -> (f64, f64) {
-                let k = z * width + x;
-                let hk = h[k];
-                if hk > DRY_DEPTH_EPS {
-                    (qx[k] / hk, qz[k] / hk)
-                } else {
-                    (0.0, 0.0)
-                }
-            };
-            let xl = if ix > 0 {
-                ix - 1
-            } else if boundary == Boundary::PeriodicX {
-                width - 1
-            } else {
-                0
-            };
-            let xr = if ix + 1 < width {
-                ix + 1
-            } else if boundary == Boundary::PeriodicX {
-                0
-            } else {
-                width - 1
-            };
-            let zl = iz.saturating_sub(1);
-            let zr = (iz + 1).min(height - 1);
-            let du_dx = (u_at(xr, iz).0 - u_at(xl, iz).0) * (0.5 * inv_dx);
-            let dw_dz = (u_at(ix, zr).1 - u_at(ix, zl).1) * (0.5 * inv_dx);
-            k_earth[idx] = rankine_earth_pressure(phi, delta, du_dx + dw_dz);
-        }
-    }
+    0.0
 }
 
 /// Applies conservative flux divergence, optional basal snowpack entrainment,
-/// and exact stick-stop Voellmy-Salm friction across every grid cell.
+/// and exact stick-stop Voellmy-Salm friction using row slices and [`F64x2`].
 #[allow(clippy::too_many_arguments)]
 fn apply_conservative_update(
     width: usize,
@@ -236,6 +121,158 @@ fn apply_conservative_update(
     let x_stride = width + 1;
     let cell_area = dx * dx;
     let mut entrained_vol = 0.0_f64;
+    let neg_dtdx = F64x2::splat(-dtdx);
+    let zero = F64x2::splat(0.0);
+    let h_ent_min = F64x2::splat(0.05);
+    let sp_min = F64x2::splat(1.0e-4);
+    let has_ent = params.entrainment_rate > 0.0;
+
+    for iz in 0..height {
+        let row = iz * width;
+        let fxrow = iz * x_stride;
+        let fz_top = iz * width;
+        let fz_bot = (iz + 1) * width;
+
+        let fxh = &scratch.fx_h[fxrow..fxrow + x_stride];
+        let fxqx = &scratch.fx_qx[fxrow..fxrow + x_stride];
+        let fxqz = &scratch.fx_qz[fxrow..fxrow + x_stride];
+        let fzth = &scratch.fz_h[fz_top..fz_top + width];
+        let fzbh = &scratch.fz_h[fz_bot..fz_bot + width];
+        let fztqx = &scratch.fz_qx[fz_top..fz_top + width];
+        let fzbqx = &scratch.fz_qx[fz_bot..fz_bot + width];
+        let fztqz = &scratch.fz_qz[fz_top..fz_top + width];
+        let fzbqz = &scratch.fz_qz[fz_bot..fz_bot + width];
+
+        let hr = &h[row..row + width];
+        let qxr = &qx[row..row + width];
+        let qzr = &qz[row..row + width];
+        let gxr = &geom.gx[row..row + width];
+        let gzr = &geom.gz[row..row + width];
+        let ctr = &geom.cos_theta[row..row + width];
+        let spr = &mut snowpack[row..row + width];
+        let nhr = &mut scratch.next_h[row..row + width];
+        let nqxr = &mut scratch.next_qx[row..row + width];
+        let nqzr = &mut scratch.next_qz[row..row + width];
+
+        let mut ix = 0;
+        while ix + 2 <= width {
+            let dh = neg_dtdx
+                * ((F64x2::from_array([fxh[ix + 1], fxh[ix + 2]])
+                    - F64x2::from_array([fxh[ix], fxh[ix + 1]]))
+                    + (F64x2::from_array([fzbh[ix], fzbh[ix + 1]])
+                        - F64x2::from_array([fzth[ix], fzth[ix + 1]])));
+            let dqx = neg_dtdx
+                * ((F64x2::from_array([fxqx[ix + 1], fxqx[ix + 2]])
+                    - F64x2::from_array([fxqx[ix], fxqx[ix + 1]]))
+                    + (F64x2::from_array([fzbqx[ix], fzbqx[ix + 1]])
+                        - F64x2::from_array([fztqx[ix], fztqx[ix + 1]])));
+            let dqz = neg_dtdx
+                * ((F64x2::from_array([fxqz[ix + 1], fxqz[ix + 2]])
+                    - F64x2::from_array([fxqz[ix], fxqz[ix + 1]]))
+                    + (F64x2::from_array([fzbqz[ix], fzbqz[ix + 1]])
+                        - F64x2::from_array([fztqz[ix], fztqz[ix + 1]])));
+
+            let mut h_new = (F64x2::from_array([hr[ix], hr[ix + 1]]) + dh).max(zero);
+            let qx_flux = F64x2::from_array([qxr[ix], qxr[ix + 1]]) + dqx;
+            let qz_flux = F64x2::from_array([qzr[ix], qzr[ix + 1]]) + dqz;
+
+            if has_ent {
+                let spv = F64x2::from_array([spr[ix], spr[ix + 1]]);
+                if (h_new.gt(h_ent_min) & spv.gt(sp_min)).any() {
+                    let mut ha = h_new.to_array();
+                    let qxa = qx_flux.to_array();
+                    let qza = qz_flux.to_array();
+                    for lane in 0..2 {
+                        entrained_vol += apply_basal_entrainment_cell(
+                            &mut ha[lane],
+                            qxa[lane],
+                            qza[lane],
+                            &mut spr[ix + lane],
+                            params,
+                            dt,
+                            cell_area,
+                        );
+                    }
+                    h_new = F64x2::from_array(ha);
+                }
+            }
+
+            let (qx_new, qz_new) = apply_voellmy_friction_x2(
+                qx_flux,
+                qz_flux,
+                h_new,
+                F64x2::from_array([gxr[ix], gxr[ix + 1]]),
+                F64x2::from_array([gzr[ix], gzr[ix + 1]]),
+                F64x2::from_array([ctr[ix], ctr[ix + 1]]),
+                params.mu,
+                params.xi,
+                dt,
+            );
+            let [h0, h1] = h_new.to_array();
+            let [x0, x1] = qx_new.to_array();
+            let [z0, z1] = qz_new.to_array();
+            nhr[ix] = h0;
+            nhr[ix + 1] = h1;
+            nqxr[ix] = x0;
+            nqxr[ix + 1] = x1;
+            nqzr[ix] = z0;
+            nqzr[ix + 1] = z1;
+            ix += 2;
+        }
+
+        if ix < width {
+            let dh = -dtdx * ((fxh[ix + 1] - fxh[ix]) + (fzbh[ix] - fzth[ix]));
+            let dqx = -dtdx * ((fxqx[ix + 1] - fxqx[ix]) + (fzbqx[ix] - fztqx[ix]));
+            let dqz = -dtdx * ((fxqz[ix + 1] - fxqz[ix]) + (fzbqz[ix] - fztqz[ix]));
+
+            let mut h_new = (hr[ix] + dh).max(0.0);
+            let qx_flux = qxr[ix] + dqx;
+            let qz_flux = qzr[ix] + dqz;
+            if has_ent {
+                entrained_vol += apply_basal_entrainment_cell(
+                    &mut h_new,
+                    qx_flux,
+                    qz_flux,
+                    &mut spr[ix],
+                    params,
+                    dt,
+                    cell_area,
+                );
+            }
+            let (qx_new, qz_new) = apply_voellmy_friction(
+                qx_flux, qz_flux, h_new, gxr[ix], gzr[ix], ctr[ix], params.mu, params.xi, dt,
+            );
+            nhr[ix] = h_new;
+            nqxr[ix] = qx_new;
+            nqzr[ix] = qz_new;
+        }
+    }
+
+    h.copy_from_slice(&scratch.next_h);
+    qx.copy_from_slice(&scratch.next_qx);
+    qz.copy_from_slice(&scratch.next_qz);
+    entrained_vol
+}
+
+#[allow(clippy::too_many_arguments)]
+fn apply_conservative_update_scalar(
+    width: usize,
+    height: usize,
+    dx: f64,
+    dt: f64,
+    dtdx: f64,
+    params: &VoellmyParams,
+    geom: &BedGeometry,
+    h: &mut [f64],
+    qx: &mut [f64],
+    qz: &mut [f64],
+    snowpack: &mut [f64],
+    scratch: &mut SolverScratch,
+) -> f64 {
+    let x_stride = width + 1;
+    let cell_area = dx * dx;
+    let mut entrained_vol = 0.0_f64;
+    let has_ent = params.entrainment_rate > 0.0;
 
     for iz in 0..height {
         let row = iz * width;
@@ -257,18 +294,17 @@ fn apply_conservative_update(
             let mut h_new = (h[idx] + dh).max(0.0);
             let qx_flux = qx[idx] + dqx;
             let qz_flux = qz[idx] + dqz;
-
-            if params.entrainment_rate > 0.0 && h_new > 0.05 && snowpack[idx] > 1.0e-4 {
-                let speed = sqrt(qx_flux * qx_flux + qz_flux * qz_flux) / h_new;
-                let excess = speed - params.entrainment_threshold_speed;
-                if excess > 0.0 {
-                    let erode = (params.entrainment_rate * excess * dt).min(snowpack[idx]);
-                    snowpack[idx] -= erode;
-                    h_new += erode;
-                    entrained_vol += erode * cell_area;
-                }
+            if has_ent {
+                entrained_vol += apply_basal_entrainment_cell(
+                    &mut h_new,
+                    qx_flux,
+                    qz_flux,
+                    &mut snowpack[idx],
+                    params,
+                    dt,
+                    cell_area,
+                );
             }
-
             let (qx_new, qz_new) = apply_voellmy_friction(
                 qx_flux,
                 qz_flux,
@@ -280,7 +316,6 @@ fn apply_conservative_update(
                 params.xi,
                 dt,
             );
-
             scratch.next_h[idx] = h_new;
             scratch.next_qx[idx] = qx_new;
             scratch.next_qz[idx] = qz_new;
@@ -291,6 +326,76 @@ fn apply_conservative_update(
     qx.copy_from_slice(&scratch.next_qx);
     qz.copy_from_slice(&scratch.next_qz);
     entrained_vol
+}
+
+#[allow(clippy::too_many_arguments)]
+fn step_dense_substep_impl<const USE_SIMD: bool>(
+    width: usize,
+    height: usize,
+    dx: f64,
+    dt: f64,
+    boundary: Boundary,
+    params: &VoellmyParams,
+    bed: &[f64],
+    geom: &BedGeometry,
+    h: &mut [f64],
+    qx: &mut [f64],
+    qz: &mut [f64],
+    snowpack: &mut [f64],
+    scratch: &mut SolverScratch,
+) -> f64 {
+    let inv_dx = 1.0 / dx;
+    let phi = params.internal_friction_rad();
+    let delta = params.basal_friction_rad();
+    let dtdx = dt * inv_dx;
+
+    if USE_SIMD {
+        compute_earth_pressure_field(
+            width,
+            height,
+            inv_dx,
+            boundary,
+            phi,
+            delta,
+            h,
+            qx,
+            qz,
+            &mut scratch.k_earth,
+        );
+        compute_x_fluxes(
+            width, height, dx, params.mu, boundary, bed, geom, h, qx, qz, scratch,
+        );
+        compute_z_fluxes(
+            width, height, dx, params.mu, boundary, bed, geom, h, qx, qz, scratch,
+        );
+        apply_donor_positivity_scaling(width, height, dtdx, h, scratch);
+        apply_conservative_update(
+            width, height, dx, dt, dtdx, params, geom, h, qx, qz, snowpack, scratch,
+        )
+    } else {
+        compute_earth_pressure_field_scalar(
+            width,
+            height,
+            inv_dx,
+            boundary,
+            phi,
+            delta,
+            h,
+            qx,
+            qz,
+            &mut scratch.k_earth,
+        );
+        compute_x_fluxes_scalar(
+            width, height, dx, params.mu, boundary, bed, geom, h, qx, qz, scratch,
+        );
+        compute_z_fluxes_scalar(
+            width, height, dx, params.mu, boundary, bed, geom, h, qx, qz, scratch,
+        );
+        apply_donor_positivity_scaling_scalar(width, height, dtdx, h, scratch);
+        apply_conservative_update_scalar(
+            width, height, dx, dt, dtdx, params, geom, h, qx, qz, snowpack, scratch,
+        )
+    }
 }
 
 /// Advances the dense granular core `(h, qx, qz)` and basal `snowpack` by one
@@ -312,32 +417,29 @@ pub(crate) fn step_dense_substep(
     snowpack: &mut [f64],
     scratch: &mut SolverScratch,
 ) -> f64 {
-    let inv_dx = 1.0 / dx;
-    let phi = params.internal_friction_rad();
-    let delta = params.basal_friction_rad();
+    step_dense_substep_impl::<true>(
+        width, height, dx, dt, boundary, params, bed, geom, h, qx, qz, snowpack, scratch,
+    )
+}
 
-    compute_earth_pressure_field(
-        width,
-        height,
-        inv_dx,
-        boundary,
-        phi,
-        delta,
-        h,
-        qx,
-        qz,
-        &mut scratch.k_earth,
-    );
-    compute_x_fluxes(
-        width, height, dx, params.mu, boundary, bed, geom, h, qx, qz, scratch,
-    );
-    compute_z_fluxes(
-        width, height, dx, params.mu, boundary, bed, geom, h, qx, qz, scratch,
-    );
-
-    let dtdx = dt * inv_dx;
-    apply_donor_positivity_scaling(width, height, dtdx, h, scratch);
-    apply_conservative_update(
-        width, height, dx, dt, dtdx, params, geom, h, qx, qz, snowpack, scratch,
+/// Scalar reference twin of [`step_dense_substep`].
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn step_dense_substep_scalar(
+    width: usize,
+    height: usize,
+    dx: f64,
+    dt: f64,
+    boundary: Boundary,
+    params: &VoellmyParams,
+    bed: &[f64],
+    geom: &BedGeometry,
+    h: &mut [f64],
+    qx: &mut [f64],
+    qz: &mut [f64],
+    snowpack: &mut [f64],
+    scratch: &mut SolverScratch,
+) -> f64 {
+    step_dense_substep_impl::<false>(
+        width, height, dx, dt, boundary, params, bed, geom, h, qx, qz, snowpack, scratch,
     )
 }

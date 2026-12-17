@@ -3,6 +3,7 @@
 //! anomaly via atmospheric lapse rate, and precipitation scaling).
 
 use simbiguity_math::float::clamp_f64;
+use simbiguity_math::F64x2;
 
 use crate::error::GlacierError;
 use crate::sia::SECONDS_PER_YEAR;
@@ -150,5 +151,23 @@ impl MassBalanceParams {
     #[inline]
     pub fn balance_rate_m_per_s(&self, surface_z: f64) -> f64 {
         self.balance_rate_m_per_yr(surface_z) / SECONDS_PER_YEAR
+    }
+
+    /// Two-lane SIMD [`Self::balance_rate_m_per_s`], bit-identical per lane.
+    #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+    pub(crate) fn balance_rate_m_per_s_x2(&self, surface_z: F64x2) -> F64x2 {
+        let inv_yr = F64x2::splat(SECONDS_PER_YEAR);
+        if let Some(u) = self.uniform_balance_m_per_yr {
+            return F64x2::splat(u / SECONDS_PER_YEAR);
+        }
+        let raw =
+            F64x2::splat(self.gradient_per_year) * (surface_z - F64x2::splat(self.effective_ela()));
+        let zero = F64x2::splat(0.0);
+        let scaled = F64x2::select(raw.gt(zero), raw * F64x2::splat(self.precip_scale), raw);
+        let clamped = scaled.clamp(
+            F64x2::splat(self.min_ablation_m_per_yr),
+            F64x2::splat(self.max_accumulation_m_per_yr),
+        );
+        clamped / inv_yr
     }
 }

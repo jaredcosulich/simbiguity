@@ -13,6 +13,7 @@
 //! - **Volumetric flux per unit width**: $q = h \bar{u}$.
 
 use simbiguity_math::float::{abs, sqrt};
+use simbiguity_math::F64x2;
 
 /// Standard gravitational acceleration `g` in m/s² used across the lava solver.
 pub const GRAVITY: f64 = 9.81;
@@ -134,5 +135,49 @@ pub(crate) fn face_bingham_flux(
     }
     // Project downslope flux vector `q = h * speed * (-∇η / |∇η|)` onto face normal.
     let q_n = donor_h * speed * (-grad_n / slope_mag);
+    (q_n, speed)
+}
+
+/// Two-lane SIMD [`face_bingham_flux`], bit-identical per lane.
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+pub(crate) fn face_bingham_flux_x2(
+    grad_n: F64x2,
+    grad_t: F64x2,
+    donor_h: F64x2,
+    density: f64,
+    viscosity: F64x2,
+    yield_stress_pa: F64x2,
+) -> (F64x2, F64x2) {
+    let zero = F64x2::splat(0.0);
+    let one = F64x2::splat(1.0);
+    let h_dry = F64x2::splat(H_DRY);
+    let eps = F64x2::splat(1.0e-15);
+
+    let active_in = donor_h.gt(h_dry) & grad_n.abs().gt(eps);
+    let slope_mag = (grad_n * grad_n + grad_t * grad_t).sqrt();
+    let valid_slope = active_in & slope_mag.gt(eps);
+    let safe_slope = F64x2::select(valid_slope, slope_mag, one);
+    let sin_a = F64x2::select(
+        valid_slope,
+        slope_mag / (one + slope_mag * slope_mag).sqrt(),
+        zero,
+    );
+
+    let rho_g = F64x2::splat(density * GRAVITY);
+    let tau_b = rho_g * donor_h * sin_a;
+    let valid_visc = valid_slope & viscosity.gt(zero) & sin_a.gt(zero) & yield_stress_pa.lt(tau_b);
+    let safe_tau_b = F64x2::select(valid_visc, tau_b, one);
+    let r = F64x2::select(yield_stress_pa.le(zero), zero, yield_stress_pa / safe_tau_b);
+    let factor = one - F64x2::splat(1.5) * r + F64x2::splat(0.5) * r * r * r;
+    let positive_factor = valid_visc & factor.gt(zero);
+    let safe_visc = F64x2::select(positive_factor, viscosity, one);
+    let u_j = (rho_g * donor_h * donor_h * sin_a) / (F64x2::splat(3.0) * safe_visc);
+    let speed_raw = u_j * factor;
+    let speed = F64x2::select(positive_factor & speed_raw.gt(zero), speed_raw, zero);
+    let q_n = F64x2::select(
+        speed.gt(zero),
+        donor_h * speed * (-grad_n / safe_slope),
+        zero,
+    );
     (q_n, speed)
 }

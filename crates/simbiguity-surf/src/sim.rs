@@ -13,12 +13,13 @@ use crate::breaking::{classify_breaker, iribarren_from_period};
 use crate::circulation::step_circulation;
 use crate::currents::MIN_CIRC_DEPTH;
 use crate::error::SurfError;
-use crate::tracers::advect_tracer;
+use crate::surface::{update_instantaneous_surface, update_instantaneous_surface_scalar};
+use crate::tracers::{advect_tracer, advect_tracer_scalar};
 use crate::types::validate_params;
 pub use crate::types::{
     SurfInput, SurfParams, SurfSnapshot, SurfState, DEFAULT_BOTTOM_FRICTION, DEFAULT_SEED,
 };
-use crate::wave_field::{compute_wave_field, update_instantaneous_surface};
+use crate::wave_field::compute_wave_field;
 
 /// Deterministic 2D coastal surf-zone hydrodynamics engine.
 #[derive(Debug, Clone)]
@@ -122,7 +123,7 @@ impl SurfZone {
             },
         };
         sim.recompute_wave_field();
-        update_instantaneous_surface(&mut sim, 0.0);
+        sim.update_surface_zero();
         sim.refresh_summary();
         Ok(sim)
     }
@@ -248,7 +249,7 @@ impl SurfZone {
         let _ = validate_params(&next)?;
         self.params = next;
         self.recompute_wave_field();
-        update_instantaneous_surface(self, 0.0);
+        self.update_surface_zero();
         self.refresh_summary();
         Ok(())
     }
@@ -276,9 +277,144 @@ impl SurfZone {
         self.params.beach_slope = beach_slope;
         self.bed = bed;
         self.recompute_wave_field();
-        update_instantaneous_surface(self, 0.0);
+        self.update_surface_zero();
         self.refresh_summary();
         Ok(())
+    }
+
+    fn update_surface_zero(&mut self) {
+        if simbiguity_math::stencil::HAS_HW_SIMD {
+            update_instantaneous_surface(self, 0.0);
+        } else {
+            update_instantaneous_surface_scalar(self, 0.0);
+        }
+    }
+
+    fn step_impl<const USE_SIMD: bool>(&mut self, dt: Seconds) {
+        let dt_s = dt.0;
+        if !(dt_s.is_finite() && dt_s > 0.0) {
+            return;
+        }
+        let dt_clamped = dt_s.min(0.25);
+        self.time += dt_clamped;
+
+        if USE_SIMD {
+            step_circulation::<true>(
+                self.params.width,
+                self.params.height,
+                self.params.cell_size,
+                dt_clamped,
+                self.params.bottom_friction,
+                self.max_depth,
+                self.offshore_setdown,
+                &self.bed,
+                &self.wave_height,
+                &self.force_x,
+                &self.force_z,
+                &mut self.setup,
+                &mut self.vel_x,
+                &mut self.vel_z,
+                &mut self.scratch_a,
+                &mut self.scratch_b,
+            );
+            update_instantaneous_surface(self, dt_clamped);
+            advect_tracer(
+                self.params.width,
+                self.params.height,
+                self.params.cell_size,
+                dt_clamped,
+                0.22,
+                0.16,
+                0.16,
+                &self.bed,
+                &self.vel_x,
+                &self.vel_z,
+                &self.wave_height,
+                Some(&self.breaker_intensity),
+                0.52,
+                &mut self.foam,
+                &mut self.scratch_a,
+            );
+            advect_tracer(
+                self.params.width,
+                self.params.height,
+                self.params.cell_size,
+                dt_clamped,
+                0.015,
+                0.09,
+                0.0,
+                &self.bed,
+                &self.vel_x,
+                &self.vel_z,
+                &self.wave_height,
+                None,
+                0.0,
+                &mut self.dye,
+                &mut self.scratch_a,
+            );
+        } else {
+            step_circulation::<false>(
+                self.params.width,
+                self.params.height,
+                self.params.cell_size,
+                dt_clamped,
+                self.params.bottom_friction,
+                self.max_depth,
+                self.offshore_setdown,
+                &self.bed,
+                &self.wave_height,
+                &self.force_x,
+                &self.force_z,
+                &mut self.setup,
+                &mut self.vel_x,
+                &mut self.vel_z,
+                &mut self.scratch_a,
+                &mut self.scratch_b,
+            );
+            update_instantaneous_surface_scalar(self, dt_clamped);
+            advect_tracer_scalar(
+                self.params.width,
+                self.params.height,
+                self.params.cell_size,
+                dt_clamped,
+                0.22,
+                0.16,
+                0.16,
+                &self.bed,
+                &self.vel_x,
+                &self.vel_z,
+                &self.wave_height,
+                Some(&self.breaker_intensity),
+                0.52,
+                &mut self.foam,
+                &mut self.scratch_a,
+            );
+            advect_tracer_scalar(
+                self.params.width,
+                self.params.height,
+                self.params.cell_size,
+                dt_clamped,
+                0.015,
+                0.09,
+                0.0,
+                &self.bed,
+                &self.vel_x,
+                &self.vel_z,
+                &self.wave_height,
+                None,
+                0.0,
+                &mut self.dye,
+                &mut self.scratch_a,
+            );
+        }
+
+        self.refresh_summary();
+    }
+
+    /// Scalar reference twin of [`Simulation::step`] that produces bit-identical
+    /// fields without SIMD stencil paths.
+    pub fn step_scalar(&mut self, dt: Seconds) {
+        self.step_impl::<false>(dt);
     }
 }
 
@@ -287,71 +423,7 @@ impl Simulation for SurfZone {
     type Input = SurfInput;
 
     fn step(&mut self, dt: Seconds) {
-        let dt_s = dt.0;
-        if !(dt_s.is_finite() && dt_s > 0.0) {
-            return;
-        }
-        let dt_clamped = dt_s.min(0.25);
-        self.time += dt_clamped;
-
-        step_circulation(
-            self.params.width,
-            self.params.height,
-            self.params.cell_size,
-            dt_clamped,
-            self.params.bottom_friction,
-            self.max_depth,
-            self.offshore_setdown,
-            &self.bed,
-            &self.wave_height,
-            &self.force_x,
-            &self.force_z,
-            &mut self.setup,
-            &mut self.vel_x,
-            &mut self.vel_z,
-            &mut self.scratch_a,
-            &mut self.scratch_b,
-        );
-
-        update_instantaneous_surface(self, dt_clamped);
-
-        advect_tracer(
-            self.params.width,
-            self.params.height,
-            self.params.cell_size,
-            dt_clamped,
-            0.22,
-            0.16,
-            0.16,
-            &self.bed,
-            &self.vel_x,
-            &self.vel_z,
-            &self.wave_height,
-            Some(&self.breaker_intensity),
-            0.52,
-            &mut self.foam,
-            &mut self.scratch_a,
-        );
-
-        advect_tracer(
-            self.params.width,
-            self.params.height,
-            self.params.cell_size,
-            dt_clamped,
-            0.015,
-            0.09,
-            0.0,
-            &self.bed,
-            &self.vel_x,
-            &self.vel_z,
-            &self.wave_height,
-            None,
-            0.0,
-            &mut self.dye,
-            &mut self.scratch_a,
-        );
-
-        self.refresh_summary();
+        self.step_impl::<{ simbiguity_math::stencil::HAS_HW_SIMD }>(dt);
     }
 
     fn apply(&mut self, input: Self::Input) {
@@ -415,5 +487,57 @@ impl Snapshot for SurfZone {
         self.wetness = snap.wetness.clone();
         self.recompute_wave_field();
         self.refresh_summary();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies that the SIMD surf-zone step matches the scalar reference twin
+    /// bit-for-bit across all hydrodynamic, elevation, tracer, and wetness fields.
+    #[test]
+    fn surf_step_scalar_matches_step_bit_for_bit() {
+        let params = SurfParams {
+            width: 25,
+            height: 17,
+            ..SurfParams::default()
+        };
+        let mut sim_simd = SurfZone::with_sandbar_rip(params, 0.9, 10.0).expect("valid surf zone");
+        sim_simd.inject_dye(45.0, 20.0, 8.0, 1.0);
+        let mut sim_scalar = sim_simd.clone();
+
+        for _ in 0..4 {
+            sim_simd.step(Seconds(0.15));
+            sim_scalar.step_scalar(Seconds(0.15));
+        }
+
+        let snap_simd = sim_simd.snapshot();
+        let snap_scalar = sim_scalar.snapshot();
+        for (a, b) in snap_simd.setup.iter().zip(snap_scalar.setup.iter()) {
+            assert_eq!(a.to_bits(), b.to_bits());
+        }
+        for (a, b) in snap_simd.vel_x.iter().zip(snap_scalar.vel_x.iter()) {
+            assert_eq!(a.to_bits(), b.to_bits());
+        }
+        for (a, b) in snap_simd.vel_z.iter().zip(snap_scalar.vel_z.iter()) {
+            assert_eq!(a.to_bits(), b.to_bits());
+        }
+        for (a, b) in snap_simd
+            .surface_elevation
+            .iter()
+            .zip(snap_scalar.surface_elevation.iter())
+        {
+            assert_eq!(a.to_bits(), b.to_bits());
+        }
+        for (a, b) in snap_simd.foam.iter().zip(snap_scalar.foam.iter()) {
+            assert_eq!(a.to_bits(), b.to_bits());
+        }
+        for (a, b) in snap_simd.dye.iter().zip(snap_scalar.dye.iter()) {
+            assert_eq!(a.to_bits(), b.to_bits());
+        }
+        for (a, b) in snap_simd.wetness.iter().zip(snap_scalar.wetness.iter()) {
+            assert_eq!(a.to_bits(), b.to_bits());
+        }
     }
 }

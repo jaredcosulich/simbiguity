@@ -1,10 +1,9 @@
 //! Cross-shore wave shoaling, Snell refraction, McCowan / Battjes–Janssen
-//! breaking march, and instantaneous asymmetric surf-zone surface elevation +
-//! swash wetness updates.
+//! breaking march, and Longuet-Higgins & Stewart radiation-stress forcing.
 
 use alloc::vec;
 
-use simbiguity_math::float::{cos, exp, sin, sqrt};
+use simbiguity_math::float::{cos, sin, sqrt};
 
 use crate::breaking::{
     battjes_janssen_dissipation, classify_breaker, curl_profile, iribarren_from_period,
@@ -227,68 +226,4 @@ pub(crate) fn compute_wave_field(sim: &mut SurfZone) {
     sim.summary.breaker_type = classify_breaker(rc.xi0);
     sim.summary.breaking_depth = onset_depth;
     sim.summary.breaking_height = onset_height;
-}
-
-/// Updates instantaneous shoaling/asymmetric wave surface elevation and
-/// swash-zone beach wetness for the current `sim.time`.
-pub(crate) fn update_instantaneous_surface(sim: &mut SurfZone, dt: f64) {
-    let w = sim.params.width;
-    let h = sim.params.height;
-    let omega = angular_frequency_from_period(sim.params.wave_period);
-    let xi0 = sim.summary.iribarren;
-    let dry_decay = if dt > 0.0 { exp(-dt / 13.0) } else { 1.0 };
-
-    // Gentle deterministic wave-group modulation (sets of ~4 waves).
-    let grp_mod = 0.88
-        + 0.16 * sin(0.24 * omega * sim.time + sim.group_phase_a)
-        + 0.08 * cos(0.11 * omega * sim.time + sim.group_phase_b);
-
-    // Swash run-up vertical amplitude scaling with Iribarren & wave height.
-    let runup_amp =
-        (0.26 * sim.params.offshore_height * sqrt(xi0.clamp(0.15, 3.0))).clamp(0.08, 0.75);
-
-    for iz in 0..h {
-        let row = iz * w;
-        let mut shore_phase = 0.0_f64;
-        let mut shore_setup = 0.0_f64;
-        for ix in 0..w {
-            let idx = row + ix;
-            if -sim.bed[idx] > 0.08 {
-                shore_phase = sim.phase[idx];
-                shore_setup = sim.setup[idx];
-            }
-        }
-        let swash_cycle = 0.5 + 0.5 * cos(shore_phase - omega * sim.time);
-        let swash_level = shore_setup + runup_amp * swash_cycle * grp_mod;
-
-        for ix in 0..w {
-            let idx = row + ix;
-            let bed_z = sim.bed[idx];
-            let still_h = -bed_z;
-            if still_h > 0.05 {
-                let psi = sim.phase[idx] - omega * sim.time;
-                let (skew, curl) = curl_profile(xi0, sim.breaker_intensity[idx]);
-                let c1 = cos(psi);
-                let c2 = cos(2.0 * psi - 0.65 * (0.4 + curl));
-                let c3 = cos(3.0 * psi - 1.15 * curl);
-                let wave_shape = (c1 + 0.36 * skew * c2 + 0.14 * skew * skew * c3)
-                    / (1.0 + 0.36 * skew + 0.14 * skew * skew);
-                let amp = 0.5 * sim.wave_height[idx] * grp_mod;
-                let eta = sim.setup[idx] + amp * wave_shape;
-                let near_shore = (1.0 - (still_h / 0.55).clamp(0.0, 1.0)).powi(2);
-                let blended = eta * (1.0 - near_shore) + (eta.max(swash_level)) * near_shore;
-                sim.surface_elevation[idx] = blended.max(bed_z + 0.01);
-                sim.wetness[idx] = 1.0;
-            } else {
-                let sheet = swash_level - bed_z;
-                if sheet > 0.012 {
-                    sim.surface_elevation[idx] = bed_z + sheet;
-                    sim.wetness[idx] = (sim.wetness[idx] + 0.55).min(1.0);
-                } else {
-                    sim.surface_elevation[idx] = bed_z - 0.03;
-                    sim.wetness[idx] *= dry_decay;
-                }
-            }
-        }
-    }
 }

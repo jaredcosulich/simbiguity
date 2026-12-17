@@ -38,7 +38,7 @@
         "crates/simbiguity-wildfire/src/lib.rs::__file_root__",
         "crates/simbiguity-wildfire/src/spotting.rs::try_loft_ember",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell_impl",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::invalidate_and_rebuild_frontier",
         "crates/simbiguity-wildfire/tests/acceptance.rs::byram_fireline_intensity"
       ],
@@ -54,7 +54,7 @@
         "crates/simbiguity-wildfire/src/lib.rs::__file_root__",
         "crates/simbiguity-wildfire/src/spotting.rs::try_loft_ember",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell_impl",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::invalidate_and_rebuild_frontier",
         "crates/simbiguity-wildfire/tests/acceptance.rs::byram_flame_length",
         "crates/simbiguity/src/lib.rs::__file_root__"
@@ -75,16 +75,19 @@
         "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache",
         "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache::ellipse",
         "crates/simbiguity-wildfire/src/mtt.rs::EMPTY",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_ellipse",
         "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd",
         "crates/simbiguity-wildfire/tests/acceptance.rs::fuel_models_catalog_ellipse_and_error_validation",
-        "crates/simbiguity/src/lib.rs::__file_root__",
-        "xtask/src/gpu_sim_parity_fixtures.rs::export_wildfire_fixture"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::cos",
         "crates/simbiguity-math/src/float.rs::exp",
         "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
         "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse::back_rate_m_s",
         "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse::eccentricity",
         "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse::flank_rate_m_s",
@@ -95,6 +98,7 @@
         "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse::length_to_breadth",
         "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse::rate_at_angle",
         "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse::rate_for_cos",
+        "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse::rate_for_cos_x2",
         "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse::semi_major_m_s",
         "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse::semi_minor_m_s",
         "crates/simbiguity-wildfire/src/ellipse.rs::MAX_LENGTH_TO_BREADTH",
@@ -117,7 +121,8 @@
       "importedBy": [
         "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse",
         "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse::from_head_and_wind",
-        "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse::rate_for_cos"
+        "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse::rate_for_cos",
+        "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse::rate_for_cos_x2"
       ],
       "imports": [],
       "name": "FireEllipse::eccentricity"
@@ -223,6 +228,25 @@
       "name": "FireEllipse::rate_for_cos",
       "namedMethods": [
         "max"
+      ]
+    },
+    "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse::rate_for_cos_x2": {
+      "filePath": "crates/simbiguity-wildfire/src/ellipse.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse::eccentricity"
+      ],
+      "inherentMethod": true,
+      "name": "FireEllipse::rate_for_cos_x2",
+      "namedMethods": [
+        "clamp",
+        "le",
+        "max",
+        "select",
+        "splat"
       ]
     },
     "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse::semi_major_m_s": {
@@ -539,8 +563,7 @@
         "crates/simbiguity-wildfire/tests/acceptance.rs::fuel_models_catalog_ellipse_and_error_validation",
         "crates/simbiguity-wildfire/tests/validation.rs::anderson_1982_thirteen_model_spread",
         "crates/simbiguity-wildfire/tests/validation.rs::cheney_grassland_ros_ratio",
-        "crates/simbiguity/src/lib.rs::__file_root__",
-        "xtask/src/gpu_sim_parity_fixtures.rs::export_wildfire_fixture"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-wildfire/src/error.rs::WildfireError",
@@ -792,7 +815,9 @@
         "crates/simbiguity-wildfire/examples/wildfire_quickstart.rs::run",
         "crates/simbiguity-wildfire/src/lib.rs::__file_root__",
         "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache",
+        "crates/simbiguity-wildfire/src/mtt.rs::fill_cell_cache_with_hint",
         "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar",
         "crates/simbiguity-wildfire/src/rothermel.rs::RothermelBase::evaluate",
         "crates/simbiguity-wildfire/src/rothermel.rs::spread_rate",
         "crates/simbiguity-wildfire/src/rothermel.rs::spread_rate_2d",
@@ -816,8 +841,7 @@
         "crates/simbiguity-wildfire/tests/acceptance.rs::snapshot_restore_and_lockstep_are_bit_exact",
         "crates/simbiguity-wildfire/tests/validation.rs::anderson_1982_thirteen_model_spread",
         "crates/simbiguity-wildfire/tests/validation.rs::cheney_grassland_ros_ratio",
-        "crates/simbiguity/src/lib.rs::__file_root__",
-        "xtask/src/gpu_sim_parity_fixtures.rs::export_wildfire_fixture"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-wildfire/src/fuel_models.rs::FuelMoisture::dead_100h",
@@ -1381,6 +1405,7 @@
         "crates/simbiguity-wildfire/src/interventions.rs::Wildfire::measure_aspect_ratio",
         "crates/simbiguity-wildfire/src/lib.rs::__file_root__",
         "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::burn_state",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::burn_states",
@@ -1389,10 +1414,10 @@
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::width",
         "crates/simbiguity-wildfire/src/spotting.rs::try_loft_ember",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell_impl",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::invalidate_and_rebuild_frontier",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::record_touched_around",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::step",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::step_impl",
         "crates/simbiguity-wildfire/src/types.rs::BurnSample",
         "crates/simbiguity-wildfire/src/types.rs::BurnSample::state",
         "crates/simbiguity-wildfire/src/types.rs::WildfireSnapshot",
@@ -1427,7 +1452,8 @@
       "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
       "importedBy": [
         "crates/simbiguity-wildfire/src/mtt.rs::CellBurnState",
-        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors"
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar"
       ],
       "imports": [],
       "name": "CellBurnState::Unburned"
@@ -1436,14 +1462,17 @@
       "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
       "importedBy": [
         "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache",
+        "crates/simbiguity-wildfire/src/mtt.rs::fill_cell_cache_with_hint",
         "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::cache",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::new",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::width",
         "crates/simbiguity-wildfire/src/spotting.rs::try_loft_ember",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell"
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell_impl"
       ],
       "imports": [
         "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse",
@@ -1463,7 +1492,8 @@
         "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache",
         "crates/simbiguity-wildfire/src/mtt.rs::EMPTY",
         "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache",
-        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors"
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar"
       ],
       "imports": [
         "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse"
@@ -1475,7 +1505,8 @@
       "importedBy": [
         "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache",
         "crates/simbiguity-wildfire/src/mtt.rs::EMPTY",
-        "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache"
+        "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors"
       ],
       "imports": [],
       "name": "CellSpreadCache::epoch"
@@ -1486,7 +1517,8 @@
         "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache",
         "crates/simbiguity-wildfire/src/mtt.rs::EMPTY",
         "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache",
-        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors"
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar"
       ],
       "imports": [],
       "name": "CellSpreadCache::head_dir_x"
@@ -1497,7 +1529,8 @@
         "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache",
         "crates/simbiguity-wildfire/src/mtt.rs::EMPTY",
         "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache",
-        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors"
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar"
       ],
       "imports": [],
       "name": "CellSpreadCache::head_dir_z"
@@ -1508,7 +1541,8 @@
         "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache",
         "crates/simbiguity-wildfire/src/mtt.rs::EMPTY",
         "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache",
-        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors"
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar"
       ],
       "imports": [
         "crates/simbiguity-wildfire/src/rothermel.rs::SpreadResult"
@@ -1536,11 +1570,14 @@
       "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
       "importedBy": [
         "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::frontier",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::width",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell_impl",
         "crates/simbiguity-wildfire/src/types.rs::WildfireSnapshot",
         "crates/simbiguity-wildfire/src/types.rs::WildfireSnapshot::frontier"
       ],
@@ -1559,7 +1596,10 @@
         "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry",
         "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry::cmp",
         "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry::eq",
-        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors"
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
       ],
       "imports": [],
       "name": "HeapEntry::arrival_s"
@@ -1570,7 +1610,9 @@
         "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry",
         "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry::cmp",
         "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry::eq",
-        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors"
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
       ],
       "imports": [],
       "name": "HeapEntry::cell"
@@ -1618,6 +1660,128 @@
       "namedMethods": [
         "cmp"
       ]
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
+      ],
+      "imports": [
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::dst_idx",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::ecc",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::h_dst",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::hc",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::head_rate",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::head_x",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::head_z",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::ux",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::uz"
+      ],
+      "name": "RayCandidate"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::dst_idx": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
+      ],
+      "imports": [],
+      "name": "RayCandidate::dst_idx"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::ecc": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
+      ],
+      "imports": [],
+      "name": "RayCandidate::ecc"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::h_dst": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
+      ],
+      "imports": [],
+      "name": "RayCandidate::h_dst"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::hc": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
+      ],
+      "imports": [],
+      "name": "RayCandidate::hc"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::head_rate": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
+      ],
+      "imports": [],
+      "name": "RayCandidate::head_rate"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::head_x": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
+      ],
+      "imports": [],
+      "name": "RayCandidate::head_x"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::head_z": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
+      ],
+      "imports": [],
+      "name": "RayCandidate::head_z"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::ux": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
+      ],
+      "imports": [],
+      "name": "RayCandidate::ux"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::uz": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
+      ],
+      "imports": [],
+      "name": "RayCandidate::uz"
     },
     "crates/simbiguity-wildfire/src/mtt.rs::S10": {
       "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
@@ -1669,11 +1833,7 @@
     },
     "crates/simbiguity-wildfire/src/mtt.rs::STENCIL_48": {
       "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
-      "importedBy": [
-        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::record_touched_around"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "STENCIL_48"
     },
@@ -1692,10 +1852,212 @@
       ],
       "name": "STENCIL_UNIT"
     },
+    "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::cell_size_m",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::cell_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::h_src",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::h_src_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::half_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::one_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_ecc_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_ellipse",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_head_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_hx",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_hx_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_hz",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_hz_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_time",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_time_v"
+      ],
+      "name": "SrcRayConsts"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::cell_size_m": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
+      ],
+      "imports": [],
+      "name": "SrcRayConsts::cell_size_m"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::cell_v": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SrcRayConsts::cell_v"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::h_src": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
+      ],
+      "imports": [],
+      "name": "SrcRayConsts::h_src"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::h_src_v": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SrcRayConsts::h_src_v"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::half_v": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SrcRayConsts::half_v"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::one_v": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SrcRayConsts::one_v"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_ecc_v": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SrcRayConsts::src_ecc_v"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_ellipse": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
+      ],
+      "imports": [
+        "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse"
+      ],
+      "name": "SrcRayConsts::src_ellipse"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_head_v": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SrcRayConsts::src_head_v"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_hx": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
+      ],
+      "imports": [],
+      "name": "SrcRayConsts::src_hx"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_hx_v": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SrcRayConsts::src_hx_v"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_hz": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
+      ],
+      "imports": [],
+      "name": "SrcRayConsts::src_hz"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_hz_v": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SrcRayConsts::src_hz_v"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_time": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail"
+      ],
+      "imports": [],
+      "name": "SrcRayConsts::src_time"
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_time_v": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SrcRayConsts::src_time_v"
+    },
     "crates/simbiguity-wildfire/src/mtt.rs::__file_root__": {
       "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::compute_gradients",
         "crates/simbiguity-wildfire/src/spotting.rs::SPOTTING_FLAME_THRESHOLD_M",
         "crates/simbiguity-wildfire/src/spotting.rs::SPOTTING_WIND_THRESHOLD_M_S"
       ],
@@ -1703,28 +2065,22 @@
     },
     "crates/simbiguity-wildfire/src/mtt.rs::compute_gradients": {
       "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
-      "importedBy": [
-        "crates/simbiguity-wildfire/src/sim.rs::Wildfire",
-        "crates/simbiguity-wildfire/src/sim.rs::Wildfire::new",
-        "crates/simbiguity-wildfire/src/sim.rs::Wildfire::width"
-      ],
+      "importedBy": [],
       "imports": [],
-      "name": "compute_gradients",
-      "namedMethods": [
-        "min",
-        "saturating_sub"
-      ]
+      "name": "compute_gradients"
     },
     "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache": {
       "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
       "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::fill_cell_cache_with_hint",
         "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::ignite_cell",
         "crates/simbiguity-wildfire/src/spotting.rs::try_loft_ember",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::invalidate_and_rebuild_frontier",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::step"
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::step_impl"
       ],
       "imports": [
         "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse",
@@ -1765,15 +2121,93 @@
         "unwrap_or"
       ]
     },
+    "crates/simbiguity-wildfire/src/mtt.rs::fill_cell_cache_with_hint": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors"
+      ],
+      "imports": [
+        "crates/simbiguity-wildfire/src/fuel_models.rs::FuelMoisture",
+        "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache",
+        "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache"
+      ],
+      "name": "fill_cell_cache_with_hint",
+      "namedMethods": [
+        "to_bits"
+      ]
+    },
     "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors": {
       "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
       "importedBy": [
         "crates/simbiguity-wildfire/src/step.rs::Wildfire",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell_impl",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::invalidate_and_rebuild_frontier"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-wildfire/src/fuel_models.rs::FuelMoisture",
+        "crates/simbiguity-wildfire/src/mtt.rs::CellBurnState",
+        "crates/simbiguity-wildfire/src/mtt.rs::CellBurnState::Unburned",
+        "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache",
+        "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache::ellipse",
+        "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache::epoch",
+        "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache::head_dir_x",
+        "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache::head_dir_z",
+        "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache::result",
+        "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry",
+        "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry::arrival_s",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::dst_idx",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::ecc",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::h_dst",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::hc",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::head_rate",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::head_x",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::head_z",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::ux",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::uz",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::cell_size_m",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::cell_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::h_src",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::h_src_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::half_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::one_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_ecc_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_ellipse",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_head_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_hx",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_hx_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_hz",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_hz_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_time",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_time_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache",
+        "crates/simbiguity-wildfire/src/mtt.rs::fill_cell_cache_with_hint",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::STENCIL_48",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::STENCIL_UNIT",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::segment_is_clear"
+      ],
+      "name": "relax_neighbors",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "splat",
+        "take"
+      ]
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell_impl",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::invalidate_and_rebuild_frontier"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD",
         "crates/simbiguity-wildfire/src/fuel_models.rs::FuelMoisture",
         "crates/simbiguity-wildfire/src/mtt.rs::CellBurnState",
         "crates/simbiguity-wildfire/src/mtt.rs::CellBurnState::Unburned",
@@ -1785,15 +2219,100 @@
         "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry",
         "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry::arrival_s",
         "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry::cell",
-        "crates/simbiguity-wildfire/src/mtt.rs::STENCIL_48",
-        "crates/simbiguity-wildfire/src/mtt.rs::STENCIL_UNIT",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::dst_idx",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::ux",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::uz",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::cell_size_m",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::h_src",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_time",
         "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache",
-        "crates/simbiguity-wildfire/src/mtt.rs::segment_is_clear"
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::STENCIL_48",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::STENCIL_UNIT",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::segment_is_clear"
       ],
-      "name": "relax_neighbors",
+      "name": "relax_neighbors_scalar",
       "namedMethods": [
         "enumerate",
         "iter",
+        "push",
+        "rate_for_cos"
+      ]
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::relax_pair_simd": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-wildfire/src/ellipse.rs::FireEllipse",
+        "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry",
+        "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry::arrival_s",
+        "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry::cell",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::dst_idx",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::ecc",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::h_dst",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::hc",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::head_rate",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::head_x",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::head_z",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::ux",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::uz",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::cell_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::h_src_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::half_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::one_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_ecc_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_head_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_hx_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_hz_v",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_time_v"
+      ],
+      "name": "relax_pair_simd",
+      "namedMethods": [
+        "new",
+        "push",
+        "rate_for_cos_x2",
+        "sqrt",
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-wildfire/src/mtt.rs::relax_single_tail": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry",
+        "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry::arrival_s",
+        "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry::cell",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::dst_idx",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::ecc",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::h_dst",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::hc",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::head_rate",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::head_x",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::head_z",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::ux",
+        "crates/simbiguity-wildfire/src/mtt.rs::RayCandidate::uz",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::cell_size_m",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::h_src",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_ellipse",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_hx",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_hz",
+        "crates/simbiguity-wildfire/src/mtt.rs::SrcRayConsts::src_time"
+      ],
+      "name": "relax_single_tail",
+      "namedMethods": [
+        "clamp_f64",
+        "max",
         "push",
         "rate_for_cos"
       ]
@@ -1802,6 +2321,113 @@
       "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
       "importedBy": [
         "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors"
+      ],
+      "imports": [],
+      "name": "segment_is_clear",
+      "namedMethods": [
+        "abs",
+        "max"
+      ]
+    },
+    "crates/simbiguity-wildfire/src/mtt_stencil.rs::S10": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt_stencil.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::STENCIL_UNIT"
+      ],
+      "imports": [],
+      "name": "S10"
+    },
+    "crates/simbiguity-wildfire/src/mtt_stencil.rs::S13": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt_stencil.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::STENCIL_UNIT"
+      ],
+      "imports": [],
+      "name": "S13"
+    },
+    "crates/simbiguity-wildfire/src/mtt_stencil.rs::S17": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt_stencil.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::STENCIL_UNIT"
+      ],
+      "imports": [],
+      "name": "S17"
+    },
+    "crates/simbiguity-wildfire/src/mtt_stencil.rs::S2": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt_stencil.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::STENCIL_UNIT"
+      ],
+      "imports": [],
+      "name": "S2"
+    },
+    "crates/simbiguity-wildfire/src/mtt_stencil.rs::S25": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt_stencil.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::STENCIL_UNIT"
+      ],
+      "imports": [],
+      "name": "S25"
+    },
+    "crates/simbiguity-wildfire/src/mtt_stencil.rs::S5": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt_stencil.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::STENCIL_UNIT"
+      ],
+      "imports": [],
+      "name": "S5"
+    },
+    "crates/simbiguity-wildfire/src/mtt_stencil.rs::STENCIL_48": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt_stencil.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::record_touched_around"
+      ],
+      "imports": [],
+      "name": "STENCIL_48"
+    },
+    "crates/simbiguity-wildfire/src/mtt_stencil.rs::STENCIL_UNIT": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt_stencil.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar"
+      ],
+      "imports": [
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::S10",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::S13",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::S17",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::S2",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::S25",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::S5"
+      ],
+      "name": "STENCIL_UNIT"
+    },
+    "crates/simbiguity-wildfire/src/mtt_stencil.rs::compute_gradients": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt_stencil.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::__file_root__",
+        "crates/simbiguity-wildfire/src/sim.rs::Wildfire",
+        "crates/simbiguity-wildfire/src/sim.rs::Wildfire::new",
+        "crates/simbiguity-wildfire/src/sim.rs::Wildfire::width"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD",
+        "crates/simbiguity-math/src/stencil.rs::Halo",
+        "crates/simbiguity-math/src/stencil/advect.rs::gradient_2d"
+      ],
+      "name": "compute_gradients",
+      "namedMethods": [
+        "min",
+        "saturating_sub"
+      ]
+    },
+    "crates/simbiguity-wildfire/src/mtt_stencil.rs::segment_is_clear": {
+      "filePath": "crates/simbiguity-wildfire/src/mtt_stencil.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar"
       ],
       "imports": [],
       "name": "segment_is_clear",
@@ -2345,8 +2971,7 @@
       "importedBy": [
         "crates/simbiguity-wildfire/src/lib.rs::__file_root__",
         "crates/simbiguity-wildfire/tests/acceptance.rs::fuel_models_catalog_ellipse_and_error_validation",
-        "crates/simbiguity/src/lib.rs::__file_root__",
-        "xtask/src/gpu_sim_parity_fixtures.rs::export_wildfire_fixture"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-wildfire/src/error.rs::WildfireError",
@@ -2680,7 +3305,8 @@
         "crates/simbiguity-wildfire/tests/acceptance.rs::wind_elongates_fire_into_anderson_ellipse",
         "crates/simbiguity-wildfire/tests/realtime_budget.rs::wildfire_512x512_step",
         "crates/simbiguity/src/lib.rs::__file_root__",
-        "xtask/src/gpu_sim_parity_fixtures.rs::export_wildfire_fixture"
+        "xtask/src/stencil_bench.rs::bench_wildfire_512",
+        "xtask/src/stencil_simd_tests.rs::verify_morphogenesis_and_wildfire"
       ],
       "imports": [
         "crates/simbiguity-core/src/field.rs::VectorField2",
@@ -2694,8 +3320,8 @@
         "crates/simbiguity-wildfire/src/mtt.rs::CellBurnState",
         "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache",
         "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry",
-        "crates/simbiguity-wildfire/src/mtt.rs::compute_gradients",
         "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::compute_gradients",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::active_burning",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::arrival_s",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::arrival_times",
@@ -2708,6 +3334,7 @@
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::env_epoch",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::frontier",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::frontier_touched",
+        "crates/simbiguity-wildfire/src/sim.rs::Wildfire::has_non_burnable",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::heat_release_map",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::ignite",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::ignite_cell",
@@ -2877,6 +3504,16 @@
       "imports": [],
       "name": "Wildfire::frontier_touched"
     },
+    "crates/simbiguity-wildfire/src/sim.rs::Wildfire::has_non_burnable": {
+      "filePath": "crates/simbiguity-wildfire/src/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/sim.rs::Wildfire",
+        "crates/simbiguity-wildfire/src/sim.rs::Wildfire::new",
+        "crates/simbiguity-wildfire/src/sim.rs::Wildfire::width"
+      ],
+      "imports": [],
+      "name": "Wildfire::has_non_burnable"
+    },
     "crates/simbiguity-wildfire/src/sim.rs::Wildfire::heat_release_map": {
       "filePath": "crates/simbiguity-wildfire/src/sim.rs",
       "importedBy": [
@@ -2949,7 +3586,7 @@
         "crates/simbiguity-wildfire/src/fuel_models.rs::FuelMoisture",
         "crates/simbiguity-wildfire/src/mtt.rs::CellBurnState",
         "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache",
-        "crates/simbiguity-wildfire/src/mtt.rs::compute_gradients",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::compute_gradients",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::active_burning",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::arrival_s",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::burn_state",
@@ -2960,6 +3597,7 @@
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::env_epoch",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::frontier",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::frontier_touched",
+        "crates/simbiguity-wildfire/src/sim.rs::Wildfire::has_non_burnable",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::heat_release_map",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::rng",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::spread_rate_map",
@@ -3218,7 +3856,7 @@
         "crates/simbiguity-wildfire/src/mtt.rs::CellBurnState",
         "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache",
         "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry",
-        "crates/simbiguity-wildfire/src/mtt.rs::compute_gradients",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::compute_gradients",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::active_burning",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::arrival_s",
@@ -3230,6 +3868,7 @@
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::env_epoch",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::frontier",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::frontier_touched",
+        "crates/simbiguity-wildfire/src/sim.rs::Wildfire::has_non_burnable",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::heat_release_map",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::new",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire::rng",
@@ -3417,7 +4056,7 @@
       "filePath": "crates/simbiguity-wildfire/src/spotting.rs",
       "importedBy": [
         "crates/simbiguity-wildfire/src/step.rs::Wildfire",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell"
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell_impl"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
@@ -3457,7 +4096,7 @@
       "filePath": "crates/simbiguity-wildfire/src/step.rs",
       "importedBy": [
         "crates/simbiguity-wildfire/src/step.rs::Wildfire",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell"
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell_impl"
       ],
       "imports": [],
       "name": "MIN_BURNOUT_DURATION_S"
@@ -3498,9 +4137,10 @@
         "crates/simbiguity-wildfire/src/mtt.rs::CellBurnState",
         "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache",
         "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry",
-        "crates/simbiguity-wildfire/src/mtt.rs::STENCIL_48",
         "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache",
         "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::STENCIL_48",
         "crates/simbiguity-wildfire/src/sim.rs::Wildfire",
         "crates/simbiguity-wildfire/src/spotting.rs::try_loft_ember",
         "crates/simbiguity-wildfire/src/step.rs::Input",
@@ -3508,6 +4148,7 @@
         "crates/simbiguity-wildfire/src/step.rs::Snapshot",
         "crates/simbiguity-wildfire/src/step.rs::State",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell_impl",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::apply",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::invalidate_and_rebuild_frontier",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::record_touched_around",
@@ -3516,6 +4157,8 @@
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::snapshot",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::state",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::step",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::step_impl",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::step_scalar",
         "crates/simbiguity-wildfire/src/types.rs::WildfireInput",
         "crates/simbiguity-wildfire/src/types.rs::WildfireSnapshot",
         "crates/simbiguity-wildfire/src/types.rs::WildfireState"
@@ -3525,8 +4168,25 @@
     "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell": {
       "filePath": "crates/simbiguity-wildfire/src/step.rs",
       "importedBy": [
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD",
+        "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell_impl"
+      ],
+      "inherentMethod": true,
+      "name": "Wildfire::activate_cell",
+      "namedMethods": [
+        "activate_cell_impl"
+      ]
+    },
+    "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell_impl": {
+      "filePath": "crates/simbiguity-wildfire/src/step.rs",
+      "importedBy": [
         "crates/simbiguity-wildfire/src/step.rs::Wildfire",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::step"
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::step_impl"
       ],
       "imports": [
         "crates/simbiguity-wildfire/src/byram.rs::fireline_intensity_from_heat_per_area",
@@ -3535,13 +4195,14 @@
         "crates/simbiguity-wildfire/src/mtt.rs::CellSpreadCache",
         "crates/simbiguity-wildfire/src/mtt.rs::HeapEntry",
         "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar",
         "crates/simbiguity-wildfire/src/spotting.rs::try_loft_ember",
         "crates/simbiguity-wildfire/src/step.rs::MIN_BURNOUT_DURATION_S",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::record_touched_around",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::state"
       ],
       "inherentMethod": true,
-      "name": "Wildfire::activate_cell",
+      "name": "Wildfire::activate_cell_impl",
       "namedMethods": [
         "is_infinite",
         "len",
@@ -3577,11 +4238,13 @@
         "crates/simbiguity-wildfire/src/step.rs::Wildfire"
       ],
       "imports": [
+        "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD",
         "crates/simbiguity-wildfire/src/byram.rs::fireline_intensity_from_heat_per_area",
         "crates/simbiguity-wildfire/src/byram.rs::flame_length",
         "crates/simbiguity-wildfire/src/mtt.rs::CellBurnState",
         "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache",
         "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors",
+        "crates/simbiguity-wildfire/src/mtt.rs::relax_neighbors_scalar",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::record_touched_around",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::refresh_summary",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::state"
@@ -3604,12 +4267,12 @@
       "filePath": "crates/simbiguity-wildfire/src/step.rs",
       "importedBy": [
         "crates/simbiguity-wildfire/src/step.rs::Wildfire",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell_impl",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::invalidate_and_rebuild_frontier"
       ],
       "imports": [
         "crates/simbiguity-wildfire/src/mtt.rs::CellBurnState",
-        "crates/simbiguity-wildfire/src/mtt.rs::STENCIL_48"
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs::STENCIL_48"
       ],
       "inherentMethod": true,
       "name": "Wildfire::record_touched_around",
@@ -3623,7 +4286,7 @@
       "importedBy": [
         "crates/simbiguity-wildfire/src/step.rs::Wildfire",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::invalidate_and_rebuild_frontier",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::step"
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::step_impl"
       ],
       "imports": [
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::state"
@@ -3648,7 +4311,8 @@
       "name": "Wildfire::restore",
       "namedMethods": [
         "clone",
-        "clone_from"
+        "clone_from",
+        "contains"
       ]
     },
     "crates/simbiguity-wildfire/src/step.rs::Wildfire::snapshot": {
@@ -3672,12 +4336,12 @@
       "filePath": "crates/simbiguity-wildfire/src/step.rs",
       "importedBy": [
         "crates/simbiguity-wildfire/src/step.rs::Wildfire",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell_impl",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::invalidate_and_rebuild_frontier",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::refresh_summary",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::restore",
         "crates/simbiguity-wildfire/src/step.rs::Wildfire::snapshot",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::step"
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::step_impl"
       ],
       "imports": [
         "crates/simbiguity-wildfire/src/step.rs::State"
@@ -3691,15 +4355,33 @@
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
-        "crates/simbiguity-wildfire/src/mtt.rs::CellBurnState",
-        "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::refresh_summary",
-        "crates/simbiguity-wildfire/src/step.rs::Wildfire::state"
+        "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::step_impl"
       ],
       "name": "Wildfire::step",
       "namedMethods": [
-        "activate_cell",
+        "step_impl"
+      ]
+    },
+    "crates/simbiguity-wildfire/src/step.rs::Wildfire::step_impl": {
+      "filePath": "crates/simbiguity-wildfire/src/step.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::step",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::step_scalar"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-wildfire/src/mtt.rs::CellBurnState",
+        "crates/simbiguity-wildfire/src/mtt.rs::ensure_cell_cache",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::activate_cell_impl",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::refresh_summary",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::state"
+      ],
+      "inherentMethod": true,
+      "name": "Wildfire::step_impl",
+      "namedMethods": [
+        "activate_cell_impl",
         "get",
         "is_finite",
         "len",
@@ -3708,6 +4390,21 @@
         "refresh_summary",
         "swap_remove",
         "to_bits"
+      ]
+    },
+    "crates/simbiguity-wildfire/src/step.rs::Wildfire::step_scalar": {
+      "filePath": "crates/simbiguity-wildfire/src/step.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-wildfire/src/step.rs::Wildfire::step_impl"
+      ],
+      "inherentMethod": true,
+      "name": "Wildfire::step_scalar",
+      "namedMethods": [
+        "step_impl"
       ]
     },
     "crates/simbiguity-wildfire/src/types.rs::BurnSample": {
@@ -3939,7 +4636,8 @@
         "crates/simbiguity-wildfire/tests/acceptance.rs::wind_elongates_fire_into_anderson_ellipse",
         "crates/simbiguity-wildfire/tests/realtime_budget.rs::wildfire_512x512_step",
         "crates/simbiguity/src/lib.rs::__file_root__",
-        "xtask/src/gpu_sim_parity_fixtures.rs::export_wildfire_fixture"
+        "xtask/src/stencil_bench.rs::bench_wildfire_512",
+        "xtask/src/stencil_simd_tests.rs::verify_morphogenesis_and_wildfire"
       ],
       "imports": [
         "crates/simbiguity-wildfire/src/error.rs::WildfireError",
@@ -4473,14 +5171,14 @@
         "crates/simbiguity-wildfire/tests/acceptance.rs",
         "crates/simbiguity-wildfire/tests/acceptance.rs",
         "crates/simbiguity-wildfire/tests/acceptance.rs",
-        "crates/simbiguity/src/lib.rs",
-        "xtask/src/gpu_sim_parity_fixtures.rs"
+        "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/float.rs"
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/simd.rs"
       ]
     },
     "crates/simbiguity-wildfire/src/error.rs": {
@@ -4560,9 +5258,7 @@
         "crates/simbiguity-wildfire/tests/validation.rs",
         "crates/simbiguity-wildfire/tests/validation.rs",
         "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs",
-        "xtask/src/gpu_sim_parity_fixtures.rs",
-        "xtask/src/gpu_sim_parity_fixtures.rs"
+        "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-wildfire/src/error.rs"
@@ -4601,6 +5297,7 @@
         "crates/simbiguity-wildfire/src/fuel_models.rs",
         "crates/simbiguity-wildfire/src/interventions.rs",
         "crates/simbiguity-wildfire/src/mtt.rs",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs",
         "crates/simbiguity-wildfire/src/rothermel.rs",
         "crates/simbiguity-wildfire/src/rothermel_weights.rs",
         "crates/simbiguity-wildfire/src/sim.rs",
@@ -4634,6 +5331,7 @@
         "crates/simbiguity-wildfire/src/interventions.rs",
         "crates/simbiguity-wildfire/src/mtt.rs",
         "crates/simbiguity-wildfire/src/mtt.rs",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs",
         "crates/simbiguity-wildfire/src/rothermel.rs",
         "crates/simbiguity-wildfire/src/rothermel.rs",
         "crates/simbiguity-wildfire/src/rothermel.rs",
@@ -4677,7 +5375,6 @@
         "crates/simbiguity-wildfire/src/sim.rs",
         "crates/simbiguity-wildfire/src/sim.rs",
         "crates/simbiguity-wildfire/src/sim.rs",
-        "crates/simbiguity-wildfire/src/sim.rs",
         "crates/simbiguity-wildfire/src/spotting.rs",
         "crates/simbiguity-wildfire/src/spotting.rs",
         "crates/simbiguity-wildfire/src/spotting.rs",
@@ -4694,10 +5391,17 @@
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/stencil.rs",
         "crates/simbiguity-wildfire/src/ellipse.rs",
         "crates/simbiguity-wildfire/src/fuel_models.rs",
         "crates/simbiguity-wildfire/src/fuel_models.rs",
         "crates/simbiguity-wildfire/src/fuel_models.rs",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs",
         "crates/simbiguity-wildfire/src/rothermel.rs",
         "crates/simbiguity-wildfire/src/rothermel.rs",
         "crates/simbiguity-wildfire/src/rothermel.rs",
@@ -4706,6 +5410,26 @@
       ],
       "namedMethods": [
         "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-wildfire/src/mtt_stencil.rs": {
+      "declaredBy": [
+        "crates/simbiguity-wildfire/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-wildfire/src/lib.rs",
+        "crates/simbiguity-wildfire/src/mtt.rs",
+        "crates/simbiguity-wildfire/src/mtt.rs",
+        "crates/simbiguity-wildfire/src/mtt.rs",
+        "crates/simbiguity-wildfire/src/mtt.rs",
+        "crates/simbiguity-wildfire/src/sim.rs",
+        "crates/simbiguity-wildfire/src/step.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/stencil.rs",
+        "crates/simbiguity-math/src/stencil.rs",
+        "crates/simbiguity-math/src/stencil/advect.rs"
       ]
     },
     "crates/simbiguity-wildfire/src/rothermel.rs": {
@@ -4726,8 +5450,7 @@
         "crates/simbiguity-wildfire/tests/validation.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs",
-        "xtask/src/gpu_sim_parity_fixtures.rs"
+        "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -4792,10 +5515,12 @@
         "crates/simbiguity-wildfire/src/lib.rs",
         "crates/simbiguity-wildfire/src/lib.rs",
         "crates/simbiguity-wildfire/src/step.rs",
+        "crates/simbiguity-wildfire/src/step.rs",
         "crates/simbiguity-wildfire/tests/acceptance.rs",
         "crates/simbiguity-wildfire/tests/realtime_budget.rs",
         "crates/simbiguity/src/lib.rs",
-        "xtask/src/gpu_sim_parity_fixtures.rs"
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/stencil_simd_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/field.rs",
@@ -4814,7 +5539,7 @@
         "crates/simbiguity-wildfire/src/mtt.rs",
         "crates/simbiguity-wildfire/src/mtt.rs",
         "crates/simbiguity-wildfire/src/mtt.rs",
-        "crates/simbiguity-wildfire/src/mtt.rs",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs",
         "crates/simbiguity-wildfire/src/types.rs",
         "crates/simbiguity-wildfire/src/types.rs",
         "crates/simbiguity-wildfire/src/types.rs"
@@ -4862,6 +5587,11 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/stencil.rs",
+        "crates/simbiguity-math/src/stencil.rs",
+        "crates/simbiguity-math/src/stencil.rs",
         "crates/simbiguity-wildfire/src/byram.rs",
         "crates/simbiguity-wildfire/src/byram.rs",
         "crates/simbiguity-wildfire/src/mtt.rs",
@@ -4870,8 +5600,11 @@
         "crates/simbiguity-wildfire/src/mtt.rs",
         "crates/simbiguity-wildfire/src/mtt.rs",
         "crates/simbiguity-wildfire/src/mtt.rs",
+        "crates/simbiguity-wildfire/src/mtt_stencil.rs",
+        "crates/simbiguity-wildfire/src/sim.rs",
         "crates/simbiguity-wildfire/src/sim.rs",
         "crates/simbiguity-wildfire/src/spotting.rs",
+        "crates/simbiguity-wildfire/src/types.rs",
         "crates/simbiguity-wildfire/src/types.rs",
         "crates/simbiguity-wildfire/src/types.rs",
         "crates/simbiguity-wildfire/src/types.rs"
@@ -4900,6 +5633,7 @@
         "crates/simbiguity-wildfire/src/step.rs",
         "crates/simbiguity-wildfire/src/step.rs",
         "crates/simbiguity-wildfire/src/step.rs",
+        "crates/simbiguity-wildfire/src/step.rs",
         "crates/simbiguity-wildfire/tests/acceptance.rs",
         "crates/simbiguity-wildfire/tests/acceptance.rs",
         "crates/simbiguity-wildfire/tests/realtime_budget.rs",
@@ -4909,7 +5643,8 @@
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
-        "xtask/src/gpu_sim_parity_fixtures.rs"
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/stencil_simd_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",

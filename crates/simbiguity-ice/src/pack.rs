@@ -9,12 +9,10 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
-use simbiguity_math::float::{abs, sin_cos, sqrt};
+use simbiguity_math::float::{sin_cos, sqrt};
 use simbiguity_math::Vec2;
 
 use crate::error::{check_finite, check_non_negative, check_positive, check_range, IceError};
-use crate::growth::{ICE_CONDUCTIVITY, ICE_DENSITY, LATENT_HEAT_FUSION};
-use crate::water::freezing_point;
 
 pub use crate::pack_state::{
     PackForcing, PackInput, PackParams, PackState, DEFAULT_AIR_DENSITY, DEFAULT_AIR_DRAG,
@@ -55,15 +53,16 @@ pub fn free_drift_velocity(
 /// pressure ridging, and lead opening/refreezing.
 #[derive(Debug, Clone, PartialEq)]
 pub struct IcePack {
-    state: PackState,
-    params: PackParams,
-    forcing: PackForcing,
-    rng: Rng,
+    pub(crate) state: PackState,
+    pub(crate) params: PackParams,
+    pub(crate) forcing: PackForcing,
+    pub(crate) rng: Rng,
+    pub(crate) has_land: bool,
     // Pre-allocated scratch buffers so step() performs zero allocations.
-    next_vol: Vec<f64>,
-    next_area: Vec<f64>,
-    vel_u: Vec<f64>,
-    vel_v: Vec<f64>,
+    pub(crate) next_vol: Vec<f64>,
+    pub(crate) next_area: Vec<f64>,
+    pub(crate) vel_u: Vec<f64>,
+    pub(crate) vel_v: Vec<f64>,
 }
 
 impl IcePack {
@@ -113,6 +112,7 @@ impl IcePack {
             params,
             forcing: PackForcing::default(),
             rng: Rng::new(params.seed),
+            has_land: false,
             next_vol: vec![0.0; len],
             next_area: vec![0.0; len],
             vel_u: vec![0.0; len],
@@ -138,10 +138,13 @@ impl IcePack {
             let idx = y * self.state.width + x;
             self.state.land[idx] = is_land;
             if is_land {
+                self.has_land = true;
                 self.state.concentration[idx] = 0.0;
                 self.state.thickness[idx] = 0.0;
                 self.state.volume[idx] = 0.0;
                 self.state.ridge_thickness[idx] = 0.0;
+            } else {
+                self.has_land = self.state.land.iter().any(|&b| b);
             }
         }
     }
@@ -174,12 +177,26 @@ impl IcePack {
 
     /// Advances the pack by `dt_s` seconds under `forcing`.
     pub fn step_with_forcing(&mut self, dt_s: f64, forcing: PackForcing) {
+        self.step_with_forcing_impl::<{ simbiguity_math::stencil::HAS_HW_SIMD }>(dt_s, forcing);
+    }
+
+    /// Scalar reference twin of [`IcePack::step_with_forcing`] that produces
+    /// bit-identical fields without SIMD stencil paths.
+    pub fn step_with_forcing_scalar(&mut self, dt_s: f64, forcing: PackForcing) {
+        self.step_with_forcing_impl::<false>(dt_s, forcing);
+    }
+
+    fn step_with_forcing_impl<const USE_SIMD: bool>(&mut self, dt_s: f64, forcing: PackForcing) {
         self.forcing = forcing;
         if !dt_s.is_finite() || dt_s <= 0.0 {
             return;
         }
 
-        let max_speed = self.compute_drift_velocities(forcing);
+        let max_speed = if USE_SIMD {
+            self.compute_drift_velocities(forcing)
+        } else {
+            self.compute_drift_velocities_scalar(forcing)
+        };
         let dx = self.params.cell_size_m;
         let cfl_total = max_speed * dt_s / dx;
         let n_sub = if cfl_total > 0.45 {
@@ -193,167 +210,22 @@ impl IcePack {
         let ridge_vol_scale = ridge_k / (ridge_k - 1.0);
 
         for _ in 0..n_sub {
-            self.advect_and_ridge_substep(inv_dx, ridge_vol_scale);
+            if USE_SIMD {
+                self.advect_and_ridge_substep(inv_dx, ridge_vol_scale);
+            } else {
+                self.advect_and_ridge_substep_scalar(inv_dx, ridge_vol_scale);
+            }
         }
 
         if forcing.refreeze_leads {
-            self.refreeze_open_leads(dt_s, forcing.air_temp_c);
+            if USE_SIMD {
+                self.refreeze_open_leads(dt_s, forcing.air_temp_c);
+            } else {
+                self.refreeze_open_leads_scalar(dt_s, forcing.air_temp_c);
+            }
         }
 
         self.state.elapsed_s += dt_s;
-    }
-
-    fn compute_drift_velocities(&mut self, forcing: PackForcing) -> f64 {
-        let w = self.state.width;
-        let h = self.state.height;
-        let wf = self.wind_factor();
-        let rad = self.params.ekman_angle_deg * (core::f64::consts::PI / 180.0);
-        let (sin_e, cos_e) = sin_cos(rad);
-        let half_w = 0.5 * ((w.saturating_sub(1)).max(1) as f64);
-
-        let mut max_speed = 0.0_f64;
-        for y in 0..h {
-            let row = y * w;
-            for x in 0..w {
-                let idx = row + x;
-                if self.state.land[idx] {
-                    self.vel_u[idx] = 0.0;
-                    self.vel_v[idx] = 0.0;
-                    continue;
-                }
-                let xn = ((x as f64) - half_w) / half_w;
-                let wu = forcing.wind_u + forcing.wind_divergence_x * xn;
-                let wv = forcing.wind_v;
-                let ui = wf * (wu * cos_e + wv * sin_e);
-                let vi = wf * (-wu * sin_e + wv * cos_e);
-                self.vel_u[idx] = ui;
-                self.vel_v[idx] = vi;
-                let spd = abs(ui) + abs(vi);
-                if spd > max_speed {
-                    max_speed = spd;
-                }
-            }
-        }
-        max_speed
-    }
-
-    fn advect_and_ridge_substep(&mut self, inv_dx: f64, ridge_vol_scale: f64) {
-        let w = self.state.width;
-        let h = self.state.height;
-        self.next_vol.copy_from_slice(&self.state.volume);
-        self.next_area.copy_from_slice(&self.state.concentration);
-
-        // X-direction conservative upwind fluxes.
-        for y in 0..h {
-            let row = y * w;
-            for x in 0..(w - 1) {
-                let l = row + x;
-                let r = l + 1;
-                if self.state.land[l] || self.state.land[r] {
-                    continue;
-                }
-                let uf = 0.5 * (self.vel_u[l] + self.vel_u[r]);
-                let cfl = (uf * inv_dx).clamp(-0.45, 0.45);
-                let (fv, fa) = if cfl >= 0.0 {
-                    (
-                        cfl * self.state.volume[l],
-                        cfl * self.state.concentration[l],
-                    )
-                } else {
-                    (
-                        cfl * self.state.volume[r],
-                        cfl * self.state.concentration[r],
-                    )
-                };
-                self.next_vol[l] -= fv;
-                self.next_vol[r] += fv;
-                self.next_area[l] -= fa;
-                self.next_area[r] += fa;
-            }
-        }
-
-        // Y-direction conservative upwind fluxes.
-        for y in 0..(h - 1) {
-            let row = y * w;
-            let next_row = row + w;
-            for x in 0..w {
-                let b = row + x;
-                let t = next_row + x;
-                if self.state.land[b] || self.state.land[t] {
-                    continue;
-                }
-                let vf = 0.5 * (self.vel_v[b] + self.vel_v[t]);
-                let cfl = (vf * inv_dx).clamp(-0.45, 0.45);
-                let (fv, fa) = if cfl >= 0.0 {
-                    (
-                        cfl * self.state.volume[b],
-                        cfl * self.state.concentration[b],
-                    )
-                } else {
-                    (
-                        cfl * self.state.volume[t],
-                        cfl * self.state.concentration[t],
-                    )
-                };
-                self.next_vol[b] -= fv;
-                self.next_vol[t] += fv;
-                self.next_area[b] -= fa;
-                self.next_area[t] += fa;
-            }
-        }
-
-        // Update state + Thorndike/Hibler ridging redistribution (exact volume conservation).
-        for i in 0..self.state.volume.len() {
-            if self.state.land[i] {
-                continue;
-            }
-            let v = self.next_vol[i].max(0.0);
-            let a_raw = self.next_area[i].max(0.0);
-            let prev_h = self.state.thickness[i];
-
-            if a_raw > 1.0 {
-                let excess_a = a_raw - 1.0;
-                let h_new = v;
-                let ridge_gain = (h_new - prev_h)
-                    .max(0.0)
-                    .max(excess_a * prev_h * (ridge_vol_scale - 1.0) * 0.25);
-                self.state.volume[i] = v;
-                self.state.concentration[i] = 1.0;
-                self.state.thickness[i] = h_new;
-                self.state.ridge_thickness[i] =
-                    (self.state.ridge_thickness[i] + ridge_gain).min(h_new);
-            } else {
-                self.state.volume[i] = v;
-                self.state.concentration[i] = a_raw;
-                self.state.thickness[i] = if a_raw > 1e-9 { v / a_raw } else { 0.0 };
-            }
-        }
-    }
-
-    fn refreeze_open_leads(&mut self, dt_s: f64, air_temp_c: f64) {
-        let tf = freezing_point(self.params.salinity_psu, 0.0);
-        if air_temp_c >= tf {
-            return;
-        }
-        let delta_t = tf - air_temp_c;
-        let dh_lead =
-            sqrt(2.0 * ICE_CONDUCTIVITY * delta_t * dt_s / (ICE_DENSITY * LATENT_HEAT_FUSION));
-        let a_close = (0.12 * dt_s / 86_400.0 * (delta_t / 15.0)).clamp(0.0, 0.25);
-        for i in 0..self.state.volume.len() {
-            if self.state.land[i] {
-                continue;
-            }
-            let open = 1.0 - self.state.concentration[i];
-            if open > 1e-4 {
-                let da = (open * a_close).min(open);
-                let dv = da * dh_lead;
-                let a_new = (self.state.concentration[i] + da).min(1.0);
-                let v_new = self.state.volume[i] + dv;
-                self.state.concentration[i] = a_new;
-                self.state.volume[i] = v_new;
-                self.state.thickness[i] = if a_new > 1e-9 { v_new / a_new } else { 0.0 };
-            }
-        }
     }
 
     /// Deterministic 64-bit FNV-1a fingerprint over every state float.
@@ -413,5 +285,40 @@ impl Snapshot for IcePack {
 
     fn restore(&mut self, snapshot: &IcePack) {
         *self = snapshot.clone();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies `IcePack::step_with_forcing_scalar` matches the SIMD path
+    /// bit-for-bit on both open-ocean (`!has_land`) and coastal-barrier grids.
+    #[test]
+    fn step_with_forcing_scalar_matches_simd_bit_for_bit() {
+        let forcing = PackForcing {
+            wind_u: 10.0,
+            wind_v: 3.0,
+            wind_divergence_x: 2.0,
+            air_temp_c: -18.0,
+            refreeze_leads: true,
+        };
+        for with_land in [false, true] {
+            let mut simd =
+                IcePack::new(19, 15, 0.88, 1.1, PackParams::default()).expect("valid pack");
+            simd.perturb_floes(0.2);
+            if with_land {
+                for y in 4..10 {
+                    simd.set_land(12, y, true);
+                }
+            }
+            let mut scalar = simd.clone();
+            for _ in 0..4 {
+                simd.step_with_forcing(1_800.0, forcing);
+                scalar.step_with_forcing_scalar(1_800.0, forcing);
+            }
+            assert_eq!(simd.fingerprint(), scalar.fingerprint());
+            assert_eq!(simd.state(), scalar.state());
+        }
     }
 }

@@ -38174,6 +38174,176 @@
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
       "reviewEvidence": "xtask/src/taa_acceptance_tests.rs:339"
+    },
+    {
+      "id": "plan-1-64d3-stencil-kernels",
+      "text": "1. Stencil kernels",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T20:46:19.785387727+00:00",
+      "resolvedInFeature": "perf -- SIMD stencil kernels for the grid simulations, bit-identical to scalar",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-math/src/stencil.rs:28)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--simd-stencil-kernels-for-the-grid-simulations-bit-identical-to-scalar"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-math/src/stencil.rs:28"
+    },
+    {
+      "id": "plan-2-64d3-engine-adoption",
+      "text": "2. Engine adoption",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T21:08:47.204307286+00:00",
+      "resolvedInFeature": "perf -- SIMD stencil kernels for the grid simulations, bit-identical to scalar",
+      "planSlug": null,
+      "note": "All 10 grid simulation engines adopted simbiguity_math::stencil / F64x2 / F32x4 SIMD kernels with bit-identical scalar twins; wildfire and newly added engine kernel modules were in diff parts 2 and 3 of the 3-part review.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--simd-stencil-kernels-for-the-grid-simulations-bit-identical-to-scalar"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-morphogenesis/src/stepper.rs:40",
+      "reviewReason": "This part shows SIMD adoption in morphogenesis, life, avalanche, glaciers, lava, surf, and aeolian avalanche.rs plus dispatch/tests in ice and hurricanes, but wildfire sources and newly split SIMD files (mtt.rs, mtt_stencil.rs, solver_flux.rs, update.rs, flux_hll.rs, continuity.rs, pack_advect.rs, rainbands_grid.rs, werner_flat_x.rs, reactions_rk4.rs) are not in this part, and no build-agent reason was given for setting anything aside.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "stencil_simd_matches_scalar"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-morphogenesis/src/pattern.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-wildfire/src/mtt.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-wildfire/src/mtt_stencil.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-lava/src/solver_flux.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-glaciers/src/update.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-avalanche/src/flux_hll.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-surf/src/continuity.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-ice/src/pack_advect.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-hurricanes/src/rainbands_grid.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-aeolian/src/werner_flat_x.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-life/src/spatial/reactions_rk4.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-64d3-speedup-floors",
+      "text": "3. Speedup floors",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T20:46:19.785387727+00:00",
+      "resolvedInFeature": "perf -- SIMD stencil kernels for the grid simulations, bit-identical to scalar",
+      "planSlug": null,
+      "note": "plan review: delivered (site/bench-budget.txt:6)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--simd-stencil-kernels-for-the-grid-simulations-bit-identical-to-scalar"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/bench-budget.txt:6"
+    },
+    {
+      "id": "plan-file-64d3-crates-simbiguity-math-src",
+      "text": "New file `crates/simbiguity-math/src/stencil.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T20:46:19.785387727+00:00",
+      "resolvedInFeature": "perf -- SIMD stencil kernels for the grid simulations, bit-identical to scalar",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-math/src/stencil.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--simd-stencil-kernels-for-the-grid-simulations-bit-identical-to-scalar"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-math/src/stencil.rs:1"
+    },
+    {
+      "id": "plan-value-64d3-stencil-simd-matches-scalar",
+      "text": "Test `stencil_simd_matches_scalar` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T20:46:19.785387727+00:00",
+      "resolvedInFeature": "perf -- SIMD stencil kernels for the grid simulations, bit-identical to scalar",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-math/src/stencil/laplacian.rs:373)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--simd-stencil-kernels-for-the-grid-simulations-bit-identical-to-scalar",
+        "test": "stencil_simd_matches_scalar"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/stencil_simd_tests.rs:440"
+    },
+    {
+      "id": "plan-value-64d3-morphogenesis-256-simd-speedup",
+      "text": "Test `morphogenesis_256_simd_speedup` pins ≥ 1.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T20:46:19.785387727+00:00",
+      "resolvedInFeature": "perf -- SIMD stencil kernels for the grid simulations, bit-identical to scalar",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/stencil_simd_tests.rs:473)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--simd-stencil-kernels-for-the-grid-simulations-bit-identical-to-scalar",
+        "test": "morphogenesis_256_simd_speedup"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/stencil_simd_tests.rs:464"
+    },
+    {
+      "id": "plan-value-64d3-wildfire-512-simd-speedup",
+      "text": "Test `wildfire_512_simd_speedup` pins ≥ 1.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T20:46:19.785387727+00:00",
+      "resolvedInFeature": "perf -- SIMD stencil kernels for the grid simulations, bit-identical to scalar",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/stencil_simd_tests.rs:489)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--simd-stencil-kernels-for-the-grid-simulations-bit-identical-to-scalar",
+        "test": "wildfire_512_simd_speedup"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/stencil_simd_tests.rs:490"
     }
   ]
 }

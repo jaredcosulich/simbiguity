@@ -2,6 +2,7 @@
 //! (1994) sliding-proportional glacial abrasion rate.
 
 use simbiguity_math::float::{powf, sqrt};
+use simbiguity_math::F64x2;
 
 use crate::error::GlacierError;
 use crate::sia::{driving_stress, sin_slope, GRAVITY, H_DRY, ICE_DENSITY};
@@ -107,6 +108,36 @@ pub fn sliding_diffusivity(thickness_m: f64, grad_sq: f64, params: &SlidingParam
         let sin_a = sin_slope(grad);
         let ub = basal_sliding_speed(thickness_m, sin_a, params);
         thickness_m * ub / grad
+    }
+}
+
+/// Two-lane SIMD [`sliding_diffusivity`], bit-identical per lane.
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+pub(crate) fn sliding_diffusivity_x2(
+    thickness_m: F64x2,
+    grad_sq: F64x2,
+    params: &SlidingParams,
+) -> F64x2 {
+    let zero = F64x2::splat(0.0);
+    if params.sliding_coeff <= 0.0 {
+        return zero;
+    }
+    if (params.weertman_m - 2.0).abs() < 1e-12 {
+        let active = thickness_m.gt(F64x2::splat(H_DRY)) & grad_sq.gt(zero);
+        let safe_g2 = F64x2::select(active, grad_sq, zero);
+        let grad = safe_g2.sqrt();
+        let rg = ICE_DENSITY * GRAVITY;
+        let coeff = F64x2::splat(params.sliding_coeff * (rg * rg));
+        let h3 = thickness_m * thickness_m * thickness_m;
+        let val = coeff * h3 * (grad / (F64x2::splat(1.0) + safe_g2));
+        F64x2::select(active, val, zero)
+    } else {
+        let [h0, h1] = thickness_m.to_array();
+        let [g0, g1] = grad_sq.to_array();
+        F64x2::new(
+            sliding_diffusivity(h0, g0, params),
+            sliding_diffusivity(h1, g1, params),
+        )
     }
 }
 

@@ -4,6 +4,7 @@
       "filePath": "crates/simbiguity-lava/src/bingham.rs",
       "importedBy": [
         "crates/simbiguity-lava/src/bingham.rs::bingham_velocity",
+        "crates/simbiguity-lava/src/bingham.rs::face_bingham_flux_x2",
         "crates/simbiguity-lava/src/bingham.rs::jeffreys_velocity",
         "crates/simbiguity-lava/src/bingham.rs::yield_thickness",
         "crates/simbiguity-lava/src/lib.rs::__file_root__",
@@ -18,19 +19,27 @@
         "crates/simbiguity-lava-wasm/src/readouts.rs::lava_regime_label",
         "crates/simbiguity-lava/src/bingham.rs::bingham_velocity",
         "crates/simbiguity-lava/src/bingham.rs::face_bingham_flux",
+        "crates/simbiguity-lava/src/bingham.rs::face_bingham_flux_x2",
         "crates/simbiguity-lava/src/cooling.rs::cool_and_grow_crust",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::heat_flux_at",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::set_initial_sheet",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::state",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::heat_flux_at",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_open_boundaries",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_vents_and_cool",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::compute_x_face_fluxes",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::compute_z_face_fluxes",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::finalize_substep_cells",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::prepare_substep_fields",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::prepare_substep_fields_scalar",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::transfer_face_deltas",
+        "crates/simbiguity-lava/src/solver.rs::finalize_cell_scalar",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::apply_open_boundaries",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_x_face_fluxes",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_x_face_fluxes_scalar",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_z_face_fluxes",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::eval_z_face_scalar",
+        "crates/simbiguity-lava/src/solver_flux.rs::record_face_flux",
         "crates/simbiguity-lava/src/state.rs::LavaState",
         "crates/simbiguity-lava/src/state.rs::LavaState::max_speed",
         "crates/simbiguity-lava/src/state.rs::LavaState::max_temperature",
@@ -42,7 +51,7 @@
     "crates/simbiguity-lava/src/bingham.rs::__file_root__": {
       "filePath": "crates/simbiguity-lava/src/bingham.rs",
       "importedBy": [
-        "crates/simbiguity-lava/src/solver.rs::__file_root__"
+        "crates/simbiguity-lava/src/solver_flux.rs::__file_root__"
       ],
       "imports": [],
       "name": "__file_root__"
@@ -51,8 +60,8 @@
       "filePath": "crates/simbiguity-lava/src/bingham.rs",
       "importedBy": [
         "crates/simbiguity-lava/src/lib.rs::__file_root__",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_open_boundaries",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::apply_open_boundaries",
         "crates/simbiguity-lava/src/tests.rs::bingham_helpers_handle_zero_negative_yield_and_positive_cases",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
@@ -80,8 +89,9 @@
     "crates/simbiguity-lava/src/bingham.rs::face_bingham_flux": {
       "filePath": "crates/simbiguity-lava/src/bingham.rs",
       "importedBy": [
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::compute_x_face_fluxes",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::compute_z_face_fluxes"
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_x_face_fluxes",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_x_face_fluxes_scalar",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::eval_z_face_scalar"
       ],
       "imports": [
         "crates/simbiguity-lava/src/bingham.rs::H_DRY",
@@ -91,6 +101,30 @@
         "crates/simbiguity-math/src/float.rs::sqrt"
       ],
       "name": "face_bingham_flux"
+    },
+    "crates/simbiguity-lava/src/bingham.rs::face_bingham_flux_x2": {
+      "filePath": "crates/simbiguity-lava/src/bingham.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_x_face_fluxes",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_z_face_fluxes"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/bingham.rs::GRAVITY",
+        "crates/simbiguity-lava/src/bingham.rs::H_DRY",
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "face_bingham_flux_x2",
+      "namedMethods": [
+        "abs",
+        "gt",
+        "le",
+        "lt",
+        "select",
+        "splat",
+        "sqrt"
+      ]
     },
     "crates/simbiguity-lava/src/bingham.rs::jeffreys_velocity": {
       "filePath": "crates/simbiguity-lava/src/bingham.rs",
@@ -112,8 +146,8 @@
       "importedBy": [
         "crates/simbiguity-lava/src/bingham.rs::face_bingham_flux",
         "crates/simbiguity-lava/src/lib.rs::__file_root__",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_open_boundaries",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::apply_open_boundaries",
         "crates/simbiguity-lava/src/tests.rs::bingham_helpers_handle_zero_negative_yield_and_positive_cases"
       ],
       "imports": [
@@ -234,7 +268,7 @@
         "crates/simbiguity-lava/src/lib.rs::__file_root__",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_vents_and_cool",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::finalize_substep_cells",
+        "crates/simbiguity-lava/src/solver.rs::finalize_cell_scalar",
         "crates/simbiguity-lava/src/tests.rs::cooling_fluxes_and_crust_growth_behave_physically"
       ],
       "imports": [
@@ -308,9 +342,9 @@
     "crates/simbiguity-lava/src/cooling.rs::total_heat_flux": {
       "filePath": "crates/simbiguity-lava/src/cooling.rs",
       "importedBy": [
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::heat_flux_at",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::state",
+        "crates/simbiguity-lava/src/lib.rs::__file_root__",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::heat_flux_at",
         "crates/simbiguity-lava/src/tests.rs::cooling_fluxes_and_crust_growth_behave_physically"
       ],
       "imports": [
@@ -506,7 +540,9 @@
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::params",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::rng",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::state",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow",
         "crates/simbiguity-lava/src/tests.rs::error_display_and_constructor_validation",
         "crates/simbiguity-lava/src/tests.rs::flow_queries_inputs_snapshot_restore_and_lockstep_determinism",
         "crates/simbiguity-lava/tests/acceptance.rs::basalt_runs_farther_than_andesite",
@@ -515,7 +551,9 @@
         "crates/simbiguity-lava/tests/acceptance.rs::jeffreys_sheet_velocity",
         "crates/simbiguity-lava/tests/acceptance.rs::lava_256x256_step",
         "crates/simbiguity-lava/tests/acceptance.rs::lava_volume_conserved",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "xtask/src/stencil_bench.rs::bench_lava_256",
+        "xtask/src/stencil_simd_tests.rs::verify_lava_glaciers_avalanche_surf"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
@@ -523,23 +561,19 @@
         "crates/simbiguity-core/src/simulation.rs::Simulation",
         "crates/simbiguity-core/src/simulation.rs::Snapshot",
         "crates/simbiguity-lava/src/bingham.rs::H_DRY",
-        "crates/simbiguity-lava/src/cooling.rs::total_heat_flux",
         "crates/simbiguity-lava/src/error.rs::LavaError",
         "crates/simbiguity-lava/src/lib.rs::DEFAULT_SEED",
         "crates/simbiguity-lava/src/lib.rs::Input",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::add_vent",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::advance",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::apply",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::bed_at",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::clear_vents",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::crust_at",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::d_hc",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::d_ht",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::dh",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::eta",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::flux_x",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::flux_z",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::heat_flux_at",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::mu_buf",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::new",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::outflow_rate",
@@ -553,12 +587,10 @@
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::speed_buf",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::state",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::step",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::surface_at",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow::step_impl",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow::step_scalar",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::tau_buf",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::temperature_at",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::thickness_at",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::validate_vent",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::velocity_at",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::with_boundary",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::with_cooling",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::with_params",
@@ -578,8 +610,7 @@
         "crates/simbiguity-lava/src/state.rs::LavaInput",
         "crates/simbiguity-lava/src/state.rs::LavaSnapshot",
         "crates/simbiguity-lava/src/state.rs::LavaState",
-        "crates/simbiguity-lava/src/state.rs::Vent",
-        "crates/simbiguity-math/src/vec.rs::Vec2"
+        "crates/simbiguity-lava/src/state.rs::Vent"
       ],
       "name": "LavaFlow"
     },
@@ -642,23 +673,6 @@
         "set_vent"
       ]
     },
-    "crates/simbiguity-lava/src/lib.rs::LavaFlow::bed_at": {
-      "filePath": "crates/simbiguity-lava/src/lib.rs",
-      "importedBy": [
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::state",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::surface_at"
-      ],
-      "imports": [
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::state",
-        "crates/simbiguity-lava/src/lib.rs::state"
-      ],
-      "inherentMethod": true,
-      "name": "LavaFlow::bed_at",
-      "namedMethods": [
-        "sample_bilinear"
-      ]
-    },
     "crates/simbiguity-lava/src/lib.rs::LavaFlow::clear_vents": {
       "filePath": "crates/simbiguity-lava/src/lib.rs",
       "importedBy": [
@@ -673,24 +687,6 @@
       "name": "LavaFlow::clear_vents",
       "namedMethods": [
         "clear"
-      ]
-    },
-    "crates/simbiguity-lava/src/lib.rs::LavaFlow::crust_at": {
-      "filePath": "crates/simbiguity-lava/src/lib.rs",
-      "importedBy": [
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::heat_flux_at",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::state"
-      ],
-      "imports": [
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::state",
-        "crates/simbiguity-lava/src/lib.rs::state"
-      ],
-      "inherentMethod": true,
-      "name": "LavaFlow::crust_at",
-      "namedMethods": [
-        "max",
-        "sample_bilinear"
       ]
     },
     "crates/simbiguity-lava/src/lib.rs::LavaFlow::d_hc": {
@@ -765,29 +761,6 @@
       "imports": [],
       "name": "LavaFlow::flux_z"
     },
-    "crates/simbiguity-lava/src/lib.rs::LavaFlow::heat_flux_at": {
-      "filePath": "crates/simbiguity-lava/src/lib.rs",
-      "importedBy": [
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::state"
-      ],
-      "imports": [
-        "crates/simbiguity-lava/src/bingham.rs::H_DRY",
-        "crates/simbiguity-lava/src/cooling.rs::total_heat_flux",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::crust_at",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::params",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::temperature_at",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::thickness_at",
-        "crates/simbiguity-lava/src/lib.rs::params"
-      ],
-      "inherentMethod": true,
-      "name": "LavaFlow::heat_flux_at",
-      "namedMethods": [
-        "crust_at",
-        "temperature_at",
-        "thickness_at"
-      ]
-    },
     "crates/simbiguity-lava/src/lib.rs::LavaFlow::mu_buf": {
       "filePath": "crates/simbiguity-lava/src/lib.rs",
       "importedBy": [
@@ -807,7 +780,6 @@
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::params",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::rng",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::state",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::velocity_at",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::with_seed"
       ],
       "imports": [
@@ -870,7 +842,6 @@
       "importedBy": [
         "crates/simbiguity-lava/src/lib.rs::LavaFlow",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::apply",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::heat_flux_at",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::new",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::restore",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::rng",
@@ -1086,19 +1057,14 @@
       "filePath": "crates/simbiguity-lava/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-lava/src/lib.rs::LavaFlow",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::bed_at",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::crust_at",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::new",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::params",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::restore",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::rng",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::set_initial_sheet",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::snapshot",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::step",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::temperature_at",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::thickness_at",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow::step_impl",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::validate_vent",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::velocity_at",
         "crates/simbiguity-lava/src/lib.rs::state"
       ],
       "imports": [
@@ -1106,7 +1072,6 @@
         "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-core/src/simulation.rs::Simulation",
         "crates/simbiguity-lava/src/bingham.rs::H_DRY",
-        "crates/simbiguity-lava/src/cooling.rs::total_heat_flux",
         "crates/simbiguity-lava/src/error.rs::LavaError",
         "crates/simbiguity-lava/src/lib.rs::DEFAULT_SEED",
         "crates/simbiguity-lava/src/lib.rs::Input",
@@ -1114,16 +1079,13 @@
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::add_vent",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::advance",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::apply",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::bed_at",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::clear_vents",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::crust_at",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::d_hc",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::d_ht",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::dh",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::eta",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::flux_x",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::flux_z",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::heat_flux_at",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::mu_buf",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::new",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::outflow_rate",
@@ -1134,12 +1096,10 @@
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::set_vent",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::speed_buf",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::step",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::surface_at",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow::step_impl",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow::step_scalar",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::tau_buf",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::temperature_at",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::thickness_at",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::validate_vent",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::velocity_at",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::with_boundary",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::with_cooling",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::with_params",
@@ -1157,8 +1117,7 @@
         "crates/simbiguity-lava/src/state.rs::Boundary",
         "crates/simbiguity-lava/src/state.rs::LavaInput",
         "crates/simbiguity-lava/src/state.rs::LavaState",
-        "crates/simbiguity-lava/src/state.rs::Vent",
-        "crates/simbiguity-math/src/vec.rs::Vec2"
+        "crates/simbiguity-lava/src/state.rs::Vent"
       ],
       "name": "LavaFlow::state"
     },
@@ -1171,33 +1130,51 @@
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow::step_impl",
+        "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD"
+      ],
+      "name": "LavaFlow::step",
+      "namedMethods": [
+        "step_impl"
+      ]
+    },
+    "crates/simbiguity-lava/src/lib.rs::LavaFlow::step_impl": {
+      "filePath": "crates/simbiguity-lava/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow::state",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow::step",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow::step_scalar"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::state",
         "crates/simbiguity-lava/src/lib.rs::MAX_SUBSTEPS_PER_STEP",
         "crates/simbiguity-lava/src/lib.rs::state"
       ],
-      "name": "LavaFlow::step",
+      "inherentMethod": true,
+      "name": "LavaFlow::step_impl",
       "namedMethods": [
         "get",
         "is_finite",
         "max",
-        "substep"
+        "substep_impl"
       ]
     },
-    "crates/simbiguity-lava/src/lib.rs::LavaFlow::surface_at": {
+    "crates/simbiguity-lava/src/lib.rs::LavaFlow::step_scalar": {
       "filePath": "crates/simbiguity-lava/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-lava/src/lib.rs::LavaFlow",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::state"
       ],
       "imports": [
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::bed_at",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::thickness_at"
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow::step_impl"
       ],
       "inherentMethod": true,
-      "name": "LavaFlow::surface_at",
+      "name": "LavaFlow::step_scalar",
       "namedMethods": [
-        "bed_at",
-        "thickness_at"
+        "step_impl"
       ]
     },
     "crates/simbiguity-lava/src/lib.rs::LavaFlow::tau_buf": {
@@ -1211,42 +1188,6 @@
       ],
       "imports": [],
       "name": "LavaFlow::tau_buf"
-    },
-    "crates/simbiguity-lava/src/lib.rs::LavaFlow::temperature_at": {
-      "filePath": "crates/simbiguity-lava/src/lib.rs",
-      "importedBy": [
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::heat_flux_at",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::state"
-      ],
-      "imports": [
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::state",
-        "crates/simbiguity-lava/src/lib.rs::state"
-      ],
-      "inherentMethod": true,
-      "name": "LavaFlow::temperature_at",
-      "namedMethods": [
-        "sample_bilinear"
-      ]
-    },
-    "crates/simbiguity-lava/src/lib.rs::LavaFlow::thickness_at": {
-      "filePath": "crates/simbiguity-lava/src/lib.rs",
-      "importedBy": [
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::heat_flux_at",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::state",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::surface_at"
-      ],
-      "imports": [
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::state",
-        "crates/simbiguity-lava/src/lib.rs::state"
-      ],
-      "inherentMethod": true,
-      "name": "LavaFlow::thickness_at",
-      "namedMethods": [
-        "max",
-        "sample_bilinear"
-      ]
     },
     "crates/simbiguity-lava/src/lib.rs::LavaFlow::validate_vent": {
       "filePath": "crates/simbiguity-lava/src/lib.rs",
@@ -1266,25 +1207,6 @@
       "name": "LavaFlow::validate_vent",
       "namedMethods": [
         "is_finite"
-      ]
-    },
-    "crates/simbiguity-lava/src/lib.rs::LavaFlow::velocity_at": {
-      "filePath": "crates/simbiguity-lava/src/lib.rs",
-      "importedBy": [
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::state"
-      ],
-      "imports": [
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::new",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::state",
-        "crates/simbiguity-lava/src/lib.rs::state",
-        "crates/simbiguity-math/src/vec.rs::Vec2"
-      ],
-      "inherentMethod": true,
-      "name": "LavaFlow::velocity_at",
-      "namedMethods": [
-        "new",
-        "sample_bilinear"
       ]
     },
     "crates/simbiguity-lava/src/lib.rs::LavaFlow::with_boundary": {
@@ -1359,7 +1281,7 @@
       "importedBy": [
         "crates/simbiguity-lava/src/lib.rs::LavaFlow",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::state",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::step"
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow::step_impl"
       ],
       "imports": [],
       "name": "MAX_SUBSTEPS_PER_STEP"
@@ -1405,6 +1327,7 @@
         "crates/simbiguity-lava/src/cooling.rs::crust_surface_temp",
         "crates/simbiguity-lava/src/cooling.rs::open_crust_fraction",
         "crates/simbiguity-lava/src/cooling.rs::radiative_heat_flux",
+        "crates/simbiguity-lava/src/cooling.rs::total_heat_flux",
         "crates/simbiguity-lava/src/rheology.rs::MAX_YIELD_STRESS_PA",
         "crates/simbiguity-lava/src/rheology.rs::crystal_fraction",
         "crates/simbiguity-lava/src/rheology.rs::crystal_fraction_slope",
@@ -1437,7 +1360,6 @@
       "importedBy": [
         "crates/simbiguity-lava/src/lib.rs::LavaFlow",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::apply",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::heat_flux_at",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::new",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::params",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::restore",
@@ -1477,8 +1399,6 @@
       "filePath": "crates/simbiguity-lava/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-lava/src/lib.rs::LavaFlow",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::bed_at",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::crust_at",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::new",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::params",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::restore",
@@ -1486,11 +1406,8 @@
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::set_initial_sheet",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::snapshot",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::state",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::step",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::temperature_at",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::thickness_at",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::validate_vent",
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow::velocity_at"
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow::step_impl",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow::validate_vent"
       ],
       "imports": [
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::state",
@@ -1545,7 +1462,9 @@
         "crates/simbiguity-lava/tests/acceptance.rs::jeffreys_sheet_velocity",
         "crates/simbiguity-lava/tests/acceptance.rs::lava_256x256_step",
         "crates/simbiguity-lava/tests/acceptance.rs::lava_volume_conserved",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "xtask/src/stencil_bench.rs::bench_lava_256",
+        "xtask/src/stencil_simd_tests.rs::verify_lava_glaciers_avalanche_surf"
       ],
       "imports": [
         "crates/simbiguity-lava/src/params.rs::LavaKind::Andesite",
@@ -1631,6 +1550,7 @@
         "crates/simbiguity-lava/src/rheology.rs::effective_viscosity",
         "crates/simbiguity-lava/src/rheology.rs::vft_melt_viscosity",
         "crates/simbiguity-lava/src/rheology.rs::yield_stress",
+        "crates/simbiguity-lava/src/solver.rs::finalize_cell_scalar",
         "crates/simbiguity-lava/src/state.rs::LavaSnapshot",
         "crates/simbiguity-lava/src/state.rs::LavaSnapshot::params",
         "crates/simbiguity-lava/src/tests.rs::cooling_fluxes_and_crust_growth_behave_physically",
@@ -2013,6 +1933,130 @@
       "imports": [],
       "name": "LavaParams::yield_stress_scale"
     },
+    "crates/simbiguity-lava/src/queries.rs::LavaFlow": {
+      "filePath": "crates/simbiguity-lava/src/queries.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lava/src/bingham.rs::H_DRY",
+        "crates/simbiguity-lava/src/cooling.rs::total_heat_flux",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::bed_at",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::crust_at",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::heat_flux_at",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::surface_at",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::temperature_at",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::thickness_at",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::velocity_at",
+        "crates/simbiguity-math/src/vec.rs::Vec2"
+      ],
+      "name": "LavaFlow"
+    },
+    "crates/simbiguity-lava/src/queries.rs::LavaFlow::bed_at": {
+      "filePath": "crates/simbiguity-lava/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::surface_at"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "LavaFlow::bed_at",
+      "namedMethods": [
+        "sample_bilinear"
+      ]
+    },
+    "crates/simbiguity-lava/src/queries.rs::LavaFlow::crust_at": {
+      "filePath": "crates/simbiguity-lava/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::heat_flux_at"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "LavaFlow::crust_at",
+      "namedMethods": [
+        "max",
+        "sample_bilinear"
+      ]
+    },
+    "crates/simbiguity-lava/src/queries.rs::LavaFlow::heat_flux_at": {
+      "filePath": "crates/simbiguity-lava/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/bingham.rs::H_DRY",
+        "crates/simbiguity-lava/src/cooling.rs::total_heat_flux",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::crust_at",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::temperature_at",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::thickness_at"
+      ],
+      "inherentMethod": true,
+      "name": "LavaFlow::heat_flux_at",
+      "namedMethods": [
+        "crust_at",
+        "temperature_at",
+        "thickness_at"
+      ]
+    },
+    "crates/simbiguity-lava/src/queries.rs::LavaFlow::surface_at": {
+      "filePath": "crates/simbiguity-lava/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::bed_at",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::thickness_at"
+      ],
+      "inherentMethod": true,
+      "name": "LavaFlow::surface_at",
+      "namedMethods": [
+        "bed_at",
+        "thickness_at"
+      ]
+    },
+    "crates/simbiguity-lava/src/queries.rs::LavaFlow::temperature_at": {
+      "filePath": "crates/simbiguity-lava/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::heat_flux_at"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "LavaFlow::temperature_at",
+      "namedMethods": [
+        "sample_bilinear"
+      ]
+    },
+    "crates/simbiguity-lava/src/queries.rs::LavaFlow::thickness_at": {
+      "filePath": "crates/simbiguity-lava/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::heat_flux_at",
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow::surface_at"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "LavaFlow::thickness_at",
+      "namedMethods": [
+        "max",
+        "sample_bilinear"
+      ]
+    },
+    "crates/simbiguity-lava/src/queries.rs::LavaFlow::velocity_at": {
+      "filePath": "crates/simbiguity-lava/src/queries.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/queries.rs::LavaFlow"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2"
+      ],
+      "inherentMethod": true,
+      "name": "LavaFlow::velocity_at",
+      "namedMethods": [
+        "new",
+        "sample_bilinear"
+      ]
+    },
     "crates/simbiguity-lava/src/rheology.rs::LN_10": {
       "filePath": "crates/simbiguity-lava/src/rheology.rs",
       "importedBy": [
@@ -2096,6 +2140,7 @@
         "crates/simbiguity-lava/src/lib.rs::__file_root__",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::prepare_substep_fields",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::prepare_substep_fields_scalar",
         "crates/simbiguity-lava/src/tests.rs::rheology_curves_presets_and_validation",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
@@ -2135,6 +2180,7 @@
         "crates/simbiguity-lava/src/lib.rs::__file_root__",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::prepare_substep_fields",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::prepare_substep_fields_scalar",
         "crates/simbiguity-lava/src/tests.rs::rheology_curves_presets_and_validation",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
@@ -2151,7 +2197,8 @@
       "filePath": "crates/simbiguity-lava/src/solver.rs",
       "importedBy": [
         "crates/simbiguity-lava/src/solver.rs::LavaFlow",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::choose_substep_dt"
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::choose_substep_dt",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::choose_substep_dt_scalar"
       ],
       "imports": [],
       "name": "DIFFUSION_CFL"
@@ -2161,28 +2208,30 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-lava/src/bingham.rs::H_DRY",
-        "crates/simbiguity-lava/src/bingham.rs::bingham_flux",
-        "crates/simbiguity-lava/src/bingham.rs::sin_slope",
         "crates/simbiguity-lava/src/cooling.rs::cool_and_grow_crust",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow",
         "crates/simbiguity-lava/src/rheology.rs::effective_viscosity",
         "crates/simbiguity-lava/src/rheology.rs::yield_stress",
         "crates/simbiguity-lava/src/solver.rs::DIFFUSION_CFL",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_x_face_updates",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_x_face_updates_scalar",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_z_face_updates",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_open_boundaries",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_z_face_updates_scalar",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_vents_and_cool",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_vents_into_deltas",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::choose_substep_dt",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::compute_x_face_fluxes",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::compute_z_face_fluxes",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::choose_substep_dt_scalar",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::finalize_substep_cells",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::finalize_substep_cells_scalar",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::prepare_substep_fields",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::prepare_substep_fields_scalar",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep_impl",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::transfer_face_deltas",
+        "crates/simbiguity-lava/src/solver.rs::finalize_cell_scalar",
         "crates/simbiguity-lava/src/state.rs::Boundary",
-        "crates/simbiguity-math/src/float.rs::abs",
-        "crates/simbiguity-math/src/float.rs::clamp_f64"
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/stencil/rows.rs::zip2_slice"
       ],
       "name": "LavaFlow"
     },
@@ -2190,13 +2239,33 @@
       "filePath": "crates/simbiguity-lava/src/solver.rs",
       "importedBy": [
         "crates/simbiguity-lava/src/solver.rs::LavaFlow",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep"
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep_impl"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::transfer_face_deltas",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "inherentMethod": true,
+      "name": "LavaFlow::accumulate_x_face_updates",
+      "namedMethods": [
+        "any",
+        "ne",
+        "new",
+        "splat",
+        "transfer_face_deltas"
+      ]
+    },
+    "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_x_face_updates_scalar": {
+      "filePath": "crates/simbiguity-lava/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep_impl"
       ],
       "imports": [
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::transfer_face_deltas"
       ],
       "inherentMethod": true,
-      "name": "LavaFlow::accumulate_x_face_updates",
+      "name": "LavaFlow::accumulate_x_face_updates_scalar",
       "namedMethods": [
         "transfer_face_deltas"
       ]
@@ -2205,22 +2274,278 @@
       "filePath": "crates/simbiguity-lava/src/solver.rs",
       "importedBy": [
         "crates/simbiguity-lava/src/solver.rs::LavaFlow",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep"
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep_impl"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::transfer_face_deltas",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "inherentMethod": true,
+      "name": "LavaFlow::accumulate_z_face_updates",
+      "namedMethods": [
+        "any",
+        "ne",
+        "new",
+        "splat",
+        "transfer_face_deltas"
+      ]
+    },
+    "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_z_face_updates_scalar": {
+      "filePath": "crates/simbiguity-lava/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep_impl"
       ],
       "imports": [
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::transfer_face_deltas"
       ],
       "inherentMethod": true,
-      "name": "LavaFlow::accumulate_z_face_updates",
+      "name": "LavaFlow::accumulate_z_face_updates_scalar",
       "namedMethods": [
         "transfer_face_deltas"
       ]
     },
-    "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_open_boundaries": {
+    "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_vents_and_cool": {
       "filePath": "crates/simbiguity-lava/src/solver.rs",
       "importedBy": [
         "crates/simbiguity-lava/src/solver.rs::LavaFlow",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep"
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep_impl"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/bingham.rs::H_DRY",
+        "crates/simbiguity-lava/src/cooling.rs::cool_and_grow_crust"
+      ],
+      "inherentMethod": true,
+      "name": "LavaFlow::apply_vents_and_cool"
+    },
+    "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_vents_into_deltas": {
+      "filePath": "crates/simbiguity-lava/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep_impl"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "LavaFlow::apply_vents_into_deltas"
+    },
+    "crates/simbiguity-lava/src/solver.rs::LavaFlow::choose_substep_dt": {
+      "filePath": "crates/simbiguity-lava/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep_impl"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/solver.rs::DIFFUSION_CFL",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "inherentMethod": true,
+      "name": "LavaFlow::choose_substep_dt",
+      "namedMethods": [
+        "any",
+        "from_array",
+        "gt",
+        "max",
+        "min",
+        "select",
+        "splat",
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-lava/src/solver.rs::LavaFlow::choose_substep_dt_scalar": {
+      "filePath": "crates/simbiguity-lava/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep_impl"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/solver.rs::DIFFUSION_CFL"
+      ],
+      "inherentMethod": true,
+      "name": "LavaFlow::choose_substep_dt_scalar",
+      "namedMethods": [
+        "max",
+        "min"
+      ]
+    },
+    "crates/simbiguity-lava/src/solver.rs::LavaFlow::finalize_substep_cells": {
+      "filePath": "crates/simbiguity-lava/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep_impl"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/bingham.rs::H_DRY",
+        "crates/simbiguity-lava/src/solver.rs::finalize_cell_scalar",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "inherentMethod": true,
+      "name": "LavaFlow::finalize_substep_cells",
+      "namedMethods": [
+        "any",
+        "from_array",
+        "gt",
+        "max",
+        "splat",
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-lava/src/solver.rs::LavaFlow::finalize_substep_cells_scalar": {
+      "filePath": "crates/simbiguity-lava/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep_impl"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/solver.rs::finalize_cell_scalar"
+      ],
+      "inherentMethod": true,
+      "name": "LavaFlow::finalize_substep_cells_scalar"
+    },
+    "crates/simbiguity-lava/src/solver.rs::LavaFlow::prepare_substep_fields": {
+      "filePath": "crates/simbiguity-lava/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep_impl"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/bingham.rs::H_DRY",
+        "crates/simbiguity-lava/src/rheology.rs::effective_viscosity",
+        "crates/simbiguity-lava/src/rheology.rs::yield_stress",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/stencil/rows.rs::zip2_slice"
+      ],
+      "inherentMethod": true,
+      "name": "LavaFlow::prepare_substep_fields",
+      "namedMethods": [
+        "any",
+        "fill",
+        "from_array",
+        "gt",
+        "splat"
+      ]
+    },
+    "crates/simbiguity-lava/src/solver.rs::LavaFlow::prepare_substep_fields_scalar": {
+      "filePath": "crates/simbiguity-lava/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep_impl"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/bingham.rs::H_DRY",
+        "crates/simbiguity-lava/src/rheology.rs::effective_viscosity",
+        "crates/simbiguity-lava/src/rheology.rs::yield_stress"
+      ],
+      "inherentMethod": true,
+      "name": "LavaFlow::prepare_substep_fields_scalar"
+    },
+    "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep_impl": {
+      "filePath": "crates/simbiguity-lava/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_x_face_updates",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_x_face_updates_scalar",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_z_face_updates",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_z_face_updates_scalar",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_vents_and_cool",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_vents_into_deltas",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::choose_substep_dt",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::choose_substep_dt_scalar",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::finalize_substep_cells",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::finalize_substep_cells_scalar",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::prepare_substep_fields",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::prepare_substep_fields_scalar",
+        "crates/simbiguity-lava/src/state.rs::Boundary"
+      ],
+      "inherentMethod": true,
+      "name": "LavaFlow::substep_impl",
+      "namedMethods": [
+        "accumulate_x_face_updates",
+        "accumulate_x_face_updates_scalar",
+        "accumulate_z_face_updates",
+        "accumulate_z_face_updates_scalar",
+        "apply_open_boundaries",
+        "apply_vents_and_cool",
+        "apply_vents_into_deltas",
+        "choose_substep_dt",
+        "choose_substep_dt_scalar",
+        "compute_x_face_fluxes",
+        "compute_x_face_fluxes_scalar",
+        "compute_z_face_fluxes",
+        "compute_z_face_fluxes_scalar",
+        "finalize_substep_cells",
+        "finalize_substep_cells_scalar",
+        "max",
+        "prepare_substep_fields",
+        "prepare_substep_fields_scalar"
+      ]
+    },
+    "crates/simbiguity-lava/src/solver.rs::LavaFlow::transfer_face_deltas": {
+      "filePath": "crates/simbiguity-lava/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_x_face_updates",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_x_face_updates_scalar",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_z_face_updates",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_z_face_updates_scalar"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/bingham.rs::H_DRY",
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "inherentMethod": true,
+      "name": "LavaFlow::transfer_face_deltas",
+      "namedMethods": [
+        "max"
+      ]
+    },
+    "crates/simbiguity-lava/src/solver.rs::finalize_cell_scalar": {
+      "filePath": "crates/simbiguity-lava/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::finalize_substep_cells",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::finalize_substep_cells_scalar"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/bingham.rs::H_DRY",
+        "crates/simbiguity-lava/src/cooling.rs::cool_and_grow_crust",
+        "crates/simbiguity-lava/src/params.rs::LavaParams",
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "name": "finalize_cell_scalar",
+      "namedMethods": [
+        "max"
+      ]
+    },
+    "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow": {
+      "filePath": "crates/simbiguity-lava/src/solver_flux.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lava/src/bingham.rs::H_DRY",
+        "crates/simbiguity-lava/src/bingham.rs::bingham_flux",
+        "crates/simbiguity-lava/src/bingham.rs::sin_slope",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::apply_open_boundaries",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_x_face_fluxes",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_x_face_fluxes_scalar",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_z_face_fluxes",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_z_face_fluxes_scalar",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::eval_z_face_scalar",
+        "crates/simbiguity-lava/src/solver_flux.rs::record_face_flux",
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "LavaFlow",
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::apply_open_boundaries": {
+      "filePath": "crates/simbiguity-lava/src/solver_flux.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow"
       ],
       "imports": [
         "crates/simbiguity-lava/src/bingham.rs::H_DRY",
@@ -2235,174 +2560,138 @@
         "min"
       ]
     },
-    "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_vents_and_cool": {
-      "filePath": "crates/simbiguity-lava/src/solver.rs",
+    "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_x_face_fluxes": {
+      "filePath": "crates/simbiguity-lava/src/solver_flux.rs",
       "importedBy": [
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep"
-      ],
-      "imports": [
-        "crates/simbiguity-lava/src/bingham.rs::H_DRY",
-        "crates/simbiguity-lava/src/cooling.rs::cool_and_grow_crust"
-      ],
-      "inherentMethod": true,
-      "name": "LavaFlow::apply_vents_and_cool"
-    },
-    "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_vents_into_deltas": {
-      "filePath": "crates/simbiguity-lava/src/solver.rs",
-      "importedBy": [
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep"
-      ],
-      "imports": [],
-      "inherentMethod": true,
-      "name": "LavaFlow::apply_vents_into_deltas"
-    },
-    "crates/simbiguity-lava/src/solver.rs::LavaFlow::choose_substep_dt": {
-      "filePath": "crates/simbiguity-lava/src/solver.rs",
-      "importedBy": [
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep"
-      ],
-      "imports": [
-        "crates/simbiguity-lava/src/solver.rs::DIFFUSION_CFL"
-      ],
-      "inherentMethod": true,
-      "name": "LavaFlow::choose_substep_dt",
-      "namedMethods": [
-        "max",
-        "min"
-      ]
-    },
-    "crates/simbiguity-lava/src/solver.rs::LavaFlow::compute_x_face_fluxes": {
-      "filePath": "crates/simbiguity-lava/src/solver.rs",
-      "importedBy": [
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep"
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow"
       ],
       "imports": [
         "crates/simbiguity-lava/src/bingham.rs::H_DRY",
         "crates/simbiguity-lava/src/bingham.rs::face_bingham_flux",
-        "crates/simbiguity-math/src/float.rs::abs"
+        "crates/simbiguity-lava/src/bingham.rs::face_bingham_flux_x2",
+        "crates/simbiguity-lava/src/solver_flux.rs::record_face_flux",
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
       ],
       "inherentMethod": true,
       "name": "LavaFlow::compute_x_face_fluxes",
       "namedMethods": [
+        "any",
         "face_bingham_flux",
-        "max",
+        "face_bingham_flux_x2",
+        "from_array",
+        "gt",
         "min",
-        "saturating_sub"
+        "new",
+        "saturating_sub",
+        "splat",
+        "to_array"
       ]
     },
-    "crates/simbiguity-lava/src/solver.rs::LavaFlow::compute_z_face_fluxes": {
-      "filePath": "crates/simbiguity-lava/src/solver.rs",
+    "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_x_face_fluxes_scalar": {
+      "filePath": "crates/simbiguity-lava/src/solver_flux.rs",
       "importedBy": [
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep"
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow"
       ],
       "imports": [
         "crates/simbiguity-lava/src/bingham.rs::H_DRY",
         "crates/simbiguity-lava/src/bingham.rs::face_bingham_flux",
+        "crates/simbiguity-lava/src/solver_flux.rs::record_face_flux",
         "crates/simbiguity-math/src/float.rs::abs"
       ],
       "inherentMethod": true,
-      "name": "LavaFlow::compute_z_face_fluxes",
+      "name": "LavaFlow::compute_x_face_fluxes_scalar",
       "namedMethods": [
         "face_bingham_flux",
-        "max",
         "min",
         "saturating_sub"
       ]
     },
-    "crates/simbiguity-lava/src/solver.rs::LavaFlow::finalize_substep_cells": {
-      "filePath": "crates/simbiguity-lava/src/solver.rs",
+    "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_z_face_fluxes": {
+      "filePath": "crates/simbiguity-lava/src/solver_flux.rs",
       "importedBy": [
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep"
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow"
       ],
       "imports": [
         "crates/simbiguity-lava/src/bingham.rs::H_DRY",
-        "crates/simbiguity-lava/src/cooling.rs::cool_and_grow_crust",
-        "crates/simbiguity-math/src/float.rs::clamp_f64"
+        "crates/simbiguity-lava/src/bingham.rs::face_bingham_flux_x2",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::eval_z_face_scalar",
+        "crates/simbiguity-lava/src/solver_flux.rs::record_face_flux",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
       ],
       "inherentMethod": true,
-      "name": "LavaFlow::finalize_substep_cells",
+      "name": "LavaFlow::compute_z_face_fluxes",
       "namedMethods": [
-        "max"
+        "any",
+        "eval_z_face_scalar",
+        "face_bingham_flux_x2",
+        "from_array",
+        "gt",
+        "new",
+        "splat",
+        "to_array"
       ]
     },
-    "crates/simbiguity-lava/src/solver.rs::LavaFlow::prepare_substep_fields": {
-      "filePath": "crates/simbiguity-lava/src/solver.rs",
+    "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_z_face_fluxes_scalar": {
+      "filePath": "crates/simbiguity-lava/src/solver_flux.rs",
       "importedBy": [
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep"
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::eval_z_face_scalar"
+      ],
+      "inherentMethod": true,
+      "name": "LavaFlow::compute_z_face_fluxes_scalar",
+      "namedMethods": [
+        "eval_z_face_scalar"
+      ]
+    },
+    "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::eval_z_face_scalar": {
+      "filePath": "crates/simbiguity-lava/src/solver_flux.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_z_face_fluxes",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_z_face_fluxes_scalar"
       ],
       "imports": [
         "crates/simbiguity-lava/src/bingham.rs::H_DRY",
-        "crates/simbiguity-lava/src/rheology.rs::effective_viscosity",
-        "crates/simbiguity-lava/src/rheology.rs::yield_stress"
+        "crates/simbiguity-lava/src/bingham.rs::face_bingham_flux",
+        "crates/simbiguity-lava/src/solver_flux.rs::record_face_flux",
+        "crates/simbiguity-math/src/float.rs::abs"
       ],
       "inherentMethod": true,
-      "name": "LavaFlow::prepare_substep_fields"
-    },
-    "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep": {
-      "filePath": "crates/simbiguity-lava/src/solver.rs",
-      "importedBy": [
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow"
-      ],
-      "imports": [
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_x_face_updates",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_z_face_updates",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_open_boundaries",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_vents_and_cool",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_vents_into_deltas",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::choose_substep_dt",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::compute_x_face_fluxes",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::compute_z_face_fluxes",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::finalize_substep_cells",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::prepare_substep_fields",
-        "crates/simbiguity-lava/src/state.rs::Boundary"
-      ],
-      "inherentMethod": true,
-      "name": "LavaFlow::substep",
+      "name": "LavaFlow::eval_z_face_scalar",
       "namedMethods": [
-        "accumulate_x_face_updates",
-        "accumulate_z_face_updates",
-        "apply_open_boundaries",
-        "apply_vents_and_cool",
-        "apply_vents_into_deltas",
-        "choose_substep_dt",
-        "compute_x_face_fluxes",
-        "compute_z_face_fluxes",
-        "finalize_substep_cells",
-        "max",
-        "prepare_substep_fields"
+        "face_bingham_flux",
+        "min",
+        "saturating_sub"
       ]
     },
-    "crates/simbiguity-lava/src/solver.rs::LavaFlow::transfer_face_deltas": {
-      "filePath": "crates/simbiguity-lava/src/solver.rs",
-      "importedBy": [
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_x_face_updates",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::accumulate_z_face_updates"
-      ],
-      "imports": [
-        "crates/simbiguity-lava/src/bingham.rs::H_DRY",
-        "crates/simbiguity-math/src/float.rs::clamp_f64"
-      ],
-      "inherentMethod": true,
-      "name": "LavaFlow::transfer_face_deltas",
-      "namedMethods": [
-        "max"
-      ]
-    },
-    "crates/simbiguity-lava/src/solver.rs::__file_root__": {
-      "filePath": "crates/simbiguity-lava/src/solver.rs",
+    "crates/simbiguity-lava/src/solver_flux.rs::__file_root__": {
+      "filePath": "crates/simbiguity-lava/src/solver_flux.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-lava/src/bingham.rs::__file_root__"
       ],
       "name": "__file_root__"
+    },
+    "crates/simbiguity-lava/src/solver_flux.rs::record_face_flux": {
+      "filePath": "crates/simbiguity-lava/src/solver_flux.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_x_face_fluxes",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_x_face_fluxes_scalar",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::compute_z_face_fluxes",
+        "crates/simbiguity-lava/src/solver_flux.rs::LavaFlow::eval_z_face_scalar"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/bingham.rs::H_DRY",
+        "crates/simbiguity-math/src/float.rs::abs"
+      ],
+      "name": "record_face_flux",
+      "namedMethods": [
+        "max"
+      ]
     },
     "crates/simbiguity-lava/src/state.rs::Boundary": {
       "filePath": "crates/simbiguity-lava/src/state.rs",
@@ -2417,7 +2706,7 @@
         "crates/simbiguity-lava/src/lib.rs::LavaFlow::with_boundary",
         "crates/simbiguity-lava/src/lib.rs::boundary",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow",
-        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep",
+        "crates/simbiguity-lava/src/solver.rs::LavaFlow::substep_impl",
         "crates/simbiguity-lava/src/state.rs::LavaInput",
         "crates/simbiguity-lava/src/state.rs::LavaInput::SetBoundary",
         "crates/simbiguity-lava/src/state.rs::LavaSnapshot",
@@ -3230,12 +3519,17 @@
         "crates/simbiguity-lava/src/lib.rs",
         "crates/simbiguity-lava/src/lib.rs",
         "crates/simbiguity-lava/src/lib.rs",
+        "crates/simbiguity-lava/src/queries.rs",
         "crates/simbiguity-lava/src/solver.rs",
-        "crates/simbiguity-lava/src/solver.rs",
-        "crates/simbiguity-lava/src/solver.rs",
-        "crates/simbiguity-lava/src/solver.rs",
-        "crates/simbiguity-lava/src/solver.rs",
-        "crates/simbiguity-lava/src/solver.rs",
+        "crates/simbiguity-lava/src/solver_flux.rs",
+        "crates/simbiguity-lava/src/solver_flux.rs",
+        "crates/simbiguity-lava/src/solver_flux.rs",
+        "crates/simbiguity-lava/src/solver_flux.rs",
+        "crates/simbiguity-lava/src/solver_flux.rs",
+        "crates/simbiguity-lava/src/solver_flux.rs",
+        "crates/simbiguity-lava/src/solver_flux.rs",
+        "crates/simbiguity-lava/src/solver_flux.rs",
+        "crates/simbiguity-lava/src/solver_flux.rs",
         "crates/simbiguity-lava/src/state.rs",
         "crates/simbiguity-lava/src/tests.rs",
         "crates/simbiguity-lava/src/tests.rs",
@@ -3253,7 +3547,8 @@
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/float.rs"
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/simd.rs"
       ]
     },
     "crates/simbiguity-lava/src/cooling.rs": {
@@ -3272,6 +3567,7 @@
         "crates/simbiguity-lava/src/lib.rs",
         "crates/simbiguity-lava/src/lib.rs",
         "crates/simbiguity-lava/src/lib.rs",
+        "crates/simbiguity-lava/src/queries.rs",
         "crates/simbiguity-lava/src/solver.rs",
         "crates/simbiguity-lava/src/tests.rs",
         "crates/simbiguity-lava/src/tests.rs",
@@ -3315,8 +3611,10 @@
         "crates/simbiguity-lava/src/cooling.rs",
         "crates/simbiguity-lava/src/error.rs",
         "crates/simbiguity-lava/src/params.rs",
+        "crates/simbiguity-lava/src/queries.rs",
         "crates/simbiguity-lava/src/rheology.rs",
         "crates/simbiguity-lava/src/solver.rs",
+        "crates/simbiguity-lava/src/solver_flux.rs",
         "crates/simbiguity-lava/src/state.rs",
         "crates/simbiguity-lava/src/tests.rs"
       ],
@@ -3328,12 +3626,17 @@
         "crates/simbiguity-lava-wasm/src/scene.rs",
         "crates/simbiguity-lava-wasm/src/textures.rs",
         "crates/simbiguity-lava/examples/lava_quickstart.rs",
+        "crates/simbiguity-lava/src/queries.rs",
         "crates/simbiguity-lava/src/solver.rs",
+        "crates/simbiguity-lava/src/solver.rs",
+        "crates/simbiguity-lava/src/solver_flux.rs",
         "crates/simbiguity-lava/src/tests.rs",
         "crates/simbiguity-lava/src/tests.rs",
         "crates/simbiguity-lava/tests/acceptance.rs",
         "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity/src/lib.rs",
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/stencil_simd_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
@@ -3362,6 +3665,7 @@
         "crates/simbiguity-lava/src/params.rs",
         "crates/simbiguity-lava/src/params.rs",
         "crates/simbiguity-lava/src/params.rs",
+        "crates/simbiguity-lava/src/queries.rs",
         "crates/simbiguity-lava/src/rheology.rs",
         "crates/simbiguity-lava/src/rheology.rs",
         "crates/simbiguity-lava/src/rheology.rs",
@@ -3371,6 +3675,7 @@
         "crates/simbiguity-lava/src/rheology.rs",
         "crates/simbiguity-lava/src/rheology.rs",
         "crates/simbiguity-lava/src/solver.rs",
+        "crates/simbiguity-lava/src/solver_flux.rs",
         "crates/simbiguity-lava/src/state.rs",
         "crates/simbiguity-lava/src/state.rs",
         "crates/simbiguity-lava/src/state.rs",
@@ -3378,7 +3683,7 @@
         "crates/simbiguity-lava/src/state.rs",
         "crates/simbiguity-lava/src/state.rs",
         "crates/simbiguity-lava/src/tests.rs",
-        "crates/simbiguity-math/src/vec.rs"
+        "crates/simbiguity-math/src/stencil.rs"
       ],
       "namedMethods": [
         "expect_used",
@@ -3407,6 +3712,8 @@
         "crates/simbiguity-lava/src/lib.rs",
         "crates/simbiguity-lava/src/rheology.rs",
         "crates/simbiguity-lava/src/rheology.rs",
+        "crates/simbiguity-lava/src/solver.rs",
+        "crates/simbiguity-lava/src/solver.rs",
         "crates/simbiguity-lava/src/state.rs",
         "crates/simbiguity-lava/src/state.rs",
         "crates/simbiguity-lava/src/tests.rs",
@@ -3414,12 +3721,28 @@
         "crates/simbiguity-lava/tests/acceptance.rs",
         "crates/simbiguity-lava/tests/acceptance.rs",
         "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity/src/lib.rs",
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/stencil_simd_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-lava/src/error.rs",
         "crates/simbiguity-lava/src/error.rs",
         "crates/simbiguity-lava/src/error.rs"
+      ]
+    },
+    "crates/simbiguity-lava/src/queries.rs": {
+      "declaredBy": [
+        "crates/simbiguity-lava/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-lava/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/bingham.rs",
+        "crates/simbiguity-lava/src/cooling.rs",
+        "crates/simbiguity-lava/src/lib.rs",
+        "crates/simbiguity-math/src/vec.rs"
       ]
     },
     "crates/simbiguity-lava/src/rheology.rs": {
@@ -3467,19 +3790,49 @@
         "crates/simbiguity-lava/src/lib.rs"
       ],
       "imports": [
-        "crates/simbiguity-lava/src/bingham.rs",
-        "crates/simbiguity-lava/src/bingham.rs",
-        "crates/simbiguity-lava/src/bingham.rs",
-        "crates/simbiguity-lava/src/bingham.rs",
-        "crates/simbiguity-lava/src/bingham.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-lava/src/bingham.rs",
         "crates/simbiguity-lava/src/cooling.rs",
         "crates/simbiguity-lava/src/lib.rs",
+        "crates/simbiguity-lava/src/lib.rs",
+        "crates/simbiguity-lava/src/params.rs",
+        "crates/simbiguity-lava/src/params.rs",
         "crates/simbiguity-lava/src/rheology.rs",
         "crates/simbiguity-lava/src/rheology.rs",
         "crates/simbiguity-lava/src/state.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/float.rs"
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/stencil/rows.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-lava/src/solver_flux.rs": {
+      "declaredBy": [
+        "crates/simbiguity-lava/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-lava/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/bingham.rs",
+        "crates/simbiguity-lava/src/bingham.rs",
+        "crates/simbiguity-lava/src/bingham.rs",
+        "crates/simbiguity-lava/src/bingham.rs",
+        "crates/simbiguity-lava/src/bingham.rs",
+        "crates/simbiguity-lava/src/bingham.rs",
+        "crates/simbiguity-lava/src/bingham.rs",
+        "crates/simbiguity-lava/src/bingham.rs",
+        "crates/simbiguity-lava/src/bingham.rs",
+        "crates/simbiguity-lava/src/lib.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/simd.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-lava/src/state.rs": {

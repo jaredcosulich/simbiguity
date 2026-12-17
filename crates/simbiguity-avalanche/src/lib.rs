@@ -52,9 +52,12 @@ extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+mod earth_pressure;
 pub mod error;
 mod field_ops;
 mod flux;
+mod flux_hll;
+mod flux_limit;
 pub mod powder;
 pub mod savage_hutter;
 pub mod sim;

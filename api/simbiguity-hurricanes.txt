@@ -54,27 +54,29 @@ lib.rs: pub use vortex::{HollandVortex, DEFAULT_AMBIENT_PRESSURE_HPA, DEFAULT_HO
 storm.rs: pub use crate::storm_types::{StormConfig, StormEnvironment, StormInput, StormSnapshot, StormState, DEFAULT_BAND_PITCH_DEG, DEFAULT_DOMAIN_SIZE_M, DEFAULT_SHELF_DEPTH_M, DEFAULT_SHELF_WIDTH_M}
 storm.rs: pub struct Storm
 storm.rs: impl Storm :: pub fn new(config: StormConfig, env: StormEnvironment, seed: u64) -> Result<Self, HurricaneError>
-storm.rs: impl Storm :: pub fn config(&self) -> &StormConfig
-storm.rs: impl Storm :: pub fn environment(&self) -> &StormEnvironment
-storm.rs: impl Storm :: pub fn grid_dims(&self) -> (usize, usize)
-storm.rs: impl Storm :: pub fn vortex(&self) -> HollandVortex
-storm.rs: impl Storm :: pub fn category(&self) -> SaffirSimpson
-storm.rs: impl Storm :: pub fn wind_u(&self) -> &[f64]
-storm.rs: impl Storm :: pub fn wind_v(&self) -> &[f64]
-storm.rs: impl Storm :: pub fn wind_speed(&self) -> &[f64]
-storm.rs: impl Storm :: pub fn pressure_hpa(&self) -> &[f64]
-storm.rs: impl Storm :: pub fn rain_rate_mm_h(&self) -> &[f64]
-storm.rs: impl Storm :: pub fn cloud_coverage(&self) -> &[f64]
-storm.rs: impl Storm :: pub fn cell_center(&self, ix: usize, iy: usize) -> Vec2
-storm.rs: impl Storm :: pub fn wind_at(&self, pos_m: Vec2) -> Vec2
-storm.rs: impl Storm :: pub fn pressure_at(&self, pos_m: Vec2) -> f64
-storm.rs: impl Storm :: pub fn rain_rate_at(&self, pos_m: Vec2) -> f64
-storm.rs: impl Storm :: pub fn cloud_coverage_at(&self, pos_m: Vec2) -> f64
-storm.rs: impl Storm :: pub fn surge_at(&self, coast_point_m: Vec2) -> SurgeBreakdown
 storm.rs: impl Storm :: pub fn step_with<F>(&mut self, dt: Seconds, sst_grid_k: &[f64], land_mask: &[bool], mut steering: F) -> Result<(), HurricaneError> where F: FnMut(Vec2, f64) -> Vec2
 storm.rs: impl Storm :: pub fn try_step(&mut self, dt: Seconds) -> Result<(), HurricaneError>
+storm.rs: impl Storm :: pub fn try_step_scalar(&mut self, dt: Seconds) -> Result<(), HurricaneError>
 storm.rs: impl Storm :: pub fn refresh_grids(&mut self)
-storm.rs: impl Storm :: pub fn fingerprint(&self) -> u64
+storm.rs: impl Storm :: pub fn refresh_grids_scalar(&mut self)
+storm_queries.rs: impl Storm :: pub fn config(&self) -> &StormConfig
+storm_queries.rs: impl Storm :: pub fn environment(&self) -> &StormEnvironment
+storm_queries.rs: impl Storm :: pub fn grid_dims(&self) -> (usize, usize)
+storm_queries.rs: impl Storm :: pub fn vortex(&self) -> HollandVortex
+storm_queries.rs: impl Storm :: pub fn category(&self) -> SaffirSimpson
+storm_queries.rs: impl Storm :: pub fn wind_u(&self) -> &[f64]
+storm_queries.rs: impl Storm :: pub fn wind_v(&self) -> &[f64]
+storm_queries.rs: impl Storm :: pub fn wind_speed(&self) -> &[f64]
+storm_queries.rs: impl Storm :: pub fn pressure_hpa(&self) -> &[f64]
+storm_queries.rs: impl Storm :: pub fn rain_rate_mm_h(&self) -> &[f64]
+storm_queries.rs: impl Storm :: pub fn cloud_coverage(&self) -> &[f64]
+storm_queries.rs: impl Storm :: pub fn cell_center(&self, ix: usize, iy: usize) -> Vec2
+storm_queries.rs: impl Storm :: pub fn wind_at(&self, pos_m: Vec2) -> Vec2
+storm_queries.rs: impl Storm :: pub fn pressure_at(&self, pos_m: Vec2) -> f64
+storm_queries.rs: impl Storm :: pub fn rain_rate_at(&self, pos_m: Vec2) -> f64
+storm_queries.rs: impl Storm :: pub fn cloud_coverage_at(&self, pos_m: Vec2) -> f64
+storm_queries.rs: impl Storm :: pub fn surge_at(&self, coast_point_m: Vec2) -> SurgeBreakdown
+storm_queries.rs: impl Storm :: pub fn fingerprint(&self) -> u64
 storm_types.rs: pub const DEFAULT_DOMAIN_SIZE_M: f64 = 800_000.0
 storm_types.rs: pub const DEFAULT_BAND_PITCH_DEG: f64 = 18.0
 storm_types.rs: pub const DEFAULT_SHELF_WIDTH_M: f64 = 100_000.0

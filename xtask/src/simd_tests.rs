@@ -1,4 +1,7 @@
 #[cfg(test)]
+pub(crate) use tests::measure_release_simd_speedup;
+
+#[cfg(test)]
 mod tests {
     use std::path::{Path, PathBuf};
     use std::process::Command;
@@ -623,7 +626,7 @@ async function load(stem) {
         })
     }
 
-    fn measure_release_simd_speedup(
+    pub(crate) fn measure_release_simd_speedup(
         label: &str,
         simd_fixture: &str,
         scalar_fixture: &str,

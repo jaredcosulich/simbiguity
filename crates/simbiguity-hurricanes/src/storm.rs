@@ -17,18 +17,14 @@ use simbiguity_math::{float, Vec2};
 
 use crate::balance::{coriolis_parameter, DEFAULT_AIR_DENSITY};
 use crate::error::HurricaneError;
-use crate::intensity::{kaplan_demaria_decay, SaffirSimpson, KNOTS_TO_M_S, M_S_TO_KNOTS};
+use crate::intensity::{kaplan_demaria_decay, KNOTS_TO_M_S, M_S_TO_KNOTS};
 use crate::rainbands::{
-    build_radial_lut, eval_cloud_and_rain_at, fill_storm_grids, RainbandParams, StormGridBuffers,
+    build_radial_lut, fill_storm_grids, fill_storm_grids_scalar, RainbandParams, StormGridBuffers,
     RADIAL_LUT_LEN,
 };
 use crate::storm_types::{
-    center_cell_index, central_pressure_for_vmax, compute_pi, compute_storm_fingerprint,
-    normalize_or_east, validate_environment, EQUATOR_CORIOLIS_FLOOR,
-};
-use crate::surge::{surge_estimate, SurgeBreakdown};
-use crate::vortex::{
-    HollandVortex, DEFAULT_INFLOW_ANGLE_DEG, DEFAULT_SURFACE_REDUCTION, DEFAULT_TRANSLATION_FACTOR,
+    center_cell_index, central_pressure_for_vmax, compute_pi, normalize_or_east,
+    validate_environment, EQUATOR_CORIOLIS_FLOOR,
 };
 
 pub use crate::storm_types::{
@@ -39,17 +35,17 @@ pub use crate::storm_types::{
 /// Parametric tropical-cyclone simulation on a 2D world grid.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Storm {
-    config: StormConfig,
-    env: StormEnvironment,
-    state: StormState,
+    pub(crate) config: StormConfig,
+    pub(crate) env: StormEnvironment,
+    pub(crate) state: StormState,
     rng: Rng,
-    band_phases: [f64; 4],
-    wind_u: Vec<f64>,
-    wind_v: Vec<f64>,
-    wind_speed: Vec<f64>,
-    pressure_hpa: Vec<f64>,
-    rain_rate_mm_h: Vec<f64>,
-    cloud_coverage: Vec<f64>,
+    pub(crate) band_phases: [f64; 4],
+    pub(crate) wind_u: Vec<f64>,
+    pub(crate) wind_v: Vec<f64>,
+    pub(crate) wind_speed: Vec<f64>,
+    pub(crate) pressure_hpa: Vec<f64>,
+    pub(crate) rain_rate_mm_h: Vec<f64>,
+    pub(crate) cloud_coverage: Vec<f64>,
 }
 
 impl Storm {
@@ -119,122 +115,6 @@ impl Storm {
         Ok(storm)
     }
 
-    /// Returns the storm's configuration.
-    pub fn config(&self) -> &StormConfig {
-        &self.config
-    }
-
-    /// Returns the current environmental forcing.
-    pub fn environment(&self) -> &StormEnvironment {
-        &self.env
-    }
-
-    /// Returns grid dimensions `(width, height)`.
-    pub fn grid_dims(&self) -> (usize, usize) {
-        (self.config.grid_width, self.config.grid_height)
-    }
-
-    /// Returns the current instantaneous [`HollandVortex`] derived from storm state.
-    pub fn vortex(&self) -> HollandVortex {
-        HollandVortex {
-            central_pressure_hpa: self.state.central_pressure_hpa,
-            ambient_pressure_hpa: self.config.ambient_pressure_hpa,
-            rmax_m: self.state.rmax_m,
-            b: self.state.holland_b,
-            lat_deg: self.state.lat_deg,
-            air_density: DEFAULT_AIR_DENSITY,
-            surface_reduction: DEFAULT_SURFACE_REDUCTION,
-            inflow_angle_deg: DEFAULT_INFLOW_ANGLE_DEG,
-            translation_factor: DEFAULT_TRANSLATION_FACTOR,
-        }
-    }
-
-    /// Current Saffir–Simpson wind-scale classification.
-    pub fn category(&self) -> SaffirSimpson {
-        SaffirSimpson::from_wind_m_s(self.state.vmax_m_s)
-    }
-
-    /// Eastward (`+x`) 10 m surface wind component grid (`m/s`), row-major.
-    pub fn wind_u(&self) -> &[f64] {
-        &self.wind_u
-    }
-
-    /// Northward (`+y`) 10 m surface wind component grid (`m/s`), row-major.
-    pub fn wind_v(&self) -> &[f64] {
-        &self.wind_v
-    }
-
-    /// 10 m surface wind speed magnitude grid (`m/s`), row-major.
-    pub fn wind_speed(&self) -> &[f64] {
-        &self.wind_speed
-    }
-
-    /// Sea-level pressure grid (`hPa`), row-major.
-    pub fn pressure_hpa(&self) -> &[f64] {
-        &self.pressure_hpa
-    }
-
-    /// Precipitation rate grid (`mm/h`), row-major.
-    pub fn rain_rate_mm_h(&self) -> &[f64] {
-        &self.rain_rate_mm_h
-    }
-
-    /// Normalised cloud coverage grid (`0..=1`) for volumetric cloud rendering,
-    /// row-major.
-    pub fn cloud_coverage(&self) -> &[f64] {
-        &self.cloud_coverage
-    }
-
-    /// Maps grid indices `(ix, iy)` to world coordinates `(x_m, y_m)` centred at `(0, 0)`.
-    pub fn cell_center(&self, ix: usize, iy: usize) -> Vec2 {
-        let half = 0.5 * self.config.domain_size_m;
-        let dx = self.config.domain_size_m / self.config.grid_width as f64;
-        let dy = self.config.domain_size_m / self.config.grid_height as f64;
-        Vec2::new(
-            -half + (ix as f64 + 0.5) * dx,
-            -half + (iy as f64 + 0.5) * dy,
-        )
-    }
-
-    /// Exact point query for 10 m surface wind `(u, v)` (`m/s`) at world position `pos_m`.
-    pub fn wind_at(&self, pos_m: Vec2) -> Vec2 {
-        let rel = pos_m - self.state.center_m;
-        self.vortex()
-            .surface_wind_at(rel.x, rel.y, self.state.translation_m_s)
-    }
-
-    /// Exact point query for sea-level pressure (`hPa`) at world position `pos_m`.
-    pub fn pressure_at(&self, pos_m: Vec2) -> f64 {
-        let rel = pos_m - self.state.center_m;
-        let r = float::sqrt(rel.x * rel.x + rel.y * rel.y);
-        self.vortex().pressure_at(r)
-    }
-
-    /// Exact point query for rain rate (`mm/h`) at world position `pos_m`.
-    pub fn rain_rate_at(&self, pos_m: Vec2) -> f64 {
-        eval_cloud_and_rain_at(&self.config, &self.state, self.band_phases, pos_m).1
-    }
-
-    /// Exact point query for normalised cloud coverage (`0..=1`) at world position `pos_m`.
-    pub fn cloud_coverage_at(&self, pos_m: Vec2) -> f64 {
-        eval_cloud_and_rain_at(&self.config, &self.state, self.band_phases, pos_m).0
-    }
-
-    /// First-order coastal storm-surge estimate at world position `coast_point_m`.
-    pub fn surge_at(&self, coast_point_m: Vec2) -> SurgeBreakdown {
-        let p_local = self.pressure_at(coast_point_m);
-        let dp_hpa = (self.config.ambient_pressure_hpa - p_local).max(0.0);
-        let w = self.wind_at(coast_point_m);
-        let normal = normalize_or_east(self.config.coast_inward_normal);
-        let onshore = w.x * normal.x + w.y * normal.y;
-        surge_estimate(
-            dp_hpa,
-            onshore,
-            self.config.shelf_width_m,
-            self.config.shelf_depth_m,
-        )
-    }
-
     /// Advances the storm by a strictly positive finite `dt`, using caller-supplied
     /// SST (`K`) and land-mask grids (`grid_width * grid_height`) plus a steering
     /// velocity closure `steering(center_m, time_s) -> Vec2`.
@@ -289,6 +169,16 @@ impl Storm {
     /// Advances the storm by a strictly positive finite `dt` under the current
     /// [`StormEnvironment`].
     pub fn try_step(&mut self, dt: Seconds) -> Result<(), HurricaneError> {
+        self.try_step_impl::<{ simbiguity_math::stencil::HAS_HW_SIMD }>(dt)
+    }
+
+    /// Scalar reference twin of [`Storm::try_step`] that produces bit-identical
+    /// fields without SIMD paths.
+    pub fn try_step_scalar(&mut self, dt: Seconds) -> Result<(), HurricaneError> {
+        self.try_step_impl::<false>(dt)
+    }
+
+    fn try_step_impl<const USE_SIMD: bool>(&mut self, dt: Seconds) -> Result<(), HurricaneError> {
         let dt_s = dt.get();
         if !dt_s.is_finite() || dt_s <= 0.0 {
             return Err(HurricaneError::InvalidParameter {
@@ -355,14 +245,22 @@ impl Storm {
 
         self.state.time_s += dt_s;
         self.state.steps += 1;
-
-        self.refresh_grids();
+        self.refresh_grids_impl::<USE_SIMD>();
         Ok(())
     }
 
     /// Recomputes all 2D output grids (`wind_u`, `wind_v`, `wind_speed`,
     /// `pressure_hpa`, `rain_rate_mm_h`, `cloud_coverage`) from current state.
     pub fn refresh_grids(&mut self) {
+        self.refresh_grids_impl::<{ simbiguity_math::stencil::HAS_HW_SIMD }>();
+    }
+
+    /// Scalar reference twin of [`Storm::refresh_grids`].
+    pub fn refresh_grids_scalar(&mut self) {
+        self.refresh_grids_impl::<false>();
+    }
+
+    fn refresh_grids_impl<const USE_SIMD: bool>(&mut self) {
         let half = 0.5 * self.config.domain_size_m;
         let max_dx =
             float::abs(half - self.state.center_m.x).max(float::abs(-half - self.state.center_m.x));
@@ -382,26 +280,27 @@ impl Storm {
             rain_rate_mm_h: &mut self.rain_rate_mm_h,
             cloud_coverage: &mut self.cloud_coverage,
         };
-        fill_storm_grids(
-            &self.config,
-            &self.state,
-            &vortex,
-            &params,
-            &lut,
-            inv_dr,
-            &mut grids,
-        );
-    }
-
-    /// Deterministic 64-bit FNV-1a fingerprint across storm scalar state and
-    /// output fields for snapshot/replay and native-vs-WASM verification.
-    pub fn fingerprint(&self) -> u64 {
-        compute_storm_fingerprint(
-            &self.state,
-            &self.wind_speed,
-            &self.pressure_hpa,
-            &self.cloud_coverage,
-        )
+        if USE_SIMD {
+            fill_storm_grids(
+                &self.config,
+                &self.state,
+                &vortex,
+                &params,
+                &lut,
+                inv_dr,
+                &mut grids,
+            );
+        } else {
+            fill_storm_grids_scalar(
+                &self.config,
+                &self.state,
+                &vortex,
+                &params,
+                &lut,
+                inv_dr,
+                &mut grids,
+            );
+        }
     }
 
     fn set_over_land_flag(&mut self, over_land: bool) {
@@ -513,5 +412,34 @@ impl Snapshot for Storm {
             self.cloud_coverage.resize(n, 0.0);
         }
         self.refresh_grids();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies `Storm::try_step_scalar` and `Storm::refresh_grids_scalar` match
+    /// the SIMD `F32x4` grid evaluation bit-for-bit at both mid-latitude and equator.
+    #[test]
+    fn storm_scalar_methods_match_simd_bit_for_bit() {
+        for lat in [24.0_f64, 0.0_f64] {
+            let cfg = StormConfig {
+                grid_width: 19,
+                grid_height: 15,
+                lat_deg: lat,
+                ..StormConfig::default()
+            };
+            let mut simd = Storm::new(cfg, StormEnvironment::default(), 77).expect("storm");
+            let mut scalar = simd.clone();
+            simd.refresh_grids();
+            scalar.refresh_grids_scalar();
+            assert_eq!(simd, scalar);
+            for _ in 0..3 {
+                simd.try_step(Seconds(600.0)).expect("simd step");
+                scalar.try_step_scalar(Seconds(600.0)).expect("scalar step");
+            }
+            assert_eq!(simd, scalar);
+        }
     }
 }

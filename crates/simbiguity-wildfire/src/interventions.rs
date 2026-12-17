@@ -92,6 +92,7 @@ impl Wildfire {
             }
         }
         if cleared > 0 {
+            self.has_non_burnable = true;
             self.invalidate_and_rebuild_frontier();
         }
         Ok(cleared)

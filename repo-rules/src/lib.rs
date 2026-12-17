@@ -54,6 +54,7 @@ mod validation_store_check;
 mod validation_store_parse;
 pub mod wasm_budget;
 mod wasm_budget_files;
+pub mod wasm_profile;
 
 #[cfg(test)]
 mod architecture_tests;

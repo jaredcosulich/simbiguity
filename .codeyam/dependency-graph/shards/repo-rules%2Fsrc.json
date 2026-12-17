@@ -4026,7 +4026,11 @@
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run",
         "repo-rules/src/wasm_budget_tests.rs::live_pkg_baseline_matches_all_budgeted_bridges_and_v0_2_0_totals",
         "repo-rules/src/wasm_budget_tests.rs::ratchet_rejects_excess_headroom",
-        "repo-rules/src/wasm_budget_tests.rs::release_growth_cap_enforced"
+        "repo-rules/src/wasm_budget_tests.rs::release_growth_cap_enforced",
+        "repo-rules/src/wasm_profile_tests.rs::build_site_check_lto_rejects_unstripped_and_low_simd_fixtures",
+        "repo-rules/src/wasm_profile_tests.rs::check_build_site_lto_contract_pins_cdylib_lto_and_simd_floors",
+        "repo-rules/src/wasm_profile_tests.rs::ocean_step_speedup_from_opt_level",
+        "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge"
       ],
       "imports": [],
       "name": "repo_root",
@@ -13310,7 +13314,9 @@
     },
     "repo-rules/src/wasm_budget.rs::check_release_growth_caps": {
       "filePath": "repo-rules/src/wasm_budget.rs",
-      "importedBy": [],
+      "importedBy": [
+        "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge"
+      ],
       "imports": [
         "repo-rules/src/wasm_budget.rs::ReleaseBaseline",
         "repo-rules/src/wasm_budget.rs::ReleaseBaseline::approvals",
@@ -13362,7 +13368,8 @@
     "repo-rules/src/wasm_budget.rs::is_scalar_wasm": {
       "filePath": "repo-rules/src/wasm_budget.rs",
       "importedBy": [
-        "repo-rules/src/wasm_budget.rs::sum_scalar_bytes"
+        "repo-rules/src/wasm_budget.rs::sum_scalar_bytes",
+        "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge"
       ],
       "imports": [],
       "name": "is_scalar_wasm",
@@ -13423,7 +13430,10 @@
     },
     "repo-rules/src/wasm_budget.rs::parse_release_baseline": {
       "filePath": "repo-rules/src/wasm_budget.rs",
-      "importedBy": [],
+      "importedBy": [
+        "repo-rules/src/wasm_profile_tests.rs::ocean_step_speedup_from_opt_level",
+        "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge"
+      ],
       "imports": [
         "repo-rules/src/wasm_budget.rs::ReleaseBaseline",
         "repo-rules/src/wasm_budget.rs::ReleaseBaseline::approvals",
@@ -13493,7 +13503,9 @@
       "importedBy": [
         "repo-rules/src/render_budget_gate.rs::check_real_budget_refuses_artifact",
         "repo-rules/src/static_checks_tests.rs::over_budget_commit_refused",
-        "repo-rules/src/wasm_budget.rs::__file_root__"
+        "repo-rules/src/wasm_budget.rs::__file_root__",
+        "repo-rules/src/wasm_profile_tests.rs::ocean_step_speedup_from_opt_level",
+        "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge"
       ],
       "imports": [],
       "name": "default_budget_path",
@@ -13534,7 +13546,9 @@
         "repo-rules/src/render_budget_gate.rs::check_real_budget_refuses_artifact",
         "repo-rules/src/static_checks_tests.rs::over_budget_commit_refused",
         "repo-rules/src/wasm_budget.rs::__file_root__",
-        "repo-rules/src/wasm_budget_files.rs::migrate_budget_file"
+        "repo-rules/src/wasm_budget_files.rs::migrate_budget_file",
+        "repo-rules/src/wasm_profile_tests.rs::ocean_step_speedup_from_opt_level",
+        "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge"
       ],
       "imports": [
         "repo-rules/src/wasm_budget.rs::parse_budget_entries",
@@ -13915,6 +13929,603 @@
         "read_to_string",
         "run",
         "success"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::BridgeGrowthReport": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::after_bytes",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::artifact",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::before_bytes",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::delta_bytes",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::exceeds_advisory",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::growth_pct"
+      ],
+      "name": "BridgeGrowthReport"
+    },
+    "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::after_bytes": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport",
+        "repo-rules/src/wasm_profile.rs::compute_bridge_size_growth_pct",
+        "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth"
+      ],
+      "imports": [],
+      "name": "BridgeGrowthReport::after_bytes"
+    },
+    "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::artifact": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport",
+        "repo-rules/src/wasm_profile.rs::check_build_site_lto_contract",
+        "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth"
+      ],
+      "imports": [],
+      "name": "BridgeGrowthReport::artifact"
+    },
+    "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::before_bytes": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport",
+        "repo-rules/src/wasm_profile.rs::compute_bridge_size_growth_pct",
+        "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth"
+      ],
+      "imports": [],
+      "name": "BridgeGrowthReport::before_bytes"
+    },
+    "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::delta_bytes": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport",
+        "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth"
+      ],
+      "imports": [],
+      "name": "BridgeGrowthReport::delta_bytes"
+    },
+    "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::exceeds_advisory": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport",
+        "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth"
+      ],
+      "imports": [],
+      "name": "BridgeGrowthReport::exceeds_advisory"
+    },
+    "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::growth_pct": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport",
+        "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth"
+      ],
+      "imports": [],
+      "name": "BridgeGrowthReport::growth_pct"
+    },
+    "repo-rules/src/wasm_profile.rs::PackageProfileOverride": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::packages"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level",
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::strip",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::strip"
+      ],
+      "name": "PackageProfileOverride"
+    },
+    "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level",
+        "repo-rules/src/wasm_profile.rs::check_hot_profile_overrides",
+        "repo-rules/src/wasm_profile.rs::check_release_defaults",
+        "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level"
+      ],
+      "name": "PackageProfileOverride::opt_level"
+    },
+    "repo-rules/src/wasm_profile.rs::PackageProfileOverride::strip": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::strip",
+        "repo-rules/src/wasm_profile.rs::check_release_defaults",
+        "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::strip"
+      ],
+      "name": "PackageProfileOverride::strip"
+    },
+    "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::check_release_defaults",
+        "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride",
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level",
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::strip",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::lto",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::packages",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::strip"
+      ],
+      "name": "ReleaseProfileConfig"
+    },
+    "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::lto": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::check_build_site_lto_contract",
+        "repo-rules/src/wasm_profile.rs::check_release_defaults",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [],
+      "name": "ReleaseProfileConfig::lto"
+    },
+    "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride",
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::check_hot_profile_overrides",
+        "repo-rules/src/wasm_profile.rs::check_release_defaults",
+        "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level"
+      ],
+      "name": "ReleaseProfileConfig::opt_level"
+    },
+    "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::packages": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::check_hot_profile_overrides",
+        "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride"
+      ],
+      "name": "ReleaseProfileConfig::packages"
+    },
+    "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::strip": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride",
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::strip",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::check_release_defaults",
+        "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::strip"
+      ],
+      "name": "ReleaseProfileConfig::strip"
+    },
+    "repo-rules/src/wasm_profile.rs::Section": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::Section::Other",
+        "repo-rules/src/wasm_profile.rs::Section::Release",
+        "repo-rules/src/wasm_profile.rs::Section::ReleasePackage"
+      ],
+      "name": "Section"
+    },
+    "repo-rules/src/wasm_profile.rs::Section::Other": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::Section",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [],
+      "name": "Section::Other"
+    },
+    "repo-rules/src/wasm_profile.rs::Section::Release": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::Section",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [],
+      "name": "Section::Release"
+    },
+    "repo-rules/src/wasm_profile.rs::Section::ReleasePackage": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::Section",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [],
+      "name": "Section::ReleasePackage"
+    },
+    "repo-rules/src/wasm_profile.rs::__file_root__": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile_tests.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/wasm_profile.rs::check_build_site_lto_contract": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::artifact",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::lto"
+      ],
+      "name": "check_build_site_lto_contract",
+      "namedMethods": [
+        "contains",
+        "new",
+        "push",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::check_hot_profile_overrides": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::packages",
+        "repo-rules/src/wasm_profile.rs::check_release_defaults",
+        "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "name": "check_hot_profile_overrides",
+      "namedMethods": [
+        "as_deref",
+        "get",
+        "new",
+        "opt_level",
+        "push"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::check_release_defaults": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::check_hot_profile_overrides"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level",
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::strip",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::lto",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::strip",
+        "repo-rules/src/wasm_profile.rs::is_symbols_stripped"
+      ],
+      "name": "check_release_defaults",
+      "namedMethods": [
+        "as_deref",
+        "lto",
+        "opt_level",
+        "push",
+        "strip"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::check_hot_profile_overrides"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level",
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::strip",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::packages",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::strip",
+        "repo-rules/src/wasm_profile.rs::is_symbols_stripped"
+      ],
+      "name": "check_wasm_bridge_overrides",
+      "namedMethods": [
+        "as_deref",
+        "as_str",
+        "contains",
+        "ends_with",
+        "get",
+        "opt_level",
+        "push",
+        "strip"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::compute_bridge_size_growth_pct": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::after_bytes",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::before_bytes"
+      ],
+      "name": "compute_bridge_size_growth_pct",
+      "namedMethods": [
+        "to_string"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::after_bytes",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::artifact",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::before_bytes",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::delta_bytes",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::exceeds_advisory",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::growth_pct",
+        "repo-rules/src/wasm_profile.rs::compute_bridge_size_growth_pct"
+      ],
+      "name": "evaluate_bridge_size_growth",
+      "namedMethods": [
+        "is_finite",
+        "len",
+        "map_err",
+        "push",
+        "to_string",
+        "with_capacity"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::is_symbols_stripped": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::check_release_defaults",
+        "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides"
+      ],
+      "imports": [],
+      "name": "is_symbols_stripped"
+    },
+    "repo-rules/src/wasm_profile.rs::parse_key_value": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [],
+      "name": "parse_key_value",
+      "namedMethods": [
+        "is_empty",
+        "split_once",
+        "then_some",
+        "to_string",
+        "trim",
+        "trim_matches"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::parse_release_profile": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::check_hot_profile_overrides"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level",
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::strip",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::lto",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::packages",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::strip",
+        "repo-rules/src/wasm_profile.rs::Section",
+        "repo-rules/src/wasm_profile.rs::Section::Other",
+        "repo-rules/src/wasm_profile.rs::Section::Release",
+        "repo-rules/src/wasm_profile.rs::Section::ReleasePackage",
+        "repo-rules/src/wasm_profile.rs::parse_key_value",
+        "repo-rules/src/wasm_profile.rs::strip_toml_comment"
+      ],
+      "name": "parse_release_profile",
+      "namedMethods": [
+        "clone",
+        "default",
+        "ends_with",
+        "entry",
+        "is_empty",
+        "len",
+        "lines",
+        "or_default",
+        "starts_with",
+        "strip_prefix",
+        "to_string",
+        "trim",
+        "trim_matches"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::strip_toml_comment": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [],
+      "name": "strip_toml_comment",
+      "namedMethods": [
+        "char_indices",
+        "trim"
+      ]
+    },
+    "repo-rules/src/wasm_profile_tests.rs::NEXT_FIXTURE_ID": {
+      "filePath": "repo-rules/src/wasm_profile_tests.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile_tests.rs::build_site_check_lto_rejects_unstripped_and_low_simd_fixtures"
+      ],
+      "imports": [],
+      "name": "NEXT_FIXTURE_ID",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "repo-rules/src/wasm_profile_tests.rs::__file_root__": {
+      "filePath": "repo-rules/src/wasm_profile_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/wasm_profile_tests.rs::build_site_check_lto_rejects_unstripped_and_low_simd_fixtures": {
+      "filePath": "repo-rules/src/wasm_profile_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/wasm_profile_tests.rs::NEXT_FIXTURE_ID",
+        "repo-rules/src/wasm_profile_tests.rs::combined_output",
+        "repo-rules/src/wasm_profile_tests.rs::write_stub_objdump"
+      ],
+      "name": "build_site_check_lto_rejects_unstripped_and_low_simd_fixtures",
+      "namedMethods": [
+        "arg",
+        "contains",
+        "create_dir_all",
+        "env",
+        "expect",
+        "fetch_add",
+        "id",
+        "join",
+        "new",
+        "output",
+        "process",
+        "remove_dir_all",
+        "remove_file",
+        "status",
+        "success",
+        "temp_dir",
+        "unwrap",
+        "write"
+      ]
+    },
+    "repo-rules/src/wasm_profile_tests.rs::check_build_site_lto_contract_pins_cdylib_lto_and_simd_floors": {
+      "filePath": "repo-rules/src/wasm_profile_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root"
+      ],
+      "name": "check_build_site_lto_contract_pins_cdylib_lto_and_simd_floors",
+      "namedMethods": [
+        "any",
+        "contains",
+        "expect",
+        "is_empty",
+        "iter",
+        "join",
+        "len",
+        "read_to_string",
+        "replace"
+      ]
+    },
+    "repo-rules/src/wasm_profile_tests.rs::combined_output": {
+      "filePath": "repo-rules/src/wasm_profile_tests.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile_tests.rs::build_site_check_lto_rejects_unstripped_and_low_simd_fixtures",
+        "repo-rules/src/wasm_profile_tests.rs::ocean_step_speedup_from_opt_level"
+      ],
+      "imports": [],
+      "name": "combined_output",
+      "namedMethods": [
+        "from_utf8_lossy",
+        "stderr",
+        "stdout"
+      ]
+    },
+    "repo-rules/src/wasm_profile_tests.rs::ocean_step_speedup_from_opt_level": {
+      "filePath": "repo-rules/src/wasm_profile_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/wasm_budget.rs::parse_release_baseline",
+        "repo-rules/src/wasm_budget_files.rs::default_budget_path",
+        "repo-rules/src/wasm_budget_files.rs::load_budget_entries",
+        "repo-rules/src/wasm_profile_tests.rs::combined_output"
+      ],
+      "name": "ocean_step_speedup_from_opt_level",
+      "namedMethods": [
+        "arg",
+        "baselines",
+        "contains",
+        "expect",
+        "find_map",
+        "is_empty",
+        "is_file",
+        "iter",
+        "join",
+        "new",
+        "output",
+        "read_to_string",
+        "status",
+        "success",
+        "then_some",
+        "unwrap"
+      ]
+    },
+    "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge": {
+      "filePath": "repo-rules/src/wasm_profile_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/wasm_budget.rs::check_release_growth_caps",
+        "repo-rules/src/wasm_budget.rs::is_scalar_wasm",
+        "repo-rules/src/wasm_budget.rs::parse_release_baseline",
+        "repo-rules/src/wasm_budget_files.rs::default_budget_path",
+        "repo-rules/src/wasm_budget_files.rs::load_budget_entries"
+      ],
+      "name": "wasm_size_growth_per_bridge",
+      "namedMethods": [
+        "after_bytes",
+        "artifact",
+        "before_bytes",
+        "collect",
+        "contains",
+        "exceeds_advisory",
+        "expect",
+        "filter",
+        "find_map",
+        "growth_pct",
+        "is_empty",
+        "iter",
+        "join",
+        "map",
+        "read_to_string",
+        "sum",
+        "then_some",
+        "unwrap_or_else",
+        "zip"
+      ]
+    },
+    "repo-rules/src/wasm_profile_tests.rs::write_stub_objdump": {
+      "filePath": "repo-rules/src/wasm_profile_tests.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile_tests.rs::build_site_check_lto_rejects_unstripped_and_low_simd_fixtures"
+      ],
+      "imports": [],
+      "name": "write_stub_objdump",
+      "namedMethods": [
+        "join",
+        "metadata",
+        "path",
+        "permissions",
+        "set_mode",
+        "set_permissions",
+        "unwrap",
+        "write"
       ]
     }
   },
@@ -14512,7 +15123,8 @@
         "repo-rules/src/validation_store_parse.rs",
         "repo-rules/src/validation_store_tests.rs",
         "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget_files.rs"
+        "repo-rules/src/wasm_budget_files.rs",
+        "repo-rules/src/wasm_profile.rs"
       ],
       "importedBy": [
         "repo-rules/src/architecture_tests.rs",
@@ -14553,7 +15165,8 @@
         "repo-rules/src/validation_store_check.rs",
         "repo-rules/src/validation_store_check.rs",
         "repo-rules/src/validation_store_tests.rs",
-        "repo-rules/src/wasm_budget_tests.rs"
+        "repo-rules/src/wasm_budget_tests.rs",
+        "repo-rules/src/wasm_profile_tests.rs"
       ],
       "imports": [
         "repo-rules/src/architecture_tests.rs",
@@ -14601,7 +15214,8 @@
         "repo-rules/src/validation_store_parse.rs",
         "repo-rules/src/validation_store_tests.rs",
         "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget_files.rs"
+        "repo-rules/src/wasm_budget_files.rs",
+        "repo-rules/src/wasm_profile.rs"
       ],
       "testGatedModules": [
         "repo-rules/src/architecture_tests.rs",
@@ -15559,7 +16173,10 @@
         "repo-rules/src/pkg_budget_tests.rs",
         "repo-rules/src/render_budget_gate.rs",
         "repo-rules/src/wasm_budget_files.rs",
-        "repo-rules/src/wasm_budget_tests.rs"
+        "repo-rules/src/wasm_budget_tests.rs",
+        "repo-rules/src/wasm_profile_tests.rs",
+        "repo-rules/src/wasm_profile_tests.rs",
+        "repo-rules/src/wasm_profile_tests.rs"
       ],
       "imports": [
         "repo-rules/src/wasm_budget_files.rs",
@@ -15589,7 +16206,9 @@
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget.rs"
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_profile_tests.rs",
+        "repo-rules/src/wasm_profile_tests.rs"
       ],
       "imports": [
         "repo-rules/src/wasm_budget.rs"
@@ -15626,6 +16245,63 @@
         "unwrap",
         "unwrap_err",
         "write"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "declaresModules": [
+        "repo-rules/src/wasm_profile_tests.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/wasm_profile_tests.rs"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile_tests.rs"
+      ],
+      "namedMethods": [
+        "is_finite"
+      ],
+      "testGatedModules": [
+        "repo-rules/src/wasm_profile_tests.rs"
+      ]
+    },
+    "repo-rules/src/wasm_profile_tests.rs": {
+      "declaredBy": [
+        "repo-rules/src/wasm_profile.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs"
+      ],
+      "imports": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget_files.rs",
+        "repo-rules/src/wasm_budget_files.rs",
+        "repo-rules/src/wasm_profile.rs"
+      ],
+      "namedMethods": [
+        "abs",
+        "as_deref",
+        "contains",
+        "contains_key",
+        "delta_bytes",
+        "exceeds_advisory",
+        "expect",
+        "get",
+        "is_empty",
+        "is_err",
+        "len",
+        "lto",
+        "opt_level",
+        "packages",
+        "strip",
+        "to_string",
+        "unwrap"
       ]
     }
   }

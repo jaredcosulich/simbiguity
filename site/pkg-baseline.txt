@@ -72,12 +72,12 @@ simbiguity_optics_wasm.simd.wasm 46251
 simbiguity_sky_wasm.wasm 40302
 simbiguity_sky_wasm.simd.wasm 39657
 
-approve simbiguity_life_wasm.wasm 126000 # Daisyworld + SpatialPopulations 2D reaction-diffusion/advection/refuge engine, RGBA map, and determinism contract exports added to simbiguity-life-wasm since v0.2.0
-approve simbiguity_life_wasm.simd.wasm 125000 # SIMD build of simbiguity-life-wasm with Daisyworld + SpatialPopulations and determinism contract exports
-approve simbiguity_optics_wasm.wasm 194000 # 3D sunlit ceramic pool & pebble creek scene with simbiguity-render HDR/transmission/SkyIbl pipeline and dispersive RGB spectral caustics added to simbiguity-optics-wasm since v0.2.0
-approve simbiguity_optics_wasm.simd.wasm 192000 # SIMD build of simbiguity-optics-wasm with 3D sunlit pool & pebble creek scene (simbiguity-render) and dispersive RGB spectral caustics
-approve simbiguity_sky_wasm.wasm 47500 # Determinism contract exports (sky_fingerprint, sky_det_probe, sky_det_replay) added to simbiguity-sky-wasm since v0.2.0
-approve simbiguity_sky_wasm.simd.wasm 46500 # SIMD build of simbiguity-sky-wasm with determinism contract exports
-approve simbiguity_plants_wasm.wasm 496000 # Photorealistic 3D forest succession stand (ForestScene per-species instanced crowns, LOD + octahedral impostors, instanced shadow casters, PROSPECT seasonal leaf optics, Beer-Lambert floor light map, froxel shafts, and 27 plants_forest_* 3D exports; measured 491181 B)
-approve simbiguity_plants_wasm.simd.wasm 491000 # SIMD build of simbiguity-plants-wasm with photorealistic 3D forest succession stand (measured 485992 B)
-approve total_scalar 11680000 # Adding simbiguity-hurricanes-wasm (224000 B), photorealistic 3D forest stand to simbiguity-plants-wasm (+71000 B budget, from 425000 to 496000 B), simbiguity-orbits-wasm (295000 B), simbiguity-films-wasm (276000 B), simbiguity-groundwater-wasm (316000 B), simbiguity-ice-wasm (245000 B), simbiguity-evolution-wasm (271500 B), simbiguity-fireflies-wasm (240000 B), simbiguity-quakes-wasm 3D render link (+219500 B to 288000 B), simbiguity-locomotion-wasm 3D paddock link (+155000 B to 226000 B), simbiguity-surf-wasm (264500 B), simbiguity-avalanche-wasm (221500 B), simbiguity-aurora-wasm (191500 B), 3D lightning/optics scenes, and determinism contract exports across all 52 bridges raises total scalar budget sum to 11659300 bytes
+approve simbiguity_life_wasm.wasm 113000 # Daisyworld + SpatialPopulations 2D reaction-diffusion/advection/refuge engine, RGBA map, and determinism contract exports added to simbiguity-life-wasm since v0.2.0 (tightened under real Fat LTO; measured 110640 B)
+approve simbiguity_life_wasm.simd.wasm 112000 # SIMD build of simbiguity-life-wasm tightened under real Fat LTO (measured 109484 B)
+approve simbiguity_optics_wasm.wasm 184500 # 3D sunlit ceramic pool & pebble creek scene with simbiguity-render HDR/transmission/SkyIbl pipeline and dispersive RGB spectral caustics, tightened under real Fat LTO with simbiguity-optics opt-level = 3 (caustics 1.20x scalar / 1.09x SIMD; measured 180550 B)
+approve simbiguity_optics_wasm.simd.wasm 182500 # SIMD build of simbiguity-optics-wasm tightened under real Fat LTO with simbiguity-optics opt-level = 3 (measured 178830 B)
+approve simbiguity_sky_wasm.wasm 43000 # Determinism contract exports added to simbiguity-sky-wasm since v0.2.0, tightened under real Fat LTO (measured 41833 B)
+approve simbiguity_sky_wasm.simd.wasm 42000 # SIMD build of simbiguity-sky-wasm tightened under real Fat LTO (measured 40907 B)
+approve simbiguity_plants_wasm.wasm 457000 # Photorealistic 3D forest succession stand in simbiguity-plants-wasm tightened under real Fat LTO (measured 447720 B)
+approve simbiguity_plants_wasm.simd.wasm 452000 # SIMD build of simbiguity-plants-wasm tightened under real Fat LTO (measured 442792 B)
+approve total_scalar 11350000 # 52 bridges built with real Fat LTO (`cargo rustc --lib --crate-type cdylib`) and opt-level = 3 on hot simulation crates (math, waves, optics, physics, rivers, flocks, quakes, rhythms) plus 7 hot bridges (waves 1.32x sm, ice 1.82x sc/1.58x sm, rivers 1.71x sm, surf 1.53x sm, lava 1.45x sm, avalanche 1.25x sm, fluids 1.10x sc + prevents -Oz LTO SIMD regression): net scalar budget sum drops -337300 B (11659300 -> 11322000 B)

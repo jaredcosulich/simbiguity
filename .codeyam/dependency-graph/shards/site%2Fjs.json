@@ -444,7 +444,19 @@
         "site/js/gl-bindings.test.js::__file_root__",
         "site/js/webgl2-dispatch.js::__file_root__",
         "site/js/webgl2-executor.js::WebGL2Executor",
-        "site/js/webgl2-executor.test.js::__file_root__"
+        "site/js/webgl2-executor.test.js::__file_root__",
+        "site/js/webgpu-executor.js::WebGPUExecutor",
+        "site/js/webgpu-executor.test.js::__file_root__",
+        "site/js/wgpu-bindgroups.js::recordWgpuDraw",
+        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
+        "site/js/wgpu-dispatch.js::requireUploadedTexture",
+        "site/js/wgpu-pipelines.js::getOrCompileModule",
+        "site/js/wgpu-pipelines.js::getOrCreatePipeline",
+        "site/js/wgpu-uniforms.js::writeUniformF32",
+        "site/js/wgpu-uniforms.js::writeUniformLights",
+        "site/js/wgpu-uniforms.js::writeUniformMat4",
+        "site/js/wgpu-uniforms.js::writeUniformVec4",
+        "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [],
       "name": "CommandBufferError"
@@ -463,7 +475,10 @@
         "site/js/command-decode.test.js::__file_root__",
         "site/js/gl-setup.js::finishProgram",
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-executor.test.js::__file_root__"
+        "site/js/webgl2-executor.test.js::__file_root__",
+        "site/js/wgpu-uniforms.js::__file_root__",
+        "site/js/wgpu-uniforms.js::buildLayout",
+        "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [],
       "name": "UNIFORMS"
@@ -479,7 +494,16 @@
         "site/js/gl-bindings.test.js::__file_root__",
         "site/js/gl-setup.js::__file_root__",
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-executor.js::__file_root__"
+        "site/js/webgl2-executor.js::__file_root__",
+        "site/js/webgpu-executor.js::__file_root__",
+        "site/js/webgpu-executor.test.js::__file_root__",
+        "site/js/wgpu-dispatch.js::__file_root__",
+        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
+        "site/js/wgpu-resources.js::createNeutralResources",
+        "site/js/wgpu-resources.js::createWgpuTarget",
+        "site/js/wgpu-uniforms.js::buildLayout",
+        "site/js/wgpu-uniforms.js::writeUniformLights",
+        "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [],
       "name": "__file_root__"
@@ -489,7 +513,8 @@
       "importedBy": [
         "site/js/command-decode.test.js::__file_root__",
         "site/js/webgl2-executor.js::WebGL2Executor",
-        "site/js/webgl2-executor.test.js::__file_root__"
+        "site/js/webgl2-executor.test.js::__file_root__",
+        "site/js/webgpu-executor.js::WebGPUExecutor"
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
@@ -940,18 +965,13 @@
       ],
       "name": "FramePacer"
     },
-    "site/js/frame-pacer.js::GpuTimer": {
-      "filePath": "site/js/frame-pacer.js",
-      "importedBy": [],
-      "imports": [],
-      "name": "GpuTimer"
-    },
     "site/js/frame-pacer.js::__file_root__": {
       "filePath": "site/js/frame-pacer.js",
       "importedBy": [
         "site/js/frame-pacer.test.js::__file_root__",
         "site/js/webgl2-executor.js::WebGL2Executor",
-        "site/js/webgl2-executor.js::__file_root__"
+        "site/js/webgl2-executor.js::__file_root__",
+        "site/js/webgpu-executor.js::__file_root__"
       ],
       "imports": [
         "site/js/gpu-timer.js::GpuTimer"
@@ -4147,7 +4167,8 @@
       "importedBy": [
         "site/js/webgl2-executor.js::PASS_PROGRAMS",
         "site/js/webgl2-executor.js::WebGL2Executor",
-        "site/js/webgl2-executor.test.js::__file_root__"
+        "site/js/webgl2-executor.test.js::__file_root__",
+        "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [],
       "name": "PROGRAMS"
@@ -4160,11 +4181,9 @@
         "site/demos/aurora/demo.js::main",
         "site/demos/avalanche/demo.js::main",
         "site/demos/breakage/demo.js::main",
-        "site/demos/camera/demo.js::main",
         "site/demos/caustics/demo.js::__file_root__",
         "site/demos/caves/demo.js::main",
         "site/demos/circuit-3d-parallel/demo.js::main",
-        "site/demos/circuit-3d/demo.js::main",
         "site/demos/circuit-lab/components/board-view.js::BoardView",
         "site/demos/circuit-puzzles/game.js::main",
         "site/demos/clouds/demo.js::__file_root__",
@@ -4172,7 +4191,6 @@
         "site/demos/evolution/demo.js::main",
         "site/demos/films/demo.js::main",
         "site/demos/fireflies/demo.js::__file_root__",
-        "site/demos/flagship-room/demo.js::__file_root__",
         "site/demos/flocks/demo.js::__file_root__",
         "site/demos/flocks/demo.js::main",
         "site/demos/fluids/demo.js::main",
@@ -4184,16 +4202,13 @@
         "site/demos/glaciers/demo.js::main",
         "site/demos/granular/demo.js::main",
         "site/demos/hands/demo.js::main",
-        "site/demos/house/demo.js::main",
         "site/demos/hurricanes/demo.js::main",
         "site/demos/imported-model/demo.js::main",
-        "site/demos/indirect/demo.js::main",
         "site/demos/landscape/demo.js::main",
         "site/demos/lava/demo.js::main",
         "site/demos/lightning/demo.js::__file_root__",
         "site/demos/lightning/demo.js::main",
         "site/demos/material-library/demo.js::main",
-        "site/demos/materials/demo.js::main",
         "site/demos/mechanisms/demo.js::main",
         "site/demos/moisture/demo.js::__file_root__",
         "site/demos/moisture/demo.js::main",
@@ -4206,12 +4221,10 @@
         "site/demos/rivers/demo.js::main",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
         "site/demos/sea/demo.js::main",
-        "site/demos/shadows/demo.js::main",
         "site/demos/smoothness/demo.js::main",
         "site/demos/softbodies/demo.js::main",
         "site/demos/sun/demo.js::main",
         "site/demos/surf/demo.js::main",
-        "site/demos/walk/demo.js::main",
         "site/demos/weather/demo.js::main",
         "site/demos/wildfire/demo.js::main",
         "site/demos/wind/demo.js::__file_root__",
@@ -4249,6 +4262,7 @@
     "site/js/webgl2-executor.js::__file_root__": {
       "filePath": "site/js/webgl2-executor.js",
       "importedBy": [
+        "site/js/renderer-select.js::pickExecutor",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
@@ -5699,7 +5713,16 @@
         "site/js/webgl2-dispatch.js",
         "site/js/webgl2-executor.js",
         "site/js/webgl2-executor.js",
-        "site/js/webgl2-executor.test.js"
+        "site/js/webgl2-executor.test.js",
+        "site/js/webgpu-executor.js",
+        "site/js/webgpu-executor.js",
+        "site/js/webgpu-executor.test.js",
+        "site/js/wgpu-bindgroups.js",
+        "site/js/wgpu-dispatch.js",
+        "site/js/wgpu-pipelines.js",
+        "site/js/wgpu-resources.js",
+        "site/js/wgpu-uniforms.js",
+        "site/js/wgpu-uniforms.test.js"
       ],
       "imports": []
     },
@@ -5838,7 +5861,8 @@
         "site/js/frame-pacer.test.js",
         "site/js/webgl2-executor.js",
         "site/js/webgl2-executor.js",
-        "site/js/webgl2-executor.test.js"
+        "site/js/webgl2-executor.test.js",
+        "site/js/webgpu-executor.js"
       ],
       "imports": [
         "site/js/gpu-timer.js"
@@ -6275,7 +6299,9 @@
     },
     "site/js/shader-limits.test.js": {
       "importedBy": [],
-      "imports": []
+      "imports": [
+        "site/js/wgpu-pipelines.js"
+      ]
     },
     "site/js/shadows-bridge.js": {
       "importedBy": [
@@ -6621,7 +6647,9 @@
         "site/demos/winter/demo.js",
         "site/examples/box-drop/main.js",
         "site/js/chart-canvas.js",
-        "site/js/webgl2-executor.test.js"
+        "site/js/renderer-select.js",
+        "site/js/webgl2-executor.test.js",
+        "site/js/webgpu-executor.test.js"
       ],
       "imports": [
         "site/js/command-decode.js",
@@ -6743,6 +6771,7 @@
     "site/js/wgpu-pipelines.js": {
       "importedBy": [
         "scripts/shader-parity/wgsl-runner.js",
+        "site/js/shader-limits.test.js",
         "site/js/shader-limits.test.js",
         "site/js/webgpu-executor.js",
         "site/js/webgpu-executor.js",

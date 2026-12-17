@@ -15090,6 +15090,16 @@
     "testFile": "repo-rules/src/bridge_headers_tests.rs"
   },
   {
+    "description": "Verifies scripts/build-site.sh invokes cargo rustc --lib --crate-type cdylib for real Fat LTO, supports --check-lto, checks stripped custom name sections, and enforces hot bridge SIMD floors.",
+    "filePath": "repo-rules/src/wasm_profile.rs",
+    "name": "check_build_site_lto_contract",
+    "tags": [
+      "repo-rules",
+      "wasm-profile"
+    ],
+    "testFile": "repo-rules/src/wasm_profile_tests.rs"
+  },
+  {
     "description": "CLI handler for xtask check-realism that enforces a realism floor file against canonical demos.",
     "filePath": "xtask/src/realism_demos.rs",
     "name": "check_cmd",
@@ -15275,6 +15285,16 @@
     "filePath": "xtask/src/realism_ground_truth.rs",
     "name": "check_ground_truth_floor",
     "testFile": "xtask/src/realism_ground_truth.rs"
+  },
+  {
+    "description": "Validates workspace release defaults, all hot simulation crate opt-level = 3 overrides, and hot WASM bridge opt-level = 3 plus strip = true overrides.",
+    "filePath": "repo-rules/src/wasm_profile.rs",
+    "name": "check_hot_profile_overrides",
+    "tags": [
+      "repo-rules",
+      "wasm-profile"
+    ],
+    "testFile": "repo-rules/src/wasm_profile_tests.rs"
   },
   {
     "description": "Validates that a publishable crate defines a non-empty include whitelist with no forbidden paths.",
@@ -15807,6 +15827,16 @@
     "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
+    "description": "Validates workspace [profile.release] keeps opt-level = \"z\", Fat LTO enabled, and symbol stripping enabled.",
+    "filePath": "repo-rules/src/wasm_profile.rs",
+    "name": "check_release_defaults",
+    "tags": [
+      "repo-rules",
+      "wasm-profile"
+    ],
+    "testFile": "repo-rules/src/wasm_profile_tests.rs"
+  },
+  {
     "description": "Evaluates every budgeted WASM bridge and the total scalar WASM budget sum against a ReleaseBaseline, returning all growth-cap violations.",
     "filePath": "repo-rules/src/wasm_budget.rs",
     "name": "check_release_growth_caps",
@@ -15919,6 +15949,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Validates hot WASM cdylib bridge overrides set opt-level = 3 and strip = true and rejects any *-wasm release override omitting strip = true.",
+    "filePath": "repo-rules/src/wasm_profile.rs",
+    "name": "check_wasm_bridge_overrides",
+    "tags": [
+      "repo-rules",
+      "wasm-profile"
+    ],
+    "testFile": "repo-rules/src/wasm_profile_tests.rs"
   },
   {
     "description": "Validates that `wavelength_nm` lies in `[MIN_WAVELENGTH_NM, MAX_WAVELENGTH_NM]`.",
@@ -20344,6 +20384,16 @@
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
   },
   {
+    "description": "Computes percentage WASM bridge size growth over a positive pre-change byte baseline.",
+    "filePath": "repo-rules/src/wasm_profile.rs",
+    "name": "compute_bridge_size_growth_pct",
+    "tags": [
+      "repo-rules",
+      "wasm-profile"
+    ],
+    "testFile": "repo-rules/src/wasm_profile_tests.rs"
+  },
+  {
     "description": "Computes camera eye position, inverse view-projection matrix, and normalized fallback ray direction for a target viewport.",
     "filePath": "xtask/src/webgpu_prototype.rs",
     "name": "compute_camera_frame",
@@ -20705,6 +20755,16 @@
       "material-calibration"
     ],
     "testFile": "crates/simbiguity-texture/src/stats.rs"
+  },
+  {
+    "description": "Computes before_ms / after_ms speedup ratio while rejecting non-finite or non-positive timings.",
+    "filePath": "repo-rules/src/wasm_profile.rs",
+    "name": "compute_speedup_ratio",
+    "tags": [
+      "repo-rules",
+      "wasm-profile"
+    ],
+    "testFile": "repo-rules/src/wasm_profile_tests.rs"
   },
   {
     "description": "Computes spring potential energy",
@@ -29931,6 +29991,16 @@
       "shadows"
     ],
     "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Evaluates per-bridge WASM byte deltas, percentage growth, and advisory-threshold flags across a batch of before/after pairs.",
+    "filePath": "repo-rules/src/wasm_profile.rs",
+    "name": "evaluate_bridge_size_growth",
+    "tags": [
+      "repo-rules",
+      "wasm-profile"
+    ],
+    "testFile": "repo-rules/src/wasm_profile_tests.rs"
   },
   {
     "description": "Evaluates all 24 Macbeth ColorChecker Classic patches under `illuminant` (`Illuminant::A` or `Illuminant::D65`) across both the path tracer and the live renderer, comparing opt-in 8-band `spectral` shading against plain linear-sRGB shading in CIEDE2000 (ΔE₀₀).",
@@ -44134,6 +44204,16 @@
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
+    "description": "Returns true when a parsed TOML strip value enables full symbol stripping (true or symbols).",
+    "filePath": "repo-rules/src/wasm_profile.rs",
+    "name": "is_symbols_stripped",
+    "tags": [
+      "repo-rules",
+      "wasm-profile"
+    ],
+    "testFile": "repo-rules/src/wasm_profile_tests.rs"
+  },
+  {
     "description": "Whether a path under src/ holds only test code (*_tests.rs or a tests.rs module), which the public listing skips.",
     "filePath": "repo-rules/src/public_api.rs",
     "name": "is_test_file",
@@ -57759,6 +57839,16 @@
     ]
   },
   {
+    "description": "Parses a TOML key = value line and strips surrounding double quotes from the value.",
+    "filePath": "repo-rules/src/wasm_profile.rs",
+    "name": "parse_key_value",
+    "tags": [
+      "repo-rules",
+      "wasm-profile"
+    ],
+    "testFile": "repo-rules/src/wasm_profile_tests.rs"
+  },
+  {
     "description": "Parses LAYER_TABLE (crate_name, Layer::Variant) entries from Rust source text in declaration order.",
     "filePath": "repo-rules/src/layers.rs",
     "name": "parse_layer_table_source",
@@ -58037,6 +58127,16 @@
       "wasm-budget"
     ],
     "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
+    "description": "Parses [profile.release] defaults and all [profile.release.package.<crate>] overrides from a workspace Cargo.toml.",
+    "filePath": "repo-rules/src/wasm_profile.rs",
+    "name": "parse_release_profile",
+    "tags": [
+      "repo-rules",
+      "wasm-profile"
+    ],
+    "testFile": "repo-rules/src/wasm_profile_tests.rs"
   },
   {
     "description": "Parses the optional -> RetType clause of an extern \"C\" fn signature into an Option<CType>.",
@@ -83952,6 +84052,16 @@
       "publish"
     ],
     "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
+    "description": "Strips inline # comments outside quoted strings and trims surrounding whitespace from a Cargo.toml line.",
+    "filePath": "repo-rules/src/wasm_profile.rs",
+    "name": "strip_toml_comment",
+    "tags": [
+      "repo-rules",
+      "wasm-profile"
+    ],
+    "testFile": "repo-rules/src/wasm_profile_tests.rs"
   },
   {
     "description": "Removes a pub or pub(...) prefix from a line.",

@@ -13,7 +13,9 @@
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 458262 bytes)
 # reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 449191 bytes), -9.1 KB
 # reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (combined measured 418751 bytes)
-simbiguity_fluids_wasm.wasm 435000
+# reason: opt-level = 3 + strip = true on simbiguity-fluids-wasm under real Fat LTO (measured 475486 bytes, fluids browser step 1.10x scalar; prevents 34% -Oz Fat LTO SIMD regression)
+simbiguity_fluids_wasm.wasm 485000
 # reason: WebAssembly SIMD (simd128) build of fluids bridge after frame::encode de-monomorphization and draw_order heapsort (measured 454314 bytes), -9.1 KB
 # reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (combined measured 423836 bytes)
-simbiguity_fluids_wasm.simd.wasm 432500
+# reason: opt-level = 3 + strip = true on simbiguity-fluids-wasm SIMD build under real Fat LTO (measured 474649 bytes, prevents 34% -Oz Fat LTO SIMD regression: 28.60 vs 38.1 ms)
+simbiguity_fluids_wasm.simd.wasm 484500

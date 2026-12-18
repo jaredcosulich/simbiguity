@@ -46,6 +46,9 @@ pub mod probes;
 pub mod puzzle;
 pub mod readouts;
 pub mod sandbox;
+mod sandbox_core;
+#[cfg(test)]
+mod sandbox_tests;
 mod slot;
 pub mod status;
 #[cfg(test)]

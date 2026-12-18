@@ -1393,6 +1393,8 @@
         "crates/simbiguity-render/src/trace/tests.rs::photo_renderer_is_deterministic_and_empty_sky_matches_sky_colour",
         "crates/simbiguity-render/src/trace/tests.rs::photo_renderer_with_seed_exposure_and_pixel_samples",
         "crates/simbiguity-render/src/vision.rs::uniform",
+        "crates/simbiguity-render/tests/hdr_budget.rs::assert_exposure_and_tonemap_uniforms",
+        "crates/simbiguity-render/tests/hdr_budget.rs::hdr_room_1440p_encodes_valid_hdr_frame_across_exposure_switch",
         "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
         "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::apply_cloud_clear_state",
         "xtask/src/realism_breakdown.rs::build_setting_breakdown",
@@ -3621,6 +3623,7 @@
         "crates/simbiguity-render/src/trace/tests.rs::photo_renderer_is_deterministic_and_empty_sky_matches_sky_colour",
         "crates/simbiguity-render/src/trace/tests.rs::photo_renderer_with_seed_exposure_and_pixel_samples",
         "crates/simbiguity-render/src/trace/tests.rs::photo_step_respects_time_budget",
+        "crates/simbiguity-render/tests/hdr_budget.rs::default_hdr_camera",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::camera",
         "crates/simbiguity-rivers-wasm/src/scene.rs::preset_camera",
@@ -9187,6 +9190,10 @@
         "crates/simbiguity-render/src/shadow_pass.rs::clear_shadow_view",
         "crates/simbiguity-render/src/shadow_pass.rs::draw_shadow_view",
         "crates/simbiguity-render/src/surface_weather/tests.rs::encoder_emits_zero_weather_commands_when_dry_and_emits_when_active",
+        "crates/simbiguity-render/tests/hdr_budget.rs::assert_1440p_target_pyramid",
+        "crates/simbiguity-render/tests/hdr_budget.rs::assert_bloom_and_tonemap_passes",
+        "crates/simbiguity-render/tests/hdr_budget.rs::assert_exposure_and_tonemap_uniforms",
+        "crates/simbiguity-render/tests/hdr_budget.rs::assert_no_target_feedback_loop",
         "crates/simbiguity-rivers-wasm/src/tests.rs::rivers_3d_frame_emits_water_and_bed_draws",
         "crates/simbiguity-thermal-wasm/src/view.rs::View",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::draw",
@@ -9906,6 +9913,9 @@
         "crates/simbiguity-render/src/shadow_pass.rs::clear_shadow_view",
         "crates/simbiguity-render/src/shadow_pass.rs::draw_shadow_view",
         "crates/simbiguity-render/src/surface_weather/tests.rs::encoder_emits_zero_weather_commands_when_dry_and_emits_when_active",
+        "crates/simbiguity-render/tests/hdr_budget.rs::assert_valid_1440p_hdr_frame",
+        "crates/simbiguity-render/tests/hdr_budget.rs::hdr_frame_time_1440p",
+        "crates/simbiguity-render/tests/hdr_budget.rs::hdr_room_1440p_encodes_valid_hdr_frame_across_exposure_switch",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::cmds",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::mesh_version",
@@ -10683,6 +10693,8 @@
         "crates/simbiguity-render/src/shadow_instances.rs::draw_instanced_casters",
         "crates/simbiguity-render/src/shadow_pass.rs::Shadows",
         "crates/simbiguity-render/src/shadow_pass.rs::Shadows::encode",
+        "crates/simbiguity-render/tests/hdr_budget.rs::assert_bloom_and_tonemap_passes",
+        "crates/simbiguity-render/tests/hdr_budget.rs::assert_exposure_and_tonemap_uniforms",
         "crates/simbiguity-thermal-wasm/src/view.rs::View",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::draw"
       ],
@@ -11111,7 +11123,8 @@
         "crates/simbiguity-render/src/scene.rs::Impostor",
         "crates/simbiguity-render/src/scene.rs::Impostor::encode_bake_passes",
         "crates/simbiguity-render/src/shadow_pass.rs::Shadows",
-        "crates/simbiguity-render/src/shadow_pass.rs::Shadows::encode"
+        "crates/simbiguity-render/src/shadow_pass.rs::Shadows::encode",
+        "crates/simbiguity-render/tests/hdr_budget.rs::assert_1440p_target_pyramid"
       ],
       "imports": [
         "crates/simbiguity-render/src/commands.rs::TargetFormat::Color",
@@ -11243,7 +11256,8 @@
         "crates/simbiguity-render/src/shadow_pass.rs::Shadows::push_uniforms",
         "crates/simbiguity-render/src/shadow_pass.rs::Shadows::push_uniforms_with_frame",
         "crates/simbiguity-render/src/shadow_pass.rs::draw_shadow_view",
-        "crates/simbiguity-render/src/surface_weather/tests.rs::encoder_emits_zero_weather_commands_when_dry_and_emits_when_active"
+        "crates/simbiguity-render/src/surface_weather/tests.rs::encoder_emits_zero_weather_commands_when_dry_and_emits_when_active",
+        "crates/simbiguity-render/tests/hdr_budget.rs::assert_exposure_and_tonemap_uniforms"
       ],
       "imports": [
         "crates/simbiguity-render/src/commands.rs::AIR",
@@ -15767,6 +15781,8 @@
         "crates/simbiguity-render/src/frame.rs::encode_inner",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/surface_weather/tests.rs::encoder_emits_zero_weather_commands_when_dry_and_emits_when_active",
+        "crates/simbiguity-render/tests/hdr_budget.rs::hdr_frame_time_1440p",
+        "crates/simbiguity-render/tests/hdr_budget.rs::hdr_room_1440p_encodes_valid_hdr_frame_across_exposure_switch",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::buf",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::mesh_version",
@@ -16602,6 +16618,8 @@
         "crates/simbiguity-render/src/frame.rs::encode",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/surface_weather/tests.rs::encoder_emits_zero_weather_commands_when_dry_and_emits_when_active",
+        "crates/simbiguity-render/tests/hdr_budget.rs::hdr_frame_time_1440p",
+        "crates/simbiguity-render/tests/hdr_budget.rs::hdr_room_1440p_encodes_valid_hdr_frame_across_exposure_switch",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::encode",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::mesh_version",
@@ -26932,6 +26950,7 @@
         "crates/simbiguity-render/src/trace/tests.rs::sphere_light_and_scene_promotion_work_together",
         "crates/simbiguity-render/src/trace/tests.rs::trace_scene_flattens_outdoor_instances_foliage_terrain_and_ocean",
         "crates/simbiguity-render/src/trace/tests.rs::unlit_emissive_shells_remain_visible_without_blocking_shadow_rays",
+        "crates/simbiguity-render/tests/hdr_budget.rs::hdr_room_scene",
         "crates/simbiguity-rivers-wasm/src/geometry.rs::build_bed_mesh",
         "crates/simbiguity-rivers-wasm/src/geometry.rs::build_water_mesh",
         "crates/simbiguity-snow-wasm/src/geometry.rs::crystal_flake_mesh",
@@ -30966,7 +30985,10 @@
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Scene::default",
         "crates/simbiguity-render/src/scene.rs::Scene::mesh_lightmap_uvs",
-        "crates/simbiguity-render/src/scene.rs::Scene::post"
+        "crates/simbiguity-render/src/scene.rs::Scene::post",
+        "crates/simbiguity-render/tests/hdr_budget.rs::assert_exposure_and_tonemap_uniforms",
+        "crates/simbiguity-render/tests/hdr_budget.rs::assert_valid_1440p_hdr_frame",
+        "crates/simbiguity-render/tests/hdr_budget.rs::hdr_room_scene"
       ],
       "imports": [
         "crates/simbiguity-render/src/pipeline.rs::CameraPost",
@@ -31198,7 +31220,8 @@
         "crates/simbiguity-render/src/pipeline.rs::HdrPipeline::prepare_transmission",
         "crates/simbiguity-render/src/pipeline.rs::HdrPipeline::resolve_taa",
         "crates/simbiguity-render/src/pipeline.rs::HdrPipeline::sss_passes",
-        "crates/simbiguity-render/src/pipeline.rs::HdrPipeline::velocity_base_pass"
+        "crates/simbiguity-render/src/pipeline.rs::HdrPipeline::velocity_base_pass",
+        "crates/simbiguity-render/tests/hdr_budget.rs::assert_1440p_target_pyramid"
       ],
       "imports": [],
       "name": "SCENE_TARGET"
@@ -31338,7 +31361,8 @@
         "crates/simbiguity-render/src/pipeline.rs::HdrPipeline::begin_transmission_draw",
         "crates/simbiguity-render/src/pipeline.rs::HdrPipeline::begin_with",
         "crates/simbiguity-render/src/pipeline.rs::HdrPipeline::bloom_chain",
-        "crates/simbiguity-render/src/pipeline.rs::HdrPipeline::prepare_transmission_from"
+        "crates/simbiguity-render/src/pipeline.rs::HdrPipeline::prepare_transmission_from",
+        "crates/simbiguity-render/tests/hdr_budget.rs::assert_1440p_target_pyramid"
       ],
       "imports": [],
       "name": "down_target"
@@ -31375,7 +31399,8 @@
         "crates/simbiguity-render/src/pipeline.rs::HdrPipeline",
         "crates/simbiguity-render/src/pipeline.rs::HdrPipeline::begin_with",
         "crates/simbiguity-render/src/pipeline.rs::HdrPipeline::bloom_chain",
-        "crates/simbiguity-render/src/pipeline.rs::HdrPipeline::finish_camera_inner"
+        "crates/simbiguity-render/src/pipeline.rs::HdrPipeline::finish_camera_inner",
+        "crates/simbiguity-render/tests/hdr_budget.rs::assert_1440p_target_pyramid"
       ],
       "imports": [
         "crates/simbiguity-render/src/bloom.rs::LEVELS"
@@ -36764,6 +36789,7 @@
         "crates/simbiguity-render/src/trace/tests.rs::photo_step_respects_time_budget",
         "crates/simbiguity-render/src/trace/tests.rs::plane_scene",
         "crates/simbiguity-render/src/trace/tests.rs::sphere_light_and_scene_promotion_work_together",
+        "crates/simbiguity-render/tests/hdr_budget.rs::add_bulb_and_window_lights",
         "crates/simbiguity-rivers-wasm/src/scene.rs::apply_valley_lighting",
         "crates/simbiguity-snow-wasm/src/visuals.rs::WinterView",
         "crates/simbiguity-snow-wasm/src/visuals.rs::WinterView::sync_lighting",
@@ -38098,6 +38124,9 @@
         "crates/simbiguity-render/src/trace/tests.rs::sphere_light_and_scene_promotion_work_together",
         "crates/simbiguity-render/src/trace/tests.rs::trace_scene_flattens_outdoor_instances_foliage_terrain_and_ocean",
         "crates/simbiguity-render/src/trace/tests.rs::unlit_emissive_shells_remain_visible_without_blocking_shadow_rays",
+        "crates/simbiguity-render/tests/hdr_budget.rs::add_bulb_and_window_lights",
+        "crates/simbiguity-render/tests/hdr_budget.rs::add_room_shell",
+        "crates/simbiguity-render/tests/hdr_budget.rs::add_table_and_spheres",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::mesh_version",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::new",
@@ -40042,6 +40071,9 @@
         "crates/simbiguity-render/src/scene.rs::Scene::mesh_lightmap_uvs",
         "crates/simbiguity-render/src/scene.rs::Scene::set_mesh_lightmap_uvs",
         "crates/simbiguity-render/src/scene.rs::mesh_lightmap_uvs",
+        "crates/simbiguity-render/tests/hdr_budget.rs::add_bulb_and_window_lights",
+        "crates/simbiguity-render/tests/hdr_budget.rs::add_room_shell",
+        "crates/simbiguity-render/tests/hdr_budget.rs::add_table_and_spheres",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::bed_mesh",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::water_mesh",
@@ -41147,6 +41179,11 @@
         "crates/simbiguity-render/src/trace/tests.rs::sphere_light_and_scene_promotion_work_together",
         "crates/simbiguity-render/src/trace/tests.rs::trace_scene_flattens_outdoor_instances_foliage_terrain_and_ocean",
         "crates/simbiguity-render/src/trace/tests.rs::unlit_emissive_shells_remain_visible_without_blocking_shadow_rays",
+        "crates/simbiguity-render/tests/hdr_budget.rs::add_bulb_and_window_lights",
+        "crates/simbiguity-render/tests/hdr_budget.rs::add_room_shell",
+        "crates/simbiguity-render/tests/hdr_budget.rs::add_table_and_spheres",
+        "crates/simbiguity-render/tests/hdr_budget.rs::assert_1440p_target_pyramid",
+        "crates/simbiguity-render/tests/hdr_budget.rs::hdr_room_scene",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::mesh_version",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::new",
@@ -47884,7 +47921,11 @@
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView::set_lens",
         "crates/simbiguity-render-wasm/src/camera.rs::Dials",
         "crates/simbiguity-render-wasm/src/camera.rs::Dials::ev100",
-        "crates/simbiguity-render/src/physical_camera.rs::PhysicalCamera::ev100"
+        "crates/simbiguity-render/src/physical_camera.rs::PhysicalCamera::ev100",
+        "crates/simbiguity-render/tests/hdr_budget.rs::hdr_frame_time_1440p",
+        "crates/simbiguity-render/tests/hdr_budget.rs::hdr_room_1440p_encodes_valid_hdr_frame_across_exposure_switch",
+        "crates/simbiguity-render/tests/hdr_budget.rs::hdr_room_scene",
+        "crates/simbiguity-render/tests/hdr_budget.rs::indoor_and_window_ev100"
       ],
       "imports": [
         "crates/simbiguity-render/src/tonemap.rs::log2"
@@ -48773,6 +48814,7 @@
         "crates/simbiguity-render/src/trace/vndf.rs",
         "crates/simbiguity-render/src/trace/vndf.rs",
         "crates/simbiguity-render/src/vision.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
         "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
         "xtask/src/realism_breakdown.rs",
         "xtask/src/realism_breakdown_passes.rs",
@@ -49081,6 +49123,7 @@
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
         "crates/simbiguity-render/src/trace/photo.rs",
         "crates/simbiguity-render/src/trace/tests.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
         "crates/simbiguity-rivers-wasm/src/scene.rs",
         "crates/simbiguity-snow-wasm/src/presets.rs",
         "crates/simbiguity-snow-wasm/src/scene.rs",
@@ -49915,6 +49958,11 @@
         "crates/simbiguity-render/src/surface_weather/tests.rs",
         "crates/simbiguity-render/src/surface_weather/tests.rs",
         "crates/simbiguity-render/src/surface_weather/tests.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
         "crates/simbiguity-rivers-wasm/src/scene.rs",
         "crates/simbiguity-rivers-wasm/src/tests.rs",
         "crates/simbiguity-rivers-wasm/src/tests.rs",
@@ -50160,6 +50208,8 @@
         "crates/simbiguity-render/src/shadow_pass.rs",
         "crates/simbiguity-render/src/surface_weather/tests.rs",
         "crates/simbiguity-render/src/surface_weather/tests.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
         "crates/simbiguity-rivers-wasm/src/scene.rs",
         "crates/simbiguity-rivers-wasm/src/scene.rs",
         "crates/simbiguity-snow-wasm/src/scene.rs",
@@ -51284,6 +51334,7 @@
         "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render/src/trace/subsurface.rs",
         "crates/simbiguity-render/src/trace/tests.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
         "crates/simbiguity-rivers-wasm/src/geometry.rs",
         "crates/simbiguity-snow-wasm/src/geometry.rs",
         "crates/simbiguity-snow-wasm/src/layout.rs",
@@ -51583,6 +51634,10 @@
         "crates/simbiguity-render/src/look.rs",
         "crates/simbiguity-render/src/look.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
         "xtask/src/realism_tests.rs"
       ],
       "imports": [
@@ -52670,6 +52725,10 @@
         "crates/simbiguity-render/src/trace/tests.rs",
         "crates/simbiguity-render/src/trace/tests.rs",
         "crates/simbiguity-render/src/trace/tests.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
         "crates/simbiguity-rivers-wasm/src/scene.rs",
         "crates/simbiguity-rivers-wasm/src/scene.rs",
         "crates/simbiguity-rivers-wasm/src/scene.rs",
@@ -53460,6 +53519,7 @@
         "crates/simbiguity-render/src/trace/photo.rs",
         "crates/simbiguity-render/src/trace/tests.rs",
         "crates/simbiguity-render/src/trace/tests.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
         "xtask/src/realism_breakdown.rs",
         "xtask/src/realism_breakdown_passes.rs",
         "xtask/src/realism_breakdown_passes.rs",

@@ -39441,6 +39441,23 @@
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-texture/tests/wood_budget.rs:34",
       "reviewReason": "New `wood_512_generation_time` test bakes a 512×512 oak tile, checks map dimensions, and asserts the median of 7 timed bakes is <= 30.0 ms. It is registered as a RealtimeBudget entry in timing-inventory.toml and covered by the realtime-budget pattern in editor.json. The bake is sped up via wood_fast.rs and derive.rs, with bit-identity tests against wood_scalar. Caveats: the test is #[ignore = \"realtime_budget\"], so it runs only through scripts/check-realtime-budgets.sh. It times the native build, not WASM. No passing run is recorded, and site/bench.json is untouched."
+    },
+    {
+      "id": "plan-1-62ef-finish-test-hdr-frame-time-1440p",
+      "text": "1. Finish \"Test `hdr_frame_time_1440p` pins ≤ 4\"",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T09:39:51.389297580+00:00",
+      "resolvedInFeature": "Finish \"Test `hdr_frame_time_1440p` pins ≤ 4\" from HDR rendering with physical camera exposure, fil…",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/tests/hdr_budget.rs:298)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "finish-test-hdr-frame-time-1440p-pins-4-from-hdr-rendering-with-physical-camera-exposure-fil"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/tests/hdr_budget.rs:298",
+      "reviewReason": "The new test hdr_frame_time_1440p encodes 120 frames of the 1440p HDR filmic room and fails if raw p99 or max frame-encode time goes over the 4.0 ms BUDGET_MS (via check_budget, line 324). It also checks every frame's command buffer. It is listed in timing-inventory.toml as a RealtimeBudget entry and is ignored in normal runs because it belongs to the serial realtime_budget group."
     }
   ]
 }

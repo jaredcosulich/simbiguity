@@ -144,6 +144,7 @@ export function createForestWorkerPlayback({
     const [width, height] = sizeCanvas();
     const snap = await ctrl.stand.init({
       year: ctrl.state.year,
+      hillside: Boolean(ctrl.state.hillside),
       sunHour: ctrl.state.sunHour,
       doy: ctrl.state.doy,
       tempC: ctrl.state.tempC,

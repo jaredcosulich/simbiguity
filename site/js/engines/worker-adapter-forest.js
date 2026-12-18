@@ -46,13 +46,16 @@ function dispatchForestCmd(ctx, op, args, transfer) {
       ctx.stand = new ForestStand(exports, code, args.seed ?? 42);
       const t0 = nowMs();
       if (args.year > 0) ctx.stand.setYear(args.year);
+      if (args.hillside !== undefined) ctx.stand.setHillside(Boolean(args.hillside));
       if (args.sunHour !== undefined) ctx.stand.setSunHour(args.sunHour);
       if (args.doy !== undefined && args.tempC !== undefined) ctx.stand.setSeason(args.doy, args.tempC);
       if (args.camera) {
         const c = args.camera;
         ctx.stand.setCamera(c.yaw, c.pitch, c.distance, c.targetY);
       }
-      return pack({ includeFrame: inc, stepMs: nowMs() - t0 });
+      const snap = pack({ includeFrame: inc, stepMs: nowMs() - t0 });
+      snap.textureBindings = ctx.stand.textureBindings();
+      return snap;
     }
     case "step": {
       const t0 = nowMs();
@@ -71,6 +74,11 @@ function dispatchForestCmd(ctx, op, args, transfer) {
       ctx.stand.setSunHour(args.sunHour);
       if (args.doy !== undefined && args.tempC !== undefined) ctx.stand.setSeason(args.doy, args.tempC);
       return pack({ includeFrame: inc });
+    case "setHillside":
+      ctx.stand.setHillside(Boolean(args.enabled));
+      return pack({ includeFrame: inc, includeHistory: false });
+    case "textureBindings":
+      return { bindings: ctx.stand ? ctx.stand.textureBindings() : [] };
     case "setCamera":
       ctx.stand.setCamera(args.yaw, args.pitch, args.distance, args.targetY);
       return pack({ includeFrame: inc, includeHistory: false });

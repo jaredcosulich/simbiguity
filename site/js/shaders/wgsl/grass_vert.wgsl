@@ -1,5 +1,5 @@
 // Instanced wind-bent grass vertex shader (WGSL port of grass.vert).
-@group(1) @binding(1) var t_grassBendMap: texture_2d<f32>;
+@group(1) @binding(9) var t_grassBendMap: texture_2d<f32>;
 
 struct VsIn {
   @location(0) a_position: vec3<f32>,
@@ -28,7 +28,12 @@ fn qrot(q: vec4<f32>, v: vec3<f32>) -> vec3<f32> {
 @vertex
 fn vs_main(in: VsIn) -> VsOut {
   let q = normalize(in.a_instRot);
-  let h = in.a_instPosScale.w;
+  var h = in.a_instPosScale.w;
+  if (u.u_grassParams.z > u.u_grassParams.y + 0.01) {
+    let dist = length(in.a_instPosScale.xyz - u.u_eye.xyz);
+    let fade = 1.0 - smoothstep(u.u_grassParams.y, u.u_grassParams.z, dist);
+    h *= max(fade, 0.0);
+  }
   let t = clamp(in.a_position.y, 0.0, 1.0);
 
   let gridUv = clamp((in.a_instPosScale.xz - u.u_grassBounds.xy) * u.u_grassBounds.zw, vec2<f32>(0.0), vec2<f32>(1.0));
@@ -46,15 +51,14 @@ fn vs_main(in: VsIn) -> VsOut {
   let bendTilt = vec3<f32>(-bend.x, 0.0, -bend.y) * (0.65 * t);
   let n = normalize(mix(n0, vec3<f32>(0.0, 1.0, 0.0), 0.58) + bendTilt);
 
-  let ao = mix(0.68, 1.14, t);
-  let waveHighlight = 1.0 + 0.45 * gust * t;
+  let waveHighlight = 1.0 + 0.35 * gust * t;
 
   var out: VsOut;
   out.v_world = world;
   out.v_normal = n;
   out.v_tangent = vec4<f32>(normalize(qrot(q, in.a_tangent.xyz)), in.a_tangent.w);
-  out.v_uv = in.a_uv;
-  out.v_tint = vec4<f32>(in.a_instTint.rgb * ao * waveHighlight, in.a_instTint.a);
+  out.v_uv = vec2<f32>(in.a_uv.x, t);
+  out.v_tint = vec4<f32>(in.a_instTint.rgb * waveHighlight, in.a_instTint.a);
   out.pos = gl_clip_to_wgpu(u.u_viewProj * vec4<f32>(world, 1.0));
   return out;
 }

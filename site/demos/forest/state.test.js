@@ -47,11 +47,12 @@ describe("stateFromHash", () => {
       sunHour: 16.3,
       tool: "orbit",
       cam: "canopy",
+      hillside: false,
     });
     assert.deepEqual(stateFromHash(null), s);
   });
 
-  // Parses preset, year, seed, named season, tool, and camera parameters cleanly.
+  // Parses preset, year, seed, named season, tool, camera, and hillside parameters cleanly.
   it("parses valid preset year seed season tool and camera parameters", () => {
     const s = stateFromHash("#preset=storm-gap&year=240&seed=99&season=autumn&tool=fell&cam=floor");
     assert.deepEqual(s, {
@@ -63,7 +64,13 @@ describe("stateFromHash", () => {
       sunHour: SEASON_PRESETS.autumn.sunHour,
       tool: "fell",
       cam: "floor",
+      hillside: false,
     });
+    const hill = stateFromHash("#preset=succession&season=autumn&cam=hillside");
+    assert.equal(hill.hillside, true);
+    assert.equal(hill.cam, "hillside");
+    const explicitOff = stateFromHash("#preset=succession&cam=hillside&hillside=0");
+    assert.equal(explicitOff.hillside, false);
   });
 
   // Clamps out-of-range years/days and rejects unknown presets, tools, cameras, and negative seeds.
@@ -91,7 +98,7 @@ describe("hashFromState", () => {
     );
   });
 
-  // Round-trips non-default doy, camera, tool, and seed through hashFromState and stateFromHash.
+  // Round-trips non-default doy, camera, hillside, tool, and seed through hashFromState and stateFromHash.
   it("round trips non default doy camera tool and seed cleanly", () => {
     const hash = hashFromState({
       preset: "plantation",
@@ -99,19 +106,22 @@ describe("hashFromState", () => {
       seed: 777,
       doy: 288,
       cam: "overview",
+      hillside: true,
       tool: "storm",
     });
-    assert.equal(hash, "#preset=plantation&year=90&doy=288&cam=overview&tool=storm&seed=777");
+    assert.equal(hash, "#preset=plantation&year=90&doy=288&cam=overview&hillside=1&tool=storm&seed=777");
     const parsed = stateFromHash(hash);
     assert.equal(parsed.preset, "plantation");
     assert.equal(parsed.year, 90);
     assert.equal(parsed.seed, 777);
     assert.equal(parsed.doy, 288);
     assert.equal(parsed.cam, "overview");
+    assert.equal(parsed.hillside, true);
     assert.equal(parsed.tool, "storm");
     assert.equal(VALID_PRESETS.length, 3);
     assert.equal(VALID_TOOLS.length, 3);
-    assert.equal(VALID_CAMS.length, 3);
-    assert.ok(CAMERA_PRESETS.floor.pitch < 0);
+    assert.equal(VALID_CAMS.length, 6);
+    assert.ok(CAMERA_PRESETS.backlit.pitch < 0);
+    assert.ok(CAMERA_PRESETS.floor.pitch > 0);
   });
 });

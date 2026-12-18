@@ -369,3 +369,60 @@ fn landscape_detail_energy_vs_reference() {
         score.detail_energy
     );
 }
+
+/// Verifies `assets_foliage` botanical cutout masks (broadleaf + conifer),
+/// neutral-bright luminance normalization, matte cuticle roughness, RGB edge
+/// dilation, and Castano alpha-coverage-preserving mipmaps.
+#[test]
+fn foliage_cutout_dilation_and_coverage_preserving_mips() {
+    use crate::assets_foliage::{
+        apply_foliage_cutout, build_cutout_mip_chain, eval_cutout_sample, CutoutKind,
+    };
+
+    for kind in [CutoutKind::Broadleaf, CutoutKind::Conifer] {
+        let mut hit_opaque = 0usize;
+        let mut hit_empty = 0usize;
+        for y in 0..32 {
+            let v = (f64::from(y) + 0.5) / 32.0;
+            for x in 0..32 {
+                let u = (f64::from(x) + 0.5) / 32.0;
+                let (alpha, shade, nx, ny, _) = eval_cutout_sample(kind, u, v);
+                assert!((0.0..=1.0).contains(&alpha));
+                assert!(shade > 0.0 && nx.is_finite() && ny.is_finite());
+                if alpha >= 0.5 {
+                    hit_opaque += 1;
+                } else {
+                    hit_empty += 1;
+                }
+            }
+        }
+        assert!(hit_opaque > 80 && hit_empty > 80);
+
+        let mut albedo = gradient_image(32, 32);
+        let mut surface = gradient_image(32, 32);
+        apply_foliage_cutout(&mut albedo, &mut surface, kind);
+        let dilated = albedo
+            .pixels
+            .chunks_exact(4)
+            .filter(|p| p[3] < 32 && (p[0] > 0 || p[1] > 0 || p[2] > 0))
+            .count();
+        assert!(dilated > 10, "expected dilated transparent RGB pixels");
+        assert!(surface.pixels.chunks_exact(4).all(|p| p[2] >= 178));
+
+        let mips = build_cutout_mip_chain(&albedo, 0.45);
+        assert!(mips.len() >= 3);
+        let cov = |img: &simbiguity_texture::Image| {
+            img.pixels
+                .chunks_exact(4)
+                .filter(|p| f64::from(p[3]) >= 0.45 * 255.0)
+                .count() as f64
+                / (img.width * img.height) as f64
+        };
+        let c0 = cov(&mips[0]);
+        let c1 = cov(&mips[1]);
+        assert!(
+            (c1 - c0).abs() <= 0.14,
+            "Castano mip coverage drifted too far: mip0={c0:.3}, mip1={c1:.3}"
+        );
+    }
+}

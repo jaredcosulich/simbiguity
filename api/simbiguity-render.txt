@@ -563,7 +563,8 @@ commands.rs: Uniform :: WeatherSurface = 116
 commands.rs: Uniform :: WeatherSnow = 117
 commands.rs: Uniform :: WeatherAnim = 118
 commands.rs: Uniform :: GlassRain = 119
-commands.rs: impl Uniform :: pub const COUNT: u32 = 120
+commands.rs: Uniform :: Foliage = 120
+commands.rs: impl Uniform :: pub const COUNT: u32 = 121
 commands.rs: impl Uniform :: pub const REFL_PROBE_POS: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MIN: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MAX: [Uniform; 4] = [
@@ -1600,6 +1601,8 @@ scene.rs: struct Material :: pub thickness: f32
 scene.rs: struct Material :: pub transmission_diffuse: f32
 scene.rs: struct Material :: pub snow: [f32; 4]
 scene.rs: struct Material :: pub weather: MaterialWeather
+scene.rs: struct Material :: pub alpha_cutoff: f32
+scene.rs: struct Material :: pub double_sided: bool
 scene.rs: pub struct Subsurface
 scene.rs: struct Subsurface :: pub mfp: [f32; 3]
 scene.rs: struct Subsurface :: pub scale: f32
@@ -1681,6 +1684,8 @@ scene.rs: impl Material :: pub fn with_subsurface(mut self, mfp: [f32; 3], scale
 scene.rs: impl Material :: pub fn with_subsurface_params(mut self, mfp: [f32; 3], single_scatter_albedo: [f32; 3], g: f32, scale: f32) -> Material
 scene.rs: impl Material :: pub fn with_thickness(mut self, thickness: f32) -> Material
 scene.rs: impl Material :: pub fn with_transmission_diffuse(mut self, transmission_diffuse: f32) -> Material
+scene.rs: impl Material :: pub fn with_alpha_cutoff(mut self, cutoff: f32) -> Material
+scene.rs: impl Material :: pub const fn with_double_sided(mut self, double_sided: bool) -> Material
 scene.rs: impl Material :: pub fn has_subsurface(&self) -> bool
 scene.rs: impl Material :: pub fn burley_d_rgb(&self) -> [f32; 3]
 scene.rs: impl Material :: pub fn is_blended(&self) -> bool
@@ -1713,15 +1718,18 @@ scene.rs: impl InstanceTransform :: pub fn pack(&self, floating_origin: Vec3) ->
 scene.rs: impl InstanceTransform :: pub fn unpack(packed: &[f32; INSTANCE_TRANSFORM_STRIDE], floating_origin: Vec3) -> InstanceTransform
 scene.rs: pub struct Impostor
 scene.rs: struct Impostor :: pub atlas: TextureId
+scene.rs: struct Impostor :: pub normal_depth_atlas: Option<TextureId>
 scene.rs: struct Impostor :: pub quad_mesh: MeshId
 scene.rs: struct Impostor :: pub grid: u32
 scene.rs: struct Impostor :: pub radius: f64
+scene.rs: struct Impostor :: pub center_y_offset: f64
 scene.rs: struct Impostor :: pub below_pixels: f64
 scene.rs: impl Impostor :: pub fn billboard_quad() -> Mesh
 scene.rs: impl Impostor :: pub fn view_direction(i: u32, j: u32, grid: u32) -> Vec3
 scene.rs: impl Impostor :: pub fn encode_direction(dir: Vec3) -> [f64; 2]
 scene.rs: impl Impostor :: pub fn encode_bake_passes(target_id: u32, mesh_id: MeshId, index_count: u32, bounds: &Aabb, material: &Material, grid: u32, cell_size: u32, out: &mut CommandBuffer)
 scene.rs: impl Impostor :: pub fn bake_atlas_texture(mesh: &Mesh, material: &Material, grid: u32, cell_size: u32) -> Texture
+scene.rs: impl Impostor :: pub fn bake_octahedral_atlases(mesh: &Mesh, material: &Material, albedo_tex: Option<&Texture>, grid: u32, cell_size: u32) -> (Texture, Texture)
 scene.rs: pub struct InstanceSet
 scene.rs: struct InstanceSet :: pub mesh: MeshId
 scene.rs: struct InstanceSet :: pub material: Material
@@ -2356,6 +2364,7 @@ trace/scene.rs: impl TraceScene :: pub fn intersect_area_light(&self, ray: &Ray,
 trace/scene.rs: impl TraceScene :: pub fn bvh(&self) -> &Bvh
 trace/scene.rs: impl TraceScene :: pub fn casts_shadow(&self) -> &[bool]
 trace/scene.rs: impl TraceScene :: pub fn alpha_cutoffs(&self) -> &[f32]
+trace/scene.rs: impl TraceScene :: pub fn transmission_diffuse(&self) -> &[f32]
 trace/scene.rs: impl TraceScene :: pub fn alpha_masks(&self) -> &[u32]
 trace/scene.rs: impl TraceScene :: pub fn tangents(&self) -> &[([Vec3; 3], f64)]
 trace/scene.rs: impl TraceScene :: pub fn pack_gpu_scene(&self) -> Vec<u8>

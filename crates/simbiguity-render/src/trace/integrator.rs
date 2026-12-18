@@ -9,9 +9,9 @@ use simbiguity_geometry::Ray;
 use simbiguity_math::{float, Vec3};
 
 use crate::brdf::{
-    beer_lambert, dispersed_ior, exposure, illuminance_with_ies_cached, range_window,
+    beer_lambert, dispersed_ior, exposure, illuminance_with_ies_cached, range_window, PI,
 };
-use crate::pathtrace::{MAX_DISTANCE, MIN_BOUNCES};
+use crate::pathtrace::{cosine_direction, MAX_DISTANCE, MIN_BOUNCES};
 use crate::probes::EPSILON;
 use crate::scene::LightSource;
 use crate::trace::bsdf::{sample_dielectric, Bsdf};
@@ -165,6 +165,7 @@ pub(crate) fn trace_indirect_radiance(
     )
 }
 
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 fn trace_radiance_inner(
     scene: &TraceScene,
@@ -409,7 +410,57 @@ fn trace_radiance_inner(
             *mat
         };
 
-        let analytic = direct_analytic(scene, &eff_mat, hit.point, origin, n, t, b, v);
+        let raw_td = f64::from(
+            scene
+                .transmission_diffuse()
+                .get(hit.material)
+                .copied()
+                .unwrap_or(0.0),
+        )
+        .clamp(0.0, 1.0);
+        let (diff_alb, td) = if raw_td > 0.0 {
+            match eff_mat.bsdf {
+                Bsdf::Dielectric { .. } | Bsdf::Subsurface { .. } => ([0.0; 3], 0.0),
+                Bsdf::Lambert { albedo } => (albedo, raw_td),
+                Bsdf::Ggx {
+                    color, metallic, ..
+                }
+                | Bsdf::Clearcoat {
+                    color, metallic, ..
+                }
+                | Bsdf::Sheen {
+                    color, metallic, ..
+                }
+                | Bsdf::AnisoGgx {
+                    color, metallic, ..
+                }
+                | Bsdf::Layered {
+                    color, metallic, ..
+                }
+                | Bsdf::Spectral {
+                    color, metallic, ..
+                } => {
+                    let nm = 1.0 - metallic.clamp(0.0, 1.0);
+                    ([color[0] * nm, color[1] * nm, color[2] * nm], raw_td)
+                }
+            }
+        } else {
+            ([0.0; 3], 0.0)
+        };
+        let back_origin = hit.point - hit.geo_normal * EPSILON;
+        let analytic = direct_analytic_inner(
+            scene,
+            &eff_mat,
+            hit.point,
+            origin,
+            back_origin,
+            n,
+            t,
+            b,
+            v,
+            diff_alb,
+            td,
+        );
         let area = direct_area(scene, &eff_mat, origin, n, t, b, v, p_select, strategy, rng);
         add_capped(
             &mut total,
@@ -427,29 +478,29 @@ fn trace_radiance_inner(
         );
 
         // Sample the next bounce direction from the BSDF (QMC-stratified on bounces 0–1).
-        let (uv, lobe_u) = match (bounce, qmc) {
-            (0, Some(q)) => (Some(q.bounce0.0), Some(q.bounce0.1)),
-            (1, Some(q)) => (Some(q.bounce1.0), Some(q.bounce1.1)),
-            _ => (None, None),
-        };
-        let Some(sample) = eff_mat
-            .bsdf
-            .sample_in_frame_stratified(n, t, b, v, lut, uv, lobe_u, rng)
-        else {
+        let Some((next_origin, next_dir, next_pdf)) = sample_surface_bounce(
+            &eff_mat.bsdf,
+            n,
+            t,
+            b,
+            v,
+            origin,
+            back_origin,
+            lut,
+            bounce,
+            qmc,
+            diff_alb,
+            td,
+            &mut weight,
+            rng,
+        ) else {
             break;
         };
-        let n_dot_l = n.dot(sample.dir);
-        if n_dot_l <= 0.0 || sample.pdf <= 0.0 {
-            break;
-        }
-        for (w, &f_c) in weight.iter_mut().zip(&sample.f) {
-            *w *= f_c * n_dot_l / sample.pdf;
-        }
+        prev_bsdf_pdf = next_pdf;
+        prev_specular = false;
         if weight[0].max(weight[1]).max(weight[2]) <= 0.0 {
             break;
         }
-        prev_bsdf_pdf = sample.pdf;
-        prev_specular = false;
         let hit_r = eff_mat.bsdf.primary_roughness();
         if hit_r > 0.25 {
             path_min_roughness = path_min_roughness.max(hit_r.min(0.65));
@@ -466,10 +517,64 @@ fn trace_radiance_inner(
             }
         }
 
-        ray = Ray::new(origin, sample.dir);
+        ray = Ray::new(next_origin, next_dir);
     }
 
     total
+}
+
+/// Samples the next bounce `(origin, dir, pdf)` for an opaque or thin-sheet
+/// translucent (`td > 0`) surface and updates path `weight`.
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn sample_surface_bounce(
+    bsdf: &Bsdf,
+    n: Vec3,
+    t: Vec3,
+    b: Vec3,
+    v: Vec3,
+    origin: Vec3,
+    back_origin: Vec3,
+    lut: Option<&crate::scene::Texture>,
+    bounce: usize,
+    qmc: Option<BounceQmc>,
+    diff_alb: [f64; 3],
+    td: f64,
+    weight: &mut [f64; 3],
+    rng: &mut Rng,
+) -> Option<(Vec3, Vec3, f64)> {
+    let (uv, lobe_u) = match (bounce, qmc) {
+        (0, Some(q)) => (Some(q.bounce0.0), Some(q.bounce0.1)),
+        (1, Some(q)) => (Some(q.bounce1.0), Some(q.bounce1.1)),
+        _ => (None, None),
+    };
+    let p_trans = if td > 0.0 { td.min(0.85) } else { 0.0 };
+    if p_trans > 0.0 && rng.next_f64() < p_trans {
+        let dir = cosine_direction(-n, rng);
+        let nl_back = (-n).dot(dir);
+        if nl_back <= 0.0 {
+            return None;
+        }
+        for c in 0..3 {
+            weight[c] *= diff_alb[c] * td / p_trans;
+        }
+        return Some((back_origin, dir, p_trans * nl_back / PI));
+    }
+    let sample = bsdf.sample_in_frame_stratified(n, t, b, v, lut, uv, lobe_u, rng)?;
+    let n_dot_l = n.dot(sample.dir);
+    if n_dot_l <= 0.0 || sample.pdf <= 0.0 {
+        return None;
+    }
+    let pdf = sample.pdf * (1.0 - p_trans);
+    for c in 0..3 {
+        let f_c = if td > 0.0 {
+            (sample.f[c] - td * 0.96 * diff_alb[c] / PI).max(0.0)
+        } else {
+            sample.f[c]
+        };
+        weight[c] *= f_c * n_dot_l / pdf;
+    }
+    Some((origin, sample.dir, pdf))
 }
 
 fn add_capped(total: &mut [f64; 3], weight: [f64; 3], rad: [f64; 3], cap: f64) {
@@ -479,6 +584,71 @@ fn add_capped(total: &mut [f64; 3], weight: [f64; 3], rad: [f64; 3], cap: f64) {
     for c in 0..3 {
         total[c] += contrib[c] * scale;
     }
+}
+
+/// Shared analytic direct-light evaluator supporting both opaque and thin-sheet
+/// translucent (`td > 0`) surfaces.
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn direct_analytic_inner(
+    scene: &TraceScene,
+    mat: &TraceMaterial,
+    hit_point: Vec3,
+    origin: Vec3,
+    back_origin: Vec3,
+    n: Vec3,
+    t: Vec3,
+    b: Vec3,
+    v: Vec3,
+    diff_alb: [f64; 3],
+    td: f64,
+) -> [f64; 3] {
+    let mut out = [0.0; 3];
+    let lut = scene.ess_lut.as_ref();
+    for light in &scene.lights {
+        let Some((l_dir, dist, color, range)) = light_ray(light, hit_point) else {
+            continue;
+        };
+        if range.is_finite() && range > 0.0 && dist >= range {
+            continue;
+        }
+        let nl = n.dot(l_dir);
+        let is_back = nl < 0.0;
+        if nl == 0.0 || (is_back && td <= 0.0) {
+            continue;
+        }
+        let (eff_n, eff_origin) = if is_back {
+            (-n, back_origin)
+        } else {
+            (n, origin)
+        };
+        let e = illuminance_with_ies_cached(
+            light,
+            hit_point,
+            eff_n,
+            &scene.ies_profiles,
+            &scene.ies_avg_cd,
+        );
+        if e <= 0.0 || scene.occluded(eff_origin, l_dir, (dist - EPSILON).max(0.0)) {
+            continue;
+        }
+        if is_back {
+            for c in 0..3 {
+                out[c] += diff_alb[c] * (td / PI) * e * f64::from(color[c]);
+            }
+        } else {
+            let f = mat.bsdf.eval_in_frame(n, t, b, v, l_dir, lut);
+            for c in 0..3 {
+                let fc = if td > 0.0 {
+                    (f[c] - td * 0.96 * diff_alb[c] / PI).max(0.0)
+                } else {
+                    f[c]
+                };
+                out[c] += fc * e * f64::from(color[c]);
+            }
+        }
+    }
+    out
 }
 
 /// Direct radiance from analytic (delta) lights via next-event estimation.
@@ -493,31 +663,9 @@ pub(super) fn direct_analytic(
     b: Vec3,
     v: Vec3,
 ) -> [f64; 3] {
-    let mut out = [0.0; 3];
-    let lut = scene.ess_lut.as_ref();
-    for light in &scene.lights {
-        let Some((l_dir, dist, color, range)) = light_ray(light, hit_point) else {
-            continue;
-        };
-        if n.dot(l_dir) <= 0.0 || (range.is_finite() && range > 0.0 && dist >= range) {
-            continue;
-        }
-        let e = illuminance_with_ies_cached(
-            light,
-            hit_point,
-            n,
-            &scene.ies_profiles,
-            &scene.ies_avg_cd,
-        );
-        if e <= 0.0 || scene.occluded(origin, l_dir, (dist - EPSILON).max(0.0)) {
-            continue;
-        }
-        let f = mat.bsdf.eval_in_frame(n, t, b, v, l_dir, lut);
-        for c in 0..3 {
-            out[c] += f[c] * e * f64::from(color[c]);
-        }
-    }
-    out
+    direct_analytic_inner(
+        scene, mat, hit_point, origin, origin, n, t, b, v, [0.0; 3], 0.0,
+    )
 }
 
 /// Direct radiance from one randomly chosen spherical area light with MIS.

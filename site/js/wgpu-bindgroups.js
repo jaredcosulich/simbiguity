@@ -40,7 +40,9 @@ export function buildGroup1BindGroup(exec, programId, passSpec = null) {
     (exec.isRtGiFrameActive?.() && exec.giEngine?.activeProbeEntry?.view) || exec.probes.view;
   let views;
   if (family === "pbr") {
-    const heightView = programId === 21 && exec.terrain ? exec.terrain.view : s.heightView;
+    const heightView = programId === 21 && exec.terrain
+      ? exec.terrain.view
+      : (programId === 24 && exec.grassBend ? exec.grassBend.view : s.heightView);
     views = [
       safe(s.boundTextures[0], n.neutral[0].view),
       safe(s.boundTextures[1], n.neutral[1].view),
@@ -99,6 +101,8 @@ export function buildGroup1BindGroup(exec, programId, passSpec = null) {
       safe(s.passViews[3], n.zeroFloat2d.view),
       safe(s.passViews[4], n.zeroFloat2d.view),
     ];
+  } else if (family === "depth") {
+    views = [safe(s.boundTextures[0], n.neutral[0].view)];
   } else {
     views = [
       safe(s.boundTextures[0], n.neutral[0].view),
@@ -152,7 +156,7 @@ export function recordWgpuDraw(exec, frame, openPassFn, mode, cmd) {
   if (vsKind === "mesh") {
     pass.setVertexBuffer(1, mesh.sbo);
     pass.setVertexBuffer(2, mesh.lmbo);
-  } else if (vsKind === "instanced_xform" || vsKind === "impostor") {
+  } else if (vsKind === "instanced_xform" || vsKind === "impostor" || vsKind === "instanced_depth") {
     pass.setVertexBuffer(1, mesh.sbo);
   }
   pass.setIndexBuffer(mesh.ibo, "uint32");
@@ -174,7 +178,7 @@ export function recordWgpuDraw(exec, frame, openPassFn, mode, cmd) {
       const floatOff = frame.instanceFloatCursor;
       exec.instanceCpu.set(cmd.transforms, floatOff);
       frame.instanceFloatCursor += Math.ceil(cmd.transforms.length / 4) * 4;
-      const instSlot = vsKind === "instanced_depth" ? 1 : 2;
+      const instSlot = 2;
       pass.setVertexBuffer(instSlot, exec.instanceBuffer, floatOff * 4);
       pass.drawIndexed(cmd.count, instCount, 0, 0, 0);
     }

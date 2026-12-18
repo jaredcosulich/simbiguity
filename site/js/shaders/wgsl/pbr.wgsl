@@ -48,6 +48,7 @@ const POISSON_12 = array<vec2<f32>, 12>(
 
 struct FsIn {
   @builtin(position) pos: vec4<f32>,
+  @builtin(front_facing) front_facing: bool,
   @location(0) v_world: vec3<f32>,
   @location(1) v_normal: vec3<f32>,
   @location(2) v_uv: vec2<f32>,
@@ -75,6 +76,7 @@ struct MappedNorm {
 
 struct SurfaceSample {
   alb: vec3<f32>,
+  alpha: f32,
   mr: vec4<f32>,
   rawN: vec3<f32>,
   normalLen: f32,
@@ -975,6 +977,7 @@ fn sample_raw_tap(uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, packed: bool) -
   var s: SurfaceSample;
   let albTap = textureSampleGrad(t_albedo, s_linear_repeat, uv, ddx, ddy);
   s.alb = albTap.rgb;
+  s.alpha = albTap.a;
   s.height = select(1.0, albTap.a, packed);
   if (packed) {
     let surf = textureSampleGrad(t_metalRough, s_linear_repeat, uv, ddx, ddy);
@@ -1045,12 +1048,13 @@ fn sample_iso_stochastic(uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, packed: 
   var w = w4 * w4;
   w /= max(w.x + w.y + w.z, 1e-6);
 
-  var outS = SurfaceSample(vec3<f32>(0.0), vec4<f32>(0.0), vec3<f32>(0.0), 0.0, 0.0);
+  var outS = SurfaceSample(vec3<f32>(0.0), 0.0, vec4<f32>(0.0), vec3<f32>(0.0), 0.0, 0.0);
   var wSum = 0.0;
   if (w.x > 0.02) {
     let r1 = i32(floor(sd_hash12(v1 + vec2<f32>(17.3, 4.1)) * 4.0)) & 3;
     let t1 = sample_raw_tap_rot(uv, ddx, ddy, sd_hash22(v1), r1, packed);
     outS.alb += t1.alb * w.x;
+    outS.alpha += t1.alpha * w.x;
     outS.mr += t1.mr * w.x;
     outS.rawN += t1.rawN * w.x;
     outS.normalLen += t1.normalLen * w.x;
@@ -1061,6 +1065,7 @@ fn sample_iso_stochastic(uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, packed: 
     let r2 = i32(floor(sd_hash12(v2 + vec2<f32>(17.3, 4.1)) * 4.0)) & 3;
     let t2 = sample_raw_tap_rot(uv, ddx, ddy, sd_hash22(v2), r2, packed);
     outS.alb += t2.alb * w.y;
+    outS.alpha += t2.alpha * w.y;
     outS.mr += t2.mr * w.y;
     outS.rawN += t2.rawN * w.y;
     outS.normalLen += t2.normalLen * w.y;
@@ -1071,6 +1076,7 @@ fn sample_iso_stochastic(uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, packed: 
     let r3 = i32(floor(sd_hash12(v3 + vec2<f32>(17.3, 4.1)) * 4.0)) & 3;
     let t3 = sample_raw_tap_rot(uv, ddx, ddy, sd_hash22(v3), r3, packed);
     outS.alb += t3.alb * w.z;
+    outS.alpha += t3.alpha * w.z;
     outS.mr += t3.mr * w.z;
     outS.rawN += t3.rawN * w.z;
     outS.normalLen += t3.normalLen * w.z;
@@ -1079,6 +1085,7 @@ fn sample_iso_stochastic(uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, packed: 
   }
   let invW = 1.0 / max(wSum, 1e-6);
   outS.alb *= invW;
+  outS.alpha *= invW;
   outS.mr *= invW;
   outS.rawN *= invW;
   outS.normalLen *= invW;
@@ -1116,6 +1123,7 @@ fn sample_plank_stochastic(uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, packed
     let blend = smoothstep(0.86, 1.0, segF);
     let s1 = sample_plank_seg(uv, ddx, ddy, plankRow, plankLocalV, seg0 + 1.0, packed);
     s0.alb = mix(s0.alb, s1.alb, blend);
+    s0.alpha = mix(s0.alpha, s1.alpha, blend);
     s0.mr = mix(s0.mr, s1.mr, blend);
     s0.rawN = mix(s0.rawN, s1.rawN, blend);
     s0.normalLen = mix(s0.normalLen, s1.normalLen, blend);
@@ -1607,10 +1615,15 @@ fn fs_main(in: FsIn) -> FragOut {
 
   var n = normalize(in.v_normal);
   let v = normalize(u.u_eye.xyz - in.v_world);
-  if (dot(n, v) < 0.0) { n = -n; }
+  if (u.u_foliage.z > 0.5) {
+    if (!in.front_facing) { n = -n; }
+  } else if (dot(n, v) < 0.0) {
+    n = -n;
+  }
   let nGeom = n;
 
   var texAlb = vec3<f32>(0.0);
+  var texAlpha = 1.0;
   var mr = vec4<f32>(0.0);
   var normalLen = 1.0;
   var surfHeight = 1.0;
@@ -1812,12 +1825,14 @@ fn fs_main(in: FsIn) -> FragOut {
   } else if (u.u_triplanar.w > 0.5) {
     let tw = triplanar_weights(n);
     surfHeight = 0.0;
+    texAlpha = 0.0;
     var triN = vec3<f32>(0.0);
     let strength = clamp(u.u_uvScale.z, 0.0, 1.0);
     var triLen = 0.0;
     if (tw.x > 0.005) {
       let sx = sample_surface_plane(uvX, ddx_x, ddy_x, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
       texAlb += sx.alb * tw.x;
+      texAlpha += sx.alpha * tw.x;
       mr += sx.mr * tw.x;
       surfHeight += sx.height * tw.x;
       triLen += mix(1.0, clamp(sx.normalLen, 0.0, 1.0), strength) * tw.x;
@@ -1827,6 +1842,7 @@ fn fs_main(in: FsIn) -> FragOut {
     if (tw.y > 0.005) {
       let sy = sample_surface_plane(uvY, ddx_y, ddy_y, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
       texAlb += sy.alb * tw.y;
+      texAlpha += sy.alpha * tw.y;
       mr += sy.mr * tw.y;
       surfHeight += sy.height * tw.y;
       triLen += mix(1.0, clamp(sy.normalLen, 0.0, 1.0), strength) * tw.y;
@@ -1836,6 +1852,7 @@ fn fs_main(in: FsIn) -> FragOut {
     if (tw.z > 0.005) {
       let sz = sample_surface_plane(uvZ, ddx_z, ddy_z, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
       texAlb += sz.alb * tw.z;
+      texAlpha += sz.alpha * tw.z;
       mr += sz.mr * tw.z;
       surfHeight += sz.height * tw.z;
       triLen += mix(1.0, clamp(sz.normalLen, 0.0, 1.0), strength) * tw.z;
@@ -1855,9 +1872,11 @@ fn fs_main(in: FsIn) -> FragOut {
     n = mn.n;
     normalLen = mn.len;
     texAlb = sp.alb;
+    texAlpha = sp.alpha;
     mr = sp.mr;
     surfHeight = sp.height;
   }
+  if (u.u_foliage.x > 0.0 && texAlpha < u.u_foliage.x) { discard; }
 
   let aaVar = specular_aa_variance(normalLen, dpdx(n), dpdy(n));
 
@@ -2074,11 +2093,24 @@ fn fs_main(in: FsIn) -> FragOut {
     spec = fv;
   }
 
-  var diffRefl = (1.0 - diffF) * color * (1.0 - metallic) * (1.0 - transmission) * ao;
+  let tdInd = clamp(u_transmissionDiffuse(), 0.0, 1.0);
+  var diffRefl = (1.0 - diffF) * color * (1.0 - metallic) * (1.0 - transmission) * (1.0 - tdInd) * ao;
   if (snowCov > 0.0) {
     diffRefl += vec3<f32>(0.07, 0.13, 0.22) * color * snowCov * ao;
   }
   var diffuseIndirect = diffRefl * irradiance / PI;
+  if (tdInd > 0.0) {
+    var backIrradiance: vec3<f32>;
+    if (probed && u.u_skyIblParams.w < 0.5) {
+      backIrradiance = probe_irradiance(in.v_world, -n);
+    } else if (useSkyIbl) {
+      backIrradiance = sky_sh_irradiance(-n);
+    } else {
+      backIrradiance = vec3<f32>(ambVal);
+    }
+    let transTintInd = select(vec3<f32>(1.0), vec3<f32>(1.10, 1.04, 0.78), u.u_foliage.y > 0.0);
+    diffuseIndirect += clamp(color * transTintInd, vec3<f32>(0.0), vec3<f32>(1.0)) * (1.0 - metallic) * (1.0 - transmission) * tdInd * backIrradiance * ao / PI;
+  }
 
   let sheenColor = clamp(u.u_sheen.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
   let sheenMax = max(sheenColor.r, max(sheenColor.g, sheenColor.b));
@@ -2124,7 +2156,8 @@ fn fs_main(in: FsIn) -> FragOut {
   }
   let specHoriz = select(horizon_occlusion(dot(reflect(-v, n), nGeom)), 1.0, split || rtSplit);
   let specOcc = specular_occlusion(nv, ao, r);
-  let specIndirect = spec * specOcc * specHoriz * specEnv;
+  let foliageSpec = select(spec, spec * (0.08 + 0.18 * nv), u.u_foliage.x > 0.0 || u.u_foliage.y > 0.0);
+  let specIndirect = foliageSpec * specOcc * specHoriz * specEnv;
   var nits = select(select(diffuseIndirect + specIndirect, specIndirect, isSss), vec3<f32>(0.0), split || rtSplit);
   var sssDiffNits = select(vec3<f32>(0.0), diffuseIndirect, isSss);
 
@@ -2157,8 +2190,10 @@ fn fs_main(in: FsIn) -> FragOut {
     let d = sqrt(d2);
     let lCenter = select(toLight / d, normalize(p.xyz), lightKind == 0);
 
-    let wantShadow = slot >= 0 && (lightKind >= 4 || dot(n, lCenter) > 0.0);
-    let shadowVis = select(1.0, shadow_factor(slot, in.v_world, n, lCenter, p.xyz, in.pos), wantShadow);
+    let hasBackTrans = !isSss && transDiffVal > 0.0;
+    let wantShadow = slot >= 0 && (lightKind >= 4 || dot(n, lCenter) > 0.0 || hasBackTrans);
+    let shadowN = select(-n, n, dot(n, lCenter) >= 0.0);
+    let shadowVis = select(1.0, shadow_factor(slot, in.v_world, shadowN, lCenter, p.xyz, in.pos), wantShadow);
 
     if (lightKind == 5 || lightKind == 6) {
       var atten = range_window(d, s.w) * shadowVis;
@@ -2258,8 +2293,16 @@ fn fs_main(in: FsIn) -> FragOut {
       nits += (dLobe * eDiff + sLobe * eSpec) * tint;
       if (transDiffVal > 0.0) {
         let td = clamp(transDiffVal, 0.0, 1.0);
-        let albedoT = color * (1.0 - metallic) * td;
-        nits += diffuse_transmission(albedoT, dot(n, l)) * eBack * tint;
+        let transTint = select(vec3<f32>(1.0), vec3<f32>(1.22, 1.08, 0.42), u.u_foliage.y > 0.0);
+        let albedoT = clamp(color * transTint, vec3<f32>(0.0), vec3<f32>(1.0)) * (1.0 - metallic) * td;
+        var backDiff = diffuse_transmission(albedoT, dot(n, l));
+        if (u.u_foliage.y > 0.0) {
+          let backH = normalize(l + n * 0.28);
+          let fwd = pow(clamp(dot(v, -backH), 0.0, 1.0), 3.0);
+          let backWrap = clamp((dot(-n, l) + 0.40) / 1.40, 0.0, 1.0);
+          backDiff += albedoT * (u.u_foliage.y * (1.35 * fwd + 0.30 * backWrap) / PI);
+        }
+        nits += backDiff * eBack * shadowVis * tint;
       }
     }
     if (snowCov > 0.0) {
@@ -2287,7 +2330,7 @@ fn fs_main(in: FsIn) -> FragOut {
     out.o_color = vec4<f32>(select(srgb(light), hdrOut, u_linearOut() > 0.5), u.u_color.a);
     out.o_emissive = vec4<f32>(min(glow, vec3<f32>(60000.0)), 1.0);
     if (split) {
-      out.o_surface = vec4<f32>(spec, r);
+      out.o_surface = vec4<f32>(foliageSpec, r);
       out.o_indirect = vec4<f32>(select(diffuseIndirect * expVal, diffRefl, rtGi), 1.0);
     } else if (rtSplit) {
       // SSS-enabled scene with WebGPU RT GI: encode roughness < 0.5 in alpha so sss.wgsl keeps non-SSS pixels unblurred.

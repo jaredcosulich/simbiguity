@@ -926,6 +926,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `assets_foliage` botanical cutout masks (broadleaf + conifer), neutral-bright luminance normalization, matte cuticle roughness, RGB edge dilation, and Castano alpha-coverage-preserving mipmaps.",
+      "file": "xtask/src/assets_compress_tests.rs",
+      "format": "cargo",
+      "key": "assets_compress_tests::foliage_cutout_dilation_and_coverage_preserving_mips",
+      "line": 335,
+      "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Acceptance value (`house_detail_energy_vs_reference <= 0.5`): verifies the house realism floor pins `detail_energy <= 0.5` and scores the progressive scanned-surface house scene against the path-traced reference well under 0.5.",
       "file": "xtask/src/assets_compress_tests.rs",
       "format": "cargo",
@@ -12795,6 +12804,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies hillside terrain geometry, botanical leaf-card & wood-skeleton archetypes, packed foliage/bark fallback textures, understory grass layers, seasonal autumn mosaic tints, hillside ray picking, and the new C ABI exports.",
+      "file": "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+      "format": "cargo",
+      "key": "forest_tests::forest_foliage_hillside_grass_and_abi_exports",
+      "line": 502,
+      "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Acceptance: evergreen Scots pine keeps `leaf_fraction == 1.0` and unchanged crown scale on day 350 at 1 °C.",
       "file": "crates/simbiguity-plants-wasm/src/forest_tests.rs",
       "format": "cargo",
@@ -13593,6 +13611,24 @@
       "key": "frame::velocity::tests::taa_only_moving_node_passes_halton_jitter_to_velocity_and_binds_taa_velocity",
       "line": 175,
       "registeredAt": "2026-12-18T12:10:12.399000878+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies octahedral impostor draw encoding emits foliage glow, normal+depth atlas binding, and two-sided culling commands.",
+      "file": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "format": "cargo",
+      "key": "frame_outdoor::tests::encode_impostor_draw_emits_foliage_and_normal_depth_uniforms",
+      "line": 178,
+      "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies grass instance packing thins distant tufts on wide spans and emits valid GrassBounds/GrassParams uniform commands.",
+      "file": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "format": "cargo",
+      "key": "frame_outdoor::tests::grass_pack_and_draw_thin_distant_tufts_and_emit_bounds",
+      "line": 221,
+      "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
       "runner": "cargo"
     },
     {
@@ -16687,6 +16723,15 @@
       "key": "import_prim::tests::texture_v_is_flipped",
       "line": 62,
       "registeredAt": "2026-12-06T15:49:30.793119260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies octahedral atlas baking writes opaque silhouette pixels, valid object-space normals + normalized depth, alpha-cutout discard, and 1 px edge RGB dilation into adjacent transparent texels.",
+      "file": "crates/simbiguity-render/src/impostor_bake.rs",
+      "format": "cargo",
+      "key": "impostor_bake::tests::octahedral_impostor_bake_encodes_albedo_normal_depth_and_dilation",
+      "line": 302,
+      "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
       "runner": "cargo"
     },
     {
@@ -29086,6 +29131,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Plan acceptance value (target, <= 0.15): canonical `forest` scene with alpha-tested leaf-card crowns, woody branch skeletons, octahedral impostors, and shadowed understory grass matches its CPU path-traced reference within FLIP <= 0.15.",
+      "file": "xtask/src/realism_tests.rs",
+      "format": "cargo",
+      "key": "realism_tests::forest_flip_vs_reference",
+      "line": 2424,
+      "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "GPU capture helpers (`capture_demo_gpu`, `render_webgpu_reference_image`, `run_gpu_cmd`) surface clean errors for unknown demos and missing scripts.",
       "format": "cargo",
       "key": "realism_tests::gpu_capture_bridge_validates_inputs_and_errors",
@@ -29097,6 +29151,15 @@
       "format": "cargo",
       "key": "realism_tests::gpu_report_and_floor_gate_populate_temporal_stability",
       "registeredAt": "2026-12-17T17:41:47Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance value (required, expected = 1): grass under an opaque sun shadow caster renders strictly darker than identical grass in open sun in both the live renderer and path-traced reference, and `Program::Grass` receives active shadow-map commands.",
+      "file": "xtask/src/realism_tests.rs",
+      "format": "cargo",
+      "key": "realism_tests::grass_receives_sun_shadow",
+      "line": 2291,
+      "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
       "runner": "cargo"
     },
     {
@@ -33008,6 +33071,15 @@
       "key": "shadow_pass::tests::a_point_light_draws_six_faces_and_the_sun_one",
       "line": 834,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Alpha-cutout foliage casters emit `Uniform::Foliage` with their cutoff, bind their albedo alpha texture, use LOD0 on near cascade 0 for dappled shadows, and reset `Uniform::Foliage` back to zero afterwards.",
+      "file": "crates/simbiguity-render/src/shadow_pass.rs",
+      "format": "cargo",
+      "key": "shadow_pass::tests::alpha_cutout_shadow_casters_emit_foliage_uniform_and_lod0_on_cascade_zero",
+      "line": 1530,
+      "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
       "runner": "cargo"
     },
     {
@@ -39395,7 +39467,7 @@
       "file": "site/demos/forest/state.test.js",
       "format": "junit-xml",
       "key": "test › clamps out of range values and ignores invalid preset tool or camera",
-      "line": 70,
+      "line": 77,
       "registeredAt": "2026-12-15T22:37:47.813446906+00:00",
       "runner": "node"
     },
@@ -44683,11 +44755,20 @@
       "runner": "node"
     },
     {
+      "description": "Plan acceptance value (advisory, <= 16.7 ms): verifies the Forest demo with leaf cards, grass, and octahedral impostors sustains frame p99 <= 16.7 ms.",
+      "file": "site/integration/worker-offload.test.js",
+      "format": "junit-xml",
+      "key": "test › forest_frame_p99",
+      "line": 326,
+      "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Acceptance target: Forest demo runs off the main thread in headless Chromium with main-thread rAF frame p99 <= 16.7 ms while stepping years and matches main-thread fingerprint bit-for-bit.",
       "file": "site/integration/worker-offload.test.js",
       "format": "junit-xml",
       "key": "test › forest_main_thread_frame_p99",
-      "line": 230,
+      "line": 232,
       "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
@@ -48553,6 +48634,15 @@
       "runner": "node"
     },
     {
+      "description": "The irradiance probes, surface, cloud, terrain, atmosphere, transmission, grass, snow, ocean, sky IBL, lighting LUT, contact-shadow, camera, triplanar, shadow-cascade, baked-lighting, reflection-probe and foliage slots follow in Rust order.",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › lists the indirect surface camera shadow cascade baked and reflection probe slots at 32 to 116",
+      "line": 106,
+      "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The irradiance probes, surface, cloud, terrain, atmosphere, transmission, grass, snow, ocean, sky IBL, lighting LUT, contact-shadow, camera, triplanar, shadow-cascade, baked-lighting, reflection-probe and surface-weather slots follow in the exact order Rust numbers them in commands.rs.",
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
@@ -48568,6 +48658,15 @@
       "key": "test › lists the liquid views, all of them tabs",
       "line": 11,
       "registeredAt": "2026-12-07T02:15:48.924169874+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Uniform names are in the slot order Rust writes (crates/simbiguity-render/src/commands.rs); 12 and 13 are a full-screen pass's parameters and the PBR \"write linear light\" switch, then the shadow slots: four matrices, four parameter sets, and the light a depth pass measures from; the last is the TAA pass's reprojection matrix. After it come the air pass's slots: clip → world, the medium, the froxel grid and two density boxes, the night-vision stage's parameters, then the indirect light's four: the probe grid's origin, spacing and counts, and the GI settings.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › lists the one hundred and seventeen slots in Rust order",
+      "line": 94,
+      "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
       "runner": "node"
     },
     {
@@ -49525,6 +49624,15 @@
       "runner": "node"
     },
     {
+      "description": "Marks streamed bindings on gpuSync and triggers onUpgrade only when canUpgrade allows it.",
+      "file": "site/demos/forest/viewport-stream.test.js",
+      "format": "junit-xml",
+      "key": "test › marks streamed texture bindings and gates upgrade callbacks cleanly",
+      "line": 21,
+      "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Identifies swapped vertices accurately for all four wiring modes.",
       "file": "site/demos/bioelectric/draw-utils.test.js",
       "format": "junit-xml",
@@ -50384,7 +50492,7 @@
       "file": "site/demos/forest/state.test.js",
       "format": "junit-xml",
       "key": "test › omits default doy camera tool and seed when serializing",
-      "line": 87,
+      "line": 94,
       "registeredAt": "2026-12-15T22:37:47.813446906+00:00",
       "runner": "node"
     },
@@ -51374,7 +51482,7 @@
       "file": "site/demos/forest/state.test.js",
       "format": "junit-xml",
       "key": "test › parses valid preset year seed season tool and camera parameters",
-      "line": 55,
+      "line": 56,
       "registeredAt": "2026-12-15T22:37:47.813446906+00:00",
       "runner": "node"
     },
@@ -51937,6 +52045,15 @@
       "runner": "node"
     },
     {
+      "description": "Pre-compiles instanced PBR, instanced depth, impostor, and grass shader programs in order.",
+      "file": "site/demos/forest/viewport.test.js",
+      "format": "junit-xml",
+      "key": "test › precompiles instanced pbr depth impostor and grass programs",
+      "line": 8,
+      "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A stable tank shows Young's prediction and waits for the waves, then reports the measured spacing once the engine has one.",
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
@@ -52024,6 +52141,15 @@
       "key": "test › preserves four decimals for smooth water roughness",
       "line": 43,
       "registeredAt": "2026-12-14T16:39:47Z",
+      "runner": "node"
+    },
+    {
+      "description": "Skips re-uploading fallback textures marked as streamed while still recycling their buffers.",
+      "file": "site/js/engines/worker-adapters.test.js",
+      "format": "junit-xml",
+      "key": "test › preserves streamed texture ids in WorkerGpuAssetQueue across version bumps",
+      "line": 189,
+      "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
       "runner": "node"
     },
     {
@@ -52346,7 +52472,7 @@
       "file": "site/js/engines/worker-adapters.test.js",
       "format": "junit-xml",
       "key": "test › proxies createWorkerPaddockScene and workerLocomotionApi commands",
-      "line": 155,
+      "line": 156,
       "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
@@ -56193,6 +56319,15 @@
       "runner": "node"
     },
     {
+      "description": "Returns null and leaves gpuSync untouched when stand exposes no texture bindings.",
+      "file": "site/demos/forest/viewport-stream.test.js",
+      "format": "junit-xml",
+      "key": "test › returns null when texture bindings are absent or empty",
+      "line": 12,
+      "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › returns null when the URL already matches",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -56548,7 +56683,7 @@
       "file": "site/demos/forest/state.test.js",
       "format": "junit-xml",
       "key": "test › round trips non default doy camera tool and seed cleanly",
-      "line": 95,
+      "line": 102,
       "registeredAt": "2026-12-15T22:37:47.813446906+00:00",
       "runner": "node"
     },
@@ -57331,7 +57466,7 @@
       "file": "site/js/engines/worker-adapters.test.js",
       "format": "junit-xml",
       "key": "test › runs createFirefliesAdapter commands inputs loopStep and dispose",
-      "line": 61,
+      "line": 62,
       "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
@@ -57340,7 +57475,7 @@
       "file": "site/js/engines/worker-adapters.test.js",
       "format": "junit-xml",
       "key": "test › runs createForestAdapter commands inputs loopStep and dispose",
-      "line": 25,
+      "line": 26,
       "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
@@ -57349,7 +57484,7 @@
       "file": "site/js/engines/worker-adapters.test.js",
       "format": "junit-xml",
       "key": "test › runs createGaitsAdapter commands inputs loopStep and dispose",
-      "line": 78,
+      "line": 79,
       "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
@@ -57358,7 +57493,7 @@
       "file": "site/js/engines/worker-adapters.test.js",
       "format": "junit-xml",
       "key": "test › runs createQuakesAdapter commands inputs loopStep and dispose",
-      "line": 46,
+      "line": 47,
       "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
@@ -57367,7 +57502,7 @@
       "file": "site/js/engines/worker-adapters.test.js",
       "format": "junit-xml",
       "key": "test › runs createSeaAdapter commands inputs loopStep and dispose",
-      "line": 94,
+      "line": 95,
       "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
@@ -59271,6 +59406,15 @@
       "runner": "node"
     },
     {
+      "description": "Advances main-thread stand years on interval, records pacer stats, and stops at maxYear.",
+      "file": "site/demos/forest/viewport-stream.test.js",
+      "format": "junit-xml",
+      "key": "test › steps stand on elapsed interval and stops cleanly at max year",
+      "line": 58,
+      "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Steps with 1/60 s on the first tick, clamps large frame deltas, and prevents duplicate rAF registrations.",
       "file": "site/demos/garden/wind-loop.test.js",
       "format": "junit-xml",
@@ -60006,6 +60150,15 @@
       "key": "test › takes one step per frame at matching rates",
       "line": 8,
       "registeredAt": "2026-12-07T02:15:48.924328232+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Cancels prior stream, frees old stand, builds new stand, and attaches texture streaming.",
+      "file": "site/demos/forest/viewport-stream.test.js",
+      "format": "junit-xml",
+      "key": "test › tears down prior stand initializes new stand and attaches texture stream",
+      "line": 109,
+      "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
       "runner": "node"
     },
     {
@@ -60949,7 +61102,7 @@
       "file": "site/js/engines/worker-adapters.test.js",
       "format": "junit-xml",
       "key": "test › unpacks quakes snapshots and proxies wrapWorkerQuakesBridge commands",
-      "line": 113,
+      "line": 114,
       "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
@@ -63368,7 +63521,7 @@
       "file": "crates/simbiguity-plants-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::abi_and_preset_codes_round_trip",
-      "line": 628,
+      "line": 633,
       "registeredAt": "2026-12-09T10:23:42.357406338+00:00",
       "runner": "cargo"
     },
@@ -64793,7 +64946,7 @@
       "file": "crates/simbiguity-plants-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::extern_c_buffer_pointers_and_set_age_work",
-      "line": 753,
+      "line": 758,
       "registeredAt": "2026-12-10T02:44:46.443755747+00:00",
       "runner": "cargo"
     },
@@ -64802,7 +64955,7 @@
       "file": "crates/simbiguity-plants-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::extern_c_exports_handle_valid_and_invalid_handles",
-      "line": 716,
+      "line": 721,
       "registeredAt": "2026-12-09T10:23:42.370966485+00:00",
       "runner": "cargo"
     },
@@ -64811,7 +64964,7 @@
       "file": "crates/simbiguity-plants-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::extern_c_rings_compute_and_bake_exports_work",
-      "line": 991,
+      "line": 996,
       "registeredAt": "2026-12-14T20:25:14.567751874+00:00",
       "runner": "cargo"
     },
@@ -64829,7 +64982,7 @@
       "file": "crates/simbiguity-plants-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::fall_scenes_c_abi_and_probe_trajectories",
-      "line": 868,
+      "line": 873,
       "registeredAt": "2026-12-14T19:57:14.173913171+00:00",
       "runner": "cargo"
     },
@@ -65124,7 +65277,7 @@
       "file": "crates/simbiguity-plants-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::garden_view_lifecycle_encode_chart_and_readouts",
-      "line": 678,
+      "line": 683,
       "registeredAt": "2026-12-09T10:23:42.364563563+00:00",
       "runner": "cargo"
     },
@@ -66764,7 +66917,7 @@
       "file": "crates/simbiguity-plants-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::root_scenes_and_extern_c_soil_exports_work",
-      "line": 936,
+      "line": 941,
       "registeredAt": "2026-12-14T18:55:36.538954632+00:00",
       "runner": "cargo"
     },
@@ -68245,7 +68398,7 @@
       "file": "crates/simbiguity-plants-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wind_scenes_storm_contrast_and_still_air_reset",
-      "line": 819,
+      "line": 824,
       "registeredAt": "2026-12-09T12:19:32.870659766+00:00",
       "runner": "cargo"
     },

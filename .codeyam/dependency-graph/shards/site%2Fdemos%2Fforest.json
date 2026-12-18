@@ -53,7 +53,7 @@
         "site/demos/forest/controls.js::syncControlsUi",
         "site/demos/forest/controls.test.js::__file_root__",
         "site/demos/forest/demo.js::buildControlHandlers",
-        "site/demos/forest/viewport.js::__file_root__",
+        "site/demos/forest/viewport-stream.js::rebuildForestStand",
         "site/demos/forest/worker-playback.js::syncForestThreadMeta"
       ],
       "imports": [],
@@ -221,7 +221,7 @@
       "importedBy": [
         "site/demos/forest/demo.js::buildControlHandlers",
         "site/demos/forest/readouts.test.js::__file_root__",
-        "site/demos/forest/viewport.js::__file_root__"
+        "site/demos/forest/viewport-stream.js::rebuildForestStand"
       ],
       "imports": [],
       "name": "formatPlantInspection"
@@ -280,7 +280,7 @@
       "importedBy": [
         "site/demos/forest/demo.js::buildControlHandlers",
         "site/demos/forest/state.test.js::__file_root__",
-        "site/demos/forest/viewport.js::__file_root__"
+        "site/demos/forest/viewport-stream.js::rebuildForestStand"
       ],
       "imports": [],
       "name": "CAMERA_PRESETS"
@@ -292,6 +292,7 @@
         "site/demos/forest/demo.js::buildControlHandlers",
         "site/demos/forest/state.js::stateFromHash",
         "site/demos/forest/state.test.js::__file_root__",
+        "site/demos/forest/viewport-stream.js::createMainThreadTicker",
         "site/demos/forest/viewport.js::__file_root__"
       ],
       "imports": [],
@@ -397,21 +398,66 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/forest/viewport-stream.js::attachForestTextureStream": {
+      "filePath": "site/demos/forest/viewport-stream.js",
+      "importedBy": [
+        "site/demos/forest/viewport-stream.js::rebuildForestStand",
+        "site/demos/forest/viewport-stream.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/texture-assets.js::streamSceneMaterials"
+      ],
+      "name": "attachForestTextureStream"
+    },
+    "site/demos/forest/viewport-stream.js::createMainThreadTicker": {
+      "filePath": "site/demos/forest/viewport-stream.js",
+      "importedBy": [
+        "site/demos/forest/viewport-stream.test.js::__file_root__",
+        "site/demos/forest/viewport.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/forest/state.js::PRESET_DEFAULTS"
+      ],
+      "name": "createMainThreadTicker"
+    },
+    "site/demos/forest/viewport-stream.js::rebuildForestStand": {
+      "filePath": "site/demos/forest/viewport-stream.js",
+      "importedBy": [
+        "site/demos/forest/viewport-stream.test.js::__file_root__",
+        "site/demos/forest/viewport.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/forest/controls.js::setElementText",
+        "site/demos/forest/readouts.js::formatPlantInspection",
+        "site/demos/forest/state.js::CAMERA_PRESETS",
+        "site/demos/forest/viewport-stream.js::attachForestTextureStream"
+      ],
+      "name": "rebuildForestStand"
+    },
+    "site/demos/forest/viewport-stream.test.js::__file_root__": {
+      "filePath": "site/demos/forest/viewport-stream.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/forest/viewport-stream.js::attachForestTextureStream",
+        "site/demos/forest/viewport-stream.js::createMainThreadTicker",
+        "site/demos/forest/viewport-stream.js::rebuildForestStand"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/forest/viewport.js::__file_root__": {
       "filePath": "site/demos/forest/viewport.js",
       "importedBy": [],
       "imports": [
         "site/demos/forest/controls.js::applyReadoutTexts",
-        "site/demos/forest/controls.js::setElementText",
         "site/demos/forest/controls.js::syncControlsUi",
         "site/demos/forest/plots.js::drawBasalAreaPlot",
         "site/demos/forest/plots.js::drawYodaPlot",
-        "site/demos/forest/readouts.js::formatPlantInspection",
         "site/demos/forest/readouts.js::formatStandReadouts",
-        "site/demos/forest/state.js::CAMERA_PRESETS",
         "site/demos/forest/state.js::PRESET_DEFAULTS",
         "site/demos/forest/state.js::hashFromState",
         "site/demos/forest/state.js::stateFromHash",
+        "site/demos/forest/viewport-stream.js::createMainThreadTicker",
+        "site/demos/forest/viewport-stream.js::rebuildForestStand",
         "site/demos/forest/worker-playback.js::createForestWorkerPlayback",
         "site/demos/forest/worker-playback.js::syncForestThreadMeta",
         "site/js/frame-pacer.js::FramePacer",
@@ -523,6 +569,7 @@
       "importedBy": [
         "site/demos/forest/controls.test.js",
         "site/demos/forest/demo.js",
+        "site/demos/forest/viewport-stream.js",
         "site/demos/forest/viewport.js",
         "site/demos/forest/worker-playback.js"
       ],
@@ -581,6 +628,7 @@
         "site/demos/forest/demo.js",
         "site/demos/forest/plots.js",
         "site/demos/forest/readouts.test.js",
+        "site/demos/forest/viewport-stream.js",
         "site/demos/forest/viewport.js"
       ],
       "imports": []
@@ -609,6 +657,7 @@
         "site/demos/forest/controls.js",
         "site/demos/forest/demo.js",
         "site/demos/forest/state.test.js",
+        "site/demos/forest/viewport-stream.js",
         "site/demos/forest/viewport.js"
       ],
       "imports": []
@@ -617,6 +666,24 @@
       "importedBy": [],
       "imports": [
         "site/demos/forest/state.js"
+      ]
+    },
+    "site/demos/forest/viewport-stream.js": {
+      "importedBy": [
+        "site/demos/forest/viewport-stream.test.js",
+        "site/demos/forest/viewport.js"
+      ],
+      "imports": [
+        "site/demos/forest/controls.js",
+        "site/demos/forest/readouts.js",
+        "site/demos/forest/state.js",
+        "site/js/texture-assets.js"
+      ]
+    },
+    "site/demos/forest/viewport-stream.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/forest/viewport-stream.js"
       ]
     },
     "site/demos/forest/viewport.js": {
@@ -630,6 +697,7 @@
         "site/demos/forest/plots.js",
         "site/demos/forest/readouts.js",
         "site/demos/forest/state.js",
+        "site/demos/forest/viewport-stream.js",
         "site/demos/forest/worker-playback.js",
         "site/js/frame-pacer.js"
       ]

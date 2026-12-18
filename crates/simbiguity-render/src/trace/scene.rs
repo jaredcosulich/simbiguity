@@ -90,6 +90,8 @@ pub struct TraceScene {
     /// Per-material alpha cutout threshold (`0.0` = opaque; `> 0.0` = alpha-tested
     /// foliage or octahedral impostor silhouette).
     alpha_cutoffs: Vec<f32>,
+    /// Per-material thin-surface diffuse transmission fraction (`0..=1`).
+    transmission_diffuse: Vec<f32>,
     /// Analytic lights evaluated by next-event estimation.
     pub lights: Vec<LightSource>,
     /// Photometric IES profiles referenced by [`LightSource::Area::ies`].
@@ -129,6 +131,7 @@ impl TraceScene {
         let mut materials = Vec::new();
         let mut casts_shadow = Vec::new();
         let mut alpha_cutoffs = Vec::new();
+        let mut transmission_diffuse = Vec::new();
         let exp = exposure(scene.ev100).max(1e-12);
         let mut needs_lut = scene.energy_lut.is_some();
         let tex_means = crate::scene::texture_means(&scene.textures);
@@ -160,7 +163,9 @@ impl TraceScene {
                 needs_lut = true;
             }
             #[cfg(feature = "trace-outdoor")]
-            let alpha_cutoff = if node.material.maps.packed_surface {
+            let alpha_cutoff = if node.material.alpha_cutoff > 0.0 {
+                node.material.alpha_cutoff
+            } else if node.material.maps.packed_surface {
                 0.0
             } else {
                 detect_alpha_cutoff(&scene.textures, node.material.maps.albedo)
@@ -174,6 +179,7 @@ impl TraceScene {
             casts_shadow
                 .push(!(node.material.shading == Shading::Unlit && node.material.emissive > 0.0));
             alpha_cutoffs.push(alpha_cutoff);
+            transmission_diffuse.push(mat.transmission_diffuse);
             #[cfg(feature = "trace-outdoor")]
             {
                 let alpha_tex = node
@@ -189,6 +195,7 @@ impl TraceScene {
                     materials: &mut materials,
                     casts_shadow: &mut casts_shadow,
                     alpha_cutoffs: &mut alpha_cutoffs,
+                    transmission_diffuse: &mut transmission_diffuse,
                     needs_lut: &mut needs_lut,
                 };
                 append_alpha_tested_triangles(
@@ -221,6 +228,7 @@ impl TraceScene {
                 materials: &mut materials,
                 casts_shadow: &mut casts_shadow,
                 alpha_cutoffs: &mut alpha_cutoffs,
+                transmission_diffuse: &mut transmission_diffuse,
                 needs_lut: &mut needs_lut,
             };
             append_outdoor_geometry(scene, &tex_means, exp, &mut builder);
@@ -255,6 +263,7 @@ impl TraceScene {
             materials,
             casts_shadow,
             alpha_cutoffs,
+            transmission_diffuse,
             lights,
             ies_profiles: scene.ies_profiles.clone(),
             ies_avg_cd,
@@ -284,6 +293,7 @@ impl TraceScene {
         });
         let casts_shadow = alloc::vec![true; materials.len()];
         let alpha_cutoffs = alloc::vec![0.0; materials.len()];
+        let transmission_diffuse = alloc::vec![0.0; materials.len()];
         TraceScene {
             bvh: Bvh::build(&boxes),
             triangles,
@@ -292,6 +302,7 @@ impl TraceScene {
             materials,
             casts_shadow,
             alpha_cutoffs,
+            transmission_diffuse,
             lights,
             ies_profiles: Vec::new(),
             ies_avg_cd: Vec::new(),
@@ -442,6 +453,12 @@ impl TraceScene {
     /// foliage or impostor silhouette), indexed by [`TraceTriangle::material`].
     pub fn alpha_cutoffs(&self) -> &[f32] {
         &self.alpha_cutoffs
+    }
+
+    /// Per-material thin-surface diffuse transmission fraction (`0..=1`),
+    /// indexed by [`TraceTriangle::material`].
+    pub fn transmission_diffuse(&self) -> &[f32] {
+        &self.transmission_diffuse
     }
 
     /// Per-triangle packed barycentric alpha masks (`0` = opaque).

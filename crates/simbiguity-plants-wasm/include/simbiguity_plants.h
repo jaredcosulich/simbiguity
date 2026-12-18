@@ -220,6 +220,9 @@ int32_t plants_forest_readouts(uint32_t h);
 /* Sets the 3D forest orbit camera pose directly (yaw, pitch, distance, target height). */
 int32_t plants_forest_set_camera(uint32_t h, double yaw, double pitch, double distance, double target_y);
 
+/* Enables (`enabled != 0`) or disables rolling hillside topography on forest `h`. */
+int32_t plants_forest_set_hillside(uint32_t h, uint32_t enabled);
+
 /*
  * Sets the view-only seasonal day of year (`1..=366`) and air temperature (°C)
  * for PROSPECT leaf optics and winter bare branches. Never alters the gap simulation.
@@ -246,6 +249,12 @@ int32_t plants_forest_storm(uint32_t h, double cx, double cz, double radius, dou
  * `plants_forest_inspect_tree`.
  */
 const uint8_t* plants_forest_text_ptr(uint32_t h);
+
+/*
+ * Serialises progressive CC0 `.sbtex` texture bindings for forest `h` into
+ * [`crate::forest_abi::plants_forest_text_ptr`] and returns its UTF-8 byte length.
+ */
+int32_t plants_forest_texture_bindings(uint32_t h);
 
 /* Number of 3D textures registered in forest `h`. */
 int32_t plants_forest_texture_count(uint32_t h);

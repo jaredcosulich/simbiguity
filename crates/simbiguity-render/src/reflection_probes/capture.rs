@@ -9,7 +9,7 @@ use simbiguity_geometry::Aabb;
 use simbiguity_math::Vec3;
 
 use crate::brdf::PI;
-use crate::commands::{Blend, Command, CommandBuffer, TargetFormat, Uniform};
+use crate::commands::{Blend, CommandBuffer, TargetFormat, Uniform, SCREEN};
 use crate::frame::mat;
 use crate::ibl::cube_texel_direction_and_dw;
 use crate::portals::Level;
@@ -230,27 +230,16 @@ impl ReflectionProbes {
         };
         let res = p.face_size.max(8);
         let f = face % 6;
-        out.push(&Command::CreateTarget {
-            id: target_id,
-            width: res,
-            height: res,
-            format: TargetFormat::ShadowCube,
-        });
-        out.push(&Command::SetDepth {
-            test: true,
-            write: true,
-        });
-        out.push(&Command::SetBlend(Blend::Off));
-        out.push(&Command::BindCubeFace {
-            target: target_id,
-            face: f as u32,
-        });
-        out.push(&Command::Viewport(res, res));
-        out.push(&Command::Clear([0.0, 0.0, 0.0, 1.0]));
+        out.push_op4(15, target_id, res, res, TargetFormat::ShadowCube as u32);
+        out.push_op2(11, 1, 1);
+        out.push_op1(10, Blend::Off as u32);
+        out.push_op2(19, target_id, f as u32);
+        out.push_op2(2, res, res);
+        out.push_op4(1, 0, 0, 0, 1.0f32.to_bits());
         let vp = cube_face_view_projection(p.spec.position, f, far);
-        out.push(&Command::SetUniformMat4(Uniform::ViewProj, mat(&vp)));
+        out.push_mat4(Uniform::ViewProj, mat(&vp));
         draw_scene(out);
-        out.push(&Command::BindTarget(None));
+        out.push_op1(16, SCREEN);
     }
 }
 

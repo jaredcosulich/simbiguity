@@ -1,8 +1,9 @@
 #version 300 es
 // Octahedral billboard impostor vertex shader (Program::Impostor, paired with
-// impostor.frag). Orients each unit quad [-1, 1]^2 toward the camera and picks
-// the matching octahedral atlas cell from the instance-local view direction
-// (exact GPU twin of crates/simbiguity-render/src/probes/octahedral.rs `oct_encode`).
+// impostor.frag). Orients each unit quad [-1, 1]^2 toward the camera, picks
+// the matching octahedral atlas cell from the instance-local view direction,
+// and forwards instance rotation + view ray + radius so impostor.frag decodes
+// object-space normals and 3D depth for full relighting and shadows.
 layout(location = 0) in vec3 a_position;
 layout(location = 3) in vec2 a_uv;
 
@@ -13,15 +14,22 @@ layout(location = 7) in vec4 a_instTint;     // rgba = per-instance linear colou
 
 uniform mat4 u_viewProj;
 uniform vec4 u_eye;
-uniform vec4 u_impostor; // x = grid (cells per side), y = mesh bounding radius
+// x = grid (cells/side), y = local bounding radius, z = has normal/depth atlas (>0.5), w = local center Y offset
+uniform vec4 u_impostor;
 
 out vec3 v_world;
 out vec3 v_normal;
 out vec2 v_uv;
 out vec4 v_tint;
+out vec4 v_instRot;
+out vec4 v_viewRadius; // xyz = unit view_dir (center -> eye), w = world radius
+
+vec3 qrot(vec4 q, vec3 v) {
+  vec3 t = 2.0 * cross(q.xyz, v);
+  return v + q.w * t + cross(q.xyz, t);
+}
 
 vec3 qrot_inv(vec4 q, vec3 v) {
-  // Conjugate quaternion rotation (unit q): invert xyz sign.
   vec3 u = -q.xyz;
   vec3 t = 2.0 * cross(u, v);
   return v + q.w * t + cross(u, t);
@@ -41,7 +49,8 @@ vec2 oct_encode_yup(vec3 d) {
 }
 
 void main() {
-  vec3 center = a_instPosScale.xyz;
+  vec4 q = normalize(a_instRot);
+  vec3 center = a_instPosScale.xyz + qrot(q, vec3(0.0, u_impostor.w * a_instPosScale.w, 0.0));
   float r = a_instPosScale.w * max(u_impostor.y, 0.1);
   vec3 to_eye = u_eye.xyz - center;
   float dist = max(length(to_eye), 1e-4);
@@ -54,8 +63,9 @@ void main() {
   vec3 world = center + (right * a_position.x + up * a_position.y) * r;
   v_world = world;
   v_normal = normalize(view_dir * 0.45 + vec3(0.0, 0.85, 0.0));
+  v_instRot = q;
+  v_viewRadius = vec4(view_dir, r);
 
-  vec4 q = normalize(a_instRot);
   vec3 local_view = normalize(qrot_inv(q, view_dir));
   vec2 oct = oct_encode_yup(local_view);
   float grid = max(u_impostor.x, 1.0);

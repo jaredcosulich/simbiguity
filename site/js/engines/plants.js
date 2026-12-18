@@ -69,6 +69,17 @@ function createWorkerForestStand(client, preset, seed) {
     async setSunHour(sunHour, opts = {}) {
       return track(await client.cmd("setSunHour", { sunHour, ...opts }));
     },
+    async setHillside(enabled, opts = {}) {
+      return track(await client.cmd("setHillside", { enabled: Boolean(enabled), ...opts }));
+    },
+    textureBindings() {
+      return latest?.textureBindings ?? [];
+    },
+    markStreamedBindings(bindings) {
+      const ids = [];
+      for (const b of bindings || []) ids.push(b.albedo, b.surface, b.detail);
+      client.markStreamedTextureIds(ids);
+    },
     async setCamera(yaw, pitch, distance, targetY, opts = {}) {
       return track(await client.cmd("setCamera", { yaw, pitch, distance, targetY, ...opts }));
     },

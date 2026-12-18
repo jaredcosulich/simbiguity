@@ -1,6 +1,7 @@
 //! Native CPU live renderer (exact CPU match to `simbiguity_render::brdf` +
 //! probes) and deterministic reference path tracer (`PhotoRenderer`).
 
+mod ao;
 mod cache;
 #[cfg(test)]
 mod ibl_tests;

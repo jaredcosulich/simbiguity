@@ -2282,3 +2282,206 @@ fn clouds_flip_vs_reference() {
         max_flip
     );
 }
+
+/// Plan acceptance value (required, expected = 1): grass under an opaque sun
+/// shadow caster renders strictly darker than identical grass in open sun in
+/// both the live renderer and path-traced reference, and `Program::Grass`
+/// receives active shadow-map commands.
+#[test]
+fn grass_receives_sun_shadow() {
+    use simbiguity_math::{Mat4, Quat, Vec3};
+    use simbiguity_plants_wasm::meshes::build_grass_tuft_mesh;
+    use simbiguity_reference::{render_live, render_reference_cached};
+    use simbiguity_render::{
+        encode_frame, Command, CommandBuffer, FrameBuf, GrassLayer, InstanceTransform, LightSource,
+        Look, Maps, Material, Mesh, OrbitCamera, Program, Scene, Shadow, Uniform,
+    };
+
+    let mut scene = Scene::new();
+    scene.ev100 = 13.4;
+    let floor_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(30.0, 0.2, 30.0)));
+    scene.add_node(
+        floor_mesh,
+        Mat4::translation(Vec3::new(0.0, -0.1, 0.0)),
+        Material::lit([0.16, 0.22, 0.10]),
+    );
+    // Overhead opaque shadow caster covering the left half (x in [-8, -0.5]) only.
+    let caster_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(8.0, 0.4, 14.0)));
+    scene.add_node(
+        caster_mesh,
+        Mat4::translation(Vec3::new(-4.5, 4.5, 0.0)),
+        Material::lit([0.22, 0.24, 0.20]),
+    );
+
+    let grass_mesh = scene.add_mesh(build_grass_tuft_mesh());
+    let mut transforms = Vec::new();
+    for iz in -8..=8 {
+        for ix in -10..=10 {
+            let x = f64::from(ix) * 0.55;
+            let z = f64::from(iz) * 0.55;
+            transforms.push(InstanceTransform {
+                translation: Vec3::new(x, 0.0, z),
+                rotation: Quat::from_axis_angle(Vec3::Y, f64::from((ix * 7 + iz * 13) & 15) * 0.4),
+                scale: 0.95,
+                tint: [0.22, 0.46, 0.12, 1.0],
+            });
+        }
+    }
+    scene.grass = Some(GrassLayer {
+        mesh: grass_mesh,
+        material: Material::textured(Maps::NONE, 0.72, 0.0).with_transmission_diffuse(0.42),
+        origin_xz: [-8.0, -8.0],
+        span_xz: [16.0, 16.0],
+        max_bend: 0.35,
+        grid_width: 4,
+        grid_height: 4,
+        bend_texels: vec![0xFF00_8080; 16],
+        transforms,
+    });
+
+    // Overhead sun angled slightly from -X so the caster shadows the left grass patch cleanly.
+    let sun_dir = Vec3::new(-0.08, 0.995, 0.04).normalize().unwrap();
+    scene.lights.push(LightSource::Sun {
+        direction: sun_dir,
+        lux: 80_000.0,
+        color: [1.0, 0.98, 0.94],
+    });
+    scene.shadows.push(Shadow {
+        light: 0,
+        size: 0.01,
+    });
+    Look::realistic().apply_to_scene(&mut scene);
+
+    let camera = OrbitCamera {
+        target: Vec3::new(0.0, 0.4, 0.0),
+        yaw: 0.0,
+        pitch: 0.32,
+        distance: 8.5,
+        fov_y: 45f64.to_radians(),
+        near: 0.1,
+        far: 120.0,
+        ..OrbitCamera::default()
+    };
+
+    // 1. Encoded GPU commands bind shadow maps and shadow matrices before Program::Grass.
+    let mut fbuf = FrameBuf::new();
+    let mut cbuf = CommandBuffer::new();
+    encode_frame(&scene, &camera, 96, 60, &mut fbuf, &mut cbuf);
+    let cmds = CommandBuffer::decode(cbuf.words()).expect("decode grass shadow frame");
+    let grass_idx = cmds
+        .iter()
+        .position(|c| matches!(c, Command::SetProgram(Program::Grass)))
+        .expect("Program::Grass emitted");
+    assert!(
+        cmds[..grass_idx]
+            .iter()
+            .any(|c| matches!(c, Command::SetProgram(Program::Depth))),
+        "shadow depth pass must precede Program::Grass"
+    );
+    assert!(
+        cmds[grass_idx..]
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformMat4(Uniform::ShadowMat0, _))),
+        "Program::Grass must receive Uniform::ShadowMat0"
+    );
+
+    // 2. Rendered shadowed grass (left patch) is strictly darker than open-sky grass (right patch).
+    let (live, _gbuf) = render_live(&scene, &camera, 64, 40);
+    let reference = render_reference_cached(&scene, &camera, 64, 40, 4, None);
+    let patch_luma = |img: &crate::realism_image::RgbImage, x0: u32, x1: u32| -> f64 {
+        let mut sum = 0.0;
+        let mut n = 0usize;
+        for y in 22..36 {
+            for x in x0..x1 {
+                let rgb = img.pixels[(y * img.width + x) as usize];
+                let l = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+                sum += l;
+                n += 1;
+            }
+        }
+        sum / (n.max(1) as f64)
+    };
+    let live_shadow = patch_luma(&live, 6, 24);
+    let live_sun = patch_luma(&live, 40, 58);
+    let ref_shadow = patch_luma(&reference, 6, 24);
+    let ref_sun = patch_luma(&reference, 40, 58);
+    assert!(
+        live_shadow < live_sun * 0.75,
+        "live grass under shadow caster must be strictly darker than open-sky grass: \
+         shadow={live_shadow:.4} vs sun={live_sun:.4}"
+    );
+    assert!(
+        ref_shadow < ref_sun * 0.75,
+        "reference grass under shadow caster must be strictly darker than open-sky grass: \
+         shadow={ref_shadow:.4} vs sun={ref_sun:.4}"
+    );
+}
+
+/// Plan acceptance value (target, <= 0.15): canonical `forest` scene with
+/// alpha-tested leaf-card crowns, woody branch skeletons, octahedral impostors,
+/// and shadowed understory grass matches its CPU path-traced reference within FLIP <= 0.15.
+#[test]
+fn forest_flip_vs_reference() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+    let floor = floors
+        .get("forest")
+        .expect("forest row missing from site/realism-floor.txt");
+    let max_flip = floor
+        .max_flip
+        .expect("forest flip ceiling missing from site/realism-floor.txt");
+
+    let demo = build_demo("forest").expect("canonical forest demo must build");
+    let stand_bounds = simbiguity_render::pick::Aabb {
+        min: Vec3::ZERO,
+        max: Vec3::new(60.0, 40.0, 60.0),
+    };
+    let (shadow_allocs, shadow_fallbacks) = simbiguity_render::shadow_pass::allocate_shadow_budget(
+        &demo.scene,
+        simbiguity_render::Camera::eye(&demo.camera),
+        &stand_bounds,
+        None,
+        &simbiguity_render::shadow_pass::ShadowBudget::default(),
+    );
+    assert!(
+        !shadow_allocs.is_empty() && shadow_fallbacks.is_empty(),
+        "forest sun must allocate a full shadow map without probe fallback"
+    );
+    assert!(
+        demo.scene.grass.is_some(),
+        "forest demo must carry an active GrassLayer"
+    );
+    assert!(
+        demo.scene
+            .instance_sets
+            .iter()
+            .any(|s| s.material.alpha_cutoff > 0.0 && s.impostor.is_some()),
+        "forest demo must carry alpha-tested leaf-card crowns with octahedral impostors"
+    );
+
+    let (score, _, _, _) = score_scene(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        96,
+        60,
+        4,
+        None,
+    );
+    assert!(
+        score.flip_mean.is_finite() && score.flip_mean <= 0.15,
+        "forest_flip_vs_reference={:.4} exceeds 0.15 acceptance target",
+        score.flip_mean
+    );
+    assert!(
+        score.flip_mean <= max_flip,
+        "forest_flip_vs_reference={:.4} exceeds realism-floor.txt ceiling {:.4}",
+        score.flip_mean,
+        max_flip
+    );
+}

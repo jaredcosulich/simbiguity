@@ -130,6 +130,9 @@ export class SimWorkerClient {
   /** Drains queued meshes and textures into `exec` and recycles texture buffers. */
   flushGpuAssets(exec) { return this.gpuQueue.flush(exec); }
 
+  /** Marks texture IDs managed by progressive `.sbtex` streaming so fallback syncs skip them. */
+  markStreamedTextureIds(ids) { this.gpuQueue.markStreamedTextureIds(ids); }
+
   /** Resets tracked GPU upload queues (e.g. on scene rebuild). */
   resetGpuAssets() { this.gpuQueue.reset(); }
 

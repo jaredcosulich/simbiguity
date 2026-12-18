@@ -9,6 +9,7 @@ use repo_rules::scanned_assets::ASSET_BUDGETS_REL_DIR;
 use repo_rules::wasm_budget::tightened_budget;
 
 use crate::assets::SCANNED_DETAIL_SIZE;
+use crate::assets_foliage::CutoutKind;
 
 /// Color & roughness calibration applied to a scanned CC0 source so its
 /// baked albedo and roughness align with `simbiguity-materials` dry/raw
@@ -45,9 +46,11 @@ pub struct ScannedAssetSpec {
     pub catalog_materials: &'static [&'static str],
     /// Physical albedo/roughness calibration for catalog alignment.
     pub calibration: Calibration,
+    /// Optional botanical alpha-cutout mask packed into `albedo.a` for foliage cards.
+    pub cutout: Option<CutoutKind>,
 }
 
-/// The five flagship CC0 scanned materials shipped under `site/assets/materials/`.
+/// The scanned CC0 materials shipped under `site/assets/materials/`.
 pub const SCANNED_ASSETS: &[ScannedAssetSpec] = &[
     ScannedAssetSpec {
         id: "plaster",
@@ -60,6 +63,7 @@ pub const SCANNED_ASSETS: &[ScannedAssetSpec] = &[
             variation_scale: 1.15,
             rough_remap: None,
         },
+        cutout: None,
     },
     ScannedAssetSpec {
         id: "wood-floor",
@@ -67,6 +71,7 @@ pub const SCANNED_ASSETS: &[ScannedAssetSpec] = &[
         tile_metres: 2.0,
         catalog_materials: &["floorboards", "pine-floorboards"],
         calibration: Calibration::RAW,
+        cutout: None,
     },
     ScannedAssetSpec {
         id: "fabric",
@@ -79,6 +84,7 @@ pub const SCANNED_ASSETS: &[ScannedAssetSpec] = &[
             variation_scale: 1.25,
             rough_remap: None,
         },
+        cutout: None,
     },
     ScannedAssetSpec {
         id: "brass",
@@ -91,6 +97,7 @@ pub const SCANNED_ASSETS: &[ScannedAssetSpec] = &[
             variation_scale: 0.25,
             rough_remap: Some([0.16, 0.36]),
         },
+        cutout: None,
     },
     ScannedAssetSpec {
         id: "stone",
@@ -103,6 +110,46 @@ pub const SCANNED_ASSETS: &[ScannedAssetSpec] = &[
             variation_scale: 1.0,
             rough_remap: None,
         },
+        cutout: None,
+    },
+    ScannedAssetSpec {
+        id: "bark",
+        source_id: "bark_brown_02",
+        tile_metres: 0.8,
+        catalog_materials: &["bark"],
+        calibration: Calibration {
+            target_linear_rgb: Some([0.82, 0.80, 0.76]),
+            neutralize_hue: true,
+            variation_scale: 1.35,
+            rough_remap: Some([0.78, 0.96]),
+        },
+        cutout: None,
+    },
+    ScannedAssetSpec {
+        id: "foliage",
+        source_id: "forest_leaves_02",
+        tile_metres: 0.45,
+        catalog_materials: &["foliage"],
+        calibration: Calibration {
+            target_linear_rgb: Some([0.88, 0.88, 0.88]),
+            neutralize_hue: true,
+            variation_scale: 1.20,
+            rough_remap: Some([0.36, 0.62]),
+        },
+        cutout: Some(CutoutKind::Broadleaf),
+    },
+    ScannedAssetSpec {
+        id: "conifer",
+        source_id: "leaves_forest_ground",
+        tile_metres: 0.45,
+        catalog_materials: &["conifer"],
+        calibration: Calibration {
+            target_linear_rgb: Some([0.86, 0.86, 0.86]),
+            neutralize_hue: true,
+            variation_scale: 1.15,
+            rough_remap: Some([0.42, 0.68]),
+        },
+        cutout: Some(CutoutKind::Conifer),
     },
 ];
 

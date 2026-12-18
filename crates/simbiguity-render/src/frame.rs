@@ -19,9 +19,7 @@ use simbiguity_math::{Mat4, Vec3};
 
 use crate::brdf::exposure;
 use crate::camera::Camera;
-#[cfg(any(feature = "outdoor", feature = "transmission"))]
-use crate::commands::Cull;
-use crate::commands::{Blend, Command, CommandBuffer, Program, Uniform, INSTANCE_TRANSFORM_STRIDE};
+use crate::commands::{Blend, CommandBuffer, Cull, Program, Uniform, INSTANCE_TRANSFORM_STRIDE};
 #[cfg(feature = "outdoor")]
 use crate::cull::Frustum;
 use crate::media::{Froxels, ATMOS_UNIFORM_COUNT};
@@ -29,7 +27,7 @@ use crate::pick::Aabb;
 use crate::pipeline::{HdrPipeline, Tone, SCENE_TARGET};
 use crate::portals::Visibility;
 #[cfg(feature = "outdoor")]
-use crate::scene::{Material, NO_TEXTURE};
+use crate::scene::Material;
 use crate::scene::{MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS};
 use crate::shadow::CascadeView;
 use crate::shadow_pass::Shadows;
@@ -146,7 +144,7 @@ pub struct FrameBuf {
     /// crosses only when the grading preset changes. Kept across frames.
     pub grading_sent: Option<GradingPreset>,
     /// Number of [`Scene::textures`] already uploaded via
-    /// [`Command::UploadTexture`] when [`Scene::upload_textures_in_frame`] is
+    /// [`crate::commands::Command::UploadTexture`] when [`Scene::upload_textures_in_frame`] is
     /// enabled. Kept across frames so each texture uploads once.
     #[cfg(feature = "texture-uploads")]
     pub textures_sent: usize,
@@ -352,6 +350,7 @@ fn encode_inner(
         has_triplanar: false,
         has_surface_detail: false,
         has_surface_weather: false,
+        has_foliage: false,
     };
     let is_opaque_inst = |i: &crate::scene::Instances| {
         !i.offsets.is_empty()
@@ -385,6 +384,16 @@ fn encode_inner(
         || has_outdoor_surface_detail(scene);
     let has_surface_weather =
         weather::scene_has_surface_weather(scene, &buf.opaque, &buf.glass, &buf.transmissive);
+    let has_foliage = buf
+        .opaque
+        .iter()
+        .chain(buf.glass.iter())
+        .chain(buf.transmissive.iter())
+        .any(|&i| {
+            let m = &scene.nodes[i].material;
+            m.alpha_cutoff > 0.0 || m.double_sided
+        })
+        || has_outdoor_foliage(scene);
     // Light in the air and aerial perspective need real units, so only the
     // physical camera draws them; clear air with no atmosphere draws nothing.
     let active_atmos = (scene.post.tone == Tone::Filmic)
@@ -424,6 +433,7 @@ fn encode_inner(
     enc.has_triplanar = has_triplanar;
     enc.has_surface_detail = has_surface_detail;
     enc.has_surface_weather = has_surface_weather;
+    enc.has_foliage = has_foliage;
     if let Some(p) = &hdr {
         enc.encode_cloud_shadow_pass(p, eye);
     }
@@ -435,7 +445,13 @@ fn encode_inner(
         enc.encode_sss_thickness_pass(p, &buf.opaque);
     }
     let clear = scene_clear_color(scene);
-    enc.out.push(&Command::Clear(clear));
+    enc.out.push_op4(
+        1,
+        clear[0].to_bits(),
+        clear[1].to_bits(),
+        clear[2].to_bits(),
+        clear[3].to_bits(),
+    );
     enc.out.push_op2(11, 1, 1);
     enc.out.push_op1(10, Blend::Off as u32);
 
@@ -801,6 +817,8 @@ struct Encoder<'a> {
     has_surface_detail: bool,
     /// The frame has active scene surface weather and at least one weathered node.
     has_surface_weather: bool,
+    /// The frame has at least one visible alpha-cutout or double-sided foliage material.
+    has_foliage: bool,
 }
 
 impl Encoder<'_> {
@@ -838,6 +856,7 @@ impl Encoder<'_> {
                 | Program::InstancedXform
                 | Program::Grass
                 | Program::Ocean
+                | Program::Impostor
                 | Program::Ssr
                 | Program::Transmission
         ) {
@@ -916,6 +935,7 @@ impl Encoder<'_> {
                     | Program::InstancedXform
                     | Program::Grass
                     | Program::Ocean
+                    | Program::Impostor
             ) {
                 if !self.has_light_lut {
                     if let Some(lut) = s.energy_lut {
@@ -940,6 +960,7 @@ impl Encoder<'_> {
                     | Program::InstancedXform
                     | Program::Grass
                     | Program::Ocean
+                    | Program::Impostor
                     | Program::Ssr
                     | Program::Transmission
             ) {
@@ -958,6 +979,9 @@ impl Encoder<'_> {
         p.prepare_sss_thickness(self.out);
         self.program = None;
         self.use_program(Program::Depth);
+        if self.has_foliage {
+            self.out.push_vec4(Uniform::Foliage, [0.0; 4]);
+        }
         self.out.push_vec4(
             Uniform::ShadowLight,
             [self.eye.x as f32, self.eye.y as f32, self.eye.z as f32, 1.0],
@@ -1185,7 +1209,7 @@ impl Encoder<'_> {
                 self.out
                     .push_upload_grass(grass.grid_width, grass.grid_height, &grass.bend_texels);
                 let frustum = Frustum::from_view_projection(camera_vp);
-                self.draw_grass(grass, &frustum, buf);
+                self.draw_grass(grass, &frustum, eye, buf);
             }
         }
 
@@ -1213,6 +1237,9 @@ impl Encoder<'_> {
         }
         self.program = None;
         self.use_program(Program::Depth);
+        if self.has_foliage {
+            self.out.push_vec4(Uniform::Foliage, [0.0; 4]);
+        }
         self.out.push_vec4(
             Uniform::ShadowLight,
             [eye.x as f32, eye.y as f32, eye.z as f32, 1.0],
@@ -1271,6 +1298,7 @@ impl Encoder<'_> {
         ))
     }
 
+    #[inline(never)]
     fn draw(&mut self, id: NodeId) {
         let mesh = self.lod_mesh(id);
         let n = &self.scene.nodes[id.0];
@@ -1297,7 +1325,7 @@ impl Encoder<'_> {
         };
         o.push_f32(Uniform::Emissive, emissive);
         if m.shading == Shading::Pbr {
-            Self::push_pbr_core_uniforms(o, m);
+            Self::push_pbr_core_uniforms(o, m, self.has_foliage);
             let t = &m.maps;
             #[cfg(feature = "sss")]
             if self.sss {
@@ -1362,12 +1390,22 @@ impl Encoder<'_> {
             o.push_f32(Uniform::Parallax, parallax);
             o.push_f32(Uniform::TransmissionDiffuse, m.transmission_diffuse);
         }
+        if m.double_sided {
+            o.push_op1(25, Cull::Off as u32);
+        }
         o.push_op1(7, mesh.0);
         o.push_op2(8, count, 0);
+        if m.double_sided {
+            o.push_op1(25, Cull::Back as u32);
+        }
     }
 
     #[inline(never)]
-    fn push_pbr_core_uniforms(o: &mut CommandBuffer, m: &crate::scene::Material) {
+    fn push_pbr_core_uniforms(
+        o: &mut CommandBuffer,
+        m: &crate::scene::Material,
+        has_foliage: bool,
+    ) {
         o.push_vec4(
             Uniform::Surface,
             [m.roughness, m.metallic, m.transmission, m.ior],
@@ -1413,6 +1451,23 @@ impl Encoder<'_> {
                 },
             ],
         );
+        if has_foliage {
+            let foliage_glow =
+                if m.transmission_diffuse > 0.0 && (m.alpha_cutoff > 0.0 || m.double_sided) {
+                    0.85
+                } else {
+                    0.0
+                };
+            o.push_vec4(
+                Uniform::Foliage,
+                [
+                    m.alpha_cutoff,
+                    foliage_glow,
+                    if m.double_sided { 1.0 } else { 0.0 },
+                    0.0,
+                ],
+            );
+        }
         if let Some(lut) = m.fresnel_lut {
             o.push_op1(27, lut.0);
         }
@@ -1432,7 +1487,7 @@ impl Encoder<'_> {
             [m.color[0], m.color[1], m.color[2], m.alpha],
         );
         o.push_f32(Uniform::Emissive, emissive);
-        Self::push_pbr_core_uniforms(o, m);
+        Self::push_pbr_core_uniforms(o, m, self.has_foliage);
         let t = &m.maps;
         #[cfg(feature = "sss")]
         if self.sss {
@@ -1605,6 +1660,9 @@ impl Encoder<'_> {
         if any_mesh {
             self.use_program(Program::InstancedXform);
             self.push_pbr_material(&set.material);
+            if set.material.double_sided {
+                self.out.push_op1(25, Cull::Off as u32);
+            }
             for lod in 0..num_buckets {
                 if buf.inst_buckets[lod].is_empty() {
                     continue;
@@ -1626,6 +1684,9 @@ impl Encoder<'_> {
                 self.out
                     .push_draw_instanced_transforms(count, &buf.inst_buckets[lod]);
             }
+            if set.material.double_sided {
+                self.out.push_op1(25, Cull::Back as u32);
+            }
         }
 
         if let (false, Some(imp)) = (buf.impostor_instances.is_empty(), set.impostor) {
@@ -1636,25 +1697,13 @@ impl Encoder<'_> {
                 .map_or(0, |m| m.indices.len() as u32);
             if quad_count > 0 {
                 self.use_program(Program::Impostor);
-                self.out.push_vec4(
-                    Uniform::Color,
-                    [
-                        set.material.color[0],
-                        set.material.color[1],
-                        set.material.color[2],
-                        1.0,
-                    ],
+                crate::frame_outdoor::encode_impostor_draw(
+                    self.out,
+                    &set.material,
+                    &imp,
+                    quad_count,
+                    &buf.impostor_instances,
                 );
-                self.out.push_vec4(
-                    Uniform::Impostor,
-                    [imp.grid as f32, imp.radius as f32, 0.0, 0.0],
-                );
-                self.out.push_op3(14, imp.atlas.0, NO_TEXTURE, NO_TEXTURE);
-                self.out.push_op1(25, Cull::Off as u32);
-                self.out.push_op1(7, imp.quad_mesh.0);
-                self.out
-                    .push_draw_instanced_transforms(quad_count, &buf.impostor_instances);
-                self.out.push_op1(25, Cull::Back as u32);
             }
         }
     }
@@ -1664,6 +1713,7 @@ impl Encoder<'_> {
         &mut self,
         grass: &crate::scene::GrassLayer,
         frustum: &Frustum,
+        world_eye: Vec3,
         buf: &mut FrameBuf,
     ) {
         let Some(mesh) = self.scene.meshes.get(grass.mesh.0 as usize) else {
@@ -1677,38 +1727,28 @@ impl Encoder<'_> {
             buf.inst_buckets.push(Vec::new());
         }
         let packed = &mut buf.inst_buckets[0];
-        packed.clear();
-        let origin = self.origin;
-        for t in &grass.transforms {
-            let r = (t.scale.max(0.25) * 1.4).max(0.5);
-            let ext = Vec3::new(r, r, r);
-            let aabb = Aabb {
-                min: t.translation - ext,
-                max: t.translation + ext,
-            };
-            if !frustum.intersects_aabb(&aabb) {
-                continue;
-            }
-            packed.push(t.pack(origin));
-        }
+        let (thin_active, thin_end) = crate::frame_outdoor::pack_grass_instances(
+            grass,
+            frustum,
+            world_eye,
+            self.origin,
+            packed,
+        );
         if packed.is_empty() {
             return;
         }
 
         self.use_program(Program::Grass);
         self.push_pbr_material(&grass.material);
-        let rel_min_x = (grass.origin_xz[0] - origin.x) as f32;
-        let rel_min_z = (grass.origin_xz[1] - origin.z) as f32;
-        let inv_sx = (1.0 / grass.span_xz[0].max(1e-4)) as f32;
-        let inv_sz = (1.0 / grass.span_xz[1].max(1e-4)) as f32;
-        self.out
-            .push_vec4(Uniform::GrassBounds, [rel_min_x, rel_min_z, inv_sx, inv_sz]);
-        self.out
-            .push_vec4(Uniform::GrassParams, [grass.max_bend, 0.0, 0.0, 0.0]);
-        self.out.push_op1(25, Cull::Off as u32);
-        self.out.push_op1(7, grass.mesh.0);
-        self.out.push_draw_instanced_transforms(count, packed);
-        self.out.push_op1(25, Cull::Back as u32);
+        crate::frame_outdoor::encode_grass_draw(
+            self.out,
+            grass,
+            self.origin,
+            thin_active,
+            thin_end,
+            count,
+            packed,
+        );
     }
 
     #[cfg(feature = "outdoor")]
@@ -1815,7 +1855,7 @@ fn has_outdoor_triplanar(_scene: &Scene) -> bool {
 }
 
 /// Returns `true` when outdoor terrain, instanced sets, grass, or ocean use
-/// surface-detail or layered terrain splatting (`Uniform::SurfaceDetail`).
+/// surface-detail, packed surface maps, stochastic anti-tiling, or layered terrain splatting (`Uniform::SurfaceDetail`).
 #[cfg(feature = "outdoor")]
 fn has_outdoor_surface_detail(scene: &Scene) -> bool {
     scene
@@ -1838,6 +1878,23 @@ fn has_outdoor_surface_detail(scene: &Scene) -> bool {
 
 #[cfg(not(feature = "outdoor"))]
 fn has_outdoor_surface_detail(_scene: &Scene) -> bool {
+    false
+}
+
+#[cfg(feature = "outdoor")]
+fn has_outdoor_foliage(scene: &Scene) -> bool {
+    scene
+        .instance_sets
+        .iter()
+        .any(|s| s.material.alpha_cutoff > 0.0 || s.material.double_sided)
+        || scene
+            .grass
+            .as_ref()
+            .is_some_and(|g| g.material.alpha_cutoff > 0.0 || g.material.double_sided)
+}
+
+#[cfg(not(feature = "outdoor"))]
+fn has_outdoor_foliage(_scene: &Scene) -> bool {
     false
 }
 
@@ -1883,8 +1940,7 @@ pub(crate) fn mat(m: &Mat4) -> [f32; 16] {
 mod tests {
     use super::*;
     use crate::camera::OrbitCamera;
-    #[cfg(any(feature = "outdoor", feature = "sss", feature = "transmission"))]
-    use crate::commands::Cull;
+    use crate::commands::Command;
     use crate::mesh::Mesh;
     use crate::scene::{Instances, LightSource, Material};
     use alloc::vec;
@@ -2856,9 +2912,11 @@ mod tests {
             }],
             impostor: Some(crate::scene::Impostor {
                 atlas,
+                normal_depth_atlas: None,
                 quad_mesh: quad,
                 grid: 8,
                 radius: 0.9,
+                center_y_offset: 0.0,
                 below_pixels: 8.0,
             }),
             casts_shadow: false,
@@ -2938,9 +2996,11 @@ mod tests {
             }],
             impostor: Some(crate::scene::Impostor {
                 atlas,
+                normal_depth_atlas: None,
                 quad_mesh: quad,
                 grid: 8,
                 radius: 0.9,
+                center_y_offset: 0.0,
                 below_pixels: 9.0,
             }),
             casts_shadow: false,

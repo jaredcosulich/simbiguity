@@ -45,12 +45,15 @@ pub(crate) fn append_instanced_caster_bounds(
 }
 
 /// Emits one frustum-culled instanced depth draw (`Program::InstancedDepth`)
-/// per shadow-casting [`crate::InstanceSet`] using its coarsest LOD mesh.
+/// per shadow-casting [`crate::InstanceSet`], supporting alpha-cutout shadows
+/// for foliage leaf-card crowns (using detailed LOD0 on near cascade 0 for
+/// crisp dappled leaf shadows and coarse LODs on distant cascades).
 /// Emits zero commands when no set casts shadows.
 pub(crate) fn draw_instanced_casters(
     scene: &Scene,
     view_proj: &Mat4,
     light: [f64; 4],
+    cascade_idx: usize,
     out: &mut CommandBuffer,
 ) {
     if !scene
@@ -62,13 +65,21 @@ pub(crate) fn draw_instanced_casters(
     }
     let frustum = Frustum::from_view_projection(view_proj);
     let mut switched = false;
+    let mut alpha_active = false;
     let mut packed: Vec<[f32; INSTANCE_TRANSFORM_STRIDE]> = Vec::new();
     for set in &scene.instance_sets {
         if !set.casts_shadow || set.transforms.is_empty() {
             continue;
         }
-        // Use the coarsest LOD mesh in the shadow pass to save depth-pass cost.
-        let mesh_id = set.lods.last().map_or(set.mesh, |l| l.mesh);
+        let cutoff = set.material.alpha_cutoff;
+        // Near cascade 0 uses LOD0 for alpha-tested foliage so ground sunflecks
+        // carry crisp dappled leaf silhouettes; distant cascades & opaque sets
+        // use the coarsest LOD mesh to save depth-pass cost.
+        let mesh_id = if cutoff > 0.0 && cascade_idx == 0 {
+            set.mesh
+        } else {
+            set.lods.last().map_or(set.mesh, |l| l.mesh)
+        };
         let Some(mesh) = scene.meshes.get(mesh_id.0 as usize) else {
             continue;
         };
@@ -110,12 +121,18 @@ pub(crate) fn draw_instanced_casters(
                 ],
             );
             out.push_mat4(Uniform::ViewProj, mat(view_proj));
+            out.push_vec4(Uniform::Foliage, [0.0; 4]);
             switched = true;
+            alpha_active = false;
         }
+        crate::shadow_pass::bind_alpha_cutout_shadow(&set.material, &mut alpha_active, out);
         out.push_op1(7, mesh_id.0);
         out.push_draw_instanced_transforms(count, &packed);
     }
     if switched {
+        if alpha_active {
+            out.push_vec4(Uniform::Foliage, [0.0; 4]);
+        }
         out.push_op1(3, Program::Depth as u32);
     }
 }

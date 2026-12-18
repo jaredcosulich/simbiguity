@@ -92,7 +92,20 @@ function buildControlHandlers(ctrl) {
       const cam = CAMERA_PRESETS[camSlug];
       if (!cam || !ctrl.stand) return;
       ctrl.state.cam = camSlug;
+      if (camSlug === "hillside" && !ctrl.state.hillside) {
+        ctrl.state.hillside = true;
+        if (typeof ctrl.stand.setHillside === "function") await ctrl.stand.setHillside(true, vpOpts());
+      }
       await ctrl.stand.setCamera(cam.yaw, cam.pitch, cam.distance, cam.targetY, vpOpts());
+      ctrl.updateHash();
+      ctrl.render();
+    },
+    async onHillsideToggle() {
+      if (!ctrl.stand) return;
+      ctrl.state.hillside = !ctrl.state.hillside;
+      if (typeof ctrl.stand.setHillside === "function") {
+        await ctrl.stand.setHillside(ctrl.state.hillside, vpOpts());
+      }
       ctrl.updateHash();
       ctrl.render();
     },

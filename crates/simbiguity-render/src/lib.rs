@@ -108,10 +108,13 @@ pub mod cull;
 pub mod decode;
 pub mod eye;
 pub mod frame;
+#[cfg(feature = "outdoor")]
+mod frame_outdoor;
 pub mod ibl;
 mod ibl_clouds;
 mod ibl_pyramid;
 mod ibl_pyramid_sample;
+mod impostor_bake;
 pub mod interp;
 pub mod look;
 pub mod ltc;

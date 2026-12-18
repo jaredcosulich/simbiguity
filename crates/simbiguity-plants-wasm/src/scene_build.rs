@@ -153,8 +153,9 @@ pub(crate) fn build_full_scene(
     let cfg = wind.grass_field.config();
     scene.grass = Some(GrassLayer {
         mesh: grass_mesh,
-        material: Material::textured(simbiguity_render::Maps::NONE, 0.62, 0.0)
-            .with_transmission_diffuse(0.32),
+        material: Material::textured(simbiguity_render::Maps::NONE, 0.72, 0.0)
+            .with_transmission_diffuse(0.40)
+            .with_sheen([0.09, 0.14, 0.06], 0.76),
         origin_xz: [cfg.origin_xz.x, cfg.origin_xz.y],
         span_xz: [cfg.span_xz.x, cfg.span_xz.y],
         max_bend: 0.92,
@@ -186,7 +187,10 @@ pub(crate) fn ground_material(day_of_year: f64) -> Material {
 
 pub(crate) fn leaf_material(plant: &Plant) -> Material {
     let td = plant.leaf_optics().transmission_diffuse.clamp(0.28, 0.68);
-    Material::textured(simbiguity_render::Maps::NONE, 0.56, 0.0).with_transmission_diffuse(td)
+    Material::textured(simbiguity_render::Maps::NONE, 0.56, 0.0)
+        .with_double_sided(true)
+        .with_transmission_diffuse(td)
+        .with_sheen([0.24, 0.32, 0.16], 0.55)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -300,10 +304,10 @@ pub(crate) fn apply_lighting_and_sky(
     let elev = sun_elevation_deg.clamp(5.0, 85.0);
     let low = ((28.0 - elev) / 22.0).clamp(0.0, 1.0) as f32;
     let stormy = ((wind_speed_m_s - 14.0) / 14.0).clamp(0.0, 1.0) as f32;
-    let sun_color = [1.0, 0.96 - 0.22 * low, 0.90 - 0.44 * low];
+    let sun_color = [1.0, 0.96 - 0.36 * low, 0.90 - 0.64 * low];
     let sun_lux = (52_000.0 + 38_000.0 * ((elev - 8.0) / 55.0).clamp(0.0, 1.0))
         * (1.0 - 0.28 * f64::from(stormy));
-    let clear_sky = [0.46 + 0.18 * low, 0.66 - 0.14 * low, 0.90 - 0.30 * low];
+    let clear_sky = [0.44 + 0.44 * low, 0.66 - 0.14 * low, 0.92 - 0.58 * low];
     let storm_sky = [0.34, 0.40, 0.48];
     let sky_rgb = [
         clear_sky[0] + (storm_sky[0] - clear_sky[0]) * stormy,
@@ -313,6 +317,7 @@ pub(crate) fn apply_lighting_and_sky(
     let ambient_lux = 12_500.0 - 3_500.0 * f64::from(low);
 
     scene.clear = [sky_rgb[0], sky_rgb[1], sky_rgb[2], 1.0];
+    scene.lights.clear();
     scene.set_daylight(&Daylight {
         sun_toward: sun_dir,
         sun_lux,

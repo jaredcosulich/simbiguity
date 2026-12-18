@@ -18,6 +18,7 @@ use crate::assets_compress::{
     build_mip_chain, encode_sbtex_bundle, extract_detail_map, pack_albedo_height,
     pack_surface_nxy_r_ao, GpuFormat,
 };
+use crate::assets_foliage::{apply_foliage_cutout, build_cutout_mip_chain};
 use crate::assets_manifest::{
     calibrate_albedo, calibrate_roughness, render_manifest_json, write_asset_budgets,
     BuiltFileRecord, BuiltMaterialRecord, ScannedAssetSpec, SourceRecord, SCANNED_ASSETS,
@@ -183,11 +184,16 @@ fn build_one_material(
     calibrate_albedo(&mut diff, &spec.calibration);
     calibrate_roughness(&mut rough, &spec.calibration);
 
-    let albedo_height = pack_albedo_height(&diff, &disp, SCANNED_BASE_SIZE);
-    let surface = pack_surface_nxy_r_ao(&nor, &rough, &ao, SCANNED_BASE_SIZE);
+    let mut albedo_height = pack_albedo_height(&diff, &disp, SCANNED_BASE_SIZE);
+    let mut surface = pack_surface_nxy_r_ao(&nor, &rough, &ao, SCANNED_BASE_SIZE);
     let detail = extract_detail_map(&nor, &rough, &ao, SCANNED_DETAIL_SIZE);
 
-    let albedo_mips = build_mip_chain(&albedo_height, true, false);
+    let albedo_mips = if let Some(cutout) = spec.cutout {
+        apply_foliage_cutout(&mut albedo_height, &mut surface, cutout);
+        build_cutout_mip_chain(&albedo_height, 0.45)
+    } else {
+        build_mip_chain(&albedo_height, true, false)
+    };
     let surface_mips = build_mip_chain(&surface, false, true);
     let detail_mips = build_mip_chain(&detail, false, true);
 

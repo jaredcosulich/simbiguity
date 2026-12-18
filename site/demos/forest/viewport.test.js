@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import { createForestController, createGpuSyncer, warmForestPrograms } from "./viewport.js";
 
 describe("warmForestPrograms", () => {
-  // Pre-compiles instanced PBR, instanced depth, and impostor shader programs in order.
-  it("precompiles instanced pbr depth and impostor programs", async () => {
+  // Pre-compiles instanced PBR, instanced depth, impostor, and grass shader programs in order.
+  it("precompiles instanced pbr depth impostor and grass programs", async () => {
     const compiled = [];
     const ids = await warmForestPrograms({ getProgram: (id) => compiled.push(id) });
-    assert.deepEqual(ids, [22, 29, 23]);
+    assert.deepEqual(ids, [22, 29, 23, 24]);
     assert.deepEqual(compiled, ids);
   });
 });

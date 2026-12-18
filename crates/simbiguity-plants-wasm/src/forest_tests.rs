@@ -470,9 +470,159 @@ fn forest_view_3d_methods_round_trip() {
     let forest_clone = Forest::new([60.0, 60.0], 42).expect("forest");
     sc.sync_floor(&forest_clone);
     assert_eq!(sc.texture_version(), tv_before.wrapping_add(1));
+    sc.sync_grass(&forest_clone);
+    assert!(
+        sc.scene
+            .grass
+            .as_ref()
+            .is_some_and(|g| g.transforms.len() > 500),
+        "sync_grass should populate instanced understory grass"
+    );
+
+    view.set_hillside_3d(true);
+    assert!(view.scene_3d().expect("3d scene").hillside());
+    view.set_hillside_3d(false);
+    assert!(!view.scene_3d().expect("3d scene").hillside());
+    let bindings_len = view.write_texture_bindings_3d();
+    assert!(bindings_len > 20);
+    let bindings_bytes = unsafe { core::slice::from_raw_parts(view.text_ptr(), bindings_len) };
+    let bindings_str = core::str::from_utf8(bindings_bytes).expect("valid utf8 bindings json");
+    assert!(bindings_str.contains("\"foliage\"") && bindings_str.contains("\"bark\""));
 
     assert!(view.encode_3d(640, 400) >= 100);
     assert!(view.pick_ground_3d(0.0, 0.0));
     assert!((0.0..=60.0).contains(&view.last_pick_x()));
     assert!((0.0..=60.0).contains(&view.last_pick_z()));
+}
+
+/// Verifies hillside terrain geometry, botanical leaf-card & wood-skeleton
+/// archetypes, packed foliage/bark fallback textures, understory grass layers,
+/// seasonal autumn mosaic tints, hillside ray picking, and the new C ABI exports.
+#[test]
+fn forest_foliage_hillside_grass_and_abi_exports() {
+    use crate::forest_abi_3d::{plants_forest_set_hillside, plants_forest_texture_bindings};
+    use crate::forest_foliage_meshes::build_species_archetype;
+    use crate::forest_foliage_tex::build_foliage_packed_textures;
+    use crate::forest_grass::{build_forest_grass_layer, init_grass_wind_bend};
+    use crate::forest_sync::compute_crown_tint;
+    use crate::forest_terrain::{build_forest_floor_grid, build_surround_grid, hillside_height};
+    use crate::forest_textures::build_bark_packed_textures;
+
+    // 1. Hillside terrain elevation rises smoothly and builds contoured meshes.
+    let ext = [60.0, 60.0];
+    let h_valley = hillside_height(30.0, 58.0, ext);
+    let h_ridge = hillside_height(30.0, 2.0, ext);
+    assert!(
+        h_ridge > h_valley + 5.0,
+        "ridge {h_ridge} > valley {h_valley}"
+    );
+    let flat_floor = build_forest_floor_grid(60.0, 60.0, 16, false);
+    let hill_floor = build_forest_floor_grid(60.0, 60.0, 16, true);
+    assert!(hill_floor.vertices.len() > flat_floor.vertices.len());
+    let hill_surround = build_surround_grid(60.0, 60.0, 120.0, true);
+    assert!(hill_surround.indices.len() > 6);
+
+    // 2. Leaf-card crowns & wood skeletons span exact y in [0, 1].
+    let ((leaf0, leaf1), (wood0, wood1)) =
+        build_species_archetype(SpeciesKind::Oak, 303, 0.48, false);
+    assert!(leaf0.indices.len() > leaf1.indices.len());
+    assert!(wood0.indices.len() >= wood1.indices.len());
+    let b0 = leaf0.bounds();
+    assert!(b0.min.y.abs() < 1e-4 && (b0.max.y - 1.0).abs() < 1e-4);
+
+    // 3. Packed foliage (broadleaf + conifer) & bark textures carry valid alpha/normals.
+    for conifer in [false, true] {
+        let (alb, surf, det) = build_foliage_packed_textures(48, conifer);
+        assert_eq!((alb.width, alb.height), (48, 48));
+        assert!(alb.srgb && !surf.srgb && !det.srgb);
+        let opaque = alb.pixels.chunks_exact(4).filter(|p| p[3] >= 128).count();
+        let transparent = alb.pixels.chunks_exact(4).filter(|p| p[3] < 64).count();
+        assert!(opaque > 100 && transparent > 100);
+    }
+    let (bark_alb, bark_surf, _) = build_bark_packed_textures(32);
+    assert_eq!(bark_alb.pixels.len(), 32 * 32 * 4);
+    assert_eq!(bark_surf.pixels.len(), 32 * 32 * 4);
+
+    // 4. Grass wind-bend + layered placement across seasons & hillside.
+    let bend = init_grass_wind_bend(ext, (8, 8));
+    assert_eq!(bend.len(), 64);
+    let mut view = ForestView::new(ForestPreset::StormGap, 42).expect("view");
+    view.set_year(221);
+    let grass_mesh = simbiguity_render::MeshId(0);
+    let grass_summer =
+        build_forest_grass_layer(&view.forest, grass_mesh, ext, false, 185.0, (8, 8), &bend);
+    let grass_hill_autumn =
+        build_forest_grass_layer(&view.forest, grass_mesh, ext, true, 288.0, (8, 8), &bend);
+    assert!(grass_summer.transforms.len() > 500);
+    assert!(grass_hill_autumn
+        .transforms
+        .iter()
+        .any(|t| t.translation.y > 2.0));
+
+    // 5. Seasonal crown mosaic produces distinct autumn vs summer vs bare tints.
+    let bark = [0.4f32, 0.3, 0.2, 1.0];
+    let bare = compute_crown_tint(
+        SpeciesKind::Maple,
+        true,
+        true,
+        false,
+        bark,
+        5.0,
+        0.5,
+        0.2,
+        0.8,
+        0.6,
+        0.7,
+    );
+    assert_eq!(bare, bark);
+    let maple_autumn = compute_crown_tint(
+        SpeciesKind::Maple,
+        false,
+        true,
+        false,
+        bark,
+        10.0,
+        0.8,
+        0.4,
+        0.9,
+        0.85,
+        0.7,
+    );
+    let maple_summer = compute_crown_tint(
+        SpeciesKind::Maple,
+        false,
+        false,
+        false,
+        bark,
+        10.0,
+        0.8,
+        0.0,
+        0.9,
+        0.85,
+        0.7,
+    );
+    assert!(maple_autumn[0] > maple_summer[0] && maple_autumn[0] > maple_autumn[1]);
+
+    // 6. ForestScene::set_hillside + texture_bindings_json + C ABI exports.
+    let sc = view.ensure_scene_3d();
+    assert!(!sc.hillside());
+    let mv0 = sc.mesh_version();
+    sc.set_hillside(true);
+    assert!(sc.hillside());
+    assert_eq!(sc.mesh_version(), mv0.wrapping_add(1));
+    assert!(sc.terrain_y(30.0, 2.0) > 5.0);
+    let bindings_json = sc.texture_bindings_json();
+    assert!(bindings_json.contains("\"foliage\""));
+    assert!(bindings_json.contains("\"conifer\""));
+    assert!(bindings_json.contains("\"bark\""));
+    assert!(view.encode_3d(320, 200) > 100);
+    assert!(view.pick_ground_3d(0.0, 0.0));
+
+    let h = plants_forest_new(0, 42);
+    assert!(h > 0);
+    assert_eq!(plants_forest_set_hillside(h, 1), OK);
+    assert_eq!(plants_forest_set_hillside(h, 0), OK);
+    let blen = plants_forest_texture_bindings(h);
+    assert!(blen > 20);
+    assert_eq!(plants_forest_free(h), OK);
 }

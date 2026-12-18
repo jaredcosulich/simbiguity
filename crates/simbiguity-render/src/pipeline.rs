@@ -25,14 +25,14 @@
 use crate::bloom::{half, LEVELS};
 use crate::camera::PhysicalCamera;
 use crate::clouds::CloudFrame;
-use crate::commands::{Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform};
+use crate::commands::{Blend, CommandBuffer, Cull, Program, TargetFormat, Uniform};
 use crate::taa::{TaaFrame, HISTORY_TARGETS};
 use crate::tonemap::GradingPreset;
 
 /// The target the scene is drawn into.
 pub const SCENE_TARGET: u32 = 0;
 
-/// The scene target's depth image, as a [`Command::BindTexture`] attachment.
+/// The scene target's depth image, as a [`crate::commands::Command::BindTexture`] attachment.
 pub const DEPTH_ATTACHMENT: u32 = 2;
 
 /// The half-resolution target [`Program::Air`] writes: in-scattered light
@@ -643,7 +643,7 @@ impl HdrPipeline {
         // Point drawing at THICKNESS_TARGET for the back-face depth pre-pass.
         out.push_op1(16, THICKNESS_TARGET);
         out.push_op2(2, w, h);
-        out.push(&Command::Clear([0.0, 0.0, 0.0, 0.0]));
+        out.push_op4(1, 0, 0, 0, 0);
         out.push_op2(11, 1, 1);
         out.push_op1(25, Cull::Front as u32);
     }
@@ -675,7 +675,7 @@ impl HdrPipeline {
         out.push_op4(15, THICKNESS_TARGET, w, h, TargetFormat::Scene as u32);
         out.push_op1(16, THICKNESS_TARGET);
         out.push_op2(2, w, h);
-        out.push(&Command::Clear([0.0, 0.0, 0.0, 0.0]));
+        out.push_op4(1, 0, 0, 0, 0);
         out.push_op2(11, 1, 1);
         out.push_op1(10, Blend::Off as u32);
         out.push_op1(25, Cull::Front as u32);
@@ -1136,6 +1136,7 @@ impl HdrPipeline {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::commands::Command;
     use alloc::vec::Vec;
 
     fn commands(f: impl FnOnce(&mut CommandBuffer)) -> Vec<Command> {

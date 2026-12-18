@@ -91,8 +91,9 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the one hundred and twenty slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 120);
+  it("lists the one hundred and twenty one slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 121);
+    assert.equal(UNIFORMS[120], "u_foliage");
     assert.equal(UNIFORMS[102], "u_surfaceDetail");
     assert.equal(UNIFORMS[116], "u_weatherSurface");
     assert.equal(UNIFORMS[117], "u_weatherSnow");
@@ -1343,6 +1344,18 @@ describe("WebGL2Executor face culling", () => {
       assert.equal(compiled, fmtExec.programs[21]);
       assert.equal(await fmtExec.ensureProgramAsync(21), compiled);
       await assert.rejects(() => compileProgramAsync(fmtExec, PROGRAMS, 999), CommandBufferError);
+
+      // executePaced snapshots transferable Uint32Array words so ping-pong recycling
+      // cannot detach buffers backing UploadGrass (opcode 32) across async pass yields.
+      const grassWords = words([
+        head(32, 3), 1, 1, 0xff008080,
+      ]);
+      const pacedGrassPromise = fmtExec.executePaced(grassWords);
+      // Simulate worker ping-pong transfer detaching caller's ArrayBuffer mid-frame.
+      structuredClone(grassWords.buffer, { transfer: [grassWords.buffer] });
+      assert.equal(grassWords.buffer.byteLength, 0);
+      assert.equal(await pacedGrassPromise, true);
+      assert.equal(await fmtExec.executePaced(grassWords), false);
     } finally {
       global.fetch = originalFetch;
     }

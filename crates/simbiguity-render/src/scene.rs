@@ -8,7 +8,7 @@ use simbiguity_math::{Mat4, Quat, Vec3};
 use crate::clipmap::{build_center_mesh, build_ring_mesh, Clipmap, ClipmapConfig, Terrain};
 use crate::clouds::CloudLayer;
 use crate::commands::{
-    Blend, Command, CommandBuffer, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE,
+    Blend, CommandBuffer, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE, SCREEN,
 };
 use crate::ibl::SkyIbl;
 pub use crate::interp::StepTransforms;
@@ -159,6 +159,12 @@ pub struct Material {
     /// dust/grime, and rain streaks on glass). Off by default.
     #[cfg(feature = "surface-weather")]
     pub weather: MaterialWeather,
+    /// Alpha-cutout threshold (`0.0` = disabled; e.g. `0.45` discards fragments
+    /// whose `albedo.a < alpha_cutoff` in both PBR and shadow depth passes).
+    pub alpha_cutoff: f32,
+    /// `true` for thin two-sided sheets (leaf cards, petals) drawn without
+    /// back-face culling and shaded with front-facing flipped normals.
+    pub double_sided: bool,
 }
 
 /// Measured subsurface scattering parameters for translucent dielectrics
@@ -441,6 +447,8 @@ impl Material {
             snow: [0.0; 4],
             #[cfg(feature = "surface-weather")]
             weather: MaterialWeather::NONE,
+            alpha_cutoff: 0.0,
+            double_sided: false,
         }
     }
 
@@ -922,6 +930,24 @@ impl Material {
         self
     }
 
+    /// The same material with alpha-cutout discard threshold `cutoff`
+    /// (`0.0` = disabled; typical foliage card threshold `0.45`).
+    pub fn with_alpha_cutoff(mut self, cutoff: f32) -> Material {
+        self.alpha_cutoff = if cutoff.is_finite() {
+            cutoff.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        self
+    }
+
+    /// The same material with two-sided foliage rendering enabled (`Cull::Off`
+    /// and flipped normals for back faces).
+    pub const fn with_double_sided(mut self, double_sided: bool) -> Material {
+        self.double_sided = double_sided;
+        self
+    }
+
     /// `true` when this material uses subsurface scattering (screen-space
     /// Burley diffusion live, volumetric random walk in path tracing).
     pub fn has_subsurface(&self) -> bool {
@@ -1060,7 +1086,7 @@ impl Default for InstanceTransform {
 
 impl InstanceTransform {
     /// Packs this transform relative to `floating_origin` into three 4-float
-    /// rows for [`Command::DrawInstancedTransforms`]:
+    /// rows for [`crate::commands::Command::DrawInstancedTransforms`]:
     /// `[tx, ty, tz, scale]`, `[qx, qy, qz, qw]`, `[r, g, b, a]`.
     pub fn pack(&self, floating_origin: Vec3) -> [f32; INSTANCE_TRANSFORM_STRIDE] {
         let rel = self.translation - floating_origin;
@@ -1114,14 +1140,20 @@ impl InstanceTransform {
 /// billboards sampling the matching octahedral cell.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Impostor {
-    /// Uploaded RGBA8 octahedral atlas texture (RGB shaded albedo, A coverage).
+    /// Uploaded RGBA8 octahedral atlas texture (RGB unlit/shaded albedo, A coverage).
     pub atlas: TextureId,
+    /// Optional linear RGBA8 octahedral normal + depth atlas (`RGB = object-space
+    /// normal * 0.5 + 0.5`, `A = normalized view-axis depth in [0, 1]`).
+    pub normal_depth_atlas: Option<TextureId>,
     /// Uploaded unit quad mesh (`[-1, 1]²` in XY) drawn per impostor instance.
     pub quad_mesh: MeshId,
     /// Number of octahedral cells per side of the atlas (e.g. `8`).
     pub grid: u32,
     /// Bounding sphere radius of the source mesh at scale `1.0`, metres.
     pub radius: f64,
+    /// Local-space Y offset of the mesh bounding center (e.g. `0.5` for unit
+    /// `y ∈ [0, 1]` tree crowns; `0.0` for centered meshes).
+    pub center_y_offset: f64,
     /// Switch from mesh LODs to the impostor below this many screen pixels.
     pub below_pixels: f64,
 }
@@ -1180,27 +1212,25 @@ impl Impostor {
         let r = ((bounds.max - bounds.min).length() * 0.5).max(1e-3);
         let proj = crate::camera::orthographic_projection(-r, r, -r, r, 0.01, 4.0 * r);
 
-        out.push(&Command::CreateTarget {
-            id: target_id,
-            width: atlas_px,
-            height: atlas_px,
-            format: TargetFormat::Color,
-        });
-        out.push(&Command::BindTarget(Some(target_id)));
-        out.push(&Command::Viewport(atlas_px, atlas_px));
-        out.push(&Command::Clear([0.0, 0.0, 0.0, 0.0]));
-        out.push(&Command::SetDepth {
-            test: true,
-            write: true,
-        });
-        out.push(&Command::SetBlend(Blend::Off));
-        out.push(&Command::SetProgram(Program::Lit));
-        out.push(&Command::SetUniformVec4(
+        out.push_op4(
+            15,
+            target_id,
+            atlas_px,
+            atlas_px,
+            TargetFormat::Color as u32,
+        );
+        out.push_op1(16, target_id);
+        out.push_op2(2, atlas_px, atlas_px);
+        out.push_op4(1, 0, 0, 0, 0);
+        out.push_op2(11, 1, 1);
+        out.push_op1(10, Blend::Off as u32);
+        out.push_op1(3, Program::Lit as u32);
+        out.push_vec4(
             Uniform::Color,
             [material.color[0], material.color[1], material.color[2], 1.0],
-        ));
-        out.push(&Command::SetUniformF32(Uniform::Emissive, 0.0));
-        out.push(&Command::BindMesh(mesh_id.0));
+        );
+        out.push_f32(Uniform::Emissive, 0.0);
+        out.push_op1(7, mesh_id.0);
 
         for j in 0..g {
             for i in 0..g {
@@ -1230,21 +1260,18 @@ impl Impostor {
                 for (o, v) in vp32.iter_mut().zip(tiled_vp.m.iter()) {
                     *o = *v as f32;
                 }
-                out.push(&Command::SetUniformMat4(Uniform::ViewProj, vp32));
-                out.push(&Command::SetUniformMat4(
+                out.push_mat4(Uniform::ViewProj, vp32);
+                out.push_mat4(
                     Uniform::Model,
                     [
                         1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0,
                         1.0,
                     ],
-                ));
-                out.push(&Command::DrawIndexed {
-                    count: index_count,
-                    first: 0,
-                });
+                );
+                out.push_op2(8, index_count, 0);
             }
         }
-        out.push(&Command::BindTarget(None));
+        out.push_op1(16, SCREEN);
     }
 
     /// Bakes an RGBA8 octahedral atlas texture of `mesh` on the CPU using
@@ -1355,6 +1382,23 @@ impl Impostor {
             pixels,
             srgb: true,
         }
+    }
+
+    /// Bakes a paired `(albedo_atlas, normal_depth_atlas)` octahedral impostor
+    /// for `mesh` (with optional alpha-tested `albedo_tex`), storing unlit sRGB
+    /// reflectance + cutout alpha in `albedo_atlas` and linear object-space
+    /// normals (`RGB`) + normalized view-axis depth (`A`) in `normal_depth_atlas`.
+    ///
+    /// Edge pixels are dilated 1 px into transparent neighbours inside each cell
+    /// so bilinear filtering never bleeds dark halos or invalid normals.
+    pub fn bake_octahedral_atlases(
+        mesh: &Mesh,
+        material: &Material,
+        albedo_tex: Option<&Texture>,
+        grid: u32,
+        cell_size: u32,
+    ) -> (Texture, Texture) {
+        crate::impostor_bake::bake_octahedral_atlases(mesh, material, albedo_tex, grid, cell_size)
     }
 }
 
@@ -2392,6 +2436,7 @@ impl Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::commands::Command;
 
     /// Two pickable unit boxes on the Z axis, tags 1 near the viewer and 2 far.
     fn two_boxes() -> Scene {
@@ -2923,9 +2968,11 @@ mod tests {
             }],
             impostor: Some(Impostor {
                 atlas: TextureId(0),
+                normal_depth_atlas: None,
                 quad_mesh: MeshId(2),
                 grid: 4,
                 radius: 1.0,
+                center_y_offset: 0.0,
                 below_pixels: 8.0,
             }),
             casts_shadow: false,

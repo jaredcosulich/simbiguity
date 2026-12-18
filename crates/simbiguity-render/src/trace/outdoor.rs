@@ -31,6 +31,7 @@ pub(super) struct TraceBuilder<'a> {
     pub materials: &'a mut Vec<TraceMaterial>,
     pub casts_shadow: &'a mut Vec<bool>,
     pub alpha_cutoffs: &'a mut Vec<f32>,
+    pub transmission_diffuse: &'a mut Vec<f32>,
     pub needs_lut: &'a mut bool,
 }
 
@@ -59,6 +60,7 @@ impl TraceBuilder<'_> {
         });
         self.casts_shadow.push(casts_shadow);
         self.alpha_cutoffs.push(alpha_cutoff);
+        self.transmission_diffuse.push(mat.transmission_diffuse);
         idx
     }
 
@@ -329,7 +331,15 @@ fn append_instance_sets(
         };
 
         let alpha_cutoff = if use_impostor_quad {
-            FOLIAGE_ALPHA_CUTOFF
+            if set.material.alpha_cutoff > 0.0 {
+                set.material.alpha_cutoff
+            } else {
+                FOLIAGE_ALPHA_CUTOFF
+            }
+        } else if set.material.alpha_cutoff > 0.0 {
+            set.material.alpha_cutoff
+        } else if set.material.maps.packed_surface {
+            0.0
         } else {
             detect_alpha_cutoff(&scene.textures, alpha_tex_id)
         };

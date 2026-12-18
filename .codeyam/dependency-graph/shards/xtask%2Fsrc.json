@@ -70,6 +70,8 @@
         "xtask/src/assets_compress.rs::extract_detail_map",
         "xtask/src/assets_compress.rs::pack_albedo_height",
         "xtask/src/assets_compress.rs::pack_surface_nxy_r_ao",
+        "xtask/src/assets_foliage.rs::apply_foliage_cutout",
+        "xtask/src/assets_foliage.rs::build_cutout_mip_chain",
         "xtask/src/assets_manifest.rs::BuiltFileRecord",
         "xtask/src/assets_manifest.rs::BuiltMaterialRecord",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec",
@@ -748,7 +750,8 @@
         "xtask/src/assets_compress.rs::extract_detail_map",
         "xtask/src/assets_compress.rs::pack_albedo_height",
         "xtask/src/assets_compress.rs::pack_surface_nxy_r_ao",
-        "xtask/src/assets_compress_tests.rs::pack_resize_detail_and_mip_chain_preserve_layout"
+        "xtask/src/assets_compress_tests.rs::pack_resize_detail_and_mip_chain_preserve_layout",
+        "xtask/src/assets_foliage.rs::build_cutout_mip_chain"
       ],
       "imports": [
         "crates/simbiguity-texture/src/image.rs::Image",
@@ -869,11 +872,37 @@
         "try_into"
       ]
     },
+    "xtask/src/assets_compress_tests.rs::foliage_cutout_dilation_and_coverage_preserving_mips": {
+      "filePath": "xtask/src/assets_compress_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-texture/src/image.rs::Image",
+        "xtask/src/assets_compress_tests.rs::gradient_image",
+        "xtask/src/assets_foliage.rs::CutoutKind",
+        "xtask/src/assets_foliage.rs::apply_foliage_cutout",
+        "xtask/src/assets_foliage.rs::build_cutout_mip_chain",
+        "xtask/src/assets_foliage.rs::eval_cutout_sample"
+      ],
+      "name": "foliage_cutout_dilation_and_coverage_preserving_mips",
+      "namedMethods": [
+        "abs",
+        "all",
+        "chunks_exact",
+        "contains",
+        "count",
+        "filter",
+        "from",
+        "is_finite",
+        "len",
+        "pixels"
+      ]
+    },
     "xtask/src/assets_compress_tests.rs::gradient_image": {
       "filePath": "xtask/src/assets_compress_tests.rs",
       "importedBy": [
         "xtask/src/assets_compress_tests.rs::assets_calibration_manifest_and_check_command_succeed",
         "xtask/src/assets_compress_tests.rs::bc3_etc2_astc_compress_block_counts_and_headers",
+        "xtask/src/assets_compress_tests.rs::foliage_cutout_dilation_and_coverage_preserving_mips",
         "xtask/src/assets_compress_tests.rs::pack_resize_detail_and_mip_chain_preserve_layout",
         "xtask/src/assets_compress_tests.rs::sbtex_bundle_orders_coarse_to_fine_with_compact_prefix"
       ],
@@ -1194,6 +1223,193 @@
         "from"
       ]
     },
+    "xtask/src/assets_foliage.rs::CutoutKind": {
+      "filePath": "xtask/src/assets_foliage.rs",
+      "importedBy": [
+        "xtask/src/assets_compress_tests.rs::foliage_cutout_dilation_and_coverage_preserving_mips",
+        "xtask/src/assets_foliage.rs::apply_foliage_cutout",
+        "xtask/src/assets_foliage.rs::eval_cutout_sample",
+        "xtask/src/assets_manifest.rs::SCANNED_ASSETS",
+        "xtask/src/assets_manifest.rs::ScannedAssetSpec",
+        "xtask/src/assets_manifest.rs::ScannedAssetSpec::cutout"
+      ],
+      "imports": [
+        "xtask/src/assets_foliage.rs::CutoutKind::Broadleaf",
+        "xtask/src/assets_foliage.rs::CutoutKind::Conifer"
+      ],
+      "name": "CutoutKind"
+    },
+    "xtask/src/assets_foliage.rs::CutoutKind::Broadleaf": {
+      "filePath": "xtask/src/assets_foliage.rs",
+      "importedBy": [
+        "xtask/src/assets_foliage.rs::CutoutKind",
+        "xtask/src/assets_foliage.rs::eval_cutout_sample"
+      ],
+      "imports": [],
+      "name": "CutoutKind::Broadleaf"
+    },
+    "xtask/src/assets_foliage.rs::CutoutKind::Conifer": {
+      "filePath": "xtask/src/assets_foliage.rs",
+      "importedBy": [
+        "xtask/src/assets_foliage.rs::CutoutKind",
+        "xtask/src/assets_foliage.rs::eval_cutout_sample"
+      ],
+      "imports": [],
+      "name": "CutoutKind::Conifer"
+    },
+    "xtask/src/assets_foliage.rs::LEAVES": {
+      "filePath": "xtask/src/assets_foliage.rs",
+      "importedBy": [
+        "xtask/src/assets_foliage.rs::eval_broadleaf_sprig"
+      ],
+      "imports": [],
+      "name": "LEAVES"
+    },
+    "xtask/src/assets_foliage.rs::SHOOTS": {
+      "filePath": "xtask/src/assets_foliage.rs",
+      "importedBy": [
+        "xtask/src/assets_foliage.rs::eval_conifer_bough"
+      ],
+      "imports": [],
+      "name": "SHOOTS"
+    },
+    "xtask/src/assets_foliage.rs::alpha_coverage": {
+      "filePath": "xtask/src/assets_foliage.rs",
+      "importedBy": [
+        "xtask/src/assets_foliage.rs::build_cutout_mip_chain"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/image.rs::Image"
+      ],
+      "name": "alpha_coverage",
+      "namedMethods": [
+        "chunks_exact",
+        "count",
+        "filter",
+        "from"
+      ]
+    },
+    "xtask/src/assets_foliage.rs::apply_foliage_cutout": {
+      "filePath": "xtask/src/assets_foliage.rs",
+      "importedBy": [
+        "xtask/src/assets.rs::build_one_material",
+        "xtask/src/assets_compress_tests.rs::foliage_cutout_dilation_and_coverage_preserving_mips"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/image.rs::Image",
+        "xtask/src/assets_foliage.rs::CutoutKind",
+        "xtask/src/assets_foliage.rs::dilate_transparent_rgb",
+        "xtask/src/assets_foliage.rs::eval_cutout_sample"
+      ],
+      "name": "apply_foliage_cutout",
+      "namedMethods": [
+        "clamp",
+        "from",
+        "get",
+        "max",
+        "set"
+      ]
+    },
+    "xtask/src/assets_foliage.rs::build_cutout_mip_chain": {
+      "filePath": "xtask/src/assets_foliage.rs",
+      "importedBy": [
+        "xtask/src/assets.rs::build_one_material",
+        "xtask/src/assets_compress_tests.rs::foliage_cutout_dilation_and_coverage_preserving_mips"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/image.rs::Image",
+        "xtask/src/assets_compress.rs::resize_image",
+        "xtask/src/assets_foliage.rs::alpha_coverage"
+      ],
+      "name": "build_cutout_mip_chain",
+      "namedMethods": [
+        "chunks_exact_mut",
+        "clamp",
+        "clone",
+        "from",
+        "last",
+        "max",
+        "push"
+      ]
+    },
+    "xtask/src/assets_foliage.rs::dilate_transparent_rgb": {
+      "filePath": "xtask/src/assets_foliage.rs",
+      "importedBy": [
+        "xtask/src/assets_foliage.rs::apply_foliage_cutout"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/image.rs::Image"
+      ],
+      "name": "dilate_transparent_rgb",
+      "namedMethods": [
+        "checked_div",
+        "clone",
+        "collect",
+        "copy_from_slice",
+        "from",
+        "iter",
+        "map",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/assets_foliage.rs::eval_broadleaf_sprig": {
+      "filePath": "xtask/src/assets_foliage.rs",
+      "importedBy": [
+        "xtask/src/assets_foliage.rs::eval_cutout_sample"
+      ],
+      "imports": [
+        "xtask/src/assets_foliage.rs::LEAVES"
+      ],
+      "name": "eval_broadleaf_sprig",
+      "namedMethods": [
+        "abs",
+        "clamp",
+        "contains",
+        "cos",
+        "enumerate",
+        "exp",
+        "iter",
+        "max",
+        "powf",
+        "signum",
+        "sin",
+        "sin_cos"
+      ]
+    },
+    "xtask/src/assets_foliage.rs::eval_conifer_bough": {
+      "filePath": "xtask/src/assets_foliage.rs",
+      "importedBy": [
+        "xtask/src/assets_foliage.rs::eval_cutout_sample"
+      ],
+      "imports": [
+        "xtask/src/assets_foliage.rs::SHOOTS"
+      ],
+      "name": "eval_conifer_bough",
+      "namedMethods": [
+        "abs",
+        "clamp",
+        "enumerate",
+        "iter",
+        "max",
+        "sin_cos",
+        "sqrt"
+      ]
+    },
+    "xtask/src/assets_foliage.rs::eval_cutout_sample": {
+      "filePath": "xtask/src/assets_foliage.rs",
+      "importedBy": [
+        "xtask/src/assets_compress_tests.rs::foliage_cutout_dilation_and_coverage_preserving_mips",
+        "xtask/src/assets_foliage.rs::apply_foliage_cutout"
+      ],
+      "imports": [
+        "xtask/src/assets_foliage.rs::CutoutKind",
+        "xtask/src/assets_foliage.rs::CutoutKind::Broadleaf",
+        "xtask/src/assets_foliage.rs::CutoutKind::Conifer",
+        "xtask/src/assets_foliage.rs::eval_broadleaf_sprig",
+        "xtask/src/assets_foliage.rs::eval_conifer_bough"
+      ],
+      "name": "eval_cutout_sample"
+    },
     "xtask/src/assets_manifest.rs::BuiltFileRecord": {
       "filePath": "xtask/src/assets_manifest.rs",
       "importedBy": [
@@ -1428,6 +1644,7 @@
         "xtask/src/assets_compress_tests.rs::scanned_asset_manifest_complete"
       ],
       "imports": [
+        "xtask/src/assets_foliage.rs::CutoutKind",
         "xtask/src/assets_manifest.rs::Calibration",
         "xtask/src/assets_manifest.rs::Calibration::neutralize_hue",
         "xtask/src/assets_manifest.rs::Calibration::rough_remap",
@@ -1437,6 +1654,7 @@
         "xtask/src/assets_manifest.rs::ScannedAssetSpec",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::calibration",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::catalog_materials",
+        "xtask/src/assets_manifest.rs::ScannedAssetSpec::cutout",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::id",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::source_id",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::tile_metres"
@@ -1452,9 +1670,11 @@
         "xtask/src/assets_manifest.rs::SCANNED_ASSETS"
       ],
       "imports": [
+        "xtask/src/assets_foliage.rs::CutoutKind",
         "xtask/src/assets_manifest.rs::Calibration",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::calibration",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::catalog_materials",
+        "xtask/src/assets_manifest.rs::ScannedAssetSpec::cutout",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::id",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::source_id",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::tile_metres"
@@ -1481,6 +1701,17 @@
       ],
       "imports": [],
       "name": "ScannedAssetSpec::catalog_materials"
+    },
+    "xtask/src/assets_manifest.rs::ScannedAssetSpec::cutout": {
+      "filePath": "xtask/src/assets_manifest.rs",
+      "importedBy": [
+        "xtask/src/assets_manifest.rs::SCANNED_ASSETS",
+        "xtask/src/assets_manifest.rs::ScannedAssetSpec"
+      ],
+      "imports": [
+        "xtask/src/assets_foliage.rs::CutoutKind"
+      ],
+      "name": "ScannedAssetSpec::cutout"
     },
     "xtask/src/assets_manifest.rs::ScannedAssetSpec::id": {
       "filePath": "xtask/src/assets_manifest.rs",
@@ -4196,6 +4427,7 @@
       "filePath": "xtask/src/coverage.rs",
       "importedBy": [
         "xtask/src/main.rs::main",
+        "xtask/src/main.rs::main",
         "xtask/src/main.rs::main"
       ],
       "imports": [
@@ -4424,7 +4656,6 @@
     "xtask/src/coverage_args.rs::parse_args": {
       "filePath": "xtask/src/coverage_args.rs",
       "importedBy": [
-        "xtask/src/coverage.rs::run",
         "xtask/src/coverage.rs::run"
       ],
       "imports": [
@@ -4533,7 +4764,6 @@
     "xtask/src/coverage_collect.rs::collect_workspace_lcov": {
       "filePath": "xtask/src/coverage_collect.rs",
       "importedBy": [
-        "xtask/src/coverage.rs::run",
         "xtask/src/coverage.rs::run"
       ],
       "imports": [
@@ -15462,6 +15692,7 @@
         "xtask/src/realism_tests.rs::flagship_reference_has_converged",
         "xtask/src/realism_tests.rs::flagship_room_flip_vs_reference",
         "xtask/src/realism_tests.rs::flip_values_unchanged_after_move",
+        "xtask/src/realism_tests.rs::forest_flip_vs_reference",
         "xtask/src/realism_tests.rs::gpu_capture_bridge_validates_inputs_and_errors",
         "xtask/src/realism_tests.rs::house_flip_vs_reference",
         "xtask/src/realism_tests.rs::house_reference_has_converged",
@@ -16655,6 +16886,7 @@
         "xtask/src/realism_demos.rs::evaluate_for_report_with_gpu",
         "xtask/src/realism_tests.rs::clouds_flip_vs_reference",
         "xtask/src/realism_tests.rs::flagship_room_flip_vs_reference",
+        "xtask/src/realism_tests.rs::forest_flip_vs_reference",
         "xtask/src/realism_tests.rs::house_flip_vs_reference",
         "xtask/src/realism_tests.rs::house_side_by_side_and_broken_room_fail_floor",
         "xtask/src/realism_tests.rs::indirect_flip_vs_reference",
@@ -16968,6 +17200,7 @@
         "xtask/src/realism_tests.rs::clouds_flip_vs_reference",
         "xtask/src/realism_tests.rs::extended_realism_floor_metrics_parse_and_enforce_limits",
         "xtask/src/realism_tests.rs::flagship_room_flip_vs_reference",
+        "xtask/src/realism_tests.rs::forest_flip_vs_reference",
         "xtask/src/realism_tests.rs::house_flip_vs_reference",
         "xtask/src/realism_tests.rs::indirect_flip_vs_reference",
         "xtask/src/realism_tests.rs::materials_flip_vs_reference",
@@ -17587,7 +17820,6 @@
       "filePath": "xtask/src/realism_gpu_args.rs",
       "importedBy": [
         "xtask/src/realism.rs::__file_root__",
-        "xtask/src/realism.rs::__file_root__",
         "xtask/src/realism_demos.rs::evaluate_for_report_with_gpu",
         "xtask/src/realism_gpu.rs::capture_demo_gpu",
         "xtask/src/realism_gpu.rs::render_webgpu_reference_image",
@@ -17595,13 +17827,11 @@
         "xtask/src/realism_gpu.rs::score_demo_gpu",
         "xtask/src/realism_gpu_args.rs::parse_gpu_args",
         "xtask/src/realism_reference_cmd.rs::reference_cmd",
-        "xtask/src/realism_reference_cmd.rs::reference_cmd",
         "xtask/src/realism_tests.rs::gpu_capture_bridge_validates_inputs_and_errors",
         "xtask/src/realism_tests.rs::gpu_report_and_floor_gate_populate_temporal_stability",
         "xtask/src/realism_tests.rs::realism_gpu_frame_matches_cpu_model",
         "xtask/src/realism_tests.rs::realism_reference_resolution",
         "xtask/src/realism_tests.rs::realism_reference_samples",
-        "xtask/src/site_report_cmd.rs::site_report",
         "xtask/src/site_report_cmd.rs::site_report",
         "xtask/src/taa_acceptance_tests.rs::taa_still_camera_stability"
       ],
@@ -17627,7 +17857,6 @@
       "importedBy": [
         "xtask/src/realism_gpu_args.rs::GpuCaptureOptions",
         "xtask/src/realism_gpu_args.rs::parse_gpu_args",
-        "xtask/src/site_report_cmd.rs::site_report",
         "xtask/src/site_report_cmd.rs::site_report"
       ],
       "imports": [
@@ -18202,7 +18431,9 @@
     },
     "xtask/src/realism_image.rs::__file_root__": {
       "filePath": "xtask/src/realism_image.rs",
-      "importedBy": [],
+      "importedBy": [
+        "xtask/src/realism_tests.rs::grass_receives_sun_shadow"
+      ],
       "imports": [
         "crates/simbiguity-reference/src/image.rs::RgbImage",
         "crates/simbiguity-reference/src/image.rs::colorize_heatmap"
@@ -19044,6 +19275,52 @@
         "new"
       ]
     },
+    "xtask/src/realism_tests.rs::forest_flip_vs_reference": {
+      "filePath": "xtask/src/realism_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-reference/src/flip.rs::flip",
+        "crates/simbiguity-render/src/camera.rs::Camera",
+        "crates/simbiguity-render/src/camera.rs::Camera::eye",
+        "crates/simbiguity-render/src/pick.rs::__file_root__",
+        "crates/simbiguity-render/src/shadow_pass.rs::ShadowBudget",
+        "crates/simbiguity-render/src/shadow_pass.rs::ShadowBudget::default",
+        "crates/simbiguity-render/src/shadow_pass.rs::allocate_shadow_budget",
+        "xtask/src/realism_builders.rs::build_demo",
+        "xtask/src/realism_demos.rs::score_scene",
+        "xtask/src/realism_floors.rs::parse_floors"
+      ],
+      "name": "forest_flip_vs_reference",
+      "namedMethods": [
+        "allocate_shadow_budget",
+        "alpha_cutoff",
+        "any",
+        "default",
+        "expect",
+        "eye",
+        "flip_mean",
+        "get",
+        "grass",
+        "impostor",
+        "instance_sets",
+        "is_empty",
+        "is_finite",
+        "is_some",
+        "iter",
+        "join",
+        "material",
+        "new",
+        "parent",
+        "pick",
+        "read_to_string",
+        "scene"
+      ]
+    },
     "xtask/src/realism_tests.rs::gauss": {
       "filePath": "xtask/src/realism_tests.rs",
       "importedBy": [
@@ -19127,6 +19404,88 @@
         "temp_dir",
         "to_string_lossy",
         "write"
+      ]
+    },
+    "xtask/src/realism_tests.rs::grass_receives_sun_shadow": {
+      "filePath": "xtask/src/realism_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants-wasm/src/meshes.rs::build_grass_tuft_mesh",
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-reference/src/render.rs::render_live",
+        "crates/simbiguity-reference/src/render/cache.rs::render_reference_cached",
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera",
+        "crates/simbiguity-render/src/commands.rs::Command",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/commands.rs::Program",
+        "crates/simbiguity-render/src/commands.rs::Uniform",
+        "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/frame.rs::encode_frame",
+        "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
+        "crates/simbiguity-render/src/look.rs::Look::apply",
+        "crates/simbiguity-render/src/look.rs::Look::apply_core",
+        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
+        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
+        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
+        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
+        "crates/simbiguity-render/src/look.rs::Look::default",
+        "crates/simbiguity-render/src/look.rs::Look::ev100",
+        "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::governor",
+        "crates/simbiguity-render/src/look.rs::Look::post",
+        "crates/simbiguity-render/src/look.rs::Look::realistic",
+        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
+        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
+        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
+        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
+        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
+        "crates/simbiguity-render/src/look.rs::Look::teaching",
+        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
+        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::GrassLayer",
+        "crates/simbiguity-render/src/scene.rs::InstanceTransform",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Maps",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/shadow.rs::Shadow",
+        "xtask/src/realism_image.rs::__file_root__"
+      ],
+      "name": "grass_receives_sun_shadow",
+      "namedMethods": [
+        "add_mesh",
+        "add_node",
+        "any",
+        "apply_to_scene",
+        "cuboid",
+        "decode",
+        "default",
+        "expect",
+        "from",
+        "from_axis_angle",
+        "iter",
+        "lit",
+        "max",
+        "new",
+        "normalize",
+        "position",
+        "push",
+        "realism_image",
+        "realistic",
+        "textured",
+        "to_radians",
+        "translation",
+        "unwrap",
+        "with_transmission_diffuse",
+        "words"
       ]
     },
     "xtask/src/realism_tests.rs::house_flip_vs_reference": {
@@ -32863,6 +33222,8 @@
         "xtask/src/assets_compress.rs",
         "xtask/src/assets_compress.rs",
         "xtask/src/assets_compress.rs",
+        "xtask/src/assets_foliage.rs",
+        "xtask/src/assets_foliage.rs",
         "xtask/src/assets_manifest.rs",
         "xtask/src/assets_manifest.rs",
         "xtask/src/assets_manifest.rs",
@@ -32932,6 +33293,7 @@
         "xtask/src/assets_compress_tests.rs",
         "xtask/src/assets_compress_tests.rs",
         "xtask/src/assets_etc2.rs",
+        "xtask/src/assets_foliage.rs",
         "xtask/src/main.rs"
       ],
       "imports": [
@@ -32977,6 +33339,10 @@
         "xtask/src/assets_compress.rs",
         "xtask/src/assets_compress.rs",
         "xtask/src/assets_etc2.rs",
+        "xtask/src/assets_foliage.rs",
+        "xtask/src/assets_foliage.rs",
+        "xtask/src/assets_foliage.rs",
+        "xtask/src/assets_foliage.rs",
         "xtask/src/assets_manifest.rs",
         "xtask/src/assets_manifest.rs",
         "xtask/src/assets_manifest.rs",
@@ -32998,6 +33364,25 @@
       "importedBy": [
         "xtask/src/assets_compress.rs",
         "xtask/src/assets_compress_tests.rs",
+        "xtask/src/main.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/image.rs",
+        "xtask/src/assets_compress.rs"
+      ]
+    },
+    "xtask/src/assets_foliage.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/assets.rs",
+        "xtask/src/assets.rs",
+        "xtask/src/assets_compress_tests.rs",
+        "xtask/src/assets_compress_tests.rs",
+        "xtask/src/assets_compress_tests.rs",
+        "xtask/src/assets_compress_tests.rs",
+        "xtask/src/assets_manifest.rs",
         "xtask/src/main.rs"
       ],
       "imports": [
@@ -33031,7 +33416,8 @@
         "xtask/src/main.rs"
       ],
       "imports": [
-        "xtask/src/assets.rs"
+        "xtask/src/assets.rs",
+        "xtask/src/assets_foliage.rs"
       ]
     },
     "xtask/src/bake.rs": {
@@ -33323,9 +33709,12 @@
     "xtask/src/coverage.rs": {
       "declaredBy": [
         "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
@@ -33343,13 +33732,13 @@
     "xtask/src/coverage_args.rs": {
       "declaredBy": [
         "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
         "xtask/src/coverage.rs",
         "xtask/src/coverage.rs",
-        "xtask/src/coverage.rs",
-        "xtask/src/coverage.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
@@ -33358,11 +33747,12 @@
     "xtask/src/coverage_collect.rs": {
       "declaredBy": [
         "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
         "xtask/src/coverage.rs",
-        "xtask/src/coverage.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
@@ -33371,13 +33761,13 @@
     "xtask/src/coverage_per_file.rs": {
       "declaredBy": [
         "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
         "xtask/src/coverage.rs",
         "xtask/src/coverage.rs",
-        "xtask/src/coverage.rs",
-        "xtask/src/coverage.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
@@ -33388,11 +33778,13 @@
     "xtask/src/coverage_report.rs": {
       "declaredBy": [
         "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
         "xtask/src/coverage.rs",
         "xtask/src/coverage_per_file.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
@@ -33886,6 +34278,7 @@
         "xtask/src/assets_compress.rs",
         "xtask/src/assets_compress_tests.rs",
         "xtask/src/assets_etc2.rs",
+        "xtask/src/assets_foliage.rs",
         "xtask/src/assets_manifest.rs",
         "xtask/src/bake.rs",
         "xtask/src/bake_tests.rs",
@@ -34056,6 +34449,7 @@
         "xtask/src/assets_compress.rs",
         "xtask/src/assets_compress_tests.rs",
         "xtask/src/assets_etc2.rs",
+        "xtask/src/assets_foliage.rs",
         "xtask/src/assets_manifest.rs",
         "xtask/src/bake.rs",
         "xtask/src/bake.rs",
@@ -34999,6 +35393,8 @@
       ],
       "importedBy": [
         "xtask/src/main.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
@@ -35012,6 +35408,7 @@
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
+        "xtask/src/site_report_cmd.rs",
         "xtask/src/taa_acceptance_tests.rs"
       ],
       "imports": [
@@ -35053,13 +35450,10 @@
     },
     "xtask/src/realism_gpu_args.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/realism.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
@@ -35070,10 +35464,8 @@
         "xtask/src/realism_gpu.rs",
         "xtask/src/realism_gpu.rs",
         "xtask/src/realism_reference_cmd.rs",
-        "xtask/src/realism_reference_cmd.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
-        "xtask/src/site_report_cmd.rs",
         "xtask/src/site_report_cmd.rs",
         "xtask/src/taa_acceptance_tests.rs"
       ],
@@ -35128,7 +35520,8 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "xtask/src/realism_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-reference/src/image.rs",
@@ -35212,7 +35605,11 @@
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-plants-wasm/src/meshes.rs",
         "crates/simbiguity-reference/src/detail.rs",
         "crates/simbiguity-reference/src/detail.rs",
         "crates/simbiguity-reference/src/detail.rs",
@@ -35231,6 +35628,8 @@
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/render/cache.rs",
         "crates/simbiguity-reference/src/render/cache.rs",
         "crates/simbiguity-reference/src/render/cache.rs",
         "crates/simbiguity-reference/src/render/cache.rs",
@@ -35240,15 +35639,35 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/eye.rs",
         "crates/simbiguity-render/src/eye.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/look.rs",
         "crates/simbiguity-render/src/look.rs",
         "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/pick.rs",
         "crates/simbiguity-render/src/pipeline.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/shadow.rs",
+        "crates/simbiguity-render/src/shadow_pass.rs",
+        "crates/simbiguity-render/src/shadow_pass.rs",
         "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-texture/src/library.rs",
         "xtask/src/main.rs",
@@ -35282,6 +35701,7 @@
         "xtask/src/realism_gpu.rs",
         "xtask/src/realism_gpu_args.rs",
         "xtask/src/realism_gpu_args.rs",
+        "xtask/src/realism_image.rs",
         "xtask/src/realism_reference_cmd.rs",
         "xtask/src/realism_twinkle.rs",
         "xtask/src/realism_twinkle.rs",

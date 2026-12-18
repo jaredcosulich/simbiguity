@@ -16,6 +16,7 @@ import { createForestAdapter } from "./worker-adapter-forest.js";
 import { createGaitsAdapter } from "./worker-adapter-gaits.js";
 import { createQuakesAdapter } from "./worker-adapter-quakes.js";
 import { createSeaAdapter } from "./worker-adapter-sea.js";
+import { WorkerGpuAssetQueue } from "./worker-gpu-queue.js";
 import { TransferPool } from "./worker-protocol.js";
 
 const PKG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "pkg");
@@ -182,5 +183,44 @@ describe("quakes-worker and locomotion-worker proxies", () => {
     pad.free();
     api.terminate();
     assert.ok(calls.some((c) => c[0] === "freePaddock"));
+  });
+
+  // Skips re-uploading fallback textures marked as streamed while still recycling their buffers.
+  it("preserves streamed texture ids in WorkerGpuAssetQueue across version bumps", () => {
+    const recycled = [];
+    const uploaded = [];
+    const queue = new WorkerGpuAssetQueue((entries) => recycled.push(...entries));
+    const exec = { uploadMesh: () => {}, uploadTexture: (id) => uploaded.push(id) };
+
+    queue.enqueue({
+      textureVersion: 1,
+      textures: [
+        { id: 10, width: 2, height: 2, srgb: true, pixels: new Uint8Array(16) },
+        { id: 11, width: 2, height: 2, srgb: false, pixels: new Uint8Array(16) },
+      ],
+    });
+    assert.equal(queue.flush(exec), true);
+    assert.deepEqual(Array.from(queue.uploadedTextureIds), [10, 11]);
+    assert.equal(uploaded.join(","), "10,11");
+
+    queue.markStreamedTextureIds([10]);
+    assert.equal(queue.streamedTextureIds.has(10), true);
+    queue.enqueue({
+      textureVersion: 2,
+      textures: [
+        { id: 10, width: 2, height: 2, srgb: true, pixels: new Uint8Array(16) },
+      ],
+    });
+    assert.equal(queue.flush(exec), false);
+    queue.enqueue({
+      textureVersion: 3,
+      textures: [
+        { id: 10, width: 2, height: 2, srgb: true, pixels: new Uint8Array(16) },
+        { id: 11, width: 2, height: 2, srgb: false, pixels: new Uint8Array(16) },
+      ],
+    });
+    assert.equal(queue.flush(exec), true);
+    assert.equal(uploaded.join(","), "10,11,11");
+    assert.equal(recycled.length, 5);
   });
 });

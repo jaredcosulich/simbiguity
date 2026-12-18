@@ -17,7 +17,7 @@ use simbiguity_math::{float, Vec3};
 
 use crate::brdf::PI;
 use crate::clouds::{CloudLayer, CloudNoiseVolume};
-use crate::commands::{Blend, Command, CommandBuffer, TargetFormat, Uniform};
+use crate::commands::{Blend, CommandBuffer, TargetFormat, Uniform, SCREEN};
 use crate::frame::mat;
 use crate::ibl_pyramid::{fill_uniform_oct_pyramid, prefilter_pyramid_dyn};
 use crate::shadow::{cube_face_view_projection, CUBE_FACES};
@@ -417,29 +417,18 @@ pub fn encode_cube_capture(
     mut draw_face: impl FnMut(usize, &mut CommandBuffer),
 ) {
     let res = size.max(8);
-    out.push(&Command::CreateTarget {
-        id: target_id,
-        width: res,
-        height: res,
-        format: TargetFormat::ShadowCube,
-    });
-    out.push(&Command::SetDepth {
-        test: true,
-        write: true,
-    });
-    out.push(&Command::SetBlend(Blend::Off));
+    out.push_op4(15, target_id, res, res, TargetFormat::ShadowCube as u32);
+    out.push_op2(11, 1, 1);
+    out.push_op1(10, Blend::Off as u32);
     for face in 0..6 {
-        out.push(&Command::BindCubeFace {
-            target: target_id,
-            face: face as u32,
-        });
-        out.push(&Command::Viewport(res, res));
-        out.push(&Command::Clear([0.0, 0.0, 0.0, 1.0]));
+        out.push_op2(19, target_id, face as u32);
+        out.push_op2(2, res, res);
+        out.push_op4(1, 0, 0, 0, 1.0f32.to_bits());
         let vp = cube_face_view_projection(center, face, far);
-        out.push(&Command::SetUniformMat4(Uniform::ViewProj, mat(&vp)));
+        out.push_mat4(Uniform::ViewProj, mat(&vp));
         draw_face(face, out);
     }
-    out.push(&Command::BindTarget(None));
+    out.push_op1(16, SCREEN);
 }
 
 /// Bilinear lookup into 6 cube-map faces in [`CUBE_FACES`] order, using the
@@ -488,6 +477,7 @@ pub fn sample_cube_faces(face_size: u32, faces: &[Vec<[f64; 3]>; 6], dir: Vec3) 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::commands::Command;
     use alloc::vec;
 
     /// Acceptance test (`required`, ≤ 1%): projecting a uniform sky of radiance

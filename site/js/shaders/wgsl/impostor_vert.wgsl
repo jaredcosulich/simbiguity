@@ -13,7 +13,14 @@ struct VsOut {
   @location(1) v_normal: vec3<f32>,
   @location(2) v_uv: vec2<f32>,
   @location(4) v_tint: vec4<f32>,
+  @location(5) v_instRot: vec4<f32>,
+  @location(6) v_viewRadius: vec4<f32>,
 };
+
+fn qrot(q: vec4<f32>, v: vec3<f32>) -> vec3<f32> {
+  let t = 2.0 * cross(q.xyz, v);
+  return v + q.w * t + cross(q.xyz, t);
+}
 
 fn qrot_inv(q: vec4<f32>, v: vec3<f32>) -> vec3<f32> {
   let qv = -q.xyz;
@@ -35,7 +42,8 @@ fn oct_encode_yup(d: vec3<f32>) -> vec2<f32> {
 
 @vertex
 fn vs_main(in: VsIn) -> VsOut {
-  let center = in.a_instPosScale.xyz;
+  let q = normalize(in.a_instRot);
+  let center = in.a_instPosScale.xyz + qrot(q, vec3<f32>(0.0, u.u_impostor.w * in.a_instPosScale.w, 0.0));
   let r = in.a_instPosScale.w * max(u.u_impostor.y, 0.1);
   let to_eye = u.u_eye.xyz - center;
   let dist = max(length(to_eye), 1e-4);
@@ -46,7 +54,6 @@ fn vs_main(in: VsIn) -> VsOut {
   let up = cross(view_dir, right);
 
   let world = center + (right * in.a_position.x + up * in.a_position.y) * r;
-  let q = normalize(in.a_instRot);
   let local_view = normalize(qrot_inv(q, view_dir));
   let oct = oct_encode_yup(local_view);
   let grid = max(u.u_impostor.x, 1.0);
@@ -57,6 +64,8 @@ fn vs_main(in: VsIn) -> VsOut {
   out.v_normal = normalize(view_dir * 0.45 + vec3<f32>(0.0, 0.85, 0.0));
   out.v_uv = (cell + in.a_uv) / grid;
   out.v_tint = in.a_instTint;
+  out.v_instRot = q;
+  out.v_viewRadius = vec4<f32>(view_dir, r);
   out.pos = gl_clip_to_wgpu(u.u_viewProj * vec4<f32>(world, 1.0));
   return out;
 }

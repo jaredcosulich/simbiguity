@@ -49,10 +49,10 @@ fn repo_scanned_assets_manifest_and_budgets_pass() {
         audit.errors
     );
     assert_eq!(
-        audit.disk_files, 15,
-        "expected 5 CC0 materials x 3 GPU formats = 15 .sbtex containers"
+        audit.disk_files, 24,
+        "expected 8 CC0 materials x 3 GPU formats = 24 .sbtex containers"
     );
-    assert_eq!(audit.manifest_files, 15);
+    assert_eq!(audit.manifest_files, 24);
 
     let budget_errs = audit_asset_budgets(&root).expect("audit asset budgets");
     assert!(

@@ -15,6 +15,7 @@ use simbiguity_render::screen_gi::{
 };
 use simbiguity_render::TraceScene;
 
+use super::ao::{sample_back_irradiance, sample_screen_ao, specular_occlusion};
 use super::shade::{resolve_hit_material, shade_live_hit};
 
 /// Computes split-sum indirect specular albedo `(base_spec, spec, coat_fc)` for
@@ -226,7 +227,9 @@ fn sample_indirect_irradiance(
             IndirectSource::Sampled(probes.irradiance_or(scene.ambient_lux, hit.point, n), None)
         } else if let Some(ibl) = &scene.sky_ibl {
             IndirectSource::Sampled(ibl.sh.irradiance(n), None)
-        } else if material.transmission > 0.0 {
+        } else if material.transmission > 0.0
+            || (scene.ambient_lux > 0.0 && material.transmission_diffuse > 0.0)
+        {
             IndirectSource::Sampled([scene.ambient_lux.max(0.0); 3], None)
         } else if scene.ambient_lux > 0.0 {
             IndirectSource::Flat(ambient(material, nv, scene.ambient_lux))
@@ -262,8 +265,10 @@ fn sample_indirect_reflection(
 ) -> [f64; 3] {
     let rough_occ = roughness * roughness * (1.0 - metallic);
     let distant = if let Some(ibl) = &scene.sky_ibl {
-        if ibl.outdoor || scene.probes.is_none() {
+        if (ibl.outdoor || scene.probes.is_none()) && ibl.mip_count > 0 && !ibl.texels.is_empty() {
             ibl.sample_prefiltered(refl_dir, roughness)
+        } else if ibl.outdoor || scene.probes.is_none() {
+            [irrad[0] / PI, irrad[1] / PI, irrad[2] / PI]
         } else {
             let env_irrad = scene.probes.as_ref().map_or(irrad, |p| {
                 p.irradiance_or(scene.ambient_lux, hit.point, refl_dir)
@@ -368,11 +373,41 @@ pub(super) fn shade_indirect_ambient(
         indirect_spec_and_coat(material, trace_scene, f0, roughness, nv);
     let is_baked = scene.baked_light.is_some();
 
+    let td = f64::from(material.transmission_diffuse).clamp(0.0, 1.0);
+    let ao_enabled = allow_screen_gi
+        && scene.screen_gi.ao
+        && scene.screen_gi.ao_radius > 0.0
+        && (scene.probes.is_none() || scene.sky_ibl.as_ref().is_some_and(|i| i.outdoor))
+        && scene.baked_light.is_none();
+    let ao = if ao_enabled {
+        sample_screen_ao(
+            trace_scene,
+            hit.point + hit.geo_normal * (EPSILON * 2.0),
+            n,
+            scene.screen_gi.ao_radius,
+        )
+    } else {
+        1.0
+    };
     let mut diff = [0.0; 3];
     for c in 0..3 {
-        diff[c] =
-            (1.0 - base_spec[c]) * color[c] * (1.0 - metallic) * (1.0 - transmission) * irrad[c]
-                / PI;
+        diff[c] = (1.0 - base_spec[c])
+            * color[c]
+            * (1.0 - metallic)
+            * (1.0 - transmission)
+            * (1.0 - td)
+            * irrad[c]
+            * ao
+            / PI;
+    }
+    if td > 0.0 {
+        let (back_irrad, back_ao) =
+            sample_back_irradiance(scene, trace_scene, hit, irrad, ao_enabled, ao);
+        for c in 0..3 {
+            diff[c] +=
+                color[c] * (1.0 - metallic) * (1.0 - transmission) * td * back_irrad[c] * back_ao
+                    / PI;
+        }
     }
     let sheen = material.sheen_color.map(|c| f64::from(c).clamp(0.0, 1.0));
     let sheen_max = sheen[0].max(sheen[1]).max(sheen[2]);
@@ -414,9 +449,19 @@ pub(super) fn shade_indirect_ambient(
         allow_screen_gi,
     );
 
+    let spec_occ = if ao_enabled {
+        specular_occlusion(nv, ao, roughness)
+    } else {
+        1.0
+    };
+    let foliage_spec_scale = if material.alpha_cutoff > 0.0 || td > 0.0 {
+        0.08 + 0.18 * nv
+    } else {
+        1.0
+    };
     let mut out = [0.0; 3];
     for c in 0..3 {
-        out[c] = diff[c] + spec[c] * reflected[c];
+        out[c] = diff[c] + spec[c] * foliage_spec_scale * spec_occ * reflected[c];
     }
     shade_indirect_transmission(
         scene,

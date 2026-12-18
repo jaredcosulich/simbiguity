@@ -193,18 +193,20 @@ pub fn build_leaf_blade_mesh() -> Mesh {
     Mesh::from_trimesh(&m)
 }
 
-/// Multi-blade tapered grass tuft mesh spanning `y ∈ [0, 1]` from root to tip
-/// for `Program::Grass` (`site/js/shaders/grass.vert`).
+/// Multi-blade slender arching grass tuft mesh spanning `y ∈ [0, 1]` from root
+/// to tip for `Program::Grass` (`site/js/shaders/grass.vert`).
 ///
-/// Three fanned blades with 3 vertical tiers bend smoothly along a quadratic
-/// cantilever curve driven by the per-tile bend texture uploaded from Rust.
+/// Five fanned slender blades with natural heights and outward leans bend smoothly
+/// along a quadratic cantilever curve driven by the per-tile wind bend texture.
 pub fn build_grass_tuft_mesh() -> Mesh {
     let mut m = TriMesh::default();
-    let blade_specs: [(f64, f64, f64, f64, f64); 3] = [
+    let blade_specs: [(f64, f64, f64, f64, f64); 5] = [
         // (offset_x, offset_z, yaw_rad, lean_z, height_frac)
-        (0.00, 0.00, 0.00, 0.14, 1.00),
-        (-0.24, 0.16, 2.094, 0.20, 0.90),
-        (0.24, 0.14, -2.094, 0.18, 0.94),
+        (0.00, 0.00, 0.10, 0.22, 1.00),
+        (-0.14, 0.09, 1.38, 0.30, 0.88),
+        (0.14, 0.08, 2.64, 0.28, 0.93),
+        (-0.09, -0.13, 3.92, 0.34, 0.82),
+        (0.11, -0.11, 5.18, 0.26, 0.90),
     ];
 
     for (ox, oz, yaw, lean, h_scale) in blade_specs {
@@ -228,24 +230,22 @@ pub fn build_grass_tuft_mesh() -> Mesh {
             id
         };
 
-        // Two-segment tapered blade (3 triangles per blade, 9 per tuft) keeps
-        // instanced meadow rendering responsive even in software WebGL while
-        // preserving smooth quadratic wind curvature from root to tip.
-        let w0 = 0.15;
-        let w1 = 0.095;
-        let y1 = 0.52 * h_scale;
+        // Slender tapered wild-grass blade (3 triangles per blade, 15 per tuft).
+        let w0 = 0.048;
+        let w1 = 0.026;
+        let y1 = 0.54 * h_scale;
         let y2 = 1.00 * h_scale;
-        let z1 = lean * 0.35;
+        let z1 = lean * 0.36;
         let z2 = lean;
 
-        let n0 = xnorm(0.0, 0.30, 0.95);
-        let n1 = xnorm(0.0, 0.50, 0.87);
-        let n2 = xnorm(0.0, 0.72, 0.69);
+        let n0 = xnorm(0.0, 0.34, 0.94);
+        let n1 = xnorm(0.0, 0.54, 0.84);
+        let n2 = xnorm(0.0, 0.74, 0.67);
 
         let b0l = push(xform(-w0, 0.0, 0.0), n0, [0.0, 0.0]);
         let b0r = push(xform(w0, 0.0, 0.0), n0, [1.0, 0.0]);
-        let b1l = push(xform(-w1, y1, z1), n1, [0.0, 0.52]);
-        let b1r = push(xform(w1, y1, z1), n1, [1.0, 0.52]);
+        let b1l = push(xform(-w1, y1, z1), n1, [0.0, 0.54]);
+        let b1r = push(xform(w1, y1, z1), n1, [1.0, 0.54]);
         let tip = push(xform(0.0, y2, z2), n2, [0.5, 1.0]);
 
         for [a, b, c] in [[b0l, b0r, b1r], [b0l, b1r, b1l], [b1l, b1r, tip]] {

@@ -55,13 +55,16 @@ export const SEASON_PRESETS = Object.freeze({
 
 export const CAMERA_PRESETS = Object.freeze({
   canopy: Object.freeze({ yaw: 0.66, pitch: 0.42, distance: 72.0, targetY: 14.0 }),
-  floor: Object.freeze({ yaw: 0.45, pitch: -0.26, distance: 10.5, targetY: 4.5 }),
+  floor: Object.freeze({ yaw: 0.48, pitch: 0.14, distance: 15.5, targetY: 2.2 }),
+  backlit: Object.freeze({ yaw: 1.12, pitch: -0.22, distance: 10.5, targetY: 4.0 }),
+  meadow: Object.freeze({ yaw: 0.72, pitch: 0.14, distance: 13.5, targetY: 1.4 }),
+  hillside: Object.freeze({ yaw: 0.26, pitch: 0.34, distance: 84.0, targetY: 16.5 }),
   overview: Object.freeze({ yaw: 0.80, pitch: 0.72, distance: 92.0, targetY: 12.0 }),
 });
 
 export const VALID_PRESETS = Object.freeze(["succession", "storm-gap", "plantation"]);
 export const VALID_TOOLS = Object.freeze(["orbit", "fell", "storm"]);
-export const VALID_CAMS = Object.freeze(["canopy", "floor", "overview"]);
+export const VALID_CAMS = Object.freeze(["canopy", "floor", "backlit", "meadow", "hillside", "overview"]);
 
 /** Estimates seasonal air temperature (°C) from day of year for free slider scrubbing. */
 export function temperatureForDoy(doy) {
@@ -125,7 +128,10 @@ export function stateFromHash(hash) {
   const reqCam = params.get("cam");
   const cam = VALID_CAMS.includes(reqCam) ? reqCam : def.cam;
 
-  return { preset, year, seed, doy, tempC, sunHour, tool, cam };
+  const rawHill = params.get("hillside");
+  const hillside = rawHill === "1" || rawHill === "true" || (rawHill === null && cam === "hillside");
+
+  return { preset, year, seed, doy, tempC, sunHour, tool, cam, hillside };
 }
 
 /** Serializes normalized demo state back to a URL hash string. */
@@ -134,7 +140,9 @@ export function hashFromState(state) {
   p.set("preset", state.preset);
   p.set("year", String(Math.round(state.year)));
   if (state.doy && state.doy !== 185) p.set("doy", String(Math.round(state.doy)));
+  if (state.sunHour && Math.abs(state.sunHour - 16.3) > 0.05) p.set("sun", String(state.sunHour));
   if (state.cam && state.cam !== "canopy") p.set("cam", state.cam);
+  if (state.hillside) p.set("hillside", "1");
   if (state.tool && state.tool !== "orbit") p.set("tool", state.tool);
   if (state.seed !== 42) p.set("seed", String(state.seed));
   return `#${p.toString()}`;

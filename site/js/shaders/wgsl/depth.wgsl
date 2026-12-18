@@ -1,6 +1,9 @@
-// Shadow-map & thickness depth pass (WGSL port of depth.frag).
+// Shadow-map & thickness depth pass with alpha-cutout support (WGSL port of depth.frag).
+@group(1) @binding(0) var t_albedo: texture_2d<f32>;
+
 struct FsIn {
   @location(0) v_world: vec3<f32>,
+  @location(2) v_uv: vec2<f32>,
 };
 
 struct FragOut {
@@ -10,6 +13,12 @@ struct FragOut {
 
 @fragment
 fn fs_main(in: FsIn) -> FragOut {
+  if (u.u_foliage.x > 0.0) {
+    let uv = in.v_uv * u.u_uvScale.xy + u.u_triplanar.xy;
+    if (textureSample(t_albedo, s_linear_repeat, uv).a < u.u_foliage.x) {
+      discard;
+    }
+  }
   let d = select(
     -dot(in.v_world, u.u_shadowLight.xyz),
     length(in.v_world - u.u_shadowLight.xyz),

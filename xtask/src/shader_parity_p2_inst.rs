@@ -187,10 +187,9 @@ pub(crate) fn write_grass_section(out: &mut String) {
         let normal = (n0 * 0.42 + Vec3::Y * 0.58 + tilt)
             .normalize()
             .expect("unit");
-        let ao = 0.68 + (1.14 - 0.68) * t;
-        let wh = 1.0 + 0.45 * gust * t;
+        let wh = 1.0 + 0.35 * gust * t;
         let tint_in = [0.22, 0.48, 0.14];
-        let tint_out = tint_in.map(|c| c * ao * wh);
+        let tint_out = tint_in.map(|c| c * wh);
 
         let _ = write!(out, "{{\"name\":\"{name}\",\"pos\":");
         write_vec3(out, apos);

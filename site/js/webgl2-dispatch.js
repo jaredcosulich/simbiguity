@@ -181,7 +181,9 @@ export function dispatchCommand(exec, passPrograms, c) {
       if (c.id === 15 && exec.skyIbl) bindSkyIblAtlas(gl, exec.skyIbl);
       if (c.id === 18 && exec.cloudDetail) bindCloudDetailAtlas(gl, exec.cloudDetail);
       if (c.id === 15 && exec.reflProbes) bindReflProbesAtlas(gl, exec.reflProbes);
-      if ((c.id === 4 || c.id === 21 || c.id === 22 || c.id === 24 || c.id === 25) && exec.lightLut) {
+      if ((c.id === 23 || c.id === 24) && exec.skyIbl) bindSkyIblAtlas(gl, exec.skyIbl);
+      if ((c.id === 23 || c.id === 24) && exec.reflProbes) bindReflProbesAtlas(gl, exec.reflProbes);
+      if ((c.id === 4 || c.id === 21 || c.id === 22 || c.id === 23 || c.id === 24 || c.id === 25) && exec.lightLut) {
         bindLightLutAtlas(gl, exec.lightLut);
       }
       break;

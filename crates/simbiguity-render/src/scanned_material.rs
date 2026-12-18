@@ -94,6 +94,33 @@ pub fn scanned_set_for(catalog_id: &str) -> Option<ScannedSet> {
             stochastic: 1,
             albedo_tint: [1.0, 1.0, 1.0],
         }),
+        "bark" => Some(ScannedSet {
+            id: "bark",
+            tile_metres: 0.8,
+            detail_scale: 5.0,
+            detail_strength: 0.50,
+            macro_variation: 0.10,
+            stochastic: 0,
+            albedo_tint: [1.0, 1.0, 1.0],
+        }),
+        "foliage" => Some(ScannedSet {
+            id: "foliage",
+            tile_metres: 0.45,
+            detail_scale: 4.0,
+            detail_strength: 0.35,
+            macro_variation: 0.0,
+            stochastic: 0,
+            albedo_tint: [1.0, 1.0, 1.0],
+        }),
+        "conifer" => Some(ScannedSet {
+            id: "conifer",
+            tile_metres: 0.45,
+            detail_scale: 4.0,
+            detail_strength: 0.35,
+            macro_variation: 0.0,
+            stochastic: 0,
+            albedo_tint: [1.0, 1.0, 1.0],
+        }),
         _ => None,
     }
 }

@@ -18,6 +18,7 @@ mod assets_compress;
 #[cfg(test)]
 mod assets_compress_tests;
 mod assets_etc2;
+mod assets_foliage;
 mod assets_manifest;
 mod bake;
 #[cfg(test)]

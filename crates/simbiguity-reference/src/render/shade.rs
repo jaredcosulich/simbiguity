@@ -188,16 +188,35 @@ pub(super) fn resolve_hit_material(
             } else {
                 mat.emissive = (peak * exp / f64::from(albedo_peak)) as f32;
             }
-        } else if !trace_scene
-            .casts_shadow()
-            .get(material_idx)
-            .copied()
-            .unwrap_or(true)
-        {
-            if let Some(grass) = &scene.grass {
-                if grass.material.transmission_diffuse > 0.0 {
-                    mat.transmission_diffuse = grass.material.transmission_diffuse;
+        } else {
+            let td = trace_scene
+                .transmission_diffuse()
+                .get(material_idx)
+                .copied()
+                .unwrap_or(0.0);
+            if td > 0.0 {
+                mat.transmission_diffuse = td;
+            } else if !trace_scene
+                .casts_shadow()
+                .get(material_idx)
+                .copied()
+                .unwrap_or(true)
+            {
+                if let Some(grass) = &scene.grass {
+                    if grass.material.transmission_diffuse > 0.0 {
+                        mat.transmission_diffuse = grass.material.transmission_diffuse;
+                    }
                 }
+            }
+            if trace_scene
+                .alpha_cutoffs()
+                .get(material_idx)
+                .copied()
+                .unwrap_or(0.0)
+                > 0.0
+            {
+                mat.alpha_cutoff = trace_scene.alpha_cutoffs()[material_idx];
+                mat.double_sided = true;
             }
         }
         return mat;
@@ -334,9 +353,15 @@ pub(super) fn shade_direct_lights(
             }
         };
 
-        let sss_back = shade_direct_backlit_sss(light, hit, v, l_dir, color, material);
-        for c in 0..3 {
-            total[c] += sss_back[c];
+        let back_occluded = !material.has_subsurface()
+            && material.transmission_diffuse > 0.0
+            && shadowed_lights.get(light_idx).copied().unwrap_or(false)
+            && trace_scene.occluded(hit.point - hit.geo_normal * EPSILON, l_dir, max_dist);
+        if !back_occluded {
+            let sss_back = shade_direct_backlit_sss(light, hit, v, l_dir, color, material);
+            for c in 0..3 {
+                total[c] += sss_back[c];
+            }
         }
 
         if n.dot(l_dir) <= 0.0 {

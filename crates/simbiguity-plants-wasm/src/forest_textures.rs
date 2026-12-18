@@ -1,12 +1,16 @@
-//! Procedural foliage textures and Beer–Lambert forest-floor light/albedo bakers
-//! for [`crate::forest_scene::ForestScene`].
+//! Procedural furrowed bark textures, shared deterministic noise/sRGB
+//! helpers, and Beer–Lambert forest-floor light/albedo bakers for
+//! [`crate::forest_scene::ForestScene`].
+//!
+//! Botanical leaf-card texture bakers live in [`crate::forest_foliage_tex`].
 
-use std::vec;
 use std::vec::Vec;
 
-use simbiguity_math::{float, Vec3};
+use simbiguity_math::float;
 use simbiguity_plants::Forest;
 use simbiguity_render::Texture;
+
+use crate::forest_foliage_tex::build_neutral_detail_texture;
 
 /// Deterministic integer hash mapped uniformly into `[0, 1)`.
 pub(crate) fn hash_unit(mut x: u32) -> f64 {
@@ -18,18 +22,14 @@ pub(crate) fn hash_unit(mut x: u32) -> f64 {
 }
 
 /// Converts a linear reflectance component in `[0, 1]` to an sRGB `u8` texel.
+#[inline(never)]
 pub(crate) fn linear_to_srgb_u8(v: f64) -> u8 {
-    let c = v.clamp(0.0, 1.0);
-    let s = if c <= 0.003_130_8 {
-        12.92 * c
-    } else {
-        1.055 * float::powf(c, 1.0 / 2.4) - 0.055
-    };
-    (s * 255.0 + 0.5).floor().clamp(0.0, 255.0) as u8
+    (simbiguity_render::tonemap::srgb_encode(v).clamp(0.0, 1.0) * 255.0 + 0.5) as u8
 }
 
 /// Periodic bilinear value noise in `[0, 1]` on a `period × period` grid.
-fn tile_value_noise(u: f64, v: f64, period: usize, seed: u32) -> f64 {
+#[inline(never)]
+pub(crate) fn tile_value_noise(u: f64, v: f64, period: usize, seed: u32) -> f64 {
     let p = period.max(2);
     let gx = u * p as f64;
     let gy = v * p as f64;
@@ -55,42 +55,34 @@ fn tile_value_noise(u: f64, v: f64, period: usize, seed: u32) -> f64 {
     nx0 + (nx1 - nx0) * sy
 }
 
-/// Bakes a tileable organic fBm leaf-cluster albedo (`srgb: true`, mean ≈ 0.92
-/// so species `Material::color` from PROSPECT leaf optics stays accurate) and a
-/// matching tangent-space leaf-cluster normal map (`srgb: false`).
-pub(crate) fn build_foliage_textures(size: u32) -> (Texture, Texture) {
-    let n = size.max(16) as usize;
-    let mut heights = vec![0.0_f64; n * n];
+/// Bakes a packed 3-texture furrowed tree bark set (`albedo+height`,
+/// `packed_surface NxyRAO`, `detail`) matching `site/assets/materials/bark.*.sbtex`.
+#[inline(never)]
+pub(crate) fn build_bark_packed_textures(size: u32) -> (Texture, Texture, Texture) {
+    let n = size.max(32) as usize;
+    let mut albedo = Vec::with_capacity(n * n * 4);
+    let mut surface = Vec::with_capacity(n * n * 4);
     for y in 0..n {
         let v = y as f64 / n as f64;
         for x in 0..n {
             let u = x as f64 / n as f64;
-            let o1 = tile_value_noise(u, v, 6, 0x1A2B_3C4D) - 0.5;
-            let o2 = tile_value_noise(u, v, 13, 0x5E6F_7081) - 0.5;
-            let o3 = tile_value_noise(u, v, 24, 0x92A3_B4C5) - 0.5;
-            heights[y * n + x] = o1 * 0.55 + o2 * 0.30 + o3 * 0.15;
-        }
-    }
-    let mut albedo = Vec::with_capacity(n * n * 4);
-    let mut normal = Vec::with_capacity(n * n * 4);
-    for y in 0..n {
-        let ym = (y + n - 1) % n;
-        let yp = (y + 1) % n;
-        for x in 0..n {
-            let xm = (x + n - 1) % n;
-            let xp = (x + 1) % n;
-            let h = heights[y * n + x];
-            let v = (0.92 + 0.34 * h).clamp(0.58, 1.0);
-            let srgb = linear_to_srgb_u8(v);
-            albedo.extend_from_slice(&[srgb, srgb, srgb, 255]);
-
-            let dx = (heights[y * n + xp] - heights[y * n + xm]) * 2.4;
-            let dy = (heights[yp * n + x] - heights[ym * n + x]) * 2.4;
-            let nrm = Vec3::new(-dx, -dy, 1.0).normalize().unwrap_or(Vec3::Z);
-            let nx = ((nrm.x * 127.0 + 128.0).round().clamp(0.0, 255.0)) as u8;
-            let ny = ((nrm.y * 127.0 + 128.0).round().clamp(0.0, 255.0)) as u8;
-            let nz = ((nrm.z * 127.0 + 128.0).round().clamp(0.0, 255.0)) as u8;
-            normal.extend_from_slice(&[nx, ny, nz, 255]);
+            let warp = (tile_value_noise(u, v, 6, 0xBA2C_0001) - 0.5) * 0.08;
+            let phi = ((u + warp) * 14.0) * core::f64::consts::TAU;
+            let (sp, cp) = float::sin_cos(phi);
+            let fine = tile_value_noise(u, v, 24, 0xBA2C_0003);
+            let h = ((0.5 + 0.5 * cp) * 0.65 + fine * 0.35).clamp(0.0, 1.0);
+            let lum = (0.36 + 0.42 * h).clamp(0.18, 0.88);
+            albedo.extend_from_slice(&[
+                linear_to_srgb_u8(lum * 1.04),
+                linear_to_srgb_u8(lum * 0.96),
+                linear_to_srgb_u8(lum * 0.86),
+                (h * 255.0 + 0.5) as u8,
+            ]);
+            let nx = (128.5 + sp * 78.0).clamp(0.0, 255.0) as u8;
+            let ny = (128.5 + (fine - 0.5) * 44.0).clamp(0.0, 255.0) as u8;
+            let rough = ((0.94 - 0.14 * h) * 255.0) as u8;
+            let ao = ((0.55 + 0.45 * h) * 255.0) as u8;
+            surface.extend_from_slice(&[nx, ny, rough, ao]);
         }
     }
     (
@@ -103,14 +95,16 @@ pub(crate) fn build_foliage_textures(size: u32) -> (Texture, Texture) {
         Texture {
             width: n as u32,
             height: n as u32,
-            pixels: normal,
+            pixels: surface,
             srgb: false,
         },
+        build_neutral_detail_texture(0xBA2C_DE7A),
     )
 }
 
 /// Bakes `(width, height, linear_light_rgba, srgb_albedo_rgba)` from
 /// [`Forest::floor_light_grid`] and the current `day_of_year`.
+#[inline(never)]
 pub(crate) fn bake_floor_textures(
     forest: &Forest,
     day_of_year: f64,
@@ -127,9 +121,9 @@ pub(crate) fn bake_floor_textures(
     let (sunlit_rgb, shaded_rgb) = if is_winter {
         ([0.42_f64, 0.40, 0.34], [0.22_f64, 0.21, 0.18])
     } else if is_autumn {
-        ([0.48_f64, 0.38, 0.16], [0.26_f64, 0.18, 0.10])
+        ([0.46_f64, 0.34, 0.14], [0.24_f64, 0.16, 0.09])
     } else {
-        ([0.28_f64, 0.44, 0.16], [0.19_f64, 0.16, 0.11])
+        ([0.24_f64, 0.39, 0.13], [0.16_f64, 0.14, 0.09])
     };
 
     let mut light_px = Vec::with_capacity(n_cells * 4);
@@ -138,7 +132,6 @@ pub(crate) fn bake_floor_textures(
         for ix in 0..w as usize {
             let idx = iz * (w as usize) + ix;
             let light = grid.get(idx).copied().unwrap_or(1.0).clamp(0.0, 1.0);
-            // Exact linear Beer-Lambert I/I0 encoded in R8 (error <= 0.5/255 < 0.002).
             let l_u8 = (light * 255.0 + 0.5).floor().clamp(0.0, 255.0) as u8;
             let rough_u8 = (232.0 - 24.0 * (1.0 - light)).round().clamp(160.0, 250.0) as u8;
             light_px.extend_from_slice(&[l_u8, rough_u8, 0, 255]);

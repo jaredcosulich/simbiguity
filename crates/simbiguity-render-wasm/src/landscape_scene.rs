@@ -475,9 +475,11 @@ pub fn build_landscape_scene_with_fields(
         }],
         impostor: Some(Impostor {
             atlas: atlas_id,
+            normal_depth_atlas: None,
             quad_mesh: quad_id,
             grid: 8,
             radius: rock_radius,
+            center_y_offset: 0.0,
             below_pixels: 9.0,
         }),
         casts_shadow: false,

@@ -725,6 +725,8 @@
       "filePath": "crates/simbiguity-texture/src/image.rs",
       "importedBy": [
         "crates/simbiguity-texture/src/image.rs::unorm8",
+        "crates/simbiguity-texture/src/image.rs::unorm8",
+        "crates/simbiguity-texture/src/normal.rs::encode_component",
         "crates/simbiguity-texture/src/normal.rs::encode_component"
       ],
       "imports": [],
@@ -773,9 +775,14 @@
         "xtask/src/assets_compress.rs::resize_image",
         "xtask/src/assets_compress.rs::upsample_bilinear_wrap",
         "xtask/src/assets_compress_tests.rs::bc3_etc2_astc_compress_block_counts_and_headers",
+        "xtask/src/assets_compress_tests.rs::foliage_cutout_dilation_and_coverage_preserving_mips",
         "xtask/src/assets_compress_tests.rs::gradient_image",
         "xtask/src/assets_compress_tests.rs::pack_resize_detail_and_mip_chain_preserve_layout",
         "xtask/src/assets_etc2.rs::encode_etc2_rgba8",
+        "xtask/src/assets_foliage.rs::alpha_coverage",
+        "xtask/src/assets_foliage.rs::apply_foliage_cutout",
+        "xtask/src/assets_foliage.rs::build_cutout_mip_chain",
+        "xtask/src/assets_foliage.rs::dilate_transparent_rgb",
         "xtask/src/fit_material_fetch.rs::pack_roughness_to_orm",
         "xtask/src/png_decode.rs::decode_png"
       ],
@@ -2177,6 +2184,8 @@
       "filePath": "crates/simbiguity-texture/src/maps.rs",
       "importedBy": [
         "crates/simbiguity-texture/src/maps.rs::MaterialMaps",
+        "crates/simbiguity-texture/src/maps.rs::MaterialMaps",
+        "crates/simbiguity-texture/src/maps.rs::finish_maps",
         "crates/simbiguity-texture/src/maps.rs::finish_maps",
         "crates/simbiguity-texture/src/stone.rs::bake_marble_fast",
         "crates/simbiguity-texture/src/wood_fast.rs::bake_wood"
@@ -6795,6 +6804,7 @@
     "crates/simbiguity-texture/src/wood_fast.rs::bake_wood": {
       "filePath": "crates/simbiguity-texture/src/wood_fast.rs",
       "importedBy": [
+        "crates/simbiguity-texture/src/wood.rs::wood",
         "crates/simbiguity-texture/src/wood.rs::wood"
       ],
       "imports": [
@@ -7226,6 +7236,7 @@
         "xtask/src/assets_compress.rs",
         "xtask/src/assets_compress_tests.rs",
         "xtask/src/assets_etc2.rs",
+        "xtask/src/assets_foliage.rs",
         "xtask/src/fit_material_fetch.rs",
         "xtask/src/png_decode.rs"
       ],
@@ -7286,7 +7297,6 @@
         "crates/simbiguity-render-wasm/src/aging_scene.rs",
         "crates/simbiguity-render-wasm/src/aging_scene.rs",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs",
-        "crates/simbiguity-render/src/catalog_material.rs",
         "crates/simbiguity-render/src/material_cache.rs",
         "crates/simbiguity-render/src/texture_recipe.rs",
         "crates/simbiguity-texture/src/cloth.rs",
@@ -7382,7 +7392,6 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/aging_scene.rs",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs",
-        "crates/simbiguity-render/src/catalog_material.rs",
         "crates/simbiguity-render/src/texture_recipe.rs",
         "crates/simbiguity-texture/src/calibrated.rs",
         "crates/simbiguity-texture/src/calibrated/calibrated_data.rs",
@@ -7434,7 +7443,6 @@
         "crates/simbiguity-render-wasm/src/aging_scene.rs",
         "crates/simbiguity-render-wasm/src/aging_scene.rs",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs",
-        "crates/simbiguity-render/src/catalog_material.rs",
         "crates/simbiguity-render/src/scanned_material.rs",
         "crates/simbiguity-render/src/texture_recipe.rs",
         "crates/simbiguity-texture/src/cloth.rs",
@@ -7734,8 +7742,6 @@
         "crates/simbiguity-plants-wasm/src/rings.rs",
         "crates/simbiguity-plants-wasm/src/rings.rs",
         "crates/simbiguity-render-wasm/src/aging_scene.rs",
-        "crates/simbiguity-render/src/catalog_material.rs",
-        "crates/simbiguity-render/src/catalog_material.rs",
         "crates/simbiguity-render/src/texture_recipe.rs",
         "crates/simbiguity-render/src/texture_recipe.rs",
         "crates/simbiguity-texture/src/calibrated/calibrated_data.rs",
@@ -7800,6 +7806,7 @@
     },
     "crates/simbiguity-texture/src/wood_fast.rs": {
       "declaredBy": [
+        "crates/simbiguity-texture/src/lib.rs",
         "crates/simbiguity-texture/src/lib.rs"
       ],
       "declaresModules": [
@@ -7808,6 +7815,8 @@
       ],
       "importedBy": [
         "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-texture/src/wood.rs",
         "crates/simbiguity-texture/src/wood.rs"
       ],
       "imports": [

@@ -56,7 +56,7 @@ export const PROGRAM_LAYOUT_FAMILY = Object.freeze([
   "pass",          // 5 bloom_down
   "pass",          // 6 bloom_up
   "pass",          // 7 composite
-  "none",          // 8 depth
+  "depth",         // 8 depth
   "pass",          // 9 taa
   "air",           // 10 air
   "pass",          // 11 air_apply
@@ -71,13 +71,13 @@ export const PROGRAM_LAYOUT_FAMILY = Object.freeze([
   "volume_clouds", // 20 cloud_shadow
   "pbr",           // 21 terrain
   "pbr",           // 22 instanced_xform
-  "simple_mesh",   // 23 impostor
-  "simple_mesh",   // 24 grass
+  "pbr",           // 23 impostor
+  "pbr",           // 24 grass
   "pbr",           // 25 ocean
   "pass",          // 26 dof
   "pass",          // 27 motion_blur
   "pass",          // 28 velocity
-  "none",          // 29 instanced_depth
+  "depth",         // 29 instanced_depth
 ]);
 
 /** Vertex buffer layout kind per vertex shader file name. */
@@ -205,6 +205,11 @@ export function vertexBuffersForKind(kind) {
           attributes: [{ shaderLocation: 0, offset: 0, format: "float32x3" }],
         },
         {
+          arrayStride: 24,
+          stepMode: "vertex",
+          attributes: [{ shaderLocation: 3, offset: 0, format: "float32x2" }],
+        },
+        {
           arrayStride: 48,
           stepMode: "instance",
           attributes: [
@@ -296,6 +301,9 @@ export function createPipelineLayouts(device) {
       tex(2, F, "float", "2d"),                // t_src2 (linear color)
       tex(3, F, "float", "2d"),                // t_src3
       tex(4, F, "float", "2d"),                // t_src4
+    ],
+    depth: [
+      tex(0, F, "float", "2d"),                // t_albedo (alpha-cutout shadows)
     ],
     simple_mesh: [
       tex(0, F, "float", "2d"),                // t_albedo

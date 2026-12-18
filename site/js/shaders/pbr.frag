@@ -90,6 +90,8 @@ uniform sampler2D u_fresnelLut;
 uniform sampler2D u_heightMap;
 uniform float u_parallax;
 uniform float u_transmissionDiffuse;
+// x = alpha_cutoff (>0 enables discard), y = foliage_translucency, z = double_sided (>0.5), w = reserved
+uniform vec4 u_foliage;
 // Textures (Command::BindTextures; an empty slot is a neutral 1x1):
 // colour (sRGB, decoded to linear by the GPU), metal/rough (R ambient
 // occlusion, G roughness, B metalness, glTF ORM layout) and a tangent-space
@@ -1124,6 +1126,7 @@ const float PLANK_GROOVE_V = 17.0 / 512.0;
 
 struct SurfaceSample {
   vec3 alb;
+  float alpha;
   vec4 mr;
   vec3 rawN;
   float normalLen;
@@ -1182,6 +1185,7 @@ SurfaceSample sample_raw_tap(vec2 uv, vec2 ddx, vec2 ddy, bool packed) {
   SurfaceSample s;
   vec4 albTap = textureGrad(u_albedoMap, uv, ddx, ddy);
   s.alb = albTap.rgb;
+  s.alpha = albTap.a;
   s.height = packed ? albTap.a : 1.0;
   if (packed) {
     vec4 surf = textureGrad(u_metalRoughMap, uv, ddx, ddy);
@@ -1254,6 +1258,7 @@ SurfaceSample sample_iso_stochastic(vec2 uv, vec2 ddx, vec2 ddy, bool packed) {
 
   SurfaceSample outS;
   outS.alb = vec3(0.0);
+  outS.alpha = 0.0;
   outS.mr = vec4(0.0);
   outS.rawN = vec3(0.0);
   outS.normalLen = 0.0;
@@ -1263,6 +1268,7 @@ SurfaceSample sample_iso_stochastic(vec2 uv, vec2 ddx, vec2 ddy, bool packed) {
     int r1 = int(floor(sd_hash12(v1 + vec2(17.3, 4.1)) * 4.0)) & 3;
     SurfaceSample t1 = sample_raw_tap_rot(uv, ddx, ddy, sd_hash22(v1), r1, packed);
     outS.alb += t1.alb * w.x;
+    outS.alpha += t1.alpha * w.x;
     outS.mr += t1.mr * w.x;
     outS.rawN += t1.rawN * w.x;
     outS.normalLen += t1.normalLen * w.x;
@@ -1273,6 +1279,7 @@ SurfaceSample sample_iso_stochastic(vec2 uv, vec2 ddx, vec2 ddy, bool packed) {
     int r2 = int(floor(sd_hash12(v2 + vec2(17.3, 4.1)) * 4.0)) & 3;
     SurfaceSample t2 = sample_raw_tap_rot(uv, ddx, ddy, sd_hash22(v2), r2, packed);
     outS.alb += t2.alb * w.y;
+    outS.alpha += t2.alpha * w.y;
     outS.mr += t2.mr * w.y;
     outS.rawN += t2.rawN * w.y;
     outS.normalLen += t2.normalLen * w.y;
@@ -1283,6 +1290,7 @@ SurfaceSample sample_iso_stochastic(vec2 uv, vec2 ddx, vec2 ddy, bool packed) {
     int r3 = int(floor(sd_hash12(v3 + vec2(17.3, 4.1)) * 4.0)) & 3;
     SurfaceSample t3 = sample_raw_tap_rot(uv, ddx, ddy, sd_hash22(v3), r3, packed);
     outS.alb += t3.alb * w.z;
+    outS.alpha += t3.alpha * w.z;
     outS.mr += t3.mr * w.z;
     outS.rawN += t3.rawN * w.z;
     outS.normalLen += t3.normalLen * w.z;
@@ -1291,6 +1299,7 @@ SurfaceSample sample_iso_stochastic(vec2 uv, vec2 ddx, vec2 ddy, bool packed) {
   }
   float invW = 1.0 / max(wSum, 1e-6);
   outS.alb *= invW;
+  outS.alpha *= invW;
   outS.mr *= invW;
   outS.rawN *= invW;
   outS.normalLen *= invW;
@@ -1328,6 +1337,7 @@ SurfaceSample sample_plank_stochastic(vec2 uv, vec2 ddx, vec2 ddy, bool packed) 
     float blend = smoothstep(0.86, 1.0, segF);
     SurfaceSample s1 = sample_plank_seg(uv, ddx, ddy, plankRow, plankLocalV, seg0 + 1.0, packed);
     s0.alb = mix(s0.alb, s1.alb, blend);
+    s0.alpha = mix(s0.alpha, s1.alpha, blend);
     s0.mr = mix(s0.mr, s1.mr, blend);
     s0.rawN = mix(s0.rawN, s1.rawN, blend);
     s0.normalLen = mix(s0.normalLen, s1.normalLen, blend);
@@ -1828,10 +1838,16 @@ void main() {
 
   vec3 n = normalize(v_normal);
   vec3 v = normalize(u_eye.xyz - v_world);
-  // A face seen from behind (thin wall) shades as its front.
-  if (dot(n, v) < 0.0) n = -n;
+  // Two-sided foliage cards flip by gl_FrontFacing before normal mapping;
+  // other thin surfaces flip whenever seen from behind.
+  if (u_foliage.z > 0.5) {
+    if (!gl_FrontFacing) n = -n;
+  } else if (dot(n, v) < 0.0) {
+    n = -n;
+  }
   vec3 nGeom = n;
   vec3 texAlb;
+  float texAlpha = 1.0;
   vec4 mr;
   float normalLen = 1.0;
   float surfHeight = 1.0;
@@ -2038,6 +2054,7 @@ void main() {
   } else if (u_triplanar.w > 0.5) {
     vec3 tw = triplanar_weights(n);
     texAlb = vec3(0.0);
+    texAlpha = 0.0;
     mr = vec4(0.0);
     surfHeight = 0.0;
     vec3 triN = vec3(0.0);
@@ -2046,6 +2063,7 @@ void main() {
     if (tw.x > 0.005) {
       SurfaceSample sx = sample_surface_plane(uvX, ddx_x, ddy_x, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
       texAlb += sx.alb * tw.x;
+      texAlpha += sx.alpha * tw.x;
       mr += sx.mr * tw.x;
       surfHeight += sx.height * tw.x;
       triLen += mix(1.0, clamp(sx.normalLen, 0.0, 1.0), strength) * tw.x;
@@ -2055,6 +2073,7 @@ void main() {
     if (tw.y > 0.005) {
       SurfaceSample sy = sample_surface_plane(uvY, ddx_y, ddy_y, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
       texAlb += sy.alb * tw.y;
+      texAlpha += sy.alpha * tw.y;
       mr += sy.mr * tw.y;
       surfHeight += sy.height * tw.y;
       triLen += mix(1.0, clamp(sy.normalLen, 0.0, 1.0), strength) * tw.y;
@@ -2064,6 +2083,7 @@ void main() {
     if (tw.z > 0.005) {
       SurfaceSample sz = sample_surface_plane(uvZ, ddx_z, ddy_z, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
       texAlb += sz.alb * tw.z;
+      texAlpha += sz.alpha * tw.z;
       mr += sz.mr * tw.z;
       surfHeight += sz.height * tw.z;
       triLen += mix(1.0, clamp(sz.normalLen, 0.0, 1.0), strength) * tw.z;
@@ -2081,9 +2101,11 @@ void main() {
     SurfaceSample sp = sample_surface_plane(uv, ddx_uv, ddy_uv, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
     n = apply_tangent_normal(n, sp.rawN, sp.normalLen, normalLen);
     texAlb = sp.alb;
+    texAlpha = sp.alpha;
     mr = sp.mr;
     surfHeight = sp.height;
   }
+  if (u_foliage.x > 0.0 && texAlpha < u_foliage.x) discard;
   // Specular anti-aliasing (Toksvig + Tokuyoshi & Kaplanyan 2019) applied to
   // GGX, clearcoat and sheen lobes; zero on flat constant normals.
   float aaVar = specular_aa_variance(normalLen, dFdx(n), dFdy(n));
@@ -2300,7 +2322,15 @@ void main() {
   } else {
     spec = fv;
   }
-  vec3 diffuseIndirect = (1.0 - diffF) * color * (1.0 - metallic) * (1.0 - transmission) * irradiance * ao / PI;
+  float tdInd = clamp(u_transmissionDiffuse, 0.0, 1.0);
+  vec3 diffuseIndirect = (1.0 - diffF) * color * (1.0 - metallic) * (1.0 - transmission) * (1.0 - tdInd) * irradiance * ao / PI;
+  if (tdInd > 0.0) {
+    vec3 backIrradiance = (probed && u_skyIblParams.w < 0.5)
+      ? probe_irradiance(v_world, -n)
+      : (useSkyIbl ? sky_sh_irradiance(-n) : vec3(u_ambient));
+    vec3 transTintInd = u_foliage.y > 0.0 ? vec3(1.10, 1.04, 0.78) : vec3(1.0);
+    diffuseIndirect += clamp(color * transTintInd, vec3(0.0), vec3(1.0)) * (1.0 - metallic) * (1.0 - transmission) * tdInd * backIrradiance * ao / PI;
+  }
   if (snowCov > 0.0) {
     // Cool sky-scattered subsurface fill in snow shadows.
     diffuseIndirect += vec3(0.07, 0.13, 0.22) * color * snowCov * irradiance * ao / PI;
@@ -2348,7 +2378,8 @@ void main() {
   }
   float specHoriz = split ? 1.0 : horizon_occlusion(dot(reflect(-v, n), nGeom));
   float specOcc = specular_occlusion(nv, ao, r);
-  vec3 specIndirect = spec * specOcc * specHoriz * specEnv;
+  vec3 foliageSpec = (u_foliage.x > 0.0 || u_foliage.y > 0.0) ? (spec * (0.08 + 0.18 * nv)) : spec;
+  vec3 specIndirect = foliageSpec * specOcc * specHoriz * specEnv;
   vec3 nits = split ? vec3(0.0) : (isSss ? specIndirect : diffuseIndirect + specIndirect);
   vec3 sssDiffNits = isSss ? diffuseIndirect : vec3(0.0);
 
@@ -2383,8 +2414,10 @@ void main() {
 
     // Single shared shadow_factor call site per light so the shader compiler
     // never duplicates the 32-tap PCSS routine across light-shape branches.
-    bool wantShadow = slot >= 0 && (lightKind >= 4 || dot(n, lCenter) > 0.0);
-    float shadowVis = wantShadow ? shadow_factor(slot, v_world, n, lCenter, p.xyz) : 1.0;
+    bool hasBackTrans = !isSss && u_transmissionDiffuse > 0.0;
+    bool wantShadow = slot >= 0 && (lightKind >= 4 || dot(n, lCenter) > 0.0 || hasBackTrans);
+    vec3 shadowN = dot(n, lCenter) >= 0.0 ? n : -n;
+    float shadowVis = wantShadow ? shadow_factor(slot, v_world, shadowN, lCenter, p.xyz) : 1.0;
 
     // Area lights: 5 = tube (ribbon LTC), 6 = rectangle (quad LTC).
     if (lightKind == 5 || lightKind == 6) {
@@ -2488,8 +2521,16 @@ void main() {
       nits += (dLobe * eDiff + sLobe * eSpec) * tint;
       if (u_transmissionDiffuse > 0.0) {
         float td = clamp(u_transmissionDiffuse, 0.0, 1.0);
-        vec3 albedoT = color * (1.0 - metallic) * td;
-        nits += diffuse_transmission(albedoT, dot(n, l)) * eBack * tint;
+        vec3 transTint = u_foliage.y > 0.0 ? vec3(1.22, 1.08, 0.42) : vec3(1.0);
+        vec3 albedoT = clamp(color * transTint, vec3(0.0), vec3(1.0)) * (1.0 - metallic) * td;
+        vec3 backDiff = diffuse_transmission(albedoT, dot(n, l));
+        if (u_foliage.y > 0.0) {
+          vec3 backH = normalize(l + n * 0.28);
+          float fwd = pow(clamp(dot(v, -backH), 0.0, 1.0), 3.0);
+          float backWrap = clamp((dot(-n, l) + 0.40) / 1.40, 0.0, 1.0);
+          backDiff += albedoT * (u_foliage.y * (1.35 * fwd + 0.30 * backWrap) / PI);
+        }
+        nits += backDiff * eBack * shadowVis * tint;
       }
     }
     if (snowCov > 0.0) {
@@ -2514,7 +2555,7 @@ void main() {
     vec3 hdrOut = min(light, vec3(60000.0));
     o_color = vec4(u_linearOut > 0.5 ? hdrOut : srgb(light), u_color.a);
     o_emissive = vec4(min(glow, vec3(60000.0)), 1.0);
-    o_surface = split ? vec4(spec, r) : vec4(0.0);
+    o_surface = split ? vec4(foliageSpec, r) : vec4(0.0);
     o_indirect = split ? vec4(diffuseIndirect * u_exposure, 1.0) : vec4(0.0);
   }
 }

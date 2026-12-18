@@ -69,8 +69,15 @@ export class WorkerGpuAssetQueue {
     this.onRecycle = onRecycle;
     this.pendingMeshes = new Map();
     this.pendingTextures = new Map();
+    this.streamedTextureIds = new Set();
+    this.uploadedTextureIds = new Set();
     this.lastMeshVersion = -1;
     this.lastTextureVersion = -1;
+  }
+
+  /** Marks texture IDs upgraded by progressive `.sbtex` streaming so later worker syncs keep them. */
+  markStreamedTextureIds(ids) {
+    for (const id of ids || []) this.streamedTextureIds.add(id);
   }
 
   /** Enqueues meshes/textures from an unpacked snapshot, recycling superseded textures. */
@@ -110,8 +117,12 @@ export class WorkerGpuAssetQueue {
       const toRecycle = [];
       for (const t of this.pendingTextures.values()) {
         if (t.pixels && t.width > 0 && t.height > 0) {
-          exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
-          uploaded = true;
+          const skipStreamed = this.streamedTextureIds.has(t.id) && this.uploadedTextureIds.has(t.id);
+          if (!skipStreamed) {
+            exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+            this.uploadedTextureIds.add(t.id);
+            uploaded = true;
+          }
           if (t.pixels.buffer instanceof ArrayBuffer && t.pixels.buffer.byteLength > 0) {
             toRecycle.push({ channel: `tex_${t.id}`, buffer: t.pixels.buffer });
           }
@@ -127,6 +138,8 @@ export class WorkerGpuAssetQueue {
   reset() {
     this.pendingMeshes.clear();
     this.pendingTextures.clear();
+    this.streamedTextureIds.clear();
+    this.uploadedTextureIds.clear();
     this.lastMeshVersion = -1;
     this.lastTextureVersion = -1;
   }

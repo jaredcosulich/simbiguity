@@ -518,11 +518,13 @@ pub enum Uniform {
     /// droplets and streaks on transmissive glass (`transmission.frag`) and
     /// camera-lens drops (`composite.frag`).
     GlassRain = 119,
+    /// `vec4 u_foliage`: `[alpha_cutoff (>0 discards), translucency_glow, double_sided (>0.5), reserved]`.
+    Foliage = 120,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 120;
+    pub const COUNT: u32 = 121;
 
     /// The four live reflection-probe centre + blend uniform slots.
     pub const REFL_PROBE_POS: [Uniform; 4] = [
@@ -1314,9 +1316,8 @@ impl CommandBuffer {
         self.words.extend_from_slice(&[op | (4 << 8), a, b, c, d]);
     }
 
-    /// Appends a [`Command::UploadReflectionProbes`] command directly from a
-    /// float slice without intermediate allocation.
-    pub fn push_upload_reflection_probes(&mut self, width: u32, height: u32, texels: &[f32]) {
+    #[inline(never)]
+    fn push_upload_2d_f32(&mut self, op: u32, width: u32, height: u32, texels: &[f32]) {
         let w = &mut self.words;
         let header = w.len();
         w.reserve(3 + texels.len());
@@ -1324,7 +1325,25 @@ impl CommandBuffer {
         w.extend([width, height]);
         w.extend(texels.iter().map(|f| f.to_bits()));
         let payload = (w.len() - header - 1) as u32;
-        w[header] = 40 | (payload << 8);
+        w[header] = op | (payload << 8);
+    }
+
+    #[inline(never)]
+    fn push_upload_2d_u32(&mut self, op: u32, width: u32, height: u32, texels: &[u32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.reserve(3 + texels.len());
+        w.push(0);
+        w.extend([width, height]);
+        w.extend_from_slice(texels);
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = op | (payload << 8);
+    }
+
+    /// Appends a [`Command::UploadReflectionProbes`] command directly from a
+    /// float slice without intermediate allocation.
+    pub fn push_upload_reflection_probes(&mut self, width: u32, height: u32, texels: &[f32]) {
+        self.push_upload_2d_f32(40, width, height, texels);
     }
 
     /// Appends a [`Command::UploadTexture`] command directly from an RGBA8 byte
@@ -1347,6 +1366,7 @@ impl CommandBuffer {
     }
 
     /// Appends an `UploadBakedAtlas` command directly from a texel slice.
+    #[inline(never)]
     pub fn push_upload_baked_atlas(
         &mut self,
         width: u32,
@@ -1367,16 +1387,11 @@ impl CommandBuffer {
     /// Appends an UploadProbes command straight from a texel slice, without
     /// building a `Vec` first.
     pub fn push_upload_probes(&mut self, width: u32, height: u32, texels: &[f32]) {
-        let w = &mut self.words;
-        let header = w.len();
-        w.push(0);
-        w.extend([width, height]);
-        w.extend(texels.iter().map(|f| f.to_bits()));
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = 24 | (payload << 8);
+        self.push_upload_2d_f32(24, width, height, texels);
     }
 
     /// Appends a DrawInstanced command directly.
+    #[inline(never)]
     pub fn push_draw_instanced(&mut self, count: u32, offsets: &[[f32; 3]]) {
         let w = &mut self.words;
         let header = w.len();
@@ -1391,6 +1406,7 @@ impl CommandBuffer {
 
     /// Appends a [`Command::DrawInstancedTransforms`] command directly from a
     /// slice without intermediate allocation.
+    #[inline(never)]
     pub fn push_draw_instanced_transforms(
         &mut self,
         count: u32,
@@ -1411,53 +1427,26 @@ impl CommandBuffer {
     /// Appends a [`Command::UploadTerrain`] command directly from packed RGBA8
     /// words without cloning into a `Vec`.
     pub fn push_upload_terrain(&mut self, width: u32, height: u32, texels: &[u32]) {
-        let w = &mut self.words;
-        let header = w.len();
-        w.reserve(3 + texels.len());
-        w.push(0);
-        w.extend([width, height]);
-        w.extend_from_slice(texels);
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = 31 | (payload << 8);
+        self.push_upload_2d_u32(31, width, height, texels);
     }
 
     /// Appends a [`Command::UploadGrass`] command directly from packed RGBA8
     /// words without cloning into a `Vec`.
     pub fn push_upload_grass(&mut self, width: u32, height: u32, texels: &[u32]) {
-        let w = &mut self.words;
-        let header = w.len();
-        w.reserve(3 + texels.len());
-        w.push(0);
-        w.extend([width, height]);
-        w.extend_from_slice(texels);
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = 32 | (payload << 8);
+        self.push_upload_2d_u32(32, width, height, texels);
     }
 
     /// Appends a [`Command::UploadSkyIbl`] command directly from a float slice.
     pub fn push_upload_sky_ibl(&mut self, width: u32, height: u32, texels: &[f32]) {
-        let w = &mut self.words;
-        let header = w.len();
-        w.reserve(3 + texels.len());
-        w.push(0);
-        w.extend([width, height]);
-        w.extend(texels.iter().map(|f| f.to_bits()));
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = 33 | (payload << 8);
+        self.push_upload_2d_f32(33, width, height, texels);
     }
 
     /// Appends a [`Command::UploadLightLut`] command directly from a float slice.
     pub fn push_upload_light_lut(&mut self, width: u32, height: u32, texels: &[f32]) {
-        let w = &mut self.words;
-        let header = w.len();
-        w.reserve(3 + texels.len());
-        w.push(0);
-        w.extend([width, height]);
-        w.extend(texels.iter().map(|f| f.to_bits()));
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = 34 | (payload << 8);
+        self.push_upload_2d_f32(34, width, height, texels);
     }
 
+    #[inline(never)]
     fn push_upload_volume_3d(&mut self, op: u32, size: u32, texels: &[u32]) {
         let w = &mut self.words;
         let header = w.len();
@@ -1495,6 +1484,7 @@ impl CommandBuffer {
 
     /// Appends an UpdateMesh command straight from a vertex slice, without
     /// copying it into a `Vec` first.
+    #[inline(never)]
     pub fn push_update_mesh(&mut self, mesh: u32, vertices: &[f32]) {
         let w = &mut self.words;
         let header = w.len();
@@ -1508,6 +1498,7 @@ impl CommandBuffer {
     /// Appends `SetUniformMat4(Uniform::Model, …)`, `BindMesh(mesh)`, and
     /// `DrawIndexed { count, first: 0 }` directly as a single contiguous slice
     /// for hot shadow-caster loops.
+    #[inline(never)]
     pub(crate) fn push_depth_draw(&mut self, model: &[f64; 16], mesh: u32, count: u32) {
         self.words.extend_from_slice(&[
             4 | (17 << 8),
@@ -1619,14 +1610,15 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_glassRain`, 119).
+    /// new. Uniform::COUNT is one past the last slot (`u_foliage`, 120).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::GlassRain as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::Foliage as u32 + 1);
+        assert_eq!(Uniform::Foliage as u32, Uniform::GlassRain as u32 + 1);
         assert_eq!(
             Uniform::WeatherSurface as u32,
             Uniform::ReflProbeMax3 as u32 + 1

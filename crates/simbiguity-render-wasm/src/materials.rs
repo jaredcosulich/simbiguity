@@ -16,7 +16,7 @@ use simbiguity_render::commands::LIGHT_STRIDE;
 use simbiguity_render::trace::{
     pack_scene_camera_f32, pack_trace_scene, GPU_CAMERA_UNIFORM_FLOATS,
 };
-use simbiguity_render::{Command, CommandBuffer, DecodeError, Texture, TraceScene, MAX_LIGHTS};
+use simbiguity_render::{CommandBuffer, DecodeError, Texture, TraceScene, MAX_LIGHTS};
 
 pub use crate::materials_scene::{
     aniso_scene, area_lights_scene, backlit_skin_scene, brass_tarnish_scene, candle_scene,
@@ -43,10 +43,7 @@ pub const MAT_READOUT_COUNT: usize = 5;
 /// [`ERR_TOO_MANY_LIGHTS`] with the decoder's reason as the last error.
 pub fn check_lights(n: u32) -> i32 {
     let mut b = CommandBuffer::new();
-    b.push(&Command::SetLights(std::vec![
-        [0.0; LIGHT_STRIDE];
-        n as usize
-    ]));
+    b.push_lights(core::iter::repeat([0.0; LIGHT_STRIDE]).take(n as usize));
     match CommandBuffer::decode(b.words()) {
         Ok(_) => OK,
         Err(e) => fail(ERR_TOO_MANY_LIGHTS, light_refusal(&e)),
@@ -539,6 +536,7 @@ pub(crate) fn fingerprint_with(h: u32, f: fn(&MaterialsView) -> u64) -> u64 {
 mod tests {
     use super::*;
     use crate::status::{last_error, ERR_HANDLE};
+    use simbiguity_render::Command;
 
     fn close(a: f64, b: f64, tol: f64) -> bool {
         (a - b).abs() <= tol

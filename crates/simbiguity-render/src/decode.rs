@@ -641,6 +641,7 @@ fn uniform(v: u32) -> Option<Uniform> {
         WeatherSnow,
         WeatherAnim,
         GlassRain,
+        Foliage,
     ]
     .get(v as usize)
     .copied()
@@ -1284,8 +1285,9 @@ mod tests {
         assert_eq!(uniform(117), Some(Uniform::WeatherSnow));
         assert_eq!(uniform(118), Some(Uniform::WeatherAnim));
         assert_eq!(uniform(119), Some(Uniform::GlassRain));
-        assert_eq!(uniform(120), None);
-        assert_eq!(Uniform::COUNT, 120);
+        assert_eq!(uniform(120), Some(Uniform::Foliage));
+        assert_eq!(uniform(121), None);
+        assert_eq!(Uniform::COUNT, 121);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects

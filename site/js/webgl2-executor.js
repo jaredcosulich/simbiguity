@@ -246,7 +246,12 @@ export class WebGL2Executor {
   /** Replays one frame while yielding between offscreen passes. */
   async executePaced(words) {
     const token = ++this.#paceToken;
-    const cmds = beginFrame(this, words);
+    // Snapshot transferable worker command buffers so ping-pong recycling cannot
+    // detach ArrayBuffers backing decoded subarrays (grass, skyIbl, gradingLut)
+    // across async pass yields.
+    if (ArrayBuffer.isView(words) && words.buffer.byteLength === 0) return false;
+    const owned = words instanceof Uint32Array ? words.slice() : words;
+    const cmds = beginFrame(this, owned);
     const done = await runPacedCommands(this, PASS_PROGRAMS, cmds, () => this.#paceToken === token);
     if (!done) return false;
     endFrame(this);

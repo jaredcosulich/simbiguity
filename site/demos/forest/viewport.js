@@ -3,17 +3,18 @@
 
 import { FramePacer, publishPacerProbe } from "../../js/frame-pacer.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
-import { applyReadoutTexts, setElementText, syncControlsUi } from "./controls.js";
+import { applyReadoutTexts, syncControlsUi } from "./controls.js";
 import { drawBasalAreaPlot, drawYodaPlot } from "./plots.js";
-import { formatPlantInspection, formatStandReadouts } from "./readouts.js";
-import { CAMERA_PRESETS, hashFromState, PRESET_DEFAULTS, stateFromHash } from "./state.js";
+import { formatStandReadouts } from "./readouts.js";
+import { hashFromState, PRESET_DEFAULTS, stateFromHash } from "./state.js";
+import { createMainThreadTicker, rebuildForestStand } from "./viewport-stream.js";
 import { createForestWorkerPlayback, syncForestThreadMeta } from "./worker-playback.js";
 
 const yieldMacrotask = () => new Promise((r) => setTimeout(r, 0));
 
-/** Pre-compiles heavy instanced & shadow shader programs across macrotasks. */
+/** Pre-compiles heavy instanced, grass, impostor & shadow shader programs across macrotasks. */
 export async function warmForestPrograms(exec) {
-  const ids = [22, 29, 23];
+  const ids = [22, 29, 23, 24];
   for (const id of ids) {
     await yieldMacrotask();
     exec.getProgram(id);
@@ -26,10 +27,19 @@ export async function warmForestPrograms(exec) {
 export function createGpuSyncer(exec) {
   let uploadedMeshVer = -1;
   let uploadedTexVer = -1;
+  let streamedIds = new Set();
   return {
     reset() {
       uploadedMeshVer = -1;
       uploadedTexVer = -1;
+      streamedIds = new Set();
+    },
+    markStreamedBindings(bindings) {
+      for (const b of bindings || []) {
+        streamedIds.add(b.albedo);
+        streamedIds.add(b.surface);
+        streamedIds.add(b.detail);
+      }
     },
     sync(stand) {
       const mv = stand.meshVersion();
@@ -41,7 +51,9 @@ export function createGpuSyncer(exec) {
       }
       const tv = stand.textureVersion();
       if (tv !== uploadedTexVer) {
+        const firstUpload = uploadedTexVer === -1;
         for (const t of stand.textures()) {
+          if (!firstUpload && streamedIds.has(t.id)) continue;
           exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
         }
         uploadedTexVer = tv;
@@ -64,6 +76,7 @@ function sizeStandCanvas(standCanvas) {
 /** Initializes a synchronous main-thread `ForestStand` after rebuild. */
 async function initMainThreadStand(ctrl, { exec, gpuSync, sizeCanvas, drawChartsAndReadouts, yodaCard, camera }) {
   if (ctrl.state.year > 0) ctrl.stand.setYear(ctrl.state.year);
+  if (typeof ctrl.stand.setHillside === "function") ctrl.stand.setHillside(Boolean(ctrl.state.hillside));
   ctrl.stand.setSunHour(ctrl.state.sunHour);
   ctrl.stand.setSeason(ctrl.state.doy, ctrl.state.tempC);
   if (camera) ctrl.stand.setCamera(camera.yaw, camera.pitch, camera.distance, camera.targetY);
@@ -116,11 +129,10 @@ export function createForestController({ plants, exec, standCanvas, baCanvas, yo
   publishPacerProbe(pacer);
 
   let playing = false;
-  let rafId = 0;
-  let lastFrameMs = 0;
   let lastSizeKey = "";
   let rebuilding = false;
   let lastFingerprintHex = "–";
+  let texStreamer = null;
 
   const sizeCanvas = () => sizeStandCanvas(standCanvas);
   const drawChartsAndReadouts = () => {
@@ -138,20 +150,11 @@ export function createForestController({ plants, exec, standCanvas, baCanvas, yo
     setFingerprintHex: (hex) => { lastFingerprintHex = hex; },
   });
 
-  function tickPlayMainThread(now) {
-    if (!playing || !ctrl.stand) return;
-    if (now - lastFrameMs >= 90) {
-      lastFrameMs = now;
-      if (ctrl.state.year >= PRESET_DEFAULTS[ctrl.state.preset].maxYear) { ctrl.stopPlay(); return; }
-      const t0 = performance.now();
-      ctrl.stand.step(2);
-      const stepMs = performance.now() - t0;
-      const t1 = performance.now();
-      ctrl.render();
-      pacer.frame(performance.now() - t0, null, null, stepMs, performance.now() - t1);
-    }
-    rafId = requestAnimationFrame(tickPlayMainThread);
-  }
+  const mainTicker = createMainThreadTicker({
+    getCtrl: () => ctrl,
+    isPlaying: () => playing,
+    pacer,
+  });
 
   const ctrl = {
     state: stateFromHash(location.hash),
@@ -180,7 +183,7 @@ export function createForestController({ plants, exec, standCanvas, baCanvas, yo
     },
     stopPlay() {
       playing = false;
-      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      mainTicker.stop();
       workerPlayback.stopDisplayLoop();
       if (ctrl.stand?.isWorker) void ctrl.stand.stopLoop().catch(() => {});
       syncControlsUi(ctrl.state, playing, yodaCard);
@@ -196,9 +199,8 @@ export function createForestController({ plants, exec, standCanvas, baCanvas, yo
       }
       if (ctrl.state.year >= maxYear) { ctrl.state.year = 0; ctrl.stand.setYear(0); }
       playing = true;
-      lastFrameMs = 0;
       syncControlsUi(ctrl.state, playing, yodaCard);
-      rafId = requestAnimationFrame(tickPlayMainThread);
+      mainTicker.start();
     },
     renderFrameOnly() {
       if (!ctrl.stand) return;
@@ -239,21 +241,21 @@ export function createForestController({ plants, exec, standCanvas, baCanvas, yo
       ctrl.render();
     },
     async rebuild() {
-      rebuilding = true;
-      ctrl.stopPlay();
-      workerPlayback.detachListeners();
-      if (ctrl.stand) ctrl.stand.free();
-      gpuSync.reset();
-      lastSizeKey = `${standCanvas.clientWidth}x${standCanvas.clientHeight}`;
-      await yieldMacrotask();
-      ctrl.stand = plants.forest(ctrl.state.preset, { seed: ctrl.state.seed });
-      const cam = CAMERA_PRESETS[ctrl.state.cam];
-      const camera = cam && ctrl.state.cam !== "canopy" ? cam : null;
-      setElementText("r-plant-inspect", formatPlantInspection(null));
-      if (ctrl.stand.isWorker) await workerPlayback.initWorkerStand(camera);
-      else await initMainThreadStand(ctrl, { exec, gpuSync, sizeCanvas, drawChartsAndReadouts, yodaCard, camera });
-      lastSizeKey = `${standCanvas.clientWidth}x${standCanvas.clientHeight}`;
-      rebuilding = false;
+      await rebuildForestStand(ctrl, {
+        plants,
+        exec,
+        gpuSync,
+        standCanvas,
+        workerPlayback,
+        initMainThread: (camera) =>
+          initMainThreadStand(ctrl, { exec, gpuSync, sizeCanvas, drawChartsAndReadouts, yodaCard, camera }),
+        yieldTask: yieldMacrotask,
+        setRebuilding: (v) => { rebuilding = v; },
+        isRebuilding: () => rebuilding,
+        setLastSizeKey: (k) => { lastSizeKey = k; },
+        getTexStreamer: () => texStreamer,
+        setTexStreamer: (s) => { texStreamer = s; },
+      });
     },
   };
 

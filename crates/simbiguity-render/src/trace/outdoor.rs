@@ -13,7 +13,8 @@ use crate::mesh::Mesh;
 use crate::pathtrace::basis;
 use crate::scene::{GrassLayer, InstanceSet, Material, Scene, Shading, Texture, TextureId};
 use crate::trace::bsdf::Bsdf;
-use crate::trace::outdoor_surfaces::{append_ocean_layer, append_terrain_clipmap};
+use crate::trace::outdoor_ocean::append_ocean_layer;
+use crate::trace::outdoor_surfaces::append_terrain_clipmap;
 use crate::trace::scene::{append_node_triangles, TraceMaterial, TraceTriangle};
 
 /// Default alpha cutout threshold matching `site/js/shaders/impostor.frag`.

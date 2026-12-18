@@ -14,6 +14,8 @@ pub mod live_gpu;
 #[cfg(feature = "trace-outdoor")]
 mod outdoor;
 #[cfg(feature = "trace-outdoor")]
+mod outdoor_ocean;
+#[cfg(feature = "trace-outdoor")]
 mod outdoor_surfaces;
 pub mod photo;
 mod refit;

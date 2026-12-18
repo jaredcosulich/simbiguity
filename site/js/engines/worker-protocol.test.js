@@ -45,6 +45,7 @@ describe("dtypeOf and typed array codec", () => {
     assert.equal(dtypeOf(new Float32Array(1)), "f32");
     assert.equal(dtypeOf(new Float64Array(1)), "f64");
     assert.equal(dtypeOf(new Uint32Array(1)), "u32");
+    assert.equal(dtypeOf(new Uint16Array(1)), "u16");
     assert.equal(dtypeOf(new Uint8ClampedArray(1)), "u8c");
     assert.equal(dtypeOf(new Uint8Array(1)), "u8");
     assert.throws(() => dtypeOf(new Int16Array(1)), /unsupported typed array/);
@@ -62,6 +63,11 @@ describe("dtypeOf and typed array codec", () => {
     const view = unpackTypedArray({ dtype: "f32", length: 3, buffer: buf });
     assert.equal(view.buffer, buf);
     assert.deepEqual(Array.from(view), [1.5, -2.5, 3.25]);
+    const u16Buf = new ArrayBuffer(8);
+    new Uint16Array(u16Buf, 0, 4).set([0x3c00, 0x4000, 0xbc00, 0x0000]);
+    const u16View = unpackTypedArray({ dtype: "u16", length: 4, buffer: u16Buf });
+    assert.ok(u16View instanceof Uint16Array);
+    assert.deepEqual(Array.from(u16View), [0x3c00, 0x4000, 0xbc00, 0x0000]);
     assert.throws(() => unpackTypedArray({ dtype: "i64", length: 1, buffer: buf }), /unknown packed dtype/);
   });
 

@@ -102,6 +102,9 @@ pub struct TraceScene {
     pub area_lights: Vec<SphereLight>,
     /// Uniform sky radiance (nits) returned when a ray misses everything.
     pub sky: [f64; 3],
+    /// Directional outdoor sky IBL sampled on sky misses when present.
+    #[cfg(feature = "trace-outdoor")]
+    pub(crate) sky_ibl: Option<crate::ibl::SkyIbl>,
     /// Camera exposure value EV₁₀₀.
     pub ev100: f64,
     /// Cached 32×32 GGX directional-albedo LUT when any material uses
@@ -269,6 +272,8 @@ impl TraceScene {
             ies_avg_cd,
             area_lights,
             sky,
+            #[cfg(feature = "trace-outdoor")]
+            sky_ibl: crate::trace::outdoor_ocean::trace_outdoor_sky_ibl(scene),
             ev100: scene.ev100,
             ess_lut,
         }
@@ -308,9 +313,22 @@ impl TraceScene {
             ies_avg_cd: Vec::new(),
             area_lights,
             sky,
+            #[cfg(feature = "trace-outdoor")]
+            sky_ibl: None,
             ev100: 4.0,
             ess_lut: needs_lut.then(multiscatter_lut),
         }
+    }
+
+    /// Evaluates directional sky radiance (nits) along `dir` on a ray miss.
+    #[inline]
+    pub fn sky_radiance(&self, dir: Vec3) -> [f64; 3] {
+        #[cfg(feature = "trace-outdoor")]
+        if let Some(ibl) = &self.sky_ibl {
+            return ibl.sample_prefiltered(dir, 0.0);
+        }
+        let _ = dir;
+        self.sky
     }
 
     /// Nearest triangle hit along `ray` strictly between `EPSILON` and `max_t`.
@@ -496,6 +514,10 @@ impl TraceScene {
         } else {
             [0.0; 3]
         };
+        #[cfg(feature = "trace-outdoor")]
+        {
+            self.sky_ibl = crate::trace::outdoor_ocean::trace_outdoor_sky_ibl(scene);
+        }
         self.ev100 = scene.ev100;
     }
 }

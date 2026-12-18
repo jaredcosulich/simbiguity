@@ -7,6 +7,7 @@ import { INSTANCE_TRANSFORM_STRIDE, MAGIC, VERSION } from "../command-decode.js"
 const DTYPE_CTORS = Object.freeze({
   u8: Uint8Array,
   u8c: Uint8ClampedArray,
+  u16: Uint16Array,
   u32: Uint32Array,
   f32: Float32Array,
   f64: Float64Array,
@@ -17,6 +18,7 @@ export function dtypeOf(view) {
   if (view instanceof Float32Array) return "f32";
   if (view instanceof Float64Array) return "f64";
   if (view instanceof Uint32Array) return "u32";
+  if (view instanceof Uint16Array) return "u16";
   if (view instanceof Uint8ClampedArray) return "u8c";
   if (view instanceof Uint8Array) return "u8";
   throw new TypeError(`unsupported typed array view: ${view?.constructor?.name ?? typeof view}`);

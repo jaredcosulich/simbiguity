@@ -25,6 +25,7 @@ import {
   createTexture,
   probeGlCompressedFormats,
   setCull,
+  uploadHalfFloatTexture,
   uploadVolumeTexture,
 } from "./gl-ops.js";
 import { readCanvasRgbaFrame, readPreTonemapHdrFrame } from "./gl-readback.js";
@@ -86,7 +87,7 @@ export const PROGRAMS = Object.freeze([
   ["instanced_xform.vert", "pbr.frag"],
   ["impostor.vert", "impostor.frag"],
   ["grass.vert", "grass.frag"],
-  ["ocean.vert", "pbr.frag"],
+  ["ocean.vert", "water.frag"],
   ["fullscreen.vert", "dof.frag"],
   ["fullscreen.vert", "motion_blur.frag"],
   ["mesh.vert", "velocity.frag"],
@@ -129,8 +130,9 @@ function endFrame(exec) {
 
 function replaceGlTexture(exec, id, tex) {
   const old = exec.textures.get(id);
-  if (old) exec.gl.deleteTexture(old);
+  if (old && old !== tex) exec.gl.deleteTexture(old);
   exec.textures.set(id, tex);
+  exec._halfFloatMeta?.delete(id);
 }
 
 function initWebGL2ExecutorFields(exec, gl, sources, options) {
@@ -142,6 +144,7 @@ function initWebGL2ExecutorFields(exec, gl, sources, options) {
     : (options.programs ?? PROGRAMS.map(([vs, fs]) => linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`)));
   exec.meshes = new Map();
   exec.textures = new Map();
+  exec._halfFloatMeta = new Map();
   exec.volumes = new Map();
   exec.targets = new Map();
   exec.terrain = null;
@@ -203,6 +206,20 @@ export class WebGL2Executor {
    */
   uploadTexture(id, width, height, pixels, srgb) {
     replaceGlTexture(this, id, createTexture(this.gl, width, height, pixels, srgb));
+  }
+
+  /**
+   * Uploads (or refreshes in place) a 2D `RGBA16F` half-float texture `id` from
+   * packed IEEE-754 binary16 `Uint16Array` texels (`width × height × 4`).
+   */
+  uploadHalfFloatTexture(id, width, height, halfPixels) {
+    const prevTex = this.textures.get(id) ?? null;
+    const prevMeta = this._halfFloatMeta.get(id) ?? null;
+    const same = Boolean(prevTex && prevMeta && prevMeta.width === width && prevMeta.height === height);
+    if (prevTex && !same) this.gl.deleteTexture(prevTex);
+    const tex = uploadHalfFloatTexture(this.gl, width, height, halfPixels, same ? prevTex : null, same);
+    this.textures.set(id, tex);
+    this._halfFloatMeta.set(id, { width, height });
   }
 
   /** Reports which GPU compressed texture formats (`bc3`, `etc2`, `astc`) this context supports. */

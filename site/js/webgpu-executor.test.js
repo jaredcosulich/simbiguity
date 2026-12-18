@@ -38,6 +38,7 @@ import {
   uploadWgpuFloat2d,
   uploadWgpuFloat2dArray,
   uploadWgpuGradingLut3d,
+  uploadWgpuHalfFloat2d,
   uploadWgpuPacked2d,
   uploadWgpuVolume,
   wgpuCompressedFormat,
@@ -553,6 +554,33 @@ describe("WebGPUExecutor command replay", () => {
     assert.equal(dispatchResourceCommand(exec, frame, { op: "bindTarget", id: null }, closePass), true);
     assert.equal(closed, 1);
     assert.equal(exec.state.boundTarget, null);
+    exec.destroy();
+  });
+
+  // Verifies Program::Ocean maps to ocean_vert.wgsl + water.wgsl and uploadHalfFloatTexture allocates/updates rgba16float in place.
+  it("maps Ocean program to water wgsl and uploads rgba16float textures in place", async () => {
+    assert.deepEqual(WGSL_PROGRAMS[25], ["ocean_vert.wgsl", "water.wgsl"]);
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    const half = new Uint16Array(8 * 4 * 4);
+    const first = uploadWgpuHalfFloat2d(env.device, 8, 4, half, null);
+    assert.equal(first.halfFloat, true);
+    assert.equal(first.texture.desc.format, "rgba16float");
+    const reused = uploadWgpuHalfFloat2d(env.device, 8, 4, half, first);
+    assert.equal(reused, first);
+    const resized = uploadWgpuHalfFloat2d(env.device, 16, 4, new Uint16Array(16 * 4 * 4), first);
+    assert.notEqual(resized, first);
+
+    exec.uploadHalfFloatTexture(0, 8, 4, half);
+    const slot0 = exec.textures.get(0);
+    assert.equal(slot0.texture.desc.format, "rgba16float");
+    exec.uploadHalfFloatTexture(0, 8, 4, half);
+    assert.equal(exec.textures.get(0), slot0);
     exec.destroy();
   });
 });

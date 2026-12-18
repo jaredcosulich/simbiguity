@@ -333,7 +333,6 @@ export async function runInWebGPUBrowser(
     preferCdp = false,
   } = {},
 ) {
-  const releaseLock = await acquireHeavyBrowserLock();
   const allRoutes = {
     "/": {
       contentType: "text/html; charset=utf-8",
@@ -353,10 +352,11 @@ export async function runInWebGPUBrowser(
     if (!chromePath) {
       return { available: false, reason: "Neither Playwright nor Chrome/Chromium found" };
     }
-    const value = await evaluateWebGpuWithCdp(chromePath, srv.origin, pageFn, arg, timeoutMs);
+    const value = await withChromiumLock("shared", () =>
+      evaluateWebGpuWithCdp(chromePath, srv.origin, pageFn, arg, timeoutMs),
+    );
     return { available: true, backend: "cdp", value };
   } finally {
     await srv.close();
-    releaseLock();
   }
 }

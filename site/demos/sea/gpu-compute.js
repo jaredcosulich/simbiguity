@@ -3,6 +3,7 @@
 // for the open sea and lakes demo.
 
 import { decodeCommands, UNIFORMS } from "../../js/command-decode.js";
+import { DEFAULT_CASCADE_SIZES_4 } from "../../js/gpu-ocean-sim.js";
 import { GpuOceanSim, GpuSimHost, exposeSimPath } from "../../js/gpu-sim.js";
 
 const OCEAN_SCALE_SLOT = UNIFORMS.indexOf("u_oceanScale");
@@ -38,7 +39,7 @@ export function updateSeaSimBadge(doc, {
   gpuStepMs,
   cpuStepMs,
 }) {
-  const resLabel = activeGpu ? `${gpuActiveRes}²` : "64² (256² ref)";
+  const resLabel = activeGpu ? `${gpuActiveRes}² × 4` : "128² × 4 (half-float)";
   const effectiveReason = activeGpu
     ? null
     : (simMode === "cpu" ? "CPU fallback selected" : (fallbackReason || gpuCtx?.fallbackReason || "WebGPU unavailable"));
@@ -130,7 +131,7 @@ export function createSeaGpuBridge({ exec, gpuCtx = null, waves, seed = 42, nowM
       }
       if (!gpuOcean || gpuActiveRes !== targetRes) {
         gpuOcean?.destroy?.();
-        gpuOcean = await GpuOceanSim.create(gpuHost, { resolution: targetRes, cascades: 3 });
+        gpuOcean = await GpuOceanSim.create(gpuHost, { resolution: targetRes, cascades: 4, floatAtlas: true });
         gpuActiveRes = targetRes;
       }
       gpuOcean.initCascadesOnGpu({
@@ -138,6 +139,7 @@ export function createSeaGpuBridge({ exec, gpuCtx = null, waves, seed = 42, nowM
         windDir: 0.32,
         fetch: state.fetch,
         depth: state.depth,
+        patchSizes: DEFAULT_CASCADE_SIZES_4,
         seed,
       });
       return gpuOcean;
@@ -170,6 +172,7 @@ export function createSeaGpuBridge({ exec, gpuCtx = null, waves, seed = 42, nowM
             mrTexId: waves.w?.waves_ocean_roughness_tex_id?.(ocean.handle) ?? 2,
           };
       gpuOcean.bindToRenderer(exec, texIds);
+      ocean.uploadFoamTexture?.(exec);
       return true;
     }
     gpuHost?.detachAllFrom?.(exec);

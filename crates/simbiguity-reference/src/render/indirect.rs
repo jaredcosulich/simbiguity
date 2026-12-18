@@ -128,7 +128,7 @@ pub(super) fn shade_indirect_transmission(
                             false,
                         )
                     } else {
-                        trace_scene.sky
+                        trace_scene.sky_radiance(out_ray.dir)
                     };
                     (rad, h2.distance)
                 } else {
@@ -158,7 +158,7 @@ pub(super) fn shade_indirect_transmission(
                 }
             } else {
                 let thick = if hit.front_face { 0.0 } else { hit.distance };
-                (trace_scene.sky, thick)
+                (trace_scene.sky_radiance(in_ray.dir), thick)
             };
             let trans = beer_lambert(sigma_a, thickness);
             for c in 0..3 {

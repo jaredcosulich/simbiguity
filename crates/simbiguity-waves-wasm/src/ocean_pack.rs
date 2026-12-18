@@ -1,86 +1,148 @@
-//! Sea-spray particle stepping and 3-cascade ocean texture packing
-//! (`3N × 2N` displacement/normal/foam atlas + `N × N` detail normal & ORM).
+//! Four-cascade half-float (`RGBA16F`) ocean texture packing (`4N × 2N`
+//! displacement/foam + slope/LEAN-variance atlas, `256²` tileable cellular foam
+//! texture, `N × N` detail maps) and spectral cascade builder.
 
 use std::vec;
 use std::vec::Vec;
 
-use simbiguity_core::Rng;
-use simbiguity_math::float::sin_cos;
-use simbiguity_math::Vec3;
 use simbiguity_render::clipmap::{build_center_mesh, build_ring_mesh, Clipmap, ClipmapConfig};
-use simbiguity_render::{FlatHeightfield, Maps, Material, OceanLayer, Scene, Texture, TextureId};
-use simbiguity_waves::{OceanCascadesF32, DEFAULT_CASCADE_SIZES, GRAVITY};
+use simbiguity_render::{
+    f32_to_f16, generate_foam_texture, FlatHeightfield, Maps, Material, OceanDetail,
+    OceanFoamField, OceanLayer, Scene, Texture, TextureId,
+};
+use simbiguity_waves::{
+    OceanCascades4F32, OceanF32, OceanParams, SpectrumKind, WaveError, DEFAULT_CASCADE_SIZES_4,
+};
 
 use crate::ocean_lighting::water_body_color;
+use crate::ocean_scene::LIVE_OCEAN_RES;
 
 /// Water index of refraction (matching `simbiguity-materials` `"water"`).
 const WATER_IOR: f32 = 1.333;
 
 /// Number of breaking-crest sea-spray droplets drawn in gale conditions.
-pub(crate) const SPRAY_COUNT: usize = 160;
+pub(crate) const SPRAY_COUNT: usize = 320;
+
+/// Resolution of the deterministic seamless tileable cellular foam texture.
+pub(crate) const FOAM_TEX_SIZE: u32 = 256;
+
+/// Constructs a 4-cascade `f32` spectral ocean configured for the given
+/// 10 m wind speed, direction, fetch, water depth, and RNG seed.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+pub(crate) fn build_ocean_cascades(
+    wind_speed: f64,
+    wind_dir: f64,
+    fetch: f64,
+    depth: f64,
+    seed: u64,
+) -> Result<OceanCascades4F32, WaveError> {
+    let chop = (0.78 + 0.048 * wind_speed).clamp(0.78, 1.50);
+    let foam_thresh = (0.48 + 0.020 * wind_speed).clamp(0.48, 0.84);
+    let params = OceanParams {
+        wind_speed,
+        wind_dir,
+        fetch,
+        depth,
+        patch_size: DEFAULT_CASCADE_SIZES_4[0],
+        resolution: LIVE_OCEAN_RES,
+        seed,
+        choppiness: chop,
+        foam_threshold: foam_thresh,
+        swell: 0.14,
+        spectrum: SpectrumKind::Jonswap,
+        k_min: 0.0,
+        k_max: f64::INFINITY,
+    };
+    OceanCascades4F32::new(params, DEFAULT_CASCADE_SIZES_4)
+}
 
 /// GPU texture handles and CPU pixel buffers attached to `scene.ocean`.
 pub(crate) struct OceanTextures {
     pub atlas_tex_id: TextureId,
     pub normal_tex_id: TextureId,
     pub mr_tex_id: TextureId,
-    pub atlas_pixels: Vec<u8>,
+    pub foam_tex_id: TextureId,
+    pub atlas_f16: Vec<u16>,
     pub normal_pixels: Vec<u8>,
     pub mr_pixels: Vec<u8>,
 }
 
-/// Attaches clipmap meshes, textures and [`OceanLayer`] to `scene`.
-pub(crate) fn attach_ocean_layer(scene: &mut Scene, res: usize, depth: f64) -> OceanTextures {
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn build_ocean_clipmap(
+    scene: &mut Scene,
+    grid_size: usize,
+    levels: usize,
+    base_spacing: f64,
+) -> (
+    Clipmap,
+    simbiguity_render::MeshId,
+    simbiguity_render::MeshId,
+) {
     let cfg = ClipmapConfig {
-        grid_size: 32,
-        levels: 8,
-        base_spacing: 0.55,
-        min_height: -20.0,
-        max_height: 20.0,
+        grid_size,
+        levels,
+        base_spacing,
+        min_height: -24.0,
+        max_height: 24.0,
     };
     let mut clipmap = Clipmap::new(cfg);
     clipmap.update(0.0, 0.0, &FlatHeightfield::default());
     let center_mesh = scene.add_mesh(build_center_mesh(cfg.validated_grid_size()));
     let (ring_m, _) = build_ring_mesh(cfg.validated_grid_size());
     let ring_mesh = scene.add_mesh(ring_m);
+    (clipmap, center_mesh, ring_mesh)
+}
 
-    let atlas_w = (res * 3) as u32;
+/// Attaches clipmap meshes, textures, cellular foam map and [`OceanLayer`] to `scene`.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+pub(crate) fn attach_ocean_layer(
+    scene: &mut Scene,
+    res: usize,
+    depth: f64,
+    wind_speed: f64,
+    wind_dir: f64,
+) -> OceanTextures {
+    let (clipmap, center_mesh, ring_mesh) = build_ocean_clipmap(scene, 48, 8, 0.45);
+
+    let atlas_w = (res * 4) as u32;
     let atlas_h = (res * 2) as u32;
-    let atlas_pixels = vec![128u8; (atlas_w * atlas_h * 4) as usize];
+    let atlas_f16 = vec![0u16; (atlas_w * atlas_h * 4) as usize];
     let normal_pixels = vec![128u8; res * res * 4];
     let mr_pixels = vec![255u8; res * res * 4];
+    let foam_tex = generate_foam_texture(FOAM_TEX_SIZE);
 
     let atlas_tex_id = scene.add_texture(Texture {
         width: atlas_w,
         height: atlas_h,
-        pixels: atlas_pixels.clone(),
+        pixels: Vec::new(),
         srgb: false,
     });
     let normal_tex_id = scene.add_texture(Texture {
         width: res as u32,
         height: res as u32,
-        pixels: normal_pixels.clone(),
+        pixels: Vec::new(),
         srgb: false,
     });
     let mr_tex_id = scene.add_texture(Texture {
         width: res as u32,
         height: res as u32,
-        pixels: mr_pixels.clone(),
+        pixels: Vec::new(),
         srgb: false,
     });
+    let foam_tex_id = scene.add_texture(foam_tex);
 
     let water_mat = Material::textured(
         Maps {
-            albedo: None,
+            albedo: Some(foam_tex_id),
             metal_rough: Some(mr_tex_id),
             normal: Some(normal_tex_id),
             height: None,
             uv_scale: [1.0, 1.0],
-            normal_strength: 0.75,
+            normal_strength: 0.80,
             parallax_scale: 0.0,
             ..Maps::NONE
         },
-        0.72,
+        0.055,
         0.0,
     )
     .with_ior(WATER_IOR);
@@ -92,9 +154,9 @@ pub(crate) fn attach_ocean_layer(scene: &mut Scene, res: usize, depth: f64) -> O
         material: water_mat,
         atlas_texture: atlas_tex_id,
         cascade_sizes: [
-            DEFAULT_CASCADE_SIZES[0] as f32,
-            DEFAULT_CASCADE_SIZES[1] as f32,
-            DEFAULT_CASCADE_SIZES[2] as f32,
+            DEFAULT_CASCADE_SIZES_4[0] as f32,
+            DEFAULT_CASCADE_SIZES_4[1] as f32,
+            DEFAULT_CASCADE_SIZES_4[2] as f32,
         ],
         atlas_res: res as u32,
         max_disp_xz: 4.5,
@@ -104,153 +166,172 @@ pub(crate) fn attach_ocean_layer(scene: &mut Scene, res: usize, depth: f64) -> O
         water_color: water_body_color(depth),
         depth: depth as f32,
         visible: true,
+        detail: OceanDetail {
+            cascade4_size: DEFAULT_CASCADE_SIZES_4[3] as f32,
+            float_atlas: true,
+            has_foam_texture: true,
+            wind_speed: wind_speed as f32,
+            wind_dir: wind_dir as f32,
+            sim_time: 0.0,
+            slope_variance: [0.0; 4],
+            crest_sss: 0.90,
+            shore_slope: 0.0,
+            shore_z: 0.0,
+        },
     });
 
     OceanTextures {
         atlas_tex_id,
         normal_tex_id,
         mr_tex_id,
-        atlas_pixels,
+        foam_tex_id,
+        atlas_f16,
         normal_pixels,
         mr_pixels,
     }
 }
 
-/// Deterministic wind-blown sea-spray droplet emitted off breaking whitecaps.
-#[derive(Debug, Clone)]
-pub(crate) struct SprayParticle {
-    pub pos: Vec3,
-    pub vel: Vec3,
-    pub age: f64,
-    pub life: f64,
-}
-
-/// Advances living spray droplets, emits new droplets off foamy crests in gale
-/// winds (`≥ 10 m/s`), and writes instance offsets into `scene`.
+/// Advances persistent foam and packs one cascade column into the `4N × 2N`
+/// half-float (`RGBA16F`) atlas, returning its mean squared slope variance.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn step_spray(
-    spray: &mut Vec<SprayParticle>,
-    spray_rng: &mut Rng,
-    ocean: &OceanCascadesF32,
-    buoy_pos: Vec3,
-    wind_dir: f64,
-    wind_speed: f64,
-    dt: f64,
-    scene: &mut Scene,
-    spray_instance_idx: usize,
-) {
-    let (ws, wc) = sin_cos(wind_dir);
-    let wind_vec = Vec3::new(wc * wind_speed, 0.0, ws * wind_speed);
-
-    let mut i = 0;
-    while i < spray.len() {
-        spray[i].age += dt;
-        if spray[i].age >= spray[i].life || spray[i].pos.y < -1.0 {
-            spray.swap_remove(i);
-        } else {
-            let p = &mut spray[i];
-            p.vel.x += (wind_vec.x * 0.65 - p.vel.x) * 1.4 * dt;
-            p.vel.z += (wind_vec.z * 0.65 - p.vel.z) * 1.4 * dt;
-            p.vel.y -= GRAVITY * 0.45 * dt;
-            p.pos.x += p.vel.x * dt;
-            p.pos.y += p.vel.y * dt;
-            p.pos.z += p.vel.z * dt;
-            i += 1;
-        }
-    }
-
-    if wind_speed >= 10.0 {
-        let target = (((wind_speed - 10.0) / 7.0).clamp(0.0, 1.0) * (SPRAY_COUNT as f64)) as usize;
-        let mut attempts = 0;
-        while spray.len() < target && attempts < 36 {
-            attempts += 1;
-            let rx = buoy_pos.x + spray_rng.range(-24.0, 24.0);
-            let rz = buoy_pos.z + spray_rng.range(-24.0, 24.0);
-            let f = ocean.cascades()[0].foam_at(rx, rz)
-                + ocean.cascades()[1].foam_at(rx, rz)
-                + ocean.cascades()[2].foam_at(rx, rz);
-            if f > 0.08 {
-                let h = ocean.height_at(rx, rz);
-                spray.push(SprayParticle {
-                    pos: Vec3::new(rx, h + 0.22, rz),
-                    vel: Vec3::new(
-                        wind_vec.x * 0.45 + spray_rng.range(-1.4, 1.4),
-                        spray_rng.range(1.6, 3.8),
-                        wind_vec.z * 0.45 + spray_rng.range(-1.4, 1.4),
-                    ),
-                    age: 0.0,
-                    life: spray_rng.range(0.65, 1.45),
-                });
-            }
-        }
-    }
-
-    if let Some(inst) = scene.instances.get_mut(spray_instance_idx) {
-        inst.offsets.clear();
-        for p in spray.iter() {
-            inst.offsets.push(p.pos);
-        }
-    }
-}
-
-/// Packs all three cascades into `atlas_pixels` (`3N × 2N` RGBA8) and cascade 2
-/// into `normal_pixels` + `mr_pixels` (`N × N` RGBA8), updating quantization
-/// scales on `scene.ocean`.
-pub(crate) fn pack_ocean_textures(
-    ocean: &OceanCascadesF32,
+fn pack_one_cascade_f16(
+    cascade: &OceanF32,
+    foam_field: &mut OceanFoamField,
+    ci: usize,
     res: usize,
     wind_speed: f64,
+    wind_dir: f64,
+    dt: f64,
+    atlas_f16: &mut [u16],
+) -> f32 {
+    foam_field.step(
+        cascade.foam(),
+        DEFAULT_CASCADE_SIZES_4[ci],
+        wind_speed,
+        wind_dir,
+        dt,
+    );
+    let dx = cascade.dx();
+    let h = cascade.height();
+    let dz = cascade.dz();
+    let nx = cascade.norm_x();
+    let ny = cascade.norm_y();
+    let nz = cascade.norm_z();
+    let inst_foam = cascade.foam();
+    let pers_foam = foam_field.values();
+    let atlas_w = res * 4;
+    let x_off = ci * res;
+    let mut s2_sum = 0.0_f64;
+
+    for iz in 0..res {
+        let row_src = iz * res;
+        let row_top = iz * atlas_w + x_off;
+        let row_bot = (res + iz) * atlas_w + x_off;
+        for ix in 0..res {
+            let si = row_src + ix;
+            let top_p = (row_top + ix) * 4;
+            atlas_f16[top_p] = f32_to_f16(dx[si]);
+            atlas_f16[top_p + 1] = f32_to_f16(h[si]);
+            atlas_f16[top_p + 2] = f32_to_f16(dz[si]);
+            atlas_f16[top_p + 3] = f32_to_f16(pers_foam[si]);
+
+            let inv_ny = 1.0_f32 / ny[si].max(0.14_f32);
+            let sx = (nx[si] * inv_ny).clamp(-4.0_f32, 4.0_f32);
+            let sz = (nz[si] * inv_ny).clamp(-4.0_f32, 4.0_f32);
+            let s2 = sx * sx + sz * sz;
+            s2_sum += f64::from(s2);
+
+            let bot_p = (row_bot + ix) * 4;
+            atlas_f16[bot_p] = f32_to_f16(sx);
+            atlas_f16[bot_p + 1] = f32_to_f16(sz);
+            atlas_f16[bot_p + 2] = f32_to_f16(s2);
+            atlas_f16[bot_p + 3] = f32_to_f16(inst_foam[si]);
+        }
+    }
+    (s2_sum / ((res * res) as f64)) as f32
+}
+
+/// Advances persistent foam fields and packs all four cascades into the
+/// `4N × 2N` half-float (`RGBA16F`) atlas plus detail normal/roughness maps,
+/// updating per-cascade LEAN slope variances and scales on `scene.ocean`.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn pack_ocean_textures(
+    ocean: &OceanCascades4F32,
+    foam_fields: &mut [OceanFoamField],
+    res: usize,
+    wind_speed: f64,
+    wind_dir: f64,
+    sim_time: f64,
+    dt: f64,
     scene: &mut Scene,
-    atlas_pixels: &mut [u8],
+    atlas_f16: &mut [u16],
     normal_pixels: &mut [u8],
     mr_pixels: &mut [u8],
 ) {
     let cascades = ocean.cascades();
-    let atlas_w = res * 3;
-
     let (max_xz, max_y) = compute_displacement_bounds(cascades);
-    let inv_xz = 1.0 / max_xz;
-    let inv_y = 1.0 / max_y;
+    let mut slope_var = [0.0_f32; 4];
+
+    for ci in 0..4 {
+        slope_var[ci] = pack_one_cascade_f16(
+            &cascades[ci],
+            &mut foam_fields[ci],
+            ci,
+            res,
+            wind_speed,
+            wind_dir,
+            dt,
+            atlas_f16,
+        );
+    }
 
     if let Some(ol) = scene.ocean.as_mut() {
         ol.max_disp_xz = max_xz as f32;
         ol.max_height = max_y as f32;
-        ol.foam_strength = (1.1 + 0.08 * (wind_speed - 7.0).max(0.0)).clamp(1.0, 2.2) as f32;
+        ol.foam_strength = (1.15 + 0.09 * (wind_speed - 6.5).max(0.0)).clamp(1.0, 2.4) as f32;
+        ol.detail.wind_speed = wind_speed as f32;
+        ol.detail.wind_dir = wind_dir as f32;
+        ol.detail.sim_time = sim_time as f32;
+        ol.detail.slope_variance = slope_var;
     }
 
-    for (ci, cascade) in cascades.iter().enumerate() {
-        let dx = cascade.dx();
-        let h = cascade.height();
-        let dz = cascade.dz();
-        let nx = cascade.norm_x();
-        let ny = cascade.norm_y();
-        let nz = cascade.norm_z();
-        let foam = cascade.foam();
-        let x_off = ci * res;
-        for iz in 0..res {
-            for ix in 0..res {
-                let si = iz * res + ix;
-                let top_p = (iz * atlas_w + x_off + ix) * 4;
-                atlas_pixels[top_p] = encode_signed(f64::from(dx[si]) * inv_xz);
-                atlas_pixels[top_p + 1] = encode_signed(f64::from(h[si]) * inv_y);
-                atlas_pixels[top_p + 2] = encode_signed(f64::from(dz[si]) * inv_xz);
-                atlas_pixels[top_p + 3] = encode_unit(f64::from(foam[si]));
-
-                let bot_p = ((res + iz) * atlas_w + x_off + ix) * 4;
-                atlas_pixels[bot_p] = encode_signed(f64::from(nx[si]));
-                atlas_pixels[bot_p + 1] = encode_unit(f64::from(ny[si]));
-                atlas_pixels[bot_p + 2] = encode_signed(f64::from(nz[si]));
-                atlas_pixels[bot_p + 3] = 255;
+    // Mirror raw LE half-float atlas into Scene::textures on native targets so
+    // `TraceScene` / realism reference rendering traces the exact live surface.
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(ol) = scene.ocean.as_ref() {
+        if let Some(tex) = scene.textures.get_mut(ol.atlas_texture.0 as usize) {
+            tex.pixels.clear();
+            tex.pixels.reserve(atlas_f16.len() * 2);
+            for &half in atlas_f16.iter() {
+                tex.pixels.extend_from_slice(&half.to_le_bytes());
             }
         }
     }
 
-    let detail = &cascades[2];
-    let d_nx = detail.norm_x();
-    let d_ny = detail.norm_y();
-    let d_nz = detail.norm_z();
-    let d_foam = detail.foam();
-    for i in 0..(res * res) {
+    let detail = &cascades[3];
+    write_detail_maps(
+        detail.norm_x(),
+        detail.norm_y(),
+        detail.norm_z(),
+        foam_fields[3].values(),
+        normal_pixels,
+        mr_pixels,
+    );
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn write_detail_maps(
+    d_nx: &[f32],
+    d_ny: &[f32],
+    d_nz: &[f32],
+    d_foam: &[f32],
+    normal_pixels: &mut [u8],
+    mr_pixels: &mut [u8],
+) {
+    let len = d_nx.len().min(d_foam.len());
+    for i in 0..len {
         let fm = f64::from(d_foam[i]);
         let p = i * 4;
         normal_pixels[p] = encode_normal_byte(f64::from(d_nx[i]));
@@ -266,49 +347,36 @@ pub(crate) fn pack_ocean_textures(
     }
 }
 
-#[cfg_attr(
-    all(target_arch = "wasm32", not(target_feature = "simd128")),
-    inline(never)
-)]
-fn compute_displacement_bounds(cascades: &[simbiguity_waves::OceanF32; 3]) -> (f64, f64) {
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn max_abs_slice(xs: &[f32], mut acc: f32) -> f32 {
+    for &v in xs {
+        let a = v.abs();
+        if a > acc {
+            acc = a;
+        }
+    }
+    acc
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn compute_displacement_bounds(cascades: &[OceanF32; 4]) -> (f64, f64) {
     let mut max_xz = 0.5_f32;
     let mut max_y = 0.5_f32;
-    for c in cascades {
-        for &v in c.dx() {
-            max_xz = max_xz.max(v.abs());
-        }
-        for &v in c.dz() {
-            max_xz = max_xz.max(v.abs());
-        }
-        for &v in c.height() {
-            max_y = max_y.max(v.abs());
-        }
+    for c in cascades.as_slice() {
+        max_xz = max_abs_slice(c.dx(), max_xz);
+        max_xz = max_abs_slice(c.dz(), max_xz);
+        max_y = max_abs_slice(c.height(), max_y);
     }
     (f64::from(max_xz) * 1.05, f64::from(max_y) * 1.05)
 }
 
-#[cfg_attr(
-    all(target_arch = "wasm32", not(target_feature = "simd128")),
-    inline(never)
-)]
-pub(crate) fn encode_signed(v: f64) -> u8 {
-    let clamped = v.clamp(-1.0, 1.0);
-    ((clamped * 0.5 + 0.5) * 255.0 + 0.5) as u8
-}
-
-#[cfg_attr(
-    all(target_arch = "wasm32", not(target_feature = "simd128")),
-    inline(never)
-)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn encode_unit(v: f64) -> u8 {
     let clamped = v.clamp(0.0, 1.0);
     (clamped * 255.0 + 0.5) as u8
 }
 
-#[cfg_attr(
-    all(target_arch = "wasm32", not(target_feature = "simd128")),
-    inline(never)
-)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn encode_normal_byte(v: f64) -> u8 {
     let clamped = v.clamp(-1.0, 1.0);
     (clamped * 127.0 + 128.5).clamp(0.0, 255.0) as u8
@@ -318,13 +386,10 @@ pub(crate) fn encode_normal_byte(v: f64) -> u8 {
 mod tests {
     use super::*;
 
-    /// Verifies signed, unit and tangent-normal byte encoders map endpoints
-    /// and zero accurately without overflowing `u8`.
+    /// Verifies unit and tangent-normal byte encoders map endpoints and zero
+    /// accurately without overflowing `u8`.
     #[test]
     fn byte_encoders_map_extremes_and_midpoint() {
-        assert_eq!(encode_signed(-1.0), 0);
-        assert_eq!(encode_signed(0.0), 128);
-        assert_eq!(encode_signed(1.0), 255);
         assert_eq!(encode_unit(0.0), 0);
         assert_eq!(encode_unit(1.0), 255);
         assert_eq!(encode_normal_byte(0.0), 128);

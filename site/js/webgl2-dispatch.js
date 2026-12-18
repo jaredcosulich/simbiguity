@@ -178,11 +178,9 @@ export function dispatchCommand(exec, passPrograms, c) {
       if (c.id === 7 && exec.gradingLut) bindGradingLutAtlas(gl, exec.gradingLut);
       if (c.id === 21 && exec.terrain) bindTerrainAtlas(gl, exec.terrain);
       if (c.id === 24 && exec.grassBend) bindGrassBendAtlas(gl, exec.grassBend);
-      if (c.id === 15 && exec.skyIbl) bindSkyIblAtlas(gl, exec.skyIbl);
+      if ((c.id === 15 || c.id === 23 || c.id === 24 || c.id === 25) && exec.skyIbl) bindSkyIblAtlas(gl, exec.skyIbl);
       if (c.id === 18 && exec.cloudDetail) bindCloudDetailAtlas(gl, exec.cloudDetail);
-      if (c.id === 15 && exec.reflProbes) bindReflProbesAtlas(gl, exec.reflProbes);
-      if ((c.id === 23 || c.id === 24) && exec.skyIbl) bindSkyIblAtlas(gl, exec.skyIbl);
-      if ((c.id === 23 || c.id === 24) && exec.reflProbes) bindReflProbesAtlas(gl, exec.reflProbes);
+      if ((c.id === 15 || c.id === 23 || c.id === 24 || c.id === 25) && exec.reflProbes) bindReflProbesAtlas(gl, exec.reflProbes);
       if ((c.id === 4 || c.id === 21 || c.id === 22 || c.id === 23 || c.id === 24 || c.id === 25) && exec.lightLut) {
         bindLightLutAtlas(gl, exec.lightLut);
       }

@@ -126,6 +126,10 @@ impl TraceScene {
         } else {
             [0.0; 3]
         };
+        #[cfg(feature = "trace-outdoor")]
+        {
+            self.sky_ibl = crate::trace::outdoor_ocean::trace_outdoor_sky_ibl(scene);
+        }
         self.ev100 = scene.ev100;
         true
     }

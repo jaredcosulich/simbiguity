@@ -5,7 +5,7 @@ import {
   createCompressedTexture, createMesh, createMeshVao, createMipChainTexture, createTexture, drawInstanced,
   drawInstancedTransforms, probeGlCompressedFormats, setBlend, setCull, setDepth, setSurfaceDefaults,
   updateMeshVertices, uploadCloudDetailTexture, uploadGradingLutTexture, uploadGrassTexture,
-  uploadTerrainTexture, uploadVolumeTexture,
+  uploadHalfFloatTexture, uploadTerrainTexture, uploadVolumeTexture,
 } from "./gl-ops.js";
 import { uploadBakedArrayTexture } from "./gl-setup.js";
 import { BAKED_ATLAS_UNIT, uploadBakedArrayAtlas } from "./gl-bindings.js";
@@ -18,7 +18,8 @@ function recordingGl() {
     SRC_ALPHA: "SRC_ALPHA", ONE_MINUS_SRC_ALPHA: "1-SRC_ALPHA", ONE: "ONE",
     ARRAY_BUFFER: "ARRAY", ELEMENT_ARRAY_BUFFER: "ELEMENTS", STATIC_DRAW: "STATIC", DYNAMIC_DRAW: "DYNAMIC",
     FLOAT: "FLOAT", TRIANGLES: "TRIANGLES", UNSIGNED_INT: "U32",
-    TEXTURE_2D: "TEXTURE_2D", SRGB8_ALPHA8: "SRGB8_ALPHA8", RGBA8: "RGBA8", RGBA: "RGBA", UNSIGNED_BYTE: "U8",
+    TEXTURE_2D: "TEXTURE_2D", SRGB8_ALPHA8: "SRGB8_ALPHA8", RGBA8: "RGBA8", RGBA16F: "RGBA16F",
+    RGBA: "RGBA", UNSIGNED_BYTE: "U8", HALF_FLOAT: "HALF_FLOAT",
     UNPACK_ALIGNMENT: "UNPACK_ALIGNMENT", TEXTURE_MIN_FILTER: "MIN", TEXTURE_MAG_FILTER: "MAG",
     LINEAR_MIPMAP_LINEAR: "LINEAR_MIPMAP_LINEAR", LINEAR: "LINEAR",
     TEXTURE_WRAP_S: "WRAP_S", TEXTURE_WRAP_T: "WRAP_T", REPEAT: "REPEAT",
@@ -369,7 +370,8 @@ describe("createMipChainTexture probeGlCompressedFormats and createCompressedTex
     };
     const calls = [];
     const gl = new Proxy({
-      TEXTURE_2D: "TEXTURE_2D", SRGB8_ALPHA8: "SRGB8_ALPHA8", RGBA8: "RGBA8", RGBA: "RGBA", UNSIGNED_BYTE: "U8",
+      TEXTURE_2D: "TEXTURE_2D", SRGB8_ALPHA8: "SRGB8_ALPHA8", RGBA8: "RGBA8", RGBA16F: "RGBA16F",
+    RGBA: "RGBA", UNSIGNED_BYTE: "U8", HALF_FLOAT: "HALF_FLOAT",
       UNPACK_ALIGNMENT: "UNPACK_ALIGNMENT", TEXTURE_BASE_LEVEL: "BASE", TEXTURE_MAX_LEVEL: "MAX",
       TEXTURE_MIN_FILTER: "MIN", TEXTURE_MAG_FILTER: "MAG", LINEAR_MIPMAP_LINEAR: "LML", LINEAR: "LIN",
       TEXTURE_WRAP_S: "WS", TEXTURE_WRAP_T: "WT", REPEAT: "REP",
@@ -405,5 +407,23 @@ describe("createMipChainTexture probeGlCompressedFormats and createCompressedTex
       () => createCompressedTexture(gl, [{ width: 4, height: 4, data: new Uint8Array(16) }], "unknown", false),
       /unsupported/,
     );
+  });
+});
+
+describe("uploadHalfFloatTexture", () => {
+  // Allocates a linear clamped RGBA16F texture on first call and updates via texSubImage2D when sameSize is true.
+  it("allocates RGBA16F texture and refreshes in place with texSubImage2D", () => {
+    const { gl, calls } = recordingGl();
+    const pixels = new Uint16Array(4 * 2 * 4);
+    const tex = uploadHalfFloatTexture(gl, 4, 2, pixels);
+    assert.ok(calls.some((c) => c[0] === "texImage2D" && c[3] === "RGBA16F" && c[8] === "HALF_FLOAT"));
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "LINEAR").length, 2);
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "CLAMP").length, 2);
+
+    calls.length = 0;
+    const same = uploadHalfFloatTexture(gl, 4, 2, pixels, tex, true);
+    assert.equal(same, tex);
+    assert.ok(calls.some((c) => c[0] === "texSubImage2D" && c[5] === 4 && c[6] === 2 && c[8] === "HALF_FLOAT"));
+    assert.ok(!calls.some((c) => c[0] === "texImage2D"));
   });
 });

@@ -155,7 +155,26 @@ fn hash_outdoor_scene(mix: &mut impl FnMut(&[u8]), scene: &Scene) {
     if let Some(ocean) = &scene.ocean {
         mix(&ocean.depth.to_bits().to_le_bytes());
         mix(&ocean.max_height.to_bits().to_le_bytes());
+        mix(&[u8::from(ocean.detail.float_atlas)]);
+        mix(&ocean.detail.cascade4_size.to_bits().to_le_bytes());
         for c in ocean.water_color {
+            mix(&c.to_bits().to_le_bytes());
+        }
+    }
+    mix(&[u8::from(
+        scene
+            .sky_ibl
+            .as_ref()
+            .is_some_and(|i| i.outdoor && i.mip_count > 0),
+    )]);
+    if let Some(ibl) = scene
+        .sky_ibl
+        .as_ref()
+        .filter(|i| i.outdoor && i.mip_count > 0)
+    {
+        mix(&ibl.version.to_le_bytes());
+        mix(&ibl.mip_count.to_le_bytes());
+        for c in ibl.sh.coeffs[0] {
             mix(&c.to_bits().to_le_bytes());
         }
     }

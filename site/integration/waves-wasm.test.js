@@ -47,7 +47,7 @@ describe("Ocean", () => {
   // the native Rust ocean_deterministic test.
   it("ocean_deterministic matches native Rust bit-for-bit in WASM", async () => {
     const { samples: scalarSamples, hash } = await runOceanFixture("../pkg/simbiguity_waves_wasm.wasm");
-    assert.equal(hash.toString(), "4626124139108492220");
+    assert.equal(hash.toString(), "467032317834247188");
     const { samples: simdSamples, hash: simdHash } = await runOceanFixture("../pkg/simbiguity_waves_wasm.simd.wasm");
     assert.deepEqual(simdSamples, scalarSamples);
     assert.equal(simdHash.toString(), hash.toString());

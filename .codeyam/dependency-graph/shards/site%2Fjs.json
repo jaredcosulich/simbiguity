@@ -65,8 +65,7 @@
       "filePath": "site/js/air-bridge.js",
       "importedBy": [
         "site/js/air-bridge.test.js::__file_root__",
-        "site/js/engines/render.js::renderApi",
-        "site/js/simbiguity-render.js::viewClasses"
+        "site/js/engines/render.js::renderApi"
       ],
       "imports": [
         "site/js/air-bridge.js::AIR_ROOMS",
@@ -250,8 +249,7 @@
       "filePath": "site/js/camera-bridge.js",
       "importedBy": [
         "site/js/camera-bridge.test.js::__file_root__",
-        "site/js/engines/render.js::renderApi",
-        "site/js/simbiguity-render.js::viewClasses"
+        "site/js/engines/render.js::renderApi"
       ],
       "imports": [
         "site/js/camera-bridge.js::cameraReadoutsFromArray"
@@ -333,9 +331,9 @@
     "site/js/chemistry-bridge.js::CHARTS": {
       "filePath": "site/js/chemistry-bridge.js",
       "importedBy": [
-        "site/demos/chemistry/demo.js::main",
         "site/js/chemistry-bridge.js::ChemistryScene",
-        "site/js/chemistry-bridge.test.js::__file_root__"
+        "site/js/chemistry-bridge.test.js::__file_root__",
+        "site/js/engines/chemistry.js::__file_root__"
       ],
       "imports": [],
       "name": "CHARTS"
@@ -343,7 +341,6 @@
     "site/js/chemistry-bridge.js::ChemistryScene": {
       "filePath": "site/js/chemistry-bridge.js",
       "importedBy": [
-        "site/demos/chemistry/demo.js::main",
         "site/js/chemistry-bridge.js::FlameScene",
         "site/js/chemistry-bridge.test.js::__file_root__",
         "site/js/engines/chemistry.js::__file_root__",
@@ -358,8 +355,8 @@
     "site/js/chemistry-bridge.js::FLAME_CHARTS": {
       "filePath": "site/js/chemistry-bridge.js",
       "importedBy": [
-        "site/demos/flames/demo.js::main",
-        "site/js/chemistry-bridge.test.js::__file_root__"
+        "site/js/chemistry-bridge.test.js::__file_root__",
+        "site/js/engines/chemistry.js::__file_root__"
       ],
       "imports": [],
       "name": "FLAME_CHARTS"
@@ -367,7 +364,6 @@
     "site/js/chemistry-bridge.js::FlameScene": {
       "filePath": "site/js/chemistry-bridge.js",
       "importedBy": [
-        "site/demos/flames/demo.js::main",
         "site/js/chemistry-bridge.js::ChemistryScene",
         "site/js/chemistry-bridge.test.js::__file_root__",
         "site/js/engines/chemistry.js::__file_root__",
@@ -381,8 +377,6 @@
     "site/js/chemistry-bridge.js::loadChemistry": {
       "filePath": "site/js/chemistry-bridge.js",
       "importedBy": [
-        "site/demos/chemistry/demo.js::main",
-        "site/demos/flames/demo.js::main",
         "site/js/chemistry-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -411,7 +405,6 @@
     "site/js/colour-bridge.js::Colour": {
       "filePath": "site/js/colour-bridge.js",
       "importedBy": [
-        "site/demos/colour/demo.js::main",
         "site/js/colour-bridge.test.js::__file_root__",
         "site/js/engines/colour.js::__file_root__",
         "site/js/engines/colour.js::colourApi"
@@ -510,7 +503,7 @@
     "site/js/command-decode.js::__file_root__": {
       "filePath": "site/js/command-decode.js",
       "importedBy": [
-        "site/demos/analogies/analogies.js::main",
+        "site/demos/analogies/analogies.js::drawAnalogiesPlot",
         "site/demos/sea/gpu-compute.test.js::__file_root__",
         "site/js/command-decode.test.js::__file_root__",
         "site/js/engines/worker-protocol.js::interpolateCommandBuffer",
@@ -908,8 +901,7 @@
       "filePath": "site/js/flagship-bridge.js",
       "importedBy": [
         "site/js/engines/render.js::renderApi",
-        "site/js/flagship-bridge.test.js::__file_root__",
-        "site/js/simbiguity-render.js::viewClasses"
+        "site/js/flagship-bridge.test.js::__file_root__"
       ],
       "imports": [
         "site/js/flagship-bridge-io.js::createFlagshipHandle",
@@ -1327,8 +1319,7 @@
       "filePath": "site/js/gallery-bridge.js",
       "importedBy": [
         "site/js/engines/render.js::renderApi",
-        "site/js/gallery-bridge.test.js::__file_root__",
-        "site/js/simbiguity-render.js::viewClasses"
+        "site/js/gallery-bridge.test.js::__file_root__"
       ],
       "imports": [
         "site/js/gallery-bridge.js::galleryReadoutsFromArray"
@@ -1974,6 +1965,15 @@
       ],
       "name": "uploadGrassTexture"
     },
+    "site/js/gl-ops.js::uploadHalfFloatTexture": {
+      "filePath": "site/js/gl-ops.js",
+      "importedBy": [
+        "site/js/gl-ops.test.js::__file_root__",
+        "site/js/webgl2-executor.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "uploadHalfFloatTexture"
+    },
     "site/js/gl-ops.js::uploadTerrainTexture": {
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
@@ -2018,6 +2018,7 @@
         "site/js/gl-ops.js::uploadCloudDetailTexture",
         "site/js/gl-ops.js::uploadGradingLutTexture",
         "site/js/gl-ops.js::uploadGrassTexture",
+        "site/js/gl-ops.js::uploadHalfFloatTexture",
         "site/js/gl-ops.js::uploadTerrainTexture",
         "site/js/gl-ops.js::uploadVolumeTexture",
         "site/js/gl-setup.js::uploadBakedArrayTexture"
@@ -2344,11 +2345,142 @@
       "imports": [],
       "name": "packCausticsUniforms"
     },
+    "site/js/gpu-ocean-pipelines.js::DEFAULT_CASCADE_SIZES": {
+      "filePath": "site/js/gpu-ocean-pipelines.js",
+      "importedBy": [
+        "site/js/gpu-ocean-pipelines.js::createOceanCascades",
+        "site/js/gpu-ocean-pipelines.test.js::__file_root__",
+        "site/js/gpu-ocean-sim.js::GpuOceanSim",
+        "site/js/gpu-ocean-sim.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "DEFAULT_CASCADE_SIZES"
+    },
+    "site/js/gpu-ocean-pipelines.js::DEFAULT_CASCADE_SIZES_4": {
+      "filePath": "site/js/gpu-ocean-pipelines.js",
+      "importedBy": [
+        "site/js/gpu-ocean-pipelines.js::createOceanCascades",
+        "site/js/gpu-ocean-pipelines.test.js::__file_root__",
+        "site/js/gpu-ocean-sim.js::GpuOceanSim",
+        "site/js/gpu-ocean-sim.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "DEFAULT_CASCADE_SIZES_4"
+    },
+    "site/js/gpu-ocean-pipelines.js::STAGE_COMPUTE": {
+      "filePath": "site/js/gpu-ocean-pipelines.js",
+      "importedBy": [
+        "site/js/gpu-ocean-pipelines.js::createOceanPipelines"
+      ],
+      "imports": [],
+      "name": "STAGE_COMPUTE"
+    },
+    "site/js/gpu-ocean-pipelines.js::__file_root__": {
+      "filePath": "site/js/gpu-ocean-pipelines.js",
+      "importedBy": [
+        "site/js/gpu-ocean-sim.js::GpuOceanSim"
+      ],
+      "imports": [
+        "site/js/gpu-sim-buffers.js::dispatchCount2d"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/gpu-ocean-pipelines.js::computeCascadeBands": {
+      "filePath": "site/js/gpu-ocean-pipelines.js",
+      "importedBy": [
+        "site/js/gpu-ocean-pipelines.test.js::__file_root__",
+        "site/js/gpu-ocean-sim.js::GpuOceanSim",
+        "site/js/gpu-ocean-sim.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "computeCascadeBands"
+    },
+    "site/js/gpu-ocean-pipelines.js::createOceanCascades": {
+      "filePath": "site/js/gpu-ocean-pipelines.js",
+      "importedBy": [
+        "site/js/gpu-ocean-pipelines.test.js::__file_root__",
+        "site/js/gpu-ocean-sim.js::GpuOceanSim"
+      ],
+      "imports": [
+        "site/js/gpu-ocean-pipelines.js::DEFAULT_CASCADE_SIZES",
+        "site/js/gpu-ocean-pipelines.js::DEFAULT_CASCADE_SIZES_4"
+      ],
+      "name": "createOceanCascades"
+    },
+    "site/js/gpu-ocean-pipelines.js::createOceanPipelines": {
+      "filePath": "site/js/gpu-ocean-pipelines.js",
+      "importedBy": [
+        "site/js/gpu-ocean-pipelines.test.js::__file_root__",
+        "site/js/gpu-ocean-sim.js::GpuOceanSim",
+        "site/js/gpu-ocean-sim.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gpu-ocean-pipelines.js::STAGE_COMPUTE"
+      ],
+      "name": "createOceanPipelines"
+    },
+    "site/js/gpu-ocean-pipelines.js::createOceanSimResources": {
+      "filePath": "site/js/gpu-ocean-pipelines.js",
+      "importedBy": [
+        "site/js/gpu-ocean-pipelines.test.js::__file_root__",
+        "site/js/gpu-ocean-sim.js::GpuOceanSim"
+      ],
+      "imports": [],
+      "name": "createOceanSimResources"
+    },
+    "site/js/gpu-ocean-pipelines.js::dispatchOceanGlobalFft": {
+      "filePath": "site/js/gpu-ocean-pipelines.js",
+      "importedBy": [
+        "site/js/gpu-ocean-pipelines.test.js::__file_root__",
+        "site/js/gpu-ocean-sim.js::GpuOceanSim",
+        "site/js/gpu-ocean-sim.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gpu-ocean-pipelines.js::encodeOceanPackPass"
+      ],
+      "name": "dispatchOceanGlobalFft"
+    },
+    "site/js/gpu-ocean-pipelines.js::encodeOceanPackPass": {
+      "filePath": "site/js/gpu-ocean-pipelines.js",
+      "importedBy": [
+        "site/js/gpu-ocean-pipelines.js::dispatchOceanGlobalFft",
+        "site/js/gpu-ocean-pipelines.test.js::__file_root__",
+        "site/js/gpu-ocean-sim.js::GpuOceanSim"
+      ],
+      "imports": [],
+      "name": "encodeOceanPackPass"
+    },
+    "site/js/gpu-ocean-pipelines.js::packOceanUniformData": {
+      "filePath": "site/js/gpu-ocean-pipelines.js",
+      "importedBy": [
+        "site/js/gpu-ocean-pipelines.test.js::__file_root__",
+        "site/js/gpu-ocean-sim.js::GpuOceanSim",
+        "site/js/gpu-ocean-sim.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "packOceanUniformData"
+    },
+    "site/js/gpu-ocean-pipelines.test.js::__file_root__": {
+      "filePath": "site/js/gpu-ocean-pipelines.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/gpu-ocean-pipelines.js::DEFAULT_CASCADE_SIZES",
+        "site/js/gpu-ocean-pipelines.js::DEFAULT_CASCADE_SIZES_4",
+        "site/js/gpu-ocean-pipelines.js::computeCascadeBands",
+        "site/js/gpu-ocean-pipelines.js::createOceanCascades",
+        "site/js/gpu-ocean-pipelines.js::createOceanPipelines",
+        "site/js/gpu-ocean-pipelines.js::createOceanSimResources",
+        "site/js/gpu-ocean-pipelines.js::dispatchOceanGlobalFft",
+        "site/js/gpu-ocean-pipelines.js::encodeOceanPackPass",
+        "site/js/gpu-ocean-pipelines.js::packOceanUniformData",
+        "site/js/gpu-ocean-sim.js::GpuOceanSim",
+        "site/js/gpu-sim-host.js::GpuSimHost"
+      ],
+      "name": "__file_root__"
+    },
     "site/js/gpu-ocean-sim.js::DEFAULT_CASCADE_SIZES": {
       "filePath": "site/js/gpu-ocean-sim.js",
-      "importedBy": [
-        "site/js/gpu-sim-engines.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "DEFAULT_CASCADE_SIZES"
     },
@@ -2357,9 +2489,22 @@
       "importedBy": [
         "site/demos/sea/gpu-compute.js::__file_root__",
         "site/demos/sea/gpu-compute.js::createSeaGpuBridge",
+        "site/js/gpu-ocean-pipelines.test.js::__file_root__",
         "site/js/gpu-sim-engines.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/js/gpu-ocean-pipelines.js::DEFAULT_CASCADE_SIZES",
+        "site/js/gpu-ocean-pipelines.js::DEFAULT_CASCADE_SIZES_4",
+        "site/js/gpu-ocean-pipelines.js::__file_root__",
+        "site/js/gpu-ocean-pipelines.js::computeCascadeBands",
+        "site/js/gpu-ocean-pipelines.js::createOceanCascades",
+        "site/js/gpu-ocean-pipelines.js::createOceanPipelines",
+        "site/js/gpu-ocean-pipelines.js::createOceanSimResources",
+        "site/js/gpu-ocean-pipelines.js::dispatchOceanGlobalFft",
+        "site/js/gpu-ocean-pipelines.js::encodeOceanPackPass",
+        "site/js/gpu-ocean-pipelines.js::packOceanUniformData",
+        "site/js/gpu-sim-buffers.js::GPU_SIM_SHADERS"
+      ],
       "name": "GpuOceanSim"
     },
     "site/js/gpu-ocean-sim.js::STAGE_COMPUTE": {
@@ -2373,37 +2518,34 @@
     "site/js/gpu-ocean-sim.js::__file_root__": {
       "filePath": "site/js/gpu-ocean-sim.js",
       "importedBy": [
+        "site/demos/sea/gpu-compute.js::createSeaGpuBridge",
         "site/js/gpu-sim-engines.js::__file_root__"
       ],
       "imports": [
-        "site/js/gpu-sim-buffers.js::GPU_SIM_SHADERS",
-        "site/js/gpu-sim-buffers.js::dispatchCount2d"
+        "site/js/gpu-ocean-pipelines.js::DEFAULT_CASCADE_SIZES",
+        "site/js/gpu-ocean-pipelines.js::DEFAULT_CASCADE_SIZES_4",
+        "site/js/gpu-ocean-pipelines.js::computeCascadeBands",
+        "site/js/gpu-ocean-pipelines.js::createOceanPipelines",
+        "site/js/gpu-ocean-pipelines.js::dispatchOceanGlobalFft",
+        "site/js/gpu-ocean-pipelines.js::packOceanUniformData"
       ],
       "name": "__file_root__"
     },
     "site/js/gpu-ocean-sim.js::createOceanPipelines": {
       "filePath": "site/js/gpu-ocean-sim.js",
-      "importedBy": [
-        "site/js/gpu-sim-engines.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/gpu-ocean-sim.js::STAGE_COMPUTE"
-      ],
+      "importedBy": [],
+      "imports": [],
       "name": "createOceanPipelines"
     },
     "site/js/gpu-ocean-sim.js::dispatchOceanGlobalFft": {
       "filePath": "site/js/gpu-ocean-sim.js",
-      "importedBy": [
-        "site/js/gpu-sim-engines.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "dispatchOceanGlobalFft"
     },
     "site/js/gpu-ocean-sim.js::packOceanUniformData": {
       "filePath": "site/js/gpu-ocean-sim.js",
-      "importedBy": [
-        "site/js/gpu-sim-engines.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "packOceanUniformData"
     },
@@ -2504,7 +2646,7 @@
       "filePath": "site/js/gpu-sim-buffers.js",
       "importedBy": [
         "site/js/gpu-caustics-sim.js::GpuCausticsSim",
-        "site/js/gpu-ocean-sim.js::__file_root__",
+        "site/js/gpu-ocean-sim.js::GpuOceanSim",
         "site/js/gpu-reaction-diffusion-sim.js::GpuReactionDiffusionSim",
         "site/js/gpu-shallow-water-sim.js::GpuShallowWaterSim",
         "site/js/gpu-wildfire-sim.js::GpuWildfireSim"
@@ -2533,7 +2675,7 @@
       "filePath": "site/js/gpu-sim-buffers.js",
       "importedBy": [
         "site/js/gpu-caustics-sim.js::GpuCausticsSim",
-        "site/js/gpu-ocean-sim.js::__file_root__",
+        "site/js/gpu-ocean-pipelines.js::__file_root__",
         "site/js/gpu-reaction-diffusion-sim.js::GpuReactionDiffusionSim",
         "site/js/gpu-shallow-water-sim.js::GpuShallowWaterSim",
         "site/js/gpu-wildfire-sim.js::GpuWildfireSim"
@@ -2575,6 +2717,7 @@
     "site/js/gpu-sim-engines.js::__file_root__": {
       "filePath": "site/js/gpu-sim-engines.js",
       "importedBy": [
+        "site/js/gpu-sim-engines.test.js::__file_root__",
         "site/js/gpu-sim.js::__file_root__"
       ],
       "imports": [
@@ -2594,13 +2737,10 @@
         "site/js/gpu-canvas-presenter.js::GpuCanvasPresenter",
         "site/js/gpu-caustics-sim.js::GpuCausticsSim",
         "site/js/gpu-caustics-sim.js::packCausticsUniforms",
-        "site/js/gpu-ocean-sim.js::DEFAULT_CASCADE_SIZES",
         "site/js/gpu-ocean-sim.js::GpuOceanSim",
-        "site/js/gpu-ocean-sim.js::createOceanPipelines",
-        "site/js/gpu-ocean-sim.js::dispatchOceanGlobalFft",
-        "site/js/gpu-ocean-sim.js::packOceanUniformData",
         "site/js/gpu-reaction-diffusion-sim.js::GpuReactionDiffusionSim",
         "site/js/gpu-shallow-water-sim.js::GpuShallowWaterSim",
+        "site/js/gpu-sim-engines.js::__file_root__",
         "site/js/gpu-sim-host.js::GpuSimHost",
         "site/js/gpu-wildfire-sim.js::GpuWildfireSim"
       ],
@@ -2614,6 +2754,7 @@
         "site/demos/rivers/gpu-compute.js::createRiversGpuBridge",
         "site/demos/sea/gpu-compute.js::createSeaGpuBridge",
         "site/demos/wildfire/gpu-compute.js::createWildfireGpuBridge",
+        "site/js/gpu-ocean-pipelines.test.js::__file_root__",
         "site/js/gpu-sim-engines.test.js::__file_root__",
         "site/js/gpu-sim.test.js::__file_root__"
       ],
@@ -2886,8 +3027,7 @@
     "site/js/house-bridge.js::loadHouse": {
       "filePath": "site/js/house-bridge.js",
       "importedBy": [
-        "site/js/house-bridge.test.js::__file_root__",
-        "site/js/wgpu-gi-verify-page.js::__file_root__"
+        "site/js/house-bridge.test.js::__file_root__"
       ],
       "imports": [
         "site/js/house-bridge.js::houseClass",
@@ -3033,8 +3173,7 @@
       "filePath": "site/js/indirect-bridge.js",
       "importedBy": [
         "site/js/engines/render.js::renderApi",
-        "site/js/indirect-bridge.test.js::__file_root__",
-        "site/js/simbiguity-render.js::viewClasses"
+        "site/js/indirect-bridge.test.js::__file_root__"
       ],
       "imports": [
         "site/js/indirect-bridge.js::SHOTS",
@@ -3098,8 +3237,7 @@
       "filePath": "site/js/landscape-bridge.js",
       "importedBy": [
         "site/js/engines/render.js::renderApi",
-        "site/js/landscape-bridge.test.js::__file_root__",
-        "site/js/simbiguity-render.js::viewClasses"
+        "site/js/landscape-bridge.test.js::__file_root__"
       ],
       "imports": [
         "site/js/landscape-bridge.js::LANDSCAPE_VIEWS",
@@ -3266,8 +3404,8 @@
     "site/js/materials-bridge.js::materialsClass": {
       "filePath": "site/js/materials-bridge.js",
       "importedBy": [
-        "site/js/materials-bridge.test.js::__file_root__",
-        "site/js/simbiguity-render.js::viewClasses"
+        "site/js/engines/render.js::renderApi",
+        "site/js/materials-bridge.test.js::__file_root__"
       ],
       "imports": [
         "site/js/materials-bridge.js::materialsReadoutsFromArray"
@@ -3305,8 +3443,7 @@
       "filePath": "site/js/model-bridge.js",
       "importedBy": [
         "site/js/engines/render.js::renderApi",
-        "site/js/model-bridge.test.js::__file_root__",
-        "site/js/simbiguity-render.js::viewClasses"
+        "site/js/model-bridge.test.js::__file_root__"
       ],
       "imports": [
         "site/js/model-bridge.js::modelReadoutsFromArray"
@@ -3395,8 +3532,8 @@
     "site/js/night-bridge.js::nightClass": {
       "filePath": "site/js/night-bridge.js",
       "importedBy": [
-        "site/js/night-bridge.test.js::__file_root__",
-        "site/js/simbiguity-render.js::viewClasses"
+        "site/js/engines/render.js::renderApi",
+        "site/js/night-bridge.test.js::__file_root__"
       ],
       "imports": [
         "site/js/night-bridge.js::NIGHT_MODES",
@@ -3449,8 +3586,8 @@
     "site/js/obscura-bridge.js::obscuraClass": {
       "filePath": "site/js/obscura-bridge.js",
       "importedBy": [
-        "site/js/obscura-bridge.test.js::__file_root__",
-        "site/js/simbiguity-render.js::viewClasses"
+        "site/js/engines/render.js::renderApi",
+        "site/js/obscura-bridge.test.js::__file_root__"
       ],
       "imports": [
         "site/js/obscura-bridge.js::OBSCURA_SKIES",
@@ -4066,8 +4203,7 @@
       "filePath": "site/js/shadows-bridge.js",
       "importedBy": [
         "site/js/engines/render.js::renderApi",
-        "site/js/shadows-bridge.test.js::__file_root__",
-        "site/js/simbiguity-render.js::viewClasses"
+        "site/js/shadows-bridge.test.js::__file_root__"
       ],
       "imports": [
         "site/js/shadows-bridge.js::ROOMS",
@@ -4150,6 +4286,7 @@
     "site/js/simbiguity-audio.js::AudioBridgeError": {
       "filePath": "site/js/simbiguity-audio.js",
       "importedBy": [
+        "site/js/engines/audio.js::__file_root__",
         "site/js/simbiguity-audio.js::AcousticsBridge",
         "site/js/simbiguity-audio.test.js::__file_root__"
       ],
@@ -4160,6 +4297,7 @@
       "filePath": "site/js/simbiguity-audio.js",
       "importedBy": [
         "site/demos/acoustics/components/band-table.js::BandTable",
+        "site/js/engines/audio.js::__file_root__",
         "site/js/simbiguity-audio.test.js::__file_root__"
       ],
       "imports": [],
@@ -4176,7 +4314,6 @@
     "site/js/simbiguity-audio.js::loadAudio": {
       "filePath": "site/js/simbiguity-audio.js",
       "importedBy": [
-        "site/demos/acoustics/demo.js::main",
         "site/js/simbiguity-audio.test.js::__file_root__"
       ],
       "imports": [
@@ -4323,8 +4460,7 @@
       "importedBy": [
         "site/demos/circuit-3d/pointer.js::clickAction",
         "site/demos/circuit-3d/pointer.test.js::__file_root__",
-        "site/demos/circuit-puzzles/game.js::__file_root__",
-        "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
+        "site/js/engines/circuits-view.js::__file_root__",
         "site/js/simbiguity-render.js::viewClasses",
         "site/js/simbiguity-render.test.js::__file_root__"
       ],
@@ -4334,6 +4470,8 @@
     "site/js/simbiguity-render.js::__file_root__": {
       "filePath": "site/js/simbiguity-render.js",
       "importedBy": [
+        "site/js/engines/circuits-view.js::__file_root__",
+        "site/js/engines/engines.test.js::__file_root__",
         "site/js/simbiguity-render.test.js::__file_root__"
       ],
       "imports": [],
@@ -4373,6 +4511,7 @@
     "site/js/simbiguity-render.js::readoutsFromArray": {
       "filePath": "site/js/simbiguity-render.js",
       "importedBy": [
+        "site/js/engines/circuits-view.js::__file_root__",
         "site/js/simbiguity-render.js::viewClasses",
         "site/js/simbiguity-render.test.js::__file_root__"
       ],
@@ -4383,27 +4522,12 @@
       "filePath": "site/js/simbiguity-render.js",
       "importedBy": [
         "site/js/engines/circuits-view.js::circuitsViewApi",
-        "site/js/engines/engines.test.js::__file_root__",
-        "site/js/engines/render.js::renderApi",
-        "site/js/simbiguity-render.js::loadCircuit3D"
+        "site/js/engines/engines.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/air-bridge.js::airClass",
-        "site/js/camera-bridge.js::cameraClass",
-        "site/js/flagship-bridge.js::flagshipClass",
-        "site/js/gallery-bridge.js::galleryClass",
-        "site/js/indirect-bridge.js::indirectClass",
-        "site/js/landscape-bridge.js::landscapeClass",
-        "site/js/materials-bridge.js::materialsClass",
-        "site/js/model-bridge.js::modelClass",
-        "site/js/night-bridge.js::nightClass",
-        "site/js/obscura-bridge.js::obscuraClass",
-        "site/js/shadows-bridge.js::shadowsClass",
         "site/js/simbiguity-render.js::Pick",
         "site/js/simbiguity-render.js::readoutsFromArray",
-        "site/js/simbiguity.js::SimbiguityError",
-        "site/js/sun-bridge.js::sunClass",
-        "site/js/weather-bridge.js::weatherClass"
+        "site/js/simbiguity.js::SimbiguityError"
       ],
       "name": "viewClasses"
     },
@@ -4463,6 +4587,7 @@
       "importedBy": [
         "site/demos/waves/components/components.test.js::__file_root__",
         "site/demos/waves/components/tank-panel.js::TankPanel",
+        "site/js/engines/waves.js::__file_root__",
         "site/js/simbiguity-waves.js::Waves",
         "site/js/simbiguity-waves.test.js::__file_root__"
       ],
@@ -4472,7 +4597,6 @@
     "site/js/simbiguity-waves.js::loadWaves": {
       "filePath": "site/js/simbiguity-waves.js",
       "importedBy": [
-        "site/demos/waves/demo.js::main",
         "site/js/simbiguity-waves.test.js::__file_root__"
       ],
       "imports": [
@@ -4483,7 +4607,7 @@
     "site/js/simbiguity-waves.js::play": {
       "filePath": "site/js/simbiguity-waves.js",
       "importedBy": [
-        "site/demos/waves/demo.js::main",
+        "site/js/engines/waves.js::__file_root__",
         "site/js/simbiguity-waves.test.js::__file_root__"
       ],
       "imports": [],
@@ -4511,6 +4635,7 @@
     "site/js/simbiguity.js::SimbiguityError": {
       "filePath": "site/js/simbiguity.js",
       "importedBy": [
+        "site/js/engines/circuits.js::__file_root__",
         "site/js/house-bridge.js::loadHouse",
         "site/js/house-bridge.test.js::__file_root__",
         "site/js/simbiguity-render.js::viewClasses",
@@ -4540,8 +4665,7 @@
       "filePath": "site/js/simbiguity.js",
       "importedBy": [
         "site/js/engines/circuits.js::circuitsApi",
-        "site/js/engines/engines.test.js::__file_root__",
-        "site/js/simbiguity.js::loadCircuits"
+        "site/js/engines/engines.test.js::__file_root__"
       ],
       "imports": [],
       "name": "circuitClass"
@@ -4694,7 +4818,6 @@
       "filePath": "site/js/sun-bridge.js",
       "importedBy": [
         "site/js/engines/render.js::renderApi",
-        "site/js/simbiguity-render.js::viewClasses",
         "site/js/sun-bridge.test.js::__file_root__"
       ],
       "imports": [
@@ -5135,7 +5258,6 @@
     "site/js/texture-assets.js::streamSceneMaterials": {
       "filePath": "site/js/texture-assets.js",
       "importedBy": [
-        "site/demos/forest/viewport-stream.js::attachForestTextureStream",
         "site/js/surface-controller.js::createSurfaceController",
         "site/js/texture-assets.test.js::__file_root__"
       ],
@@ -5223,7 +5345,6 @@
     "site/js/thermal-bridge.js::ThermalScene": {
       "filePath": "site/js/thermal-bridge.js",
       "importedBy": [
-        "site/demos/thermal/demo.js::main",
         "site/js/engines/thermal.js::__file_root__",
         "site/js/engines/thermal.js::thermalApi",
         "site/js/thermal-bridge.test.js::__file_root__"
@@ -5234,7 +5355,6 @@
     "site/js/thermal-bridge.js::loadThermal": {
       "filePath": "site/js/thermal-bridge.js",
       "importedBy": [
-        "site/demos/thermal/demo.js::main",
         "site/js/thermal-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -5260,7 +5380,6 @@
     "site/js/walk-bridge.js::loadWalk": {
       "filePath": "site/js/walk-bridge.js",
       "importedBy": [
-        "site/demos/walk/demo.js::main",
         "site/js/walk-bridge.test.js::__file_root__"
       ],
       "imports": [
@@ -5365,7 +5484,6 @@
       "filePath": "site/js/weather-bridge.js",
       "importedBy": [
         "site/js/engines/render.js::renderApi",
-        "site/js/simbiguity-render.js::viewClasses",
         "site/js/weather-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -5421,8 +5539,6 @@
       "filePath": "site/js/webgl2-dispatch.js",
       "importedBy": [
         "site/js/webgl2-executor.js::__file_root__",
-        "site/js/webgl2-executor.js::__file_root__",
-        "site/js/webgl2-executor.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -5613,6 +5729,7 @@
         "site/js/gl-ops.js::createMipChainTexture",
         "site/js/gl-ops.js::createTexture",
         "site/js/gl-ops.js::probeGlCompressedFormats",
+        "site/js/gl-ops.js::uploadHalfFloatTexture",
         "site/js/gl-ops.js::uploadVolumeTexture",
         "site/js/gl-readback.js::readCanvasRgbaFrame",
         "site/js/gl-readback.js::readPreTonemapHdrFrame",
@@ -5712,6 +5829,7 @@
         "site/js/wgpu-resources.js::createWgpuMipChainTexture",
         "site/js/wgpu-resources.js::createWgpuTarget",
         "site/js/wgpu-resources.js::createWgpuTexture",
+        "site/js/wgpu-resources.js::uploadWgpuHalfFloat2d",
         "site/js/wgpu-resources.js::uploadWgpuVolume",
         "site/js/wgpu-restir-gi.js::setExecutorRtGiEnabled",
         "site/js/wgpu-restir-gi.js::uploadExecutorTraceScene"
@@ -5809,6 +5927,7 @@
         "site/js/wgpu-resources.js::uploadWgpuFloat2d",
         "site/js/wgpu-resources.js::uploadWgpuFloat2dArray",
         "site/js/wgpu-resources.js::uploadWgpuGradingLut3d",
+        "site/js/wgpu-resources.js::uploadWgpuHalfFloat2d",
         "site/js/wgpu-resources.js::uploadWgpuPacked2d",
         "site/js/wgpu-resources.js::uploadWgpuVolume",
         "site/js/wgpu-resources.js::wgpuCompressedFormat",
@@ -6258,8 +6377,6 @@
       "filePath": "site/js/wgpu-dispatch-resources.js",
       "importedBy": [
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
         "site/js/wgpu-dispatch.js::dispatchWgpuCommand"
       ],
       "imports": [
@@ -6275,8 +6392,6 @@
       "filePath": "site/js/wgpu-dispatch-resources.js",
       "importedBy": [
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
         "site/js/wgpu-dispatch.js::dispatchWgpuCommand"
       ],
       "imports": [],
@@ -6286,8 +6401,6 @@
       "filePath": "site/js/wgpu-dispatch-resources.js",
       "importedBy": [
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
         "site/js/wgpu-dispatch.js::dispatchWgpuCommand"
       ],
       "imports": [
@@ -6404,6 +6517,7 @@
     "site/js/wgpu-gi-demo.js::settleDemoRtGi": {
       "filePath": "site/js/wgpu-gi-demo.js",
       "importedBy": [
+        "site/demos/flagship-room/demo.js::createFlagshipRebuilder",
         "site/demos/flagship-room/demo.js::main",
         "site/demos/house/demo.js::main",
         "site/demos/indirect/demo.js::__file_root__",
@@ -6418,6 +6532,7 @@
     "site/js/wgpu-gi-demo.js::syncDemoRtGi": {
       "filePath": "site/js/wgpu-gi-demo.js",
       "importedBy": [
+        "site/demos/flagship-room/demo.js::createFlagshipRebuilder",
         "site/demos/flagship-room/demo.js::main",
         "site/demos/house/demo.js::main",
         "site/demos/indirect/demo.js::__file_root__",
@@ -6443,8 +6558,8 @@
       "filePath": "site/js/wgpu-gi-verify-page.js",
       "importedBy": [],
       "imports": [
-        "site/js/house-bridge.js::loadHouse",
-        "site/js/simbiguity-render.js::loadCircuit3D",
+        "site/js/engines/house.js::loadHouse",
+        "site/js/engines/render.js::loadRender",
         "site/js/webgpu-photo.js::WebGpuPhotoExecutor"
       ],
       "name": "__file_root__"
@@ -6921,6 +7036,15 @@
       ],
       "imports": [],
       "name": "uploadWgpuGradingLut3d"
+    },
+    "site/js/wgpu-resources.js::uploadWgpuHalfFloat2d": {
+      "filePath": "site/js/wgpu-resources.js",
+      "importedBy": [
+        "site/js/webgpu-executor.js::__file_root__",
+        "site/js/webgpu-executor.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "uploadWgpuHalfFloat2d"
     },
     "site/js/wgpu-resources.js::uploadWgpuPacked2d": {
       "filePath": "site/js/wgpu-resources.js",
@@ -7795,8 +7919,7 @@
         "site/demos/air/demo.js",
         "site/demos/air/state.js",
         "site/js/air-bridge.test.js",
-        "site/js/engines/render.js",
-        "site/js/simbiguity-render.js"
+        "site/js/engines/render.js"
       ],
       "imports": []
     },
@@ -7901,8 +8024,7 @@
     "site/js/camera-bridge.js": {
       "importedBy": [
         "site/js/camera-bridge.test.js",
-        "site/js/engines/render.js",
-        "site/js/simbiguity-render.js"
+        "site/js/engines/render.js"
       ],
       "imports": []
     },
@@ -7937,8 +8059,6 @@
     },
     "site/js/chemistry-bridge.js": {
       "importedBy": [
-        "site/demos/chemistry/demo.js",
-        "site/demos/flames/demo.js",
         "site/js/chemistry-bridge.test.js",
         "site/js/engines/chemistry.js"
       ],
@@ -7958,7 +8078,6 @@
     },
     "site/js/colour-bridge.js": {
       "importedBy": [
-        "site/demos/colour/demo.js",
         "site/js/colour-bridge.test.js",
         "site/js/engines/colour.js"
       ],
@@ -8084,8 +8203,7 @@
     "site/js/flagship-bridge.js": {
       "importedBy": [
         "site/js/engines/render.js",
-        "site/js/flagship-bridge.test.js",
-        "site/js/simbiguity-render.js"
+        "site/js/flagship-bridge.test.js"
       ],
       "imports": [
         "site/js/flagship-bridge-io.js"
@@ -8186,8 +8304,7 @@
     "site/js/gallery-bridge.js": {
       "importedBy": [
         "site/js/engines/render.js",
-        "site/js/gallery-bridge.test.js",
-        "site/js/simbiguity-render.js"
+        "site/js/gallery-bridge.test.js"
       ],
       "imports": []
     },
@@ -8310,13 +8427,33 @@
         "site/js/gpu-sim-buffers.js"
       ]
     },
+    "site/js/gpu-ocean-pipelines.js": {
+      "importedBy": [
+        "site/js/gpu-ocean-pipelines.test.js",
+        "site/js/gpu-ocean-sim.js"
+      ],
+      "imports": [
+        "site/js/gpu-sim-buffers.js"
+      ]
+    },
+    "site/js/gpu-ocean-pipelines.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/gpu-ocean-pipelines.js",
+        "site/js/gpu-ocean-sim.js",
+        "site/js/gpu-sim-host.js"
+      ]
+    },
     "site/js/gpu-ocean-sim.js": {
       "importedBy": [
         "site/demos/sea/gpu-compute.js",
+        "site/demos/sea/gpu-compute.js",
+        "site/js/gpu-ocean-pipelines.test.js",
         "site/js/gpu-sim-engines.js",
         "site/js/gpu-sim-engines.test.js"
       ],
       "imports": [
+        "site/js/gpu-ocean-pipelines.js",
         "site/js/gpu-sim-buffers.js"
       ]
     },
@@ -8350,6 +8487,7 @@
     "site/js/gpu-sim-buffers.js": {
       "importedBy": [
         "site/js/gpu-caustics-sim.js",
+        "site/js/gpu-ocean-pipelines.js",
         "site/js/gpu-ocean-sim.js",
         "site/js/gpu-reaction-diffusion-sim.js",
         "site/js/gpu-shallow-water-sim.js",
@@ -8363,6 +8501,7 @@
     },
     "site/js/gpu-sim-engines.js": {
       "importedBy": [
+        "site/js/gpu-sim-engines.test.js",
         "site/js/gpu-sim.js"
       ],
       "imports": [
@@ -8382,6 +8521,7 @@
         "site/js/gpu-ocean-sim.js",
         "site/js/gpu-reaction-diffusion-sim.js",
         "site/js/gpu-shallow-water-sim.js",
+        "site/js/gpu-sim-engines.js",
         "site/js/gpu-sim-host.js",
         "site/js/gpu-wildfire-sim.js"
       ]
@@ -8393,6 +8533,7 @@
         "site/demos/rivers/gpu-compute.js",
         "site/demos/sea/gpu-compute.js",
         "site/demos/wildfire/gpu-compute.js",
+        "site/js/gpu-ocean-pipelines.test.js",
         "site/js/gpu-sim-engines.test.js",
         "site/js/gpu-sim.js",
         "site/js/gpu-sim.test.js"
@@ -8475,8 +8616,7 @@
       "importedBy": [
         "site/demos/house/demo.js",
         "site/js/engines/house.js",
-        "site/js/house-bridge.test.js",
-        "site/js/wgpu-gi-verify-page.js"
+        "site/js/house-bridge.test.js"
       ],
       "imports": [
         "site/js/simbiguity.js"
@@ -8521,8 +8661,7 @@
         "site/demos/indirect/demo.js",
         "site/demos/indirect/state.js",
         "site/js/engines/render.js",
-        "site/js/indirect-bridge.test.js",
-        "site/js/simbiguity-render.js"
+        "site/js/indirect-bridge.test.js"
       ],
       "imports": []
     },
@@ -8535,8 +8674,7 @@
     "site/js/landscape-bridge.js": {
       "importedBy": [
         "site/js/engines/render.js",
-        "site/js/landscape-bridge.test.js",
-        "site/js/simbiguity-render.js"
+        "site/js/landscape-bridge.test.js"
       ],
       "imports": []
     },
@@ -8575,8 +8713,8 @@
     },
     "site/js/materials-bridge.js": {
       "importedBy": [
-        "site/js/materials-bridge.test.js",
-        "site/js/simbiguity-render.js"
+        "site/js/engines/render.js",
+        "site/js/materials-bridge.test.js"
       ],
       "imports": []
     },
@@ -8589,8 +8727,7 @@
     "site/js/model-bridge.js": {
       "importedBy": [
         "site/js/engines/render.js",
-        "site/js/model-bridge.test.js",
-        "site/js/simbiguity-render.js"
+        "site/js/model-bridge.test.js"
       ],
       "imports": []
     },
@@ -8618,8 +8755,8 @@
       "importedBy": [
         "site/demos/night/demo.js",
         "site/demos/night/state.js",
-        "site/js/night-bridge.test.js",
-        "site/js/simbiguity-render.js"
+        "site/js/engines/render.js",
+        "site/js/night-bridge.test.js"
       ],
       "imports": []
     },
@@ -8633,8 +8770,8 @@
       "importedBy": [
         "site/demos/obscura/demo.js",
         "site/demos/obscura/state.js",
-        "site/js/obscura-bridge.test.js",
-        "site/js/simbiguity-render.js"
+        "site/js/engines/render.js",
+        "site/js/obscura-bridge.test.js"
       ],
       "imports": []
     },
@@ -8811,8 +8948,7 @@
         "site/demos/shadows/demo.js",
         "site/demos/shadows/state.js",
         "site/js/engines/render.js",
-        "site/js/shadows-bridge.test.js",
-        "site/js/simbiguity-render.js"
+        "site/js/shadows-bridge.test.js"
       ],
       "imports": []
     },
@@ -8838,7 +8974,6 @@
     "site/js/simbiguity-audio.js": {
       "importedBy": [
         "site/demos/acoustics/components/band-table.js",
-        "site/demos/acoustics/demo.js",
         "site/js/engines/audio.js",
         "site/js/simbiguity-audio.test.js"
       ],
@@ -8865,50 +9000,15 @@
     },
     "site/js/simbiguity-render.js": {
       "importedBy": [
-        "site/demos/air/demo.js",
-        "site/demos/analogies/analogies.js",
-        "site/demos/camera/demo.js",
-        "site/demos/circuit-3d-parallel/demo.js",
-        "site/demos/circuit-3d/demo.js",
         "site/demos/circuit-3d/pointer.js",
         "site/demos/circuit-3d/pointer.test.js",
-        "site/demos/circuit-lab/components/board-view.js",
-        "site/demos/circuit-puzzles/game.js",
-        "site/demos/flagship-room/demo.js",
-        "site/demos/imported-model/demo.js",
-        "site/demos/indirect/demo.js",
-        "site/demos/landscape/demo.js",
-        "site/demos/material-library/demo.js",
-        "site/demos/materials/demo.js",
-        "site/demos/night/demo.js",
-        "site/demos/obscura/demo.js",
-        "site/demos/sandbox/components/board-area.js",
-        "site/demos/sandbox/sandbox-api.js",
-        "site/demos/shadows/demo.js",
-        "site/demos/sun/demo.js",
-        "site/demos/weather/demo.js",
         "site/js/engines/circuits-view.js",
         "site/js/engines/engines.test.js",
-        "site/js/engines/render.js",
-        "site/js/simbiguity-render.test.js",
-        "site/js/wgpu-gi-verify-page.js"
+        "site/js/engines/engines.test.js",
+        "site/js/simbiguity-render.test.js"
       ],
       "imports": [
-        "site/js/air-bridge.js",
-        "site/js/camera-bridge.js",
-        "site/js/engines/bridge.js",
-        "site/js/flagship-bridge.js",
-        "site/js/gallery-bridge.js",
-        "site/js/indirect-bridge.js",
-        "site/js/landscape-bridge.js",
-        "site/js/materials-bridge.js",
-        "site/js/model-bridge.js",
-        "site/js/night-bridge.js",
-        "site/js/obscura-bridge.js",
-        "site/js/shadows-bridge.js",
-        "site/js/simbiguity.js",
-        "site/js/sun-bridge.js",
-        "site/js/weather-bridge.js"
+        "site/js/simbiguity.js"
       ]
     },
     "site/js/simbiguity-render.test.js": {
@@ -8921,7 +9021,6 @@
       "importedBy": [
         "site/demos/waves/components/components.test.js",
         "site/demos/waves/components/tank-panel.js",
-        "site/demos/waves/demo.js",
         "site/integration/waves-wasm.test.js",
         "site/js/engines/waves.js",
         "site/js/simbiguity-waves.test.js"
@@ -8936,19 +9035,11 @@
     },
     "site/js/simbiguity.js": {
       "importedBy": [
-        "site/demos/analogies/analogies.js",
         "site/demos/analogies/analogies.test.js",
         "site/demos/circuit-lab/experiments.test.js",
-        "site/demos/circuit-lab/lab.js",
         "site/demos/circuit-puzzles/game-state.test.js",
-        "site/demos/hello-circuit/demo.js",
-        "site/demos/rc-charging/demo.js",
-        "site/integration/ac.test.js",
-        "site/integration/analogies.test.js",
-        "site/integration/circuit-lab-experiments.test.js",
-        "site/integration/circuit-puzzles-game-state.test.js",
-        "site/integration/nonlinear.test.js",
         "site/js/engines/circuits.js",
+        "site/js/engines/engines.test.js",
         "site/js/engines/engines.test.js",
         "site/js/house-bridge.js",
         "site/js/house-bridge.test.js",
@@ -8956,9 +9047,7 @@
         "site/js/walk-bridge.js",
         "site/test/ac.test.js"
       ],
-      "imports": [
-        "site/js/engines/bridge.js"
-      ]
+      "imports": []
     },
     "site/js/snow-bridge.js": {
       "importedBy": [
@@ -8979,7 +9068,6 @@
         "site/demos/sun/state.js",
         "site/demos/weather/state.js",
         "site/js/engines/render.js",
-        "site/js/simbiguity-render.js",
         "site/js/sun-bridge.test.js",
         "site/js/weather-bridge.js"
       ],
@@ -9073,7 +9161,6 @@
     "site/js/texture-assets.js": {
       "importedBy": [
         "site/demos/flagship-room/demo.js",
-        "site/demos/forest/viewport-stream.js",
         "site/demos/house/demo.js",
         "site/js/surface-controller.js",
         "site/js/terrain-atlas-stream.js",
@@ -9100,7 +9187,6 @@
     },
     "site/js/thermal-bridge.js": {
       "importedBy": [
-        "site/demos/thermal/demo.js",
         "site/js/engines/thermal.js",
         "site/js/thermal-bridge.test.js"
       ],
@@ -9114,7 +9200,6 @@
     },
     "site/js/walk-bridge.js": {
       "importedBy": [
-        "site/demos/walk/demo.js",
         "site/js/engines/walk.js",
         "site/js/walk-bridge.test.js"
       ],
@@ -9128,11 +9213,14 @@
         "site/js/walk-bridge.js"
       ]
     },
+    "site/js/water-shader.test.js": {
+      "importedBy": [],
+      "imports": []
+    },
     "site/js/weather-bridge.js": {
       "importedBy": [
         "site/demos/weather/state.js",
         "site/js/engines/render.js",
-        "site/js/simbiguity-render.js",
         "site/js/weather-bridge.test.js"
       ],
       "imports": [
@@ -9209,7 +9297,6 @@
         "site/demos/sandbox/components/board-area.js",
         "site/demos/sea/demo.js",
         "site/demos/shadows/demo.js",
-        "site/demos/smoothness/demo.js",
         "site/demos/softbodies/demo.js",
         "site/demos/sun/demo.js",
         "site/demos/surf/demo.js",
@@ -9369,8 +9456,6 @@
     "site/js/wgpu-dispatch-resources.js": {
       "importedBy": [
         "site/js/webgpu-executor.test.js",
-        "site/js/webgpu-executor.test.js",
-        "site/js/wgpu-dispatch.js",
         "site/js/wgpu-dispatch.js"
       ],
       "imports": [
@@ -9418,8 +9503,8 @@
       ],
       "imports": [
         "site/js/command-decode.js",
-        "site/js/house-bridge.js",
-        "site/js/simbiguity-render.js",
+        "site/js/engines/house.js",
+        "site/js/engines/render.js",
         "site/js/webgpu-executor.js",
         "site/js/webgpu-photo.js",
         "site/js/wgpu-restir-gi-layout.js",

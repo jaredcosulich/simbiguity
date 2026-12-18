@@ -57,6 +57,12 @@ struct OceanUniforms {
 @group(1) @binding(1) var detail_normal_out: texture_storage_2d<rgba8unorm, write>;
 @group(1) @binding(2) var detail_mr_out: texture_storage_2d<rgba8unorm, write>;
 
+// Half-float 4-cascade output storage textures + persistent foam state buffer.
+@group(2) @binding(0) var atlas_f16_out: texture_storage_2d<rgba16float, write>;
+@group(2) @binding(1) var detail_normal_f16_out: texture_storage_2d<rgba8unorm, write>;
+@group(2) @binding(2) var detail_mr_f16_out: texture_storage_2d<rgba8unorm, write>;
+@group(2) @binding(3) var<storage, read_write> foam_state: array<f32>;
+
 var<workgroup> smem: array<vec2<f32>, 1024>;
 
 fn hash_u32(v_in: u32) -> u32 {
@@ -441,15 +447,14 @@ fn unpack_spatial(@builtin(global_invocation_id) gid: vec3<u32>) {
   spatial_disp[idx] = vec4<f32>(a.y, a.x, b.x, b.y);
 }
 
-@compute @workgroup_size(16, 16, 1)
-fn pack_ocean_atlas(@builtin(global_invocation_id) gid: vec3<u32>) {
-  let n = params.u0.x;
-  if (gid.x >= n || gid.y >= n) {
-    return;
-  }
+struct OceanSurfaceSample {
+  disp: vec4<f32>,
+  normal: vec3<f32>,
+  inst_foam: f32,
+};
+
+fn compute_ocean_normal_foam(ix: u32, iz: u32, n: u32) -> OceanSurfaceSample {
   let mask = n - 1u;
-  let ix = gid.x;
-  let iz = gid.y;
   let idx = iz * n + ix;
 
   let xm = (ix + n - 1u) & mask;
@@ -486,10 +491,30 @@ fn pack_ocean_atlas(@builtin(global_invocation_id) gid: vec3<u32>) {
   let jac = (1.0 + ddx_dx) * (1.0 + ddz_dz) - ddx_dz * ddz_dx;
   let foam_thresh = params.f1.w;
   let inv_thresh = select(20.0, 1.0 / foam_thresh, foam_thresh > 0.05);
-  var foam = 0.0;
+  var inst_foam = 0.0;
   if (foam_thresh > 0.0 && jac < foam_thresh) {
-    foam = clamp((foam_thresh - jac) * inv_thresh, 0.0, 1.0);
+    inst_foam = clamp((foam_thresh - jac) * inv_thresh, 0.0, 1.0);
   }
+
+  var out: OceanSurfaceSample;
+  out.disp = d_c;
+  out.normal = nm;
+  out.inst_foam = inst_foam;
+  return out;
+}
+
+@compute @workgroup_size(16, 16, 1)
+fn pack_ocean_atlas(@builtin(global_invocation_id) gid: vec3<u32>) {
+  let n = params.u0.x;
+  if (gid.x >= n || gid.y >= n) {
+    return;
+  }
+  let ix = gid.x;
+  let iz = gid.y;
+  let surf = compute_ocean_normal_foam(ix, iz, n);
+  let d_c = surf.disp;
+  let nm = surf.normal;
+  let foam = surf.inst_foam;
 
   let cascade = params.u0.z;
   let x_off = cascade * n;
@@ -522,5 +547,56 @@ fn pack_ocean_atlas(@builtin(global_invocation_id) gid: vec3<u32>) {
     let rough_mult = 0.08 + 0.88 * foam;
     textureStore(detail_normal_out, vec2<i32>(i32(ix), i32(iz)), det_n);
     textureStore(detail_mr_out, vec2<i32>(i32(ix), i32(iz)), vec4<f32>(1.0, rough_mult, 0.0, 1.0));
+  }
+}
+
+// Packs unquantized half-float displacement (top half: Dx, h, Dz, persistent_foam)
+// and LEAN slope/second-moment/instantaneous-foam (bottom half: sx, sz, sx^2+sz^2, inst_foam)
+// into a 4N x 2N rgba16float atlas with per-cascade exponential foam persistence.
+@compute @workgroup_size(16, 16, 1)
+fn pack_ocean_atlas_f16(@builtin(global_invocation_id) gid: vec3<u32>) {
+  let n = params.u0.x;
+  if (gid.x >= n || gid.y >= n) {
+    return;
+  }
+  let ix = gid.x;
+  let iz = gid.y;
+  let idx = iz * n + ix;
+  let surf = compute_ocean_normal_foam(ix, iz, n);
+  let d_c = surf.disp;
+  let nm = surf.normal;
+  let inst_foam = surf.inst_foam;
+
+  let cascade = params.u0.z;
+  let dt = clamp(params.f3.w, 0.0, 0.5);
+  let tau = select(6.0, select(4.5, select(3.0, 1.8, cascade >= 3u), cascade == 2u), cascade == 1u);
+  let foam_idx = cascade * n * n + idx;
+  let prev = select(0.0, foam_state[foam_idx], params.f2.z > 0.001 && dt > 0.0);
+  let decayed = prev * exp(-dt / tau);
+  let persist = clamp(max(decayed, inst_foam * 0.85) + inst_foam * min(dt * 1.4, 0.45), 0.0, 1.0);
+  foam_state[foam_idx] = persist;
+
+  let inv_ny = 1.0 / max(nm.y, 0.14);
+  let sx = clamp(nm.x * inv_ny, -4.0, 4.0);
+  let sz = clamp(nm.z * inv_ny, -4.0, 4.0);
+  let s2 = sx * sx + sz * sz;
+
+  let x_off = cascade * n;
+  let top_val = vec4<f32>(d_c.x, d_c.y, d_c.z, persist);
+  let bot_val = vec4<f32>(sx, sz, s2, inst_foam);
+
+  textureStore(atlas_f16_out, vec2<i32>(i32(x_off + ix), i32(iz)), top_val);
+  textureStore(atlas_f16_out, vec2<i32>(i32(x_off + ix), i32(n + iz)), bot_val);
+
+  if (params.f3.z > 0.5) {
+    let det_n = vec4<f32>(
+      clamp(nm.x, -1.0, 1.0) * 0.5 + 0.5,
+      clamp(nm.z, -1.0, 1.0) * 0.5 + 0.5,
+      clamp(max(nm.y, 0.1), -1.0, 1.0) * 0.5 + 0.5,
+      1.0,
+    );
+    let rough_mult = 0.08 + 0.88 * persist;
+    textureStore(detail_normal_f16_out, vec2<i32>(i32(ix), i32(iz)), det_n);
+    textureStore(detail_mr_f16_out, vec2<i32>(i32(ix), i32(iz)), vec4<f32>(1.0, rough_mult, 0.0, 1.0));
   }
 }

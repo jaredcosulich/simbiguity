@@ -1474,7 +1474,7 @@ pub struct GrassLayer {
     pub transforms: Vec<InstanceTransform>,
 }
 
-pub use crate::ocean::OceanLayer;
+pub use crate::ocean::{OceanDetail, OceanLayer};
 
 /// One directional light plus ambient.
 #[derive(Debug, Clone, Copy, PartialEq)]

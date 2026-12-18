@@ -16,8 +16,12 @@ lib.rs: pub mod alloc
 lib.rs: pub mod bulb
 lib.rs: pub use determinism::{circuits_det_probe, circuits_det_replay, circuits_fingerprint}
 lib.rs: pub mod issues
+lib.rs: pub mod plot
+lib.rs: pub mod probes
 lib.rs: pub mod status
 lib.rs: pub use bulb::{circuits_add_tungsten_bulb, circuits_bulb_kelvin, circuits_bulb_lumens}
+lib.rs: pub use plot::{circuits_plot_commands_len, circuits_plot_commands_ptr, circuits_plot_draw, circuits_plot_labels_len, circuits_plot_labels_ptr, circuits_plot_mesh_count, circuits_plot_mesh_indices_len, circuits_plot_mesh_indices_ptr, circuits_plot_mesh_vertices_len, circuits_plot_mesh_vertices_ptr, circuits_plot_push, circuits_plot_push2}
+lib.rs: pub use probes::{circuits_sim_add_probe, circuits_sim_probe_samples_len, circuits_sim_probe_samples_ptr, circuits_sim_time, part_probe}
 lib.rs: pub const RESULT_STRIDE: usize = 4
 lib.rs: pub extern "C" fn circuits_new() -> u32
 lib.rs: pub extern "C" fn circuits_free(h: u32) -> i32
@@ -32,11 +36,6 @@ lib.rs: pub extern "C" fn circuits_add_bjt(h: u32, c: u32, b: u32, e: u32, is_pn
 lib.rs: pub extern "C" fn circuits_add_signal(h: u32, a: u32, b: u32, waveform: u32, amplitude: f64, frequency: f64, phase: f64, offset: f64) -> i32
 lib.rs: pub extern "C" fn circuits_add_vcvs(h: u32, out_plus: u32, out_minus: u32, ctrl_plus: u32, ctrl_minus: u32, gain: f64) -> i32
 lib.rs: pub extern "C" fn circuits_add_opamp(h: u32, ctrl_plus: u32, ctrl_minus: u32, out: u32, gain: f64, v_sat: f64) -> i32
-lib.rs: pub extern "C" fn circuits_sim_time(h: u32) -> f64
-lib.rs: pub extern "C" fn circuits_sim_add_probe(h: u32, probe_type: u32, target_id: u32, capacity: u32) -> i32
-lib.rs: pub fn part_probe(probe_type: u32, id: simbiguity_circuits::ComponentId) -> simbiguity_circuits::sim::Probe
-lib.rs: pub extern "C" fn circuits_sim_probe_samples_ptr(h: u32, probe_id: u32) -> *const f64
-lib.rs: pub extern "C" fn circuits_sim_probe_samples_len() -> i32
 lib.rs: pub extern "C" fn circuits_add_diode(h: u32, a: u32, b: u32, is: f64, n: f64) -> i32
 lib.rs: pub extern "C" fn circuits_add_led(h: u32, a: u32, b: u32, rated_amps: f64, is: f64, n: f64) -> i32
 lib.rs: pub extern "C" fn circuits_add_capacitor(h: u32, a: u32, b: u32, farads: f64) -> i32
@@ -56,18 +55,23 @@ lib.rs: pub extern "C" fn circuits_issue_kind(h: u32, i: u32) -> i32
 lib.rs: pub extern "C" fn circuits_issue_part(h: u32, i: u32) -> i32
 lib.rs: pub extern "C" fn circuits_issue_message(h: u32, i: u32) -> i32
 lib.rs: pub extern "C" fn circuits_set_integrator(h: u32, method: i32) -> i32
-lib.rs: pub extern "C" fn circuits_plot_push(h: u32, v: f64) -> i32
-lib.rs: pub extern "C" fn circuits_plot_push2(h: u32, v: f64) -> i32
-lib.rs: pub extern "C" fn circuits_plot_draw(h: u32, width: f64, height: f64, y_min: f64, y_max: f64) -> i32
-lib.rs: pub extern "C" fn circuits_plot_commands_ptr(h: u32) -> *const u32
-lib.rs: pub extern "C" fn circuits_plot_commands_len(h: u32) -> i32
-lib.rs: pub extern "C" fn circuits_plot_mesh_count(h: u32) -> i32
-lib.rs: pub extern "C" fn circuits_plot_mesh_vertices_ptr(h: u32, i: u32) -> *const f32
-lib.rs: pub extern "C" fn circuits_plot_mesh_vertices_len(h: u32, i: u32) -> i32
-lib.rs: pub extern "C" fn circuits_plot_mesh_indices_ptr(h: u32, i: u32) -> *const u32
-lib.rs: pub extern "C" fn circuits_plot_mesh_indices_len(h: u32, i: u32) -> i32
-lib.rs: pub extern "C" fn circuits_plot_labels_ptr(h: u32) -> *const u8
-lib.rs: pub extern "C" fn circuits_plot_labels_len(h: u32) -> i32
+plot.rs: pub extern "C" fn circuits_plot_push(h: u32, v: f64) -> i32
+plot.rs: pub extern "C" fn circuits_plot_push2(h: u32, v: f64) -> i32
+plot.rs: pub extern "C" fn circuits_plot_draw(h: u32, width: f64, height: f64, y_min: f64, y_max: f64) -> i32
+plot.rs: pub extern "C" fn circuits_plot_commands_ptr(h: u32) -> *const u32
+plot.rs: pub extern "C" fn circuits_plot_commands_len(h: u32) -> i32
+plot.rs: pub extern "C" fn circuits_plot_mesh_count(h: u32) -> i32
+plot.rs: pub extern "C" fn circuits_plot_mesh_vertices_ptr(h: u32, i: u32) -> *const f32
+plot.rs: pub extern "C" fn circuits_plot_mesh_vertices_len(h: u32, i: u32) -> i32
+plot.rs: pub extern "C" fn circuits_plot_mesh_indices_ptr(h: u32, i: u32) -> *const u32
+plot.rs: pub extern "C" fn circuits_plot_mesh_indices_len(h: u32, i: u32) -> i32
+plot.rs: pub extern "C" fn circuits_plot_labels_ptr(h: u32) -> *const u8
+plot.rs: pub extern "C" fn circuits_plot_labels_len(h: u32) -> i32
+probes.rs: pub extern "C" fn circuits_sim_time(h: u32) -> f64
+probes.rs: pub extern "C" fn circuits_sim_add_probe(h: u32, probe_type: u32, target_id: u32, capacity: u32) -> i32
+probes.rs: pub fn part_probe(probe_type: u32, id: simbiguity_circuits::ComponentId) -> simbiguity_circuits::sim::Probe
+probes.rs: pub extern "C" fn circuits_sim_probe_samples_ptr(h: u32, probe_id: u32) -> *const f64
+probes.rs: pub extern "C" fn circuits_sim_probe_samples_len() -> i32
 status.rs: pub const OK: i32 = 0
 status.rs: pub const ERR_HANDLE: i32 = -1
 status.rs: pub const ERR_NODE: i32 = -2

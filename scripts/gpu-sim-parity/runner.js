@@ -21,6 +21,7 @@ const JS_MODULES = [
   "gpu-sim-host.js",
   "gpu-sim-engines.js",
   "gpu-canvas-presenter.js",
+  "gpu-ocean-pipelines.js",
   "gpu-ocean-sim.js",
   "gpu-shallow-water-sim.js",
   "gpu-reaction-diffusion-sim.js",

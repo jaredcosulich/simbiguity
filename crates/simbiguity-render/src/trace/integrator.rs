@@ -237,8 +237,9 @@ fn trace_radiance_inner(
         }
 
         let Some(hit) = tri_hit else {
+            let sky = scene.sky_radiance(ray.dir);
             for c in 0..3 {
-                total[c] += weight[c] * scene.sky[c];
+                total[c] += weight[c] * sky[c];
             }
             break;
         };

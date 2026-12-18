@@ -74,4 +74,25 @@ describe("stateFromHash", () => {
     assert.equal(cpu.gpuRes, 1024);
     assert.equal(cpu.compare, false);
   });
+
+  // Exposes calm sunset, backlit crests, and turquoise shore presets and clamps shore hash overrides.
+  it("parses new sea presets and clamps coastal shore slope and position", () => {
+    const calm = stateFromHash("#preset=sunset-calm&t=4.5");
+    assert.equal(calm.preset, "sunset-calm");
+    assert.equal(calm.wind, PRESETS["sunset-calm"].wind);
+    assert.equal(calm.shoreSlope, 0.0);
+
+    const crests = stateFromHash("#preset=crests&t=5.5");
+    assert.equal(crests.preset, "crests");
+    assert.equal(crests.wind, PRESETS.crests.wind);
+
+    const shore = stateFromHash("#preset=shore&t=4.5");
+    assert.equal(shore.preset, "shore");
+    assert.ok(shore.shoreSlope > 0.05);
+    assert.equal(shore.shoreZ, PRESETS.shore.shoreZ);
+
+    const clamped = stateFromHash("#preset=shore&shore=2.0&shorez=-200");
+    assert.equal(clamped.shoreSlope, 0.4);
+    assert.equal(clamped.shoreZ, -80.0);
+  });
 });

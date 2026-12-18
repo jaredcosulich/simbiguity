@@ -40,19 +40,33 @@ export function wavesFromExports(exports) {
 function createWorkerOcean(client, initParams = {}) {
   let latest = null;
   let cachedMeshes = [];
+  let cachedFoam = null;
+  let cachedFoamMeta = null;
+  const foamUploaded = new WeakSet();
   let weatherWind = false;
+  let shoreSlope = undefined;
+  let shoreZ = undefined;
   let camera = null;
-  let unsub = client.onState((entry) => {
+  const ingest = (entry) => {
     if (!entry) return;
     if (Array.isArray(entry.meshes) && entry.meshes.length > 0) cachedMeshes = entry.meshes;
+    if (entry.buffers?.foam && entry.buffers.foam.byteLength > 0 && entry.textureMeta?.foamSize > 0) {
+      cachedFoam = new Uint8Array(entry.buffers.foam);
+      cachedFoamMeta = { id: entry.textureMeta.foamTexId ?? 3, size: entry.textureMeta.foamSize };
+    }
     latest = entry;
-  });
+  };
+  let unsub = client.onState(ingest);
 
   const track = (entry) => {
-    if (!entry) return entry;
-    if (Array.isArray(entry.meshes) && entry.meshes.length > 0) cachedMeshes = entry.meshes;
-    latest = entry;
+    ingest(entry);
     return entry;
+  };
+
+  const uploadFoamTexture = (exec) => {
+    if (!exec || !cachedFoam || !cachedFoamMeta || foamUploaded.has(exec)) return;
+    exec.uploadTexture(cachedFoamMeta.id, cachedFoamMeta.size, cachedFoamMeta.size, cachedFoam, false);
+    foamUploaded.add(exec);
   };
 
   return {
@@ -62,9 +76,12 @@ function createWorkerOcean(client, initParams = {}) {
       client.clearState();
       client.resetGpuAssets();
       cachedMeshes = [];
+      cachedFoam = null;
+      cachedFoamMeta = null;
       return track(await client.cmd("create", {
         ...initParams,
         weatherWind,
+        ...(shoreSlope !== undefined ? { shoreSlope, shoreZ } : {}),
         camera,
         ...extra,
       }));
@@ -72,12 +89,21 @@ function createWorkerOcean(client, initParams = {}) {
     setWeatherWind(enabled) {
       weatherWind = Boolean(enabled);
     },
+    setShore(slope, z = -12.0) {
+      shoreSlope = Number(slope) || 0;
+      shoreZ = Number.isFinite(Number(z)) ? Number(z) : -12.0;
+    },
     setCamera(cam) {
       camera = cam;
       if (latest) client.sendInput({ camera: cam }, { encode: true });
     },
     async setParams(params) {
-      return track(await client.cmd("setParams", { ...params, weatherWind, camera }));
+      return track(await client.cmd("setParams", {
+        weatherWind,
+        ...(shoreSlope !== undefined ? { shoreSlope, shoreZ } : {}),
+        camera,
+        ...params,
+      }));
     },
     async step(dt, extra = {}) {
       return track(await client.cmd("step", { dt, ...extra }));
@@ -92,12 +118,17 @@ function createWorkerOcean(client, initParams = {}) {
         exec.uploadMesh(m.id, m.vertices, m.indices);
       }
     },
+    uploadFoamTexture,
     uploadTextures(exec, entry = latest) {
       if (!exec || !entry?.textureMeta || !entry?.buffers) return;
       const meta = entry.textureMeta;
       const b = entry.buffers;
       if (b.atlas && b.atlas.byteLength > 0) {
-        exec.uploadTexture(meta.atlasTexId, meta.atlasWidth, meta.atlasHeight, b.atlas, false);
+        if (meta.isFloatAtlas && b.atlas instanceof Uint16Array && typeof exec.uploadHalfFloatTexture === "function") {
+          exec.uploadHalfFloatTexture(meta.atlasTexId, meta.atlasWidth, meta.atlasHeight, b.atlas);
+        } else {
+          exec.uploadTexture(meta.atlasTexId, meta.atlasWidth, meta.atlasHeight, b.atlas, false);
+        }
       }
       if (b.normal && b.normal.byteLength > 0) {
         exec.uploadTexture(meta.normalTexId, meta.detailSize, meta.detailSize, b.normal, false);
@@ -105,6 +136,7 @@ function createWorkerOcean(client, initParams = {}) {
       if (b.roughness && b.roughness.byteLength > 0) {
         exec.uploadTexture(meta.roughnessTexId, meta.detailSize, meta.detailSize, b.roughness, false);
       }
+      uploadFoamTexture(exec);
     },
     textureIds() {
       const m = latest?.textureMeta;
@@ -112,6 +144,7 @@ function createWorkerOcean(client, initParams = {}) {
         atlasTexId: m?.atlasTexId ?? 0,
         normalTexId: m?.normalTexId ?? 1,
         mrTexId: m?.roughnessTexId ?? 2,
+        foamTexId: m?.foamTexId ?? 3,
       };
     },
     encode() { return latest?.commands ?? new Uint32Array(0); },

@@ -1706,7 +1706,7 @@
   },
   {
     "description": "Resolves GPUShaderStage.COMPUTE bitmask with numeric fallback 4 for ocean FFT compute bind-group layouts.",
-    "filePath": "site/js/gpu-ocean-sim.js",
+    "filePath": "site/js/gpu-ocean-pipelines.js",
     "name": "STAGE_COMPUTE",
     "tags": [
       "gpu-sim",
@@ -3246,6 +3246,17 @@
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
+    "description": "Builds a gently curving coastal sand beach mesh using a catalog sandstone material and attaches it to the ocean Scene.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_shore.rs",
+    "name": "add_shore_beach_node",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_shore.rs"
+  },
+  {
     "description": "Helper for add_signal_source",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "add_signal_source",
@@ -4691,7 +4702,7 @@
   },
   {
     "description": "Tessellates a Scene OceanLayer heightfield and foam surface into TraceScene triangles.",
-    "filePath": "crates/simbiguity-render/src/trace/outdoor_surfaces.rs",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor_ocean.rs",
     "name": "append_ocean_layer",
     "tags": [
       "realism-full-res",
@@ -5793,6 +5804,17 @@
     "filePath": "crates/simbiguity-epidemics-wasm/src/setup.rs",
     "name": "apply_scene_preset",
     "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
+  },
+  {
+    "description": "Applies Look::realistic() filmic post-processing, shadows, and screen-space GI settings to the ocean Scene.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
+    "name": "apply_sea_look",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_scene.rs"
   },
   {
     "description": "Configures desert sun or alpine snow sky clearing, exposure, and directional lights on a Scene.",
@@ -8532,6 +8554,17 @@
       "xtask"
     ],
     "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
+    "description": "Evaluates coastal sand bed elevation relative to mean sea level from shoreline offset and reference slope.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_shore.rs",
+    "name": "beach_height",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_shore.rs"
   },
   {
     "description": "Maps a surf-zone bed elevation into vertical scene coordinates with vertical exaggeration.",
@@ -13178,7 +13211,7 @@
   },
   {
     "description": "Constructs a three-cascade JONSWAP OceanCascades with wind-scaled choppiness and Jacobian foam threshold.",
-    "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
     "name": "build_ocean_cascades",
     "tags": [
       "waves",
@@ -13186,6 +13219,17 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Constructs the 8-level ocean clipmap and uploads its center and concentric ring meshes to the Scene.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "name": "build_ocean_clipmap",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
   },
   {
     "description": "Builds Hermitian-packed initial h0 and dispersion-metadata buffers matching simbiguity_waves::Ocean::new.",
@@ -13869,6 +13913,17 @@
       "demos"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Builds a prefiltered GGX outdoor SkyIbl matching solar elevation, twilight warmth, Rayleigh/Mie aureole and gale overcast dimming.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
+    "name": "build_sea_sky_ibl",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
   },
   {
     "description": "Builds the 3-seed prop showcase: three turned-leg chairs generated from `seed`, `seed + 101`, and `seed + 202` standing side by side on oak floorboards so subtle seeded variations (wood, rake, turned legs, linen tone) are immediately visible.",
@@ -16086,6 +16141,17 @@
       "ocean-fft"
     ],
     "testFile": "crates/simbiguity-waves/src/ocean_spectrum.rs"
+  },
+  {
+    "description": "Partitions a 4-cascade ocean into disjoint wavenumber bands (k_min, k_max) spanning 50 cm capillary ripples to 500 m swell.",
+    "filePath": "crates/simbiguity-waves/src/ocean_spectrum.rs",
+    "name": "cascade_band_params_4",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades4.rs"
   },
   {
     "description": "Projects a world-space point into normalized [0, 1]^2 UV coordinates inside a sun shadow cascade.",
@@ -22299,6 +22365,17 @@
     "testFile": "site/demos/rivers/controller.test.js"
   },
   {
+    "description": "Computes non-overlapping wavenumber bounds [kMin, kMax] for 3- or 4-cascade GPU ocean FFT simulations.",
+    "filePath": "site/js/gpu-ocean-pipelines.js",
+    "name": "computeCascadeBands",
+    "tags": [
+      "flight-simulator-sea",
+      "gpu-sim",
+      "ocean"
+    ],
+    "testFile": "site/js/gpu-ocean-pipelines.test.js"
+  },
+  {
     "description": "Computes depth-focus chart padding, peak-ratio headroom, and linear axis coordinate transforms.",
     "filePath": "site/demos/caustics/depth-chart.js",
     "name": "computeDepthChartBounds",
@@ -24663,7 +24740,7 @@
   },
   {
     "description": "Allocates per-cascade uniform buffers, h0 and dispersion-metadata storage buffers, and bind groups for GpuOceanSim.",
-    "filePath": "site/js/gpu-ocean-sim.js",
+    "filePath": "site/js/gpu-ocean-pipelines.js",
     "name": "createOceanCascades",
     "tags": [
       "gpu-sim",
@@ -24672,14 +24749,36 @@
     "testFile": "site/js/gpu-sim-engines.test.js"
   },
   {
+    "description": "Instantiates a WASM or worker ocean handle with initial weather wind, shore slope, camera pose and GPU meshes uploaded.",
+    "filePath": "site/demos/sea/controller.js",
+    "name": "createOceanHandle",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "sea"
+    ],
+    "testFile": "site/demos/sea/controller.test.js"
+  },
+  {
     "description": "Creates the two bind-group layouts and eight compute pipelines for ocean_fft.wgsl.",
-    "filePath": "site/js/gpu-ocean-sim.js",
+    "filePath": "site/js/gpu-ocean-pipelines.js",
     "name": "createOceanPipelines",
     "tags": [
       "gpu-sim",
       "ocean"
     ],
     "testFile": "site/js/gpu-sim-engines.test.js"
+  },
+  {
+    "description": "Allocates GPU ocean RGBA16F/RGBA8 cascade atlas textures, persistent foam state storage buffers, and pack bind groups.",
+    "filePath": "site/js/gpu-ocean-pipelines.js",
+    "name": "createOceanSimResources",
+    "tags": [
+      "flight-simulator-sea",
+      "gpu-sim",
+      "ocean"
+    ],
+    "testFile": "site/js/gpu-ocean-pipelines.test.js"
   },
   {
     "description": "Creates the orbits demo controller managing WASM scene lifecycle, WebGL2 uploads, live stepping, and DOM updates.",
@@ -28347,7 +28446,7 @@
   },
   {
     "description": "Dispatches multi-stage Stockham global-memory 2D IFFT passes for ocean resolutions exceeding shared-memory limits.",
-    "filePath": "site/js/gpu-ocean-sim.js",
+    "filePath": "site/js/gpu-ocean-pipelines.js",
     "name": "dispatchOceanGlobalFft",
     "tags": [
       "gpu-sim",
@@ -31930,6 +32029,17 @@
     "testFile": "site/demos/perception/decoders.test.js"
   },
   {
+    "description": "Encodes the ocean atlas packing compute pass selecting packAtlasF16 (with persistent foam) or legacy packAtlas.",
+    "filePath": "site/js/gpu-ocean-pipelines.js",
+    "name": "encodeOceanPackPass",
+    "tags": [
+      "flight-simulator-sea",
+      "gpu-sim",
+      "ocean"
+    ],
+    "testFile": "site/js/gpu-ocean-pipelines.test.js"
+  },
+  {
     "description": "Seeds ping-pong GPU probe atlases once and dispatches triangle-traced irradiance probe updates.",
     "filePath": "site/js/wgpu-restir-gi-passes.js",
     "name": "encodeProbeTracePass",
@@ -32262,17 +32372,6 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
-  },
-  {
-    "description": "Quantizes a normalized signed displacement or normal component in [-1, 1] into an unsigned RGBA8 byte.",
-    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
-    "name": "encode_signed",
-    "tags": [
-      "waves",
-      "ocean",
-      "3d-rendering"
-    ],
-    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
   },
   {
     "description": "Encode solution to shareable string",
@@ -33406,6 +33505,17 @@
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
   },
   {
+    "description": "Evaluates a single 2D Fourier mode's JONSWAP/Pierson-Moskowitz amplitude and finite-depth dispersion frequency.",
+    "filePath": "crates/simbiguity-waves/src/ocean_spectrum.rs",
+    "name": "eval_mode_spectrum",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades4.rs"
+  },
+  {
     "description": "Evaluates motion_blur.frag Mode 3 shutter-scaled McGuire velocity gather over a step-edge scene.",
     "filePath": "xtask/src/shader_parity_p2_post.rs",
     "name": "eval_motion_blur_gather",
@@ -33444,7 +33554,7 @@
   },
   {
     "description": "Evaluates displaced ocean surface position and analytic normal across active wave cascades.",
-    "filePath": "crates/simbiguity-render/src/trace/outdoor_surfaces.rs",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor_ocean.rs",
     "name": "eval_ocean_point",
     "tags": [
       "realism-full-res",
@@ -34681,6 +34791,17 @@
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
+    "description": "Decodes an IEEE-754 binary16 half-float bit pattern into an f32 value (normals, subnormals, signed zeros, infinities and NaNs).",
+    "filePath": "crates/simbiguity-render/src/ocean_foam.rs",
+    "name": "f16_to_f32",
+    "tags": [
+      "flight-simulator-sea",
+      "ocean",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/ocean_foam.rs"
+  },
+  {
     "description": "Backend helper computing lane-wise absolute value for F32x4",
     "filePath": "crates/simbiguity-math/src/simd.rs",
     "name": "f32_abs",
@@ -34901,6 +35022,17 @@
     "filePath": "crates/simbiguity-render/src/bake/codec.rs",
     "name": "f32_to_f16",
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
+    "description": "Encodes an f32 value into an IEEE-754 binary16 half-float word with round-to-nearest-even for RGBA16F ocean cascade atlases.",
+    "filePath": "crates/simbiguity-render/src/ocean_foam.rs",
+    "name": "f32_to_f16",
+    "tags": [
+      "flight-simulator-sea",
+      "ocean",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/ocean_foam.rs"
   },
   {
     "description": "A 4x4 matrix as the f32s a shader uniform takes.",
@@ -42431,6 +42563,17 @@
     "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
   {
+    "description": "Generates a deterministic seamless tileable RGBA8 cellular sea-foam texture with lacy bubble webs, micro-froth, wind streaks and edge relief.",
+    "filePath": "crates/simbiguity-render/src/ocean_foam_tex.rs",
+    "name": "generate_foam_texture",
+    "tags": [
+      "flight-simulator-sea",
+      "ocean",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/ocean_foam_tex.rs"
+  },
+  {
     "description": "Generates a packed 3D color-grading LUT cube (Neutral, Film, Warm, or Cool) as RGBA8 texels for GPU upload.",
     "filePath": "crates/simbiguity-render/src/tonemap.rs",
     "name": "generate_grading_lut",
@@ -44452,6 +44595,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Deterministic 2D integer hash returning [0, 1) for periodic cellular sea-foam baking.",
+    "filePath": "crates/simbiguity-render/src/ocean_foam_tex.rs",
+    "name": "hash2",
+    "tags": [
+      "flight-simulator-sea",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-render/src/ocean_foam_tex.rs"
   },
   {
     "description": "Deterministic 2D integer hash for JS periodic Worley terrain relief.",
@@ -47910,6 +48063,17 @@
       "scene"
     ],
     "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "Initializes a deterministic maritime WeatherSim with seed, wind speed and solar hour for weather-coupled wind and spray.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
+    "name": "init_sea_weather",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_scene.rs"
   },
   {
     "description": "Registers the paddock terrain strip mesh, procedural albedo textures, and fence instance set on a Scene.",
@@ -56729,6 +56893,39 @@
     "testFile": "site/demos/lava/rheology-chart.test.js"
   },
   {
+    "description": "Outlined WASM-compact wrapper constructing a bevelled cylinder mesh for navigation buoy parts.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs",
+    "name": "make_bevelled_cylinder",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_scene.rs"
+  },
+  {
+    "description": "Outlined helper resolving a physical simbiguity-materials catalog material with optional tint and roughness for ocean scene props.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs",
+    "name": "make_catalog_mat",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_scene.rs"
+  },
+  {
+    "description": "Outlined WASM-compact wrapper constructing a cylinder mesh for the navigation buoy stripe and mast.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs",
+    "name": "make_cylinder",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_scene.rs"
+  },
+  {
     "description": "Builds the inside-the-eye FirstPersonCamera positioned inside the calm eye looking upward at the sunlit stadium eyewall.",
     "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
     "name": "make_eye_camera",
@@ -56776,6 +56973,17 @@
       "hurricanes"
     ],
     "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "Outlined WASM-compact wrapper constructing sphere meshes for the buoy beacon lantern and gale sea-spray droplets.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs",
+    "name": "make_sphere",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_scene.rs"
   },
   {
     "description": "Creates a synthetic QuakeEvent at (x_km, y_km) with Hanks-Kanamori seismic moment.",
@@ -57257,6 +57465,17 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-math/src/cg.rs"
+  },
+  {
+    "description": "Outlined peak-magnitude scanner over f32 displacement slices used to compute cascade displacement bounds.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "name": "max_abs_slice",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
   },
   {
     "description": "Computes the maximum per-channel linear RGB difference between two mean albedos.",
@@ -61955,7 +62174,7 @@
   },
   {
     "description": "Packs the 96-byte uniform struct for ocean_fft.wgsl into u32 and f32 views.",
-    "filePath": "site/js/gpu-ocean-sim.js",
+    "filePath": "site/js/gpu-ocean-pipelines.js",
     "name": "packOceanUniformData",
     "tags": [
       "gpu-sim",
@@ -62269,6 +62488,17 @@
     "description": "Packs all three cascades into `atlas_pixels` (`3N × 2N` RGBA8) and cascade 2 into `normal_pixels` + `mr_pixels` (`N × N` RGBA8), updating quantization scales on `scene.ocean`.",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
     "name": "pack_ocean_textures",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
+  },
+  {
+    "description": "Steps persistent foam for one spectral cascade, packs displacement and slope/variance into RGBA16F atlas columns, and returns mean slope variance.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "name": "pack_one_cascade_f16",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
   },
   {
@@ -65204,6 +65434,26 @@
       "terrain-atlas"
     ],
     "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
+  },
+  {
+    "description": "Evaluates seamless periodic smoothstep value noise on a period x period torus for cellular foam breakup and domain warping.",
+    "filePath": "crates/simbiguity-render/src/ocean_foam_tex.rs",
+    "name": "periodic_value_noise",
+    "tags": [
+      "flight-simulator-sea",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-render/src/ocean_foam_tex.rs"
+  },
+  {
+    "description": "Computes seamless periodic Worley cellular distances (f1, f2 - f1) on a toroidal grid for polygonal bubble webs.",
+    "filePath": "crates/simbiguity-render/src/ocean_foam_tex.rs",
+    "name": "periodic_worley",
+    "tags": [
+      "flight-simulator-sea",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-render/src/ocean_foam_tex.rs"
   },
   {
     "description": "Tileable Worley cellular distance noise producing stone, pebble, and rock-fracture patterns.",
@@ -69442,6 +69692,17 @@
     "testFile": "crates/simbiguity-sky/src/tides.rs"
   },
   {
+    "description": "Integrates Preetham sky hemisphere luminance directly into horizontal sky illuminance without allocating a SkyEnvironment grid.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
+    "name": "preetham_sky_lux",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
+  },
+  {
     "description": "Decide whether to load a SIMD WASM bridge based on runtime support and optional simd query-parameter override",
     "filePath": "site/js/engines/bridge.js",
     "name": "preferSimd",
@@ -71372,6 +71633,17 @@
     "filePath": "crates/simbiguity-plants-wasm/src/forest_foliage_meshes.rs",
     "name": "push_anchor",
     "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Appends one position-plus-unit-normal vertex derived from central-difference slopes into the coastal beach mesh.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_shore.rs",
+    "name": "push_beach_vertex",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_shore.rs"
   },
   {
     "description": "Emits 5 positively oriented tetrahedra for one hexahedral cell whose corners are ordered `[c000, c100, c010, c110, c001, c101, c011, c111]`.",
@@ -80279,6 +80551,17 @@
     "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
+    "description": "Outlined helper swapping a boxed 4-cascade ocean state in place to keep wasm32 parameter updates compact.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
+    "name": "replace_ocean_cascades",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_scene.rs"
+  },
+  {
     "description": "Steps the aeolian dune field `steps` times, verifies `Snapshot` replay across `k` steps, and returns the post-replay fingerprint (or `0` on mismatch).",
     "filePath": "crates/simbiguity-aeolian-wasm/src/determinism.rs",
     "name": "replay",
@@ -84539,7 +84822,7 @@
   },
   {
     "description": "Bilinearly samples displacement and slope derivatives from a single ocean wave cascade texture.",
-    "filePath": "crates/simbiguity-render/src/trace/outdoor_surfaces.rs",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor_ocean.rs",
     "name": "sample_ocean_cascade",
     "tags": [
       "realism-full-res",
@@ -84633,6 +84916,17 @@
     "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
+    "description": "Outlined helper sampling Preetham sky luminance at one (elevation, azimuth) direction to keep wasm32 SIMD code compact.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
+    "name": "sample_sky_lum",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
+  },
+  {
     "description": "Bilinearly interpolates elevation, flow depth, velocity, impact pressure, powder cloud, and slope angle at world coordinates.",
     "filePath": "crates/simbiguity-avalanche/src/field_ops.rs",
     "name": "sample_state_at",
@@ -84679,6 +84973,17 @@
       "clouds"
     ],
     "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
+    "description": "Evaluates summed Jacobian whitecap foam across all four cascades at world (x, z) for sea-spray emission.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
+    "name": "sample_total_foam_4f32",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_scene.rs"
   },
   {
     "description": "Samples deterministic 3D Voronoi seed points biased radially toward the local impact point.",
@@ -85372,6 +85677,17 @@
     "testFile": "site/demos/landscape/controller.test.js"
   },
   {
+    "description": "Schedules one deferred side-by-side CPU reference ocean draw when GPU-vs-CPU compare mode is active.",
+    "filePath": "site/demos/sea/controller.js",
+    "name": "scheduleCpuCompare",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "sea"
+    ],
+    "testFile": "site/demos/sea/controller.test.js"
+  },
+  {
     "description": "Schlick Fresnel: reflectance rising from F0 to 1 at grazing angles.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "schlick_f",
@@ -85589,6 +85905,17 @@
     "filePath": "crates/simbiguity-texture/src/weathering.rs",
     "name": "scuffs_along",
     "testFile": "crates/simbiguity-texture/src/weathering.rs"
+  },
+  {
+    "description": "Computes a quantized cache key from solar hour and storm factor to avoid unnecessary octahedral SkyIbl rebuilds.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
+    "name": "sea_sky_ibl_key",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
   },
   {
     "description": "Returns the nearest named season key for `doy` (or `\"custom\"`).",
@@ -86342,6 +86669,17 @@
       "cloth-and-rope"
     ],
     "testFile": "crates/simbiguity-physics/src/cloth_scenes.rs"
+  },
+  {
+    "description": "Outlined helper applying floating buoy world translation and quaternion orientation to one child mesh node.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs",
+    "name": "set_buoy_part_transform",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_scene.rs"
   },
   {
     "description": "Records a UTF-8 error message in the aeolian WASM bridge thread-local error buffer.",
@@ -87327,6 +87665,17 @@
       "phyllotaxis"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Computes the subtle sinusoidal plan-view curve of the coastal shoreline along world X.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_shore.rs",
+    "name": "shore_curve",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_shore.rs"
   },
   {
     "description": "Writes a length setting in metres to the centimetre, or a dash.",
@@ -88874,7 +89223,7 @@
   },
   {
     "description": "Computes Hermite smoothstep interpolation in f64 between edge0 and edge1.",
-    "filePath": "crates/simbiguity-render/src/trace/outdoor_surfaces.rs",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor_ocean.rs",
     "name": "smoothstep_f64",
     "tags": [
       "realism-full-res",
@@ -88892,6 +89241,16 @@
       "wood"
     ],
     "testFile": "crates/simbiguity-texture/src/wood_fast.rs"
+  },
+  {
+    "description": "Hermite smoothstep helper for cellular foam web and streak contrast shaping.",
+    "filePath": "crates/simbiguity-render/src/ocean_foam_tex.rs",
+    "name": "smoothstep_unit",
+    "tags": [
+      "flight-simulator-sea",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-render/src/ocean_foam_tex.rs"
   },
   {
     "description": "Two-lane F64x2 smoothstep interpolation matching scalar smoothstep bit for bit",
@@ -92166,6 +92525,17 @@
     }
   },
   {
+    "description": "Advances a slice of f32 spectral ocean cascades forward by dt seconds.",
+    "filePath": "crates/simbiguity-waves/src/cascades.rs",
+    "name": "step_f32_cascades",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
+  },
+  {
     "description": "Helper step flat x impl supporting fast-path Werner slab transport for flat bedrock, zero obstacles, uniform u*, and cardinal X-aligned wind (wz == 0).",
     "filePath": "crates/simbiguity-aeolian/src/werner_flat_x.rs",
     "name": "step_flat_x_impl",
@@ -92389,12 +92759,6 @@
       "simd-stencil"
     ],
     "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
-  },
-  {
-    "description": "Advances living spray droplets, emits new droplets off foamy crests in gale winds (`≥ 10 m/s`), and writes instance offsets into `scene`.",
-    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
-    "name": "step_spray",
-    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
   },
   {
     "description": "Advances bedrock heights by one O(n) Braun-Willett implicit stream-power incision and tectonic uplift step.",
@@ -95410,6 +95774,17 @@
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
+    "description": "Hides the coastal beach mesh in open-sea presets or aligns its scale and Z offset to active shore parameters.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_shore.rs",
+    "name": "sync_shore_beach_node",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_shore.rs"
+  },
+  {
     "description": "Packs single-block stick-slip state and period ratio readouts into bridge buffers.",
     "filePath": "crates/simbiguity-quakes-wasm/src/sync.rs",
     "name": "sync_single_block",
@@ -97174,6 +97549,17 @@
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
+    "description": "Selects and clones a physically scaled outdoor SkyIbl for TraceScene sky-miss evaluation, falling back cleanly for uncalibrated unit-scale IBLs.",
+    "filePath": "crates/simbiguity-render/src/trace/outdoor_ocean.rs",
+    "name": "trace_outdoor_sky_ibl",
+    "tags": [
+      "flight-simulator-sea",
+      "ocean",
+      "pathtrace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Integrates a single FallingPlate drop under constant wind and appends stride-4 trajectory points.",
     "filePath": "crates/simbiguity-plants-wasm/src/fall_probe.rs",
     "name": "trace_plate",
@@ -98840,6 +99226,17 @@
     "testFile": "site/js/gl-ops.test.js"
   },
   {
+    "description": "Uploads or updates a WebGL2 RGBA16F half-float texture from Uint16Array IEEE-754 words with linear/nearest fallback.",
+    "filePath": "site/js/gl-ops.js",
+    "name": "uploadHalfFloatTexture",
+    "tags": [
+      "flight-simulator-sea",
+      "webgl2",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/gl-ops.test.js"
+  },
+  {
     "description": "Uploads or updates in place the combined LTC and IES polar lighting LUT atlas on LUT_UNIT.",
     "filePath": "site/js/gl-bindings.js",
     "name": "uploadLightLutAtlas",
@@ -99147,6 +99544,17 @@
     "name": "uploadWgpuGradingLut3d",
     "tags": [
       "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Uploads or updates a WebGPU rgba16float 2D texture from Uint16Array IEEE-754 half-float words.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "uploadWgpuHalfFloat2d",
+    "tags": [
+      "flight-simulator-sea",
+      "webgpu-renderer",
+      "3d-rendering"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
   },
@@ -101254,6 +101662,17 @@
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
   },
   {
+    "description": "C-ABI export returning a pointer to the 4N x 2N IEEE-754 half-float (RGBA16F) ocean cascade atlas words.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_atlas_f16_ptr",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
     "description": "Height of the ocean cascade atlas in texels (`2N`).",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
     "name": "waves_ocean_atlas_height",
@@ -101320,6 +101739,39 @@
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
   },
   {
+    "description": "C-ABI export returning the Scene TextureId of the tileable cellular sea-foam texture.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_foam_tex_id",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to the static tileable cellular sea-foam RGBA8 pixel buffer.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_foam_tex_ptr",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "C-ABI export returning the square resolution in texels of the cellular sea-foam texture.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_foam_tex_size",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
     "description": "Releases an ocean handle.",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
     "name": "waves_ocean_free",
@@ -101329,6 +101781,17 @@
     "description": "Water surface elevation (m) at world `(x, z)` at the current time.",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
     "name": "waves_ocean_height_at",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "C-ABI export reporting whether an OceanWorld handle packs its cascade atlas as half-float RGBA16F (1) or legacy RGBA8 (0).",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_is_float_atlas",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
   },
   {
@@ -101407,6 +101870,17 @@
     "description": "Updates wind speed (m/s), depth (m), fetch (m) and solar time (hours).",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
     "name": "waves_ocean_set_params",
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "C-ABI export configuring coastal beach shoaling slope and shoreline Z offset on an OceanWorld handle.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_set_shore",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
   },
   {
@@ -106614,6 +107088,17 @@
       "shader-parity"
     ],
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
+  },
+  {
+    "description": "Encodes the finest cascade normal and persistent foam roughness into N x N RGBA8 detail maps.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "name": "write_detail_maps",
+    "tags": [
+      "flight-simulator-sea",
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
   },
   {
     "description": "Appends brdfCases JSON covering base dielectric/metal, high IOR, clearcoat, sheen, anisotropy, multiscatter, Fresnel LUTs, layered materials, and diffuse transmission.",

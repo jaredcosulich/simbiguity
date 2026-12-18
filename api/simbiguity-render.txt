@@ -906,7 +906,7 @@ lib.rs: pub use ltc::LtcTables
 lib.rs: pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb}
 lib.rs: pub use mesh::Mesh
 lib.rs: pub use motes::Motes
-lib.rs: pub use ocean::OceanLayer
+lib.rs: pub use ocean::{f16_to_f32, f32_to_f16, generate_foam_texture, OceanDetail, OceanFoamField, OceanLayer, OceanSprayField, OceanSprayParticle}
 lib.rs: pub use photometry::{IesError, IesId, IesProfile}
 lib.rs: pub use pick::{Aabb, Hit, Ray}
 lib.rs: pub use pipeline::{CameraPost, HdrPipeline, Post, Tone}
@@ -1136,6 +1136,20 @@ motes.rs: impl Motes :: pub fn steps(&self) -> u64
 motes.rs: impl Motes :: pub fn snapshot(&self) -> MotesState
 motes.rs: impl Motes :: pub fn restore(&mut self, snapshot: &MotesState)
 motes.rs: impl Motes :: pub fn step(&mut self, dt: f64)
+ocean.rs: pub use crate::ocean_foam::{f16_to_f32, f32_to_f16, OceanFoamField}
+ocean.rs: pub use crate::ocean_foam_tex::generate_foam_texture
+ocean.rs: pub use crate::ocean_spray::{OceanSprayField, OceanSprayParticle}
+ocean.rs: pub struct OceanDetail
+ocean.rs: struct OceanDetail :: pub cascade4_size: f32
+ocean.rs: struct OceanDetail :: pub float_atlas: bool
+ocean.rs: struct OceanDetail :: pub has_foam_texture: bool
+ocean.rs: struct OceanDetail :: pub wind_speed: f32
+ocean.rs: struct OceanDetail :: pub wind_dir: f32
+ocean.rs: struct OceanDetail :: pub sim_time: f32
+ocean.rs: struct OceanDetail :: pub slope_variance: [f32; 4]
+ocean.rs: struct OceanDetail :: pub crest_sss: f32
+ocean.rs: struct OceanDetail :: pub shore_slope: f32
+ocean.rs: struct OceanDetail :: pub shore_z: f32
 ocean.rs: pub struct OceanLayer
 ocean.rs: struct OceanLayer :: pub clipmap: crate::clipmap::Clipmap
 ocean.rs: struct OceanLayer :: pub center_mesh: MeshId
@@ -1151,6 +1165,29 @@ ocean.rs: struct OceanLayer :: pub foam_strength: f32
 ocean.rs: struct OceanLayer :: pub water_color: [f32; 3]
 ocean.rs: struct OceanLayer :: pub depth: f32
 ocean.rs: struct OceanLayer :: pub visible: bool
+ocean.rs: struct OceanLayer :: pub detail: OceanDetail
+ocean_foam.rs: pub fn f32_to_f16(val: f32) -> u16
+ocean_foam.rs: pub fn f16_to_f32(bits: u16) -> f32
+ocean_foam.rs: pub struct OceanFoamField
+ocean_foam.rs: impl OceanFoamField :: pub fn new(resolution: usize) -> OceanFoamField
+ocean_foam.rs: impl OceanFoamField :: pub fn resolution(&self) -> usize
+ocean_foam.rs: impl OceanFoamField :: pub fn reset(&mut self)
+ocean_foam.rs: impl OceanFoamField :: pub fn step(&mut self, inst_foam: &[f32], patch_size: f64, wind_speed: f64, wind_dir: f64, dt: f64)
+ocean_foam.rs: impl OceanFoamField :: pub fn values(&self) -> &[f32]
+ocean_foam.rs: impl OceanFoamField :: pub fn coverage(&self) -> f64
+ocean_foam_tex.rs: pub fn generate_foam_texture(size: u32) -> Texture
+ocean_spray.rs: pub struct OceanSprayParticle
+ocean_spray.rs: struct OceanSprayParticle :: pub pos: Vec3
+ocean_spray.rs: struct OceanSprayParticle :: pub vel: Vec3
+ocean_spray.rs: struct OceanSprayParticle :: pub age: f64
+ocean_spray.rs: struct OceanSprayParticle :: pub life: f64
+ocean_spray.rs: pub struct OceanSprayField
+ocean_spray.rs: impl OceanSprayField :: pub fn new(max_particles: usize, seed: u64) -> OceanSprayField
+ocean_spray.rs: impl OceanSprayField :: pub fn len(&self) -> usize
+ocean_spray.rs: impl OceanSprayField :: pub fn is_empty(&self) -> bool
+ocean_spray.rs: impl OceanSprayField :: pub fn particles(&self) -> &[OceanSprayParticle]
+ocean_spray.rs: impl OceanSprayField :: pub fn clear(&mut self)
+ocean_spray.rs: impl OceanSprayField :: pub fn step(&mut self, anchor_xz: [f64; 2], wind_dir: f64, wind_speed: f64, dt: f64, sample_foam: impl Fn(f64, f64) -> f64, sample_height: impl Fn(f64, f64) -> f64, out_offsets: &mut Vec<Vec3>)
 path.rs: pub fn path_length(path: &[Vec3]) -> f64
 path.rs: pub fn point_along(path: &[Vec3], distance: f64) -> Vec3
 pathtrace.rs: pub use crate::trace::{balance_heuristic, ggx_vndf_aniso_pdf, power_heuristic, sample_ggx_vndf_aniso, smith_g1_aniso, trace_radiance, trace_radiance_with, Bsdf, BsdfSample, DirectStrategy, PhotoRenderer, SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle}
@@ -1749,7 +1786,7 @@ scene.rs: struct GrassLayer :: pub grid_width: u32
 scene.rs: struct GrassLayer :: pub grid_height: u32
 scene.rs: struct GrassLayer :: pub bend_texels: Vec<u32>
 scene.rs: struct GrassLayer :: pub transforms: Vec<InstanceTransform>
-scene.rs: pub use crate::ocean::OceanLayer
+scene.rs: pub use crate::ocean::{OceanDetail, OceanLayer}
 scene.rs: pub struct Light
 scene.rs: struct Light :: pub direction: Vec3
 scene.rs: struct Light :: pub color: [f32; 3]
@@ -2358,6 +2395,7 @@ trace/scene.rs: struct TraceScene :: pub ess_lut: Option<Texture>
 trace/scene.rs: impl TraceScene :: pub fn empty() -> TraceScene
 trace/scene.rs: impl TraceScene :: pub fn from_scene(scene: &Scene) -> TraceScene
 trace/scene.rs: impl TraceScene :: pub fn from_parts(triangles: Vec<TraceTriangle>, materials: Vec<TraceMaterial>, lights: Vec<LightSource>, area_lights: Vec<SphereLight>, sky: [f64; 3]) -> TraceScene
+trace/scene.rs: impl TraceScene :: pub fn sky_radiance(&self, dir: Vec3) -> [f64; 3]
 trace/scene.rs: impl TraceScene :: pub fn intersect(&self, ray: &Ray, max_t: f64) -> Option<TraceHit>
 trace/scene.rs: impl TraceScene :: pub fn occluded(&self, origin: Vec3, dir: Vec3, max_t: f64) -> bool
 trace/scene.rs: impl TraceScene :: pub fn intersect_area_light(&self, ray: &Ray, max_t: f64) -> Option<(usize, f64)>

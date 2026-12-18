@@ -50,17 +50,33 @@ function packOceanSnapshot(ctx, { includeFrame = true, includeTextures = true, s
   if (includeTextures) {
     const aw = w.waves_ocean_atlas_width(h);
     const ah = w.waves_ocean_atlas_height(h);
-    buffers.atlas = pool.pack("atlas", new Uint8Array(w.memory.buffer, w.waves_ocean_atlas_ptr(h), aw * ah * 4), transfer);
+    const isFloatAtlas = typeof w.waves_ocean_is_float_atlas === "function"
+      && w.waves_ocean_is_float_atlas(h) === 1
+      && typeof w.waves_ocean_atlas_f16_ptr === "function";
+    if (isFloatAtlas) {
+      buffers.atlas = pool.pack("atlas", new Uint16Array(w.memory.buffer, w.waves_ocean_atlas_f16_ptr(h), aw * ah * 4), transfer);
+    } else {
+      buffers.atlas = pool.pack("atlas", new Uint8Array(w.memory.buffer, w.waves_ocean_atlas_ptr(h), aw * ah * 4), transfer);
+    }
     const dn = w.waves_ocean_detail_size(h);
     buffers.normal = pool.pack("normal", new Uint8Array(w.memory.buffer, w.waves_ocean_normal_map_ptr(h), dn * dn * 4), transfer);
     buffers.roughness = pool.pack("roughness", new Uint8Array(w.memory.buffer, w.waves_ocean_roughness_map_ptr(h), dn * dn * 4), transfer);
+    const foamTexId = typeof w.waves_ocean_foam_tex_id === "function" ? w.waves_ocean_foam_tex_id(h) : 3;
+    const foamSize = typeof w.waves_ocean_foam_tex_size === "function" ? w.waves_ocean_foam_tex_size(h) : 0;
+    if (!ctx.foamSent && foamSize > 0 && typeof w.waves_ocean_foam_tex_ptr === "function") {
+      buffers.foam = pool.pack("foam", new Uint8Array(w.memory.buffer, w.waves_ocean_foam_tex_ptr(h), foamSize * foamSize * 4), transfer);
+      ctx.foamSent = true;
+    }
     textureMeta = {
       atlasTexId: w.waves_ocean_atlas_tex_id(h),
       atlasWidth: aw,
       atlasHeight: ah,
+      isFloatAtlas,
       normalTexId: w.waves_ocean_normal_tex_id(h),
       roughnessTexId: w.waves_ocean_roughness_tex_id(h),
       detailSize: dn,
+      foamTexId,
+      foamSize,
     };
   }
   const readouts = {
@@ -85,6 +101,7 @@ function dispatchSeaCmd(ctx, op, args, transfer) {
     case "create": {
       if (ctx.ocean) ctx.ocean.free();
       ctx.meshesSent = false;
+      ctx.foamSent = false;
       ctx.simTime = 0;
       ctx.ocean = waves.ocean({
         windSpeed: args.windSpeed ?? 9,
@@ -93,6 +110,7 @@ function dispatchSeaCmd(ctx, op, args, transfer) {
         hour: args.hour ?? 17.65,
         seed: args.seed ?? 42,
       });
+      if (args.shoreSlope !== undefined) ctx.ocean.setShore(args.shoreSlope, args.shoreZ ?? -12.0);
       if (args.weatherWind !== undefined) ctx.ocean.setWeatherWind(args.weatherWind);
       if (args.camera) ctx.ocean.setCamera(args.camera);
       let lastStepMs = 0;
@@ -118,8 +136,12 @@ function dispatchSeaCmd(ctx, op, args, transfer) {
     }
     case "setParams":
       ctx.ocean.setParams({ windSpeed: args.windSpeed, depth: args.depth, fetch: args.fetch, hour: args.hour });
+      if (args.shoreSlope !== undefined) ctx.ocean.setShore(args.shoreSlope, args.shoreZ ?? -12.0);
       if (args.weatherWind !== undefined) ctx.ocean.setWeatherWind(args.weatherWind);
       if (args.camera) ctx.ocean.setCamera(args.camera);
+      return pack({ includeFrame: inc });
+    case "setShore":
+      ctx.ocean.setShore(args.slope ?? 0, args.shoreZ ?? -12.0);
       return pack({ includeFrame: inc });
     case "setCamera":
       ctx.ocean.setCamera(args);
@@ -133,6 +155,7 @@ function dispatchSeaCmd(ctx, op, args, transfer) {
     case "free":
       if (ctx.ocean) { ctx.ocean.free(); ctx.ocean = null; }
       ctx.meshesSent = false;
+      ctx.foamSent = false;
       ctx.simTime = 0;
       return { freed: true };
     default:
@@ -150,6 +173,7 @@ export function createSeaAdapter(exports, pool, nowMs) {
     nowMs,
     ocean: null,
     meshesSent: false,
+    foamSent: false,
     simTime: 0,
     viewport: { width: 720, height: 450 },
   };

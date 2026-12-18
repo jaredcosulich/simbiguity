@@ -17,6 +17,8 @@ export async function initWorkerOceanState({
   const [width, height] = measureCanvas();
   const snap = await ocean.init({
     weatherWind: state.weatherWind,
+    shoreSlope: state.shoreSlope ?? 0,
+    shoreZ: state.shoreZ ?? -12.0,
     camera,
     settleSeconds,
     width,

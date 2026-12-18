@@ -123,6 +123,9 @@ pub mod media;
 pub mod mesh;
 pub mod motes;
 pub mod ocean;
+mod ocean_foam;
+mod ocean_foam_tex;
+mod ocean_spray;
 pub mod path;
 pub mod pathtrace;
 pub mod photometry;
@@ -192,7 +195,10 @@ pub use ltc::LtcTables;
 pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb};
 pub use mesh::Mesh;
 pub use motes::Motes;
-pub use ocean::OceanLayer;
+pub use ocean::{
+    f16_to_f32, f32_to_f16, generate_foam_texture, OceanDetail, OceanFoamField, OceanLayer,
+    OceanSprayField, OceanSprayParticle,
+};
 pub use photometry::{IesError, IesId, IesProfile};
 pub use pick::{Aabb, Hit, Ray};
 pub use pipeline::{CameraPost, HdrPipeline, Post, Tone};

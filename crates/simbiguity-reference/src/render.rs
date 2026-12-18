@@ -285,7 +285,7 @@ impl LiveRenderContext {
                 true,
             )
         } else {
-            self.trace_scene.sky
+            self.trace_scene.sky_radiance(ray.dir)
         }
     }
 

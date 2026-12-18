@@ -726,7 +726,7 @@ describe("PROGRAMS and PASS_SLOTS", () => {
     assert.deepEqual(PROGRAMS[22], ["instanced_xform.vert", "pbr.frag"]);
     assert.deepEqual(PROGRAMS[23], ["impostor.vert", "impostor.frag"]);
     assert.deepEqual(PROGRAMS[24], ["grass.vert", "grass.frag"]);
-    assert.deepEqual(PROGRAMS[25], ["ocean.vert", "pbr.frag"]);
+    assert.deepEqual(PROGRAMS[25], ["ocean.vert", "water.frag"]);
     assert.deepEqual(PROGRAMS[26], ["fullscreen.vert", "dof.frag"]);
     assert.deepEqual(PROGRAMS[27], ["fullscreen.vert", "motion_blur.frag"]);
     assert.deepEqual(PROGRAMS[28], ["mesh.vert", "velocity.frag"]);
@@ -1414,6 +1414,51 @@ describe("WebGL2Executor face culling", () => {
       exec.execute(words([head(41, 5), 5, 1, 1, 1, 0xffffffff]));
       assert.ok(deleted.includes(tex5First));
       assert.notEqual(exec.textures.get(5), tex5First);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // Uploads RGBA16F half-float ocean cascade atlases, refreshes same-size updates in place, and reallocates on resize.
+  it("uploads and updates half-float textures in place and reallocates on resize", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const ops = [];
+      let nextTexId = 1;
+      const noop = () => {};
+      const gl = new Proxy({
+        VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS",
+        TEXTURE0: 0x84c0, TEXTURE_2D: 0x0de1,
+        RGBA16F: 0x881a, RGBA: 0x1908, HALF_FLOAT: 0x140b,
+        UNPACK_ALIGNMENT: 0x0cf5,
+        TEXTURE_MIN_FILTER: 0x2801, TEXTURE_MAG_FILTER: 0x2800,
+        LINEAR: 0x2601, TEXTURE_WRAP_S: 0x2802, TEXTURE_WRAP_T: 0x2803, CLAMP_TO_EDGE: 0x812f,
+        texImage2D: (...args) => ops.push(["texImage2D", args[2], args[3], args[4], args[7]]),
+        texSubImage2D: (...args) => ops.push(["texSubImage2D", args[4], args[5], args[7]]),
+        deleteTexture: (tex) => ops.push(["deleteTexture", tex.texId]),
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}),
+        createTexture: () => ({ texId: nextTexId++ }),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      ops.length = 0;
+
+      const half = new Uint16Array(4 * 2 * 4);
+      exec.uploadHalfFloatTexture(0, 4, 2, half);
+      const firstTex = exec.textures.get(0);
+      assert.deepEqual(ops, [["texImage2D", gl.RGBA16F, 4, 2, gl.HALF_FLOAT]]);
+
+      ops.length = 0;
+      exec.uploadHalfFloatTexture(0, 4, 2, half);
+      assert.equal(exec.textures.get(0), firstTex);
+      assert.deepEqual(ops, [["texSubImage2D", 4, 2, gl.HALF_FLOAT]]);
+
+      ops.length = 0;
+      exec.uploadHalfFloatTexture(0, 8, 4, new Uint16Array(8 * 4 * 4));
+      assert.notEqual(exec.textures.get(0), firstTex);
+      assert.ok(ops.some((o) => o[0] === "deleteTexture" && o[1] === firstTex.texId));
+      assert.ok(ops.some((o) => o[0] === "texImage2D" && o[2] === 8 && o[3] === 4));
     } finally {
       global.fetch = originalFetch;
     }

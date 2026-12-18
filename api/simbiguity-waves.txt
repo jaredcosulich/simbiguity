@@ -7,6 +7,7 @@ audio.rs: pub fn amplitude_at(samples: &[f64], sample_rate: f64, frequency: f64)
 audio.rs: pub fn peak_frequency(samples: &[f64], sample_rate: f64, low: f64, high: f64) -> Option<f64>
 audio.rs: pub fn spectrum(samples: &[f64], sample_rate: f64, max_frequency: f64, bins: usize) -> Vec<f64>
 audio.rs: pub fn normalized(samples: &[f64], peak: f64) -> Vec<f32>
+cascades.rs: pub use crate::cascades4::{OceanCascades4F32, DEFAULT_CASCADE_SIZES_4}
 cascades.rs: pub const DEFAULT_CASCADE_SIZES: [f64; 3] = [250.0, 67.0, 17.0]
 cascades.rs: pub struct OceanCascades
 cascades.rs: impl OceanCascades :: pub fn new(params: OceanParams, patch_sizes: [f64; 3]) -> Result<OceanCascades, WaveError>
@@ -28,6 +29,17 @@ cascades.rs: impl OceanCascadesF32 :: pub fn significant_wave_height(&self) -> f
 cascades.rs: impl OceanCascadesF32 :: pub fn dominant_wavelength(&self) -> f64
 cascades.rs: impl OceanCascadesF32 :: pub fn dominant_phase_speed(&self) -> f64
 cascades.rs: impl OceanCascadesF32 :: pub fn foam_coverage(&self) -> f64
+cascades4.rs: pub const DEFAULT_CASCADE_SIZES_4: [f64; 4] = [500.0, 131.0, 37.0, 9.3]
+cascades4.rs: pub struct OceanCascades4F32
+cascades4.rs: impl OceanCascades4F32 :: pub fn new(params: OceanParams, patch_sizes: [f64; 4]) -> Result<OceanCascades4F32, WaveError>
+cascades4.rs: impl OceanCascades4F32 :: pub fn step(&mut self, t: f64)
+cascades4.rs: impl OceanCascades4F32 :: pub fn cascades(&self) -> &[OceanF32; 4]
+cascades4.rs: impl OceanCascades4F32 :: pub fn height_at(&self, x: f64, z: f64) -> f64
+cascades4.rs: impl OceanCascades4F32 :: pub fn velocity_at(&self, x: f64, z: f64) -> Vec3
+cascades4.rs: impl OceanCascades4F32 :: pub fn significant_wave_height(&self) -> f64
+cascades4.rs: impl OceanCascades4F32 :: pub fn dominant_wavelength(&self) -> f64
+cascades4.rs: impl OceanCascades4F32 :: pub fn dominant_phase_speed(&self) -> f64
+cascades4.rs: impl OceanCascades4F32 :: pub fn foam_coverage(&self) -> f64
 error.rs: pub enum WaveError
 error.rs: WaveError :: InvalidParameter(&'static str)
 error.rs: WaveError :: CflViolated
@@ -44,7 +56,7 @@ lib.rs: pub mod pipe
 lib.rs: pub mod spectrum
 lib.rs: pub mod string
 lib.rs: pub mod tank
-lib.rs: pub use cascades::{OceanCascades, OceanCascadesF32, DEFAULT_CASCADE_SIZES}
+lib.rs: pub use cascades::{OceanCascades, OceanCascades4F32, OceanCascadesF32, DEFAULT_CASCADE_SIZES, DEFAULT_CASCADE_SIZES_4}
 lib.rs: pub use error::WaveError
 lib.rs: pub use line::{End, Line, LineInput, LineParams}
 lib.rs: pub use ocean::Ocean

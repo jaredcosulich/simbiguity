@@ -70,14 +70,47 @@ function needsGpuOceanRebuild(rebuildPreset, prevRes, prevSim, state, patch) {
 /** Pushes updated wave/weather parameters to either a worker or main-thread ocean. */
 async function updateOceanHandleParams(ocean, state, measureCanvas, syncCamera) {
   ocean.setWeatherWind(state.weatherWind);
+  ocean.setShore?.(state.shoreSlope ?? 0, state.shoreZ ?? -12.0);
   const params = { windSpeed: state.wind, depth: state.depth, fetch: state.fetch, hour: state.hour };
   if (ocean.isWorker) {
     const [width, height] = measureCanvas();
-    await ocean.setParams({ ...params, width, height });
+    await ocean.setParams({ ...params, shoreSlope: state.shoreSlope ?? 0, shoreZ: state.shoreZ ?? -12.0, width, height });
   } else {
     ocean.setParams(params);
     syncCamera();
   }
+}
+
+/** Schedules one deferred side-by-side CPU reference comparison draw. */
+export function scheduleCpuCompare(ctrlRef, fallbackDims) {
+  if (!ctrlRef.isComparing() || !ctrlRef.cpuCanvas || !ctrlRef.hasCpuExec() || ctrlRef.isScheduled()) return;
+  ctrlRef.setScheduled(true);
+  setTimeout(async () => {
+    ctrlRef.setScheduled(false);
+    const ocean = ctrlRef.getOcean();
+    if (!ctrlRef.isComparing() || !ocean) return;
+    renderCpuCompareFrame({
+      cpuCanvas: ctrlRef.cpuCanvas,
+      ocean,
+      cpuExec: await ctrlRef.resolveCpuExec(),
+      fallbackDims,
+      drawFrame: ctrlRef.drawFrame,
+      unsupported: ctrlRef.unsupported,
+    });
+  }, 0);
+}
+
+/** Instantiates a fresh WASM/worker ocean handle with weather, shore, camera and meshes applied. */
+function createOceanHandle({ waves, state, seed, currentCamera, exec, activeCpuExec }) {
+  const ocean = waves.ocean({ windSpeed: state.wind, depth: state.depth, fetch: state.fetch, hour: state.hour, seed });
+  ocean.setWeatherWind(state.weatherWind);
+  ocean.setShore?.(state.shoreSlope ?? 0, state.shoreZ ?? -12.0);
+  if (!ocean.isWorker) {
+    ocean.setCamera(currentCamera());
+    ocean.uploadMeshes(exec);
+    if (activeCpuExec) ocean.uploadMeshes(activeCpuExec);
+  }
+  return ocean;
 }
 
 /** Measures canvas, executes the ocean frame (GPU or CPU fallback), and updates readouts. */
@@ -165,13 +198,7 @@ export function createSeaController({
     if (unsubWorkerState) { unsubWorkerState(); unsubWorkerState = null; }
     if (ocean) ocean.free();
     simTime = 0;
-    ocean = waves.ocean({ windSpeed: state.wind, depth: state.depth, fetch: state.fetch, hour: state.hour, seed });
-    ocean.setWeatherWind(state.weatherWind);
-    if (!ocean.isWorker) {
-      syncCamera();
-      ocean.uploadMeshes(exec);
-      if (activeCpuExec) ocean.uploadMeshes(activeCpuExec);
-    }
+    ocean = createOceanHandle({ waves, state, seed, currentCamera, exec, activeCpuExec });
   }
 
   async function initWorkerOcean(settleSeconds = 0) {
@@ -196,20 +223,24 @@ export function createSeaController({
     lastCpuStepMs = res.lastStepMs;
   }
 
+  const compareCtx = {
+    isScheduled: () => cpuCompareScheduled,
+    setScheduled: (v) => { cpuCompareScheduled = v; },
+    isComparing: () => state.compare,
+    getOcean: () => ocean,
+    cpuCanvas,
+    hasCpuExec: () => Boolean(activeCpuExec || ensureCpuExec),
+    resolveCpuExec,
+    drawFrame,
+    unsupported,
+  };
+
   function draw(overrideWords = null) {
     if (!ocean) return;
     drawOceanView({
       doc, canvas, exec, ocean, state, simTime, lastCpuStepMs,
       gpuBridge, drawFrame, measureCanvas, unsupported, overrideWords,
-      scheduleCompare: (fallbackDims) => {
-        if (!state.compare || !cpuCanvas || (!activeCpuExec && !ensureCpuExec) || cpuCompareScheduled) return;
-        cpuCompareScheduled = true;
-        setTimeout(async () => {
-          cpuCompareScheduled = false;
-          if (!state.compare || !ocean) return;
-          renderCpuCompareFrame({ cpuCanvas, ocean, cpuExec: await resolveCpuExec(), fallbackDims, drawFrame, unsupported });
-        }, 0);
-      },
+      scheduleCompare: (fallbackDims) => scheduleCpuCompare(compareCtx, fallbackDims),
     });
   }
 

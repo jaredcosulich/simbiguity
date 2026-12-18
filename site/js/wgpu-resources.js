@@ -221,6 +221,30 @@ export function uploadWgpuVolume(device, width, height, depth, data, existing = 
   return entry;
 }
 
+/** Uploads or updates a 2D `rgba16float` texture directly from pre-packed binary16 `Uint16Array` words. */
+export function uploadWgpuHalfFloat2d(device, width, height, halfPixels, existing = null) {
+  const same = Boolean(
+    existing && !existing.external && existing.halfFloat && existing.width === width && existing.height === height,
+  );
+  let entry = existing;
+  if (!same) {
+    if (existing && !existing.external) existing.texture?.destroy?.();
+    const texture = device.createTexture({
+      size: [width, height, 1],
+      format: "rgba16float",
+      usage: TEX_USAGE_SAMPLE(),
+    });
+    entry = { texture, view: texture.createView(), width, height, srgb: false, halfFloat: true };
+  }
+  device.queue.writeTexture(
+    { texture: entry.texture },
+    halfPixels,
+    { bytesPerRow: width * 8, rowsPerImage: height },
+    [width, height, 1],
+  );
+  return entry;
+}
+
 /** Uploads or updates a 2D `rgba16float` texture (probes, sky IBL, LTC/IES light LUT). */
 export function uploadWgpuFloat2d(device, width, height, f32Texels, existing = null) {
   const half = packRgba16f(f32Texels);

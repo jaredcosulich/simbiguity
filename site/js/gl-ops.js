@@ -102,6 +102,30 @@ export function createTexture(gl, width, height, pixels, srgb) {
 }
 
 /**
+ * Uploads or updates a 2D half-float (`RGBA16F`) texture from packed IEEE-754
+ * binary16 `Uint16Array` words (`width × height × 4`). Uses `texSubImage2D` in
+ * place when `sameSize` is true so dynamic per-frame ocean cascades incur zero
+ * texture reallocation.
+ * @returns {WebGLTexture}
+ */
+export function uploadHalfFloatTexture(gl, width, height, halfPixels, tex = null, sameSize = false) {
+  const t = tex ?? gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  if (sameSize) {
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RGBA, gl.HALF_FLOAT, halfPixels);
+  } else {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, halfPixels);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  return t;
+}
+
+/**
  * Uploads an explicit pre-built uncompressed RGBA8 mip chain (finest at index 0)
  * without re-running `generateMipmap` on the GPU.
  * @param {WebGL2RenderingContext} gl

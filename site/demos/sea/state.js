@@ -1,6 +1,6 @@
 // Pure state, presets and URL-hash parsing for the open sea and lakes demo.
 
-/** Named ocean and lake presets matching the four reference scenes. */
+/** Named ocean and lake presets covering calm sunset, storm gale, backlit crests, and coastal shore. */
 export const PRESETS = Object.freeze({
   buoy: Object.freeze({
     preset: "buoy",
@@ -14,6 +14,23 @@ export const PRESETS = Object.freeze({
     dist: 12.5,
     targetY: 1.0,
     weatherWind: false,
+    shoreSlope: 0.0,
+    shoreZ: -12.0,
+  }),
+  "sunset-calm": Object.freeze({
+    preset: "sunset-calm",
+    label: "Calm sunset",
+    wind: 2.8,
+    depth: 100,
+    fetch: 300000,
+    hour: 19.05,
+    yaw: 1.35,
+    pitch: 0.09,
+    dist: 20.0,
+    targetY: 0.8,
+    weatherWind: false,
+    shoreSlope: 0.0,
+    shoreZ: -12.0,
   }),
   dawn: Object.freeze({
     preset: "dawn",
@@ -27,6 +44,8 @@ export const PRESETS = Object.freeze({
     dist: 18.0,
     targetY: 0.8,
     weatherWind: false,
+    shoreSlope: 0.0,
+    shoreZ: -12.0,
   }),
   gale: Object.freeze({
     preset: "gale",
@@ -40,6 +59,38 @@ export const PRESETS = Object.freeze({
     dist: 18.5,
     targetY: 1.1,
     weatherWind: false,
+    shoreSlope: 0.0,
+    shoreZ: -12.0,
+  }),
+  crests: Object.freeze({
+    preset: "crests",
+    label: "Backlit crests",
+    wind: 13.0,
+    depth: 90,
+    fetch: 280000,
+    hour: 18.86,
+    yaw: 1.38,
+    pitch: 0.11,
+    dist: 14.0,
+    targetY: 1.0,
+    weatherWind: false,
+    shoreSlope: 0.0,
+    shoreZ: -12.0,
+  }),
+  shore: Object.freeze({
+    preset: "shore",
+    label: "Turquoise shore",
+    wind: 5.2,
+    depth: 2.0,
+    fetch: 15000,
+    hour: 10.4,
+    yaw: 0.85,
+    pitch: 0.20,
+    dist: 20.5,
+    targetY: 0.5,
+    weatherWind: false,
+    shoreSlope: 0.068,
+    shoreZ: -9.5,
   }),
   lake: Object.freeze({
     preset: "lake",
@@ -53,6 +104,8 @@ export const PRESETS = Object.freeze({
     dist: 15.5,
     targetY: 0.6,
     weatherWind: false,
+    shoreSlope: 0.0,
+    shoreZ: -12.0,
   }),
 });
 
@@ -111,6 +164,8 @@ export function stateFromHash(hash) {
     dist: finiteOr(params.get("dist"), base.dist, 5.0, 80.0),
     targetY: finiteOr(params.get("ty"), base.targetY, -1.0, 10.0),
     weatherWind: params.get("weather") === "1" ? true : base.weatherWind,
+    shoreSlope: finiteOr(params.get("shore"), base.shoreSlope ?? 0.0, 0.0, 0.4),
+    shoreZ: finiteOr(params.get("shorez"), base.shoreZ ?? -12.0, -80.0, 40.0),
     fixedTime,
     noFloat: params.get("nofloat") === "1",
     simMode,

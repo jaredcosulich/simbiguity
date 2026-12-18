@@ -269,6 +269,7 @@ impl OceanF32 {
     }
 
     /// Surface height (m) at world `(x, z)` at the current time.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn height_at(&self, x: f64, z: f64) -> f64 {
         let (gx, gz) = self.world_to_grid(x, z);
         bilerp_f32(
@@ -281,6 +282,7 @@ impl OceanF32 {
     }
 
     /// Surface foam intensity in `[0, 1]` at world `(x, z)` at the current time.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn foam_at(&self, x: f64, z: f64) -> f64 {
         let (gx, gz) = self.world_to_grid(x, z);
         bilerp_f32(
@@ -293,6 +295,7 @@ impl OceanF32 {
     }
 
     /// Approximate water surface orbital velocity `(vx, vy, vz)` (m/s) at world `(x, z)`.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn velocity_at(&self, x: f64, z: f64) -> Vec3 {
         let (gx, gz) = self.world_to_grid(x, z);
         let vy = bilerp_f32(
@@ -314,6 +317,7 @@ impl OceanF32 {
     }
 
     /// Significant wave height `H_s = 4 · √Var(h)` measured from the elevation grid (m).
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn significant_wave_height(&self) -> f64 {
         let h = self.height();
         let n = h.len() as f64;
@@ -333,6 +337,7 @@ impl OceanF32 {
     }
 
     /// Fraction of grid vertices carrying visible whitecap foam (`> 0.05`).
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn foam_coverage(&self) -> f64 {
         let foam = self.foam();
         if foam.is_empty() {

@@ -86,6 +86,8 @@ mod release_tests;
 mod report;
 mod report_json;
 mod screenshot_tests;
+#[cfg(test)]
+mod sea_acceptance_tests;
 mod shader_parity;
 mod shader_parity_cascades;
 mod shader_parity_composite;

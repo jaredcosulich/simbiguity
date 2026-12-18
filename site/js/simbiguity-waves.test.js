@@ -205,4 +205,52 @@ describe("Ocean", () => {
     ocean.free();
     assert.deepEqual(calls.at(-1), ["free", 7]);
   });
+
+  // Uploads RGBA16F half-float ocean atlases, caches static cellular foam upload per executor, and forwards setShore.
+  it("uploads half-float ocean atlas caches cellular foam texture and sets shore", () => {
+    const makeMockOceanExports = () => {
+      const memory = new WebAssembly.Memory({ initial: 4 });
+      const calls = [];
+      const uploads = [];
+      const w = {
+        memory,
+        waves_last_error_ptr: () => 0,
+        waves_last_error_len: () => 0,
+        waves_ocean_new: () => 9,
+        waves_ocean_set_shore: (...a) => { calls.push(["shore", ...a]); return 0; },
+        waves_ocean_atlas_width: () => 8,
+        waves_ocean_atlas_height: () => 4,
+        waves_ocean_is_float_atlas: () => 1,
+        waves_ocean_atlas_f16_ptr: () => 1024,
+        waves_ocean_atlas_ptr: () => 1024,
+        waves_ocean_atlas_tex_id: () => 0,
+        waves_ocean_detail_size: () => 2,
+        waves_ocean_normal_map_ptr: () => 2048,
+        waves_ocean_normal_tex_id: () => 1,
+        waves_ocean_roughness_map_ptr: () => 2100,
+        waves_ocean_roughness_tex_id: () => 2,
+        waves_ocean_foam_tex_id: () => 3,
+        waves_ocean_foam_tex_ptr: () => 2200,
+        waves_ocean_foam_tex_size: () => 4,
+        waves_ocean_free: () => 0,
+      };
+      const exec = {
+        uploadHalfFloatTexture: (id, tw, th, px) => uploads.push(["f16", id, tw, th, px.length]),
+        uploadTexture: (id, tw, th, px) => uploads.push(["u8", id, tw, th, px.length]),
+      };
+      return { w, calls, uploads, exec };
+    };
+    const mock = makeMockOceanExports();
+    const ocean = new Waves(mock.w).ocean();
+    ocean.setShore(0.068, -9.5);
+    assert.deepEqual(mock.calls, [["shore", 9, 0.068, -9.5]]);
+    assert.deepEqual(ocean.textureIds(), { atlasTexId: 0, normalTexId: 1, mrTexId: 2, foamTexId: 3 });
+
+    ocean.uploadTextures(mock.exec);
+    ocean.uploadTextures(mock.exec);
+    assert.equal(mock.uploads.filter((u) => u[0] === "f16" && u[1] === 0 && u[4] === 128).length, 2);
+    // Static cellular foam texture (id 3) is uploaded only once per executor.
+    assert.equal(mock.uploads.filter((u) => u[0] === "u8" && u[1] === 3 && u[4] === 64).length, 1);
+    ocean.free();
+  });
 });

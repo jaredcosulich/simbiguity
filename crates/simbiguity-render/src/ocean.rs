@@ -1,8 +1,10 @@
-//! Three-cascade spectral ocean layer and clipmap draw-command encoder.
+//! Three- and four-cascade spectral ocean layer, persistent foam & spray
+//! helpers, and clipmap draw-command encoder.
 //!
 //! Displaces concentric [`Clipmap`](crate::clipmap::Clipmap) rings using
-//! [`crate::Program::Ocean`] (`site/js/shaders/ocean.vert` + `pbr.frag`) and a packed
-//! `3N × 2N` RGBA8 displacement/normal/foam atlas bound to
+//! [`crate::Program::Ocean`] (`site/js/shaders/ocean.vert` + `water.frag`) and
+//! either a half-float (`RGBA16F`) `4N × 2N` cascade atlas or a legacy
+//! `3N × 2N` RGBA8 displacement/normal/foam atlas bound via
 //! [`crate::commands::Command::BindHeightMap`].
 
 #[cfg(feature = "outdoor")]
@@ -14,8 +16,58 @@ use crate::commands::{CommandBuffer, Uniform};
 use crate::scene::Scene;
 use crate::scene::{Material, MeshId, TextureId};
 
-/// Three-cascade spectral ocean surface drawn with [`crate::Program::Ocean`]
-/// (`site/js/shaders/ocean.vert` + `pbr.frag`) over concentric clipmap rings.
+pub use crate::ocean_foam::{f16_to_f32, f32_to_f16, OceanFoamField};
+pub use crate::ocean_foam_tex::generate_foam_texture;
+pub use crate::ocean_spray::{OceanSprayField, OceanSprayParticle};
+
+/// High-resolution cascade, LEAN slope-variance, foam, and coastal shoaling
+/// parameters for [`OceanLayer`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct OceanDetail {
+    /// Optional 4th fine capillary-gravity cascade patch length (metres; `0.0` = 3 cascades).
+    pub cascade4_size: f32,
+    /// `true` when [`OceanLayer::atlas_texture`] stores unquantized half-float
+    /// (`RGBA16F`) displacements `(Dx, h, Dz, foam)` and slopes `(sx, sz, sx²+sz², jac)`.
+    pub float_atlas: bool,
+    /// `true` when `material.maps.albedo` carries a multi-channel tileable foam texture.
+    pub has_foam_texture: bool,
+    /// Active 10 m wind speed (m/s) driving Cox–Munk horizon roughness and foam streaks.
+    pub wind_speed: f32,
+    /// Dominant wind direction (radians in the XZ plane).
+    pub wind_dir: f32,
+    /// Elapsed simulation time (seconds) for subtle capillary shimmer and foam drift.
+    pub sim_time: f32,
+    /// Measured per-cascade mean squared slope `E[sx² + sz²]` transferred into
+    /// GGX roughness as distant cascades attenuate toward the horizon.
+    pub slope_variance: [f32; 4],
+    /// Subsurface scattering intensity through backlit thin wave crests (`0..=2`).
+    pub crest_sss: f32,
+    /// Optional coastal seabed slope (`> 0` activates spatially varying beach/shoal depth).
+    pub shore_slope: f32,
+    /// World-space Z coordinate where the coastal shoaling bed meets the waterline (m).
+    pub shore_z: f32,
+}
+
+impl Default for OceanDetail {
+    fn default() -> Self {
+        OceanDetail {
+            cascade4_size: 0.0,
+            float_atlas: false,
+            has_foam_texture: false,
+            wind_speed: 0.0,
+            wind_dir: 0.0,
+            sim_time: 0.0,
+            slope_variance: [0.0; 4],
+            crest_sss: 0.65,
+            shore_slope: 0.0,
+            shore_z: 0.0,
+        }
+    }
+}
+
+/// Three- or four-cascade spectral ocean surface drawn with
+/// [`crate::Program::Ocean`] (`site/js/shaders/ocean.vert` + `water.frag`) over
+/// concentric clipmap rings.
 #[derive(Debug, Clone, PartialEq)]
 pub struct OceanLayer {
     /// Concentric clipmap rings reaching from underfoot to the horizon.
@@ -24,17 +76,17 @@ pub struct OceanLayer {
     pub center_mesh: MeshId,
     /// Hollow ring mesh with L-trims built by [`crate::clipmap::build_ring_mesh`].
     pub ring_mesh: MeshId,
-    /// Water PBR material (IOR 1.333, roughness map, detail normal map).
+    /// Water material (IOR 1.333, optional foam albedo texture, detail maps).
     pub material: Material,
-    /// Uploaded `3N × 2N` RGBA8 displacement + normal + foam cascade atlas.
+    /// Uploaded `4N × 2N` half-float (or legacy `3N × 2N` RGBA8) cascade atlas.
     pub atlas_texture: TextureId,
-    /// Patch side lengths (metres) for the three cascades `[swell, mid, detail]`.
+    /// Patch side lengths (metres) for the first three cascades `[swell, mid, detail]`.
     pub cascade_sizes: [f32; 3],
     /// Per-cascade atlas resolution `N` (texels).
     pub atlas_res: u32,
-    /// Maximum horizontal displacement range (m) encoded in the atlas.
+    /// Maximum horizontal displacement range (m) encoded in legacy RGBA8 atlases.
     pub max_disp_xz: f32,
-    /// Maximum vertical height range (m) encoded in the atlas.
+    /// Maximum vertical height range (m) encoded in legacy RGBA8 atlases (and crest scale).
     pub max_height: f32,
     /// Choppiness factor `λ`.
     pub choppiness: f32,
@@ -46,11 +98,23 @@ pub struct OceanLayer {
     pub depth: f32,
     /// Whether the ocean is currently drawn.
     pub visible: bool,
+    /// High-resolution 4th cascade, half-float atlas, LEAN variance and shore parameters.
+    pub detail: OceanDetail,
 }
 
 /// Pushes ocean uniforms, atlas binding, and concentric clipmap draw calls onto
 /// `out`. Caller must already have bound [`crate::Program::Ocean`] and the
-/// water PBR material.
+/// water material.
+#[cfg(feature = "outdoor")]
+#[inline]
+fn pos_min(v: f32) -> f32 {
+    if v > 1e-3 {
+        v
+    } else {
+        1e-3
+    }
+}
+
 #[cfg(feature = "outdoor")]
 pub(crate) fn encode_ocean_draws(
     out: &mut CommandBuffer,
@@ -59,20 +123,26 @@ pub(crate) fn encode_ocean_draws(
     ocean: &OceanLayer,
 ) {
     out.push_op1(28, ocean.atlas_texture.0);
+    let d = &ocean.detail;
+    let cascade_w = if d.cascade4_size > 0.0 {
+        1.0 / pos_min(d.cascade4_size)
+    } else {
+        ocean.atlas_res.max(1) as f32
+    };
     out.push_vec4(
         Uniform::OceanCascade,
         [
-            1.0 / ocean.cascade_sizes[0].max(1e-3),
-            1.0 / ocean.cascade_sizes[1].max(1e-3),
-            1.0 / ocean.cascade_sizes[2].max(1e-3),
-            ocean.atlas_res.max(1) as f32,
+            1.0 / pos_min(ocean.cascade_sizes[0]),
+            1.0 / pos_min(ocean.cascade_sizes[1]),
+            1.0 / pos_min(ocean.cascade_sizes[2]),
+            cascade_w,
         ],
     );
     out.push_vec4(
         Uniform::OceanScale,
         [
-            ocean.max_disp_xz.max(1e-3),
-            ocean.max_height.max(1e-3),
+            pos_min(ocean.max_disp_xz),
+            pos_min(ocean.max_height),
             ocean.choppiness,
             ocean.foam_strength,
         ],
@@ -86,6 +156,22 @@ pub(crate) fn encode_ocean_draws(
             ocean.depth,
         ],
     );
+
+    let flags = u32::from(d.float_atlas)
+        | (u32::from(d.has_foam_texture) << 1)
+        | (u32::from(d.shore_slope > 0.0) << 2);
+    let sv = d.slope_variance;
+    if flags != 0 || d.wind_speed > 0.0 || (sv[0] + sv[1] + sv[2] + sv[3]) > 0.0 {
+        out.push_vec4(Uniform::WeatherSurface, sv);
+        out.push_vec4(
+            Uniform::WeatherSnow,
+            [d.shore_slope, d.shore_z, 0.0, d.crest_sss],
+        );
+        out.push_vec4(
+            Uniform::WeatherAnim,
+            [d.wind_speed, d.sim_time, d.wind_dir, flags as f32],
+        );
+    }
 
     let cfg = &ocean.clipmap.config;
     let half_n = (cfg.validated_grid_size() / 2) as f32;
@@ -165,6 +251,7 @@ mod tests {
             water_color: [0.02, 0.12, 0.22],
             depth: 50.0,
             visible,
+            detail: OceanDetail::default(),
         });
         scene
     }

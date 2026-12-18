@@ -35,6 +35,7 @@ import {
   destroyWgpuMesh,
   uploadWgpuFloat2d,
   uploadWgpuFloat2dArray,
+  uploadWgpuHalfFloat2d,
   uploadWgpuVolume,
 } from "./wgpu-resources.js";
 import { createUniformBank } from "./wgpu-uniforms.js";
@@ -369,6 +370,12 @@ export class WebGPUExecutor {
   /** Uploads (or replaces) RGBA8 / SRGB8_ALPHA8 2D texture `id` with mipmaps. */
   uploadTexture(id, width, height, pixels, srgb) {
     replaceWgpuTexture(this, id, createWgpuTexture(this.device, width, height, pixels, srgb));
+  }
+
+  /** Uploads (or updates in place) a 2D `rgba16float` texture `id` from packed binary16 `Uint16Array` words. */
+  uploadHalfFloatTexture(id, width, height, halfPixels) {
+    const prev = this.textures.get(id) ?? null;
+    this.textures.set(id, uploadWgpuHalfFloat2d(this.device, width, height, halfPixels, prev));
   }
 
   /** Reports which GPU compressed texture formats (`bc3`, `etc2`, `astc`) this device supports. */

@@ -125,15 +125,22 @@ class Tank {
   free() { this.waves.w.waves_free(this.handle); }
 }
 
-/** A 3-cascade spectral ocean with floating buoy and sky-lit 3D rendering. */
+/** A 4-cascade spectral ocean with floating buoy and sky-lit 3D rendering. */
 class Ocean {
   constructor(waves, handle) {
     this.waves = waves;
     this.handle = handle;
+    this.foamUploaded = new WeakSet();
   }
 
   setParams({ windSpeed, depth, fetch, hour }) {
     this.waves.status(this.waves.w.waves_ocean_set_params(this.handle, windSpeed, depth, fetch, hour));
+  }
+
+  setShore(slope, shoreZ = -12.0) {
+    if (typeof this.waves.w.waves_ocean_set_shore === "function") {
+      this.waves.status(this.waves.w.waves_ocean_set_shore(this.handle, slope, shoreZ));
+    }
   }
 
   setWeatherWind(enabled) {
@@ -148,7 +155,7 @@ class Ocean {
     this.waves.status(this.waves.w.waves_ocean_step(this.handle, dt));
   }
 
-  /** Uploads every static scene mesh (clipmap rings, buoy parts, spray) once. */
+  /** Uploads every static scene mesh (clipmap rings, buoy parts, spray, beach) once. */
   uploadMeshes(exec) {
     const { w } = this.waves;
     const count = w.waves_ocean_mesh_count(this.handle);
@@ -164,13 +171,40 @@ class Ocean {
     }
   }
 
-  /** Uploads the current frame's 3-cascade ocean atlas and detail normal/roughness maps. */
+  /** Uploads the static seamless cellular foam texture once per executor. */
+  uploadFoamTexture(exec) {
+    if (!exec || this.foamUploaded.has(exec)) return;
+    const { w } = this.waves;
+    if (
+      typeof w.waves_ocean_foam_tex_id !== "function"
+      || typeof w.waves_ocean_foam_tex_ptr !== "function"
+      || typeof w.waves_ocean_foam_tex_size !== "function"
+    ) {
+      return;
+    }
+    const fn = w.waves_ocean_foam_tex_size(this.handle);
+    if (fn <= 0) return;
+    const foam = new Uint8Array(w.memory.buffer, w.waves_ocean_foam_tex_ptr(this.handle), fn * fn * 4);
+    exec.uploadTexture(w.waves_ocean_foam_tex_id(this.handle), fn, fn, foam, false);
+    this.foamUploaded.add(exec);
+  }
+
+  /** Uploads the current frame's 4-cascade half-float ocean atlas, detail maps, and static foam map. */
   uploadTextures(exec) {
     const { w } = this.waves;
     const aw = w.waves_ocean_atlas_width(this.handle);
     const ah = w.waves_ocean_atlas_height(this.handle);
-    const atlas = new Uint8Array(w.memory.buffer, w.waves_ocean_atlas_ptr(this.handle), aw * ah * 4);
-    exec.uploadTexture(w.waves_ocean_atlas_tex_id(this.handle), aw, ah, atlas, false);
+    const useFloat = typeof w.waves_ocean_is_float_atlas === "function"
+      && w.waves_ocean_is_float_atlas(this.handle) === 1
+      && typeof w.waves_ocean_atlas_f16_ptr === "function"
+      && typeof exec.uploadHalfFloatTexture === "function";
+    if (useFloat) {
+      const atlasF16 = new Uint16Array(w.memory.buffer, w.waves_ocean_atlas_f16_ptr(this.handle), aw * ah * 4);
+      exec.uploadHalfFloatTexture(w.waves_ocean_atlas_tex_id(this.handle), aw, ah, atlasF16);
+    } else {
+      const atlas = new Uint8Array(w.memory.buffer, w.waves_ocean_atlas_ptr(this.handle), aw * ah * 4);
+      exec.uploadTexture(w.waves_ocean_atlas_tex_id(this.handle), aw, ah, atlas, false);
+    }
 
     const dn = w.waves_ocean_detail_size(this.handle);
     const norm = new Uint8Array(w.memory.buffer, w.waves_ocean_normal_map_ptr(this.handle), dn * dn * 4);
@@ -178,6 +212,19 @@ class Ocean {
 
     const mr = new Uint8Array(w.memory.buffer, w.waves_ocean_roughness_map_ptr(this.handle), dn * dn * 4);
     exec.uploadTexture(w.waves_ocean_roughness_tex_id(this.handle), dn, dn, mr, false);
+
+    this.uploadFoamTexture(exec);
+  }
+
+  /** Returns the texture IDs owned by this ocean handle. */
+  textureIds() {
+    const { w } = this.waves;
+    return {
+      atlasTexId: w.waves_ocean_atlas_tex_id(this.handle),
+      normalTexId: w.waves_ocean_normal_tex_id(this.handle),
+      mrTexId: w.waves_ocean_roughness_tex_id(this.handle),
+      foamTexId: typeof w.waves_ocean_foam_tex_id === "function" ? w.waves_ocean_foam_tex_id(this.handle) : 3,
+    };
   }
 
   /** Encodes one WebGL2 command buffer frame for `width × height` pixels. */

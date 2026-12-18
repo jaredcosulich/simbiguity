@@ -39,6 +39,7 @@ describe("gpu-sim-parity harness helpers", () => {
       "/js/gpu-sim-readback.js",
       "/js/gpu-sim-host.js",
       "/js/gpu-sim-engines.js",
+      "/js/gpu-ocean-pipelines.js",
       "/js/gpu-ocean-sim.js",
       "/js/gpu-shallow-water-sim.js",
       "/js/gpu-reaction-diffusion-sim.js",

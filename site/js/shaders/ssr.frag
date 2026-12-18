@@ -432,8 +432,10 @@ void main() {
   vec3 p = world_at(uv);
   vec3 n = normal_at(uv, p);
   float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  float contactVis = contact_shadow_factor(p, n, jitter);
-  vec3 color = light.rgb * contactVis + textureLod(u_src4, uv, 0.0).rgb * ao;
+  vec4 t4 = textureLod(u_src4, uv, 0.0);
+  bool selfShaded = surface.a <= 0.0 && t4.a <= 0.0;
+  float contactVis = selfShaded ? 1.0 : contact_shadow_factor(p, n, jitter);
+  vec3 color = light.rgb * contactVis + t4.rgb * ao;
   if (max(surface.r, max(surface.g, surface.b)) <= 0.0) {
     o_color = vec4(color, light.a);
     return;

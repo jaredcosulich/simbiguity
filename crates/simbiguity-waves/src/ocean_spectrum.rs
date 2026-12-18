@@ -25,6 +25,20 @@ pub(crate) struct InitialSpectrum {
     pub tables: Vec<f64>,
 }
 
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn eval_mode_spectrum(kx: f64, kz: f64, params: &OceanParams) -> f64 {
+    wave_spectrum_2d(
+        kx,
+        kz,
+        params.wind_speed,
+        params.wind_dir,
+        params.fetch,
+        params.depth,
+        params.spectrum,
+        params.swell,
+    )
+}
+
 /// Builds the deterministic upper-half complex spectrum `h̃_0(k)`, conjugate
 /// partner `h̃_0^*(-k)`, dispersion frequencies `ω(k)`, and choppiness
 /// wavenumber factors for `params`.
@@ -72,16 +86,7 @@ pub(crate) fn build_initial_spectrum(params: &OceanParams) -> InitialSpectrum {
                 }
             }
 
-            let psi = wave_spectrum_2d(
-                kx,
-                kz,
-                params.wind_speed,
-                params.wind_dir,
-                params.fetch,
-                params.depth,
-                params.spectrum,
-                params.swell,
-            );
+            let psi = eval_mode_spectrum(kx, kz, params);
             if psi > 0.0 {
                 let amp = float::sqrt(0.5 * psi * dk2);
                 let xi_r = rng.normal() * FRAC_1_SQRT_2;
@@ -168,6 +173,60 @@ pub(crate) fn cascade_band_params(params: OceanParams, patch_sizes: [f64; 3]) ->
             seed: seeds[2],
             k_min: bands[2].0,
             k_max: bands[2].1,
+            ..params
+        },
+    ]
+}
+
+/// Builds the four disjoint wavenumber-band [`OceanParams`] configurations for
+/// long ocean swell, wind sea, medium chop, and fine capillary-gravity ripples
+/// spanning wavelengths from ~50 cm up to 500 m.
+pub(crate) fn cascade_band_params_4(
+    params: OceanParams,
+    patch_sizes: [f64; 4],
+) -> [OceanParams; 4] {
+    let k_cut_01 = TAU / (patch_sizes[1] * 0.55);
+    let k_cut_12 = TAU / (patch_sizes[2] * 0.55);
+    let k_cut_23 = TAU / (patch_sizes[3] * 0.55);
+    let bands = [
+        (0.0, k_cut_01),
+        (k_cut_01, k_cut_12),
+        (k_cut_12, k_cut_23),
+        (k_cut_23, f64::INFINITY),
+    ];
+    let seeds = [
+        params.seed,
+        params.seed.wrapping_add(0x9e37_79b9_7f4a_7c15),
+        params.seed.wrapping_add(0xbf58_476d_1ce4_e5b9),
+        params.seed.wrapping_add(0x94d0_49bb_1331_11eb),
+    ];
+    [
+        OceanParams {
+            patch_size: patch_sizes[0],
+            seed: seeds[0],
+            k_min: bands[0].0,
+            k_max: bands[0].1,
+            ..params
+        },
+        OceanParams {
+            patch_size: patch_sizes[1],
+            seed: seeds[1],
+            k_min: bands[1].0,
+            k_max: bands[1].1,
+            ..params
+        },
+        OceanParams {
+            patch_size: patch_sizes[2],
+            seed: seeds[2],
+            k_min: bands[2].0,
+            k_max: bands[2].1,
+            ..params
+        },
+        OceanParams {
+            patch_size: patch_sizes[3],
+            seed: seeds[3],
+            k_min: bands[3].0,
+            k_max: bands[3].1,
             ..params
         },
     ]

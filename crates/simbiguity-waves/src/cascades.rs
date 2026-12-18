@@ -14,6 +14,8 @@ use crate::ocean_spectrum::{
     cascade_band_params, dominant_phase_speed_for, dominant_wavelength_for,
 };
 
+pub use crate::cascades4::{OceanCascades4F32, DEFAULT_CASCADE_SIZES_4};
+
 /// Default non-integer-ratio cascade patch sizes (metres): long swell, mid
 /// wind-sea, and fine choppy capillary-gravity ripples.
 pub const DEFAULT_CASCADE_SIZES: [f64; 3] = [250.0, 67.0, 17.0];
@@ -128,6 +130,32 @@ impl OceanCascades {
     }
 }
 
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+pub(crate) fn step_f32_cascades(
+    cascades: &mut [OceanF32],
+    plan: &FftPlanF32,
+    scratch: &mut [f32],
+    t: f64,
+) {
+    let half = scratch.len() / 2;
+    let (scratch_re, scratch_im) = scratch.split_at_mut(half);
+    for c in cascades.iter_mut() {
+        if !c.prepare_spectrum(t) {
+            continue;
+        }
+        let no_chop = c.params().choppiness == 0.0;
+        let (a_re, a_im, b_re, b_im) = c.fft_buffers_mut();
+        if no_chop {
+            let mut batch = [(a_re, b_im)];
+            let _ = plan.ifft2d_batch_soa_unnormalized(&mut batch, scratch_re, scratch_im);
+        } else {
+            let mut batch = [(a_re, a_im), (b_re, b_im)];
+            let _ = plan.ifft2d_batch_soa_unnormalized(&mut batch, scratch_re, scratch_im);
+        }
+        c.finalize_surface();
+    }
+}
+
 /// Three-cascade display-precision (`f32`) spectral ocean combining swell,
 /// mid wind-waves and fine chop using batched four-wide [`F32x4`](simbiguity_math::F32x4)
 /// SIMD radix-4 inverse FFTs and phasor recurrence.
@@ -166,27 +194,7 @@ impl OceanCascadesF32 {
     /// its grids stay hot in cache from spectrum fill through normals.
     #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn step(&mut self, t: f64) {
-        let half = self.scratch.len() / 2;
-        let (scratch_re, scratch_im) = self.scratch.split_at_mut(half);
-        for c in self.cascades.iter_mut() {
-            if !c.prepare_spectrum(t) {
-                continue;
-            }
-            let no_chop = c.params().choppiness == 0.0;
-            let (a_re, a_im, b_re, b_im) = c.fft_buffers_mut();
-            if no_chop {
-                let mut batch = [(a_re, b_im)];
-                let _ = self
-                    .plan
-                    .ifft2d_batch_soa_unnormalized(&mut batch, scratch_re, scratch_im);
-            } else {
-                let mut batch = [(a_re, a_im), (b_re, b_im)];
-                let _ = self
-                    .plan
-                    .ifft2d_batch_soa_unnormalized(&mut batch, scratch_re, scratch_im);
-            }
-            c.finalize_surface();
-        }
+        step_f32_cascades(&mut self.cascades, &self.plan, &mut self.scratch, t);
     }
 
     /// Returns the three `f32` display cascades `[swell, mid, detail]`.

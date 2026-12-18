@@ -1076,6 +1076,7 @@ fn trace_scene_flattens_outdoor_instances_foliage_terrain_and_ocean() {
         water_color: [0.03, 0.15, 0.28],
         depth: 30.0,
         visible: true,
+        detail: crate::ocean::OceanDetail::default(),
     });
 
     let ts = TraceScene::from_scene(&s);
@@ -1155,4 +1156,137 @@ fn trace_scene_flattens_outdoor_instances_foliage_terrain_and_ocean() {
     let packed_cutoff =
         f32::from_le_bytes(bin[mat_off + 29 * 4..mat_off + 30 * 4].try_into().unwrap());
     assert!((packed_cutoff - 0.45).abs() < 1e-5);
+}
+
+/// Flattens a 4-cascade half-float (`RGBA16F`) `OceanLayer` through `TraceScene`
+/// and verifies vertical displacement decodes accurately via `f16_to_f32`.
+#[cfg(feature = "trace-outdoor")]
+#[test]
+fn trace_scene_flattens_four_cascade_half_float_ocean() {
+    use crate::clipmap::{
+        build_center_mesh, build_ring_mesh, Clipmap, ClipmapConfig, FlatHeightfield,
+    };
+    use crate::ocean::{f32_to_f16, OceanDetail, OceanLayer};
+    use crate::scene::Texture;
+
+    let mut s = Scene::new();
+    let cfg = ClipmapConfig {
+        grid_size: 16,
+        levels: 2,
+        base_spacing: 0.5,
+        min_height: -4.0,
+        max_height: 4.0,
+    };
+    let mut clip = Clipmap::new(cfg);
+    clip.update(0.0, 0.0, &FlatHeightfield::default());
+    let center = s.add_mesh(build_center_mesh(cfg.validated_grid_size()));
+    let (ring_m, _) = build_ring_mesh(cfg.validated_grid_size());
+    let ring = s.add_mesh(ring_m);
+
+    // 4 cascades of N=4 => 16 x 8 half-float atlas (8 bytes/texel).
+    // Top half carries (Dx=0, h=0.25 m per cascade => ~1.0 m total near origin, Dz=0, foam=0).
+    let n = 4usize;
+    let w = n * 4;
+    let h = n * 2;
+    let mut pixels = alloc::vec![0u8; w * h * 8];
+    let h_half = f32_to_f16(0.25_f32).to_le_bytes();
+    for y in 0..n {
+        for x in 0..w {
+            let base = (y * w + x) * 8;
+            pixels[base + 2] = h_half[0];
+            pixels[base + 3] = h_half[1];
+        }
+    }
+    let atlas = s.add_texture(Texture {
+        width: w as u32,
+        height: h as u32,
+        pixels,
+        srgb: false,
+    });
+    s.ocean = Some(OceanLayer {
+        clipmap: clip,
+        center_mesh: center,
+        ring_mesh: ring,
+        material: Material::pbr([0.02, 0.12, 0.24], 0.06, 0.0),
+        atlas_texture: atlas,
+        cascade_sizes: [500.0, 131.0, 37.0],
+        atlas_res: n as u32,
+        max_disp_xz: 4.0,
+        max_height: 4.0,
+        choppiness: 1.1,
+        foam_strength: 1.2,
+        water_color: [0.02, 0.12, 0.24],
+        depth: 80.0,
+        visible: true,
+        detail: OceanDetail {
+            cascade4_size: 9.3,
+            float_atlas: true,
+            ..OceanDetail::default()
+        },
+    });
+
+    let ts = TraceScene::from_scene(&s);
+    let hit = ts
+        .intersect(&Ray::new(Vec3::new(0.0, 5.0, 0.0), -Vec3::Y), 10.0)
+        .expect("downward ray must hit 4-cascade half-float ocean");
+    let hit_y = hit.point.y;
+    assert!(
+        (hit_y - 1.0).abs() < 0.05,
+        "4 cascades x 0.25 m should elevate water near origin to ~1.0 m, got {hit_y}"
+    );
+}
+
+/// Verifies `TraceScene::sky_radiance` samples physical outdoor `SkyIbl`
+/// environments, falls back to uniform `self.sky` when absent or uncalibrated,
+/// and updates cleanly via `update_lights_from_scene`.
+#[test]
+fn trace_scene_sky_radiance_uses_physical_outdoor_ibl_and_falls_back() {
+    use crate::ibl::SkyIbl;
+
+    let mut s = Scene::new();
+    s.ambient_lux = 1_000.0;
+    let mut ts = TraceScene::from_scene(&s);
+    let uniform_rad = 1_000.0 / core::f64::consts::PI;
+    assert!((ts.sky_radiance(Vec3::Y)[0] - uniform_rad).abs() < 1e-6);
+
+    // Physical outdoor SkyIbl (matching ambient_lux scale) is sampled directly.
+    s.sky_ibl = Some(
+        SkyIbl::from_radiance_sized(
+            8,
+            32,
+            |d| {
+                let up = d.y.clamp(0.0, 1.0);
+                [200.0 + 400.0 * (1.0 - up), 250.0, 350.0 + 300.0 * up]
+            },
+            1,
+        )
+        .with_outdoor(true),
+    );
+    ts.update_lights_from_scene(&s);
+    let hor = ts.sky_radiance(Vec3::X);
+    let zen = ts.sky_radiance(Vec3::Y);
+    assert!(
+        hor[0] > zen[0] + 100.0,
+        "horizon should be warmer than zenith"
+    );
+    assert!(
+        zen[2] > hor[2] + 100.0,
+        "zenith should be bluer than horizon"
+    );
+
+    // Uncalibrated unit-scale SkyIbl against bright ambient_lux falls back safely.
+    s.ambient_lux = 15_000.0;
+    s.sky_ibl = Some(SkyIbl::from_radiance_sized(8, 16, |_| [1.0, 1.0, 1.0], 2).with_outdoor(true));
+    let ts_fallback = TraceScene::from_scene(&s);
+    assert!((ts_fallback.sky_radiance(Vec3::Y)[0] - 15_000.0 / core::f64::consts::PI).abs() < 1e-3);
+
+    // SH-only outdoor SkyIbl (empty specular mip pyramid, e.g. forest canopy) falls back safely.
+    let mut sh_only =
+        SkyIbl::from_radiance_sized(8, 16, |_| [15_000.0 / core::f64::consts::PI; 3], 3)
+            .with_outdoor(true);
+    sh_only.mip_count = 0;
+    sh_only.texels.clear();
+    s.sky_ibl = Some(sh_only);
+    let ts_sh_only = TraceScene::from_scene(&s);
+    assert!((ts_sh_only.sky_radiance(Vec3::Y)[0] - 15_000.0 / core::f64::consts::PI).abs() < 1e-3);
 }

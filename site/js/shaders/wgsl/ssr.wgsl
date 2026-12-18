@@ -381,19 +381,18 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   let n = normal_at(uv, p);
   let fc = gl_frag_coord(pos);
   let jitter = fract(52.9829189 * fract(dot(fc, vec2<f32>(0.06711056, 0.00583715))));
-  let contactVis = contact_shadow_factor(p, n, jitter);
+  let t4 = textureSampleLevel(t_src4, s_linear_clamp, uv, 0.0);
+  let selfShaded = surface.a <= 0.0 && t4.a <= 0.0;
+  let contactVis = select(contact_shadow_factor(p, n, jitter), 1.0, selfShaded);
   let useBakedRefl = u.u_bakedParams.x > 0.5 && u.u_bakedParams.z > 0.5;
   let expVal = u_exposure();
   if (u.u_meta1.w > 1.5 && u.u_bakedParams.x <= 0.5) {
-    let t4 = textureSampleLevel(t_src4, s_linear_clamp, uv, 0.0);
-    let isUnlit = surface.a <= 0.0 && t4.a <= 0.0;
-    let directVis = select(contactVis, 1.0, isUnlit);
     let rtDiff = textureSampleLevel(t_rtDiffuse, s_linear_clamp, uv, 0.0).rgb;
     let rtSpec = textureSampleLevel(t_rtSpec, s_linear_clamp, uv, 0.0).rgb;
-    let rtColor = light.rgb * directVis + t4.rgb * (rtDiff * expVal) + surface.rgb * (rtSpec * expVal);
+    let rtColor = light.rgb * contactVis + t4.rgb * (rtDiff * expVal) + surface.rgb * (rtSpec * expVal);
     return vec4<f32>(rtColor, light.a);
   }
-  var color = light.rgb * contactVis + textureSampleLevel(t_src4, s_linear_clamp, uv, 0.0).rgb * ao;
+  var color = light.rgb * contactVis + t4.rgb * ao;
   if (max(surface.r, max(surface.g, surface.b)) <= 0.0) {
     return vec4<f32>(color, light.a);
   }

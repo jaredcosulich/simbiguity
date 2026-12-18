@@ -39777,6 +39777,134 @@
       "acceptanceLevel": "advisory",
       "reviewVerdict": "delivered",
       "reviewEvidence": "site/integration/worker-offload.test.js:326"
+    },
+    {
+      "id": "plan-1-148a-cascades",
+      "text": "1. Cascades",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T15:30:51.731047566+00:00",
+      "resolvedInFeature": "A flight-simulator sea: high-resolution float cascades, a stable horizon, crest light and textured foam",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-waves/src/cascades4.rs:19)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "a-flight-simulator-sea-high-resolution-float-cascades-a-stable-horizon-crest-light-and-textured-foam"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-waves/src/cascades4.rs:19",
+      "reviewReason": "There are now 4 cascades (500, 131, 37 and 9.3 m) at 128² each (LIVE_OCEAN_RES = 128, LIVE_OCEAN_CASCADES = 4 in ocean_scene.rs). ocean_pack.rs packs them into a 4N×2N half-float RGBA16F atlas, and the GPU path also gains rgba16float packing (pack_ocean_atlas_f16)."
+    },
+    {
+      "id": "plan-2-148a-ocean-surface-shader",
+      "text": "2. Ocean surface shader",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T15:30:51.731047566+00:00",
+      "resolvedInFeature": "A flight-simulator sea: high-resolution float cascades, a stable horizon, crest light and textured foam",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/shaders/water.frag:466)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "a-flight-simulator-sea-high-resolution-float-cascades-a-stable-horizon-crest-light-and-textured-foam"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/shaders/water.frag:466",
+      "reviewReason": "ocean.vert passes normal variance in v_tangent.w. The new water.frag/water.wgsl turns LEAN variance, distant-cascade variance and Cox-Munk wind slope into roughness. It adds Fresnel against the prefiltered sky and reflection probes, crest subsurface scattering, Beer-Lambert depth absorption near shore, and textured foam. Program 25 is remapped to water.frag."
+    },
+    {
+      "id": "plan-3-148a-foam-and-spray",
+      "text": "3. Foam and spray",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T15:30:51.731047566+00:00",
+      "resolvedInFeature": "A flight-simulator sea: high-resolution float cascades, a stable horizon, crest light and textured foam",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/ocean_foam.rs:118)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "a-flight-simulator-sea-high-resolution-float-cascades-a-stable-horizon-crest-light-and-textured-foam"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/ocean_foam.rs:118",
+      "reviewReason": "OceanFoamField adds foam that builds up, drifts downwind and decays, and is packed into the atlas. OceanSprayField (ocean_spray.rs:98) emits wind-driven spray above 8.5 m/s; OceanWorld::step calls it, and its wind comes from WeatherSim when coupling is on. The foam texture is procedural cellular noise rather than a scanned image."
+    },
+    {
+      "id": "plan-value-148a-ocean-cascade-resolution",
+      "text": "Test `ocean_cascade_resolution` pins ≥ 128",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T15:30:51.731047566+00:00",
+      "resolvedInFeature": "A flight-simulator sea: high-resolution float cascades, a stable horizon, crest light and textured foam",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-waves-wasm/src/ocean_scene.rs:428)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "a-flight-simulator-sea-high-resolution-float-cascades-a-stable-horizon-crest-light-and-textured-foam",
+        "test": "ocean_cascade_resolution"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-waves-wasm/src/ocean_scene.rs:428",
+      "reviewReason": "The test ocean_cascade_resolution asserts LIVE_OCEAN_RES >= 128 at compile time, and at runtime asserts detail_size() >= 128 with 4 cascades."
+    },
+    {
+      "id": "plan-value-148a-ocean-horizon-temporal-stability",
+      "text": "Test `ocean_horizon_temporal_stability` pins ≤ 0.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T15:30:51.731047566+00:00",
+      "resolvedInFeature": "A flight-simulator sea: high-resolution float cascades, a stable horizon, crest light and textured foam",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/sea_acceptance_tests.rs:93)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "a-flight-simulator-sea-high-resolution-float-cascades-a-stable-horizon-crest-light-and-textured-foam",
+        "test": "ocean_horizon_temporal_stability"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/sea_acceptance_tests.rs:93",
+      "reviewReason": "Captures GPU frames of the calm-sunset preset with a still camera. Asserts that the horizon band's and the whole frame's frame-to-frame change are each <= 0.02."
+    },
+    {
+      "id": "plan-value-148a-sea-flip-vs-reference",
+      "text": "Test `sea_flip_vs_reference` pins ≤ 0.15",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T15:30:51.731047566+00:00",
+      "resolvedInFeature": "A flight-simulator sea: high-resolution float cascades, a stable horizon, crest light and textured foam",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/sea_acceptance_tests.rs:121)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "a-flight-simulator-sea-high-resolution-float-cascades-a-stable-horizon-crest-light-and-textured-foam",
+        "test": "sea_flip_vs_reference"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/sea_acceptance_tests.rs:121",
+      "reviewReason": "Asserts score.flip_mean <= 0.15 against the path-traced reference, and that the sea floor in realism-floor.txt is <= 0.15."
+    },
+    {
+      "id": "plan-value-148a-sea-frame-p99",
+      "text": "Test `sea_frame_p99` pins ≤ 16.7",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "a-flight-simulator-sea-high-resolution-float-cascades-a-stable-horizon-crest-light-and-textured-foam",
+        "test": "sea_frame_p99"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "xtask/src/sea_acceptance_tests.rs:161",
+      "reviewReason": "p99 is measured and printed but never asserted against 16.7 ms; the test only checks that p99 is finite and above 0. timing-inventory.toml marks it 'PrintOnly … advisory p99 pacing diagnostic', and the plan names a reference machine this host isn't, so not asserting is reasonable.",
+      "reviewReasonJudgment": "justified"
     }
   ]
 }

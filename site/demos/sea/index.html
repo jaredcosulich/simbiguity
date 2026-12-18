@@ -66,12 +66,12 @@
   <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
   <h1>Open sea and lakes</h1>
   <p class="lede">
-    A three-cascade spectral ocean driven by the <strong>JONSWAP / Pierson–Moskowitz</strong> wave
-    spectrum and exact finite-depth dispersion (<code>ω² = g·k·tanh(k·h)</code>), evaluated by a
-    deterministic radix-2 FFT in Rust. Horizontal choppiness sharpens crests into breaking
-    <strong>whitecap foam</strong> where the surface Jacobian folds, Beer–Lambert water absorption
-    shifts a 2&nbsp;m lake to turquoise and deep sea to sapphire, and a moored navigation buoy bobs
-    and tilts on the swell.
+    A four-cascade spectral ocean driven by the <strong>JONSWAP / Pierson–Moskowitz</strong> wave
+    spectrum and exact finite-depth dispersion (<code>ω² = g·k·tanh(k·h)</code>), evaluated at
+    128² half-float precision on CPU SIMD (or up to 1024² on WebGPU compute). LEAN/Toksvig and
+    Cox–Munk slope variance keep the distant horizon shimmer-free, backlit crests transmit low sun,
+    Pope &amp; Fry Beer–Lambert absorption shifts shallow beach water to turquoise, and persistent
+    textured whitecaps and wind-blown spray build in a gale while a moored buoy rides the swell.
   </p>
 
   <div class="stage">
@@ -116,9 +116,12 @@
         <h2>Sea states</h2>
         <div class="btn-row">
           <button type="button" data-preset="buoy" aria-pressed="true">Sunset buoy</button>
-          <button type="button" data-preset="dawn" aria-pressed="false">Calm dawn</button>
+          <button type="button" data-preset="sunset-calm" aria-pressed="false">Calm sunset</button>
           <button type="button" data-preset="gale" aria-pressed="false">Force-7 gale</button>
+          <button type="button" data-preset="crests" aria-pressed="false">Backlit crests</button>
+          <button type="button" data-preset="shore" aria-pressed="false">Turquoise shore</button>
           <button type="button" data-preset="lake" aria-pressed="false">Shallow lake</button>
+          <button type="button" data-preset="dawn" aria-pressed="false">Calm dawn</button>
         </div>
 
         <h2>Wind &amp; water</h2>
@@ -162,31 +165,35 @@
   </div>
 
   <section class="explain">
-    <h2>JONSWAP spectrum &amp; three-cascade FFT</h2>
+    <h2>JONSWAP spectrum &amp; four-cascade half-float FFT</h2>
     <p>
       Each Fourier wavevector receives a deterministic complex Gaussian amplitude weighted by the
       JONSWAP variance density for the chosen wind speed and fetch (approaching Pierson–Moskowitz's
-      <code>Hₛ ≈ 0.21·U²/g</code> in a fully developed sea). Three non-repeating patch scales
-      (250&nbsp;m swell, 67&nbsp;m wind sea, 17&nbsp;m chop) split the wavenumber band with zero
-      double-counting and displace concentric clipmap rings out to the horizon.
+      <code>Hₛ ≈ 0.21·U²/g</code> in a fully developed sea). Four non-repeating patch scales
+      (500&nbsp;m swell, 131&nbsp;m wind sea, 37&nbsp;m chop, 9.3&nbsp;m capillary ripples) pack
+      into a half-float <code>RGBA16F</code> cascade atlas with zero double-counting and displace
+      concentric clipmap rings out to the horizon, while LEAN/Toksvig variance transfer and
+      Cox–Munk wind-slope roughness eliminate distant aliasing.
     </p>
-    <h2>Dispersion, whitecaps &amp; buoyancy</h2>
+    <h2>Crest translucency, persistent foam &amp; coastal shoaling</h2>
     <p>
       Deep-water waves disperse with <code>λ = g·T² / 2π</code> (an 8&nbsp;s swell is 99.9&nbsp;m
-      long), while a 2&nbsp;m shallow lake caps long-wave phase speed at <code>c = √(g·h) ≈
-      4.43&nbsp;m/s</code> and attenuates long swells via the TMA finite-depth factor. Steep crests
-      fold horizontally until the displacement Jacobian drops below the breaking threshold, raising
-      whitecaps and wind-blown spray while multi-point buoyancy heaves and tilts the floating buoy.
+      long), while shallow coastal water caps long-wave phase speed at <code>c = √(g·h)</code> and
+      reveals the sunlit sandy seabed through Pope &amp; Fry Beer–Lambert absorption. Steep crests
+      fold horizontally until the displacement Jacobian drops below the breaking threshold, feeding
+      downwind-advected persistent cellular whitecaps and wind-driven spray while multi-point
+      buoyancy heaves and tilts the floating buoy.
     </p>
   </section>
 
   <p class="source">
     Source: <code>crates/simbiguity-math/src/fft.rs</code>,
     <code>crates/simbiguity-waves/src/spectrum.rs</code>,
-    <code>crates/simbiguity-waves/src/ocean.rs</code>,
+    <code>crates/simbiguity-waves/src/cascades.rs</code>,
+    <code>crates/simbiguity-render/src/ocean_foam.rs</code>,
     <code>crates/simbiguity-waves-wasm/src/ocean_scene.rs</code>,
     <code>site/js/shaders/ocean.vert</code>,
-    <code>site/js/shaders/pbr.frag</code>.
+    <code>site/js/shaders/water.frag</code>.
   </p>
 
   <script type="module" src="demo.js"></script>

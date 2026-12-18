@@ -34,7 +34,7 @@ export const WGSL_PROGRAMS = Object.freeze([
   ["instanced_xform_vert.wgsl", "pbr.wgsl"],  // 22: InstancedXform
   ["impostor_vert.wgsl", "impostor.wgsl"],    // 23: Impostor
   ["grass_vert.wgsl", "grass.wgsl"],          // 24: Grass
-  ["ocean_vert.wgsl", "pbr.wgsl"],            // 25: Ocean
+  ["ocean_vert.wgsl", "water.wgsl"],          // 25: Ocean
   ["fullscreen_vert.wgsl", "dof.wgsl"],       // 26: Dof
   ["fullscreen_vert.wgsl", "motion_blur.wgsl"],// 27: MotionBlur
   ["mesh_vert.wgsl", "velocity.wgsl"],        // 28: Velocity

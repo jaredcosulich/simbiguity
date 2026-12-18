@@ -56,6 +56,7 @@ extern crate std;
 
 pub mod audio;
 pub mod cascades;
+mod cascades4;
 pub mod error;
 pub mod line;
 pub mod ocean;
@@ -72,7 +73,10 @@ pub mod spectrum;
 pub mod string;
 pub mod tank;
 
-pub use cascades::{OceanCascades, OceanCascadesF32, DEFAULT_CASCADE_SIZES};
+pub use cascades::{
+    OceanCascades, OceanCascades4F32, OceanCascadesF32, DEFAULT_CASCADE_SIZES,
+    DEFAULT_CASCADE_SIZES_4,
+};
 pub use error::WaveError;
 pub use line::{End, Line, LineInput, LineParams};
 pub use ocean::Ocean;

@@ -130,16 +130,16 @@ export class GpuSimHost {
     return this.device.createBuffer({ label, size: align4(byteLength), usage: U.STORAGE | U.COPY_DST | U.COPY_SRC });
   }
 
-  /** Creates a renderable + compute-writable `rgba8unorm` storage texture for zero-readback hand-off. */
-  createRenderStorageTexture(width, height, label = "sim-render-tex") {
+  /** Creates a renderable + compute-writable storage texture (`rgba8unorm` or `rgba16float`) for zero-readback hand-off. */
+  createRenderStorageTexture(width, height, label = "sim-render-tex", format = "rgba8unorm") {
     const U = gpuTextureUsage();
     const texture = this.device.createTexture({
       label,
       size: [width, height, 1],
-      format: "rgba8unorm",
+      format,
       usage: U.STORAGE_BINDING | U.TEXTURE_BINDING | U.COPY_SRC | U.COPY_DST,
     });
-    return { texture, view: texture.createView(), width, height };
+    return { texture, view: texture.createView(), width, height, format };
   }
 
   createPingPongTexture(width, height, format = "rgba32float", label = "sim-state") {

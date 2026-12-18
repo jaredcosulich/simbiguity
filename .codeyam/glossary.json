@@ -3956,6 +3956,16 @@
     "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
   },
   {
+    "description": "Aggregates deduplicated per-file line execution counts into per-crate and overall workspace line-coverage totals.",
+    "filePath": "repo-rules/src/lcov.rs",
+    "name": "aggregate_file_lines",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/lcov.rs"
+  },
+  {
     "description": "Applies the AgX filmic shoulder-toe power curve to one inset-space linear channel.",
     "filePath": "scripts/realism/restir-gi-verify.js",
     "name": "agxCurve",
@@ -8231,6 +8241,12 @@
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "base_transform",
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
+  },
+  {
+    "description": "Looks up the earliest git-preserved per-crate LLVM line coverage baseline (hit_lines, total_lines) from PR #1 squash-merge 8ce14c69 for a workspace crate.",
+    "filePath": "repo-rules/src/round6_coverage_proof.rs",
+    "name": "baseline_8ce14c69_for_crate",
+    "testFile": "repo-rules/src/round6_coverage_proof.rs"
   },
   {
     "description": "Subtracts the mean of the first baseline_samples samples from every sample in an epoch.",
@@ -12546,6 +12562,16 @@
       "ocean-fft"
     ],
     "testFile": "crates/simbiguity-waves/src/ocean_spectrum.rs"
+  },
+  {
+    "description": "Builds workspace test and binary artifacts with -C instrument-coverage and returns their executable paths.",
+    "filePath": "xtask/src/coverage.rs",
+    "name": "build_instrumented_tests",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage.rs"
   },
   {
     "description": "Samples prey density along the landscape diagonal into a plot Series showing the travelling Fisher-KPP front profile.",
@@ -17401,6 +17427,16 @@
     "testFile": "xtask/src/release_tests.rs"
   },
   {
+    "description": "Validates that hit_lines <= total_lines and total_lines - hit_lines matches the reported uncovered column.",
+    "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+    "name": "check_uncovered_count",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/round6_coverage_proof.rs"
+  },
+  {
     "description": "Verifies CHANGELOG.md's Unreleased section matches changelog.d/ fragments, failing with the xtask changelog command if stale.",
     "filePath": "repo-rules/src/changelog_render.rs",
     "name": "check_unreleased",
@@ -21103,6 +21139,12 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Collects fresh workspace line coverage into `lcov_out` using native `-C instrument-coverage` + `llvm-profdata` + `llvm-cov export --format=lcov`. When `export_only` is true, existing `.profraw` files under `<lcov_out_dir>/profraw` are merged and exported without re-running the test suite. When `ignore_run_fail` is true, non-zero test exit statuses (such as wall-clock timing checks slowed by coverage instrumentation) log a warning and still export the collected profile data.",
+    "filePath": "xtask/src/coverage.rs",
+    "name": "collect_workspace_lcov",
+    "testFile": "xtask/src/coverage.rs"
+  },
+  {
     "description": "Collects and reads every sorted Rust source file under crates/ and xtask/ with forward-slash repo-relative paths.",
     "filePath": "repo-rules/src/timing_budget.rs",
     "name": "collect_workspace_rs_sources",
@@ -23554,6 +23596,12 @@
       "public-api"
     ],
     "testFile": "repo-rules/src/public_api_tests.rs"
+  },
+  {
+    "description": "Extracts the workspace crate name for a normalized workspace path.",
+    "filePath": "repo-rules/src/lcov.rs",
+    "name": "crate_name_for_path",
+    "testFile": "repo-rules/src/lcov.rs"
   },
   {
     "description": "Resolves the Cargo package name owning a repo-relative Rust source path from Cargo.toml with directory fallback.",
@@ -33363,6 +33411,16 @@
     "testFile": "xtask/src/gpu_sim_parity_tests.rs"
   },
   {
+    "description": "Runs llvm-cov export --format=lcov across all instrumented workspace binaries and writes the LCOV tracefile.",
+    "filePath": "xtask/src/coverage.rs",
+    "name": "export_lcov",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage.rs"
+  },
+  {
     "description": "Exports 64x64 600-step spectral ocean initial spectrum and stepped CPU heightfield fixtures.",
     "filePath": "xtask/src/gpu_sim_parity_fixtures.rs",
     "name": "export_ocean_fixture",
@@ -33663,6 +33721,12 @@
     "filePath": "crates/simbiguity-geometry/src/tetmesh.rs",
     "name": "extract_surface_triangles",
     "testFile": "crates/simbiguity-geometry/src/tetmesh.rs"
+  },
+  {
+    "description": "Extracts compiled test and binary executable paths from `cargo test --no-run --message-format=json` stdout lines, skipping build scripts.",
+    "filePath": "xtask/src/coverage.rs",
+    "name": "extract_test_executables",
+    "testFile": "xtask/src/coverage.rs"
   },
   {
     "description": "Extracts a slice of triangles from a room shell TriMesh into a standalone thin PropPart mesh.",
@@ -36137,6 +36201,12 @@
       "retinotopy"
     ],
     "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
+    "description": "Locates `llvm-profdata` and `llvm-cov` inside the active `rustc` sysroot's `llvm-tools` component directory.",
+    "filePath": "xtask/src/coverage.rs",
+    "name": "find_llvm_tools",
+    "testFile": "xtask/src/coverage.rs"
   },
   {
     "description": "Compares a current BudgetSnapshot against a baseline snapshot and returns every budget that grew looser.",
@@ -40316,6 +40386,12 @@
       "bridge-headers"
     ],
     "testFile": "repo-rules/src/bridge_headers_tests.rs"
+  },
+  {
+    "description": "Renders the structured Markdown report matching `repo_rules::round6_coverage_proof::verify_coverage_report`.",
+    "filePath": "xtask/src/coverage_report.rs",
+    "name": "format_markdown_report",
+    "testFile": "xtask/src/coverage_report.rs"
   },
   {
     "description": "Formats camera parameters, exposure, sky radiance, and SceneExportStats into the meta.json schema read by the JS WebGPU runner.",
@@ -47697,6 +47773,12 @@
     "testFile": "crates/simbiguity-geometry/src/bvh.rs"
   },
   {
+    "description": "Returns `true` when `rel_path` matches the `coverageExcludePaths` globs in `.codeyam/editor.json` (`**/tests/**`, `**/examples/**`, `**/benches/**`).",
+    "filePath": "repo-rules/src/lcov.rs",
+    "name": "is_excluded_coverage_path",
+    "testFile": "repo-rules/src/lcov.rs"
+  },
+  {
     "description": "Whether a line declares a function, so its body is hidden from the public listing.",
     "filePath": "repo-rules/src/public_api.rs",
     "name": "is_fn",
@@ -51361,6 +51443,12 @@
       "readme"
     ],
     "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
+    "description": "Line coverage percentage in `[0.0, 100.0]`, returning `100.0` when `total_lines == 0`.",
+    "filePath": "repo-rules/src/lcov.rs",
+    "name": "line_percent",
+    "testFile": "repo-rules/src/lcov.rs"
   },
   {
     "description": "Converts linear sRGB values to CIE XYZ tristimulus coordinates.",
@@ -56639,6 +56727,16 @@
     "testFile": "xtask/src/bench.rs"
   },
   {
+    "description": "Discovers collected .profraw files and merges them into a sparse .profdata profile via llvm-profdata.",
+    "filePath": "xtask/src/coverage.rs",
+    "name": "merge_profraw_files",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage.rs"
+  },
+  {
     "description": "Which mesh ids still need uploading: those added since last time in the same session, or all of them for a new one.",
     "filePath": "site/demos/physics/mesh-upload.js",
     "name": "meshRangeToUpload",
@@ -59107,6 +59205,12 @@
       "hurricanes"
     ],
     "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
+    "description": "Normalizes an LCOV `SF:` path into a repo-relative forward-slash path inside the Rust workspace (`crates/`, `xtask/`, `repo-rules/`), or returns `None` for external/sysroot/target paths.",
+    "filePath": "repo-rules/src/lcov.rs",
+    "name": "normalize_workspace_path",
+    "testFile": "repo-rules/src/lcov.rs"
   },
   {
     "description": "Scales samples so the loudest reaches a given peak and converts them to f32 for a sound card.",
@@ -61893,6 +61997,12 @@
     "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
+    "description": "Parses CLI arguments for `xtask coverage`.",
+    "filePath": "xtask/src/coverage_report.rs",
+    "name": "parse_args",
+    "testFile": "xtask/src/coverage_report.rs"
+  },
+  {
     "description": "Parses CLI arguments for xtask fit-material including material filter, cache dir, date and check mode.",
     "filePath": "xtask/src/fit_material.rs",
     "name": "parse_args",
@@ -62024,6 +62134,32 @@
     "testFile": "repo-rules/src/bin/realtime_budget_crates.rs"
   },
   {
+    "description": "Extracts the global percentage and total line count from a verbatim `coverage-check: PASS — X.Y% global across 1 runners (N lines)` verification line.",
+    "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+    "name": "parse_coverage_check_verdict",
+    "testFile": "repo-rules/src/round6_coverage_proof.rs"
+  },
+  {
+    "description": "Parses the Markdown sections, tables, baselines, and verification verdict of docs/coverage-report.md.",
+    "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+    "name": "parse_coverage_report",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/round6_coverage_proof.rs"
+  },
+  {
+    "description": "Parses a single Markdown table row from the Per-Crate Line Coverage section into CrateCoverage and its reported percentage.",
+    "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+    "name": "parse_crate_row",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/round6_coverage_proof.rs"
+  },
+  {
     "description": "Parses an array of inline curve-point tables ({ x, published, simulated }) from a validation manifest.",
     "filePath": "repo-rules/src/validation_store_parse.rs",
     "name": "parse_curve",
@@ -62032,6 +62168,16 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/validation_store_tests.rs"
+  },
+  {
+    "description": "Parses one LCOV DA line record into a line number and hit count, rejecting missing or malformed integers.",
+    "filePath": "repo-rules/src/lcov.rs",
+    "name": "parse_da_line",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/lcov.rs"
   },
   {
     "description": "Reads a plain signed decimal exactly, without the general float parser, to keep the WASM build small.",
@@ -62245,6 +62391,12 @@
     "testFile": "repo-rules/src/bridge_headers_tests.rs"
   },
   {
+    "description": "Parses and validates the `--coverage-check-counts <hit>/<total>` CLI flag value, rejecting zero totals or hit counts exceeding total.",
+    "filePath": "xtask/src/coverage_report.rs",
+    "name": "parse_hit_total",
+    "testFile": "xtask/src/coverage_report.rs"
+  },
+  {
     "description": "Extracts 0..26 letter shifts from a keyword string, returning EmptyKey when no ASCII letters exist or KeyTooLong past 20 letters.",
     "filePath": "crates/simbiguity-ciphers/src/keyword.rs",
     "name": "parse_key",
@@ -62277,6 +62429,12 @@
       "new-engine"
     ],
     "testFile": "repo-rules/src/architecture_tests.rs"
+  },
+  {
+    "description": "Parses an LCOV tracefile, merging duplicate records per source file by taking the maximum execution count on each instrumented line, applying the workspace `coverageExcludePaths` filter, and aggregating per-crate and overall totals.",
+    "filePath": "repo-rules/src/lcov.rs",
+    "name": "parse_lcov",
+    "testFile": "repo-rules/src/lcov.rs"
   },
   {
     "description": "Parse level from content string",
@@ -62335,6 +62493,16 @@
       "xtask"
     ],
     "testFile": "xtask/src/browser_bench_tests.rs"
+  },
+  {
+    "description": "Parses and validates the --min-percent CLI threshold flag in [0, 100].",
+    "filePath": "xtask/src/coverage_report.rs",
+    "name": "parse_min_percent",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage_report.rs"
   },
   {
     "description": "Parses shared --width, --height, and --frames CLI arguments for moonlit-twinkle and shader-parity-ref moonlit-twinkle commands.",
@@ -62446,6 +62614,16 @@
     "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
+    "description": "Parses a percentage cell with a trailing percent sign and validates that the value is finite and in [0, 100].",
+    "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+    "name": "parse_percent_cell",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/round6_coverage_proof.rs"
+  },
+  {
     "description": "Extracts a named WASM artifact byte budget from site/pkg-budget.txt.",
     "filePath": "xtask/src/budget_restore.rs",
     "name": "parse_pkg_budget_bytes",
@@ -62526,6 +62704,12 @@
       "simd"
     ],
     "testFile": "xtask/src/bench.rs"
+  },
+  {
+    "description": "Parses a Markdown `hit/total` ratio cell from the per-crate before-baseline column and verifies that hit does not exceed total.",
+    "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+    "name": "parse_ratio_cell",
+    "testFile": "repo-rules/src/round6_coverage_proof.rs"
   },
   {
     "description": "Parses a demo.toml readme boolean flag, rejecting non-boolean tokens.",
@@ -62650,6 +62834,12 @@
     "testFile": "xtask/src/shader_parity_tests.rs"
   },
   {
+    "description": "Parses a signed percentage-point delta cell ending in ` pp` from the per-crate before-vs-after coverage table.",
+    "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+    "name": "parse_signed_pp_cell",
+    "testFile": "repo-rules/src/round6_coverage_proof.rs"
+  },
+  {
     "description": "Parses one collected extern \"C\" fn signature buffer and its attached doc lines into an ExportSig.",
     "filePath": "repo-rules/src/bridge_headers_parse.rs",
     "name": "parse_single_signature",
@@ -62712,6 +62902,16 @@
     "testFile": "xtask/src/timing_survey.rs"
   },
   {
+    "description": "Parses a single Markdown table row from the Round 6 Target Files section into FileCoverage and its reported percentage.",
+    "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+    "name": "parse_target_file_row",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/round6_coverage_proof.rs"
+  },
+  {
     "description": "Parses a per-crate timing-inventory.toml file into typed InventoryEntry records.",
     "filePath": "repo-rules/src/timing_inventory.rs",
     "name": "parse_timing_inventory",
@@ -62770,6 +62970,16 @@
       "core"
     ],
     "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
+  },
+  {
+    "description": "Parses an integer Markdown table cell, stripping optional thousands commas.",
+    "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+    "name": "parse_usize_cell",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/round6_coverage_proof.rs"
   },
   {
     "description": "Parses a non-negative integer ceiling from a realism floor file.",
@@ -69656,6 +69866,16 @@
     "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
   },
   {
+    "description": "Appends the Per-Crate Line Coverage Markdown table to the coverage report.",
+    "filePath": "xtask/src/coverage_report.rs",
+    "name": "push_crate_table",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage_report.rs"
+  },
+  {
     "description": "Formats an export's Rust doc lines as a C /* ... */ comment with embedded */ sequences escaped.",
     "filePath": "repo-rules/src/bridge_headers_render.rs",
     "name": "push_doc_comment",
@@ -69760,6 +69980,16 @@
       "paddock-3d"
     ],
     "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs"
+  },
+  {
+    "description": "Appends one formatted Markdown file-coverage row shared by the target-files and top-uncovered tables.",
+    "filePath": "xtask/src/coverage_report.rs",
+    "name": "push_file_row",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage_report.rs"
   },
   {
     "description": "Appends `value` formatted with `decimals` fractional digits without `core::fmt`.",
@@ -69993,6 +70223,12 @@
     "testFile": "crates/simbiguity-plot/src/num_fmt.rs"
   },
   {
+    "description": "Appends the `## Ledger and Acceptance Rules` section documenting closure of deferred Round 6 deliverable plan-4-re-measure-2 and enforcement of the unloosened 90.0% floor.",
+    "filePath": "xtask/src/coverage_report.rs",
+    "name": "push_ledger_section",
+    "testFile": "xtask/src/coverage_report.rs"
+  },
+  {
     "description": "Measures rest length between two grid vertices and appends a DistanceConstraint.",
     "filePath": "crates/simbiguity-physics/src/xpbd_grid.rs",
     "name": "push_link",
@@ -70036,6 +70272,16 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/surface.rs"
+  },
+  {
+    "description": "Appends the Overall Before vs. After Markdown table and gain summary bullets to the coverage report.",
+    "filePath": "xtask/src/coverage_report.rs",
+    "name": "push_overall_section",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage_report.rs"
   },
   {
     "description": "Appends a textured quad with computed face normal and tangent into vertex, surface, and index buffers.",
@@ -70102,6 +70348,26 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-lightning-wasm/src/tests.rs"
+  },
+  {
+    "description": "Appends the Round 6 Target Files Markdown table for all twelve tracked workspace files.",
+    "filePath": "xtask/src/coverage_report.rs",
+    "name": "push_target_files_table",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage_report.rs"
+  },
+  {
+    "description": "Appends the Top 15 Remaining Uncovered Files Markdown table to the coverage report.",
+    "filePath": "xtask/src/coverage_report.rs",
+    "name": "push_top_uncovered_table",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage_report.rs"
   },
   {
     "description": "Packs a list of photon traces into `out`: `[count, (outcome_code, exit_weight, n_pts, x0_mm, z0_mm, ...), ...]`.",
@@ -70303,6 +70569,16 @@
     "filePath": "crates/simbiguity-render/src/bake/codec.rs",
     "name": "push_vec3",
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
+    "description": "Appends the Verification Markdown section recording coverage-check and real WASM integration test results.",
+    "filePath": "xtask/src/coverage_report.rs",
+    "name": "push_verification_section",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage_report.rs"
   },
   {
     "description": "Sweeps a moulding profile along each wall broken around overlapping door and window openings.",
@@ -79156,6 +79432,16 @@
     }
   },
   {
+    "description": "Resolves a CLI path argument relative to the workspace root unless already absolute.",
+    "filePath": "xtask/src/coverage_report.rs",
+    "name": "resolve_path",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage_report.rs"
+  },
+  {
     "description": "Resolves one display-resolution output pixel from low-res current color, velocity, depth, and native history.",
     "filePath": "crates/simbiguity-render/src/taa/resolve.rs",
     "name": "resolve_pixel",
@@ -81105,6 +81391,12 @@
     "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
+    "description": "Entry point for `cargo run -p xtask -- coverage`.",
+    "filePath": "xtask/src/coverage.rs",
+    "name": "run",
+    "testFile": "xtask/src/coverage.rs"
+  },
+  {
     "description": "Entry point for xtask fit-material orchestrating scan fetching, parameter fitting and output writing.",
     "filePath": "xtask/src/fit_material.rs",
     "name": "run",
@@ -81781,6 +82073,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs instrumented workspace or per-package cargo tests into LLVM_PROFILE_FILE, honoring --ignore-run-fail.",
+    "filePath": "xtask/src/coverage.rs",
+    "name": "run_instrumented_tests",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage.rs"
   },
   {
     "description": "Evaluates dense full-geometry probes on flagship-room Evening Lamplight and prints FLIP deltas to stdout.",
@@ -90775,6 +91077,16 @@
     }
   },
   {
+    "description": "Extracts the inner text of a Markdown backtick-wrapped table cell.",
+    "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+    "name": "strip_backticks",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/round6_coverage_proof.rs"
+  },
+  {
     "description": "Strips unquoted TOML `#` line comments from a determinism.toml line while preserving `#` inside quoted strings.",
     "filePath": "crates/simbiguity-core/src/determinism/golden.rs",
     "name": "strip_comment",
@@ -97474,6 +97786,48 @@
       "realism"
     ],
     "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Verifies that the Round 5 and Round 6 reproduction baseline percentages and overall line counts in a parsed report are valid.",
+    "filePath": "repo-rules/src/round6_coverage_proof.rs",
+    "name": "verify_baselines",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/round6_coverage_proof.rs"
+  },
+  {
+    "description": "Verifies that the recorded coverage-check table row, verbatim PASS verdict percentage and line count, unloosened 90.0% floor, and Ledger and Acceptance Rules section all reconcile consistently.",
+    "filePath": "repo-rules/src/round6_coverage_proof.rs",
+    "name": "verify_coverage_check_reconciliation",
+    "testFile": "repo-rules/src/round6_coverage_proof.rs"
+  },
+  {
+    "description": "Parses and strictly validates `docs/coverage-report.md` against `min_line_percent`, exact per-crate arithmetic sums, 2-decimal percentage rounding (`<= 0.01` percentage-point tolerance), Round 6 baselines, all twelve Round 6 target files, and a recorded `coverage-check: PASS` verdict.",
+    "filePath": "repo-rules/src/round6_coverage_proof.rs",
+    "name": "verify_coverage_report",
+    "testFile": "repo-rules/src/round6_coverage_proof.rs"
+  },
+  {
+    "description": "Verifies every per-crate percentage within 0.01 pp and checks that exact per-crate line sums equal the overall totals.",
+    "filePath": "repo-rules/src/round6_coverage_proof.rs",
+    "name": "verify_crate_totals",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/round6_coverage_proof.rs"
+  },
+  {
+    "description": "Verifies that all twelve Round 6 target files appear with non-zero instrumented lines and accurate line-coverage percentages.",
+    "filePath": "repo-rules/src/round6_coverage_proof.rs",
+    "name": "verify_target_files",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/round6_coverage_proof.rs"
   },
   {
     "description": "Catalogue entry: vermilion darkening in light, Blue Wool 5.",

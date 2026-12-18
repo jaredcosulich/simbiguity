@@ -5798,11 +5798,20 @@
       "runner": "cargo"
     },
     {
+      "description": "`FixedClock::alpha` starts at zero, matches `StepCount::alpha` across partial, whole, capped, negative, and NaN advances, and resets to zero on `FixedClock::reset`.",
+      "file": "crates/simbiguity-core/src/clock.rs",
+      "format": "cargo",
+      "key": "clock::tests::alpha_tracks_accumulator_fraction_and_resets",
+      "line": 271,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Negative and NaN frame times bank nothing; reset empties the bank.",
       "file": "crates/simbiguity-core/src/clock.rs",
       "format": "cargo",
       "key": "clock::tests::bad_durations_bank_nothing_and_reset_clears",
-      "line": 193,
+      "line": 203,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -5811,7 +5820,7 @@
       "file": "crates/simbiguity-core/src/clock.rs",
       "format": "cargo",
       "key": "clock::tests::lerp_is_exact_at_both_ends",
-      "line": 242,
+      "line": 252,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -5820,7 +5829,7 @@
       "file": "crates/simbiguity-core/src/clock.rs",
       "format": "cargo",
       "key": "clock::tests::max_steps_caps_and_reports_dropped",
-      "line": 178,
+      "line": 188,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -5829,7 +5838,7 @@
       "file": "crates/simbiguity-core/src/clock.rs",
       "format": "cargo",
       "key": "clock::tests::nanos_to_seconds_converts",
-      "line": 251,
+      "line": 261,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -5838,7 +5847,7 @@
       "file": "crates/simbiguity-core/src/clock.rs",
       "format": "cargo",
       "key": "clock::tests::new_rejects_infinite_step",
-      "line": 213,
+      "line": 223,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -5847,7 +5856,7 @@
       "file": "crates/simbiguity-core/src/clock.rs",
       "format": "cargo",
       "key": "clock::tests::new_rejects_zero_step",
-      "line": 206,
+      "line": 216,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -5856,7 +5865,7 @@
       "file": "crates/simbiguity-core/src/clock.rs",
       "format": "cargo",
       "key": "clock::tests::remainder_becomes_alpha_and_carries_over",
-      "line": 164,
+      "line": 174,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -5883,7 +5892,7 @@
       "file": "crates/simbiguity-core/src/clock.rs",
       "format": "cargo",
       "key": "clock::tests::sixty_frames_make_exactly_sixty_steps",
-      "line": 149,
+      "line": 159,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -5928,7 +5937,7 @@
       "file": "crates/simbiguity-core/src/clock.rs",
       "format": "cargo",
       "key": "clock::tests::step_reports_rounded_nanoseconds",
-      "line": 219,
+      "line": 229,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -5937,7 +5946,7 @@
       "file": "crates/simbiguity-core/src/clock.rs",
       "format": "cargo",
       "key": "clock::tests::to_nanos_rounds_clamps_and_saturates",
-      "line": 227,
+      "line": 237,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -17011,6 +17020,132 @@
       "key": "internal_tests::internal_scene_builders_and_textures_work",
       "line": 353,
       "registeredAt": "2026-12-15T18:16:05.160339837+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`decompose_trs` round-trips translations, rotations, non-uniform scales, and reflections back to the same matrix, while rejecting degenerate, sheared, perspective, and non-finite inputs.",
+      "file": "crates/simbiguity-render/src/interp/decompose.rs",
+      "format": "cargo",
+      "key": "interp::decompose::tests::decompose_trs_round_trips_valid_transforms_and_rejects_invalid",
+      "line": 182,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`extract_rotation_and_scale` separates orthogonal scale and basis columns, converts left-handed reflections into right-handed rotations with negative Z scale, and rejects singular or sheared matrices.",
+      "file": "crates/simbiguity-render/src/interp/decompose.rs",
+      "format": "cargo",
+      "key": "interp::decompose::tests::extract_rotation_and_scale_handles_reflections_and_rejects_bad_columns",
+      "line": 135,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`is_affine_finite` accepts clean affine transforms and rejects NaN, infinity, perspective bottom rows, and non-unit homogeneous entries.",
+      "file": "crates/simbiguity-render/src/interp/decompose.rs",
+      "format": "cargo",
+      "key": "interp::decompose::tests::is_affine_finite_validates_entries_and_bottom_row",
+      "line": 108,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`rotation_columns_to_quat` exercises all four Shepperd branches (positive trace, dominant `m00`, dominant `m11`, dominant `m22`) plus oblique rotations and reproduces the original rotation matrix.",
+      "file": "crates/simbiguity-render/src/interp/decompose.rs",
+      "format": "cargo",
+      "key": "interp::decompose::tests::rotation_columns_to_quat_covers_all_shepperd_branches",
+      "line": 154,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Node` matrix methods (`reset_step_transform`, `set_step_transform`, `advance_step_transform`) initialize on first call, slerp rigid rotations, and clear velocity on reset.",
+      "file": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "format": "cargo",
+      "key": "interp::scene_methods::tests::node_matrix_methods_track_and_reset_transforms",
+      "line": 233,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Node` pose methods (`reset_pose`, `set_pose`, `advance_pose`, `begin_step`, `interpolated_transform`, `apply_interpolation`) track sub-step poses and record the previously *rendered* transform into `prev_transform` across multiple display frames per fixed step.",
+      "file": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "format": "cargo",
+      "key": "interp::scene_methods::tests::node_pose_methods_interpolate_and_track_rendered_velocity",
+      "line": 192,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Scene` batch helpers (`begin_step`, `interpolate`, `reset_node_pose`, `set_node_pose`, `reset_node_transform`, `set_node_transform`) advance and interpolate moving pose and matrix nodes while leaving static nodes untouched.",
+      "file": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "format": "cargo",
+      "key": "interp::scene_methods::tests::scene_batch_interpolation_updates_only_tracked_nodes",
+      "line": 264,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Static nodes without `step_transforms` are unaffected by `begin_step` and `apply_interpolation`, and `interpolated_transform` returns their static `transform` unchanged.",
+      "file": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "format": "cargo",
+      "key": "interp::scene_methods::tests::static_node_ignores_step_interpolation",
+      "line": 175,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`interpolate_mat4` preserves rigid-body scale via TRS slerp (so a 90° turn at `alpha = 0.5` keeps unit basis length instead of shrinking to `cos 45° ≈ 0.707`), returns bit-identical endpoints, and falls back to elementwise lerp on sheared matrices.",
+      "file": "crates/simbiguity-render/src/interp.rs",
+      "format": "cargo",
+      "key": "interp::tests::interpolate_mat4_slerps_rigid_rotations_and_falls_back_on_shear",
+      "line": 336,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`interpolate_pose` returns exact endpoints, blends position and scale linearly, and slerps along the shortest arc even when quaternions lie in opposite hemispheres (`q` vs `-q`).",
+      "file": "crates/simbiguity-render/src/interp.rs",
+      "format": "cargo",
+      "key": "interp::tests::interpolate_pose_endpoints_and_shortest_arc_slerp",
+      "line": 306,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`lerp_mat4_elements` blends all 16 entries linearly with exact endpoints.",
+      "file": "crates/simbiguity-render/src/interp.rs",
+      "format": "cargo",
+      "key": "interp::tests::lerp_mat4_elements_blends_all_lanes",
+      "line": 290,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`lerp_vec3` matches both endpoints bit-identically and blends each coordinate linearly across interior alpha values.",
+      "file": "crates/simbiguity-render/src/interp.rs",
+      "format": "cargo",
+      "key": "interp::tests::lerp_vec3_is_exact_at_endpoints_and_linear_inside",
+      "line": 279,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`sanitize_alpha` clamps finite values to `[0, 1]` and maps NaN or infinities to `1.0` so non-finite frame fractions show the latest state.",
+      "file": "crates/simbiguity-render/src/interp.rs",
+      "format": "cargo",
+      "key": "interp::tests::sanitize_alpha_clamps_finite_and_recovers_non_finite",
+      "line": 265,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`StepTransforms` covers both `Pose` and `Matrix` representations across constructors, accessors, `begin_step`, `set_current_*`, `push_*`, and `interpolate`, including upgrading `Pose` to `Matrix` when given a raw matrix.",
+      "file": "crates/simbiguity-render/src/interp.rs",
+      "format": "cargo",
+      "key": "interp::tests::step_transforms_pose_and_matrix_lifecycle",
+      "line": 366,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
       "runner": "cargo"
     },
     {
@@ -33767,11 +33902,38 @@
       "runner": "cargo"
     },
     {
+      "description": "`add_pendulum_nodes` creates two persistent tracked nodes at rest, and `sync_step_poses` updates their current step poses after `begin_step` so `Scene::interpolate` smoothly blends between fixed steps.",
+      "file": "crates/simbiguity-physics-view/src/smooth/dynamic.rs",
+      "format": "cargo",
+      "key": "smooth::dynamic::tests::add_pendulum_nodes_and_sync_step_poses_interpolate_cleanly",
+      "line": 208,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`bob_pose` and `book_pose` map particle and rigid-body states to TRS transforms with matching position, orientation, and full box extents.",
+      "file": "crates/simbiguity-physics-view/src/smooth/dynamic.rs",
+      "format": "cargo",
+      "key": "smooth::dynamic::tests::bob_and_book_poses_match_body_geometry",
+      "line": 188,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`spawn_books`, `spawn_lamps`, and `spawn_heavy_moment` add the exact counts of tracked book nodes, physics bodies, and point lights.",
+      "file": "crates/simbiguity-physics-view/src/smooth/dynamic.rs",
+      "format": "cargo",
+      "key": "smooth::dynamic::tests::spawn_heavy_moment_adds_books_and_lamps",
+      "line": 229,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`build_fine_detail` adds the planter sill plus 4 batched fine-detail meshes (pickets, tension wires, two grass blade clusters) with valid vertices and triangle indices so fine geometry adds minimal draw cost.",
       "file": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
       "format": "cargo",
       "key": "smooth::staircase::tests::build_fine_detail_batches_fence_wires_and_grass_into_four_meshes",
-      "line": 339,
+      "line": 351,
       "registeredAt": "2026-12-17T21:25:53.773386394+00:00",
       "runner": "cargo"
     },
@@ -33780,8 +33942,17 @@
       "file": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
       "format": "cargo",
       "key": "smooth::staircase::tests::line_maps_the_unit_cylinder_onto_its_end_points",
-      "line": 285,
+      "line": 297,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`line_pose` places its origin at the segment midpoint, scales Y to the segment length and X/Z to the radius, rotates +Y onto the direction, and collapses zero-length segments to zero scale at the point.",
+      "file": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
+      "format": "cargo",
+      "key": "smooth::staircase::tests::line_pose_produces_midpoint_scale_and_orientation",
+      "line": 370,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
       "runner": "cargo"
     },
     {
@@ -33789,7 +33960,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
       "format": "cargo",
       "key": "smooth::staircase::tests::rail_climbs_one_rise_per_run",
-      "line": 275,
+      "line": 287,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -33798,7 +33969,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
       "format": "cargo",
       "key": "smooth::staircase::tests::staircase_has_two_thin_balusters_per_step",
-      "line": 321,
+      "line": 333,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -33807,7 +33978,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
       "format": "cargo",
       "key": "smooth::staircase::tests::vertical_lines_join_their_ends_both_ways",
-      "line": 297,
+      "line": 309,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -33816,7 +33987,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
       "format": "cargo",
       "key": "smooth::staircase::tests::zero_length_line_collapses_to_its_point",
-      "line": 310,
+      "line": 322,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -33825,7 +33996,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::dynamic_nodes_carry_previous_frame_transforms_for_velocity",
-      "line": 669,
+      "line": 665,
       "registeredAt": "2026-12-17T21:25:53.773386394+00:00",
       "runner": "cargo"
     },
@@ -33834,7 +34005,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::encode_keeps_the_frame_commands",
-      "line": 587,
+      "line": 583,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -33843,7 +34014,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::heavy_moment_happens_once",
-      "line": 552,
+      "line": 548,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -33852,7 +34023,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::idle_once_a_still_image_has_settled",
-      "line": 566,
+      "line": 562,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -33861,7 +34032,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::interpolated_position_is_continuous",
-      "line": 427,
+      "line": 423,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -33870,7 +34041,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::interpolation_removes_judder_at_144_hz",
-      "line": 448,
+      "line": 444,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -33879,8 +34050,17 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::paused_view_runs_no_steps",
-      "line": 540,
+      "line": 536,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Smooth::encode` interpolates persistent dynamic scene nodes in place via `Scene::interpolate(self.clock.alpha())` without recreating nodes, and the bob node's scene translation matches `bob_drawn()` with interpolation both enabled and disabled.",
+      "file": "crates/simbiguity-physics-view/src/smooth.rs",
+      "format": "cargo",
+      "key": "smooth::tests::scene_bob_node_matches_bob_drawn_without_rebuilding_nodes",
+      "line": 691,
+      "registeredAt": "2026-12-18T11:54:33.975827886+00:00",
       "runner": "cargo"
     },
     {
@@ -33888,7 +34068,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::set_render_scale_clamps_and_keeps_simulation_deterministic",
-      "line": 643,
+      "line": 639,
       "registeredAt": "2026-12-17T21:25:53.773386394+00:00",
       "runner": "cargo"
     },
@@ -33897,7 +34077,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::simulation_identical_at_any_quality",
-      "line": 505,
+      "line": 501,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -33906,7 +34086,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::snapshot_previous_state_reuses_buffers_without_reallocating",
-      "line": 597,
+      "line": 593,
       "registeredAt": "2026-12-11T00:04:45.350161821+00:00",
       "runner": "cargo"
     },
@@ -33915,7 +34095,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::state_hash_tracks_the_simulation",
-      "line": 529,
+      "line": 525,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -33924,7 +34104,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::steps_follow_the_fixed_clock_not_the_frame_rate",
-      "line": 485,
+      "line": 481,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -33933,7 +34113,7 @@
       "file": "crates/simbiguity-physics-view/src/smooth.rs",
       "format": "cargo",
       "key": "smooth::tests::sync_taa_look_updates_scene_only_when_taa_toggles",
-      "line": 621,
+      "line": 617,
       "registeredAt": "2026-12-11T00:04:45.350161821+00:00",
       "runner": "cargo"
     },

@@ -87,6 +87,16 @@ impl FixedClock {
         nanos_to_seconds(self.total_steps as f64 * self.step_nanos as f64)
     }
 
+    /// Fraction of a fixed step currently banked in the accumulator, in
+    /// `[0, 1)`: how far the current frame lies between the previous fixed
+    /// step (`0.0`) and the latest one (`1.0`).
+    ///
+    /// Starts at `0.0`, resets to `0.0` on [`FixedClock::reset`], and equals
+    /// [`StepCount::alpha`] returned by the most recent [`FixedClock::advance`].
+    pub fn alpha(&self) -> f64 {
+        self.accumulator_nanos as f64 / self.step_nanos as f64
+    }
+
     /// Empties the bank and zeroes the step count.
     pub fn reset(&mut self) {
         self.accumulator_nanos = 0;
@@ -104,7 +114,7 @@ impl FixedClock {
         self.total_steps += steps;
         StepCount {
             steps: steps as u32,
-            alpha: remainder as f64 / self.step_nanos as f64,
+            alpha: self.alpha(),
             dropped: owed - steps,
         }
     }
@@ -252,5 +262,37 @@ mod tests {
         assert_eq!(nanos_to_seconds(1e9), Seconds(1.0));
         assert_eq!(nanos_to_seconds(0.0), Seconds::ZERO);
         assert_eq!(nanos_to_seconds(2.5e8), Seconds(0.25));
+    }
+
+    /// `FixedClock::alpha` starts at zero, matches `StepCount::alpha` across
+    /// partial, whole, capped, negative, and NaN advances, and resets to zero
+    /// on `FixedClock::reset`.
+    #[test]
+    fn alpha_tracks_accumulator_fraction_and_resets() {
+        let mut clock = FixedClock::new(Seconds(0.010)).with_max_steps(2);
+        assert_eq!(clock.alpha(), 0.0);
+
+        let c1 = clock.advance(Seconds(0.0025));
+        assert_eq!(c1.steps, 0);
+        assert_eq!(clock.alpha(), c1.alpha);
+        assert!((clock.alpha() - 0.25).abs() < 1e-12);
+
+        let c2 = clock.advance(Seconds(0.015));
+        assert_eq!(c2.steps, 1);
+        assert_eq!(clock.alpha(), c2.alpha);
+        assert!((clock.alpha() - 0.75).abs() < 1e-12);
+
+        // Negative and NaN durations leave the banked alpha unchanged.
+        assert_eq!(clock.advance(Seconds(-0.005)).alpha, clock.alpha());
+        assert_eq!(clock.advance(Seconds(f64::NAN)).alpha, clock.alpha());
+
+        // Capped advance drops excess whole steps while still exposing remainder alpha.
+        let c3 = clock.advance(Seconds(0.050));
+        assert_eq!((c3.steps, c3.dropped), (2, 3));
+        assert_eq!(clock.alpha(), c3.alpha);
+        assert!((clock.alpha() - 0.75).abs() < 1e-12);
+
+        clock.reset();
+        assert_eq!(clock.alpha(), 0.0);
     }
 }

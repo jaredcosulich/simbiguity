@@ -232,8 +232,8 @@
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::new",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::world",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::clock",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::last_steps",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
         "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
@@ -265,6 +265,7 @@
         "crates/simbiguity-core/src/clock.rs::DEFAULT_MAX_STEPS",
         "crates/simbiguity-core/src/clock.rs::FixedClock::accumulator_nanos",
         "crates/simbiguity-core/src/clock.rs::FixedClock::advance",
+        "crates/simbiguity-core/src/clock.rs::FixedClock::alpha",
         "crates/simbiguity-core/src/clock.rs::FixedClock::elapsed",
         "crates/simbiguity-core/src/clock.rs::FixedClock::max_steps",
         "crates/simbiguity-core/src/clock.rs::FixedClock::new",
@@ -289,6 +290,7 @@
       "importedBy": [
         "crates/simbiguity-core/src/clock.rs::FixedClock",
         "crates/simbiguity-core/src/clock.rs::FixedClock::advance",
+        "crates/simbiguity-core/src/clock.rs::FixedClock::alpha",
         "crates/simbiguity-core/src/clock.rs::FixedClock::new",
         "crates/simbiguity-core/src/clock.rs::FixedClock::reset",
         "crates/simbiguity-core/src/clock.rs::FixedClock::total_steps"
@@ -303,6 +305,7 @@
       ],
       "imports": [
         "crates/simbiguity-core/src/clock.rs::FixedClock::accumulator_nanos",
+        "crates/simbiguity-core/src/clock.rs::FixedClock::alpha",
         "crates/simbiguity-core/src/clock.rs::FixedClock::max_steps",
         "crates/simbiguity-core/src/clock.rs::FixedClock::step_nanos",
         "crates/simbiguity-core/src/clock.rs::FixedClock::total_steps",
@@ -317,10 +320,28 @@
       "inherentMethod": true,
       "name": "FixedClock::advance",
       "namedMethods": [
+        "alpha",
         "from",
         "min",
         "saturating_add"
       ]
+    },
+    "crates/simbiguity-core/src/clock.rs::FixedClock::alpha": {
+      "filePath": "crates/simbiguity-core/src/clock.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/clock.rs::FixedClock",
+        "crates/simbiguity-core/src/clock.rs::FixedClock::advance",
+        "crates/simbiguity-core/src/clock.rs::StepCount",
+        "crates/simbiguity-core/src/clock.rs::StepCount::alpha",
+        "crates/simbiguity-core/src/clock.rs::lerp"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/clock.rs::FixedClock::accumulator_nanos",
+        "crates/simbiguity-core/src/clock.rs::FixedClock::step_nanos",
+        "crates/simbiguity-core/src/clock.rs::StepCount::alpha"
+      ],
+      "inherentMethod": true,
+      "name": "FixedClock::alpha"
     },
     "crates/simbiguity-core/src/clock.rs::FixedClock::elapsed": {
       "filePath": "crates/simbiguity-core/src/clock.rs",
@@ -406,6 +427,7 @@
       "importedBy": [
         "crates/simbiguity-core/src/clock.rs::FixedClock",
         "crates/simbiguity-core/src/clock.rs::FixedClock::advance",
+        "crates/simbiguity-core/src/clock.rs::FixedClock::alpha",
         "crates/simbiguity-core/src/clock.rs::FixedClock::elapsed",
         "crates/simbiguity-core/src/clock.rs::FixedClock::new",
         "crates/simbiguity-core/src/clock.rs::FixedClock::step",
@@ -477,6 +499,7 @@
         "crates/simbiguity-core/src/lockstep.rs::Lockstep::advance_with"
       ],
       "imports": [
+        "crates/simbiguity-core/src/clock.rs::FixedClock::alpha",
         "crates/simbiguity-core/src/clock.rs::StepCount::alpha",
         "crates/simbiguity-core/src/clock.rs::StepCount::dropped",
         "crates/simbiguity-core/src/clock.rs::StepCount::steps"
@@ -488,10 +511,13 @@
       "importedBy": [
         "crates/simbiguity-core/src/clock.rs::FixedClock",
         "crates/simbiguity-core/src/clock.rs::FixedClock::advance",
+        "crates/simbiguity-core/src/clock.rs::FixedClock::alpha",
         "crates/simbiguity-core/src/clock.rs::StepCount",
         "crates/simbiguity-core/src/clock.rs::lerp"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-core/src/clock.rs::FixedClock::alpha"
+      ],
       "name": "StepCount::alpha"
     },
     "crates/simbiguity-core/src/clock.rs::StepCount::dropped": {
@@ -519,6 +545,8 @@
       "importedBy": [
         "crates/simbiguity-core/src/lib.rs::__file_root__",
         "crates/simbiguity-physics-view/src/smooth.rs::mix",
+        "crates/simbiguity-render/src/interp.rs::lerp_mat4_elements",
+        "crates/simbiguity-render/src/interp.rs::lerp_vec3",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::camera",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
@@ -526,6 +554,7 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene"
       ],
       "imports": [
+        "crates/simbiguity-core/src/clock.rs::FixedClock::alpha",
         "crates/simbiguity-core/src/clock.rs::StepCount::alpha"
       ],
       "name": "lerp"
@@ -2066,8 +2095,9 @@
         "crates/simbiguity-chemistry/src/scenes.rs::Scene",
         "crates/simbiguity-chemistry/src/scenes.rs::Scene::try_step",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal::check",
-        "crates/simbiguity-circuits-view-wasm/src/board_core.rs::first_issue_message",
-        "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs::goal_met",
+        "crates/simbiguity-circuits-view-wasm/src/puzzle.rs::circuits_view_puzzle_goal_status",
+        "crates/simbiguity-circuits-view-wasm/src/puzzle.rs::circuits_view_puzzle_issue_text",
+        "crates/simbiguity-circuits-view-wasm/src/sandbox_core.rs::sandbox_issue_message",
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView::advance",
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView::from_layout",
@@ -2521,8 +2551,8 @@
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::new",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::world",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::frame",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::last_steps",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
         "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
@@ -2888,8 +2918,7 @@
         "crates/simbiguity-chemistry/src/flames.rs::Flame",
         "crates/simbiguity-chemistry/src/reactions.rs::Reactions",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
-        "crates/simbiguity-circuits-view-wasm/src/board_core.rs::__file_root__",
-        "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs::__file_root__",
+        "crates/simbiguity-circuits-view-wasm/src/puzzle.rs::__file_root__",
         "crates/simbiguity-circuits-view-wasm/src/sandbox_core.rs::__file_root__",
         "crates/simbiguity-circuits-view/src/lib.rs::__file_root__",
         "crates/simbiguity-circuits-wasm/src/bulb.rs::__file_root__",
@@ -3321,7 +3350,7 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
         "crates/simbiguity-circuits-view-wasm/src/puzzle.rs::circuits_view_puzzle_place",
-        "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs::__file_root__",
+        "crates/simbiguity-circuits-view-wasm/src/puzzle.rs::circuits_view_puzzle_remove",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim",
         "crates/simbiguity-circuits/src/sim.rs::Snapshot",
         "crates/simbiguity-circuits/tests/ac.rs::__file_root__",
@@ -4286,6 +4315,7 @@
         "crates/simbiguity-physics-view/src/smooth.rs",
         "crates/simbiguity-physics-view/src/softbody.rs",
         "crates/simbiguity-quakes/tests/acceptance.rs",
+        "crates/simbiguity-render/src/interp.rs",
         "crates/simbiguity-stigmergy/tests/acceptance.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
@@ -4586,7 +4616,6 @@
         "crates/simbiguity-render/src/trace/bsdf.rs",
         "crates/simbiguity-render/src/trace/integrator.rs",
         "crates/simbiguity-render/src/trace/photo.rs",
-        "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render/src/trace/sphere_light.rs",
         "crates/simbiguity-render/src/trace/subsurface.rs",
         "crates/simbiguity-render/src/trace/tests.rs",
@@ -4733,14 +4762,14 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs",
         "crates/simbiguity-circuits-puzzle/src/lib.rs",
         "crates/simbiguity-circuits-puzzle/src/lib.rs",
-        "crates/simbiguity-circuits-view-wasm/src/board_core.rs",
-        "crates/simbiguity-circuits-view-wasm/src/board_core.rs",
         "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
-        "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs",
-        "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs",
-        "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs",
+        "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
+        "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
+        "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
+        "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
         "crates/simbiguity-circuits-view-wasm/src/sandbox.rs",
         "crates/simbiguity-circuits-view-wasm/src/sandbox.rs",
+        "crates/simbiguity-circuits-view-wasm/src/sandbox_core.rs",
         "crates/simbiguity-circuits-view-wasm/src/sandbox_core.rs",
         "crates/simbiguity-circuits-view/src/lib.rs",
         "crates/simbiguity-circuits-view/src/lib.rs",

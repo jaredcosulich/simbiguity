@@ -7,7 +7,8 @@
 //! at [`BALUSTER_RADIUS`] they are about two pixels wide, thin enough to
 //! shimmer without temporal anti-aliasing.
 
-use simbiguity_math::{float, Mat4, Quat, Vec3};
+use simbiguity_geometry::Transform;
+use simbiguity_math::{clamp_f64, float, Mat4, Quat, Vec3};
 use simbiguity_render::Scene;
 
 use super::{Meshes, BALUSTER_RADIUS, PIVOT};
@@ -23,26 +24,37 @@ const RAIL_HEIGHT: f64 = 0.9;
 /// How far in front of the wall the banister stands, metres.
 const BANISTER_Z: f64 = 0.55;
 
-/// A unit cylinder (radius 1, height 1, along +Y) stretched from `a` to
-/// `b` with radius `r`.
+/// The TRS pose that stretches a unit cylinder (radius 1, height 1, along +Y)
+/// from `a` to `b` with radius `r`.
 ///
-/// The cylinder is scaled to length `|b − a|`, turned from +Y onto the
-/// direction `b − a` (about the axis `Y × dir`, by the angle between them),
-/// and moved so its middle sits at the midpoint of `a` and `b`. A zero-length
-/// line has no direction, so it is scaled to nothing rather than guessed.
-pub(super) fn line(a: Vec3, b: Vec3, r: f64) -> Mat4 {
+/// A zero-length line has no direction, so it collapses to scale zero at `a`.
+pub(super) fn line_pose(a: Vec3, b: Vec3, r: f64) -> Transform {
     let d = b - a;
     let len = d.length();
     let Some(dir) = d.normalize() else {
-        return Mat4::translation(a) * Mat4::scale(Vec3::ZERO);
+        return Transform {
+            position: a,
+            rotation: Quat::IDENTITY,
+            scale: Vec3::ZERO,
+        };
     };
-    let dot = Vec3::Y.dot(dir).clamp(-1.0, 1.0);
+    let dot = clamp_f64(Vec3::Y.dot(dir), -1.0, 1.0);
     let q = match Vec3::Y.cross(dir).normalize() {
         Some(axis) => Quat::from_axis_angle(axis, simbiguity_math::float::acos(dot)),
         None if dot < 0.0 => Quat::from_axis_angle(Vec3::X, core::f64::consts::PI),
         None => Quat::IDENTITY,
     };
-    Mat4::translation((a + b) * 0.5) * Mat4::rotation(q) * Mat4::scale(Vec3::new(r, len, r))
+    Transform {
+        position: (a + b) * 0.5,
+        rotation: q,
+        scale: Vec3::new(r, len, r),
+    }
+}
+
+/// A unit cylinder (radius 1, height 1, along +Y) stretched from `a` to
+/// `b` with radius `r`.
+pub(super) fn line(a: Vec3, b: Vec3, r: f64) -> Mat4 {
+    line_pose(a, b, r).to_mat4()
 }
 
 /// The floor, ten oak steps, a handrail and two thin balusters per step.
@@ -349,5 +361,25 @@ mod tests {
             assert!(!mesh.indices.is_empty());
             assert_eq!(mesh.indices.len() % 3, 0);
         }
+    }
+
+    /// `line_pose` places its origin at the segment midpoint, scales Y to the
+    /// segment length and X/Z to the radius, rotates +Y onto the direction,
+    /// and collapses zero-length segments to zero scale at the point.
+    #[test]
+    fn line_pose_produces_midpoint_scale_and_orientation() {
+        let a = Vec3::new(0.0, 1.0, 0.0);
+        let b = Vec3::new(3.0, 5.0, 0.0);
+        let pose = line_pose(a, b, 0.02);
+        assert!(close(pose.position, Vec3::new(1.5, 3.0, 0.0)));
+        assert!(close(pose.scale, Vec3::new(0.02, 5.0, 0.02)));
+        let dir = pose.rotation.rotate(Vec3::Y);
+        assert!(close(dir, Vec3::new(0.6, 0.8, 0.0)));
+        assert_eq!(pose.to_mat4(), line(a, b, 0.02));
+
+        let deg = line_pose(a, a, 0.02);
+        assert_eq!(deg.position, a);
+        assert_eq!(deg.rotation, Quat::IDENTITY);
+        assert_eq!(deg.scale, Vec3::ZERO);
     }
 }

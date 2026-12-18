@@ -1,0 +1,117 @@
+{
+  "timestamp": "2026-12-18T12:07:16Z",
+  "title": "Finish fixed-step transform interpolation across simbiguity-core, simbiguity-render, and Smoothness",
+  "feature": "Finish \"Interpolation\" from Smoothness: interpolated fixed steps, temporal anti-aliasing, frame pac…",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn open item from the plan `smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-and-enforced-budgets` (\"Smoothness: interpolated fixed steps, temporal anti-aliasing, frame pacing and enforced budgets\"): \"1. Interpolation\". That plan's build left it undone or only partly done, and this plan finishes it.\n\n## What the source plan asked for\n\n**File**: `crates/simbiguity-core/src/clock.rs` (alpha for the current frame)\n**File**: `crates/simbiguity-render/src/scene.rs` (previous and current transforms per node)\n\n## Why it was left open\n\nThe reviewer found this only partly done: crates/simbiguity-physics-view/src/smooth.rs:377\n\n## Implementation\n\n### 1. Finish \"Interpolation\"\n\nConfirm what is already in place at the evidence location above, then finish what the quoted section asks for.",
+  "description": "Added FixedClock::alpha(&self) -> f64 in crates/simbiguity-core/src/clock.rs (with FixedClock::advance delegating to it), added per-node fixed-step transform interpolation (StepTransforms, interpolate_pose, interpolate_mat4, Shepperd TRS decomposition decompose_trs, Node::step_transforms, and inherent Node/Scene methods begin_step, interpolate, reset_node_pose, set_node_pose, reset_node_transform, set_node_transform) in simbiguity-render that blends TRS/Mat4 transforms at alpha while recording the prior rendered frame into Node::prev_transform for Program::Velocity (TAA and motion blur) and leaving static nodes untouched, rewired simbiguity-physics-view's Smooth demo onto FixedClock::alpha() and persistent dynamic scene nodes (rod, bob, books) without rebuilding scene.nodes every frame, added 20 unit/integration tests with worked examples, and regenerated api/simbiguity-core.txt and api/simbiguity-render.txt. Split affine TRS decomposition into crates/simbiguity-render/src/interp/decompose.rs and inherent Node/Scene interpolation methods into crates/simbiguity-render/src/interp/scene_methods.rs during Step 8 Deconstruct to keep interp.rs under 300 production lines and keep scene.rs edits compact (+6 lines) while preserving exact public paths. Scope verdict: DELIVERED plan-1-cb89-finish-interpolation (1. Finish \"Interpolation\", verified at crates/simbiguity-render/src/scene.rs:925); DEFERRED: none deferred. Note: plan-1-cb89-finish-interpolation is marked decided by agent under waived check-ins and has not been user-confirmed.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 1 delivered, 0 partly, 0 missing — 100s, 60826 tokens\n  - `plan-1-cb89-finish-interpolation`: delivered (crates/simbiguity-render/src/scene.rs:925) — Added FixedClock::alpha (crates/simbiguity-core/src/clock.rs:96), per-node StepTransforms with Scene::interpolate and TRS/matrix interpolation (crates/simbiguity-render/src/scene.rs:925, crates/simbiguity-render/src/interp.rs, crates/simbiguity-render/src/interp/scene_methods.rs), and wired Smooth to interpolate persistent dynamic nodes in place via self.clock.alpha() and self.scene.interpolate (crates/simbiguity-physics-view/src/smooth.rs:384).",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-interpolation-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pac.md\t.codeyam/plans/completed/finish-interpolation-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pac.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-core.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-core/src/clock.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/smooth.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/smooth/dynamic.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/interp.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/interp/decompose.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 92,
+    "dependencyGraph": 22
+  },
+  "testResults": {
+    "total": 2838,
+    "passed": 2783,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 48,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5580,
+        "passed": 5566
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

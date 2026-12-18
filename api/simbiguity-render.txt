@@ -807,6 +807,40 @@ ibl_pyramid_sample.rs: pub fn oct_pyramid_mip_rect(top_inner: u32, mip: u32) -> 
 ibl_pyramid_sample.rs: pub fn oct_pyramid_atlas_size(mip_count: u32, top_inner: u32) -> (u32, u32)
 ibl_pyramid_sample.rs: pub fn fill_uniform_oct_pyramid(radiance: [f64; 3], mip_count: u32, top_inner: u32) -> (u32, u32, Vec<f32>)
 ibl_pyramid_sample.rs: pub fn sample_oct_pyramid(texels: &[f32], atlas_width: u32, y_offset: u32, mip_count: u32, top_inner: u32, dir: Vec3, roughness: f64) -> [f64; 3]
+interp/decompose.rs: pub fn decompose_trs(m: &Mat4) -> Option<Transform>
+interp/scene_methods.rs: impl Node :: pub fn interpolated_transform(&self, alpha: f64) -> Mat4
+interp/scene_methods.rs: impl Node :: pub fn begin_step(&mut self)
+interp/scene_methods.rs: impl Node :: pub fn reset_pose(&mut self, pose: Transform)
+interp/scene_methods.rs: impl Node :: pub fn set_pose(&mut self, pose: Transform)
+interp/scene_methods.rs: impl Node :: pub fn advance_pose(&mut self, next: Transform)
+interp/scene_methods.rs: impl Node :: pub fn reset_step_transform(&mut self, transform: Mat4)
+interp/scene_methods.rs: impl Node :: pub fn set_step_transform(&mut self, transform: Mat4)
+interp/scene_methods.rs: impl Node :: pub fn advance_step_transform(&mut self, next: Mat4)
+interp/scene_methods.rs: impl Node :: pub fn apply_interpolation(&mut self, alpha: f64)
+interp/scene_methods.rs: impl Scene :: pub fn begin_step(&mut self)
+interp/scene_methods.rs: impl Scene :: pub fn interpolate(&mut self, alpha: f64)
+interp/scene_methods.rs: impl Scene :: pub fn reset_node_pose(&mut self, id: NodeId, pose: Transform)
+interp/scene_methods.rs: impl Scene :: pub fn set_node_pose(&mut self, id: NodeId, pose: Transform)
+interp/scene_methods.rs: impl Scene :: pub fn reset_node_transform(&mut self, id: NodeId, transform: Mat4)
+interp/scene_methods.rs: impl Scene :: pub fn set_node_transform(&mut self, id: NodeId, transform: Mat4)
+interp.rs: pub use decompose::decompose_trs
+interp.rs: pub struct StepTransforms
+interp.rs: impl StepTransforms :: pub const fn from_pose(pose: Transform) -> StepTransforms
+interp.rs: impl StepTransforms :: pub const fn from_poses(previous: Transform, current: Transform) -> StepTransforms
+interp.rs: impl StepTransforms :: pub const fn from_mat4(transform: Mat4) -> StepTransforms
+interp.rs: impl StepTransforms :: pub const fn new(previous: Mat4, current: Mat4) -> StepTransforms
+interp.rs: impl StepTransforms :: pub fn previous(&self) -> Mat4
+interp.rs: impl StepTransforms :: pub fn current(&self) -> Mat4
+interp.rs: impl StepTransforms :: pub fn previous_pose(&self) -> Option<Transform>
+interp.rs: impl StepTransforms :: pub fn current_pose(&self) -> Option<Transform>
+interp.rs: impl StepTransforms :: pub fn begin_step(&mut self)
+interp.rs: impl StepTransforms :: pub fn set_current_pose(&mut self, next: Transform)
+interp.rs: impl StepTransforms :: pub fn set_current_mat4(&mut self, next: Mat4)
+interp.rs: impl StepTransforms :: pub fn push_pose(&mut self, next: Transform)
+interp.rs: impl StepTransforms :: pub fn push_mat4(&mut self, next: Mat4)
+interp.rs: impl StepTransforms :: pub fn interpolate(&self, alpha: f64) -> Mat4
+interp.rs: pub fn interpolate_pose(previous: &Transform, current: &Transform, alpha: f64) -> Transform
+interp.rs: pub fn interpolate_mat4(previous: &Mat4, current: &Mat4, alpha: f64) -> Mat4
 lib.rs: pub use simbiguity_colour::blackbody
 lib.rs: pub mod bake
 lib.rs: pub mod bloom
@@ -821,6 +855,7 @@ lib.rs: pub mod decode
 lib.rs: pub mod eye
 lib.rs: pub mod frame
 lib.rs: pub mod ibl
+lib.rs: pub mod interp
 lib.rs: pub mod look
 lib.rs: pub mod ltc
 lib.rs: pub mod media
@@ -864,6 +899,7 @@ lib.rs: pub use eye::{AutoExposure, Eye, LuminanceHistogram}
 lib.rs: pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats}
 lib.rs: pub use ibl::{Sh9, SkyIbl}
 lib.rs: pub use ibl_pyramid::box_parallax_direction
+lib.rs: pub use interp::{decompose_trs, interpolate_mat4, interpolate_pose, StepTransforms}
 lib.rs: pub use look::{Look, LookFlags}
 lib.rs: pub use ltc::LtcTables
 lib.rs: pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb}
@@ -1524,6 +1560,7 @@ scanned_material.rs: struct TextureBinding :: pub tile_metres: f64
 scanned_material.rs: pub fn format_texture_bindings_json(bindings: &[TextureBinding]) -> String
 scanned_material.rs: pub fn pack_material_maps(maps: &MaterialMaps, detail_size: u32) -> (Texture, Texture, Texture)
 scanned_material.rs: pub fn set_scene_surface_detail(nodes: &mut [Node], saved: &mut Vec<(f32, f32, u8)>, enabled: bool)
+scene.rs: pub use crate::interp::StepTransforms
 scene.rs: pub struct MeshId(pub u32)
 scene.rs: pub struct NodeId(pub usize)
 scene.rs: pub enum Shading
@@ -1651,6 +1688,7 @@ scene.rs: pub struct Node
 scene.rs: struct Node :: pub mesh: MeshId
 scene.rs: struct Node :: pub transform: Mat4
 scene.rs: struct Node :: pub prev_transform: Option<Mat4>
+scene.rs: struct Node :: pub step_transforms: Option<StepTransforms>
 scene.rs: struct Node :: pub velocity_scale: f32
 scene.rs: struct Node :: pub material: Material
 scene.rs: struct Node :: pub visible: bool

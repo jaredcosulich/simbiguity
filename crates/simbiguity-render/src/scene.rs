@@ -11,6 +11,7 @@ use crate::commands::{
     Blend, Command, CommandBuffer, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE,
 };
 use crate::ibl::SkyIbl;
+pub use crate::interp::StepTransforms;
 use crate::media::{Atmosphere, Medium};
 use crate::mesh::Mesh;
 use crate::motes::Motes;
@@ -965,6 +966,10 @@ pub struct Node {
     /// (used to write per-pixel motion vectors into the velocity buffer for
     /// motion blur and TAA). `None` for static geometry.
     pub prev_transform: Option<Mat4>,
+    /// Previous and current fixed-step transforms for sub-step interpolation
+    /// ([`Scene::interpolate`]). `None` for static nodes whose [`Self::transform`]
+    /// is already their rendered pose.
+    pub step_transforms: Option<StepTransforms>,
     /// Multiplier on this node's `(curr - prev)` screen displacement when
     /// encoding tangent velocity for fast-spinning parts (default `1.0`).
     pub velocity_scale: f32,
@@ -2317,6 +2322,7 @@ impl Scene {
             mesh,
             transform,
             prev_transform: None,
+            step_transforms: None,
             velocity_scale: 1.0,
             material,
             visible: true,

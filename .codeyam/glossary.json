@@ -3182,6 +3182,16 @@
     }
   },
   {
+    "description": "Adds persistent pendulum rod and bob nodes to the Smoothness scene initialized at rest with fixed-step StepTransforms poses.",
+    "filePath": "crates/simbiguity-physics-view/src/smooth/dynamic.rs",
+    "name": "add_pendulum_nodes",
+    "tags": [
+      "smoothness",
+      "interpolation"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/smooth/dynamic.rs"
+  },
+  {
     "description": "Places a compact static table of offset, scale, mesh index, and material index scene nodes relative to an origin.",
     "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
     "name": "add_placed",
@@ -10243,6 +10253,16 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
+    "description": "Computes the TRS Transform pose for the Smoothness pendulum bob sphere at a given world position.",
+    "filePath": "crates/simbiguity-physics-view/src/smooth/dynamic.rs",
+    "name": "bob_pose",
+    "tags": [
+      "smoothness",
+      "interpolation"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/smooth/dynamic.rs"
+  },
+  {
     "description": "Snapshot of every rigid body position and orientation in a World, kept as the previous step for interpolation.",
     "filePath": "crates/simbiguity-physics-view/src/smooth.rs",
     "name": "bodies",
@@ -10367,6 +10387,16 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-physics/src/locks.rs"
+  },
+  {
+    "description": "Computes the TRS Transform pose for a falling rigid-body book from its position, orientation, and full box extents.",
+    "filePath": "crates/simbiguity-physics-view/src/smooth/dynamic.rs",
+    "name": "book_pose",
+    "tags": [
+      "smoothness",
+      "interpolation"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/smooth/dynamic.rs"
   },
   {
     "description": "A row of upright hardback books along `+X` resting on `y = 0` (spines facing `+Z`), filling up to `max_width` metres with deterministic height, thickness, depth and slight push-back/lean variation from `seed`.",
@@ -26881,6 +26911,16 @@
     "testFile": "crates/simbiguity-render/src/decode.rs"
   },
   {
+    "description": "Decomposes a finite, non-singular, shear-free affine Mat4 into a TRS Transform with position, unit quaternion rotation, and signed scale.",
+    "filePath": "crates/simbiguity-render/src/interp/decompose.rs",
+    "name": "decompose_trs",
+    "tags": [
+      "smoothness",
+      "interpolation"
+    ],
+    "testFile": "crates/simbiguity-render/src/interp/decompose.rs"
+  },
+  {
     "description": "Tikhonov ridge-regularised least-squares deconvolution solving (H^T H + lambda I) u = H^T y via LU factorisation.",
     "filePath": "crates/simbiguity-hemodynamics/src/hrf.rs",
     "name": "deconvolve",
@@ -34354,6 +34394,16 @@
     "filePath": "xtask/src/timing_survey.rs",
     "name": "extract_ref_iters_const",
     "testFile": "xtask/src/timing_survey.rs"
+  },
+  {
+    "description": "Extracts an orthonormal right-handed rotation basis and per-axis scale vector from the upper-left 3x3 block of a Mat4, rejecting singular or sheared matrices.",
+    "filePath": "crates/simbiguity-render/src/interp/decompose.rs",
+    "name": "extract_rotation_and_scale",
+    "tags": [
+      "smoothness",
+      "interpolation"
+    ],
+    "testFile": "crates/simbiguity-render/src/interp/decompose.rs"
   },
   {
     "description": "Collects non-empty trimmed command strings from a named array section such as staticChecks or testRunners in editor.json.",
@@ -48245,6 +48295,26 @@
     "testFile": "xtask/src/bake_tests.rs"
   },
   {
+    "description": "Interpolates between two affine model-to-world Mat4 transforms via TRS slerp when decomposable and exact elementwise lerp fallback for sheared or degenerate matrices.",
+    "filePath": "crates/simbiguity-render/src/interp.rs",
+    "name": "interpolate_mat4",
+    "tags": [
+      "smoothness",
+      "interpolation"
+    ],
+    "testFile": "crates/simbiguity-render/src/interp.rs"
+  },
+  {
+    "description": "Interpolates between two TRS Transforms using exact endpoint linear interpolation for position and scale and shortest-arc quaternion slerp for orientation.",
+    "filePath": "crates/simbiguity-render/src/interp.rs",
+    "name": "interpolate_pose",
+    "tags": [
+      "smoothness",
+      "interpolation"
+    ],
+    "testFile": "crates/simbiguity-render/src/interp.rs"
+  },
+  {
     "description": "Classifies scripts/check-budgets.sh process output into allowed, refused for exceeding budget, or an unexpected failure.",
     "filePath": "repo-rules/src/static_checks.rs",
     "name": "interpret_budget_output",
@@ -48635,6 +48705,16 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/walk/runner.test.js"
+  },
+  {
+    "description": "Checks that every entry of a Mat4 is finite and its bottom homogeneous row equals [0, 0, 0, 1] within affine tolerance.",
+    "filePath": "crates/simbiguity-render/src/interp/decompose.rs",
+    "name": "is_affine_finite",
+    "tags": [
+      "smoothness",
+      "interpolation"
+    ],
+    "testFile": "crates/simbiguity-render/src/interp/decompose.rs"
   },
   {
     "description": "Detects crates.io stderr messages indicating that the target crate version is already uploaded.",
@@ -51043,6 +51123,16 @@
     "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
   {
+    "description": "Performs exact componentwise linear interpolation across all 16 lanes of two Mat4 matrices as the non-decomposable fallback for interpolate_mat4.",
+    "filePath": "crates/simbiguity-render/src/interp.rs",
+    "name": "lerp_mat4_elements",
+    "tags": [
+      "smoothness",
+      "interpolation"
+    ],
+    "testFile": "crates/simbiguity-render/src/interp.rs"
+  },
+  {
     "description": "Linearly interpolates two RGB triplets clamped to the unit interval for procedural alpine shading.",
     "filePath": "crates/simbiguity-avalanche-wasm/src/textures.rs",
     "name": "lerp_rgb",
@@ -51107,6 +51197,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "Performs exact endpoint-preserving componentwise linear interpolation between two Vec3 values using simbiguity_core::lerp.",
+    "filePath": "crates/simbiguity-render/src/interp.rs",
+    "name": "lerp_vec3",
+    "tags": [
+      "smoothness",
+      "interpolation"
+    ],
+    "testFile": "crates/simbiguity-render/src/interp.rs"
   },
   {
     "description": "Two-lane F64x2 linear interpolation matching scalar lerp bit for bit",
@@ -52379,6 +52479,16 @@
     "filePath": "repo-rules/src/lcov.rs",
     "name": "line_percent",
     "testFile": "repo-rules/src/lcov.rs"
+  },
+  {
+    "description": "Builds the TRS Transform stretching a unit +Y cylinder between two 3D endpoints with a given radius, collapsing zero-length segments cleanly.",
+    "filePath": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
+    "name": "line_pose",
+    "tags": [
+      "smoothness",
+      "interpolation"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/smooth/staircase.rs"
   },
   {
     "description": "Converts linear sRGB values to CIE XYZ tristimulus coordinates.",
@@ -66775,15 +66885,6 @@
       "cloth"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
-  },
-  {
-    "description": "Emits dynamic rigid-body and pendulum scene nodes with previous-frame transforms for temporal reprojection velocity.",
-    "filePath": "crates/simbiguity-physics-view/src/smooth/dynamic.rs",
-    "name": "place_dynamic_nodes",
-    "tags": [
-      "taa-upscaler"
-    ],
-    "testFile": "crates/simbiguity-physics-view/src/smooth.rs"
   },
   {
     "description": "Places the radiator, pendant, desk lamp, switch, socket, tabletop clutter and framed paintings.",
@@ -82106,6 +82207,16 @@
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
   },
   {
+    "description": "Converts a right-handed orthonormal 3x3 rotation matrix given by its three columns into a unit quaternion using Shepperd's four-branch method.",
+    "filePath": "crates/simbiguity-render/src/interp/decompose.rs",
+    "name": "rotation_columns_to_quat",
+    "tags": [
+      "smoothness",
+      "interpolation"
+    ],
+    "testFile": "crates/simbiguity-render/src/interp/decompose.rs"
+  },
+  {
     "description": "Converts a board rotation in degrees to the 3D model Rotation, a quarter turn over because the board and model frames differ.",
     "filePath": "crates/simbiguity-circuits-view-wasm/src/part_codes.rs",
     "name": "rotation_from_degrees",
@@ -84320,6 +84431,16 @@
     "filePath": "crates/simbiguity-colour/src/photometry.rs",
     "name": "sanitize",
     "testFile": "crates/simbiguity-colour/src/photometry.rs"
+  },
+  {
+    "description": "Clamps finite interpolation fractions into [0.0, 1.0] and maps non-finite alpha values to 1.0.",
+    "filePath": "crates/simbiguity-render/src/interp.rs",
+    "name": "sanitize_alpha",
+    "tags": [
+      "smoothness",
+      "interpolation"
+    ],
+    "testFile": "crates/simbiguity-render/src/interp.rs"
   },
   {
     "description": "Escapes C/C++ reserved keywords and placeholder _ parameter names when rendering C prototypes.",
@@ -89679,6 +89800,16 @@
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
+    "description": "Spawns the 14 falling rigid-body books and their persistent tracked Scene nodes for Smooth::heavy_moment.",
+    "filePath": "crates/simbiguity-physics-view/src/smooth/dynamic.rs",
+    "name": "spawn_books",
+    "tags": [
+      "smoothness",
+      "interpolation"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/smooth/dynamic.rs"
+  },
+  {
     "description": "Spawns prioritized new growth nodes combining attractor pull, phototropism, apical dominance, and shadow-grid light gradient.",
     "filePath": "crates/simbiguity-plants/src/canopy.rs",
     "name": "spawn_candidate_buds",
@@ -89696,6 +89827,16 @@
       "taa-upscaler"
     ],
     "testFile": "crates/simbiguity-physics-view/src/smooth.rs"
+  },
+  {
+    "description": "Adds the 7 overhead point LightSource lamps to the Smoothness scene during Smooth::heavy_moment.",
+    "filePath": "crates/simbiguity-physics-view/src/smooth/dynamic.rs",
+    "name": "spawn_lamps",
+    "tags": [
+      "smoothness",
+      "interpolation"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/smooth/dynamic.rs"
   },
   {
     "description": "Decodes numeric WASM species codes 0..=5 into SpeciesKind variants.",
@@ -94948,6 +95089,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Writes the latest fixed-step TRS poses of the pendulum rod, bob, and spawned books into their persistent Scene nodes after world.step.",
+    "filePath": "crates/simbiguity-physics-view/src/smooth/dynamic.rs",
+    "name": "sync_step_poses",
+    "tags": [
+      "smoothness",
+      "interpolation"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/smooth/dynamic.rs"
   },
   {
     "description": "Updates the 8 firefly brightness bins, up to 7 cluster firelights, torch flame light, and grass breeze texels each frame.",

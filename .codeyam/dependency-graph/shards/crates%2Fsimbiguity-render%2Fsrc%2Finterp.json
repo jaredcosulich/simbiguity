@@ -1,0 +1,433 @@
+{
+  "entities": {
+    "crates/simbiguity-render/src/interp/decompose.rs::decompose_trs": {
+      "filePath": "crates/simbiguity-render/src/interp/decompose.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp.rs::StepTransforms",
+        "crates/simbiguity-render/src/interp.rs::StepTransforms::current_pose",
+        "crates/simbiguity-render/src/interp.rs::StepTransforms::previous_pose",
+        "crates/simbiguity-render/src/interp.rs::interpolate_mat4",
+        "crates/simbiguity-render/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/transform.rs::Transform",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/interp/decompose.rs::extract_rotation_and_scale",
+        "crates/simbiguity-render/src/interp/decompose.rs::is_affine_finite",
+        "crates/simbiguity-render/src/interp/decompose.rs::rotation_columns_to_quat"
+      ],
+      "name": "decompose_trs",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/decompose.rs::extract_rotation_and_scale": {
+      "filePath": "crates/simbiguity-render/src/interp/decompose.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/decompose.rs::decompose_trs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "extract_rotation_and_scale",
+      "namedMethods": [
+        "abs",
+        "cross",
+        "dot",
+        "length",
+        "new"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/decompose.rs::is_affine_finite": {
+      "filePath": "crates/simbiguity-render/src/interp/decompose.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/decompose.rs::decompose_trs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/mat.rs::Mat4"
+      ],
+      "name": "is_affine_finite",
+      "namedMethods": [
+        "abs",
+        "all",
+        "is_finite",
+        "iter"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/decompose.rs::rotation_columns_to_quat": {
+      "filePath": "crates/simbiguity-render/src/interp/decompose.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/decompose.rs::decompose_trs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "rotation_columns_to_quat",
+      "namedMethods": [
+        "max",
+        "new",
+        "normalize",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs::Node": {
+      "filePath": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-geometry/src/transform.rs::Transform",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/interp.rs::StepTransforms",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::advance_pose",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::advance_step_transform",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::apply_interpolation",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::begin_step",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::interpolated_transform",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::reset_pose",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::reset_step_transform",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::set_pose",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::set_step_transform",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::begin_step",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::interpolate",
+        "crates/simbiguity-render/src/scene.rs::Node"
+      ],
+      "name": "Node"
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs::Node::advance_pose": {
+      "filePath": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/transform.rs::Transform",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::reset_pose"
+      ],
+      "inherentMethod": true,
+      "name": "Node::advance_pose",
+      "namedMethods": [
+        "as_mut",
+        "push_pose",
+        "reset_pose"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs::Node::advance_step_transform": {
+      "filePath": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::reset_step_transform"
+      ],
+      "inherentMethod": true,
+      "name": "Node::advance_step_transform",
+      "namedMethods": [
+        "as_mut",
+        "push_mat4",
+        "reset_step_transform"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs::Node::apply_interpolation": {
+      "filePath": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::interpolate"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::interpolate"
+      ],
+      "inherentMethod": true,
+      "name": "Node::apply_interpolation",
+      "namedMethods": [
+        "interpolate"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs::Node::begin_step": {
+      "filePath": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::begin_step"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::begin_step"
+      ],
+      "inherentMethod": true,
+      "name": "Node::begin_step",
+      "namedMethods": [
+        "as_mut",
+        "begin_step"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs::Node::interpolated_transform": {
+      "filePath": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::interpolate"
+      ],
+      "inherentMethod": true,
+      "name": "Node::interpolated_transform",
+      "namedMethods": [
+        "interpolate",
+        "map_or"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs::Node::reset_pose": {
+      "filePath": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::advance_pose",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::set_pose",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::reset_node_pose"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/transform.rs::Transform",
+        "crates/simbiguity-render/src/interp.rs::StepTransforms"
+      ],
+      "inherentMethod": true,
+      "name": "Node::reset_pose",
+      "namedMethods": [
+        "from_pose",
+        "to_mat4"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs::Node::reset_step_transform": {
+      "filePath": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::advance_step_transform",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::set_step_transform",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::reset_node_transform"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/interp.rs::StepTransforms"
+      ],
+      "inherentMethod": true,
+      "name": "Node::reset_step_transform",
+      "namedMethods": [
+        "from_mat4"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs::Node::set_pose": {
+      "filePath": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::set_node_pose"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/transform.rs::Transform",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::reset_pose"
+      ],
+      "inherentMethod": true,
+      "name": "Node::set_pose",
+      "namedMethods": [
+        "as_mut",
+        "reset_pose",
+        "set_current_pose"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs::Node::set_step_transform": {
+      "filePath": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::set_node_transform"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::reset_step_transform"
+      ],
+      "inherentMethod": true,
+      "name": "Node::set_step_transform",
+      "namedMethods": [
+        "as_mut",
+        "reset_step_transform",
+        "set_current_mat4"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs::Scene": {
+      "filePath": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-geometry/src/transform.rs::Transform",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::apply_interpolation",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::begin_step",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::reset_pose",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::reset_step_transform",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::set_pose",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::set_step_transform",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::begin_step",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::interpolate",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::reset_node_pose",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::reset_node_transform",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::set_node_pose",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::set_node_transform",
+        "crates/simbiguity-render/src/scene.rs::NodeId",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "Scene"
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::begin_step": {
+      "filePath": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::begin_step",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::begin_step"
+      ],
+      "inherentMethod": true,
+      "name": "Scene::begin_step",
+      "namedMethods": [
+        "begin_step"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::interpolate": {
+      "filePath": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::apply_interpolation",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::interpolated_transform",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::apply_interpolation"
+      ],
+      "inherentMethod": true,
+      "name": "Scene::interpolate",
+      "namedMethods": [
+        "apply_interpolation"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::reset_node_pose": {
+      "filePath": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/transform.rs::Transform",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::reset_pose",
+        "crates/simbiguity-render/src/scene.rs::NodeId"
+      ],
+      "inherentMethod": true,
+      "name": "Scene::reset_node_pose",
+      "namedMethods": [
+        "reset_pose"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::reset_node_transform": {
+      "filePath": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::reset_step_transform",
+        "crates/simbiguity-render/src/scene.rs::NodeId"
+      ],
+      "inherentMethod": true,
+      "name": "Scene::reset_node_transform",
+      "namedMethods": [
+        "reset_step_transform"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::set_node_pose": {
+      "filePath": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/transform.rs::Transform",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::set_pose",
+        "crates/simbiguity-render/src/scene.rs::NodeId"
+      ],
+      "inherentMethod": true,
+      "name": "Scene::set_node_pose",
+      "namedMethods": [
+        "set_pose"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs::Scene::set_node_transform": {
+      "filePath": "crates/simbiguity-render/src/interp/scene_methods.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Scene"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/interp/scene_methods.rs::Node::set_step_transform",
+        "crates/simbiguity-render/src/scene.rs::NodeId"
+      ],
+      "inherentMethod": true,
+      "name": "Scene::set_node_transform",
+      "namedMethods": [
+        "set_step_transform"
+      ]
+    }
+  },
+  "files": {
+    "crates/simbiguity-render/src/interp/decompose.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/interp.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render/src/interp.rs",
+        "crates/simbiguity-render/src/interp.rs",
+        "crates/simbiguity-render/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/transform.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/quat.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
+    "crates/simbiguity-render/src/interp/scene_methods.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/interp.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render/src/interp.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/transform.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/quat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/interp.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs"
+      ]
+    }
+  }
+}

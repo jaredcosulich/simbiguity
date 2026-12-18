@@ -39626,6 +39626,23 @@
       "reviewVerdict": "delivered",
       "reviewEvidence": "site/js/engines/engines.test.js:248",
       "reviewReason": "The demos now load their bridges through site/js/engines/*.js, which check the bridge version. The physics module now has real World factories and a PhysicsWorld class (site/js/engines/physics.js), with its own node test (site/js/engines/physics.test.js). The old loaders loadCircuits (site/js/simbiguity.js), loadCircuit3D (site/js/simbiguity-render.js) and loadPhysics (site/demos/physics/physics.js) are removed. Tests in engines.test.js check that those loaders are gone, that no demo imports a legacy loader or calls WebAssembly.instantiate directly, and that every engine module exports the same standard set of names."
+    },
+    {
+      "id": "plan-1-cb89-finish-interpolation",
+      "text": "1. Finish \"Interpolation\"",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T12:04:31.156522571+00:00",
+      "resolvedInFeature": "Finish \"Interpolation\" from Smoothness: interpolated fixed steps, temporal anti-aliasing, frame pac…",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/scene.rs:925)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "finish-interpolation-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pac"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/scene.rs:925",
+      "reviewReason": "Added FixedClock::alpha (crates/simbiguity-core/src/clock.rs:96), per-node StepTransforms with Scene::interpolate and TRS/matrix interpolation (crates/simbiguity-render/src/scene.rs:925, crates/simbiguity-render/src/interp.rs, crates/simbiguity-render/src/interp/scene_methods.rs), and wired Smooth to interpolate persistent dynamic nodes in place via self.clock.alpha() and self.scene.interpolate (crates/simbiguity-physics-view/src/smooth.rs:384)."
     }
   ]
 }

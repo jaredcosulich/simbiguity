@@ -23,12 +23,12 @@ mod staircase;
 
 use alloc::vec::Vec;
 
-use dynamic::{place_dynamic_nodes, spawn_heavy_moment};
+use dynamic::{add_pendulum_nodes, spawn_heavy_moment, sync_step_poses, DynamicNodes};
 use staircase::{build_fine_detail, build_staircase};
 
 use simbiguity_core::{lerp, FixedClock, Seconds};
 use simbiguity_math::float::sin_cos;
-use simbiguity_math::{Mat4, Quat, Vec3};
+use simbiguity_math::{Quat, Vec3};
 use simbiguity_physics::constraints::Ground;
 use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::World;
@@ -56,7 +56,6 @@ pub const LAMPS: usize = 7;
 pub struct Smooth {
     world: World,
     clock: FixedClock,
-    alpha: f64,
     last_steps: u32,
     previous_particles: Vec<Vec3>,
     previous_bodies: Vec<(Vec3, Quat)>,
@@ -79,8 +78,9 @@ pub struct Smooth {
     pub render_scale: f64,
     drift_time: f64,
     scene: Scene,
+    #[cfg(test)]
     statics: usize,
-    prev_dynamic_transforms: Vec<Mat4>,
+    dynamic: DynamicNodes,
     meshes: Meshes,
     camera: OrbitCamera,
     frame_buf: FrameBuf,
@@ -126,7 +126,9 @@ impl Smooth {
         scene.ev100 = 8.0;
         scene.clear = [0.05, 0.055, 0.065, 1.0];
         Look::realistic().apply_to_scene(&mut scene);
+        #[cfg(test)]
         let statics = scene.nodes.len();
+        let dynamic = add_pendulum_nodes(&mut scene, &world, &meshes);
 
         let camera = OrbitCamera {
             target: Vec3::new(0.5, 1.25, 0.4),
@@ -136,12 +138,11 @@ impl Smooth {
             ..OrbitCamera::default()
         };
 
-        let mut smooth = Smooth {
+        let smooth = Smooth {
             previous_particles: positions(&world),
             previous_bodies: bodies(&world),
             world,
             clock: FixedClock::new(Seconds::from_hz(STEP_HZ)),
-            alpha: 0.0,
             last_steps: 0,
             interpolate: true,
             taa: true,
@@ -154,14 +155,14 @@ impl Smooth {
             render_scale: 1.0,
             drift_time: 0.0,
             scene,
+            #[cfg(test)]
             statics,
-            prev_dynamic_transforms: Vec::new(),
+            dynamic,
             meshes,
             camera,
             frame_buf: FrameBuf::new(),
             commands: CommandBuffer::new(),
         };
-        smooth.place_dynamic();
         Ok(smooth)
     }
 
@@ -177,9 +178,10 @@ impl Smooth {
         let dt = self.clock.step().get();
         for _ in 0..count.steps {
             self.snapshot_previous_state();
+            self.scene.begin_step();
             self.world.step(dt)?;
+            sync_step_poses(&mut self.scene, &self.world, &self.dynamic);
         }
-        self.alpha = count.alpha;
         self.last_steps = count.steps;
         if self.drift && real_dt.is_finite() && real_dt > 0.0 {
             self.drift_time += real_dt.min(0.25);
@@ -194,12 +196,17 @@ impl Smooth {
             return Ok(());
         }
         self.heavy = true;
-        spawn_heavy_moment(&mut self.world, &mut self.scene)
+        spawn_heavy_moment(
+            &mut self.world,
+            &mut self.scene,
+            &self.meshes,
+            &mut self.dynamic,
+        )
     }
 
     /// The fraction of a step the last frame was drawn at, `[0, 1)`.
     pub fn alpha(&self) -> f64 {
-        self.alpha
+        self.clock.alpha()
     }
 
     /// Steps run by the last [`Smooth::frame`].
@@ -240,7 +247,7 @@ impl Smooth {
 
     fn shown_alpha(&self) -> f64 {
         if self.interpolate {
-            self.alpha
+            self.clock.alpha()
         } else {
             1.0
         }
@@ -371,22 +378,11 @@ impl Smooth {
         }
     }
 
-    /// Replaces the moving nodes (rod, bob, books) with where they are
-    /// drawn this frame, attaching each node's previous-frame transform so
+    /// Interpolates the moving nodes (rod, bob, books) in place at the current
+    /// frame's `alpha`, updating each node's `prev_transform` so
     /// `Program::Velocity` emits exact per-pixel motion vectors for TAA.
     fn place_dynamic(&mut self) {
-        let alpha = self.shown_alpha();
-        let bob = self.bob_at(alpha);
-        place_dynamic_nodes(
-            &mut self.scene,
-            &self.world,
-            &self.meshes,
-            self.statics,
-            bob,
-            alpha,
-            &self.previous_bodies,
-            &mut self.prev_dynamic_transforms,
-        );
+        self.scene.interpolate(self.shown_alpha());
     }
 }
 
@@ -685,5 +681,34 @@ mod tests {
                 "moving dynamic node {idx} must record distinct previous transform"
             );
         }
+    }
+
+    /// `Smooth::encode` interpolates persistent dynamic scene nodes in place
+    /// via `Scene::interpolate(self.clock.alpha())` without recreating nodes,
+    /// and the bob node's scene translation matches `bob_drawn()` with
+    /// interpolation both enabled and disabled.
+    #[test]
+    fn scene_bob_node_matches_bob_drawn_without_rebuilding_nodes() {
+        let mut s = Smooth::new().unwrap();
+        let initial_nodes = s.scene().nodes.len();
+        s.frame(1.4 / STEP_HZ).unwrap();
+        assert!((s.alpha() - 0.4).abs() < 1e-6);
+
+        s.encode(128, 80);
+        assert_eq!(s.scene().nodes.len(), initial_nodes);
+        let bob_tf = s.scene().node(s.dynamic.bob).transform;
+        let bob_pos = Vec3::new(bob_tf.m[12], bob_tf.m[13], bob_tf.m[14]);
+        assert!(
+            (bob_pos - s.bob_drawn()).length() < 1e-12,
+            "interpolated bob node {bob_pos:?} != bob_drawn {:?}",
+            s.bob_drawn()
+        );
+
+        s.interpolate = false;
+        s.encode(128, 80);
+        let uninterp_tf = s.scene().node(s.dynamic.bob).transform;
+        let uninterp_pos = Vec3::new(uninterp_tf.m[12], uninterp_tf.m[13], uninterp_tf.m[14]);
+        assert!((uninterp_pos - s.bob_drawn()).length() < 1e-12);
+        assert!((uninterp_pos - s.world().particles[1].position).length() < 1e-12);
     }
 }

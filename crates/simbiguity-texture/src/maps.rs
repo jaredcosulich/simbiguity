@@ -22,8 +22,9 @@
 use alloc::vec::Vec;
 
 use crate::image::{unorm8, Image, SrgbEncoder};
-use crate::normal::{encode_normals, normals_from_height};
 use crate::{check_size, TextureError};
+
+mod derive;
 
 /// What a material is like at one texel.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -82,9 +83,41 @@ fn write_texel(
     heights.push(s.height);
 }
 
-/// Encodes normalised heights into a grayscale RGBA8 image (`0` = trough,
-/// `255` = crest; flat surfaces encode `255`) and returns `(height_img, range)`.
-fn encode_heights(heights: &[f64], size: u32) -> (Image, f64) {
+/// Converts baked heights (with known `[min_h, max_h]`) into tangent-space
+/// normals, normalised height and cavity ambient occlusion, and bundles all
+/// five maps into a [`MaterialMaps`].
+pub(crate) fn finish_maps_with_minmax(
+    albedo: Image,
+    mut metal_rough: Image,
+    heights: &[f64],
+    min_h: f64,
+    max_h: f64,
+    size: u32,
+    tile_metres: f64,
+) -> MaterialMaps {
+    let texel = tile_metres / f64::from(size);
+    let (normal, height, ao, height_range) =
+        derive::derive_height_maps(heights, min_h, max_h, size, texel, &mut metal_rough);
+    MaterialMaps {
+        albedo,
+        metal_rough,
+        normal,
+        height,
+        ao,
+        tile_metres,
+        height_range,
+    }
+}
+
+/// Converts baked heights into tangent-space normals, normalised height and
+/// cavity ambient occlusion, and bundles all five maps into a [`MaterialMaps`].
+pub(crate) fn finish_maps(
+    albedo: Image,
+    metal_rough: Image,
+    heights: &[f64],
+    size: u32,
+    tile_metres: f64,
+) -> MaterialMaps {
     let mut min_h = f64::INFINITY;
     let mut max_h = f64::NEG_INFINITY;
     for &h in heights {
@@ -95,137 +128,15 @@ fn encode_heights(heights: &[f64], size: u32) -> (Image, f64) {
             max_h = h;
         }
     }
-    let range = if min_h.is_finite() && max_h.is_finite() {
-        (max_h - min_h).max(0.0)
-    } else {
-        0.0
-    };
-    let mut img = Image::new(size, size);
-    if range <= 1e-12 {
-        img.pixels.fill(255);
-        return (img, 0.0);
-    }
-    let inv_range = 1.0 / range;
-    for (&h, p) in heights.iter().zip(img.pixels.chunks_exact_mut(4)) {
-        let b = unorm8((h - min_h) * inv_range);
-        p[0] = b;
-        p[1] = b;
-        p[2] = b;
-        p[3] = 255;
-    }
-    (img, range)
-}
-
-/// Computes cavity ambient occlusion from a wrapped height field and writes
-/// the same occlusion byte into `metal_rough`'s red channel (glTF ORM).
-///
-/// Texels sitting below their local neighbourhood average are darkened in
-/// proportion to the local cavity slope `dip / texel`; flat surfaces receive
-/// `1.0` (`255`).
-fn encode_ao(
-    heights: &[f64],
-    size: u32,
-    texel: f64,
-    height_range: f64,
-    metal_rough: &mut Image,
-) -> Image {
-    let n = size as usize;
-    let mut ao = Image::new(size, size);
-    if height_range <= 1e-12 || texel <= 1e-12 {
-        ao.pixels.fill(255);
-        for p in metal_rough.pixels.chunks_exact_mut(4) {
-            p[0] = 255;
-        }
-        return ao;
-    }
-    let scale = 3.0 / texel;
-    let r2 = 2usize.min(n.saturating_sub(1));
-    let eval = |h0: f64, near_sum: f64, wide_sum: f64| -> u8 {
-        let near = 0.25 * near_sum;
-        let wide = 0.25 * wide_sum;
-        let dip = (0.55 * (near - h0) + 0.45 * (wide - h0)).max(0.0);
-        let occ = (1.0 / (1.0 + dip * scale)).clamp(0.15, 1.0);
-        unorm8(occ)
-    };
-    for y in 0..n {
-        let row = &heights[y * n..(y + 1) * n];
-        let row_m1 = &heights[((y + n - 1) % n) * n..(((y + n - 1) % n) + 1) * n];
-        let row_p1 = &heights[((y + 1) % n) * n..(((y + 1) % n) + 1) * n];
-        let row_m2 = &heights[((y + n - r2) % n) * n..(((y + n - r2) % n) + 1) * n];
-        let row_p2 = &heights[((y + r2) % n) * n..(((y + r2) % n) + 1) * n];
-        let ao_row = &mut ao.pixels[y * n * 4..(y + 1) * n * 4];
-        let mr_row = &mut metal_rough.pixels[y * n * 4..(y + 1) * n * 4];
-
-        let write_ao =
-            |ao_row: &mut [u8], mr_row: &mut [u8], x: usize, near_sum: f64, wide_sum: f64| {
-                let b = eval(row[x], near_sum, wide_sum);
-                let o = x * 4;
-                ao_row[o] = b;
-                ao_row[o + 1] = b;
-                ao_row[o + 2] = b;
-                ao_row[o + 3] = 255;
-                mr_row[o] = b;
-            };
-        let write_wrapped = |ao_row: &mut [u8], mr_row: &mut [u8], x: usize| {
-            let xm1 = (x + n - 1) % n;
-            let xp1 = (x + 1) % n;
-            let xm2 = (x + n - r2) % n;
-            let xp2 = (x + r2) % n;
-            write_ao(
-                ao_row,
-                mr_row,
-                x,
-                row[xm1] + row[xp1] + row_m1[x] + row_p1[x],
-                row[xm2] + row[xp2] + row_m2[x] + row_p2[x],
-            );
-        };
-
-        if n >= 5 {
-            // Fast interior path with zero modulo divisions.
-            for x in 2..n - 2 {
-                write_ao(
-                    ao_row,
-                    mr_row,
-                    x,
-                    row[x - 1] + row[x + 1] + row_m1[x] + row_p1[x],
-                    row[x - 2] + row[x + 2] + row_m2[x] + row_p2[x],
-                );
-            }
-            for x in [0, 1, n - 2, n - 1] {
-                write_wrapped(ao_row, mr_row, x);
-            }
-        } else {
-            for x in 0..n {
-                write_wrapped(ao_row, mr_row, x);
-            }
-        }
-    }
-    ao
-}
-
-/// Converts baked heights into tangent-space normals, normalised height and
-/// cavity ambient occlusion, and bundles all five maps into a [`MaterialMaps`].
-fn finish_maps(
-    albedo: Image,
-    mut metal_rough: Image,
-    heights: &[f64],
-    size: u32,
-    tile_metres: f64,
-) -> MaterialMaps {
-    let inv = 1.0 / f64::from(size);
-    let texel = tile_metres * inv;
-    let normals = normals_from_height(heights, size, size, texel);
-    let (height, height_range) = encode_heights(heights, size);
-    let ao = encode_ao(heights, size, texel, height_range, &mut metal_rough);
-    MaterialMaps {
+    finish_maps_with_minmax(
         albedo,
         metal_rough,
-        normal: encode_normals(&normals, size, size),
-        height,
-        ao,
+        heights,
+        min_h,
+        max_h,
+        size,
         tile_metres,
-        height_range,
-    }
+    )
 }
 
 /// Non-generic core baking only the sRGB albedo [`Image`], skipping normal,
@@ -293,7 +204,7 @@ fn bake_dyn(
 impl MaterialMaps {
     /// Evaluates `f(u, v)` at every texel centre of a `size × size` tile
     /// covering `tile_metres × tile_metres` of surface, then packs the maps.
-    /// Normals come from the heights by [`normals_from_height`].
+    /// Normals come from the heights by [`crate::normal::normals_from_height`].
     pub fn bake(
         size: u32,
         tile_metres: f64,

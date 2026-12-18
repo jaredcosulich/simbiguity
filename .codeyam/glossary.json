@@ -7793,6 +7793,16 @@
     "testFile": "crates/simbiguity-groundwater-wasm/src/tests.rs"
   },
   {
+    "description": "Bakes a size x size Carrara marble tile using shared row-precomputed F64x2 noise kernels and fused height-map derivation, bit-identical to marble_sample.",
+    "filePath": "crates/simbiguity-texture/src/stone.rs",
+    "name": "bake_marble_fast",
+    "tags": [
+      "textures",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stone.rs"
+  },
+  {
     "description": "Bakes multi-harmonic tropical ocean waves, slope normals, whitecap foam, and wind-driven roughness into the ocean atlas.",
     "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
     "name": "bake_ocean_textures",
@@ -8077,6 +8087,17 @@
     "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
     "name": "bake_with_height",
     "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
+    "description": "Bakes a size x size procedural wood tile using row-precomputed F64x2 noise plans and fused height-map derivation, bit-identical to wood_scalar.",
+    "filePath": "crates/simbiguity-texture/src/wood_fast.rs",
+    "name": "bake_wood",
+    "tags": [
+      "textures",
+      "simd",
+      "wood"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood_fast.rs"
   },
   {
     "description": "Bakes a weathered wooden paddock fence albedo texture in sRGB RGBA8.",
@@ -27214,6 +27235,26 @@
     "testFile": "site/integration/browser-bench.test.js"
   },
   {
+    "description": "Computes Sobel tangent-space normals, normalised height map and cavity AO (mirrored into metal_rough.r) in one L1-hot row pass over a tile height field.",
+    "filePath": "crates/simbiguity-texture/src/maps/derive.rs",
+    "name": "derive_height_maps",
+    "tags": [
+      "textures",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-texture/src/maps/derive.rs"
+  },
+  {
+    "description": "Vectorised F64x2 interior scanline pass deriving Sobel normals, normalised height and two-ring cavity AO two texels at a time.",
+    "filePath": "crates/simbiguity-texture/src/maps/derive.rs",
+    "name": "derive_row_interior_simd",
+    "tags": [
+      "textures",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-texture/src/maps/derive.rs"
+  },
+  {
     "description": "Derives the linear sRGB to scotopic luminance weights from V′(λ), scaled by 1700/683; SCOTOPIC_RGB is this rounded.",
     "filePath": "crates/simbiguity-render/src/vision.rs",
     "name": "derive_scotopic_rgb",
@@ -27222,6 +27263,15 @@
       "night-vision"
     ],
     "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
+    "description": "Computes wrapped-border Sobel normal, normalised height and two-ring cavity AO for one texel and writes all four output maps.",
+    "filePath": "crates/simbiguity-texture/src/maps/derive.rs",
+    "name": "derive_texel_wrapped",
+    "tags": [
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-texture/src/maps/derive.rs"
   },
   {
     "description": "Plain-English regime label for the Jansen–Rit cortical column.",
@@ -31394,12 +31444,6 @@
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
-    "description": "Computes cavity ambient occlusion from a wrapped height field and writes the same occlusion byte into `metal_rough`'s red channel (glTF ORM). Texels sitting below their local neighbourhood average are darkened in proportion to the local cavity slope `dip / texel`; flat surfaces receive `1.0` (`255`).",
-    "filePath": "crates/simbiguity-texture/src/maps.rs",
-    "name": "encode_ao",
-    "testFile": "crates/simbiguity-texture/src/maps.rs"
-  },
-  {
     "description": "Serializes a single TraceScene rectangular or disk area light into its GPU uniform record.",
     "filePath": "xtask/src/webgpu_pack_lights.rs",
     "name": "encode_area_light",
@@ -31571,12 +31615,6 @@
       "locomotion"
     ],
     "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
-  },
-  {
-    "description": "Encodes normalised heights into a grayscale RGBA8 image (`0` = trough, `255` = crest; flat surfaces encode `255`) and returns `(height_img, range)`.",
-    "filePath": "crates/simbiguity-texture/src/maps.rs",
-    "name": "encode_heights",
-    "testFile": "crates/simbiguity-texture/src/maps.rs"
   },
   {
     "description": "Encodes Hemisphere::Left or Hemisphere::Right into the perception WASM ABI f64 code.",
@@ -32632,6 +32670,27 @@
     "testFile": "crates/simbiguity-avalanche/src/sim.rs"
   },
   {
+    "description": "Evaluates a 2-octave row-aligned gradient fBm scanline with configurable gain using precomputed XPlan column tables.",
+    "filePath": "crates/simbiguity-texture/src/wood_fast/noise_rows.rs",
+    "name": "eval_fbm2_row",
+    "tags": [
+      "textures",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stone.rs"
+  },
+  {
+    "description": "Evaluates a 3-octave gain-0.5 row-aligned gradient fBm scanline using precomputed XPlan column tables.",
+    "filePath": "crates/simbiguity-texture/src/wood_fast/noise_rows.rs",
+    "name": "eval_fbm3_row",
+    "tags": [
+      "textures",
+      "simd",
+      "wood"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood_fast/noise_rows.rs"
+  },
+  {
     "description": "Evaluates the 10 Hz alpha + 50 Hz mains hum + white noise filter pipeline and Welch PSDs into a flat f64 buffer for the signals WASM bridge.",
     "filePath": "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs",
     "name": "eval_filter",
@@ -32660,6 +32719,17 @@
       "shader-parity"
     ],
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
+  },
+  {
+    "description": "Accumulates one row-aligned gradient noise octave into a scanline buffer by hoisting per-cell gradient lookups across contiguous XPlan runs.",
+    "filePath": "crates/simbiguity-texture/src/wood_fast/noise_rows.rs",
+    "name": "eval_gradient_octave_row",
+    "tags": [
+      "textures",
+      "simd",
+      "wood"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood_fast/noise_rows.rs"
   },
   {
     "description": "Evaluates gtao.frag horizon-based ambient occlusion at a pixel center using screen_gi::gtao_slice.",
@@ -32840,6 +32910,39 @@
       "shader-parity"
     ],
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
+  },
+  {
+    "description": "Evaluates one scanline of tileable value noise using precomputed XPlan contiguous lattice runs and F64x2 bilinear interpolation.",
+    "filePath": "crates/simbiguity-texture/src/wood_fast/noise_rows.rs",
+    "name": "eval_value_row",
+    "tags": [
+      "textures",
+      "simd",
+      "wood"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood_fast/noise_rows.rs"
+  },
+  {
+    "description": "Accumulates one warped gradient noise octave across an even-padded scanline using precomputed packed CellGrads tables.",
+    "filePath": "crates/simbiguity-texture/src/wood_fast/warped_rows.rs",
+    "name": "eval_warped_octave_row",
+    "tags": [
+      "textures",
+      "simd",
+      "wood"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood_fast/warped_rows.rs"
+  },
+  {
+    "description": "Evaluates the 3-octave domain-warped wood ring bend field across one even-padded scanline, matching Noise::warped bit-for-bit.",
+    "filePath": "crates/simbiguity-texture/src/wood_fast/warped_rows.rs",
+    "name": "eval_warped_row",
+    "tags": [
+      "textures",
+      "simd",
+      "wood"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood_fast/warped_rows.rs"
   },
   {
     "description": "Evaluates the weather demo directional sky radiance combining atmospheric gradient, sun disc, cloud deck lighting, and ground bounce.",
@@ -33053,6 +33156,12 @@
       "3d-rendering",
       "surface-weather"
     ],
+    "testFile": "crates/simbiguity-render/src/surface_weather/tests.rs"
+  },
+  {
+    "description": "Evaluates core surface weather adjustments (dust/grime, wetness, standing puddles, and snow) without puddle raindrop ripple normal perturbation.",
+    "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
+    "name": "evaluate_surface_weather_core",
     "testFile": "crates/simbiguity-render/src/surface_weather/tests.rs"
   },
   {
@@ -35066,6 +35175,27 @@
     "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
+    "description": "Builds two doubling-frequency horizontal XPlan column tables for a 2-octave row-aligned fBm field.",
+    "filePath": "crates/simbiguity-texture/src/wood_fast/noise_rows.rs",
+    "name": "fbm2_plans",
+    "tags": [
+      "textures",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stone.rs"
+  },
+  {
+    "description": "Builds three doubling-frequency horizontal XPlan column tables for a 3-octave row-aligned fBm field.",
+    "filePath": "crates/simbiguity-texture/src/wood_fast/noise_rows.rs",
+    "name": "fbm3_plans",
+    "tags": [
+      "textures",
+      "simd",
+      "wood"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood_fast/noise_rows.rs"
+  },
+  {
     "description": "Evaluates deterministic multi-octave 2D fractional Brownian motion value noise in 0..=1.",
     "filePath": "crates/simbiguity-terrain/src/noise.rs",
     "name": "fbm_2d",
@@ -35361,6 +35491,17 @@
     "testFile": "crates/simbiguity-wildfire/src/step.rs"
   },
   {
+    "description": "Precomputes packed four-corner unit gradient vectors for every lattice cell of a periodic px x py grid.",
+    "filePath": "crates/simbiguity-texture/src/wood_fast/warped_rows.rs",
+    "name": "fill_cell_grads",
+    "tags": [
+      "textures",
+      "simd",
+      "wood"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood_fast/warped_rows.rs"
+  },
+  {
     "description": "Evaluates one branch-free grid row of winds, pressure, rain rate, and spiral cloud coverage for rotating cyclones.",
     "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
     "name": "fill_coriolis_row",
@@ -35397,6 +35538,15 @@
       "performance"
     ],
     "testFile": "crates/simbiguity-fluids/src/flip/extrapolate.rs"
+  },
+  {
+    "description": "Fills constant lavender normals (128, 128, 255, 255) and unoccluded 255 height, AO and metal_rough.r maps when a height field is flat or zero-scale.",
+    "filePath": "crates/simbiguity-texture/src/maps/derive.rs",
+    "name": "fill_flat_maps",
+    "tags": [
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-texture/src/maps/derive.rs"
   },
   {
     "description": "How full each cell is, 0 to 1, by counting the particles inside it; the count does not depend on where in the cell they sit, which keeps still water still.",
@@ -37096,6 +37246,16 @@
     "testFile": "crates/simbiguity-texture/src/maps.rs"
   },
   {
+    "description": "Derives tangent-space normals, normalised height and cavity AO from a height field with precomputed [min_h, max_h] bounds and bundles all five maps into MaterialMaps.",
+    "filePath": "crates/simbiguity-texture/src/maps.rs",
+    "name": "finish_maps_with_minmax",
+    "tags": [
+      "textures",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-texture/src/maps.rs"
+  },
+  {
     "description": "Translates a Result<(), RhythmsError> into a C-ABI status code, recording the error string on failure.",
     "filePath": "crates/simbiguity-fireflies-wasm/src/lib.rs",
     "name": "finish_result",
@@ -38418,6 +38578,17 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Computes exact F64x2 floor for finite |x| < 2^50 using the 1.5*2^52 SSE2 bias trick when SSE4.1 is unavailable and hardware floor otherwise.",
+    "filePath": "crates/simbiguity-texture/src/wood_fast/warped_rows.rs",
+    "name": "floor_bounded_x2",
+    "tags": [
+      "textures",
+      "simd",
+      "wood"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood_fast/warped_rows.rs"
   },
   {
     "description": "A floor's screen colour from the catalog's linear albedo, gamma-encoded.",
@@ -55957,12 +56128,6 @@
     "testFile": "crates/simbiguity-texture/src/stone.rs"
   },
   {
-    "description": "Evaluates two adjacent texels of Carrara marble tiles along row `v`, bit-identical to [`marble_sample`].",
-    "filePath": "crates/simbiguity-texture/src/stone.rs",
-    "name": "marble_sample_x2",
-    "testFile": "crates/simbiguity-texture/src/stone.rs"
-  },
-  {
     "description": "Measured Jensen et al. (2001) Carrara marble subsurface material.",
     "filePath": "crates/simbiguity-render-wasm/src/sss_scenes.rs",
     "name": "marble_sss",
@@ -61085,6 +61250,16 @@
     "testFile": "crates/simbiguity-rhythms-wasm/src/cortex.rs"
   },
   {
+    "description": "Packs one texel's derived Sobel normal, normalised height byte and cavity AO byte into the normal, height, ao and metal_rough.r scanline buffers.",
+    "filePath": "crates/simbiguity-texture/src/maps/derive.rs",
+    "name": "pack_derived_texel",
+    "tags": [
+      "textures",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-texture/src/maps/derive.rs"
+  },
+  {
     "description": "Packs the energy-conserving multi-scattering ESS lookup table for the WebGPU path tracer.",
     "filePath": "xtask/src/webgpu_pack_lights.rs",
     "name": "pack_ess_lut",
@@ -65942,16 +66117,6 @@
       "new-engine"
     ],
     "testFile": "xtask/src/new_engine_tests.rs"
-  },
-  {
-    "description": "Adds a scaled and translated cuboid mesh node with the given material to the wet street scene.",
-    "filePath": "crates/simbiguity-render-wasm/src/wet_street_scene.rs",
-    "name": "place",
-    "tags": [
-      "materials-demo",
-      "3d-rendering"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/wet_street_scene.rs"
   },
   {
     "description": "The shareable link hash for a place: its pose and the walk it replays.",
@@ -83559,6 +83724,17 @@
     "testFile": "site/demos/neurons/chart-primitives.test.js"
   },
   {
+    "description": "Divides every pair of samples in an even-padded f64 row buffer by a normalisation constant using F64x2.",
+    "filePath": "crates/simbiguity-texture/src/wood_fast/noise_rows.rs",
+    "name": "scale_div_row",
+    "tags": [
+      "textures",
+      "simd",
+      "wood"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood_fast/noise_rows.rs"
+  },
+  {
     "description": "Scales an f32 slice in place by a constant factor using four-wide F32x4 SIMD lanes.",
     "filePath": "crates/simbiguity-math/src/fft/f32_kernel.rs",
     "name": "scale_f32_simd",
@@ -85642,6 +85818,16 @@
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
+    "description": "Shades one scanline of Carrara marble texels from pre-evaluated warp and fine noise rows into albedo, metal_rough and height buffers, bit-identical to marble_sample.",
+    "filePath": "crates/simbiguity-texture/src/stone.rs",
+    "name": "shade_marble_row",
+    "tags": [
+      "textures",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stone.rs"
+  },
+  {
     "description": "Computes the RGB colour of one pixel in the pool view, handling solid walls, narrow-band debug shading, normal depth-tinted water, and tap pipes.",
     "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
     "name": "shade_pool_pixel",
@@ -85662,6 +85848,28 @@
     "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
     "name": "shade_water_texel",
     "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Shades pairs of wood texels from pre-evaluated bend, streak and pore scanlines into RGBA8 albedo, ORM metal_rough and f64 height buffers while tracking row min/max height.",
+    "filePath": "crates/simbiguity-texture/src/wood_fast.rs",
+    "name": "shade_wood_pairs",
+    "tags": [
+      "textures",
+      "simd",
+      "wood"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood_fast.rs"
+  },
+  {
+    "description": "Shades and packs one full row of wood texels including any trailing odd column via shade_wood_pairs.",
+    "filePath": "crates/simbiguity-texture/src/wood_fast.rs",
+    "name": "shade_wood_row",
+    "tags": [
+      "textures",
+      "simd",
+      "wood"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood_fast.rs"
   },
   {
     "description": "Computes the mean cloud-shaded ground fraction across a patch centred at the origin to verify coverage-to-shadow calibration.",
@@ -87416,14 +87624,15 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
-    "description": "Evaluates Hermite smoothstep across two SIMD f64 lanes (F64x2) for vectorised marble baking.",
-    "filePath": "crates/simbiguity-texture/src/stone.rs",
-    "name": "smoothstep_x2",
+    "description": "Evaluates a two-lane F64x2 Hermite smoothstep using a pre-subtracted edge span (e1 - e0) hoisted out of the wood shading loop.",
+    "filePath": "crates/simbiguity-texture/src/wood_fast.rs",
+    "name": "smoothstep_span_x2",
     "tags": [
       "textures",
-      "simd"
+      "simd",
+      "wood"
     ],
-    "testFile": "crates/simbiguity-texture/src/stone.rs"
+    "testFile": "crates/simbiguity-texture/src/wood_fast.rs"
   },
   {
     "description": "Two-lane F64x2 smoothstep interpolation matching scalar smoothstep bit for bit",
@@ -99297,6 +99506,16 @@
     "testFile": "crates/simbiguity-evolution-wasm/src/tests.rs"
   },
   {
+    "description": "Transforms warp displacement scanlines (wu, wv) in place into domain-warped coordinates (u + strength * wu, v + strength * wv).",
+    "filePath": "crates/simbiguity-texture/src/wood_fast/warped_rows.rs",
+    "name": "warp_coords_row",
+    "tags": [
+      "textures",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood_fast/warped_rows.rs"
+  },
+  {
     "description": "Wraps a WebAssembly section payload with its section ID and ULEB128 byte length.",
     "filePath": "scripts/browser-bench/reference-wasm.js",
     "name": "wasmSection",
@@ -104234,6 +104453,17 @@
       "vicsek"
     ],
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
+    "description": "Wraps a signed lattice row index modulo py with a single-adjustment fast path and Euclidean remainder fallback.",
+    "filePath": "crates/simbiguity-texture/src/wood_fast/warped_rows.rs",
+    "name": "wrap_py",
+    "tags": [
+      "textures",
+      "simd",
+      "wood"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood_fast/warped_rows.rs"
   },
   {
     "description": "Wraps an angle in radians into `(-π, π]`.",

@@ -55,6 +55,8 @@ pub mod stone;
 pub mod wallpaper;
 pub mod weathering;
 pub mod wood;
+#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+mod wood_fast;
 mod wood_rings;
 
 pub use calibrated::{CalibratedMaterial, Citation};

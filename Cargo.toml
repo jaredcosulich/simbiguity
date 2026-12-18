@@ -279,6 +279,12 @@ opt-level = 3
 [profile.dev.package.simbiguity-quakes-wasm]
 opt-level = 3
 
+# Procedural texture baking evaluates 512x512 multi-octave noise tiles within a
+# 30 ms budget; optimise simbiguity-texture in dev/test builds (release WASM
+# keeps workspace "z").
+[profile.dev.package.simbiguity-texture]
+opt-level = 3
+
 # Hot WASM cdylib bridges compiled at `opt-level = 3` with `strip = true`.
 #
 # Under Fat LTO (`scripts/build-site.sh` invokes `cargo rustc --lib --crate-type cdylib`),

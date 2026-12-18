@@ -25,10 +25,11 @@ use crate::weather_scene::{
     daylight_through, drops, gustiness, gusts, outdoors, room_wind, Outdoors, WeatherRoom,
     WeatherSettings, CLOTH_DT,
 };
-use crate::weather_sky::build_weather_sky_ibl;
 pub use crate::weather_sky::{
-    cloud_layer_from_weather, cloud_type_for_weather, outdoor_ev100, CLEAR_SKY_THRESHOLD,
+    build_weather_sky_ibl, cloud_layer_from_weather, cloud_type_for_weather, outdoor_ev100,
+    CLEAR_SKY_THRESHOLD,
 };
+use crate::weather_sky_ibl::sky_ibl_cache_key;
 #[cfg(test)]
 use simbiguity_render::clouds::CloudType;
 
@@ -132,6 +133,7 @@ pub struct WeatherView {
     cloud_frame: u32,
     ibl_version: u64,
     pending: f64,
+    sky_ibl_key: u64,
     buf: FrameBuf,
     out: CommandBuffer,
 }
@@ -159,8 +161,9 @@ impl WeatherView {
             gusts: gusts(settings.seed),
             time_s: 0.0,
             cloud_frame: 0,
-            ibl_version: 1,
+            ibl_version: 0,
             pending: 0.0,
+            sky_ibl_key: 0,
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
         };
@@ -239,6 +242,7 @@ impl WeatherView {
         self.cloud_layer = layer;
 
         let outdoor = self.view_mode != WeatherViewMode::Room;
+        self.refresh_sky_ibl(&layer, outdoor);
         for &id in &self.room.landscape_nodes {
             self.room.scene.node_mut(id).visible = outdoor;
         }
@@ -269,8 +273,7 @@ impl WeatherView {
             self.room.scene.shadows.clear();
             let outdoor_ev = outdoor_ev100(self.outdoors.outdoor_lux);
             self.room.scene.ev100 = outdoor_ev;
-            self.ibl_version = self.ibl_version.wrapping_add(1).max(1);
-            self.room.scene.sky_ibl = Some(build_weather_sky_ibl(&layer, self.ibl_version));
+            self.refresh_sky_ibl(&layer, true);
             if layer.is_active() {
                 self.room.scene.clouds = Some(layer);
                 self.room.scene.clear = [0.0, 0.0, 0.0, 0.0];
@@ -287,8 +290,8 @@ impl WeatherView {
                 ];
             }
         } else {
-            self.room.scene.sky_ibl = None;
             self.room.show(&self.outdoors);
+            self.refresh_sky_ibl(&layer, false);
             if layer.is_active() {
                 if let Some(id) = self.room.sky_node {
                     self.room.scene.node_mut(id).visible = false;
@@ -300,6 +303,25 @@ impl WeatherView {
                 }
                 self.room.scene.clouds = None;
             }
+        }
+    }
+
+    /// Rebuilds the 256×256 prefiltered sky IBL (including sun and active
+    /// clouds) whenever the sun or weather state changes.
+    fn refresh_sky_ibl(&mut self, layer: &CloudLayer, outdoor: bool) {
+        let key = sky_ibl_cache_key(&self.settings, layer);
+        if self.sky_ibl_key != key || self.room.scene.sky_ibl.is_none() {
+            self.sky_ibl_key = key;
+            self.ibl_version = self.ibl_version.wrapping_add(1).max(1);
+            self.room.scene.sky_ibl = Some(crate::weather_sky_ibl::build_weather_sky_ibl(
+                layer,
+                &self.cloud_volume,
+                outdoor,
+                self.ibl_version,
+            ));
+            self.buf.sky_ibl_sent = None;
+        } else if let Some(ibl) = self.room.scene.sky_ibl.as_mut() {
+            ibl.outdoor = outdoor;
         }
     }
 
@@ -986,7 +1008,7 @@ mod tests {
         noon.sun_direction = Vec3::new(0.2, 0.85, 0.48).normalize().unwrap();
         noon.sky_color = [0.14, 0.38, 0.94];
         noon.sky_nits = 4200.0;
-        let ibl_noon = build_weather_sky_ibl(&noon, 7);
+        let ibl_noon = crate::weather_sky::build_weather_sky_ibl(&noon, 7);
         assert_eq!(ibl_noon.version, 7);
         let up_noon = ibl_noon.sh.irradiance(Vec3::Y);
         let down_noon = ibl_noon.sh.irradiance(-Vec3::Y);
@@ -1002,7 +1024,7 @@ mod tests {
         let mut sunset = noon;
         sunset.sun_direction = Vec3::new(0.99, 0.04, 0.0).normalize().unwrap();
         sunset.sun_color = [1.0, 0.42, 0.14];
-        let ibl_sunset = build_weather_sky_ibl(&sunset, 8);
+        let ibl_sunset = crate::weather_sky::build_weather_sky_ibl(&sunset, 8);
         let horiz_sunset = ibl_sunset.sh.irradiance(Vec3::X);
         assert!(
             horiz_sunset[0] > horiz_sunset[2],
@@ -1011,7 +1033,7 @@ mod tests {
 
         let mut overcast = noon;
         overcast.cover = 1.0;
-        let ibl_ov = build_weather_sky_ibl(&overcast, 9);
+        let ibl_ov = crate::weather_sky::build_weather_sky_ibl(&overcast, 9);
         let up_ov = ibl_ov.sh.irradiance(Vec3::Y);
         let ov_ratio = up_ov[0] / up_ov[2].max(1e-6);
         let noon_ratio = up_noon[0] / up_noon[2].max(1e-6);

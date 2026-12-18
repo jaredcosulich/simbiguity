@@ -10,6 +10,7 @@ import { createPhotoController } from "./photo-controller.js";
 import {
   hashWithPhoto,
   metalIndex,
+  orbitPoseFromHash,
   parseDemoHash,
   scenePresetId,
 } from "./state.js";
@@ -51,6 +52,10 @@ function applySceneState(view, photoState, glassState, metalFilmState) {
   }
   if (photoState.scene === "temper") {
     view.setMetalFilm(metalIndex(metalFilmState.metal), metalFilmState.film);
+  }
+  const pose = orbitPoseFromHash(location.hash);
+  if (pose.yaw !== 0 || pose.pitch !== 0) {
+    view.orbit(pose.yaw, pose.pitch);
   }
 }
 

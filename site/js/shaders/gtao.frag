@@ -55,7 +55,7 @@ void main() {
   float depth = textureLod(u_src2, uv, 0.0).r;
   float radius = u_gi.y;
   if (depth >= 1.0 || radius <= 0.0) {
-    o_color = vec4(1.0);
+    o_color = vec4(1.0, 0.0, 0.0, 0.0);
     return;
   }
   vec3 p = world_at(uv);
@@ -73,13 +73,14 @@ void main() {
   vec4 cr = u_viewProj * vec4(p + right * radius, 1.0);
   float pixels = min(length((cr.xy / cr.w - ndc.xy) * 0.5 / u_pass.zw), 96.0);
   if (pixels < 1.0) {
-    o_color = vec4(1.0);
+    o_color = vec4(1.0, n.x, n.y, n.z);
     return;
   }
 
   // A per-pixel turn, so neighbours sample between each other's slices.
   float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   float visible = 0.0;
+  vec3 bent = vec3(0.0);
   for (int s = 0; s < SLICES; s++) {
     float phi = (float(s) + noise) * PI / float(SLICES);
     vec2 dir = vec2(cos(phi), sin(phi));
@@ -108,6 +109,12 @@ void main() {
     float h1 = -acos(clamp(cos1, -1.0, 1.0));
     float h2 = acos(clamp(cos2, -1.0, 1.0));
     visible += nlen * slice(h1, h2, nangle);
+    float ch1 = nangle + max(h1 - nangle, -0.5 * PI);
+    float ch2 = nangle + min(h2 - nangle, 0.5 * PI);
+    float bAngle = 0.5 * (ch1 + ch2);
+    bent += nlen * (sin(bAngle) * side + cos(bAngle) * v);
   }
-  o_color = vec4(vec3(clamp(visible / float(SLICES), 0.0, 1.0)), 1.0);
+  float ao = clamp(visible / float(SLICES), 0.0, 1.0);
+  vec3 bn = dot(bent, bent) > 1e-8 ? normalize(bent) : n;
+  o_color = vec4(ao, bn.x, bn.y, bn.z);
 }

@@ -54,6 +54,8 @@ export function buildGroup1BindGroup(exec, programId, passSpec = null) {
       safe(s.essLutView, n.whiteLin.view),
       safe(s.fresnelLutView, n.whiteLin.view),
       exec.probes.view,
+      exec.skyIbl ? exec.skyIbl.view : n.zeroFloat2d.view,
+      exec.reflProbes ? exec.reflProbes.view : n.zeroFloat2d.view,
     ];
   } else if (family === "pass") {
     views = [
@@ -66,6 +68,7 @@ export function buildGroup1BindGroup(exec, programId, passSpec = null) {
       exec.bakedAtlas.view,
       exec.skyIbl ? exec.skyIbl.view : n.zeroFloat2d.view,
       exec.gradingLut ? exec.gradingLut.view : n.identityLut3d.view,
+      exec.reflProbes ? exec.reflProbes.view : n.zeroFloat2d.view,
     ];
   } else if (family === "air") {
     views = [

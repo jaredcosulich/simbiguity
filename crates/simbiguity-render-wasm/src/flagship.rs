@@ -33,8 +33,8 @@ use simbiguity_render::{
 };
 
 use crate::flagship_scene::{
-    build_flagship_room, build_flagship_room_for_bake, build_showcase, FlagshipPreset,
-    FlagshipRoom, FlagshipViewMode, DEFAULT_SEED,
+    build_flagship_reflections, build_flagship_room, build_flagship_room_for_bake, build_showcase,
+    FlagshipPreset, FlagshipRoom, FlagshipViewMode, DEFAULT_SEED,
 };
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
@@ -100,10 +100,12 @@ impl FlagshipView {
         let room = match mode {
             FlagshipViewMode::Room if prebake_probes => build_flagship_room(preset, seed),
             FlagshipViewMode::Room => build_flagship_room_for_bake(preset, seed),
+            FlagshipViewMode::Reflections => build_flagship_reflections(preset, seed),
             other => build_showcase(other, seed),
         };
         let (foot, yaw, pitch) = match mode {
             FlagshipViewMode::Room => (ROOM_START_FOOT, ROOM_START_YAW, ROOM_START_PITCH),
+            FlagshipViewMode::Reflections => (Vec3::new(0.28, 0.0, 0.42), -1.06, -0.58),
             FlagshipViewMode::OpenProps => (Vec3::new(0.05, 0.0, 1.45), 0.0, -0.22),
             FlagshipViewMode::StudioSeeds => (Vec3::new(0.0, 0.0, 2.35), 0.0, -0.20),
             FlagshipViewMode::Seeds => (SEEDS_START_FOOT, SEEDS_START_YAW, SEEDS_START_PITCH),
@@ -159,13 +161,18 @@ impl FlagshipView {
     /// switching presets does not hitch), or rebuilds the room when leaving a
     /// showcase mode.
     pub fn set_preset(&mut self, preset: FlagshipPreset) {
-        if self.room.preset == preset && self.room.mode == FlagshipViewMode::Room {
+        let is_room_like = matches!(
+            self.room.mode,
+            FlagshipViewMode::Room | FlagshipViewMode::Reflections
+        );
+        if self.room.preset == preset && is_room_like {
             return;
         }
         let prev_auto_exposure = self.look.auto_exposure;
-        if self.room.mode == FlagshipViewMode::Room {
+        if is_room_like {
             self.room.apply_preset(preset);
             self.buf.probes_sent = None;
+            self.buf.refl_probes_sent = None;
             self.buf.sky_ibl_sent = None;
         } else {
             let seed = self.room.seed;
@@ -215,6 +222,9 @@ impl FlagshipView {
             let _ = self.player.step(&input, &self.room.colliders, clamped_dt);
             self.camera.position = self.player.eye();
             self.room.step_cloth(clamped_dt);
+            if self.room.refl_dirty_faces > 0 {
+                self.room.step_reflection_probe();
+            }
             self.look
                 .step_exposure(&mut self.room.scene, self.camera.position, clamped_dt);
         }

@@ -336,6 +336,8 @@ export function renderPbrParityInPage({
     u_normalMap: 2,
     u_shadowMaps: 3,
     u_bakedAtlas: 4,
+    u_skyIbl: 5,
+    u_reflProbes: 6,
     u_shadowCube0: 7,
     u_shadowCube1: 8,
     u_shadowCube2: 9,
@@ -389,6 +391,8 @@ export function renderPbrParityInPage({
     bindTex(0, cfg.albedoTex || whiteTex);
     bindTex(1, whiteTex);
     bindTex(2, cfg.normalTex || flatNormalTex);
+    bindTex(5, cfg.skyIblTex || whiteTex);
+    bindTex(6, cfg.reflProbesTex || whiteTex);
     bindTex(11, whiteTex);
     bindTex(12, cfg.projTex || whiteTex);
     bindTex(13, cfg.essTex || essTex);
@@ -439,6 +443,8 @@ export function renderPbrParityInPage({
     }
     const skyParams = cfg.skyIblParams || [0, 0, 0, 0];
     gl.uniform4f(u("u_skyIblParams"), skyParams[0], skyParams[1], skyParams[2], skyParams[3]);
+    const rpParams = cfg.reflProbeParams || [0, 0, 0, 0];
+    gl.uniform4f(u("u_reflProbeParams"), rpParams[0], rpParams[1], rpParams[2], rpParams[3]);
 
     const pOrig = cfg.probeOrigin || [0, 0, 0, 0];
     const pSpac = cfg.probeSpacing || [1, 1, 1, 1];
@@ -769,7 +775,7 @@ export function renderPbrParityInPage({
         normal: cc.normal,
         v: cc.v,
         skySh: rustRef.ibl.shUniforms,
-        skyIblParams: [5, 32, 34, 1],
+        skyIblParams: [0, 0, 0, 1],
       });
     }
 

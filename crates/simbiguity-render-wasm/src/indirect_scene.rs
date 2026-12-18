@@ -22,8 +22,8 @@ use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    catalog_material, Aabb, Finish, LightSource, Look, Material, Mesh, MeshId, NodeId, ProbeGrid,
-    ProbeSettings, Probes, Scene, Shadow,
+    catalog_material, Aabb, Finish, GiScene, LightSource, Look, Material, Mesh, MeshId, NodeId,
+    ProbeGrid, ProbeSettings, Probes, ReflectionProbeSpec, ReflectionProbes, Scene, Shadow,
 };
 
 /// The Foyer's inside: 6 m square, 3.2 m to the ceiling.
@@ -151,6 +151,41 @@ pub fn foyer_probes() -> Probes {
         ..ProbeSettings::default()
     };
     Probes::new(grid, settings)
+}
+
+/// Live local reflection probe spanning the Foyer for time-sliced
+/// one-face-per-frame specular updates as the chandelier warms and cools.
+pub(crate) fn foyer_reflection_probes() -> ReflectionProbes {
+    let mut spec = ReflectionProbeSpec::from_bounds(&FOYER);
+    spec.position = Vec3::new(3.0, 1.5, -3.0);
+    ReflectionProbes::from_specs_sized(&[spec], 32, 16)
+}
+
+/// Captures one cube face of the Foyer's live reflection probe against `gi`.
+pub(crate) fn step_foyer_reflection_probe(scene: &mut Scene, gi: &GiScene) -> bool {
+    let Some(mut rp) = scene.reflection_probes.take() else {
+        return false;
+    };
+    let updated = rp.capture_one_face_gi(gi, scene);
+    scene.reflection_probes = Some(rp);
+    updated
+}
+
+/// Parks or restores the Foyer's live irradiance and reflection probes when
+/// toggling probe lighting on or off.
+pub(crate) fn sync_foyer_probes(
+    scene: &mut Scene,
+    parked: &mut Option<Probes>,
+    parked_refl: &mut Option<ReflectionProbes>,
+    want_probes: bool,
+) {
+    if want_probes && scene.probes.is_none() {
+        scene.probes = parked.take();
+        scene.reflection_probes = parked_refl.take();
+    } else if !want_probes && scene.probes.is_some() {
+        *parked = scene.probes.take();
+        *parked_refl = scene.reflection_probes.take();
+    }
 }
 
 /// Builds the Foyer.

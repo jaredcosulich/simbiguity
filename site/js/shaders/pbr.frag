@@ -58,7 +58,24 @@ uniform vec4 u_skySh3;
 uniform vec4 u_skySh4;
 uniform vec4 u_skySh5;
 uniform vec4 u_skySh6; // xyz c22, w active (>0.5)
-uniform vec4 u_skyIblParams;
+uniform vec4 u_skyIblParams; // x mip_count, y top_inner, z tile_size, w outdoor
+// Prefiltered 256^2 GGX octahedral sky mip pyramid (unit 5) and live local
+// reflection-probe GGX mip pyramids (unit 6).
+uniform sampler2D u_skyIbl;
+uniform sampler2D u_reflProbes;
+uniform vec4 u_reflProbeParams; // x count, y mip_count, z top_inner, w probe_height
+uniform vec4 u_reflProbePos0;
+uniform vec4 u_reflProbePos1;
+uniform vec4 u_reflProbePos2;
+uniform vec4 u_reflProbePos3;
+uniform vec4 u_reflProbeMin0;
+uniform vec4 u_reflProbeMin1;
+uniform vec4 u_reflProbeMin2;
+uniform vec4 u_reflProbeMin3;
+uniform vec4 u_reflProbeMax0;
+uniform vec4 u_reflProbeMax1;
+uniform vec4 u_reflProbeMax2;
+uniform vec4 u_reflProbeMax3;
 // Precomputed spectral conductor (64x1) or Airy thin-film (32x128) Fresnel
 // lookup texture generated in Rust (`metal_fresnel_lut` / `thin_film_lut`,
 // Command::BindFresnelLut, unit 14). Unit 14 also carries the back-face
@@ -378,6 +395,108 @@ vec3 baked_volume_irradiance(vec3 x, vec3 n) {
 }
 // --- end of baked lighting ---
 
+// ibl_pyramid.rs `oct_pyramid_mip_rect`: returns vec3(x0, y0, inner).
+vec3 oct_pyramid_mip_rect(float topInner, float mip) {
+  if (mip < 0.5) return vec3(0.0, 0.0, topInner);
+  float x0 = topInner + 2.0;
+  float y0 = 0.0;
+  for (int k = 1; k < 8; k++) {
+    float fk = float(k);
+    float innerK = max(floor(topInner * exp2(-fk)), 4.0);
+    if (fk < mip - 0.5) {
+      y0 += innerK + 2.0;
+    } else {
+      return vec3(x0, y0, innerK);
+    }
+  }
+  return vec3(x0, y0, 4.0);
+}
+
+// ibl.rs `SkyIbl::sample_prefiltered`: trilinear octahedral sky pyramid lookup.
+vec3 sample_sky_ibl_mip(float mip, vec3 dir) {
+  vec2 size = vec2(textureSize(u_skyIbl, 0));
+  float topInner = max(u_skyIblParams.y, 4.0);
+  vec3 rect = oct_pyramid_mip_rect(topInner, mip);
+  vec2 oct = oct_encode(normalize(dir)) * 0.5 + 0.5;
+  vec2 px = rect.xy + vec2(1.0) + oct * rect.z;
+  return textureLod(u_skyIbl, px / size, 0.0).rgb;
+}
+
+vec3 sample_sky_ibl(vec3 dir, float rough) {
+  float mMax = max(u_skyIblParams.x - 1.0, 0.0);
+  float lod = clamp(rough, 0.0, 1.0) * mMax;
+  float m0 = floor(lod);
+  float m1 = min(m0 + 1.0, mMax);
+  return mix(sample_sky_ibl_mip(m0, dir), sample_sky_ibl_mip(m1, dir), lod - m0);
+}
+
+vec4 refl_probe_pos(int i) {
+  if (i == 0) return u_reflProbePos0;
+  if (i == 1) return u_reflProbePos1;
+  if (i == 2) return u_reflProbePos2;
+  return u_reflProbePos3;
+}
+
+vec4 refl_probe_min(int i) {
+  if (i == 0) return u_reflProbeMin0;
+  if (i == 1) return u_reflProbeMin1;
+  if (i == 2) return u_reflProbeMin2;
+  return u_reflProbeMin3;
+}
+
+vec4 refl_probe_max(int i) {
+  if (i == 0) return u_reflProbeMax0;
+  if (i == 1) return u_reflProbeMax1;
+  if (i == 2) return u_reflProbeMax2;
+  return u_reflProbeMax3;
+}
+
+vec3 sample_refl_probe_pyramid(int idx, vec3 dir, float rough) {
+  vec2 size = vec2(textureSize(u_reflProbes, 0));
+  float mMax = max(u_reflProbeParams.y - 1.0, 0.0);
+  float topInner = max(u_reflProbeParams.z, 4.0);
+  float yOff = float(idx) * max(u_reflProbeParams.w, 6.0);
+  float lod = clamp(rough, 0.0, 1.0) * mMax;
+  float m0 = floor(lod);
+  float m1 = min(m0 + 1.0, mMax);
+  vec2 oct = oct_encode(normalize(dir)) * 0.5 + 0.5;
+  vec3 r0 = oct_pyramid_mip_rect(topInner, m0);
+  vec3 r1 = oct_pyramid_mip_rect(topInner, m1);
+  vec2 uv0 = (vec2(r0.x, yOff + r0.y) + vec2(1.0) + oct * r0.z) / size;
+  vec2 uv1 = (vec2(r1.x, yOff + r1.y) + vec2(1.0) + oct * r1.z) / size;
+  return mix(textureLod(u_reflProbes, uv0, 0.0).rgb, textureLod(u_reflProbes, uv1, 0.0).rgb, lod - m0);
+}
+
+// reflection_probes.rs `ReflectionProbes::sample`: returns vec4(radiance.rgb, coverage).
+vec4 sample_live_refl_probes(vec3 p, vec3 rDir, float rough) {
+  int count = int(u_reflProbeParams.x + 0.5);
+  if (count <= 0) return vec4(0.0);
+  vec3 rUnit = normalize(rDir);
+  vec3 sum = vec3(0.0);
+  float wSum = 0.0;
+  float maxCov = 0.0;
+  for (int i = 0; i < 4; i++) {
+    if (i >= count) break;
+    vec4 bmin = refl_probe_min(i);
+    if (bmin.w < 0.5) continue;
+    vec4 bmax = refl_probe_max(i);
+    vec4 pos = refl_probe_pos(i);
+    vec3 outV = max(max(bmin.xyz - p, p - bmax.xyz), vec3(0.0));
+    float outer = 1.0 - smoothstep(0.0, max(pos.w, 1e-3), length(outV));
+    if (outer <= 1e-4) continue;
+    maxCov = max(maxCov, outer);
+    vec3 center = 0.5 * (bmin.xyz + bmax.xyz);
+    vec3 halfExt = max(0.5 * (bmax.xyz - bmin.xyz), vec3(1e-4));
+    vec3 rel = abs(p - center) / halfExt;
+    float innerPrio = max(1.0 - max(rel.x, max(rel.y, rel.z)), 0.0) + 0.05;
+    float w = outer * innerPrio;
+    vec3 dir = box_parallax_dir(p, rUnit, bmin.xyz, bmax.xyz, pos.xyz);
+    sum += sample_refl_probe_pyramid(i, dir, rough) * w;
+    wSum += w;
+  }
+  return wSum > 1e-6 ? vec4(sum / wSum, clamp(maxCov, 0.0, 1.0)) : vec4(0.0);
+}
+
 // screen_gi.rs `env_brdf`: specular reflectance under even surroundings.
 vec3 env_brdf(vec3 f0, float roughness, float nv) {
   const vec4 c0 = vec4(-1.0, -0.0275, -0.572, 0.022);
@@ -386,6 +505,27 @@ vec3 env_brdf(vec3 f0, float roughness, float nv) {
   float a004 = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y;
   vec2 ab = vec2(-1.04, 1.04) * a004 + r.zw;
   return clamp(f0 * ab.x + ab.y, 0.0, 1.0);
+}
+
+// screen_gi.rs `env_brdf_multiscatter`: energy-conserving rough-metal IBL
+// reflectance (Fdez-Aguera 2019).
+vec3 env_brdf_multiscatter(vec3 f0, float roughness, float nv) {
+  vec3 single = env_brdf(f0, roughness, nv);
+  float eSs = env_brdf(vec3(1.0), roughness, nv).x;
+  float eMs = max(1.0 - eSs, 0.0);
+  vec3 fAvg = f0 + (1.0 - f0) / 21.0;
+  vec3 fMs = (eSs * fAvg) / max(vec3(1.0) - fAvg * eMs, vec3(1e-4));
+  return clamp(single + fMs * eMs, 0.0, 1.0);
+}
+
+// screen_gi.rs `horizon_occlusion` & `specular_occlusion`.
+float horizon_occlusion(float rn) {
+  float h = clamp(1.0 + 1.3 * rn, 0.0, 1.0);
+  return h * h;
+}
+
+float specular_occlusion(float nv, float ao, float rough) {
+  return clamp(pow(max(nv + ao, 1e-4), exp2(-16.0 * rough - 1.0)) - 1.0 + ao, 0.0, 1.0);
 }
 
 // brdf.rs `ggx_d`.
@@ -1437,6 +1577,7 @@ void main() {
   vec3 v = normalize(u_eye.xyz - v_world);
   // A face seen from behind (thin wall) shades as its front.
   if (dot(n, v) < 0.0) n = -n;
+  vec3 nGeom = n;
   vec3 texAlb;
   vec4 mr;
   float normalLen = 1.0;
@@ -1563,6 +1704,7 @@ void main() {
   bool bakedUseLm = baked && u_bakedParams.y > 0.5 && v_uv2.x >= 0.0;
   bool probed = !baked && probe_covers(v_world);
   bool useSkyIbl = !baked && u_skySh6.w > 0.5 && (!probed || u_skyIblParams.w > 0.5);
+  bool hasLiveRefl = !baked && u_reflProbeParams.x > 0.5;
   vec3 irradiance = baked
     ? (bakedUseLm
         ? baked_lightmap_irradiance(v_uv2)
@@ -1573,10 +1715,17 @@ void main() {
   vec3 spec;
   float coatFc = 0.0;
   vec3 diffF = fv;
-  if (baked || probed || useSkyIbl) {
-    vec3 baseSpec = u_film.x > 0.5
-      ? clamp(fv * env_brdf(vec3(1.0), r, nv), 0.0, 1.0)
-      : env_brdf(f0, r, nv);
+  if (baked || probed || useSkyIbl || hasLiveRefl) {
+    vec3 baseSpec;
+    if (u_film.x > 0.5) {
+      baseSpec = u_uvScale.w > 0.5
+        ? env_brdf_multiscatter(fv, r, nv)
+        : clamp(fv * env_brdf(vec3(1.0), r, nv), 0.0, 1.0);
+    } else if (u_uvScale.w > 0.5) {
+      baseSpec = env_brdf_multiscatter(f0, r, nv);
+    } else {
+      baseSpec = env_brdf(f0, r, nv);
+    }
     diffF = baseSpec;
     if (u_coat.x > 0.0) {
       float c = clamp(u_coat.x, 0.0, 1.0);
@@ -1586,7 +1735,6 @@ void main() {
     } else {
       spec = baseSpec;
     }
-    spec = clamp(spec * ms, 0.0, 1.0);
   } else {
     spec = fv;
   }
@@ -1605,7 +1753,7 @@ void main() {
     diffuseIndirect = diffuseIndirect * atten + sheenColor * eS * irradiance / PI;
     spec *= atten;
   }
-  if (!baked && !probed && !useSkyIbl && u_coat.x > 0.0) {
+  if (!baked && !probed && !useSkyIbl && !hasLiveRefl && u_coat.x > 0.0) {
     coatFc = schlick_f(vec3(DIELECTRIC_F0), nv).x * clamp(u_coat.x, 0.0, 1.0);
     spec = spec * (1.0 - coatFc) + vec3(coatFc);
   }
@@ -1618,10 +1766,27 @@ void main() {
   // through, keeps it here.
   bool isSss = u_subsurface.w != 0.0 && u_color.a >= 1.0;
   bool split = !isSss && u_gi.x > 0.5 && u_color.a >= 1.0;
-  vec3 specEnv = (baked && !split)
-    ? mix(baked_reflection(v_world, reflect(-v, n), r), irradiance / PI, r * r * (1.0 - metallic))
-    : (irradiance / PI);
-  vec3 specIndirect = spec * mix(1.0, ao, 0.5) * specEnv;
+  vec3 specEnv = irradiance / PI;
+  if (!split) {
+    vec3 reflDir = reflect(-v, n);
+    if (baked) {
+      specEnv = mix(baked_reflection(v_world, reflDir, r), irradiance / PI, r * r * (1.0 - metallic));
+    } else {
+      vec3 distantEnv = (useSkyIbl && u_skyIblParams.x > 0.5)
+        ? sample_sky_ibl(reflDir, r)
+        : (irradiance / PI);
+      if (hasLiveRefl) {
+        vec4 rp = sample_live_refl_probes(v_world, reflDir, r);
+        float rpWeight = rp.a * (1.0 - r * r * (1.0 - metallic));
+        specEnv = mix(distantEnv, rp.rgb, rpWeight);
+      } else {
+        specEnv = distantEnv;
+      }
+    }
+  }
+  float specHoriz = split ? 1.0 : horizon_occlusion(dot(reflect(-v, n), nGeom));
+  float specOcc = specular_occlusion(nv, ao, r);
+  vec3 specIndirect = spec * specOcc * specHoriz * specEnv;
   vec3 nits = split ? vec3(0.0) : (isSss ? specIndirect : diffuseIndirect + specIndirect);
   vec3 sssDiffNits = isSss ? diffuseIndirect : vec3(0.0);
 

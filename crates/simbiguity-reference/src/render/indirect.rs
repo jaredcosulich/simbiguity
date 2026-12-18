@@ -4,14 +4,15 @@
 use simbiguity_geometry::Ray;
 use simbiguity_math::Vec3;
 use simbiguity_render::brdf::{
-    ambient, attenuation_to_sigma_a, beer_lambert, directional_albedo, fresnel_dielectric_exact,
-    multiscatter_scale, refract, sample_multiscatter_lut, schlick_f, sheen_albedo_approx,
-    spectral_fresnel, DIELECTRIC_F0, MIN_ROUGHNESS, PI,
+    ambient, attenuation_to_sigma_a, beer_lambert, fresnel_dielectric_exact, refract, schlick_f,
+    sheen_albedo_approx, spectral_fresnel, DIELECTRIC_F0, MIN_ROUGHNESS, PI,
 };
 use simbiguity_render::pathtrace::TraceHit;
 use simbiguity_render::probes::EPSILON;
 use simbiguity_render::scene::{Material, Scene};
-use simbiguity_render::screen_gi::{env_brdf, env_brdf_spectral};
+use simbiguity_render::screen_gi::{
+    env_brdf, env_brdf_multiscatter, env_brdf_spectral, ssr_roughness_fade,
+};
 use simbiguity_render::TraceScene;
 
 use super::shade::{resolve_hit_material, shade_live_hit};
@@ -21,17 +22,29 @@ use super::shade::{resolve_hit_material, shade_live_hit};
 /// dielectric clearcoat attenuation, and Kulla–Conty multiple-scattering boost.
 pub(super) fn indirect_spec_and_coat(
     material: &Material,
-    trace_scene: &TraceScene,
+    _trace_scene: &TraceScene,
     f0: [f64; 3],
     roughness: f64,
     nv: f64,
 ) -> ([f64; 3], [f64; 3], f64) {
     let base_spec = match spectral_fresnel(material, nv) {
-        Some(sf) => env_brdf_spectral(sf, roughness, nv),
-        None => env_brdf(f0, roughness, nv),
+        Some(sf) => {
+            if material.multiscatter {
+                env_brdf_multiscatter(sf, roughness, nv)
+            } else {
+                env_brdf_spectral(sf, roughness, nv)
+            }
+        }
+        None => {
+            if material.multiscatter {
+                env_brdf_multiscatter(f0, roughness, nv)
+            } else {
+                env_brdf(f0, roughness, nv)
+            }
+        }
     };
     let coat = f64::from(material.clearcoat).clamp(0.0, 1.0);
-    let (mut spec, coat_fc) = if coat > 0.0 {
+    let (spec, coat_fc) = if coat > 0.0 {
         let coat_spec = env_brdf(
             [DIELECTRIC_F0; 3],
             f64::from(material.clearcoat_roughness),
@@ -45,16 +58,6 @@ pub(super) fn indirect_spec_and_coat(
     } else {
         (base_spec, 0.0)
     };
-    if material.multiscatter {
-        let e_ss = match trace_scene.ess_lut.as_ref() {
-            Some(tex) => sample_multiscatter_lut(tex, nv, roughness),
-            None => directional_albedo(nv, roughness),
-        };
-        let ms = multiscatter_scale(f0, e_ss);
-        for c in 0..3 {
-            spec[c] = (spec[c] * ms[c]).clamp(0.0, 1.0);
-        }
-    }
     (base_spec, spec, coat_fc)
 }
 
@@ -247,6 +250,7 @@ fn sample_indirect_reflection(
     tex_means: &[[f32; 3]],
     shadowed_lights: &[bool],
     hit: &TraceHit,
+    v: Vec3,
     refl_dir: Vec3,
     roughness: f64,
     metallic: f64,
@@ -257,9 +261,7 @@ fn sample_indirect_reflection(
     allow_screen_gi: bool,
 ) -> [f64; 3] {
     let rough_occ = roughness * roughness * (1.0 - metallic);
-    let mut reflected = if let Some(rad) = baked_spec_rad {
-        core::array::from_fn(|c| rad[c] * (1.0 - rough_occ) + (irrad[c] / PI) * rough_occ)
-    } else if let Some(ibl) = &scene.sky_ibl {
+    let distant = if let Some(ibl) = &scene.sky_ibl {
         if ibl.outdoor || scene.probes.is_none() {
             ibl.sample_prefiltered(refl_dir, roughness)
         } else {
@@ -274,10 +276,20 @@ fn sample_indirect_reflection(
     } else {
         [irrad[0] / PI, irrad[1] / PI, irrad[2] / PI]
     };
+    let mut reflected = if let Some(rad) = baked_spec_rad {
+        core::array::from_fn(|c| rad[c] * (1.0 - rough_occ) + (irrad[c] / PI) * rough_occ)
+    } else if let Some(rp) = &scene.reflection_probes {
+        let (local, cov) = rp.sample(hit.point, refl_dir, roughness);
+        let w = cov * (1.0 - rough_occ);
+        core::array::from_fn(|c| distant[c] * (1.0 - w) + local[c] * w)
+    } else {
+        distant
+    };
 
+    let ssr_fade = ssr_roughness_fade(roughness, refl_dir.dot(v));
     if allow_screen_gi
         && scene.screen_gi.reflections
-        && roughness < 0.35
+        && ssr_fade > 1e-3
         && (spec[0] > 1e-4 || spec[1] > 1e-4 || spec[2] > 1e-4)
     {
         let far = scene.screen_gi.reflection_distance.max(0.1);
@@ -312,8 +324,7 @@ fn sample_indirect_reflection(
             None
         };
         if let Some((hit_t, seen)) = hit_sample {
-            let trust = (1.0 - smoothstep(0.7 * far, far, hit_t))
-                * (1.0 - smoothstep(0.15, 0.35, roughness));
+            let trust = (1.0 - smoothstep(0.7 * far, far, hit_t)) * ssr_fade;
             for c in 0..3 {
                 reflected[c] = reflected[c] * (1.0 - trust) + seen[c] * trust;
             }
@@ -392,6 +403,7 @@ pub(super) fn shade_indirect_ambient(
         tex_means,
         shadowed_lights,
         hit,
+        v,
         refl_dir,
         roughness,
         metallic,

@@ -41,7 +41,7 @@ function uploadSceneAssets(exec, view) {
 }
 
 function advanceInitialCurtain(view, state) {
-  if (state.t <= 0 || state.mode !== "room") return;
+  if (state.t <= 0 || (state.mode !== "room" && state.mode !== "reflections")) return;
   let rem = state.t;
   while (rem > 0) {
     const dt = Math.min(rem, 0.05);
@@ -51,7 +51,7 @@ function advanceInitialCurtain(view, state) {
 }
 
 function applyInitialCameraPose(view, state, pose) {
-  if (state.mode !== "room") return;
+  if (state.mode !== "room" && state.mode !== "reflections") return;
   if (pose.fwd !== 0 || pose.str !== 0) {
     const walkSpeed = 2.6;
     const dist = Math.hypot(pose.fwd, pose.str);

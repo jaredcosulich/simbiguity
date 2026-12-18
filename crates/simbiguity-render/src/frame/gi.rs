@@ -10,6 +10,8 @@ use crate::pipeline::HdrPipeline;
 use crate::portals::Level;
 #[cfg(feature = "probes")]
 use crate::probes::Probes;
+#[cfg(feature = "reflection-probes")]
+use crate::reflection_probes::ReflectionProbes;
 use crate::scene::{LightShape, LightSource, Scene};
 
 /// Ensures `scene` has automatic irradiance probes placed from its room bounds
@@ -33,6 +35,21 @@ pub fn ensure_auto_probes(scene: &mut Scene, level: Option<&Level>) -> bool {
         let _ = level;
         scene.probes.is_some()
     }
+}
+
+/// Ensures `scene` has automatic live local reflection probes placed from its
+/// room bounds (or portal `level` cell bounds when provided) if none are
+/// attached yet.
+#[cfg(feature = "reflection-probes")]
+pub fn ensure_auto_reflection_probes(scene: &mut Scene, level: Option<&Level>) -> bool {
+    if scene.reflection_probes.is_some() {
+        return true;
+    }
+    scene.reflection_probes = match level {
+        Some(lvl) => ReflectionProbes::auto_for_level(scene, lvl),
+        None => ReflectionProbes::auto_for(scene),
+    };
+    scene.reflection_probes.is_some()
 }
 
 /// Sends `scene`'s probe atlas to the GPU only when the probes have
@@ -63,6 +80,25 @@ pub(super) fn upload_sky_ibl(scene: &Scene, sent: &mut Option<u64>, out: &mut Co
         Some(ibl) if *sent != Some(ibl.version) && !ibl.texels.is_empty() => {
             out.push_upload_sky_ibl(ibl.atlas_width, ibl.atlas_height, &ibl.texels);
             *sent = Some(ibl.version);
+        }
+        Some(_) => {}
+        None => *sent = None,
+    }
+}
+
+/// Sends `scene`'s live local reflection-probe GGX mip-pyramid atlas only when
+/// its version changes since `sent`.
+#[cfg(feature = "reflection-probes")]
+pub(super) fn upload_reflection_probes(
+    scene: &Scene,
+    sent: &mut Option<u64>,
+    out: &mut CommandBuffer,
+) {
+    match &scene.reflection_probes {
+        Some(rp) if *sent != Some(rp.version()) && rp.version() > 0 && !rp.texels().is_empty() => {
+            let (aw, ah) = rp.atlas_size();
+            out.push_upload_reflection_probes(aw, ah, rp.texels());
+            *sent = Some(rp.version());
         }
         Some(_) => {}
         None => *sent = None,
@@ -213,6 +249,31 @@ impl Encoder<'_> {
             o.push(&Command::SetUniformVec4(*slot, *val));
         }
         o.push(&Command::SetUniformVec4(Uniform::SkyIblParams, params));
+    }
+
+    /// Pushes live local reflection-probe box-parallax parameters for
+    /// [`Program::Pbr`] and [`Program::Ssr`]. Sends `ReflProbeParams = [0; 4]`
+    /// when no local reflection probes are attached.
+    #[cfg(feature = "reflection-probes")]
+    pub(super) fn push_reflection_probe_uniforms(&mut self) {
+        let o = &mut *self.out;
+        if let Some(rp) = &self.scene.reflection_probes {
+            let u = rp.uniforms();
+            o.push(&Command::SetUniformVec4(Uniform::ReflProbeParams, u.params));
+            if u.params[0] > 0.5 {
+                for (slot, val) in Uniform::REFL_PROBE_POS.iter().zip(u.pos.iter()) {
+                    o.push(&Command::SetUniformVec4(*slot, *val));
+                }
+                for (slot, val) in Uniform::REFL_PROBE_MIN.iter().zip(u.box_min.iter()) {
+                    o.push(&Command::SetUniformVec4(*slot, *val));
+                }
+                for (slot, val) in Uniform::REFL_PROBE_MAX.iter().zip(u.box_max.iter()) {
+                    o.push(&Command::SetUniformVec4(*slot, *val));
+                }
+            }
+        } else {
+            o.push(&Command::SetUniformVec4(Uniform::ReflProbeParams, [0.0; 4]));
+        }
     }
 
     /// Ambient occlusion (if on), then reflections, over the drawn scene;
@@ -419,5 +480,59 @@ mod tests {
         });
         assert!(!ensure_auto_probes(&mut s, Some(&lvl)));
         assert!(s.probes.is_none());
+    }
+
+    /// `ensure_auto_reflection_probes` places probes from scene or level bounds,
+    /// preserves existing probes, uploads `Command::UploadReflectionProbes` only
+    /// when `version()` advances, resets tracking when cleared, and pushes
+    /// `Uniform::ReflProbeParams` + per-probe box uniforms to PBR/SSR.
+    #[cfg(feature = "reflection-probes")]
+    #[test]
+    fn reflection_probes_auto_place_upload_on_change_and_push_uniforms() {
+        use super::ensure_auto_reflection_probes;
+
+        let mut s = scene();
+        s.reflection_probes = None;
+        assert!(ensure_auto_reflection_probes(&mut s, None));
+        assert!(s.reflection_probes.is_some());
+        let ver = s.reflection_probes.as_ref().unwrap().version();
+        assert!(ensure_auto_reflection_probes(&mut s, None));
+        assert_eq!(s.reflection_probes.as_ref().unwrap().version(), ver);
+
+        let refl_uploads = |cs: &[Command]| {
+            cs.iter()
+                .filter(|c| matches!(c, Command::UploadReflectionProbes { .. }))
+                .count()
+        };
+        let mut buf = FrameBuf::new();
+        let cs1 = frame(&s, &mut buf);
+        assert_eq!(refl_uploads(&cs1), 1);
+        assert!(cs1.iter().any(|c| matches!(
+            c,
+            Command::SetUniformVec4(Uniform::ReflProbeParams, p) if p[0] >= 1.0
+        )));
+        assert_eq!(refl_uploads(&frame(&s, &mut buf)), 0);
+
+        let gi = GiScene::from_scene(&s);
+        let mut rp = s.reflection_probes.take().unwrap();
+        assert!(rp.capture_one_face_gi(&gi, &s));
+        s.reflection_probes = Some(rp);
+        assert_eq!(refl_uploads(&frame(&s, &mut buf)), 1);
+
+        let parked = s.reflection_probes.take();
+        let cs_off = frame(&s, &mut buf);
+        assert_eq!(buf.refl_probes_sent, None);
+        assert!(cs_off.contains(&Command::SetUniformVec4(Uniform::ReflProbeParams, [0.0; 4])));
+        s.reflection_probes = parked;
+        assert_eq!(refl_uploads(&frame(&s, &mut buf)), 1);
+
+        let mut lvl = Level::new();
+        lvl.add_cell(crate::pick::Aabb {
+            min: Vec3::new(-2.0, 0.0, -2.0),
+            max: Vec3::new(2.0, 3.0, 2.0),
+        });
+        s.reflection_probes = None;
+        assert!(ensure_auto_reflection_probes(&mut s, Some(&lvl)));
+        assert!(s.reflection_probes.is_some());
     }
 }

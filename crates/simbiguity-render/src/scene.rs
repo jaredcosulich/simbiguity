@@ -18,6 +18,8 @@ use crate::photometry::{IesId, IesProfile};
 use crate::pick::{Aabb, Hit, Ray};
 use crate::pipeline::Post;
 use crate::probes::{oct_decode, oct_encode, Probes};
+#[cfg(feature = "reflection-probes")]
+use crate::reflection_probes::ReflectionProbes;
 use crate::screen_gi::ScreenGi;
 use crate::shadow::Shadow;
 
@@ -2045,6 +2047,9 @@ pub struct Scene {
     pub ies_version: u64,
     /// Optional sky image-based lighting (SH diffuse + prefiltered GGX specular).
     pub sky_ibl: Option<SkyIbl>,
+    /// Optional live local reflection probes (box-parallax GGX mip pyramids).
+    #[cfg(feature = "reflection-probes")]
+    pub reflection_probes: Option<ReflectionProbes>,
     /// Optional per-mesh lightmap UV streams (`2` floats `[u, v]` per vertex,
     /// indexed by [`MeshId`]). Empty entries mean the mesh has no lightmap UVs.
     pub mesh_lightmap_uvs: Vec<Vec<f32>>,
@@ -2090,6 +2095,8 @@ impl Default for Scene {
             ies_profiles: Vec::new(),
             ies_version: 0,
             sky_ibl: None,
+            #[cfg(feature = "reflection-probes")]
+            reflection_probes: None,
             mesh_lightmap_uvs: Vec::new(),
             baked_light: None,
             texture_bindings: Vec::new(),

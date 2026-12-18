@@ -68,10 +68,18 @@ export const SHADOW_UNIT = 3;
 export const SHADOW_CUBE_UNIT = 7;
 
 /**
- * The texture unit `ssr.frag` reads the GGX-prefiltered octahedral sky IBL
- * atlas (`u_skyIbl`) from. Unit 3 is unused during the full-screen SSR pass.
+ * Dedicated persistent texture unit (unit 5) holding the GGX-prefiltered
+ * octahedral sky IBL mip pyramid (`u_skyIbl`), sampled by both `pbr.frag` and
+ * `ssr.frag`. Stays bound across frames so no other command shares unit 5.
  */
-export const SKY_IBL_UNIT = 3;
+export const SKY_IBL_UNIT = 5;
+
+/**
+ * Dedicated persistent texture unit (unit 6) holding the live local
+ * reflection-probe GGX mip-pyramid stack (`u_reflProbes`), sampled by both
+ * `pbr.frag` and `ssr.frag`. Stays bound across frames.
+ */
+export const REFL_PROBES_UNIT = 6;
 
 /**
  * The texture unit the volume program samples its 3D density grid
@@ -186,6 +194,8 @@ export function bindOneProgramSamplers(gl, prog) {
   if (essLut) gl.uniform1i(essLut, LUT_UNIT);
   const skyIbl = gl.getUniformLocation(prog, "u_skyIbl");
   if (skyIbl) gl.uniform1i(skyIbl, SKY_IBL_UNIT);
+  const reflProbes = gl.getUniformLocation(prog, "u_reflProbes");
+  if (reflProbes) gl.uniform1i(reflProbes, REFL_PROBES_UNIT);
   const fresnelLut = gl.getUniformLocation(prog, "u_fresnelLut");
   if (fresnelLut) gl.uniform1i(fresnelLut, FRESNEL_LUT_UNIT);
 }
@@ -301,10 +311,7 @@ export function uploadTerrainAtlas(gl, terrain, cmd) {
 
 /** Binds the uploaded clipmap terrain height atlas onto `TERRAIN_HEIGHT_UNIT`. */
 export function bindTerrainAtlas(gl, terrain) {
-  if (!terrain) return;
-  gl.activeTexture(gl.TEXTURE0 + TERRAIN_HEIGHT_UNIT);
-  gl.bindTexture(gl.TEXTURE_2D, terrain.tex);
-  gl.activeTexture(gl.TEXTURE0);
+  bind2dAtlas(gl, terrain, TERRAIN_HEIGHT_UNIT);
 }
 
 /** Uploads or refreshes the grass field's per-tile bend texture on `GRASS_BEND_UNIT`. */
@@ -319,10 +326,7 @@ export function uploadGrassBendAtlas(gl, grassBend, cmd) {
 
 /** Binds the uploaded grass bend texture onto `GRASS_BEND_UNIT`. */
 export function bindGrassBendAtlas(gl, grassBend) {
-  if (!grassBend) return;
-  gl.activeTexture(gl.TEXTURE0 + GRASS_BEND_UNIT);
-  gl.bindTexture(gl.TEXTURE_2D, grassBend.tex);
-  gl.activeTexture(gl.TEXTURE0);
+  bind2dAtlas(gl, grassBend, GRASS_BEND_UNIT);
 }
 
 /** Uploads or refreshes the 32³ 3D colour-grading LUT on `GRADING_LUT_UNIT`. */
@@ -361,14 +365,25 @@ export function bindCloudDetailAtlas(gl, cloudDetail) {
   gl.activeTexture(gl.TEXTURE0);
 }
 
-/** Uploads or refreshes the irradiance probe atlas on `PROBE_UNIT`. */
-export function uploadProbesAtlas(gl, probes, cmd) {
-  const same = probes.width === cmd.width && probes.height === cmd.height;
-  gl.activeTexture(gl.TEXTURE0 + PROBE_UNIT);
-  if (!same) gl.deleteTexture(probes.tex);
-  const tex = uploadProbeTexture(gl, cmd.width, cmd.height, cmd.texels, same ? probes.tex : null, same);
+function uploadFloatAtlas(gl, current, cmd, unit) {
+  const same = Boolean(current && current.width === cmd.width && current.height === cmd.height);
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  if (current && !same) gl.deleteTexture(current.tex);
+  const tex = uploadProbeTexture(gl, cmd.width, cmd.height, cmd.texels, same ? current.tex : null, same);
   gl.activeTexture(gl.TEXTURE0);
   return { tex, width: cmd.width, height: cmd.height };
+}
+
+function bind2dAtlas(gl, atlas, unit) {
+  if (!atlas) return;
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, atlas.tex);
+  gl.activeTexture(gl.TEXTURE0);
+}
+
+/** Uploads or refreshes the irradiance probe atlas on `PROBE_UNIT`. */
+export function uploadProbesAtlas(gl, probes, cmd) {
+  return uploadFloatAtlas(gl, probes, cmd, PROBE_UNIT);
 }
 
 /** Uploads or refreshes a baked per-light `TEXTURE_2D_ARRAY` onto `unit`. */
@@ -387,38 +402,32 @@ export function uploadBakedArrayAtlas(gl, current, cmd, unit) {
 
 /** Uploads or refreshes the prefiltered sky IBL octahedral atlas on `SKY_IBL_UNIT`. */
 export function uploadSkyIblAtlas(gl, skyIbl, cmd) {
-  const same = Boolean(skyIbl && skyIbl.width === cmd.width && skyIbl.height === cmd.height);
-  gl.activeTexture(gl.TEXTURE0 + SKY_IBL_UNIT);
-  if (skyIbl && !same) gl.deleteTexture(skyIbl.tex);
-  const tex = uploadProbeTexture(gl, cmd.width, cmd.height, cmd.texels, same ? skyIbl.tex : null, same);
-  gl.activeTexture(gl.TEXTURE0);
-  return { tex, width: cmd.width, height: cmd.height };
+  return uploadFloatAtlas(gl, skyIbl, cmd, SKY_IBL_UNIT);
 }
 
-/** Binds the uploaded sky IBL atlas onto `SKY_IBL_UNIT` for the SSR pass. */
+/** Binds the uploaded sky IBL atlas onto `SKY_IBL_UNIT`. */
 export function bindSkyIblAtlas(gl, skyIbl) {
-  if (!skyIbl) return;
-  gl.activeTexture(gl.TEXTURE0 + SKY_IBL_UNIT);
-  gl.bindTexture(gl.TEXTURE_2D, skyIbl.tex);
-  gl.activeTexture(gl.TEXTURE0);
+  bind2dAtlas(gl, skyIbl, SKY_IBL_UNIT);
+}
+
+/** Uploads or refreshes the live local reflection-probe atlas on `REFL_PROBES_UNIT`. */
+export function uploadReflProbesAtlas(gl, reflProbes, cmd) {
+  return uploadFloatAtlas(gl, reflProbes, cmd, REFL_PROBES_UNIT);
+}
+
+/** Binds the uploaded live reflection-probe atlas onto `REFL_PROBES_UNIT`. */
+export function bindReflProbesAtlas(gl, reflProbes) {
+  bind2dAtlas(gl, reflProbes, REFL_PROBES_UNIT);
 }
 
 /** Uploads or refreshes the combined LTC + IES lighting LUT on `LUT_UNIT`. */
 export function uploadLightLutAtlas(gl, lightLut, cmd) {
-  const same = Boolean(lightLut && lightLut.width === cmd.width && lightLut.height === cmd.height);
-  gl.activeTexture(gl.TEXTURE0 + LUT_UNIT);
-  if (lightLut && !same) gl.deleteTexture(lightLut.tex);
-  const tex = uploadProbeTexture(gl, cmd.width, cmd.height, cmd.texels, same ? lightLut.tex : null, same);
-  gl.activeTexture(gl.TEXTURE0);
-  return { tex, width: cmd.width, height: cmd.height };
+  return uploadFloatAtlas(gl, lightLut, cmd, LUT_UNIT);
 }
 
 /** Binds the uploaded LTC + IES lighting LUT onto `LUT_UNIT` for PBR programs. */
 export function bindLightLutAtlas(gl, lightLut) {
-  if (!lightLut) return;
-  gl.activeTexture(gl.TEXTURE0 + LUT_UNIT);
-  gl.bindTexture(gl.TEXTURE_2D, lightLut.tex);
-  gl.activeTexture(gl.TEXTURE0);
+  bind2dAtlas(gl, lightLut, LUT_UNIT);
 }
 
 /** Clears the bound framebuffer and zeros auxiliary scene/GI attachments. */

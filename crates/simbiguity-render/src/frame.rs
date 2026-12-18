@@ -127,6 +127,9 @@ pub struct FrameBuf {
     pub terrain_sent: Option<u64>,
     /// The [`crate::SkyIbl::version`] last sent to the GPU. Kept across frames.
     pub sky_ibl_sent: Option<u64>,
+    /// The [`crate::ReflectionProbes::version`] last sent to the GPU. Kept across frames.
+    #[cfg(feature = "reflection-probes")]
+    pub refl_probes_sent: Option<u64>,
     /// `(ies_version, ies_len)` of the lighting LUT (LTC + IES) last sent to the GPU.
     pub light_lut_sent: Option<(u64, usize)>,
     /// Lazily generated LTC lookup tables reused across frames.
@@ -286,6 +289,8 @@ fn encode_inner(
     gi::upload_probes(scene, &mut buf.probes_sent, out);
     gi::upload_baked_light(scene, &mut buf.baked_sent, out);
     gi::upload_sky_ibl(scene, &mut buf.sky_ibl_sent, out);
+    #[cfg(feature = "reflection-probes")]
+    gi::upload_reflection_probes(scene, &mut buf.refl_probes_sent, out);
     let has_light_lut = gi::upload_light_lut(scene, buf, out);
     // Shadow maps are drawn from every opaque node, before culling: a box
     // out of view can still throw its shadow into view.
@@ -986,6 +991,8 @@ impl Encoder<'_> {
                     | Program::Transmission
             ) {
                 self.push_sky_ibl_uniforms();
+                #[cfg(feature = "reflection-probes")]
+                self.push_reflection_probe_uniforms();
             }
         }
     }

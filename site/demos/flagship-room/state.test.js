@@ -199,13 +199,18 @@ describe("hashFromState", () => {
     assert.equal(parsed.compare, true);
   });
 
-  // Serializes open and studio showcase modes into #view=... hashes.
-  it("round-trips open and studio showcase modes", () => {
+  // Serializes open, studio, and reflections showcase modes into #view=... hashes.
+  it("round-trips open studio and reflections showcase modes", () => {
     assert.equal(hashFromState({ preset: "noon", mode: "open", seed: DEFAULT_SEED }), "#view=open");
     assert.equal(
       hashFromState({ preset: "noon", mode: "studio", seed: DEFAULT_SEED }),
       "#view=studio",
     );
+    assert.equal(
+      hashFromState({ preset: "noon", mode: "reflections", seed: DEFAULT_SEED }),
+      "#view=reflections",
+    );
+    assert.equal(stateFromHash("", "?view=reflections").mode, "reflections");
   });
 });
 
@@ -283,8 +288,21 @@ describe("formatReadouts", () => {
       },
       7.1,
     );
+    const reflOut = formatReadouts(
+      {
+        preset: "noon",
+        mode: "reflections",
+        propCount: 31,
+        triangleCount: 40000,
+        ev100: 8.0,
+        renderScale: 0.85,
+        seed: 101,
+      },
+      9.4,
+    );
     assert.equal(openOut["r-mode"], "Open parts");
     assert.equal(studioOut["r-mode"], "3-seed easel & box");
+    assert.equal(reflOut["r-mode"], "Brass & chrome reflections");
   });
 });
 

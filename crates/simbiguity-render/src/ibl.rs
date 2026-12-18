@@ -11,27 +11,34 @@
 //! `simbiguity-sky`'s `PreethamSky`) supplies a radiance callback or 6 cube
 //! faces, and this module computes the SH coefficients and GGX mip strip.
 
-use alloc::vec;
 use alloc::vec::Vec;
 
 use simbiguity_math::{float, Vec3};
 
 use crate::brdf::PI;
+use crate::clouds::{CloudLayer, CloudNoiseVolume};
 use crate::commands::{Blend, Command, CommandBuffer, TargetFormat, Uniform};
 use crate::frame::mat;
-use crate::pathtrace::basis;
-use crate::probes::{oct_decode, oct_encode};
+use crate::ibl_pyramid::{fill_uniform_oct_pyramid, prefilter_pyramid_dyn};
 use crate::shadow::{cube_face_view_projection, CUBE_FACES};
+
+pub(crate) use crate::ibl_clouds::prefilter_ggx_octahedral;
+pub use crate::ibl_clouds::sky_radiance_with_clouds;
+pub use crate::ibl_pyramid::{
+    oct_pyramid_atlas_size, oct_pyramid_mip_inner, oct_pyramid_mip_rect,
+    prefilter_ggx_octahedral_pyramid, prefilter_ggx_octahedral_pyramid_into, sample_oct_pyramid,
+};
 
 /// Number of GGX roughness mip levels packed into a [`SkyIbl`] atlas
 /// (`roughness = 0.0, 0.25, 0.5, 0.75, 1.0`).
 pub const IBL_MIP_COUNT: u32 = 5;
 
-/// Inner octahedral resolution per mip tile (`32 × 32` texels plus a 1-texel
-/// wrapped border = `34 × 34` per tile).
-pub const IBL_TILE_INNER: u32 = 32;
+/// Inner octahedral resolution of the top (mirror) mip tile (`256 × 256`
+/// texels plus a 1-texel wrapped border = `258 × 258`). Coarser roughness mips
+/// halve in resolution inside the compact pyramid (`256 → 128 → 64 → 32 → 16`).
+pub const IBL_TILE_INNER: u32 = 256;
 
-/// Full octahedral tile width including the 1-texel border (`18`).
+/// Full top-mip octahedral tile width including the 1-texel border (`258`).
 pub const IBL_TILE_SIZE: u32 = IBL_TILE_INNER + 2;
 
 /// Second-order (L0, L1, L2 — 9 basis functions) RGB spherical harmonics for
@@ -124,7 +131,13 @@ impl Sh9 {
 
     /// Projects a directional radiance callback `eval(dir) -> [f64; 3]` by
     /// sampling a `face_size × face_size` cube map.
+    #[inline]
     pub fn from_radiance(face_size: u32, eval: impl Fn(Vec3) -> [f64; 3]) -> Sh9 {
+        Self::from_radiance_dyn(face_size, &eval)
+    }
+
+    #[inline(never)]
+    fn from_radiance_dyn(face_size: u32, eval: &dyn Fn(Vec3) -> [f64; 3]) -> Sh9 {
         let res = face_size.max(4);
         let mut coeffs = [[0.0f64; 3]; 9];
         for face in 0..6 {
@@ -212,20 +225,20 @@ impl Sh9 {
 }
 
 /// Complete sky image-based lighting bundle: SH diffuse irradiance plus a
-/// GGX-prefiltered octahedral roughness mip strip for split-sum specular.
+/// GGX-prefiltered octahedral roughness mip pyramid for split-sum specular.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SkyIbl {
     /// 2nd-order spherical harmonics for diffuse sky irradiance.
     pub sh: Sh9,
     /// Number of prefiltered roughness levels in [`Self::texels`].
     pub mip_count: u32,
-    /// Inner octahedral texels per tile (without border).
+    /// Inner octahedral texels of the top (mirror) mip tile (without border).
     pub tile_inner: u32,
-    /// Total tile width including the 1-texel wrapped border.
+    /// Total top-mip tile width including the 1-texel wrapped border.
     pub tile_size: u32,
-    /// Atlas width in texels (`mip_count * tile_size`).
+    /// Compact pyramid atlas width in texels (`(top + 2) + (mip1 + 2)`).
     pub atlas_width: u32,
-    /// Atlas height in texels (`tile_size`).
+    /// Compact pyramid atlas height in texels (`max(top + 2, col1_height)`).
     pub atlas_height: u32,
     /// Packed linear RGBA float texels (`atlas_width * atlas_height * 4`).
     pub texels: Vec<f32>,
@@ -239,46 +252,124 @@ pub struct SkyIbl {
 }
 
 impl SkyIbl {
-    /// Builds a [`SkyIbl`] from any directional sky radiance callback
-    /// `eval(unit_dir) -> linear_rgb_nits` (`y` up).
+    /// Builds a high-resolution (`256 × 256` top mip) [`SkyIbl`] from any
+    /// directional sky radiance callback `eval(unit_dir) -> linear_rgb_nits`
+    /// (`y` up).
+    #[inline]
     pub fn from_radiance(face_size: u32, eval: impl Fn(Vec3) -> [f64; 3], version: u64) -> SkyIbl {
-        let sh = Sh9::from_radiance(face_size, &eval);
-        let texels = prefilter_ggx_octahedral(&eval, IBL_MIP_COUNT, IBL_TILE_INNER);
+        Self::from_radiance_sized_dyn(face_size, IBL_TILE_INNER, &eval, version)
+    }
+
+    /// Builds a [`SkyIbl`] with an explicit top-mip inner octahedral resolution
+    /// `top_inner` (clamped to `>= 4`).
+    #[inline]
+    pub fn from_radiance_sized(
+        face_size: u32,
+        top_inner: u32,
+        eval: impl Fn(Vec3) -> [f64; 3],
+        version: u64,
+    ) -> SkyIbl {
+        Self::from_radiance_sized_dyn(face_size, top_inner, &eval, version)
+    }
+
+    #[inline(never)]
+    fn from_radiance_sized_dyn(
+        face_size: u32,
+        top_inner: u32,
+        eval: &dyn Fn(Vec3) -> [f64; 3],
+        version: u64,
+    ) -> SkyIbl {
+        let top = top_inner.max(4);
+        let sh = Sh9::from_radiance_dyn(face_size, eval);
+        let (atlas_width, atlas_height, texels) = prefilter_pyramid_dyn(eval, IBL_MIP_COUNT, top);
         SkyIbl {
             sh,
             mip_count: IBL_MIP_COUNT,
-            tile_inner: IBL_TILE_INNER,
-            tile_size: IBL_TILE_SIZE,
-            atlas_width: IBL_MIP_COUNT * IBL_TILE_SIZE,
-            atlas_height: IBL_TILE_SIZE,
+            tile_inner: top,
+            tile_size: top + 2,
+            atlas_width,
+            atlas_height,
             texels,
             outdoor: true,
             version,
         }
     }
 
-    /// Builds a [`SkyIbl`] from 6 pre-captured cube-map faces (`face_size²`
-    /// linear RGB radiance pixels per face in [`CUBE_FACES`] order).
+    /// Builds a high-resolution (`256 × 256` top mip) [`SkyIbl`] combining a
+    /// clear-sky radiance callback `sky_eval` with an optional volumetric
+    /// [`CloudLayer`] + [`CloudNoiseVolume`], so reflective surfaces mirror
+    /// both the sun and live cloud deck.
+    pub fn from_sky_and_clouds(
+        face_size: u32,
+        sky_eval: impl Fn(Vec3) -> [f64; 3],
+        clouds: Option<(&CloudLayer, &CloudNoiseVolume)>,
+        version: u64,
+    ) -> SkyIbl {
+        let active = clouds.filter(|(layer, _)| layer.is_active());
+        Self::from_radiance(
+            face_size,
+            |d| sky_radiance_with_clouds(d, &sky_eval, active),
+            version,
+        )
+    }
+
+    /// Builds a high-resolution (`256 × 256` top mip) [`SkyIbl`] from 6
+    /// pre-captured cube-map faces (`face_size²` linear RGB radiance pixels
+    /// per face in [`CUBE_FACES`] order).
     pub fn from_cube_faces(face_size: u32, faces: &[Vec<[f64; 3]>; 6], version: u64) -> SkyIbl {
+        Self::from_cube_faces_sized(face_size, IBL_TILE_INNER, faces, version)
+    }
+
+    /// Builds a [`SkyIbl`] from 6 cube faces with an explicit top-mip inner
+    /// octahedral resolution `top_inner`.
+    pub fn from_cube_faces_sized(
+        face_size: u32,
+        top_inner: u32,
+        faces: &[Vec<[f64; 3]>; 6],
+        version: u64,
+    ) -> SkyIbl {
+        let top = top_inner.max(4);
         let sh = Sh9::from_cube_faces(face_size, faces);
         let eval = |d: Vec3| sample_cube_faces(face_size, faces, d);
-        let texels = prefilter_ggx_octahedral(&eval, IBL_MIP_COUNT, IBL_TILE_INNER);
+        let (atlas_width, atlas_height, texels) = prefilter_pyramid_dyn(&eval, IBL_MIP_COUNT, top);
         SkyIbl {
             sh,
             mip_count: IBL_MIP_COUNT,
-            tile_inner: IBL_TILE_INNER,
-            tile_size: IBL_TILE_SIZE,
-            atlas_width: IBL_MIP_COUNT * IBL_TILE_SIZE,
-            atlas_height: IBL_TILE_SIZE,
+            tile_inner: top,
+            tile_size: top + 2,
+            atlas_width,
+            atlas_height,
             texels,
             outdoor: true,
             version,
         }
     }
 
-    /// Builds a uniform constant-radiance sky IBL (useful for furnace tests).
+    /// Builds a uniform constant-radiance sky IBL (fast analytic path, useful
+    /// for white-furnace energy conservation tests).
     pub fn uniform(radiance: [f64; 3]) -> SkyIbl {
-        SkyIbl::from_radiance(16, |_| radiance, 1)
+        // Exact integral of constant radiance L against Y00 = 1/(2√π) over 4π sr:
+        // c00 = L · 4π / (2√π) = L · 2√π.
+        let scale = 2.0 * float::sqrt(PI);
+        let mut sh = Sh9::default();
+        sh.coeffs[0] = [
+            radiance[0] * scale,
+            radiance[1] * scale,
+            radiance[2] * scale,
+        ];
+        let (atlas_width, atlas_height, texels) =
+            fill_uniform_oct_pyramid(radiance, IBL_MIP_COUNT, IBL_TILE_INNER);
+        SkyIbl {
+            sh,
+            mip_count: IBL_MIP_COUNT,
+            tile_inner: IBL_TILE_INNER,
+            tile_size: IBL_TILE_SIZE,
+            atlas_width,
+            atlas_height,
+            texels,
+            outdoor: true,
+            version: 1,
+        }
     }
 
     /// Sets whether this sky IBL supplies outdoor specular reflections directly
@@ -300,52 +391,17 @@ impl SkyIbl {
 
     /// Samples the prefiltered GGX specular environment along unit reflection
     /// direction `dir` at perceptual `roughness ∈ [0, 1]` (CPU twin of GPU
-    /// trilinear octahedral lookup).
+    /// trilinear octahedral pyramid lookup).
     pub fn sample_prefiltered(&self, dir: Vec3, roughness: f64) -> [f64; 3] {
-        let Some(d) = dir.normalize() else {
-            return [0.0; 3];
-        };
-        let m_max = (self.mip_count.saturating_sub(1)) as f64;
-        let lod = roughness.clamp(0.0, 1.0) * m_max;
-        let m0 = (lod as u32).min(self.mip_count.saturating_sub(1));
-        let m1 = (m0 + 1).min(self.mip_count.saturating_sub(1));
-        let frac = lod - f64::from(m0);
-        let c0 = self.sample_mip(m0, d);
-        let c1 = self.sample_mip(m1, d);
-        core::array::from_fn(|k| c0[k] * (1.0 - frac) + c1[k] * frac)
-    }
-
-    fn sample_mip(&self, mip: u32, dir: Vec3) -> [f64; 3] {
-        let oct = oct_encode(dir);
-        let inner = f64::from(self.tile_inner);
-        let u = (oct[0] * 0.5 + 0.5) * inner;
-        let v = (oct[1] * 0.5 + 0.5) * inner;
-        let fx = simbiguity_math::clamp_f64(1.0 + u - 0.5, 0.0, f64::from(self.tile_size - 1));
-        let fy = simbiguity_math::clamp_f64(1.0 + v - 0.5, 0.0, f64::from(self.tile_size - 1));
-        let x0 = (fx as u32).min(self.tile_size - 1);
-        let y0 = (fy as u32).min(self.tile_size - 1);
-        let x1 = (x0 + 1).min(self.tile_size - 1);
-        let y1 = (y0 + 1).min(self.tile_size - 1);
-        let tx = fx - f64::from(x0);
-        let ty = fy - f64::from(y0);
-        let base_x = mip * self.tile_size;
-        let fetch = |x: u32, y: u32| -> [f64; 3] {
-            let idx = ((y * self.atlas_width + base_x + x) * 4) as usize;
-            [
-                f64::from(self.texels[idx]),
-                f64::from(self.texels[idx + 1]),
-                f64::from(self.texels[idx + 2]),
-            ]
-        };
-        let a = fetch(x0, y0);
-        let b = fetch(x1, y0);
-        let c = fetch(x0, y1);
-        let d = fetch(x1, y1);
-        core::array::from_fn(|k| {
-            let top = a[k] * (1.0 - tx) + b[k] * tx;
-            let bot = c[k] * (1.0 - tx) + d[k] * tx;
-            top * (1.0 - ty) + bot * ty
-        })
+        sample_oct_pyramid(
+            &self.texels,
+            self.atlas_width,
+            0,
+            self.mip_count,
+            self.tile_inner,
+            dir,
+            roughness,
+        )
     }
 }
 
@@ -429,109 +485,10 @@ pub fn sample_cube_faces(face_size: u32, faces: &[Vec<[f64; 3]>; 6], dir: Vec3) 
     out
 }
 
-/// Radical-inverse base-2 Van der Corput sequence for deterministic Hammersley
-/// GGX prefiltering samples.
-fn van_der_corput(mut bits: u32) -> f64 {
-    bits = bits.rotate_right(16);
-    bits = ((bits & 0x5555_5555) << 1) | ((bits & 0xAAAA_AAAA) >> 1);
-    bits = ((bits & 0x3333_3333) << 2) | ((bits & 0xCCCC_CCCC) >> 2);
-    bits = ((bits & 0x0F0F_0F0F) << 4) | ((bits & 0xF0F0_F0F0) >> 4);
-    bits = ((bits & 0x00FF_00FF) << 8) | ((bits & 0xFF00_FF00) >> 8);
-    f64::from(bits) * (1.0 / 4_294_967_296.0)
-}
-
-/// Prefilters `eval(dir)` into `mip_count` GGX roughness octahedral tiles
-/// (each `inner × inner` inside a 1-texel wrapped border).
-pub(crate) fn prefilter_ggx_octahedral(
-    eval: &impl Fn(Vec3) -> [f64; 3],
-    mip_count: u32,
-    inner: u32,
-) -> Vec<f32> {
-    let tile = inner + 2;
-    let width = (mip_count * tile) as usize;
-    let height = tile as usize;
-    let mut out = vec![0.0f32; width * height * 4];
-
-    for mip in 0..mip_count {
-        let roughness = if mip_count <= 1 {
-            0.0
-        } else {
-            f64::from(mip) / f64::from(mip_count - 1)
-        };
-        let a = (roughness * roughness).max(1e-4);
-        let a2 = a * a;
-        let samples: u32 = if mip == 0 { 1 } else { 16 };
-        let base_x = (mip * tile) as usize;
-
-        for iy in 0..inner {
-            for ix in 0..inner {
-                let u = ((f64::from(ix) + 0.5) / f64::from(inner)) * 2.0 - 1.0;
-                let v = ((f64::from(iy) + 0.5) / f64::from(inner)) * 2.0 - 1.0;
-                let r = oct_decode([u, v]);
-                let color = if mip == 0 {
-                    eval(r)
-                } else {
-                    let (t, b) = basis(r);
-                    let mut sum = [0.0f64; 3];
-                    let mut w_sum = 0.0;
-                    for s in 0..samples {
-                        let u1 = (f64::from(s) + 0.5) / f64::from(samples);
-                        let u2 = van_der_corput(s);
-                        let cos_h =
-                            float::sqrt(((1.0 - u1) / (1.0 + (a2 - 1.0) * u1)).clamp(0.0, 1.0));
-                        let sin_h = float::sqrt((1.0 - cos_h * cos_h).max(0.0));
-                        let (sp, cp) = float::sin_cos(2.0 * PI * u2);
-                        let h = t * (sin_h * cp) + b * (sin_h * sp) + r * cos_h;
-                        let l = h * (2.0 * r.dot(h)) - r;
-                        let nl = r.dot(l);
-                        if nl > 0.0 {
-                            let rad = eval(l);
-                            sum[0] += rad[0] * nl;
-                            sum[1] += rad[1] * nl;
-                            sum[2] += rad[2] * nl;
-                            w_sum += nl;
-                        }
-                    }
-                    if w_sum > 1e-12 {
-                        [sum[0] / w_sum, sum[1] / w_sum, sum[2] / w_sum]
-                    } else {
-                        eval(r)
-                    }
-                };
-                let dst = ((iy as usize + 1) * width + base_x + ix as usize + 1) * 4;
-                out[dst] = color[0] as f32;
-                out[dst + 1] = color[1] as f32;
-                out[dst + 2] = color[2] as f32;
-                out[dst + 3] = 1.0;
-            }
-        }
-
-        // Octahedral 1-texel border wrap so GPU bilinear filtering is seamless.
-        let n = inner as usize;
-        let copy = |buf: &mut [f32], sx: usize, sy: usize, dx: usize, dy: usize| {
-            let s = (sy * width + base_x + sx) * 4;
-            let d = (dy * width + base_x + dx) * 4;
-            let px = [buf[s], buf[s + 1], buf[s + 2], buf[s + 3]];
-            buf[d..d + 4].copy_from_slice(&px);
-        };
-        for i in 0..n {
-            let mir = n - 1 - i;
-            copy(&mut out, 1 + mir, 1, 1 + i, 0);
-            copy(&mut out, 1 + mir, n, 1 + i, n + 1);
-            copy(&mut out, 1, 1 + mir, 0, 1 + i);
-            copy(&mut out, n, 1 + mir, n + 1, 1 + i);
-        }
-        copy(&mut out, n, n, 0, 0);
-        copy(&mut out, 1, n, n + 1, 0);
-        copy(&mut out, n, 1, 0, n + 1);
-        copy(&mut out, 1, 1, n + 1, n + 1);
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alloc::vec;
 
     /// Acceptance test (`required`, ≤ 1%): projecting a uniform sky of radiance
     /// `L` into 2nd-order spherical harmonics reproduces exact cosine-weighted
@@ -678,5 +635,65 @@ mod tests {
             assert!((e_cube[k] - PI * rad[k]).abs() / (PI * rad[k]) < 0.01);
             assert!((s_cube[k] - rad[k]).abs() / rad[k] < 0.01);
         }
+    }
+
+    /// Plan acceptance test (`prefiltered_sky_top_mip_size`, target `>= 256` px):
+    /// default `SkyIbl` constructors (`from_radiance`, `from_sky_and_clouds`,
+    /// `from_cube_faces`, `uniform`) pack a `>= 256 × 256` top octahedral mip
+    /// with 5 GGX roughness mips (`388 × 258` compact pyramid), while `_sized`
+    /// variants respect explicit top-mip resolutions and active clouds modulate
+    /// the prefiltered sky map.
+    #[test]
+    fn prefiltered_sky_top_mip_size() {
+        const { assert!(IBL_TILE_INNER >= 256) };
+
+        let clear = SkyIbl::from_radiance(
+            16,
+            |d| {
+                let up = d.y.clamp(0.0, 1.0);
+                [
+                    600.0 + 400.0 * up,
+                    900.0 + 1200.0 * up,
+                    1400.0 + 3600.0 * up,
+                ]
+            },
+            1,
+        );
+        assert!(clear.tile_inner >= 256);
+        assert_eq!(clear.tile_size, clear.tile_inner + 2);
+        assert_eq!((clear.atlas_width, clear.atlas_height), (388, 258));
+        assert_eq!(clear.texels.len(), (388 * 258 * 4) as usize);
+
+        let vol = CloudNoiseVolume::generate(0x5B1B_C10D, 16);
+        let mut layer = CloudLayer::cumulus(900.0, 0.72);
+        layer.sun_direction = Vec3::new(0.4, 0.82, 0.4).normalize().unwrap();
+        layer.sun_lux = 60_000.0;
+        layer.sky_nits = 3_200.0;
+        let clouded = SkyIbl::from_sky_and_clouds(
+            16,
+            |d| {
+                let up = d.y.clamp(0.0, 1.0);
+                [
+                    600.0 + 400.0 * up,
+                    900.0 + 1200.0 * up,
+                    1400.0 + 3600.0 * up,
+                ]
+            },
+            Some((&layer, &vol)),
+            2,
+        );
+        assert!(clouded.tile_inner >= 256);
+        assert_eq!(clouded.version, 2);
+
+        let uniform = SkyIbl::uniform([1.0, 1.0, 1.0]);
+        assert!(uniform.tile_inner >= 256);
+
+        let compact = SkyIbl::from_radiance_sized(8, 32, |_| [10.0; 3], 3);
+        assert_eq!(compact.tile_inner, 32);
+        assert_eq!((compact.atlas_width, compact.atlas_height), (52, 40));
+
+        let faces: [Vec<[f64; 3]>; 6] = core::array::from_fn(|_| vec![[5.0; 3]; 16]);
+        let cube_compact = SkyIbl::from_cube_faces_sized(4, 16, &faces, 4);
+        assert_eq!(cube_compact.tile_inner, 16);
     }
 }

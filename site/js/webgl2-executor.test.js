@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   BAKED_ATLAS_UNIT, CLOUD_DETAIL_UNIT, CommandBufferError, FRESNEL_LUT_UNIT, FramePacer, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
-  PASS_UNITS, PROBE_UNIT, PROGRAMS, PROJECTOR_UNIT, SHADOW_CUBE_UNIT, SHADOW_UNIT, SKY_IBL_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
+  PASS_UNITS, PROBE_UNIT, PROGRAMS, PROJECTOR_UNIT, REFL_PROBES_UNIT, SHADOW_CUBE_UNIT, SHADOW_UNIT, SKY_IBL_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
   UNIFORMS, VERSION, decodeCommands, startFrameLoop, WebGL2Executor,
 } from "./webgl2-executor.js";
 import {
@@ -91,8 +91,8 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the one hundred and two slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 103);
+  it("lists the one hundred and sixteen slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 116);
     assert.equal(UNIFORMS[102], "u_surfaceDetail");
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
@@ -135,8 +135,11 @@ describe("UNIFORMS", () => {
     assert.equal(UNIFORMS[92], "u_bakedVolCounts");
     assert.equal(UNIFORMS[93], "u_bakedWeight0");
     assert.equal(UNIFORMS[100], "u_bakedWeight7");
+    assert.equal(UNIFORMS[103], "u_reflProbeParams");
+    assert.equal(UNIFORMS[115], "u_reflProbeMax3");
     assert.equal(BAKED_ATLAS_UNIT, 4);
-    assert.equal(SKY_IBL_UNIT, 3);
+    assert.equal(SKY_IBL_UNIT, 5);
+    assert.equal(REFL_PROBES_UNIT, 6);
     assert.equal(HEIGHT_UNIT, 11);
     assert.equal(GRASS_BEND_UNIT, 11);
     assert.equal(GRADING_LUT_UNIT, 11);
@@ -917,8 +920,14 @@ describe("WebGL2Executor indirect light", () => {
   it("starts with a dark one-texel probe atlas", () => withShaders(async () => {
     const { gl, log } = giGl();
     const exec = await WebGL2Executor.create(gl, { floatTargets: true });
-    assert.deepEqual(log.uploads, [["image", PROBE_UNIT, 1, 1]]);
+    assert.deepEqual(log.uploads, [
+      ["image", PROBE_UNIT, 1, 1],
+      ["image", SKY_IBL_UNIT, 1, 1],
+      ["image", REFL_PROBES_UNIT, 1, 1],
+    ]);
     assert.deepEqual([exec.probes.width, exec.probes.height], [1, 1]);
+    assert.deepEqual([exec.skyIbl.width, exec.skyIbl.height], [1, 1]);
+    assert.deepEqual([exec.reflProbes.width, exec.reflProbes.height], [1, 1]);
   }));
 
   // A probe atlas of a new size replaces the old texture on the probe
@@ -1072,6 +1081,7 @@ describe("WebGL2Executor face culling", () => {
       exec.execute(words(
         [head(33, 6), 1, 1, ...px],
         [head(34, 6), 1, 1, ...px],
+        [head(40, 6), 1, 1, ...px],
         [head(3, 1), 15],
         [head(3, 1), 4],
         [head(3, 1), 25],
@@ -1079,8 +1089,10 @@ describe("WebGL2Executor face culling", () => {
       assert.equal(programLinks, 9);
       assert.ok(exec.programs[25]);
       assert.ok(exec.skyIbl);
+      assert.ok(exec.reflProbes);
       assert.ok(exec.lightLut);
       assert.ok(binds.some(([u, target, tex]) => u === SKY_IBL_UNIT && target === "2D" && tex === exec.skyIbl.tex));
+      assert.ok(binds.some(([u, target, tex]) => u === REFL_PROBES_UNIT && target === "2D" && tex === exec.reflProbes.tex));
       assert.ok(binds.some(([u, target, tex]) => u === LUT_UNIT && target === "2D" && tex === exec.lightLut.tex));
     } finally {
       global.fetch = originalFetch;

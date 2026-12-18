@@ -6,11 +6,11 @@ import {
   TARGET_SHADOW_CUBE,
 } from "./command-decode.js";
 import {
-  CLOUD_DETAIL_UNIT, CLOUD_SHADOW_UNIT, GRADING_LUT_UNIT, GRASS_BEND_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
+  CLOUD_DETAIL_UNIT, CLOUD_SHADOW_UNIT, GRADING_LUT_UNIT, GRASS_BEND_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, REFL_PROBES_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
   SHADOW_SAMPLER, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT, attachCubeFace, attachShadowLayer, bindCloudDetailAtlas, bindCloudShadowTarget,
-  bindGradingLutAtlas, bindGrassBendAtlas, bindLightLutAtlas, bindOneProgramSamplers, bindPassTexture, bindProgramSamplers, bindShadowTarget, bindSkyIblAtlas,
+  bindGradingLutAtlas, bindGrassBendAtlas, bindLightLutAtlas, bindOneProgramSamplers, bindPassTexture, bindProgramSamplers, bindReflProbesAtlas, bindShadowTarget, bindSkyIblAtlas,
   bindTerrainAtlas, bindTexturesSlot, bindUploadedMesh, bindUploadedTexture, bindUploadedVolume, clearBoundTarget, drawFullscreenPass,
-  resetFrameTextures, setLightsUniform, updateUploadedMesh, uploadCloudDetailAtlas, uploadGradingLutAtlas, uploadGrassBendAtlas, uploadLightLutAtlas, uploadProbesAtlas, uploadSkyIblAtlas,
+  resetFrameTextures, setLightsUniform, updateUploadedMesh, uploadCloudDetailAtlas, uploadGradingLutAtlas, uploadGrassBendAtlas, uploadLightLutAtlas, uploadProbesAtlas, uploadReflProbesAtlas, uploadSkyIblAtlas,
   uploadTerrainAtlas, upsertVolume,
 } from "./gl-bindings.js";
 
@@ -369,6 +369,21 @@ describe("bindOneProgramSamplers and terrain atlas", () => {
     const { gl, log } = makeGl();
     bindOneProgramSamplers(gl, {});
     assert.equal(log.samplers.u_skyIbl, SKY_IBL_UNIT);
+    assert.equal(log.samplers.u_reflProbes, REFL_PROBES_UNIT);
+
+    const rp1 = uploadReflProbesAtlas(gl, null, { width: 4, height: 2, texels: new Float32Array(32) });
+    assert.deepEqual(log.uploads.at(-1), ["image", REFL_PROBES_UNIT, 4, 2]);
+    const rp2 = uploadReflProbesAtlas(gl, rp1, { width: 4, height: 2, texels: new Float32Array(32) });
+    assert.equal(rp2.tex, rp1.tex);
+    assert.deepEqual(log.uploads.at(-1), ["sub", REFL_PROBES_UNIT, 4, 2]);
+    const rp3 = uploadReflProbesAtlas(gl, rp2, { width: 8, height: 2, texels: new Float32Array(64) });
+    assert.deepEqual(log.deleted, [rp1.tex]);
+    log.binds.length = 0;
+    bindReflProbesAtlas(gl, null);
+    assert.deepEqual(log.binds, []);
+    bindReflProbesAtlas(gl, rp3);
+    assert.deepEqual(log.binds, [[REFL_PROBES_UNIT, "2D", rp3.tex]]);
+    log.deleted.length = 0;
 
     const sky1 = uploadSkyIblAtlas(gl, null, { width: 4, height: 2, texels: new Float32Array(32) });
     assert.deepEqual(log.uploads.at(-1), ["image", SKY_IBL_UNIT, 4, 2]);

@@ -176,8 +176,9 @@ impl BakedLight {
 
     /// Computes the box-parallax-corrected reflection lookup direction from
     /// world point `world_pos` along unit reflection ray `refl_dir` inside
-    /// `[box_min, box_max]` relative to `probe_pos` (CPU mirror of
-    /// `pbr.frag::box_parallax_dir` and `ssr.frag::box_parallax_dir`).
+    /// `[box_min, box_max]` relative to `probe_pos` (shared with
+    /// [`crate::box_parallax_direction`] and mirrored in
+    /// `pbr.frag` and `ssr.frag`).
     pub fn box_parallax_direction(
         world_pos: Vec3,
         refl_dir: Vec3,
@@ -185,32 +186,7 @@ impl BakedLight {
         box_max: Vec3,
         probe_pos: Vec3,
     ) -> Vec3 {
-        let safe_inv = |v: f64| -> f64 {
-            if v.abs() < 1e-6 {
-                if v >= 0.0 {
-                    1e6
-                } else {
-                    -1e6
-                }
-            } else {
-                1.0 / v
-            }
-        };
-        let ix = safe_inv(refl_dir.x);
-        let iy = safe_inv(refl_dir.y);
-        let iz = safe_inv(refl_dir.z);
-        let t0x = (box_min.x - world_pos.x) * ix;
-        let t1x = (box_max.x - world_pos.x) * ix;
-        let t0y = (box_min.y - world_pos.y) * iy;
-        let t1y = (box_max.y - world_pos.y) * iy;
-        let t0z = (box_min.z - world_pos.z) * iz;
-        let t1z = (box_max.z - world_pos.z) * iz;
-        let tfx = t0x.max(t1x);
-        let tfy = t0y.max(t1y);
-        let tfz = t0z.max(t1z);
-        let t_hit = tfx.min(tfy).min(tfz).max(0.0);
-        let hit = world_pos + refl_dir * t_hit;
-        (hit - probe_pos).normalize().unwrap_or(refl_dir)
+        crate::ibl_pyramid::box_parallax_direction(world_pos, refl_dir, box_min, box_max, probe_pos)
     }
 
     /// Evaluates the live-weighted, box-parallax-corrected baked reflection

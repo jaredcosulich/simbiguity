@@ -20,7 +20,8 @@ pub use crate::glass_scenes::{
     PRESET_GLASS, PRESET_PRISM, PRESET_UNDERWATER,
 };
 pub use crate::lighting_scenes::{
-    area_lights_scene, sky_brass_scene, PRESET_AREA_LIGHTS, PRESET_SKY_BRASS,
+    area_lights_scene, sky_brass_scene, wet_street_scene, PRESET_AREA_LIGHTS, PRESET_SKY_BRASS,
+    PRESET_WET_STREET,
 };
 pub use crate::metal_scenes::{
     brass_tarnish_scene, metal_temper_scene, metals_scene, thin_film_scene,
@@ -266,6 +267,7 @@ pub fn photo_preset_scene_with_glass(
         PRESET_MILK => milk_vs_water_scene(),
         PRESET_SKY_BRASS => sky_brass_scene(),
         PRESET_AREA_LIGHTS => area_lights_scene(),
+        PRESET_WET_STREET => wet_street_scene(),
         _ => materials_scene(distance, lights),
     }
 }

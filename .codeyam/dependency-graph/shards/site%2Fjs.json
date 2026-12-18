@@ -480,6 +480,8 @@
     "site/js/command-decode.js::UNIFORMS": {
       "filePath": "site/js/command-decode.js",
       "importedBy": [
+        "site/demos/sea/gpu-compute.js::OCEAN_SCALE_SLOT",
+        "site/demos/sea/gpu-compute.test.js::__file_root__",
         "site/js/command-decode.test.js::__file_root__",
         "site/js/gl-setup.js::finishProgram",
         "site/js/gl-setup.test.js::__file_root__",
@@ -495,7 +497,10 @@
       "filePath": "site/js/command-decode.js",
       "importedBy": [
         "site/demos/analogies/analogies.js::main",
+        "site/demos/sea/gpu-compute.test.js::__file_root__",
         "site/js/command-decode.test.js::__file_root__",
+        "site/js/engines/worker-protocol.js::interpolateCommandBuffer",
+        "site/js/engines/worker-protocol.test.js::__file_root__",
         "site/js/gl-bindings.js::bindShadowTarget",
         "site/js/gl-bindings.js::bindTexturesSlot",
         "site/js/gl-bindings.js::clearBoundTarget",
@@ -519,6 +524,7 @@
     "site/js/command-decode.js::decodeCommands": {
       "filePath": "site/js/command-decode.js",
       "importedBy": [
+        "site/demos/sea/gpu-compute.js::extractOceanScale",
         "site/js/command-decode.test.js::__file_root__",
         "site/js/webgl2-executor.js::beginFrame",
         "site/js/webgl2-executor.test.js::__file_root__",
@@ -621,7 +627,6 @@
       "filePath": "site/js/exposure-format.js",
       "importedBy": [
         "site/demos/flagship-room/state.js::__file_root__",
-        "site/demos/flagship-room/state.js::formatReadouts",
         "site/demos/house/state.js::readoutTexts",
         "site/demos/walk/readouts.js::readoutTexts",
         "site/js/exposure-format.test.js::__file_root__"
@@ -659,6 +664,7 @@
       "filePath": "site/js/fireflies-bridge.js",
       "importedBy": [
         "site/js/engines/fireflies.js::firefliesApi",
+        "site/js/engines/worker-adapter-fireflies.js::dispatchFirefliesCmd",
         "site/js/fireflies-bridge.test.js::__file_root__"
       ],
       "imports": [
@@ -672,6 +678,7 @@
       "filePath": "site/js/fireflies-bridge.js",
       "importedBy": [
         "site/js/engines/fireflies.js::firefliesApi",
+        "site/js/engines/fireflies.js::workerFirefliesApi",
         "site/js/fireflies-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -681,6 +688,8 @@
       "filePath": "site/js/fireflies-bridge.js",
       "importedBy": [
         "site/js/engines/fireflies.js::firefliesApi",
+        "site/js/engines/fireflies.js::workerFirefliesApi",
+        "site/js/engines/worker-adapter-fireflies.js::dispatchFirefliesCmd",
         "site/js/fireflies-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -794,6 +803,8 @@
       "filePath": "site/js/flagship-bridge-io.js",
       "importedBy": [
         "site/js/flagship-bridge.js::flagshipClass",
+        "site/js/flagship-bridge.js::flagshipClass",
+        "site/js/flagship-bridge.test.js::__file_root__",
         "site/js/flagship-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -819,10 +830,7 @@
     },
     "site/js/flagship-bridge-io.js::readFlagshipTracePack": {
       "filePath": "site/js/flagship-bridge-io.js",
-      "importedBy": [
-        "site/js/flagship-bridge.js::flagshipClass",
-        "site/js/flagship-bridge.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "readFlagshipTracePack"
     },
@@ -871,12 +879,14 @@
       "imports": [
         "site/js/flagship-bridge-io.js::createFlagshipHandle",
         "site/js/flagship-bridge-io.js::loadFlagshipBake",
+        "site/js/flagship-bridge-io.js::readFlagshipCommands",
         "site/js/flagship-bridge-io.js::readFlagshipMeshes",
         "site/js/flagship-bridge-io.js::readFlagshipPhotoPixels",
+        "site/js/flagship-bridge-io.js::readFlagshipReadouts",
         "site/js/flagship-bridge-io.js::readFlagshipTextureBindings",
         "site/js/flagship-bridge-io.js::readFlagshipTextures",
         "site/js/flagship-bridge-io.js::readFlagshipTraceCamera",
-        "site/js/flagship-bridge-io.js::readFlagshipTracePack",
+        "site/js/flagship-bridge-io.js::readFlagshipTraceScene",
         "site/js/flagship-bridge.js::FLAGSHIP_MODES",
         "site/js/flagship-bridge.js::FLAGSHIP_PRESETS",
         "site/js/flagship-bridge.js::flagshipReadoutsFromArray"
@@ -898,12 +908,14 @@
       "imports": [
         "site/js/flagship-bridge-io.js::createFlagshipHandle",
         "site/js/flagship-bridge-io.js::loadFlagshipBake",
+        "site/js/flagship-bridge-io.js::readFlagshipCommands",
         "site/js/flagship-bridge-io.js::readFlagshipMeshes",
         "site/js/flagship-bridge-io.js::readFlagshipPhotoPixels",
+        "site/js/flagship-bridge-io.js::readFlagshipReadouts",
         "site/js/flagship-bridge-io.js::readFlagshipTextureBindings",
         "site/js/flagship-bridge-io.js::readFlagshipTextures",
         "site/js/flagship-bridge-io.js::readFlagshipTraceCamera",
-        "site/js/flagship-bridge-io.js::readFlagshipTracePack",
+        "site/js/flagship-bridge-io.js::readFlagshipTraceScene",
         "site/js/flagship-bridge.js::FLAGSHIP_MODES",
         "site/js/flagship-bridge.js::FLAGSHIP_PRESETS",
         "site/js/flagship-bridge.js::__file_root__",
@@ -979,6 +991,8 @@
       "filePath": "site/js/forest-stand-bridge.js",
       "importedBy": [
         "site/js/engines/plants.js::plantsApi",
+        "site/js/engines/worker-adapter-forest.js::__file_root__",
+        "site/js/engines/worker-adapter-forest.js::dispatchForestCmd",
         "site/js/plants-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -1024,6 +1038,12 @@
         "site/demos/breakage/demo.js::main",
         "site/demos/camera/demo.js::main",
         "site/demos/caustics/demo.js::__file_root__",
+        "site/demos/fireflies/demo.js::__file_root__",
+        "site/demos/fireflies/playback.test.js::__file_root__",
+        "site/demos/forest/viewport.js::__file_root__",
+        "site/demos/forest/worker-playback.test.js::__file_root__",
+        "site/demos/gaits/paddock-controller.js::createPaddockController",
+        "site/demos/gaits/paddock-worker.test.js::__file_root__",
         "site/demos/granular/demo.js::main",
         "site/demos/hands/demo.js::main",
         "site/demos/house/demo.js::main",
@@ -1031,7 +1051,11 @@
         "site/demos/mechanisms/demo.js::main",
         "site/demos/night/demo.js::main",
         "site/demos/obscura/demo.js::main",
-        "site/demos/smoothness/demo.js::main",
+        "site/demos/quakes/demo.js::main",
+        "site/demos/quakes/worker-live.test.js::__file_root__",
+        "site/demos/sea/controller.js::__file_root__",
+        "site/demos/sea/worker-loop.test.js::__file_root__",
+        "site/demos/smoothness/demo.js::__file_root__",
         "site/demos/softbodies/demo.js::main",
         "site/demos/walk/demo.js::main",
         "site/js/frame-pacer.test.js::__file_root__",
@@ -1040,15 +1064,13 @@
       "imports": [
         "site/js/frame-pacer.js::FrameHistogram",
         "site/js/frame-pacer.js::isValidDuration",
-        "site/js/frame-pacer.js::summarizeHistogram"
+        "site/js/frame-pacer.js::summarizeHistogram",
+        "site/js/render-scale.js::__file_root__",
+        "site/js/render-scale.js::normalizeScaleLock",
+        "site/js/render-scale.js::resolveViewportDimensions",
+        "site/js/render-scale.js::stepRenderScale"
       ],
       "name": "FramePacer"
-    },
-    "site/js/frame-pacer.js::GpuTimer": {
-      "filePath": "site/js/frame-pacer.js",
-      "importedBy": [],
-      "imports": [],
-      "name": "GpuTimer"
     },
     "site/js/frame-pacer.js::__file_root__": {
       "filePath": "site/js/frame-pacer.js",
@@ -1058,7 +1080,11 @@
         "site/js/webgpu-executor.js::__file_root__"
       ],
       "imports": [
-        "site/js/gpu-timer.js::GpuTimer"
+        "site/js/gpu-timer.js::GpuTimer",
+        "site/js/render-scale.js::__file_root__",
+        "site/js/render-scale.js::normalizeScaleLock",
+        "site/js/render-scale.js::resolveViewportDimensions",
+        "site/js/render-scale.js::stepRenderScale"
       ],
       "name": "__file_root__"
     },
@@ -1066,8 +1092,6 @@
       "filePath": "site/js/frame-pacer.js",
       "importedBy": [
         "site/js/frame-pacer.js::FramePacer",
-        "site/js/frame-pacer.js::FramePacer",
-        "site/js/frame-pacer.test.js::__file_root__",
         "site/js/frame-pacer.test.js::__file_root__"
       ],
       "imports": [],
@@ -1076,9 +1100,12 @@
     "site/js/frame-pacer.js::publishPacerProbe": {
       "filePath": "site/js/frame-pacer.js",
       "importedBy": [
+        "site/demos/fireflies/demo.js::__file_root__",
+        "site/demos/forest/viewport.js::__file_root__",
+        "site/demos/gaits/paddock-controller.js::createPaddockController",
+        "site/demos/quakes/demo.js::main",
+        "site/demos/sea/controller.js::__file_root__",
         "site/js/frame-pacer.js::startFrameLoop",
-        "site/js/frame-pacer.js::startFrameLoop",
-        "site/js/frame-pacer.test.js::__file_root__",
         "site/js/frame-pacer.test.js::__file_root__"
       ],
       "imports": [],
@@ -1090,13 +1117,19 @@
         "site/demos/air/demo.js::main",
         "site/demos/breakage/demo.js::main",
         "site/demos/camera/demo.js::main",
+        "site/demos/fireflies/playback.js::createFirefliesPlayback",
+        "site/demos/forest/worker-playback.js::createForestWorkerPlayback",
+        "site/demos/gaits/paddock-worker.js::__file_root__",
         "site/demos/granular/demo.js::main",
         "site/demos/hands/demo.js::main",
         "site/demos/indirect/demo.js::main",
         "site/demos/mechanisms/demo.js::main",
         "site/demos/night/demo.js::main",
         "site/demos/obscura/demo.js::main",
-        "site/demos/smoothness/demo.js::main",
+        "site/demos/quakes/live-loop.js::__file_root__",
+        "site/demos/quakes/live-loop.js::createQuakesLiveLoop",
+        "site/demos/sea/worker-loop.js::__file_root__",
+        "site/demos/smoothness/demo.js::__file_root__",
         "site/demos/softbodies/demo.js::main",
         "site/js/frame-pacer.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
@@ -1110,8 +1143,6 @@
       "filePath": "site/js/frame-pacer.js",
       "importedBy": [
         "site/js/frame-pacer.js::FramePacer",
-        "site/js/frame-pacer.js::FramePacer",
-        "site/js/frame-pacer.test.js::__file_root__",
         "site/js/frame-pacer.test.js::__file_root__"
       ],
       "imports": [],
@@ -1172,6 +1203,7 @@
       "importedBy": [
         "site/demos/gaits/paddock-controller.js::__file_root__",
         "site/demos/gaits/paddock-controller.js::createPaddockController",
+        "site/js/engines/worker-adapter-gaits.js::dispatchGaitsCmd",
         "site/js/gaits-bridge.test.js::__file_root__"
       ],
       "imports": [
@@ -1358,6 +1390,7 @@
       ],
       "imports": [
         "site/js/gl-ops.js::updateMeshVertices",
+        "site/js/gl-ops.js::uploadCloudDetailTexture",
         "site/js/gl-ops.js::uploadGradingLutTexture",
         "site/js/gl-ops.js::uploadGrassTexture",
         "site/js/gl-ops.js::uploadTerrainTexture",
@@ -1392,6 +1425,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-dispatch.js::dispatchCommand",
         "site/js/webgl2-dispatch.js::dispatchCommand"
       ],
       "imports": [],
@@ -1470,6 +1505,15 @@
         "site/js/gl-bindings.js::bindOneProgramSamplers"
       ],
       "name": "bindProgramSamplers"
+    },
+    "site/js/gl-bindings.js::bindReflProbesAtlas": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-dispatch.js::dispatchCommand"
+      ],
+      "imports": [],
+      "name": "bindReflProbesAtlas"
     },
     "site/js/gl-bindings.js::bindShadowTarget": {
       "filePath": "site/js/gl-bindings.js",
@@ -1612,6 +1656,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-dispatch.js::dispatchCommand",
         "site/js/webgl2-dispatch.js::dispatchCommand"
       ],
       "imports": [],
@@ -1653,6 +1699,15 @@
       "imports": [],
       "name": "uploadProbesAtlas"
     },
+    "site/js/gl-bindings.js::uploadReflProbesAtlas": {
+      "filePath": "site/js/gl-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-dispatch.js::dispatchCommand"
+      ],
+      "imports": [],
+      "name": "uploadReflProbesAtlas"
+    },
     "site/js/gl-bindings.js::uploadSkyIblAtlas": {
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
@@ -1693,6 +1748,7 @@
         "site/js/gl-bindings.js::__file_root__",
         "site/js/gl-bindings.js::attachCubeFace",
         "site/js/gl-bindings.js::attachShadowLayer",
+        "site/js/gl-bindings.js::bindCloudDetailAtlas",
         "site/js/gl-bindings.js::bindCloudShadowTarget",
         "site/js/gl-bindings.js::bindGradingLutAtlas",
         "site/js/gl-bindings.js::bindGrassBendAtlas",
@@ -1700,6 +1756,7 @@
         "site/js/gl-bindings.js::bindOneProgramSamplers",
         "site/js/gl-bindings.js::bindPassTexture",
         "site/js/gl-bindings.js::bindProgramSamplers",
+        "site/js/gl-bindings.js::bindReflProbesAtlas",
         "site/js/gl-bindings.js::bindShadowTarget",
         "site/js/gl-bindings.js::bindSkyIblAtlas",
         "site/js/gl-bindings.js::bindTerrainAtlas",
@@ -1712,10 +1769,12 @@
         "site/js/gl-bindings.js::resetFrameTextures",
         "site/js/gl-bindings.js::setLightsUniform",
         "site/js/gl-bindings.js::updateUploadedMesh",
+        "site/js/gl-bindings.js::uploadCloudDetailAtlas",
         "site/js/gl-bindings.js::uploadGradingLutAtlas",
         "site/js/gl-bindings.js::uploadGrassBendAtlas",
         "site/js/gl-bindings.js::uploadLightLutAtlas",
         "site/js/gl-bindings.js::uploadProbesAtlas",
+        "site/js/gl-bindings.js::uploadReflProbesAtlas",
         "site/js/gl-bindings.js::uploadSkyIblAtlas",
         "site/js/gl-bindings.js::uploadTerrainAtlas",
         "site/js/gl-bindings.js::upsertVolume"
@@ -1726,6 +1785,8 @@
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
         "site/js/gl-ops.test.js::__file_root__",
+        "site/js/gl-ops.test.js::__file_root__",
+        "site/js/webgl2-executor.js::__file_root__",
         "site/js/webgl2-executor.js::__file_root__"
       ],
       "imports": [],
@@ -1755,6 +1816,8 @@
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
         "site/js/gl-ops.test.js::__file_root__",
+        "site/js/gl-ops.test.js::__file_root__",
+        "site/js/webgl2-executor.js::__file_root__",
         "site/js/webgl2-executor.js::__file_root__"
       ],
       "imports": [],
@@ -1763,6 +1826,7 @@
     "site/js/gl-ops.js::createTexture": {
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
+        "site/js/gl-ops.js::uploadCloudDetailTexture",
         "site/js/gl-ops.js::uploadGradingLutTexture",
         "site/js/gl-ops.js::uploadGrassTexture",
         "site/js/gl-ops.js::uploadTerrainTexture",
@@ -1796,6 +1860,8 @@
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
         "site/js/gl-ops.test.js::__file_root__",
+        "site/js/gl-ops.test.js::__file_root__",
+        "site/js/webgl2-executor.js::__file_root__",
         "site/js/webgl2-executor.js::__file_root__"
       ],
       "imports": [],
@@ -1851,7 +1917,10 @@
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
         "site/js/gl-bindings.js::__file_root__",
+        "site/js/gl-bindings.js::__file_root__",
         "site/js/gl-ops.test.js::__file_root__",
+        "site/js/gl-ops.test.js::__file_root__",
+        "site/js/webgl2-dispatch.js::initExecutorGlState",
         "site/js/webgl2-dispatch.js::initExecutorGlState"
       ],
       "imports": [
@@ -1922,6 +1991,7 @@
         "site/js/gl-ops.js::setDepth",
         "site/js/gl-ops.js::setSurfaceDefaults",
         "site/js/gl-ops.js::updateMeshVertices",
+        "site/js/gl-ops.js::uploadCloudDetailTexture",
         "site/js/gl-ops.js::uploadGradingLutTexture",
         "site/js/gl-ops.js::uploadGrassTexture",
         "site/js/gl-ops.js::uploadTerrainTexture",
@@ -2697,7 +2767,6 @@
     "site/js/gpu-timer.js::GpuTimer": {
       "filePath": "site/js/gpu-timer.js",
       "importedBy": [
-        "site/js/frame-pacer.js::__file_root__",
         "site/js/frame-pacer.js::__file_root__"
       ],
       "imports": [],
@@ -3527,6 +3596,7 @@
       "filePath": "site/js/plants-bridge.js",
       "importedBy": [
         "site/js/engines/plants.js::plantsApi",
+        "site/js/engines/plants.js::workerPlantsApi",
         "site/js/plants-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -3544,6 +3614,8 @@
       "filePath": "site/js/plants-bridge.js",
       "importedBy": [
         "site/js/engines/plants.js::plantsApi",
+        "site/js/engines/plants.js::workerPlantsApi",
+        "site/js/engines/worker-adapter-forest.js::dispatchForestCmd",
         "site/js/plants-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -3570,6 +3642,7 @@
       "filePath": "site/js/plants-bridge.js",
       "importedBy": [
         "site/js/engines/plants.js::plantsApi",
+        "site/js/engines/plants.js::workerPlantsApi",
         "site/js/plants-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -3579,6 +3652,7 @@
       "filePath": "site/js/plants-bridge.js",
       "importedBy": [
         "site/js/engines/plants.js::plantsApi",
+        "site/js/engines/plants.js::workerPlantsApi",
         "site/js/plants-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -3588,6 +3662,7 @@
       "filePath": "site/js/plants-bridge.js",
       "importedBy": [
         "site/js/engines/plants.js::plantsApi",
+        "site/js/engines/plants.js::workerPlantsApi",
         "site/js/plants-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -3813,6 +3888,7 @@
       "filePath": "site/js/renderer-select.js",
       "importedBy": [
         "site/demos/flagship-room/baked.js::effectiveDpr",
+        "site/demos/smoothness/demo.js::displayDpr",
         "site/js/renderer-select.test.js::__file_root__"
       ],
       "imports": [],
@@ -3830,6 +3906,19 @@
     "site/js/renderer-select.js::pickExecutor": {
       "filePath": "site/js/renderer-select.js",
       "importedBy": [
+        "site/demos/camera/demo.js::main",
+        "site/demos/caustics/demo.js::__file_root__",
+        "site/demos/circuit-3d/demo.js::main",
+        "site/demos/flagship-room/demo.js::main",
+        "site/demos/house/demo.js::main",
+        "site/demos/indirect/demo.js::main",
+        "site/demos/materials/demo.js::main",
+        "site/demos/rivers/demo.js::main",
+        "site/demos/sea/demo.js::main",
+        "site/demos/shadows/demo.js::main",
+        "site/demos/smoothness/demo.js::__file_root__",
+        "site/demos/walk/demo.js::main",
+        "site/demos/wildfire/demo.js::main",
         "site/js/renderer-select.test.js::__file_root__"
       ],
       "imports": [
@@ -3853,7 +3942,6 @@
       "filePath": "site/js/renderer-select.test.js",
       "importedBy": [],
       "imports": [
-        "site/js/engines/bridge.js::__file_root__",
         "site/js/renderer-select.js::describeRendererBackend",
         "site/js/renderer-select.js::exposeRendererBackend",
         "site/js/renderer-select.js::isSoftwareExecutor",
@@ -5093,11 +5181,13 @@
         "site/js/gl-bindings.js::__file_root__",
         "site/js/gl-bindings.js::attachCubeFace",
         "site/js/gl-bindings.js::attachShadowLayer",
+        "site/js/gl-bindings.js::bindCloudDetailAtlas",
         "site/js/gl-bindings.js::bindCloudShadowTarget",
         "site/js/gl-bindings.js::bindGradingLutAtlas",
         "site/js/gl-bindings.js::bindGrassBendAtlas",
         "site/js/gl-bindings.js::bindLightLutAtlas",
         "site/js/gl-bindings.js::bindPassTexture",
+        "site/js/gl-bindings.js::bindReflProbesAtlas",
         "site/js/gl-bindings.js::bindShadowTarget",
         "site/js/gl-bindings.js::bindSkyIblAtlas",
         "site/js/gl-bindings.js::bindTerrainAtlas",
@@ -5110,10 +5200,12 @@
         "site/js/gl-bindings.js::setLightsUniform",
         "site/js/gl-bindings.js::updateUploadedMesh",
         "site/js/gl-bindings.js::uploadBakedArrayAtlas",
+        "site/js/gl-bindings.js::uploadCloudDetailAtlas",
         "site/js/gl-bindings.js::uploadGradingLutAtlas",
         "site/js/gl-bindings.js::uploadGrassBendAtlas",
         "site/js/gl-bindings.js::uploadLightLutAtlas",
         "site/js/gl-bindings.js::uploadProbesAtlas",
+        "site/js/gl-bindings.js::uploadReflProbesAtlas",
         "site/js/gl-bindings.js::uploadSkyIblAtlas",
         "site/js/gl-bindings.js::uploadTerrainAtlas",
         "site/js/gl-ops.js::drawInstanced",
@@ -5145,6 +5237,7 @@
         "site/js/gl-bindings.js::bindProgramSamplers",
         "site/js/gl-ops.js::createTexture",
         "site/js/gl-ops.js::setSurfaceDefaults",
+        "site/js/gl-ops.js::uploadCloudDetailTexture",
         "site/js/gl-setup.js::uploadBakedArrayTexture",
         "site/js/gl-setup.js::uploadProbeTexture"
       ],
@@ -5191,7 +5284,6 @@
         "site/demos/aurora/demo.js::main",
         "site/demos/avalanche/demo.js::main",
         "site/demos/breakage/demo.js::main",
-        "site/demos/caustics/demo.js::__file_root__",
         "site/demos/caves/demo.js::main",
         "site/demos/circuit-3d-parallel/demo.js::main",
         "site/demos/circuit-lab/components/board-view.js::BoardView",
@@ -5228,15 +5320,12 @@
         "site/demos/physics/ui-controller.js::setupUI",
         "site/demos/quakes/demo.js::main",
         "site/demos/rc-charging/demo.js::main",
-        "site/demos/rivers/demo.js::main",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
         "site/demos/sea/demo.js::main",
-        "site/demos/smoothness/demo.js::main",
         "site/demos/softbodies/demo.js::main",
         "site/demos/sun/demo.js::main",
         "site/demos/surf/demo.js::main",
         "site/demos/weather/demo.js::main",
-        "site/demos/wildfire/demo.js::main",
         "site/demos/wind/demo.js::__file_root__",
         "site/demos/wind/demo.js::main",
         "site/demos/winter/demo.js::__file_root__",
@@ -5290,14 +5379,6 @@
         "site/js/gl-ops.js::setCull"
       ],
       "name": "beginFrame"
-    },
-    "site/js/webgl2-executor.js::fetchText": {
-      "filePath": "site/js/webgl2-executor.js",
-      "importedBy": [
-        "site/js/webgl2-executor.js::WebGL2Executor"
-      ],
-      "imports": [],
-      "name": "fetchText"
     },
     "site/js/webgl2-executor.test.js::__file_root__": {
       "filePath": "site/js/webgl2-executor.test.js",
@@ -5380,14 +5461,6 @@
       ],
       "name": "destroyExecutorResources"
     },
-    "site/js/webgpu-executor.js::ensureExecutorScreenDepth": {
-      "filePath": "site/js/webgpu-executor.js",
-      "importedBy": [
-        "site/js/webgpu-executor.js::WebGPUExecutor"
-      ],
-      "imports": [],
-      "name": "ensureExecutorScreenDepth"
-    },
     "site/js/webgpu-executor.js::fetchWgslText": {
       "filePath": "site/js/webgpu-executor.js",
       "importedBy": [
@@ -5428,29 +5501,6 @@
         "site/js/wgpu-pipelines.js::getOrCompileModule"
       ],
       "name": "precompileModules"
-    },
-    "site/js/webgpu-executor.js::runExecutorFrame": {
-      "filePath": "site/js/webgpu-executor.js",
-      "importedBy": [
-        "site/js/webgpu-executor.js::WebGPUExecutor"
-      ],
-      "imports": [
-        "site/js/command-decode.js::decodeCommands",
-        "site/js/wgpu-dispatch.js::countFrameRequirements",
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
-        "site/js/wgpu-dispatch.js::ensureFrameSlabs",
-        "site/js/wgpu-dispatch.js::flushFrameEncoder",
-        "site/js/wgpu-dispatch.js::resetWgpuFrameState"
-      ],
-      "name": "runExecutorFrame"
-    },
-    "site/js/webgpu-executor.js::startExecutorTimestampReadback": {
-      "filePath": "site/js/webgpu-executor.js",
-      "importedBy": [
-        "site/js/webgpu-executor.js::WebGPUExecutor"
-      ],
-      "imports": [],
-      "name": "startExecutorTimestampReadback"
     },
     "site/js/webgpu-executor.test.js::__file_root__": {
       "filePath": "site/js/webgpu-executor.test.js",
@@ -6253,6 +6303,8 @@
       "filePath": "site/js/wgpu-resources.js",
       "importedBy": [
         "site/js/webgpu-executor.js::__file_root__",
+        "site/js/webgpu-executor.js::__file_root__",
+        "site/js/webgpu-executor.test.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -6275,6 +6327,8 @@
       "filePath": "site/js/wgpu-resources.js",
       "importedBy": [
         "site/js/webgpu-executor.js::__file_root__",
+        "site/js/webgpu-executor.js::__file_root__",
+        "site/js/webgpu-executor.test.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -6382,6 +6436,7 @@
     "site/js/wgpu-resources.js::wgpuCompressedFormat": {
       "filePath": "site/js/wgpu-resources.js",
       "importedBy": [
+        "site/js/webgpu-executor.test.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -6858,7 +6913,11 @@
     "site/js/command-decode.js": {
       "importedBy": [
         "site/demos/analogies/analogies.js",
+        "site/demos/sea/gpu-compute.js",
+        "site/demos/sea/gpu-compute.test.js",
         "site/js/command-decode.test.js",
+        "site/js/engines/worker-protocol.js",
+        "site/js/engines/worker-protocol.test.js",
         "site/js/gl-bindings.js",
         "site/js/gl-bindings.test.js",
         "site/js/gl-setup.js",
@@ -6939,6 +6998,7 @@
     "site/js/fireflies-bridge.js": {
       "importedBy": [
         "site/js/engines/fireflies.js",
+        "site/js/engines/worker-adapter-fireflies.js",
         "site/js/fireflies-bridge.test.js"
       ],
       "imports": []
@@ -6990,6 +7050,7 @@
     "site/js/forest-stand-bridge.js": {
       "importedBy": [
         "site/js/engines/plants.js",
+        "site/js/engines/worker-adapter-forest.js",
         "site/js/plants-bridge.js",
         "site/js/plants-bridge.test.js"
       ],
@@ -7001,6 +7062,15 @@
         "site/demos/breakage/demo.js",
         "site/demos/camera/demo.js",
         "site/demos/caustics/demo.js",
+        "site/demos/fireflies/demo.js",
+        "site/demos/fireflies/playback.js",
+        "site/demos/fireflies/playback.test.js",
+        "site/demos/forest/viewport.js",
+        "site/demos/forest/worker-playback.js",
+        "site/demos/forest/worker-playback.test.js",
+        "site/demos/gaits/paddock-controller.js",
+        "site/demos/gaits/paddock-worker.js",
+        "site/demos/gaits/paddock-worker.test.js",
         "site/demos/granular/demo.js",
         "site/demos/hands/demo.js",
         "site/demos/house/demo.js",
@@ -7008,6 +7078,12 @@
         "site/demos/mechanisms/demo.js",
         "site/demos/night/demo.js",
         "site/demos/obscura/demo.js",
+        "site/demos/quakes/demo.js",
+        "site/demos/quakes/live-loop.js",
+        "site/demos/quakes/worker-live.test.js",
+        "site/demos/sea/controller.js",
+        "site/demos/sea/worker-loop.js",
+        "site/demos/sea/worker-loop.test.js",
         "site/demos/smoothness/demo.js",
         "site/demos/softbodies/demo.js",
         "site/demos/walk/demo.js",
@@ -7018,7 +7094,8 @@
         "site/js/webgpu-executor.js"
       ],
       "imports": [
-        "site/js/gpu-timer.js"
+        "site/js/gpu-timer.js",
+        "site/js/render-scale.js"
       ]
     },
     "site/js/frame-pacer.test.js": {
@@ -7030,6 +7107,8 @@
     "site/js/gaits-bridge.js": {
       "importedBy": [
         "site/demos/gaits/paddock-controller.js",
+        "site/integration/worker-offload.test.js",
+        "site/js/engines/worker-adapter-gaits.js",
         "site/js/gaits-bridge.test.js"
       ],
       "imports": []
@@ -7301,7 +7380,6 @@
     },
     "site/js/gpu-timer.js": {
       "importedBy": [
-        "site/js/frame-pacer.js",
         "site/js/frame-pacer.js"
       ],
       "imports": []
@@ -7559,6 +7637,7 @@
     "site/js/plants-bridge.js": {
       "importedBy": [
         "site/js/engines/plants.js",
+        "site/js/engines/worker-adapter-forest.js",
         "site/js/plants-bridge.test.js"
       ],
       "imports": [
@@ -7615,8 +7694,22 @@
     },
     "site/js/renderer-select.js": {
       "importedBy": [
+        "site/demos/camera/demo.js",
+        "site/demos/caustics/demo.js",
+        "site/demos/circuit-3d/demo.js",
         "site/demos/flagship-room/baked.js",
+        "site/demos/flagship-room/demo.js",
+        "site/demos/house/demo.js",
+        "site/demos/indirect/demo.js",
+        "site/demos/materials/demo.js",
+        "site/demos/rivers/demo.js",
+        "site/demos/sea/demo.js",
+        "site/demos/shadows/demo.js",
+        "site/demos/smoothness/demo.js",
+        "site/demos/walk/demo.js",
+        "site/demos/wildfire/demo.js",
         "site/js/engines/bridge.js",
+        "site/js/renderer-select.test.js",
         "site/js/renderer-select.test.js"
       ],
       "imports": [
@@ -7627,7 +7720,7 @@
     "site/js/renderer-select.test.js": {
       "importedBy": [],
       "imports": [
-        "site/js/engines/bridge.js",
+        "site/js/renderer-select.js",
         "site/js/renderer-select.js"
       ]
     },
@@ -8020,7 +8113,6 @@
         "site/demos/sandbox/components/board-area.js",
         "site/demos/sea/demo.js",
         "site/demos/shadows/demo.js",
-        "site/demos/smoothness/demo.js",
         "site/demos/softbodies/demo.js",
         "site/demos/sun/demo.js",
         "site/demos/surf/demo.js",
@@ -8183,7 +8275,6 @@
     "site/js/wgpu-pipelines.js": {
       "importedBy": [
         "scripts/shader-parity/wgsl-runner.js",
-        "site/js/shader-limits.test.js",
         "site/js/shader-limits.test.js",
         "site/js/webgpu-executor.js",
         "site/js/webgpu-executor.js",

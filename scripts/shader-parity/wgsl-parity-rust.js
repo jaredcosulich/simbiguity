@@ -104,7 +104,7 @@ async function renderWgslShadowParityInPage(cfg) {
       shadowView, neutral.zeroFloat2dArray.view,
       neutral.shadowCube.view, neutral.shadowCube.view, neutral.shadowCube.view, neutral.shadowCube.view,
       neutral.whiteLin.view, neutral.whiteLin.view, neutral.whiteLin.view, neutral.whiteLin.view,
-      neutral.zeroFloat2d.view,
+      neutral.zeroFloat2d.view, neutral.zeroFloat2d.view, neutral.zeroFloat2d.view,
     ].map((resource, binding) => ({ binding, resource })),
   });
 
@@ -295,6 +295,7 @@ async function renderWgslCompositeParityInPage(cfg) {
       entries: [
         src0.view, src1.view, neutral.depthOne.view, neutral.zeroFloat2d.view, neutral.zeroFloat2d.view,
         neutral.zeroFloat2d.view, neutral.zeroFloat2dArray.view, neutral.zeroFloat2d.view, lut3d.view,
+        neutral.zeroFloat2d.view,
       ].map((resource, binding) => ({ binding, resource })),
     });
     const bank = new Float32Array(UNIFORM_STRIDE_BYTES / 4);

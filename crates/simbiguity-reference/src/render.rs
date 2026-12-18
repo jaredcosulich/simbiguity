@@ -2,6 +2,8 @@
 //! probes) and deterministic reference path tracer (`PhotoRenderer`).
 
 mod cache;
+#[cfg(test)]
+mod ibl_tests;
 mod indirect;
 mod shade;
 
@@ -426,13 +428,12 @@ mod tests {
     use super::shade::{shade_direct_backlit_sss, shade_direct_lights};
     use super::*;
     use simbiguity_render::brdf::{
-        attenuation_to_sigma_a, beer_lambert, brdf_in_frame, directional_albedo,
-        fresnel_dielectric_exact, illuminance, multiscatter_scale, spectral_fresnel, DIELECTRIC_F0,
-        PI,
+        attenuation_to_sigma_a, beer_lambert, brdf_in_frame, fresnel_dielectric_exact, illuminance,
+        spectral_fresnel, DIELECTRIC_F0, PI,
     };
     use simbiguity_render::probes::EPSILON;
     use simbiguity_render::scene::Material;
-    use simbiguity_render::screen_gi::{env_brdf, env_brdf_spectral};
+    use simbiguity_render::screen_gi::{env_brdf, env_brdf_multiscatter, env_brdf_spectral};
     use simbiguity_render::subsurface::{burley_d, thin_transmittance};
     use simbiguity_render::{Look, Mesh, OrbitCamera};
     #[cfg(feature = "std")]
@@ -722,8 +723,8 @@ mod tests {
 
     /// `indirect_spec_and_coat` computes spectral conductor Fresnel via
     /// `env_brdf_spectral`, attenuates base specular by `1 - F_c` under a
-    /// clearcoat, and boosts rough conductor specular via Kulla–Conty
-    /// `multiscatter_scale`.
+    /// clearcoat, and boosts rough conductor specular via Fdez-Agüera
+    /// `env_brdf_multiscatter`.
     #[test]
     fn indirect_spec_and_coat_applies_spectral_fresnel_clearcoat_and_multiscatter() {
         let scene = Scene::new();
@@ -744,19 +745,18 @@ mod tests {
             assert!((spec_single[c] - expected_base[c]).abs() <= 1e-12);
         }
 
-        // 2. Enabling Kulla–Conty multiscatter scales rough gold specular upward by `multiscatter_scale`.
+        // 2. Enabling multiscatter uses Fdez-Agüera `env_brdf_multiscatter` to recover energy on rough gold.
         let mut gold_ms = gold;
         gold_ms.multiscatter = true;
         let (_, spec_ms, _) =
             indirect_spec_and_coat(&gold_ms, &trace_scene, [1.0, 0.76, 0.33], roughness, nv);
-        let e_ss = directional_albedo(nv, roughness);
-        let ms = multiscatter_scale([1.0, 0.76, 0.33], e_ss);
+        let expected_ms = env_brdf_multiscatter(sf, roughness, nv);
         for c in 0..3 {
             assert!(
-                (spec_ms[c] - (expected_base[c] * ms[c]).clamp(0.0, 1.0)).abs() <= 1e-6,
+                (spec_ms[c] - expected_ms[c]).abs() <= 1e-12,
                 "multiscatter mismatch ch {c}: got {} expected {}",
                 spec_ms[c],
-                expected_base[c] * ms[c]
+                expected_ms[c]
             );
             assert!(spec_ms[c] > spec_single[c]);
         }

@@ -11,6 +11,8 @@ import {
   NEUTRAL,
   PROBE_UNIT,
   PROJECTOR_UNIT,
+  REFL_PROBES_UNIT,
+  SKY_IBL_UNIT,
   attachCubeFace,
   attachShadowLayer,
   bindCloudDetailAtlas,
@@ -21,6 +23,7 @@ import {
   bindOneProgramSamplers,
   bindPassTexture,
   bindProgramSamplers,
+  bindReflProbesAtlas,
   bindShadowTarget,
   bindSkyIblAtlas,
   bindTerrainAtlas,
@@ -38,6 +41,7 @@ import {
   uploadGrassBendAtlas,
   uploadLightLutAtlas,
   uploadProbesAtlas,
+  uploadReflProbesAtlas,
   uploadSkyIblAtlas,
   uploadTerrainAtlas,
 } from "./gl-bindings.js";
@@ -60,6 +64,10 @@ export function initExecutorGlState(exec, gl, options) {
   exec.bakedAtlas = { tex: uploadBakedArrayTexture(gl, 1, 1, 1, zero4), width: 1, height: 1, layers: 1 };
   gl.activeTexture(gl.TEXTURE0 + CLOUD_DETAIL_UNIT);
   exec.cloudDetail = { tex: uploadCloudDetailTexture(gl, 1, new Uint32Array([0x80808080])), size: 1 };
+  gl.activeTexture(gl.TEXTURE0 + SKY_IBL_UNIT);
+  exec.skyIbl = { tex: uploadProbeTexture(gl, 1, 1, zero4), width: 1, height: 1 };
+  gl.activeTexture(gl.TEXTURE0 + REFL_PROBES_UNIT);
+  exec.reflProbes = { tex: uploadProbeTexture(gl, 1, 1, zero4), width: 1, height: 1 };
   gl.activeTexture(gl.TEXTURE0);
   if (!options.samplersBound) bindProgramSamplers(gl, exec.programs);
 }
@@ -136,6 +144,7 @@ export function dispatchCommand(exec, passPrograms, c) {
       if (c.id === 24 && exec.grassBend) bindGrassBendAtlas(gl, exec.grassBend);
       if (c.id === 15 && exec.skyIbl) bindSkyIblAtlas(gl, exec.skyIbl);
       if (c.id === 18 && exec.cloudDetail) bindCloudDetailAtlas(gl, exec.cloudDetail);
+      if (c.id === 15 && exec.reflProbes) bindReflProbesAtlas(gl, exec.reflProbes);
       if ((c.id === 4 || c.id === 21 || c.id === 22 || c.id === 24 || c.id === 25) && exec.lightLut) {
         bindLightLutAtlas(gl, exec.lightLut);
       }
@@ -153,6 +162,7 @@ export function dispatchCommand(exec, passPrograms, c) {
     case "terrain": exec.terrain = uploadTerrainAtlas(gl, exec.terrain, c); break;
     case "grass": exec.grassBend = uploadGrassBendAtlas(gl, exec.grassBend, c); break;
     case "skyIbl": exec.skyIbl = uploadSkyIblAtlas(gl, exec.skyIbl, c); break;
+    case "reflProbes": exec.reflProbes = uploadReflProbesAtlas(gl, exec.reflProbes, c); break;
     case "lightLut": exec.lightLut = uploadLightLutAtlas(gl, exec.lightLut, c); break;
     case "gradingLut": exec.gradingLut = uploadGradingLutAtlas(gl, exec.gradingLut, c); break;
     case "cloudDetail": exec.cloudDetail = uploadCloudDetailAtlas(gl, exec.cloudDetail, c); break;

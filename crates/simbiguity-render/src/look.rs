@@ -20,6 +20,8 @@ use simbiguity_math::Vec3;
 
 use crate::eye::{AutoExposure, LuminanceHistogram};
 use crate::frame::gi::ensure_auto_probes;
+#[cfg(feature = "reflection-probes")]
+use crate::frame::gi::ensure_auto_reflection_probes;
 use crate::pipeline::{CameraPost, HdrPipeline, Post, Tone};
 use crate::portals::Level;
 use crate::scene::Scene;
@@ -384,8 +386,16 @@ impl Look {
         let outdoor_sky = scene.sky_ibl.as_ref().is_some_and(|ibl| ibl.outdoor);
         if self.flags.probes && !outdoor_sky {
             ensure_auto_probes(scene, level);
+            #[cfg(feature = "reflection-probes")]
+            if scene.baked_light.is_none() {
+                ensure_auto_reflection_probes(scene, level);
+            }
         } else if !self.flags.probes {
             scene.probes = None;
+            #[cfg(feature = "reflection-probes")]
+            {
+                scene.reflection_probes = None;
+            }
         }
 
         let scale = if self.flags.dynamic_resolution {

@@ -69,6 +69,19 @@ export const UNIFORMS = Object.freeze([
   "u_bakedWeight7",
   "u_cloudCoverage",
   "u_surfaceDetail",
+  "u_reflProbeParams",
+  "u_reflProbePos0",
+  "u_reflProbePos1",
+  "u_reflProbePos2",
+  "u_reflProbePos3",
+  "u_reflProbeMin0",
+  "u_reflProbeMin1",
+  "u_reflProbeMin2",
+  "u_reflProbeMin3",
+  "u_reflProbeMax0",
+  "u_reflProbeMax1",
+  "u_reflProbeMax2",
+  "u_reflProbeMax3",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */
@@ -117,7 +130,7 @@ function variableLengthOk(op, len) {
 }
 
 /** The variable-size opcodes. */
-const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35, 38, 39]);
+const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35, 38, 39, 40]);
 
 /** Thrown for a buffer this executor cannot replay. */
 export class CommandBufferError extends Error {
@@ -147,7 +160,7 @@ export function decodeCommands(words) {
     const p = i + 1;
     if (p + len > words.length) throw new CommandBufferError(`truncated command at word ${i}`);
     const variable = VARIABLE.has(op);
-    const lengthOk = (op === 24 || op === 33 || op === 34)
+    const lengthOk = (op === 24 || op === 33 || op === 34 || op === 40)
       ? len >= 2 && words[p] * words[p + 1] * 4 === len - 2
       : op === 38
         ? len >= 3 && words[p + 2] >= 1 && words[p + 2] <= MAX_LIGHTS
@@ -230,6 +243,9 @@ export function decodeCommands(words) {
         });
         break;
       case 39: out.push({ op: "cloudDetail", size: words[p], texels: words.subarray(p + 1, p + len) }); break;
+      case 40:
+        out.push({ op: "reflProbes", width: words[p], height: words[p + 1], texels: f32.subarray(p + 2, p + len) });
+        break;
     }
     i = p + len;
   }

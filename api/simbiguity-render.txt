@@ -540,7 +540,23 @@ commands.rs: Uniform :: BakedWeight6 = 99
 commands.rs: Uniform :: BakedWeight7 = 100
 commands.rs: Uniform :: CloudCoverage = 101
 commands.rs: Uniform :: SurfaceDetail = 102
-commands.rs: impl Uniform :: pub const COUNT: u32 = 103
+commands.rs: Uniform :: ReflProbeParams = 103
+commands.rs: Uniform :: ReflProbePos0 = 104
+commands.rs: Uniform :: ReflProbePos1 = 105
+commands.rs: Uniform :: ReflProbePos2 = 106
+commands.rs: Uniform :: ReflProbePos3 = 107
+commands.rs: Uniform :: ReflProbeMin0 = 108
+commands.rs: Uniform :: ReflProbeMin1 = 109
+commands.rs: Uniform :: ReflProbeMin2 = 110
+commands.rs: Uniform :: ReflProbeMin3 = 111
+commands.rs: Uniform :: ReflProbeMax0 = 112
+commands.rs: Uniform :: ReflProbeMax1 = 113
+commands.rs: Uniform :: ReflProbeMax2 = 114
+commands.rs: Uniform :: ReflProbeMax3 = 115
+commands.rs: impl Uniform :: pub const COUNT: u32 = 116
+commands.rs: impl Uniform :: pub const REFL_PROBE_POS: [Uniform; 4] = [
+commands.rs: impl Uniform :: pub const REFL_PROBE_MIN: [Uniform; 4] = [
+commands.rs: impl Uniform :: pub const REFL_PROBE_MAX: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const BAKED_SCENE: [Uniform; 7] = [
 commands.rs: impl Uniform :: pub const BAKED_WEIGHTS: [Uniform; crate::bake::MAX_BAKED_LIGHTS] = [
 commands.rs: impl Uniform :: pub const SKY_SH: [Uniform; 7] = [
@@ -605,11 +621,13 @@ commands.rs: Command :: UploadGradingLut
 commands.rs: Command :: ViewportRect
 commands.rs: Command :: UploadBakedAtlas
 commands.rs: Command :: UploadCloudDetail
+commands.rs: Command :: UploadReflectionProbes
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
 commands.rs: impl CommandBuffer :: pub fn words(&self) -> &[u32]
 commands.rs: impl CommandBuffer :: pub fn push(&mut self, c: &Command)
+commands.rs: impl CommandBuffer :: pub fn push_upload_reflection_probes(&mut self, width: u32, height: u32, texels: &[f32])
 commands.rs: impl CommandBuffer :: pub fn push_upload_baked_atlas(&mut self, width: u32, height: u32, layers: u32, texels: &[f32])
 commands.rs: impl CommandBuffer :: pub fn push_upload_probes(&mut self, width: u32, height: u32, texels: &[f32])
 commands.rs: impl CommandBuffer :: pub fn push_draw_instanced(&mut self, count: u32, offsets: &[[f32; 3]])
@@ -697,6 +715,7 @@ eye.rs: impl AutoExposure :: pub fn step_luminance(&mut self, scene_luminance: f
 eye.rs: impl AutoExposure :: pub fn step_histogram(&mut self, histogram: &LuminanceHistogram, dt: f64) -> f64
 eye.rs: impl AutoExposure :: pub fn step_scene(&mut self, scene: &Scene, eye_pos: Vec3, dt: f64) -> f64
 frame/gi.rs: pub fn ensure_auto_probes(scene: &mut Scene, level: Option<&Level>) -> bool
+frame/gi.rs: pub fn ensure_auto_reflection_probes(scene: &mut Scene, level: Option<&Level>) -> bool
 frame.rs: pub struct InstanceStats
 frame.rs: struct InstanceStats :: pub lod0: u32
 frame.rs: struct InstanceStats :: pub lod_coarse: u32
@@ -718,6 +737,7 @@ frame.rs: struct FrameBuf :: pub probes_sent: Option<u64>
 frame.rs: struct FrameBuf :: pub baked_sent: Option<u64>
 frame.rs: struct FrameBuf :: pub terrain_sent: Option<u64>
 frame.rs: struct FrameBuf :: pub sky_ibl_sent: Option<u64>
+frame.rs: struct FrameBuf :: pub refl_probes_sent: Option<u64>
 frame.rs: struct FrameBuf :: pub light_lut_sent: Option<(u64, usize)>
 frame.rs: struct FrameBuf :: pub ltc_tables: Option<crate::ltc::LtcTables>
 frame.rs: struct FrameBuf :: pub prev_view_proj: Option<Mat4>
@@ -730,8 +750,10 @@ frame.rs: pub fn encode_frame_culled(scene: &Scene, camera: &impl Camera, width:
 frame.rs: pub fn draw_order(scene: &Scene, eye: Vec3, buf: &mut FrameBuf)
 frame.rs: pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mut FrameBuf)
 frame.rs: pub fn screen_pixels(bounds: &crate::pick::Aabb, eye: Vec3, scale: f64) -> f64
+ibl.rs: pub use crate::ibl_clouds::sky_radiance_with_clouds
+ibl.rs: pub use crate::ibl_pyramid::{oct_pyramid_atlas_size, oct_pyramid_mip_inner, oct_pyramid_mip_rect, prefilter_ggx_octahedral_pyramid, prefilter_ggx_octahedral_pyramid_into, sample_oct_pyramid}
 ibl.rs: pub const IBL_MIP_COUNT: u32 = 5
-ibl.rs: pub const IBL_TILE_INNER: u32 = 32
+ibl.rs: pub const IBL_TILE_INNER: u32 = 256
 ibl.rs: pub const IBL_TILE_SIZE: u32 = IBL_TILE_INNER + 2
 ibl.rs: pub struct Sh9
 ibl.rs: struct Sh9 :: pub coeffs: [[f64; 3]; 9]
@@ -752,13 +774,26 @@ ibl.rs: struct SkyIbl :: pub texels: Vec<f32>
 ibl.rs: struct SkyIbl :: pub outdoor: bool
 ibl.rs: struct SkyIbl :: pub version: u64
 ibl.rs: impl SkyIbl :: pub fn from_radiance(face_size: u32, eval: impl Fn(Vec3) -> [f64; 3], version: u64) -> SkyIbl
+ibl.rs: impl SkyIbl :: pub fn from_radiance_sized(face_size: u32, top_inner: u32, eval: impl Fn(Vec3) -> [f64; 3], version: u64) -> SkyIbl
+ibl.rs: impl SkyIbl :: pub fn from_sky_and_clouds(face_size: u32, sky_eval: impl Fn(Vec3) -> [f64; 3], clouds: Option<(&CloudLayer, &CloudNoiseVolume)>, version: u64) -> SkyIbl
 ibl.rs: impl SkyIbl :: pub fn from_cube_faces(face_size: u32, faces: &[Vec<[f64; 3]>; 6], version: u64) -> SkyIbl
+ibl.rs: impl SkyIbl :: pub fn from_cube_faces_sized(face_size: u32, top_inner: u32, faces: &[Vec<[f64; 3]>; 6], version: u64) -> SkyIbl
 ibl.rs: impl SkyIbl :: pub fn uniform(radiance: [f64; 3]) -> SkyIbl
 ibl.rs: impl SkyIbl :: pub const fn with_outdoor(mut self, outdoor: bool) -> SkyIbl
 ibl.rs: impl SkyIbl :: pub fn params_uniform(&self) -> [f32; 4]
 ibl.rs: impl SkyIbl :: pub fn sample_prefiltered(&self, dir: Vec3, roughness: f64) -> [f64; 3]
 ibl.rs: pub fn encode_cube_capture(target_id: u32, size: u32, center: Vec3, far: f64, out: &mut CommandBuffer, mut draw_face: impl FnMut(usize, &mut CommandBuffer))
 ibl.rs: pub fn sample_cube_faces(face_size: u32, faces: &[Vec<[f64; 3]>; 6], dir: Vec3) -> [f64; 3]
+ibl_clouds.rs: pub fn sky_radiance_with_clouds(dir: Vec3, sky_eval: &impl Fn(Vec3) -> [f64; 3], clouds: Option<(&CloudLayer, &CloudNoiseVolume)>) -> [f64; 3]
+ibl_pyramid.rs: pub use crate::ibl_pyramid_sample::{box_parallax_direction, fill_uniform_oct_pyramid, oct_pyramid_atlas_size, oct_pyramid_mip_inner, oct_pyramid_mip_rect, sample_oct_pyramid}
+ibl_pyramid.rs: pub fn prefilter_ggx_octahedral_pyramid_into(eval: &impl Fn(Vec3) -> [f64; 3], mip_count: u32, top_inner: u32, atlas_width: u32, y_offset: u32, out: &mut [f32])
+ibl_pyramid.rs: pub fn prefilter_ggx_octahedral_pyramid(eval: &impl Fn(Vec3) -> [f64; 3], mip_count: u32, top_inner: u32) -> (u32, u32, Vec<f32>)
+ibl_pyramid_sample.rs: pub fn box_parallax_direction(world_pos: Vec3, refl_dir: Vec3, box_min: Vec3, box_max: Vec3, probe_pos: Vec3) -> Vec3
+ibl_pyramid_sample.rs: pub const fn oct_pyramid_mip_inner(top_inner: u32, mip: u32) -> u32
+ibl_pyramid_sample.rs: pub fn oct_pyramid_mip_rect(top_inner: u32, mip: u32) -> (u32, u32, u32, u32)
+ibl_pyramid_sample.rs: pub fn oct_pyramid_atlas_size(mip_count: u32, top_inner: u32) -> (u32, u32)
+ibl_pyramid_sample.rs: pub fn fill_uniform_oct_pyramid(radiance: [f64; 3], mip_count: u32, top_inner: u32) -> (u32, u32, Vec<f32>)
+ibl_pyramid_sample.rs: pub fn sample_oct_pyramid(texels: &[f32], atlas_width: u32, y_offset: u32, mip_count: u32, top_inner: u32, dir: Vec3, roughness: f64) -> [f64; 3]
 lib.rs: pub use simbiguity_colour::blackbody
 lib.rs: pub mod bake
 lib.rs: pub mod bloom
@@ -789,6 +824,7 @@ lib.rs: pub mod portals
 lib.rs: pub mod probes
 lib.rs: pub mod projector
 lib.rs: pub mod rain
+lib.rs: pub mod reflection_probes
 lib.rs: pub mod sbmesh
 lib.rs: pub mod scanned_material
 lib.rs: pub mod scene
@@ -812,6 +848,7 @@ lib.rs: pub use decode::DecodeError
 lib.rs: pub use eye::{AutoExposure, Eye, LuminanceHistogram}
 lib.rs: pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats}
 lib.rs: pub use ibl::{Sh9, SkyIbl}
+lib.rs: pub use ibl_pyramid::box_parallax_direction
 lib.rs: pub use look::{Look, LookFlags}
 lib.rs: pub use ltc::LtcTables
 lib.rs: pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb}
@@ -823,6 +860,7 @@ lib.rs: pub use pick::{Aabb, Hit, Ray}
 lib.rs: pub use pipeline::{CameraPost, HdrPipeline, Post, Tone}
 lib.rs: pub use portals::{Cell, CellId, Level, Portal, Visibility}
 lib.rs: pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes}
+lib.rs: pub use reflection_probes::{box_influence_weight, LiveReflectionProbe, ReflectionProbeSpec, ReflectionProbeUniforms, ReflectionProbes, MAX_REFL_PROBES, REFL_PROBE_FACE_SIZE, REFL_PROBE_MIP_COUNT, REFL_PROBE_TOP_INNER}
 lib.rs: pub use sbmesh::{Model, Part, PartMaterial, SbmeshError}
 lib.rs: pub use scene::{Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightShape, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE}
 lib.rs: pub use screen_gi::ScreenGi
@@ -1359,6 +1397,49 @@ rain.rs: impl RainOnGlass :: pub fn mesh(&self) -> Mesh
 rain.rs: impl RainOnGlass :: pub fn update(&self, mesh: &mut Mesh, rain_mm_per_h: f64, time_s: f64, drift: f64)
 rain.rs: impl Scene :: pub fn mark_outdoor(&mut self, id: NodeId)
 rain.rs: impl Scene :: pub fn set_rain(&mut self, rain_mm_per_h: f64)
+reflection_probes/capture.rs: pub struct LiveReflectionProbe
+reflection_probes/capture.rs: struct LiveReflectionProbe :: pub spec: ReflectionProbeSpec
+reflection_probes/capture.rs: impl LiveReflectionProbe :: pub fn is_ready(&self) -> bool
+reflection_probes/capture.rs: impl LiveReflectionProbe :: pub fn next_face(&self) -> usize
+reflection_probes/capture.rs: impl ReflectionProbes :: pub fn auto_for_bounds(bounds: &Aabb) -> Option<ReflectionProbes>
+reflection_probes/capture.rs: impl ReflectionProbes :: pub fn auto_for(scene: &Scene) -> Option<ReflectionProbes>
+reflection_probes/capture.rs: impl ReflectionProbes :: pub fn auto_for_level(scene: &Scene, level: &Level) -> Option<ReflectionProbes>
+reflection_probes/capture.rs: impl ReflectionProbes :: pub fn capture_one_face_gi(&mut self, gi: &GiScene, scene: &Scene) -> bool
+reflection_probes/capture.rs: impl ReflectionProbes :: pub fn capture_all_gi(&mut self, gi: &GiScene, scene: &Scene)
+reflection_probes/capture.rs: impl ReflectionProbes :: pub fn encode_face_capture_commands(&self, probe_idx: usize, face: usize, target_id: u32, far: f64, out: &mut CommandBuffer, mut draw_scene: impl FnMut(&mut CommandBuffer))
+reflection_probes/mod.rs: pub use self::capture::LiveReflectionProbe
+reflection_probes/mod.rs: pub use crate::ibl_pyramid::box_parallax_direction
+reflection_probes/mod.rs: pub const MAX_REFL_PROBES: usize = 4
+reflection_probes/mod.rs: pub const REFL_PROBE_MIP_COUNT: u32 = 5
+reflection_probes/mod.rs: pub const REFL_PROBE_TOP_INNER: u32 = 64
+reflection_probes/mod.rs: pub const REFL_PROBE_FACE_SIZE: u32 = 32
+reflection_probes/mod.rs: pub const REFL_PROBE_DEFAULT_BLEND: f64 = 0.6
+reflection_probes/mod.rs: pub fn box_influence_weight(world_pos: Vec3, box_min: Vec3, box_max: Vec3, blend_distance: f64) -> f64
+reflection_probes/mod.rs: pub struct ReflectionProbeSpec
+reflection_probes/mod.rs: struct ReflectionProbeSpec :: pub position: Vec3
+reflection_probes/mod.rs: struct ReflectionProbeSpec :: pub box_min: Vec3
+reflection_probes/mod.rs: struct ReflectionProbeSpec :: pub box_max: Vec3
+reflection_probes/mod.rs: struct ReflectionProbeSpec :: pub blend_distance: f64
+reflection_probes/mod.rs: impl ReflectionProbeSpec :: pub fn from_bounds(bounds: &Aabb) -> ReflectionProbeSpec
+reflection_probes/mod.rs: pub struct ReflectionProbes
+reflection_probes/mod.rs: impl ReflectionProbes :: pub fn from_specs(specs: &[ReflectionProbeSpec]) -> ReflectionProbes
+reflection_probes/mod.rs: impl ReflectionProbes :: pub fn from_specs_sized(specs: &[ReflectionProbeSpec], face_size: u32, top_inner: u32) -> ReflectionProbes
+reflection_probes/mod.rs: impl ReflectionProbes :: pub fn len(&self) -> usize
+reflection_probes/mod.rs: impl ReflectionProbes :: pub fn is_empty(&self) -> bool
+reflection_probes/mod.rs: impl ReflectionProbes :: pub fn probes(&self) -> &[LiveReflectionProbe]
+reflection_probes/mod.rs: impl ReflectionProbes :: pub fn atlas_size(&self) -> (u32, u32)
+reflection_probes/mod.rs: impl ReflectionProbes :: pub fn texels(&self) -> &[f32]
+reflection_probes/mod.rs: impl ReflectionProbes :: pub fn version(&self) -> u64
+reflection_probes/mod.rs: impl ReflectionProbes :: pub fn prefilter_probe(&mut self, probe_idx: usize)
+reflection_probes/mod.rs: impl ReflectionProbes :: pub fn capture_one_face(&mut self, eval_ray: impl Fn(Vec3, Vec3) -> [f64; 3]) -> bool
+reflection_probes/mod.rs: impl ReflectionProbes :: pub fn capture_all(&mut self, eval_ray: impl Fn(Vec3, Vec3) -> [f64; 3])
+reflection_probes/mod.rs: impl ReflectionProbes :: pub fn sample(&self, world_pos: Vec3, refl_dir: Vec3, roughness: f64) -> ([f64; 3], f64)
+reflection_probes/mod.rs: impl ReflectionProbes :: pub fn uniforms(&self) -> ReflectionProbeUniforms
+reflection_probes/mod.rs: pub struct ReflectionProbeUniforms
+reflection_probes/mod.rs: struct ReflectionProbeUniforms :: pub params: [f32; 4]
+reflection_probes/mod.rs: struct ReflectionProbeUniforms :: pub pos: [[f32; 4]; 4]
+reflection_probes/mod.rs: struct ReflectionProbeUniforms :: pub box_min: [[f32; 4]; 4]
+reflection_probes/mod.rs: struct ReflectionProbeUniforms :: pub box_max: [[f32; 4]; 4]
 sbmesh.rs: pub use simbiguity_geometry::sbmesh::{SbmeshError, FLAG_SURFACE, FLAG_TRANSMISSION, FLAG_U16, HEADER_BYTES, MAGIC, MATERIAL_FLOATS, TRANSMISSION_FLOATS, VERSION}
 sbmesh.rs: pub fn ies_profile_from_gltf_tag(tag: &str) -> Option<IesProfile>
 sbmesh.rs: pub struct PartMaterial
@@ -1638,6 +1719,7 @@ scene.rs: struct Scene :: pub render_scale: f64
 scene.rs: struct Scene :: pub ies_profiles: Vec<IesProfile>
 scene.rs: struct Scene :: pub ies_version: u64
 scene.rs: struct Scene :: pub sky_ibl: Option<SkyIbl>
+scene.rs: struct Scene :: pub reflection_probes: Option<ReflectionProbes>
 scene.rs: struct Scene :: pub mesh_lightmap_uvs: Vec<Vec<f32>>
 scene.rs: struct Scene :: pub baked_light: Option<crate::bake::BakedLight>
 scene.rs: struct Scene :: pub texture_bindings: Vec<crate::catalog_material::TextureBinding>
@@ -1679,6 +1761,11 @@ screen_gi.rs: pub fn gtao_slice(h1: f64, h2: f64, n: f64) -> f64
 screen_gi.rs: pub fn env_brdf(f0: [f64; 3], roughness: f64, n_dot_v: f64) -> [f64; 3]
 screen_gi.rs: pub fn env_brdf_spectral(fresnel: [f64; 3], roughness: f64, n_dot_v: f64) -> [f64; 3]
 screen_gi.rs: pub fn env_brdf_clearcoat(f0: [f64; 3], roughness: f64, n_dot_v: f64, clearcoat: f64, clearcoat_roughness: f64) -> ([f64; 3], f64)
+screen_gi.rs: pub fn env_brdf_multiscatter(f0: [f64; 3], roughness: f64, n_dot_v: f64) -> [f64; 3]
+screen_gi.rs: pub fn horizon_occlusion(r_dot_n: f64) -> f64
+screen_gi.rs: pub fn specular_occlusion(n_dot_v: f64, ao: f64, roughness: f64) -> f64
+screen_gi.rs: pub fn gtao_specular_horizon_occlusion(r_dot_bn: f64, ao: f64, roughness: f64) -> f64
+screen_gi.rs: pub fn ssr_roughness_fade(roughness: f64, r_dot_v: f64) -> f64
 shadow.rs: pub use crate::shadow_cascades::{practical_splits, sun_cascades, sun_cascades_sized, Cascade, CascadeView, CASCADE_COUNT, CASCADE_LAMBDA, CASCADE_MAP_SIZE, DEFAULT_SHADOW_DISTANCE}
 shadow.rs: pub use crate::shadow_filter::{compare_bilinear, filter_lit_fraction, filter_radius_texels, shadow_rotation_angle, MIN_FILTER_TEXELS, PCF_TAPS, POISSON_DISK_12}
 shadow.rs: pub const MAX_SHADOWS: usize = 4

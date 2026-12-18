@@ -13,10 +13,11 @@ use crate::shader_parity_json::{
 use crate::shader_parity_p1::{ign_noise, ortho_pair, sample_depth_nearest, smoothstep};
 use crate::shader_parity_pbr_env::build_probe_parity_scene;
 
-/// Builds the deterministic synthetic [`SkyIbl`] mip atlas shared by `ssr.frag` parity cases.
+/// Builds the deterministic synthetic [`SkyIbl`] mip pyramid shared by `ssr.frag` parity cases.
 pub(crate) fn build_ssr_sky_ibl() -> SkyIbl {
-    SkyIbl::from_radiance(
+    SkyIbl::from_radiance_sized(
         16,
+        32,
         |d| {
             let up = d.y.clamp(-1.0, 1.0);
             [

@@ -39,7 +39,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   let depth = textureSampleLevel(t_src2, s_nearest_clamp, uv, 0.0).r;
   let radius = u.u_gi.y;
   if (depth >= 1.0 || radius <= 0.0) {
-    return vec4<f32>(1.0);
+    return vec4<f32>(1.0, 0.0, 0.0, 0.0);
   }
   let p = world_at(uv);
   let n = normal_at(uv, p);
@@ -54,12 +54,13 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   let cr = u.u_viewProj * vec4<f32>(p + right * radius, 1.0);
   let pixels = min(length((cr.xy / cr.w - ndc.xy) * 0.5 / u.u_pass.zw), 96.0);
   if (pixels < 1.0) {
-    return vec4<f32>(1.0);
+    return vec4<f32>(1.0, n.x, n.y, n.z);
   }
 
   let fc = gl_frag_coord(pos);
   let noise = fract(52.9829189 * fract(dot(fc, vec2<f32>(0.06711056, 0.00583715))));
   var visible = 0.0;
+  var bent = vec3<f32>(0.0);
   for (var s: i32 = 0; s < SLICES; s++) {
     let phi = (f32(s) + noise) * PI / f32(SLICES);
     let dir = vec2<f32>(cos(phi), sin(phi));
@@ -88,6 +89,12 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let h1 = -acos(clamp(cos1, -1.0, 1.0));
     let h2 = acos(clamp(cos2, -1.0, 1.0));
     visible += nlen * gtao_slice_vis(h1, h2, nangle);
+    let ch1 = nangle + max(h1 - nangle, -0.5 * PI);
+    let ch2 = nangle + min(h2 - nangle, 0.5 * PI);
+    let bAngle = 0.5 * (ch1 + ch2);
+    bent += nlen * (sin(bAngle) * side + cos(bAngle) * v);
   }
-  return vec4<f32>(vec3<f32>(clamp(visible / f32(SLICES), 0.0, 1.0)), 1.0);
+  let ao = clamp(visible / f32(SLICES), 0.0, 1.0);
+  let bn = select(n, normalize(bent), dot(bent, bent) > 1e-8);
+  return vec4<f32>(ao, bn.x, bn.y, bn.z);
 }

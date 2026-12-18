@@ -40,7 +40,7 @@ export {
 export {
   BAKED_ATLAS_UNIT,
   CLOUD_DETAIL_UNIT,
-  CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
+  CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, REFL_PROBES_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
   SHADOW_SAMPLER, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
 } from "./gl-bindings.js";
 export { HdrUnsupportedError } from "./gl-setup.js";
@@ -147,6 +147,7 @@ function initWebGL2ExecutorFields(exec, gl, sources, options) {
   exec.terrain = null;
   exec.grassBend = null;
   exec.skyIbl = null;
+  exec.reflProbes = null;
   exec.lightLut = null;
   exec.gradingLut = null;
   exec.cloudDetail = null;

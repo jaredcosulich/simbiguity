@@ -72,6 +72,8 @@ pub mod sun_scene;
 pub mod weather;
 pub mod weather_scene;
 mod weather_sky;
+mod weather_sky_ibl;
+mod wet_street_scene;
 
 pub use flagship::{
     render_flagship_photo_begin, render_flagship_photo_pixels_len,

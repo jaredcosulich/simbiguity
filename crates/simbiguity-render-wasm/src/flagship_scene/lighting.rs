@@ -8,7 +8,8 @@ use simbiguity_math::Vec3;
 use simbiguity_props::dimensions::{CHEST_HEIGHT, TABLE_HEIGHT};
 use simbiguity_render::probes::{GiScene, ProbeGrid, ProbeSettings, Probes};
 use simbiguity_render::{
-    IesId, LightSource, Look, LookFlags, NodeId, Scene, Shading, Shadow, SkyIbl,
+    IesId, LightSource, Look, LookFlags, NodeId, ReflectionProbeSpec, ReflectionProbes, Scene,
+    Shading, Shadow, SkyIbl,
 };
 
 use crate::sun_scene::{sun_sky, SunSettings, SunSky};
@@ -16,18 +17,21 @@ use crate::sun_scene::{sun_sky, SunSettings, SunSky};
 use super::layout::PresetFixtures;
 use super::FlagshipPreset;
 
-/// Pre-computed sky colours, Golden Hour IBL, and per-preset irradiance probes
-/// so switching presets in-place avoids rebuilding props, BVHs, or probe grids.
+/// Pre-computed sky colours, Golden Hour IBL, and per-preset irradiance +
+/// reflection probes so switching presets in-place avoids rebuilding props,
+/// BVHs, or probe grids.
 #[derive(Debug, Clone, Default)]
 pub(super) struct PresetLightingCache {
     pub(super) noon_colors: ([f32; 3], [f32; 3]),
     pub(super) golden_sky_ibl: Option<SkyIbl>,
     pub(super) probes: [Option<Probes>; 4],
+    pub(super) refl_probes: [Option<ReflectionProbes>; 4],
+    pub(super) refl_gi: Option<GiScene>,
 }
 
 impl PresetLightingCache {
-    /// Parks `scene.probes` under `from` and moves the cached probes for `to`
-    /// into `scene.probes` in O(1).
+    /// Parks `scene.probes` and `scene.reflection_probes` under `from` and moves
+    /// the cached probes for `to` into `scene` in O(1).
     pub(super) fn swap_probes(
         &mut self,
         scene: &mut Scene,
@@ -39,7 +43,44 @@ impl PresetLightingCache {
         if old_idx < self.probes.len() && new_idx < self.probes.len() {
             self.probes[old_idx] = scene.probes.take();
             scene.probes = self.probes[new_idx].take();
+            self.refl_probes[old_idx] = scene.reflection_probes.take();
+            scene.reflection_probes = self.refl_probes[new_idx].take();
         }
+    }
+
+    /// Synchronizes the cached reflection-probe [`GiScene`] lights and sky
+    /// radiance with `scene` and `preset` for ongoing time-sliced face refresh.
+    pub(super) fn sync_refl_gi(&mut self, scene: &Scene, preset: FlagshipPreset) {
+        if let Some(gi) = self.refl_gi.as_mut() {
+            gi.lights.clone_from(&scene.lights);
+            gi.ambient_lux = scene.ambient_lux;
+            gi.sky = preset_window_sky_nits(preset, self.noon_colors.1);
+        }
+    }
+}
+
+/// Room-wide live reflection probe spec centred above the writing table so
+/// box-parallax reflections align accurately with walls, window, floor, and furniture.
+pub(super) fn flagship_refl_probe_spec(position: Vec3) -> ReflectionProbeSpec {
+    ReflectionProbeSpec {
+        position,
+        box_min: Vec3::new(-2.4, 0.0, -2.2),
+        box_max: Vec3::new(2.4, 3.0, 2.2),
+        blend_distance: 0.6,
+    }
+}
+
+/// Outdoor sky radiance (cd/m²) visible through the open east sash window for
+/// each lighting preset when capturing live reflection probes.
+pub(super) fn preset_window_sky_nits(
+    preset: FlagshipPreset,
+    noon_window_color: [f32; 3],
+) -> [f64; 3] {
+    match preset {
+        FlagshipPreset::Noon => noon_window_color.map(|c| f64::from(c) * 280.0),
+        FlagshipPreset::GoldenHour => [220.0, 130.0, 75.0],
+        FlagshipPreset::Lamplight => [2.5, 4.0, 8.0],
+        FlagshipPreset::Moonlight => [0.015, 0.025, 0.055],
     }
 }
 
@@ -142,6 +183,7 @@ pub(super) fn configure_lighting_and_cache(
     let golden_sky_ibl = preset_sky(FlagshipPreset::GoldenHour).map(|sk| sk.sky_ibl);
 
     scene.probes = None;
+    scene.reflection_probes = None;
     apply_preset_lighting(
         scene,
         initial_preset,
@@ -151,31 +193,38 @@ pub(super) fn configure_lighting_and_cache(
         prebake_probes,
     );
 
-    let probes = if prebake_probes {
+    let (probes, refl_probes, refl_gi) = if prebake_probes {
         bake_other_preset_probes(scene, initial_preset, shade_ies, noon_colors, fixtures)
     } else {
-        [None, None, None, None]
+        ([None, None, None, None], [None, None, None, None], None)
     };
 
     PresetLightingCache {
         noon_colors,
         golden_sky_ibl,
         probes,
+        refl_probes,
+        refl_gi,
     }
 }
 
-/// Pre-bakes irradiance probes for every preset other than `initial_preset`,
-/// sharing a single [`GiScene`] BVH built once from `scene`.
+/// Pre-bakes irradiance and live reflection probes for every preset other than
+/// `initial_preset`, sharing a single [`GiScene`] BVH built once from `scene`.
 fn bake_other_preset_probes(
-    scene: &Scene,
+    scene: &mut Scene,
     initial_preset: FlagshipPreset,
     shade_ies: IesId,
     noon_colors: ([f32; 3], [f32; 3]),
     fixtures: &PresetFixtures,
-) -> [Option<Probes>; 4] {
+) -> (
+    [Option<Probes>; 4],
+    [Option<ReflectionProbes>; 4],
+    Option<GiScene>,
+) {
     let mut cached: [Option<Probes>; 4] = [None, None, None, None];
+    let mut cached_refl: [Option<ReflectionProbes>; 4] = [None, None, None, None];
     let Some(initial_probes) = scene.probes.as_ref() else {
-        return cached;
+        return (cached, cached_refl, None);
     };
     let grid = initial_probes.grid;
     let warmup_settings = ProbeSettings {
@@ -186,6 +235,13 @@ fn bake_other_preset_probes(
         .pendant_shade_node
         .and_then(|node_id| gi_box_index_for_node(scene, node_id));
     let mut gi = GiScene::from_scene(scene);
+    // Capture initial preset's reflection probe with crisp window sky radiance.
+    gi.sky = preset_window_sky_nits(initial_preset, noon_colors.1);
+    let spec = flagship_refl_probe_spec(Vec3::new(0.45, 1.35, -0.10));
+    let mut initial_refl = ReflectionProbes::from_specs(&[spec]);
+    initial_refl.capture_all_gi(&gi, scene);
+    scene.reflection_probes = Some(initial_refl);
+
     let shade_base_albedo = shade_box_idx
         .and_then(|idx| gi.boxes.get(idx))
         .map(|b| b.albedo);
@@ -206,7 +262,7 @@ fn bake_other_preset_probes(
         } else {
             f64::from(fixtures.pendant_shade_emissive.0)
         };
-        cached[preset as usize] = Some(bake_single_preset_probe(
+        let p = bake_single_preset_probe(
             &mut gi,
             grid,
             warmup_settings,
@@ -215,9 +271,19 @@ fn bake_other_preset_probes(
             noon_colors,
             shade_info,
             shade_emit,
-        ));
+        );
+        gi.sky = preset_window_sky_nits(preset, noon_colors.1);
+        let mut refl = ReflectionProbes::from_specs(&[spec]);
+        let mut probe_scene = Scene::new();
+        probe_scene.probes = Some(p);
+        refl.capture_all_gi(&gi, &probe_scene);
+        cached[preset as usize] = probe_scene.probes;
+        cached_refl[preset as usize] = Some(refl);
     }
-    cached
+    gi.lights.clone_from(&scene.lights);
+    gi.ambient_lux = scene.ambient_lux;
+    gi.sky = preset_window_sky_nits(initial_preset, noon_colors.1);
+    (cached, cached_refl, Some(gi))
 }
 
 /// Bakes one preset's warmed irradiance [`Probes`] against a reusable [`GiScene`].

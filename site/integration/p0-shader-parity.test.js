@@ -765,6 +765,8 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
           ["u_fresnelLut", 14],
           ["u_probes", 15],
           ["u_bakedAtlas", 4],
+          ["u_skyIbl", 5],
+          ["u_reflProbes", 6],
         ]) {
           const loc = u(name);
           if (loc) gl.uniform1i(loc, unit);
@@ -793,7 +795,8 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
           const v = shUniforms[i];
           gl.uniform4f(u(`u_skySh${i}`), v[0], v[1], v[2], v[3]);
         }
-        gl.uniform4f(u("u_skyIblParams"), 5, 32, 34, 1);
+        gl.uniform4f(u("u_skyIblParams"), 0, 0, 0, 1);
+        gl.uniform4f(u("u_reflProbeParams"), 0, 0, 0, 0);
 
         const vao = gl.createVertexArray();
         gl.bindVertexArray(vao);

@@ -107,7 +107,7 @@ export const P1_MUTATIONS = Object.freeze({
     mutate: (src) =>
       replaceRequired(
         src,
-        "float so = clamp(pow(nv + ao, exp2(-16.0 * rough - 1.0)) - 1.0 + ao, 0.0, 1.0);",
+        "float so = clamp(pow(max(nv + ao, 1e-4), exp2(-16.0 * rough - 1.0)) - 1.0 + ao, 0.0, 1.0);",
         "float so = 1.0;",
         "ssr_lagarde_so",
         "ssr.frag",

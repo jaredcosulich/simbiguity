@@ -436,6 +436,23 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 texels: p[3..].iter().map(|w| f32::from_bits(*w)).collect(),
             }
         }
+        40 => {
+            let length = DecodeError::BadLength { op, at };
+            let texels = p.len().checked_sub(2).ok_or(length)?;
+            let (width, height) = (p[0], p[1]);
+            if (width as usize)
+                .checked_mul(height as usize)
+                .and_then(|n| n.checked_mul(4))
+                != Some(texels)
+            {
+                return Err(length);
+            }
+            Command::UploadReflectionProbes {
+                width,
+                height,
+                texels: p[2..].iter().map(|w| f32::from_bits(*w)).collect(),
+            }
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -582,6 +599,19 @@ fn uniform(v: u32) -> Option<Uniform> {
         BakedWeight7,
         CloudCoverage,
         SurfaceDetail,
+        ReflProbeParams,
+        ReflProbePos0,
+        ReflProbePos1,
+        ReflProbePos2,
+        ReflProbePos3,
+        ReflProbeMin0,
+        ReflProbeMin1,
+        ReflProbeMin2,
+        ReflProbeMin3,
+        ReflProbeMax0,
+        ReflProbeMax1,
+        ReflProbeMax2,
+        ReflProbeMax3,
     ]
     .get(v as usize)
     .copied()
@@ -1219,8 +1249,10 @@ mod tests {
         assert_eq!(uniform(100), Some(Uniform::BakedWeight7));
         assert_eq!(uniform(101), Some(Uniform::CloudCoverage));
         assert_eq!(uniform(102), Some(Uniform::SurfaceDetail));
-        assert_eq!(uniform(103), None);
-        assert_eq!(Uniform::COUNT, 103);
+        assert_eq!(uniform(103), Some(Uniform::ReflProbeParams));
+        assert_eq!(uniform(115), Some(Uniform::ReflProbeMax3));
+        assert_eq!(uniform(116), None);
+        assert_eq!(Uniform::COUNT, 116);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects

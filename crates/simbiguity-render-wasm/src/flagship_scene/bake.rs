@@ -86,6 +86,8 @@ impl FlagshipRoom {
                 }
             }
         }
+        self.lighting_cache.sync_refl_gi(&self.scene, self.preset);
+        self.refl_dirty_faces = 6;
     }
 
     /// Moves the movable walnut writing box along a smooth path across the room
@@ -103,6 +105,7 @@ impl FlagshipRoom {
                 node.transform = shift * rest_tf;
             }
         }
+        self.refl_dirty_faces = 6;
     }
 }
 

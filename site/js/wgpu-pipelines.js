@@ -258,6 +258,8 @@ export function createPipelineLayouts(device) {
       tex(11, F, "float", "2d"),               // t_essLut / t_lightLut
       tex(12, F, "float", "2d"),               // t_fresnelLut
       tex(13, F, "float", "2d"),               // t_probes
+      tex(14, F, "float", "2d"),               // t_skyIbl
+      tex(15, F, "float", "2d"),               // t_reflProbes
     ],
     pass: [
       tex(0, F, "float", "2d"),                // t_src0
@@ -269,6 +271,7 @@ export function createPipelineLayouts(device) {
       tex(6, F, "float", "2d-array"),          // t_bakedAtlas
       tex(7, F, "float", "2d"),                // t_skyIbl
       tex(8, F, "float", "3d"),                // t_gradingLut
+      tex(9, F, "float", "2d"),                // t_reflProbes
     ],
     air: [
       tex(0, F, "unfilterable-float", "2d"),   // t_src2 (depth)

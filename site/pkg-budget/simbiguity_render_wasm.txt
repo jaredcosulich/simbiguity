@@ -36,10 +36,12 @@
 # reason: baked light for still rooms: deterministic lightmap UV unwrapper/packer, .sbbake binary decoder, GPU 2D-array atlas packing + UploadBakedAtlas opcode, live per-light mixing, flagship room bake/dimmer/carry exports, and compact BVH/portal/room sorting (measured 906813 bytes)
 # reason: determinism contract exports (render_fingerprint, render_det_probe, render_det_replay) (measured 911657 bytes)
 # reason: real Fat LTO + simbiguity-physics/simbiguity-math opt-level = 3 with flight-simulator volumetric clouds and photographic-surfaces exports (measured 854259 bytes)
-simbiguity_render_wasm.wasm 856000
+# reason: 256x256 octahedral GGX sky IBL mip pyramid with cloud compositing, live local box-parallax reflection probes (UploadReflectionProbes), flagship reflections mode, and wet street puddle preset (measured 878829 bytes)
+simbiguity_render_wasm.wasm 881000
 # reason: WebAssembly SIMD (simd128) build of render bridge after frame::encode de-monomorphization and draw_order heapsort (measured 890085 bytes), -20.2 KB
 # reason: WebAssembly SIMD (simd128) build after removing dynamic f64::clamp float formatting (combined measured 864534 bytes)
 # reason: WebAssembly SIMD (simd128) build with baked lightmap UV packing, .sbbake decoding, UploadBakedAtlas, flagship room live mixing exports, and compact BVH/portal/room sorting (measured 897241 bytes)
 # reason: SIMD build with determinism contract exports (measured 901983 bytes)
 # reason: real Fat LTO + simbiguity-physics/simbiguity-math opt-level = 3 SIMD build with flight-simulator volumetric clouds and photographic-surfaces exports (measured 848571 bytes)
-simbiguity_render_wasm.simd.wasm 850500
+# reason: SIMD build with 256x256 clouded sky IBL pyramid, live local reflection probes, flagship reflections mode, and wet street puddle preset (measured 872720 bytes)
+simbiguity_render_wasm.simd.wasm 875500

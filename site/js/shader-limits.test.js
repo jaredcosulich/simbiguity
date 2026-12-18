@@ -47,12 +47,11 @@ describe("shader texture budget", () => {
     assert.deepEqual(over, []);
   });
 
-  // Packing the four flat shadow maps into one sampler2DArray drops pbr.frag
-  // from 17 samplers to 14, leaving headroom for future samplers without
-  // hitting the 16-unit ceiling again.
-  it("keeps pbr.frag at 14 samplers or fewer with headroom to grow", () => {
+  // pbr.frag uses all 16 guaranteed WebGL2 units (including dedicated units 5
+  // and 6 for u_skyIbl and u_reflProbes alongside the 2D shadow array on unit 3).
+  it("keeps pbr.frag within the 16 guaranteed WebGL2 sampler units", () => {
     const count = samplers(readFileSync(join(SHADERS, "pbr.frag"), "utf8")).length;
-    assert.ok(count <= 14, `expected pbr.frag to use <= 14 samplers, got ${count}`);
+    assert.ok(count <= GUARANTEED_UNITS, `expected pbr.frag to use <= ${GUARANTEED_UNITS} samplers, got ${count}`);
   });
 
   // Verifies every WGSL program file exists and stays within WebGPU core's 16 sampled textures per stage.
@@ -67,6 +66,6 @@ describe("shader texture budget", () => {
       .map(({ f, t }) => `${f}: ${t.length} textures (${t.join(", ")})`);
     assert.deepEqual(over, []);
     const pbrCount = wgslTextures(readFileSync(join(WGSL_SHADERS, "pbr.wgsl"), "utf8")).length;
-    assert.ok(pbrCount <= 14, `expected pbr.wgsl to use <= 14 textures, got ${pbrCount}`);
+    assert.ok(pbrCount <= GUARANTEED_UNITS, `expected pbr.wgsl to use <= ${GUARANTEED_UNITS} textures, got ${pbrCount}`);
   });
 });

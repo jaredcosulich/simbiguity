@@ -15,6 +15,8 @@
 @group(1) @binding(11) var t_essLut: texture_2d<f32>;
 @group(1) @binding(12) var t_fresnelLut: texture_2d<f32>;
 @group(1) @binding(13) var t_probes: texture_2d<f32>;
+@group(1) @binding(14) var t_skyIbl: texture_2d<f32>;
+@group(1) @binding(15) var t_reflProbes: texture_2d<f32>;
 
 const PI: f32 = 3.14159265358979;
 const DIELECTRIC_F0: f32 = 0.04;
@@ -285,6 +287,107 @@ fn baked_volume_irradiance(x: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
   return select(vec3<f32>(0.0), sum / total, total > 1e-12);
 }
 
+fn oct_pyramid_mip_rect(topInner: f32, mip: f32) -> vec3<f32> {
+  if (mip < 0.5) { return vec3<f32>(0.0, 0.0, topInner); }
+  let x0 = topInner + 2.0;
+  var y0 = 0.0;
+  for (var k: i32 = 1; k < 8; k++) {
+    let fk = f32(k);
+    let innerK = max(floor(topInner * exp2(-fk)), 4.0);
+    if (fk < mip - 0.5) {
+      y0 += innerK + 2.0;
+    } else {
+      return vec3<f32>(x0, y0, innerK);
+    }
+  }
+  return vec3<f32>(x0, y0, 4.0);
+}
+
+fn sample_sky_ibl_mip(mip: f32, dir: vec3<f32>) -> vec3<f32> {
+  let size = vec2<f32>(textureDimensions(t_skyIbl));
+  let topInner = max(u.u_skyIblParams.y, 4.0);
+  let rect = oct_pyramid_mip_rect(topInner, mip);
+  let oct = oct_encode(normalize(dir)) * 0.5 + 0.5;
+  let px = rect.xy + vec2<f32>(1.0) + oct * rect.z;
+  return textureSampleLevel(t_skyIbl, s_linear_clamp, px / size, 0.0).rgb;
+}
+
+fn sample_sky_ibl(dir: vec3<f32>, rough: f32) -> vec3<f32> {
+  let mMax = max(u.u_skyIblParams.x - 1.0, 0.0);
+  let lod = clamp(rough, 0.0, 1.0) * mMax;
+  let m0 = floor(lod);
+  let m1 = min(m0 + 1.0, mMax);
+  return mix(sample_sky_ibl_mip(m0, dir), sample_sky_ibl_mip(m1, dir), lod - m0);
+}
+
+fn refl_probe_pos(i: i32) -> vec4<f32> {
+  if (i == 0) { return u.u_reflProbePos0; }
+  if (i == 1) { return u.u_reflProbePos1; }
+  if (i == 2) { return u.u_reflProbePos2; }
+  return u.u_reflProbePos3;
+}
+
+fn refl_probe_min(i: i32) -> vec4<f32> {
+  if (i == 0) { return u.u_reflProbeMin0; }
+  if (i == 1) { return u.u_reflProbeMin1; }
+  if (i == 2) { return u.u_reflProbeMin2; }
+  return u.u_reflProbeMin3;
+}
+
+fn refl_probe_max(i: i32) -> vec4<f32> {
+  if (i == 0) { return u.u_reflProbeMax0; }
+  if (i == 1) { return u.u_reflProbeMax1; }
+  if (i == 2) { return u.u_reflProbeMax2; }
+  return u.u_reflProbeMax3;
+}
+
+fn sample_refl_probe_pyramid(idx: i32, dir: vec3<f32>, rough: f32) -> vec3<f32> {
+  let size = vec2<f32>(textureDimensions(t_reflProbes));
+  let mMax = max(u.u_reflProbeParams.y - 1.0, 0.0);
+  let topInner = max(u.u_reflProbeParams.z, 4.0);
+  let yOff = f32(idx) * max(u.u_reflProbeParams.w, 6.0);
+  let lod = clamp(rough, 0.0, 1.0) * mMax;
+  let m0 = floor(lod);
+  let m1 = min(m0 + 1.0, mMax);
+  let oct = oct_encode(normalize(dir)) * 0.5 + 0.5;
+  let r0 = oct_pyramid_mip_rect(topInner, m0);
+  let r1 = oct_pyramid_mip_rect(topInner, m1);
+  let uv0 = (vec2<f32>(r0.x, yOff + r0.y) + vec2<f32>(1.0) + oct * r0.z) / size;
+  let uv1 = (vec2<f32>(r1.x, yOff + r1.y) + vec2<f32>(1.0) + oct * r1.z) / size;
+  let c0 = textureSampleLevel(t_reflProbes, s_linear_clamp, uv0, 0.0).rgb;
+  let c1 = textureSampleLevel(t_reflProbes, s_linear_clamp, uv1, 0.0).rgb;
+  return mix(c0, c1, lod - m0);
+}
+
+fn sample_live_refl_probes(p: vec3<f32>, rDir: vec3<f32>, rough: f32) -> vec4<f32> {
+  let count = i32(u.u_reflProbeParams.x + 0.5);
+  if (count <= 0) { return vec4<f32>(0.0); }
+  let rUnit = normalize(rDir);
+  var sum = vec3<f32>(0.0);
+  var wSum = 0.0;
+  var maxCov = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    if (i >= count) { break; }
+    let bmin = refl_probe_min(i);
+    if (bmin.w < 0.5) { continue; }
+    let bmax = refl_probe_max(i);
+    let pos = refl_probe_pos(i);
+    let outV = max(max(bmin.xyz - p, p - bmax.xyz), vec3<f32>(0.0));
+    let outer = 1.0 - smoothstep(0.0, max(pos.w, 1e-3), length(outV));
+    if (outer <= 1e-4) { continue; }
+    maxCov = max(maxCov, outer);
+    let center = 0.5 * (bmin.xyz + bmax.xyz);
+    let halfExt = max(0.5 * (bmax.xyz - bmin.xyz), vec3<f32>(1e-4));
+    let rel = abs(p - center) / halfExt;
+    let innerPrio = max(1.0 - max(rel.x, max(rel.y, rel.z)), 0.0) + 0.05;
+    let w = outer * innerPrio;
+    let dir = box_parallax_dir(p, rUnit, bmin.xyz, bmax.xyz, pos.xyz);
+    sum += sample_refl_probe_pyramid(i, dir, rough) * w;
+    wSum += w;
+  }
+  return select(vec4<f32>(0.0), vec4<f32>(sum / wSum, clamp(maxCov, 0.0, 1.0)), wSum > 1e-6);
+}
+
 fn env_brdf(f0: vec3<f32>, roughness: f32, nv: f32) -> vec3<f32> {
   let c0 = vec4<f32>(-1.0, -0.0275, -0.572, 0.022);
   let c1 = vec4<f32>(1.0, 0.0425, 1.04, -0.04);
@@ -292,6 +395,24 @@ fn env_brdf(f0: vec3<f32>, roughness: f32, nv: f32) -> vec3<f32> {
   let a004 = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y;
   let ab = vec2<f32>(-1.04, 1.04) * a004 + r.zw;
   return clamp(f0 * ab.x + ab.y, vec3<f32>(0.0), vec3<f32>(1.0));
+}
+
+fn env_brdf_multiscatter(f0: vec3<f32>, roughness: f32, nv: f32) -> vec3<f32> {
+  let single = env_brdf(f0, roughness, nv);
+  let eSs = env_brdf(vec3<f32>(1.0), roughness, nv).x;
+  let eMs = max(1.0 - eSs, 0.0);
+  let fAvg = f0 + (1.0 - f0) / 21.0;
+  let fMs = (eSs * fAvg) / max(vec3<f32>(1.0) - fAvg * eMs, vec3<f32>(1e-4));
+  return clamp(single + fMs * eMs, vec3<f32>(0.0), vec3<f32>(1.0));
+}
+
+fn horizon_occlusion(rn: f32) -> f32 {
+  let h = clamp(1.0 + 1.3 * rn, 0.0, 1.0);
+  return h * h;
+}
+
+fn specular_occlusion(nv: f32, ao: f32, rough: f32) -> f32 {
+  return clamp(pow(max(nv + ao, 1e-4), exp2(-16.0 * rough - 1.0)) - 1.0 + ao, 0.0, 1.0);
 }
 
 fn ggx_d(nh: f32, a: f32) -> f32 {
@@ -1253,6 +1374,7 @@ fn fs_main(in: FsIn) -> FragOut {
   var n = normalize(in.v_normal);
   let v = normalize(u.u_eye.xyz - in.v_world);
   if (dot(n, v) < 0.0) { n = -n; }
+  let nGeom = n;
 
   var texAlb = vec3<f32>(0.0);
   var mr = vec4<f32>(0.0);
@@ -1374,6 +1496,7 @@ fn fs_main(in: FsIn) -> FragOut {
   let bakedUseLm = baked && u.u_bakedParams.y > 0.5 && in.v_uv2.x >= 0.0;
   let probed = !baked && probe_covers(in.v_world);
   let useSkyIbl = !baked && u.u_skySh6.w > 0.5 && (!probed || u.u_skyIblParams.w > 0.5);
+  let hasLiveRefl = !baked && u.u_reflProbeParams.x > 0.5;
   let ambVal = u_ambient();
   var irradiance: vec3<f32>;
   if (baked) {
@@ -1395,12 +1518,19 @@ fn fs_main(in: FsIn) -> FragOut {
   var spec: vec3<f32>;
   var coatFc = 0.0;
   var diffF = fv;
-  if (baked || probed || useSkyIbl) {
-    let baseSpec = select(
-      env_brdf(f0, r, nv),
-      clamp(fv * env_brdf(vec3<f32>(1.0), r, nv), vec3<f32>(0.0), vec3<f32>(1.0)),
-      u.u_film.x > 0.5,
-    );
+  if (baked || probed || useSkyIbl || hasLiveRefl) {
+    var baseSpec: vec3<f32>;
+    if (u.u_film.x > 0.5) {
+      baseSpec = select(
+        clamp(fv * env_brdf(vec3<f32>(1.0), r, nv), vec3<f32>(0.0), vec3<f32>(1.0)),
+        env_brdf_multiscatter(fv, r, nv),
+        u.u_uvScale.w > 0.5,
+      );
+    } else if (u.u_uvScale.w > 0.5) {
+      baseSpec = env_brdf_multiscatter(f0, r, nv);
+    } else {
+      baseSpec = env_brdf(f0, r, nv);
+    }
     diffF = baseSpec;
     if (u.u_coat.x > 0.0) {
       let c = clamp(u.u_coat.x, 0.0, 1.0);
@@ -1410,7 +1540,6 @@ fn fs_main(in: FsIn) -> FragOut {
     } else {
       spec = baseSpec;
     }
-    spec = clamp(spec * ms, vec3<f32>(0.0), vec3<f32>(1.0));
   } else {
     spec = fv;
   }
@@ -1429,7 +1558,7 @@ fn fs_main(in: FsIn) -> FragOut {
     diffuseIndirect = diffuseIndirect * atten + sheenColor * eS * irradiance / PI;
     spec *= atten;
   }
-  if (!baked && !probed && !useSkyIbl && u.u_coat.x > 0.0) {
+  if (!baked && !probed && !useSkyIbl && !hasLiveRefl && u.u_coat.x > 0.0) {
     coatFc = schlick_f(vec3<f32>(DIELECTRIC_F0), nv).x * clamp(u.u_coat.x, 0.0, 1.0);
     spec = spec * (1.0 - coatFc) + vec3<f32>(coatFc);
   }
@@ -1440,10 +1569,28 @@ fn fs_main(in: FsIn) -> FragOut {
   let isSss = u.u_subsurface.w != 0.0 && u.u_color.a >= 1.0;
   let split = !isSss && u.u_gi.x > 0.5 && u.u_color.a >= 1.0;
   var specEnv = irradiance / PI;
-  if (baked && !split) {
-    specEnv = mix(baked_reflection(in.v_world, reflect(-v, n), r), irradiance / PI, r * r * (1.0 - metallic));
+  if (!split) {
+    let reflDir = reflect(-v, n);
+    if (baked) {
+      specEnv = mix(baked_reflection(in.v_world, reflDir, r), irradiance / PI, r * r * (1.0 - metallic));
+    } else {
+      let distantEnv = select(
+        irradiance / PI,
+        sample_sky_ibl(reflDir, r),
+        useSkyIbl && u.u_skyIblParams.x > 0.5,
+      );
+      if (hasLiveRefl) {
+        let rp = sample_live_refl_probes(in.v_world, reflDir, r);
+        let rpWeight = rp.a * (1.0 - r * r * (1.0 - metallic));
+        specEnv = mix(distantEnv, rp.rgb, rpWeight);
+      } else {
+        specEnv = distantEnv;
+      }
+    }
   }
-  let specIndirect = spec * mix(1.0, ao, 0.5) * specEnv;
+  let specHoriz = select(horizon_occlusion(dot(reflect(-v, n), nGeom)), 1.0, split);
+  let specOcc = specular_occlusion(nv, ao, r);
+  let specIndirect = spec * specOcc * specHoriz * specEnv;
   var nits = select(select(diffuseIndirect + specIndirect, specIndirect, isSss), vec3<f32>(0.0), split);
   var sssDiffNits = select(vec3<f32>(0.0), diffuseIndirect, isSss);
 

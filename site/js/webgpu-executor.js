@@ -3,7 +3,7 @@
 // Drop-in peer of `WebGL2Executor` (`webgl2-executor.js`): replays the exact
 // draw-command buffer produced by `crates/simbiguity-render/src/commands.rs`
 // using hand-written WGSL shaders under `site/js/shaders/wgsl/`, core WebGPU
-// 1.0 limits only (<= 14 textures per stage, zero optional features required,
+// 1.0 limits only (<= 16 textures per stage, zero optional features required,
 // opportunistic `timestamp-query` telemetry).
 
 import { CommandBufferError, decodeCommands } from "./command-decode.js";
@@ -151,6 +151,7 @@ function initExecutorResources(exec, canvas, adapter, device, sources, options) 
   exec.terrain = null;
   exec.grassBend = null;
   exec.skyIbl = null;
+  exec.reflProbes = null;
   exec.lightLut = null;
   exec.gradingLut = null;
   exec.cloudDetail = null;
@@ -229,6 +230,7 @@ function destroyExecutorResources(exec) {
     exec.terrain,
     exec.grassBend,
     exec.skyIbl,
+    exec.reflProbes,
     exec.lightLut,
     exec.gradingLut,
     exec.cloudDetail,

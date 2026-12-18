@@ -331,6 +331,10 @@ function dispatchAtlasUpload(exec, frame, c) {
       flushBeforeMidFrameUpload(exec, frame);
       exec.skyIbl = uploadWgpuFloat2d(exec.device, c.width, c.height, c.texels, exec.skyIbl);
       return true;
+    case "reflProbes":
+      flushBeforeMidFrameUpload(exec, frame);
+      exec.reflProbes = uploadWgpuFloat2d(exec.device, c.width, c.height, c.texels, exec.reflProbes);
+      return true;
     case "lightLut":
       flushBeforeMidFrameUpload(exec, frame);
       exec.lightLut = uploadWgpuFloat2d(exec.device, c.width, c.height, c.texels, exec.lightLut);

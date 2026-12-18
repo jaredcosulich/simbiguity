@@ -29,10 +29,11 @@ export const FLAGSHIP_MODES = Object.freeze({
   seeds: 1,
   open: 2,
   studio: 3,
+  reflections: 4,
 });
 
 const PRESET_NAMES = ["noon", "golden", "lamplight", "moonlight"];
-const MODE_NAMES = ["room", "seeds", "open", "studio"];
+const MODE_NAMES = ["room", "seeds", "open", "studio", "reflections"];
 
 /** Names the slots of `render_flagship_readouts`. Pure. */
 export function flagshipReadoutsFromArray(r) {

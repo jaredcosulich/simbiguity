@@ -206,6 +206,8 @@ flagship_scene/bake.rs: impl FlagshipRoom :: pub fn load_baked_light(&mut self, 
 flagship_scene/bake.rs: impl FlagshipRoom :: pub fn set_baked_enabled(&mut self, enabled: bool)
 flagship_scene/bake.rs: impl FlagshipRoom :: pub fn set_light_scales(&mut self, scales: [f32; 4], sky_scale: f32)
 flagship_scene/bake.rs: impl FlagshipRoom :: pub fn set_carried_box(&mut self, t: f64)
+flagship_scene/mod.rs: pub use reflections::build_flagship_reflections
+flagship_scene/mod.rs: pub use showcase::{build_seed_showcase, build_showcase}
 flagship_scene/mod.rs: pub const ROOM_SIZE: Vec3 = Vec3::new(4.8, 3.0, 4.4)
 flagship_scene/mod.rs: pub const DEFAULT_SEED: u64 = 101
 flagship_scene/mod.rs: pub const CLOTH_DT: f64 = 1.0 / 60.0
@@ -222,6 +224,7 @@ flagship_scene/mod.rs: FlagshipViewMode :: Room = 0
 flagship_scene/mod.rs: FlagshipViewMode :: Seeds = 1
 flagship_scene/mod.rs: FlagshipViewMode :: OpenProps = 2
 flagship_scene/mod.rs: FlagshipViewMode :: StudioSeeds = 3
+flagship_scene/mod.rs: FlagshipViewMode :: Reflections = 4
 flagship_scene/mod.rs: impl FlagshipViewMode :: pub fn from_code(code: u32) -> FlagshipViewMode
 flagship_scene/mod.rs: pub struct FlagshipRoom
 flagship_scene/mod.rs: struct FlagshipRoom :: pub scene: Scene
@@ -237,10 +240,12 @@ flagship_scene/mod.rs: struct FlagshipRoom :: pub sky_node: Option<NodeId>
 flagship_scene/mod.rs: struct FlagshipRoom :: pub time_s: f64
 flagship_scene/mod.rs: pub fn build_flagship_room(preset: FlagshipPreset, seed: u64) -> FlagshipRoom
 flagship_scene/mod.rs: pub fn build_flagship_room_for_bake(preset: FlagshipPreset, seed: u64) -> FlagshipRoom
-flagship_scene/mod.rs: pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom
-flagship_scene/mod.rs: pub fn build_seed_showcase(seed: u64) -> FlagshipRoom
 flagship_scene/mod.rs: impl FlagshipRoom :: pub fn apply_preset(&mut self, preset: FlagshipPreset)
 flagship_scene/mod.rs: impl FlagshipRoom :: pub fn step_cloth(&mut self, dt: f64)
+flagship_scene/mod.rs: impl FlagshipRoom :: pub fn step_reflection_probe(&mut self) -> bool
+flagship_scene/reflections.rs: pub fn build_flagship_reflections(preset: FlagshipPreset, seed: u64) -> FlagshipRoom
+flagship_scene/showcase.rs: pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom
+flagship_scene/showcase.rs: pub fn build_seed_showcase(seed: u64) -> FlagshipRoom
 gallery.rs: pub const ERR_TEXTURE_SIZE: i32 = -7
 gallery.rs: pub const GAL_READOUT_COUNT: usize = 9
 gallery.rs: pub struct GalleryView
@@ -490,6 +495,7 @@ lib.rs: pub extern "C" fn render_bake_procedural_ptr() -> *const u8
 lib.rs: pub extern "C" fn render_fingerprint(h: u32) -> u64
 lib.rs: pub extern "C" fn render_det_probe(scenario: u32, seed: u32, steps: u32) -> u64
 lib.rs: pub extern "C" fn render_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64
+lighting_scenes.rs: pub use crate::wet_street_scene::{wet_street_scene, PRESET_WET_STREET}
 lighting_scenes.rs: pub const PRESET_SKY_BRASS: u32 = 20
 lighting_scenes.rs: pub const PRESET_AREA_LIGHTS: u32 = 21
 lighting_scenes.rs: pub fn sky_brass_scene() -> Scene
@@ -557,7 +563,7 @@ materials.rs: pub extern "C" fn render_materials_trace_scene_pack_len(h: u32) ->
 materials.rs: pub extern "C" fn render_materials_trace_camera(h: u32, width: u32, height: u32) -> i32
 materials.rs: pub extern "C" fn render_materials_trace_camera_ptr(h: u32) -> *const f32
 materials_scene.rs: pub use crate::glass_scenes::{bottle_scene, frosted_window_scene, glass_of_water_scene, prism_scene, underwater_scene, DEFAULT_GLASS_IOR, DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, PRESET_BOTTLE, PRESET_FROSTED, PRESET_GLASS, PRESET_PRISM, PRESET_UNDERWATER}
-materials_scene.rs: pub use crate::lighting_scenes::{area_lights_scene, sky_brass_scene, PRESET_AREA_LIGHTS, PRESET_SKY_BRASS}
+materials_scene.rs: pub use crate::lighting_scenes::{area_lights_scene, sky_brass_scene, wet_street_scene, PRESET_AREA_LIGHTS, PRESET_SKY_BRASS, PRESET_WET_STREET}
 materials_scene.rs: pub use crate::metal_scenes::{brass_tarnish_scene, metal_temper_scene, metals_scene, thin_film_scene, DEFAULT_FILM_THICKNESS_NM, DEFAULT_METAL_INDEX, PRESET_METALS, PRESET_TARNISH, PRESET_TEMPER, PRESET_THINFILM, TEMPER_MAX_THICKNESS_NM}
 materials_scene.rs: pub use crate::sss_scenes::{backlit_skin_scene, candle_scene, marble_bust_scene, milk_vs_water_scene, PRESET_BACKLIT, PRESET_CANDLE, PRESET_MARBLE, PRESET_MILK}
 materials_scene.rs: pub const PRESET_MATERIALS: u32 = 0
@@ -880,7 +886,7 @@ sun_scene.rs: pub fn glow_nits(glow_lux: f64) -> f64
 sun_scene.rs: pub fn sun_room() -> (Scene, Option<NodeId>)
 sun_scene.rs: pub fn apply(scene: &mut Scene, sky_node: Option<NodeId>, sky: &SunSky)
 sun_scene.rs: pub fn sun_scene(settings: SunSettings) -> Result<(Scene, Option<NodeId>, SunSky), SkyError>
-weather.rs: pub use crate::weather_sky::{cloud_layer_from_weather, cloud_type_for_weather, outdoor_ev100, CLEAR_SKY_THRESHOLD}
+weather.rs: pub use crate::weather_sky::{build_weather_sky_ibl, cloud_layer_from_weather, cloud_type_for_weather, outdoor_ev100, CLEAR_SKY_THRESHOLD}
 weather.rs: pub const WX_READOUT_COUNT: usize = 17
 weather.rs: pub const WX_CLOUD_INFO_COUNT: usize = 5
 weather.rs: pub enum WeatherViewMode
@@ -972,3 +978,5 @@ weather_sky.rs: pub fn cloud_type_for_weather(weather: &Weather) -> CloudType
 weather_sky.rs: pub fn cloud_layer_from_weather(weather: &Weather, sky: &SunSky, facing_deg: f64, time_s: f64) -> CloudLayer
 weather_sky.rs: pub fn outdoor_ev100(outdoor_lux: f64) -> f64
 weather_sky.rs: pub fn build_weather_sky_ibl(layer: &CloudLayer, version: u64) -> SkyIbl
+wet_street_scene.rs: pub const PRESET_WET_STREET: u32 = 22
+wet_street_scene.rs: pub fn wet_street_scene() -> Scene

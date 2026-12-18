@@ -108,6 +108,9 @@ pub mod decode;
 pub mod eye;
 pub mod frame;
 pub mod ibl;
+mod ibl_clouds;
+mod ibl_pyramid;
+mod ibl_pyramid_sample;
 pub mod look;
 pub mod ltc;
 mod material_cache;
@@ -125,6 +128,8 @@ pub mod portals;
 pub mod probes;
 pub mod projector;
 pub mod rain;
+#[cfg(feature = "reflection-probes")]
+pub mod reflection_probes;
 pub mod sbmesh;
 pub mod scanned_material;
 pub mod scene;
@@ -171,6 +176,7 @@ pub use decode::DecodeError;
 pub use eye::{AutoExposure, Eye, LuminanceHistogram};
 pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats};
 pub use ibl::{Sh9, SkyIbl};
+pub use ibl_pyramid::box_parallax_direction;
 pub use look::{Look, LookFlags};
 pub use ltc::LtcTables;
 pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb};
@@ -182,6 +188,12 @@ pub use pick::{Aabb, Hit, Ray};
 pub use pipeline::{CameraPost, HdrPipeline, Post, Tone};
 pub use portals::{Cell, CellId, Level, Portal, Visibility};
 pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes};
+#[cfg(feature = "reflection-probes")]
+pub use reflection_probes::{
+    box_influence_weight, LiveReflectionProbe, ReflectionProbeSpec, ReflectionProbeUniforms,
+    ReflectionProbes, MAX_REFL_PROBES, REFL_PROBE_FACE_SIZE, REFL_PROBE_MIP_COUNT,
+    REFL_PROBE_TOP_INNER,
+};
 pub use sbmesh::{Model, Part, PartMaterial, SbmeshError};
 pub use scene::{
     Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightShape,

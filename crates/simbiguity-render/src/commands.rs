@@ -53,6 +53,7 @@
 //! | 37 | `BindShadowLayer` | target id, layer `0..4` (`u32`)                          |
 //! | 38 | `UploadBakedAtlas` | width height layers (`u32`), then `width · height · layers · 4` `f32` |
 //! | 39 | `UploadCloudDetail` | size (`u32`), then `size³` packed RGBA8 `u32`s (3D Worley erosion + curl noise) |
+//! | 40 | `UploadReflectionProbes` | width height (`u32`), then `width · height · 4` `f32` |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -475,11 +476,62 @@ pub enum Uniform {
     /// where `flags` bit 0 = packed NxyRAO + detail map on unit 2,
     /// bit 1 = isotropic stochastic hex-tile, bit 2 = directional plank-aligned anti-tiling.
     SurfaceDetail = 102,
+    /// `vec4 u_reflProbeParams`: `[active_count, mip_count, top_inner, probe_height]`
+    /// for live local reflection probes (`x <= 0.5` = disabled).
+    ReflProbeParams = 103,
+    /// `vec4 u_reflProbePos0`: `[cx, cy, cz, blend_distance]` for live probe 0.
+    ReflProbePos0 = 104,
+    /// `vec4 u_reflProbePos1`: `[cx, cy, cz, blend_distance]` for live probe 1.
+    ReflProbePos1 = 105,
+    /// `vec4 u_reflProbePos2`: `[cx, cy, cz, blend_distance]` for live probe 2.
+    ReflProbePos2 = 106,
+    /// `vec4 u_reflProbePos3`: `[cx, cy, cz, blend_distance]` for live probe 3.
+    ReflProbePos3 = 107,
+    /// `vec4 u_reflProbeMin0`: `[min_x, min_y, min_z, active]` for live probe 0.
+    ReflProbeMin0 = 108,
+    /// `vec4 u_reflProbeMin1`: `[min_x, min_y, min_z, active]` for live probe 1.
+    ReflProbeMin1 = 109,
+    /// `vec4 u_reflProbeMin2`: `[min_x, min_y, min_z, active]` for live probe 2.
+    ReflProbeMin2 = 110,
+    /// `vec4 u_reflProbeMin3`: `[min_x, min_y, min_z, active]` for live probe 3.
+    ReflProbeMin3 = 111,
+    /// `vec4 u_reflProbeMax0`: `[max_x, max_y, max_z, 0.0]` for live probe 0.
+    ReflProbeMax0 = 112,
+    /// `vec4 u_reflProbeMax1`: `[max_x, max_y, max_z, 0.0]` for live probe 1.
+    ReflProbeMax1 = 113,
+    /// `vec4 u_reflProbeMax2`: `[max_x, max_y, max_z, 0.0]` for live probe 2.
+    ReflProbeMax2 = 114,
+    /// `vec4 u_reflProbeMax3`: `[max_x, max_y, max_z, 0.0]` for live probe 3.
+    ReflProbeMax3 = 115,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 103;
+    pub const COUNT: u32 = 116;
+
+    /// The four live reflection-probe centre + blend uniform slots.
+    pub const REFL_PROBE_POS: [Uniform; 4] = [
+        Uniform::ReflProbePos0,
+        Uniform::ReflProbePos1,
+        Uniform::ReflProbePos2,
+        Uniform::ReflProbePos3,
+    ];
+
+    /// The four live reflection-probe box-min + ready-flag uniform slots.
+    pub const REFL_PROBE_MIN: [Uniform; 4] = [
+        Uniform::ReflProbeMin0,
+        Uniform::ReflProbeMin1,
+        Uniform::ReflProbeMin2,
+        Uniform::ReflProbeMin3,
+    ];
+
+    /// The four live reflection-probe box-max uniform slots.
+    pub const REFL_PROBE_MAX: [Uniform; 4] = [
+        Uniform::ReflProbeMax0,
+        Uniform::ReflProbeMax1,
+        Uniform::ReflProbeMax2,
+        Uniform::ReflProbeMax3,
+    ];
 
     /// The seven shared baked-light uniform slots in [`crate::BakedLight::scene_uniforms`] order.
     pub const BAKED_SCENE: [Uniform; 7] = [
@@ -893,6 +945,16 @@ pub enum Command {
         /// `size³` packed RGBA8 words.
         texels: Vec<u32>,
     },
+    /// Uploads the live local reflection-probe GGX octahedral mip-pyramid stack
+    /// (`width × height` RGBA float texels, stored as RGBA16F on `u_reflProbes`).
+    UploadReflectionProbes {
+        /// Texels across (one compact pyramid width).
+        width: u32,
+        /// Texels down (`probe_count * probe_height`).
+        height: u32,
+        /// `width · height · 4` linear RGBA floats.
+        texels: Vec<f32>,
+    },
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -1142,9 +1204,31 @@ impl CommandBuffer {
                 w.extend(texels.iter().map(|f| f.to_bits()));
                 38
             }
+            Command::UploadReflectionProbes {
+                width,
+                height,
+                texels,
+            } => {
+                w.extend([*width, *height]);
+                w.extend(texels.iter().map(|f| f.to_bits()));
+                40
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
+    }
+
+    /// Appends a [`Command::UploadReflectionProbes`] command directly from a
+    /// float slice without intermediate allocation.
+    pub fn push_upload_reflection_probes(&mut self, width: u32, height: u32, texels: &[f32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.reserve(3 + texels.len());
+        w.push(0);
+        w.extend([width, height]);
+        w.extend(texels.iter().map(|f| f.to_bits()));
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 40 | (payload << 8);
     }
 
     /// Appends an `UploadBakedAtlas` command directly from a texel slice.
@@ -1406,14 +1490,22 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_surfaceDetail`, 102).
+    /// new. Uniform::COUNT is one past the last slot (`u_reflProbeMax3`, 115).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::SurfaceDetail as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::ReflProbeMax3 as u32 + 1);
+        assert_eq!(
+            Uniform::SurfaceDetail as u32,
+            Uniform::CloudCoverage as u32 + 1
+        );
+        assert_eq!(
+            Uniform::ReflProbeParams as u32,
+            Uniform::SurfaceDetail as u32 + 1
+        );
         assert_eq!(
             Uniform::ShadowCascadeDir as u32,
             Uniform::ShadowCascadeTexels as u32 + 1
@@ -1665,5 +1757,52 @@ mod tests {
     #[test]
     fn gi_programs_are_fullscreen() {
         assert!(Program::Gtao.is_fullscreen() && Program::Ssr.is_fullscreen());
+    }
+
+    /// `push_upload_reflection_probes` streams float slices without cloning,
+    /// matching `Command::UploadReflectionProbes` (opcode 40) and round-tripping
+    /// alongside all `Uniform::ReflProbe*` slots (`103..=115`).
+    #[test]
+    fn push_upload_reflection_probes_and_uniforms_round_trip() {
+        let texels = [1.0f32, 2.0, 3.0, 1.0, 4.0, 5.0, 6.0, 1.0];
+        let mut streamed = CommandBuffer::new();
+        streamed.push_upload_reflection_probes(2, 1, &texels);
+        let mut built = CommandBuffer::new();
+        built.push(&Command::UploadReflectionProbes {
+            width: 2,
+            height: 1,
+            texels: texels.to_vec(),
+        });
+        assert_eq!(streamed.words(), built.words());
+        assert_eq!(streamed.words()[2], 40 | (10 << 8));
+
+        let mut ubuf = CommandBuffer::new();
+        ubuf.push(&Command::SetUniformVec4(
+            Uniform::ReflProbeParams,
+            [2.0, 5.0, 64.0, 68.0],
+        ));
+        for (i, slot) in Uniform::REFL_PROBE_POS.iter().enumerate() {
+            ubuf.push(&Command::SetUniformVec4(*slot, [i as f32, 1.0, 0.0, 0.6]));
+        }
+        for (i, slot) in Uniform::REFL_PROBE_MIN.iter().enumerate() {
+            ubuf.push(&Command::SetUniformVec4(
+                *slot,
+                [-2.0, 0.0, -(i as f32), 1.0],
+            ));
+        }
+        for (i, slot) in Uniform::REFL_PROBE_MAX.iter().enumerate() {
+            ubuf.push(&Command::SetUniformVec4(*slot, [2.0, 3.0, i as f32, 0.0]));
+        }
+        ubuf.push_upload_reflection_probes(2, 1, &texels);
+        let decoded = CommandBuffer::decode(ubuf.words()).expect("decode reflection probe stream");
+        assert_eq!(decoded.len(), 14);
+        assert!(matches!(
+            decoded.last(),
+            Some(Command::UploadReflectionProbes {
+                width: 2,
+                height: 1,
+                ..
+            })
+        ));
     }
 }

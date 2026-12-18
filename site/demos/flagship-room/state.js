@@ -13,12 +13,13 @@ export const PRESET_LABELS = Object.freeze({
 });
 
 export const VALID_PRESETS = new Set(Object.keys(PRESET_LABELS));
-export const VALID_MODES = new Set(["room", "seeds", "open", "studio"]);
+export const VALID_MODES = new Set(["room", "seeds", "open", "studio", "reflections"]);
 export const MODE_LABELS = Object.freeze({
   room: "Period room",
   seeds: "3-seed chair",
   open: "Open parts",
   studio: "3-seed easel & box",
+  reflections: "Brass & chrome reflections",
 });
 export const DEFAULT_SEED = 101;
 

@@ -121,6 +121,14 @@ function probeApiSource() {
     }
 
     window.__browserBenchProbe = {
+      recordWorkerSample(stepMs, encodeMs) {
+        if (typeof stepMs === "number" && Number.isFinite(stepMs) && stepMs > 0) {
+          state.stepSamples.push(stepMs);
+        }
+        if (typeof encodeMs === "number" && Number.isFinite(encodeMs) && encodeMs > 0) {
+          state.encodeSamples.push(encodeMs);
+        }
+      },
       flushPending() {
         if (state.hadStep) {
           state.stepSamples.push(state.pendingStep);

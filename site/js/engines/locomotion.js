@@ -2,6 +2,7 @@
 
 import { bridgeFromExports, loadBridge } from "./bridge.js";
 import { EXPORTS } from "./locomotion.exports.js";
+import { workerLocomotionApi } from "./locomotion-worker.js";
 import {
   FLIGHT_REGIME_NAMES,
   FLY_MODES,
@@ -67,13 +68,18 @@ export const TERRAIN = Object.freeze({
 });
 
 /**
- * Fetches, instantiates and checks the locomotion WASM bridge.
+ * Fetches, instantiates and checks the locomotion WASM bridge. Passing
+ * `{ worker: true }` runs the bridge inside `sim-worker.js` using ping-pong
+ * transferable buffers for the 3D paddock and 2D swimmer/flyer simulations.
  * @param {string | URL | BufferSource | WebAssembly.Module} [source]
+ * @param {{ simd?: boolean, worker?: boolean, workerInstance?: object }} [options]
  */
 export async function loadLocomotion(
   source = new URL("../../pkg/simbiguity_locomotion_wasm.wasm", import.meta.url),
+  options = {},
 ) {
-  return locomotionApi(await loadBridge(source, SPEC));
+  const bridge = await loadBridge(source, SPEC, { ...options, adapter: "gaits" });
+  return bridge.isWorker ? workerLocomotionApi(bridge) : locomotionApi(bridge);
 }
 
 /** Wraps already-instantiated exports after ABI checks. */

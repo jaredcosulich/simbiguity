@@ -24,10 +24,26 @@ export class Viewport3d {
   resetVersions() {
     this.uploadedMeshVer = -1;
     this.uploadedTexVer = -1;
+    if (this.engine?.isWorker) this.engine.resetGpuAssets();
+  }
+
+  measureViewport() {
+    const dpr = Math.min(globalThis.window?.devicePixelRatio || 1, 1.5);
+    const [w, h] = canvasSize(this.canvas.clientWidth, this.canvas.clientHeight, dpr);
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w;
+      this.canvas.height = h;
+    }
+    if (this.engine?.isWorker) this.engine.setViewport(w, h);
+    return [w, h];
   }
 
   syncGpuResources() {
     if (!this.exec) return;
+    if (this.engine.isWorker) {
+      this.engine.flushGpuAssets(this.exec);
+      return;
+    }
     const mv = this.engine.meshVersion();
     if (mv !== this.uploadedMeshVer) {
       for (const m of this.engine.meshes()) {
@@ -46,18 +62,25 @@ export class Viewport3d {
     }
   }
 
-  async renderFrame() {
+  async renderFrame(overrideCmds = null) {
     if (!this.exec || this.drawInFlight) return;
     this.drawInFlight = true;
     try {
-      const dpr = Math.min(globalThis.window?.devicePixelRatio || 1, 1.5);
-      const [w, h] = canvasSize(this.canvas.clientWidth, this.canvas.clientHeight, dpr);
-      if (this.canvas.width !== w || this.canvas.height !== h) {
-        this.canvas.width = w;
-        this.canvas.height = h;
+      const [w, h] = this.measureViewport();
+      let cmds = overrideCmds;
+      if (!cmds) {
+        if (this.engine.isWorker) {
+          cmds = this.engine.frame();
+          if (!cmds || cmds.length === 0) {
+            const encoded = await this.engine.encode(w, h);
+            cmds = encoded?.commands ?? this.engine.frame();
+          }
+        } else {
+          cmds = this.engine.frame(w, h);
+        }
       }
-      const cmds = this.engine.frame(w, h);
       this.syncGpuResources();
+      if (!cmds || cmds.length === 0) return;
       await new Promise((r) => setTimeout(r, 0));
       await this.exec.executePaced(cmds);
     } finally {
@@ -79,8 +102,12 @@ export class Viewport3d {
       if (!rect.width || !rect.height) return;
       const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       const ndcY = 1 - ((e.clientY - rect.top) / rect.height) * 2;
-      const hit = this.engine.pick(ndcX, ndcY);
-      if (hit) this.onPick?.(hit);
+      const picked = this.engine.pick(ndcX, ndcY);
+      if (picked && typeof picked.then === "function") {
+        void picked.then((hit) => { if (hit) this.onPick?.(hit); });
+      } else if (picked) {
+        this.onPick?.(picked);
+      }
     });
 
     bindOrbitZoom(
@@ -90,7 +117,7 @@ export class Viewport3d {
           this.engine.orbit(dYawDeg * DEG_TO_RAD, dPitchDeg * DEG_TO_RAD),
         zoom: (factor) => this.engine.zoom(factor),
       }),
-      () => this.onOrbitRedraw?.(),
+      () => { if (!this.engine.isWorker) this.onOrbitRedraw?.(); },
     );
 
     if (typeof globalThis.ResizeObserver === "function") {
@@ -98,7 +125,12 @@ export class Viewport3d {
         const dpr = Math.min(globalThis.window?.devicePixelRatio || 1, 1.5);
         const [w, h] = canvasSize(this.canvas.clientWidth, this.canvas.clientHeight, dpr);
         if (this.canvas.width !== w || this.canvas.height !== h) {
-          this.onOrbitRedraw?.();
+          if (this.engine.isWorker) {
+            this.engine.setViewport(w, h);
+            void this.engine.encode(w, h).then(() => this.onOrbitRedraw?.());
+          } else {
+            this.onOrbitRedraw?.();
+          }
         }
       }).observe(this.canvas);
     }

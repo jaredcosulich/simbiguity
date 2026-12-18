@@ -1,0 +1,316 @@
+{
+  "timestamp": "2026-12-18T00:14:19Z",
+  "title": "Simulations off the main thread via Web Worker",
+  "feature": "perf -- Simulations off the main thread: a worker steps each demo while the renderer stays smooth",
+  "type": "feature",
+  "userRequest": "## Summary\n\nRun simulations off the main thread. Every demo runs its simulation step and its scene encoding in the same requestAnimationFrame callback as input handling, so a heavy step stalls the frame and the camera stutters. There are no Web Workers, `SharedArrayBuffer` or wasm threads anywhere in `site/js`. The earlier SIMD plan noted that wasm threads need cross-origin isolation headers, which GitHub Pages cannot send. This plan moves stepping into a worker using transferable buffers, which needs no special headers, and prepares an optional route to multi-threading.\n\n## Key Decisions\n\n- One simulation worker per demo, loading the same bridge `.wasm`. The main thread sends inputs; the worker steps and returns the state the renderer needs in transferable ArrayBuffers (ping-pong, no copies).\n- The renderer interpolates between the last two simulation states, which the smoothness work already supports, so rendering runs at display rate while the simulation runs at its own fixed step.\n- A generic worker host and message protocol shared by all demos, so each demo opts in with a few lines.\n- Later option, not required here: a service-worker shim that adds cross-origin isolation headers on GitHub Pages, enabling `SharedArrayBuffer` and wasm threads for parallel stepping.\n\n## Implementation\n\n### 1. Worker host\n\n**New file**: `site/js/engines/sim-worker.js`\n\nLoads a bridge, runs the fixed-step loop, posts state buffers.\n\n### 2. Main-thread client\n\n**File**: `site/js/engines/bridge.js`\n\nOptional worker mode with the same API demos use today.\n\n### 3. Adopt in the heaviest demos\n\nStart with the 16.7 ms frame-paced demos (forest, quakes town, fireflies, gaits) and the sea.\n\n## Reused existing code\n\n- `site/js/engines/bridge.js` (bridge loading, SIMD choice)\n- `site/js/frame-pacer.js` (frame timing)\n- the interpolated fixed-step smoothness work in the render pipeline\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `worker_and_main_thread_states_match` | 0 | — | required | bit differences after N steps, same inputs |\n| `forest_main_thread_frame_p99` | ≤ 16.7 ms | — | target | browser bench, while the simulation steps a year |\n\n## Scenarios to Demonstrate\n\n- Forest demo stepping centuries while the camera stays smooth\n- Same seed in worker mode and main-thread mode giving identical results",
+  "description": "Moved heavy WASM simulation stepping off the main thread onto a shared Web Worker host (site/js/engines/sim-worker.js, sim-worker-loop.js, worker-protocol.js, worker-client.js, worker-gpu-queue.js, and five modular per-demo adapters) using zero-copy ping-pong transferable ArrayBuffers, backpressure frameAck, and 2-state display-rate command interpolation, with transparent worker mode in site/js/engines/bridge.js and adoption across Forest, Quakes, Fireflies, Gaits, and Sea (plus ?worker=0 parity fallback and browser-bench worker timing hooks). Also resolved branch-owned fast-sim-7 WASM budget regressions via #[inline(never)] on cold status::fail in crates/simbiguity-waves-wasm/src/status.rs (-7.4 KB scalar WASM) and tightening three loose scalar budgets (-2.5 KB total), and registered three Forest Desktop scenarios proving smooth worker playback and bit-identical Year 300 seed-42 parity (state hash 299533903ec6cff1). SCOPE VERDICT (6 deliverables; none deferred; all 6 rows marked decided by agent under waived check-in and not yet confirmed by a human): DELIVERED plan-1-64fb-worker-host, plan-2-64fb-main-thread-client, plan-3-64fb-adopt-in-the-heaviest-demos, plan-file-64fb-site-js-engines-sim-worker-js, plan-value-64fb-worker-and-main-thread-states (0 bit diffs across all 5 real WASM bridges), and plan-value-64fb-forest-main-thread-frame-p99 (<= 16.7 ms in live headless Chromium). Disclosures: split worker runtime, adapters, and demo helpers across modular files for the 500-line/150-line size budgets.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 6 delivered, 0 partly, 0 missing — 161s, 178908 tokens\n  - `plan-1-64fb-worker-host`: delivered (site/js/engines/sim-worker.js:26)\n  - `plan-2-64fb-main-thread-client`: delivered (site/js/engines/bridge.js:273)\n  - `plan-3-64fb-adopt-in-the-heaviest-demos`: delivered (site/demos/forest/demo.js:174)\n  - `plan-file-64fb-site-js-engines-sim-worker-js`: delivered (site/js/engines/sim-worker.js:1)\n  - `plan-value-64fb-worker-and-main-thread-states`: delivered (site/integration/worker-offload.test.js:226)\n  - `plan-value-64fb-forest-main-thread-frame-p99`: delivered (site/integration/worker-offload.test.js:291)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--simulations-off-the-main-thread-a-worker-steps-each-demo-while-the-renderer-stays-smooth.md\t.codeyam/plans/completed/perf--simulations-off-the-main-thread-a-worker-steps-each-demo-while-the-renderer-stays-smooth.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves-wasm/src/status.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench/probe.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/forest/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/forest/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/forest/viewport.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/paddock-controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/quakes/components/viewport-3d.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/quakes/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/quakes/scene-controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sea/controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sea/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sea/gpu-compute.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/fireflies.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/locomotion.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/plants.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/quakes.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/waves.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_avalanche_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_surf_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_wildfire_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/forest-main-thread-mode-seed-42.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/forest-worker-century-playback.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/forest-worker-mode-seed-42.json",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/fireflies/playback.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/fireflies/playback.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/forest/worker-playback.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/forest/worker-playback.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/gaits/paddock-worker.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/gaits/paddock-worker.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/live-loop.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/worker-live.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/quakes/worker-scene-actions.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sea/worker-loop.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sea/worker-loop.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/worker-offload.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/locomotion-worker.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/quakes-worker.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/sim-worker-loop.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/sim-worker.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/worker-adapter-fireflies.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/worker-adapter-forest.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/worker-adapter-gaits.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/worker-adapter-quakes.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/worker-adapter-sea.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/worker-adapter-shared.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/worker-adapters.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/worker-adapters.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/worker-client.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/worker-gpu-queue.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/worker-protocol.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/worker-protocol.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/worker-runtime.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 7,
+    "testCache": 41,
+    "dependencyGraph": 56
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Forest - Main Thread Mode Seed 42",
+      "screenshotPath": "forest-main-thread-mode-seed-42--desktop.png"
+    },
+    {
+      "name": "Forest - Worker Century Playback",
+      "screenshotPath": "forest-worker-century-playback--desktop.png"
+    },
+    {
+      "name": "Forest - Worker Mode Seed 42",
+      "screenshotPath": "forest-worker-mode-seed-42--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2758,
+    "passed": 2706,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 44,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5377,
+        "passed": 5362
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

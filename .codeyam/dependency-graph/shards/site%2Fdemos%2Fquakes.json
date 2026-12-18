@@ -41,15 +41,18 @@
         "site/demos/quakes/components/tabs.js::Tabs",
         "site/demos/quakes/components/viewport-3d.js::Viewport3d",
         "site/demos/quakes/format.js::readoutTextFor",
+        "site/demos/quakes/live-loop.js::createQuakesLiveLoop",
         "site/demos/quakes/render.js::renderQuakes",
         "site/demos/quakes/scene-controller.js::applyCameraPreset",
         "site/demos/quakes/scene-controller.js::createControlHandlers",
         "site/demos/quakes/scene-controller.js::handleTerrainPick",
-        "site/demos/quakes/scene-controller.js::stepAnimationFrame",
         "site/demos/quakes/scene-controller.js::stepInitialScene",
         "site/demos/quakes/state.js::hashFromState",
         "site/demos/quakes/state.js::stateFromHash",
+        "site/js/engines/bridge.js::__file_root__",
         "site/js/engines/quakes.js::loadQuakes",
+        "site/js/frame-pacer.js::FramePacer",
+        "site/js/frame-pacer.js::publishPacerProbe",
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "name": "main"
@@ -167,6 +170,26 @@
         "site/demos/quakes/demo.js::__file_root__"
       ],
       "name": "__file_root__"
+    },
+    "site/demos/quakes/live-loop.js::__file_root__": {
+      "filePath": "site/demos/quakes/live-loop.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/frame-pacer.js::startFrameLoop"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/quakes/live-loop.js::createQuakesLiveLoop": {
+      "filePath": "site/demos/quakes/live-loop.js",
+      "importedBy": [
+        "site/demos/quakes/demo.js::main",
+        "site/demos/quakes/worker-live.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/quakes/scene-controller.js::stepAnimationFrame",
+        "site/js/frame-pacer.js::startFrameLoop"
+      ],
+      "name": "createQuakesLiveLoop"
     },
     "site/demos/quakes/render-ofc.js::drawGutenbergRichterPlot": {
       "filePath": "site/demos/quakes/render-ofc.js",
@@ -364,16 +387,20 @@
         "site/demos/quakes/demo.js::main",
         "site/demos/quakes/scene-controller.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/demos/quakes/worker-scene-actions.js::handleTerrainPickWorker"
+      ],
       "name": "handleTerrainPick"
     },
     "site/demos/quakes/scene-controller.js::stepAnimationFrame": {
       "filePath": "site/demos/quakes/scene-controller.js",
       "importedBy": [
-        "site/demos/quakes/demo.js::main",
+        "site/demos/quakes/live-loop.js::createQuakesLiveLoop",
         "site/demos/quakes/scene-controller.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/demos/quakes/worker-scene-actions.js::stepAnimationFrameWorker"
+      ],
       "name": "stepAnimationFrame"
     },
     "site/demos/quakes/scene-controller.js::stepInitialScene": {
@@ -382,7 +409,9 @@
         "site/demos/quakes/demo.js::main",
         "site/demos/quakes/scene-controller.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/demos/quakes/worker-scene-actions.js::stepInitialSceneWorker"
+      ],
       "name": "stepInitialScene"
     },
     "site/demos/quakes/scene-controller.test.js::__file_root__": {
@@ -458,6 +487,45 @@
         "site/demos/quakes/state.js::stateFromHash"
       ],
       "name": "__file_root__"
+    },
+    "site/demos/quakes/worker-live.test.js::__file_root__": {
+      "filePath": "site/demos/quakes/worker-live.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/quakes/live-loop.js::createQuakesLiveLoop",
+        "site/demos/quakes/worker-scene-actions.js::handleTerrainPickWorker",
+        "site/demos/quakes/worker-scene-actions.js::stepAnimationFrameWorker",
+        "site/demos/quakes/worker-scene-actions.js::stepInitialSceneWorker",
+        "site/js/frame-pacer.js::FramePacer"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/quakes/worker-scene-actions.js::handleTerrainPickWorker": {
+      "filePath": "site/demos/quakes/worker-scene-actions.js",
+      "importedBy": [
+        "site/demos/quakes/scene-controller.js::handleTerrainPick",
+        "site/demos/quakes/worker-live.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "handleTerrainPickWorker"
+    },
+    "site/demos/quakes/worker-scene-actions.js::stepAnimationFrameWorker": {
+      "filePath": "site/demos/quakes/worker-scene-actions.js",
+      "importedBy": [
+        "site/demos/quakes/scene-controller.js::stepAnimationFrame",
+        "site/demos/quakes/worker-live.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "stepAnimationFrameWorker"
+    },
+    "site/demos/quakes/worker-scene-actions.js::stepInitialSceneWorker": {
+      "filePath": "site/demos/quakes/worker-scene-actions.js",
+      "importedBy": [
+        "site/demos/quakes/scene-controller.js::stepInitialScene",
+        "site/demos/quakes/worker-live.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "stepInitialSceneWorker"
     }
   },
   "files": {
@@ -480,11 +548,14 @@
         "site/demos/quakes/components/tabs.js",
         "site/demos/quakes/components/viewport-3d.js",
         "site/demos/quakes/format.js",
+        "site/demos/quakes/live-loop.js",
         "site/demos/quakes/render.js",
         "site/demos/quakes/scene-controller.js",
         "site/demos/quakes/state.js",
         "site/js/boot.js",
+        "site/js/engines/bridge.js",
         "site/js/engines/quakes.js",
+        "site/js/frame-pacer.js",
         "site/js/webgl2-executor.js"
       ]
     },
@@ -507,6 +578,16 @@
       "importedBy": [],
       "imports": [
         "site/demos/quakes/demo.js"
+      ]
+    },
+    "site/demos/quakes/live-loop.js": {
+      "importedBy": [
+        "site/demos/quakes/demo.js",
+        "site/demos/quakes/worker-live.test.js"
+      ],
+      "imports": [
+        "site/demos/quakes/scene-controller.js",
+        "site/js/frame-pacer.js"
       ]
     },
     "site/demos/quakes/render-ofc.js": {
@@ -544,9 +625,12 @@
     "site/demos/quakes/scene-controller.js": {
       "importedBy": [
         "site/demos/quakes/demo.js",
+        "site/demos/quakes/live-loop.js",
         "site/demos/quakes/scene-controller.test.js"
       ],
-      "imports": []
+      "imports": [
+        "site/demos/quakes/worker-scene-actions.js"
+      ]
     },
     "site/demos/quakes/scene-controller.test.js": {
       "importedBy": [],
@@ -566,6 +650,21 @@
       "imports": [
         "site/demos/quakes/state.js"
       ]
+    },
+    "site/demos/quakes/worker-live.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/quakes/live-loop.js",
+        "site/demos/quakes/worker-scene-actions.js",
+        "site/js/frame-pacer.js"
+      ]
+    },
+    "site/demos/quakes/worker-scene-actions.js": {
+      "importedBy": [
+        "site/demos/quakes/scene-controller.js",
+        "site/demos/quakes/worker-live.test.js"
+      ],
+      "imports": []
     }
   }
 }

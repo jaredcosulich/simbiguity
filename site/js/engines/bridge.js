@@ -17,6 +17,13 @@
 // No simulation logic lives here (or in any engine module): the numbers come
 // from Rust. See site/docs/browser-api.md for the conventions in full.
 
+import {
+  SimWorkerClient,
+  createWorkerBridge,
+  preferWorker,
+  supportsWorker,
+} from "./worker-client.js";
+
 /** Thrown when a bridge call returns a negative status code. */
 export class BridgeError extends Error {
   /**
@@ -255,11 +262,36 @@ export class Bridge {
 }
 
 /**
- * Instantiates and checks a bridge, returning its `Bridge` helpers.
+ * Instantiates and checks a bridge, returning its `Bridge` helpers — or, when
+ * `options.worker` is true and Web Workers are supported (or `workerInstance`
+ * is injected), spawns a dedicated simulation worker running the same `.wasm`
+ * off the main thread.
  * @param {string | URL | BufferSource | WebAssembly.Module} source
  * @param {{ engine: string, abiVersion: number, exports: readonly string[], file?: string }} spec
+ * @param {{ simd?: boolean, worker?: boolean, adapter?: string, workerInstance?: object }} [options]
  */
-export async function loadBridge(source, spec, options) {
+export async function loadBridge(source, spec, options = {}) {
+  const useWorker = Boolean(options?.worker) && (Boolean(options?.workerInstance) || supportsWorker());
+  if (useWorker) {
+    const client = await createWorkerBridge(source, spec, {
+      ...options,
+      simd: options.simd ?? preferSimd(),
+    });
+    return {
+      isWorker: true,
+      engine: spec.engine,
+      abiVersion: client.abiVersion,
+      client,
+      call: (fn, ...args) => client.cmd("call", { fn, args }).then((r) => r.value),
+      readView: (opts) => client.cmd("readView", opts),
+      startLoop: (opts) => client.startLoop(opts),
+      stopLoop: () => client.stopLoop(),
+      sendInput: (input, opts) => client.sendInput(input, opts),
+      sample: (nowMs, opts) => client.sample(nowMs, opts),
+      flushGpuAssets: (exec) => client.flushGpuAssets(exec),
+      terminate: () => client.terminate(),
+    };
+  }
   const instance = await instantiate(source, options);
   checkBridge(instance.exports, spec);
   return new Bridge(instance.exports, spec.engine);
@@ -273,6 +305,19 @@ export function bridgeFromExports(exports, spec) {
   checkBridge(exports, spec);
   return new Bridge(exports, spec.engine);
 }
+
+export {
+  SimWorkerClient,
+  createWorkerBridge,
+  preferWorker,
+  supportsWorker,
+};
+export {
+  TransferPool,
+  WorkerStateBuffer,
+  interpolateCommandBuffer,
+  interpolateNumericFields,
+} from "./worker-protocol.js";
 
 export {
   describeRendererBackend,

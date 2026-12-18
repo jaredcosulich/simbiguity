@@ -11,7 +11,11 @@
         "site/demos/sea/readouts.js::readoutText",
         "site/demos/sea/readouts.js::writeReadouts",
         "site/demos/sea/state.js::PRESETS",
-        "site/demos/sea/state.js::stateFromHash"
+        "site/demos/sea/state.js::stateFromHash",
+        "site/demos/sea/worker-loop.js::initWorkerOceanState",
+        "site/demos/sea/worker-loop.js::startSeaWorkerLoop",
+        "site/js/frame-pacer.js::FramePacer",
+        "site/js/frame-pacer.js::publishPacerProbe"
       ],
       "name": "__file_root__"
     },
@@ -126,6 +130,7 @@
         "site/js/engines/waves.js::loadWaves",
         "site/js/gpu-sim.js::acquireGpuSimContext",
         "site/js/orbit-input.js::bindOrbitZoom",
+        "site/js/renderer-select.js::pickExecutor",
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "name": "main"
@@ -305,6 +310,42 @@
         "site/demos/sea/state.js::stateFromHash"
       ],
       "name": "__file_root__"
+    },
+    "site/demos/sea/worker-loop.js::__file_root__": {
+      "filePath": "site/demos/sea/worker-loop.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/frame-pacer.js::startFrameLoop"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/sea/worker-loop.js::initWorkerOceanState": {
+      "filePath": "site/demos/sea/worker-loop.js",
+      "importedBy": [
+        "site/demos/sea/controller.js::__file_root__",
+        "site/demos/sea/worker-loop.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "initWorkerOceanState"
+    },
+    "site/demos/sea/worker-loop.js::startSeaWorkerLoop": {
+      "filePath": "site/demos/sea/worker-loop.js",
+      "importedBy": [
+        "site/demos/sea/controller.js::__file_root__",
+        "site/demos/sea/worker-loop.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "startSeaWorkerLoop"
+    },
+    "site/demos/sea/worker-loop.test.js::__file_root__": {
+      "filePath": "site/demos/sea/worker-loop.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/sea/worker-loop.js::initWorkerOceanState",
+        "site/demos/sea/worker-loop.js::startSeaWorkerLoop",
+        "site/js/frame-pacer.js::FramePacer"
+      ],
+      "name": "__file_root__"
     }
   },
   "files": {
@@ -317,7 +358,9 @@
         "site/demos/sea/controls.js",
         "site/demos/sea/gpu-compute.js",
         "site/demos/sea/readouts.js",
-        "site/demos/sea/state.js"
+        "site/demos/sea/state.js",
+        "site/demos/sea/worker-loop.js",
+        "site/js/frame-pacer.js"
       ]
     },
     "site/demos/sea/controller.test.js": {
@@ -359,6 +402,7 @@
         "site/js/engines/waves.js",
         "site/js/gpu-sim.js",
         "site/js/orbit-input.js",
+        "site/js/renderer-select.js",
         "site/js/webgl2-executor.js"
       ]
     },
@@ -418,6 +462,22 @@
       "importedBy": [],
       "imports": [
         "site/demos/sea/state.js"
+      ]
+    },
+    "site/demos/sea/worker-loop.js": {
+      "importedBy": [
+        "site/demos/sea/controller.js",
+        "site/demos/sea/worker-loop.test.js"
+      ],
+      "imports": [
+        "site/js/frame-pacer.js"
+      ]
+    },
+    "site/demos/sea/worker-loop.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/sea/worker-loop.js",
+        "site/js/frame-pacer.js"
       ]
     }
   }

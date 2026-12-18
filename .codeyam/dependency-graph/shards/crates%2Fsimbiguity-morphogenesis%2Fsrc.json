@@ -168,6 +168,7 @@
         "crates/simbiguity-morphogenesis/src/presets.rs::mitosis",
         "crates/simbiguity-morphogenesis/src/presets.rs::pufferfish",
         "crates/simbiguity-morphogenesis/src/presets.rs::zebra",
+        "crates/simbiguity-morphogenesis/tests/acceptance.rs::morphogenesis_step_speedup_implicit",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::narrow_tail_makes_stripes_body_makes_spots",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::pattern_256x256_step",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::pattern_wavelength_matches_linear_theory",
@@ -178,7 +179,11 @@
         "crates/simbiguity-morphogenesis/tests/unit.rs::domain_geometry_metrics_and_validation",
         "crates/simbiguity-morphogenesis/tests/unit.rs::point_queries_set_fields_errors_and_presets_work",
         "crates/simbiguity-morphogenesis/tests/unit.rs::snapshot_restore_and_lockstep_are_bit_exact",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "xtask/src/gpu_sim_parity_fixtures.rs::export_reaction_diffusion_fixture",
+        "xtask/src/stencil_bench.rs::bench_morphogenesis_256",
+        "xtask/src/stencil_simd_tests.rs::morphogenesis_256_simd_speedup",
+        "xtask/src/stencil_simd_tests.rs::verify_morphogenesis_and_wildfire"
       ],
       "imports": [
         "crates/simbiguity-morphogenesis/src/domain.rs::Domain::circumference_at_col",
@@ -519,8 +524,12 @@
         "crates/simbiguity-morphogenesis/src/domain.rs::Domain::plane_extents",
         "crates/simbiguity-morphogenesis/src/domain.rs::Domain::tapered_cylinder",
         "crates/simbiguity-morphogenesis/src/lib.rs::__file_root__",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::step_dt",
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_single",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_adi",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_adi_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_dt_scalar",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -553,7 +562,8 @@
         "crates/simbiguity-morphogenesis/src/domain.rs::Domain::periodic_x",
         "crates/simbiguity-morphogenesis/src/domain.rs::Domain::plane",
         "crates/simbiguity-morphogenesis/src/domain.rs::Domain::plane_extents",
-        "crates/simbiguity-morphogenesis/src/domain.rs::DomainKind"
+        "crates/simbiguity-morphogenesis/src/domain.rs::DomainKind",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::step_dt"
       ],
       "imports": [],
       "name": "DomainKind::Plane"
@@ -628,6 +638,8 @@
         "crates/simbiguity-morphogenesis/src/presets.rs::mitosis",
         "crates/simbiguity-morphogenesis/src/presets.rs::pufferfish",
         "crates/simbiguity-morphogenesis/src/presets.rs::zebra",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_dt_scalar",
         "crates/simbiguity-morphogenesis/tests/unit.rs::domain_geometry_metrics_and_validation",
         "crates/simbiguity-morphogenesis/tests/unit.rs::model_validation_and_diffusion_ratio_updates",
         "crates/simbiguity/src/lib.rs::__file_root__"
@@ -746,6 +758,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::Model::diffusions",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Model::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::with_diffusion_ratio",
         "crates/simbiguity-morphogenesis/src/presets.rs::gierer_meinhardt_spots_model",
@@ -754,6 +767,7 @@
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
         "crates/simbiguity-morphogenesis/src/error.rs::MorphogenesisError",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::d_u",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::d_v",
@@ -764,6 +778,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::mu_v",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::new",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::rho_0",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::d_u",
@@ -771,6 +786,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::new",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::Jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Jacobian::f_u",
@@ -780,6 +796,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::Model::GiererMeinhardt",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Model::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::d_u",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::d_v",
@@ -787,6 +804,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::new",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::check_non_negative",
         "crates/simbiguity-morphogenesis/src/models.rs::check_positive"
@@ -844,11 +862,13 @@
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::new",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::gamma",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::new",
-        "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react"
+        "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react_x2"
       ],
       "imports": [
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::gamma"
@@ -898,6 +918,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::new",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::steady_state"
       ],
       "imports": [],
@@ -910,6 +931,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::new",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::steady_state"
       ],
       "imports": [],
@@ -922,6 +944,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::new",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::steady_state"
       ],
       "imports": [],
@@ -1019,6 +1042,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::new",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::steady_state"
       ],
       "imports": [],
@@ -1066,6 +1090,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::Model::diffusions",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Model::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::with_diffusion_ratio",
         "crates/simbiguity-morphogenesis/src/presets.rs::giraffe_model",
@@ -1076,16 +1101,19 @@
         "crates/simbiguity-morphogenesis/tests/unit.rs::model_validation_and_diffusion_ratio_updates",
         "crates/simbiguity-morphogenesis/tests/unit.rs::models_steady_states_and_jacobians_are_exact",
         "crates/simbiguity-morphogenesis/tests/unit.rs::point_queries_set_fields_errors_and_presets_work",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "xtask/src/gpu_sim_parity_fixtures.rs::export_reaction_diffusion_fixture"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
         "crates/simbiguity-morphogenesis/src/error.rs::MorphogenesisError",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::d_u",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::d_v",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::new",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::d_u",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::d_v",
@@ -1096,6 +1124,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::new",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::nontrivial_steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::trivial_steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::Jacobian",
@@ -1106,12 +1135,14 @@
         "crates/simbiguity-morphogenesis/src/models.rs::Model::GrayScott",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Model::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::d_u",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::d_v",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::new",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::check_positive"
       ],
@@ -1168,7 +1199,8 @@
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::jacobian_at",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::new",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::nontrivial_steady_state",
-        "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::react"
+        "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::react_x2"
       ],
       "imports": [],
       "name": "GrayScott::feed"
@@ -1227,7 +1259,8 @@
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::jacobian_at",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::new",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::nontrivial_steady_state",
-        "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::react"
+        "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::react_x2"
       ],
       "imports": [],
       "name": "GrayScott::kill"
@@ -1482,6 +1515,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::Model::diffusions",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Model::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::with_diffusion_ratio",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern",
@@ -1512,25 +1546,31 @@
         "crates/simbiguity-morphogenesis/src/stability.rs::growth_rate_at",
         "crates/simbiguity-morphogenesis/src/stability.rs::turing_unstable",
         "crates/simbiguity-morphogenesis/src/stability.rs::unstable_band",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_plane",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::patterns_deterministic",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::uniform_state_stays_uniform_without_noise",
         "crates/simbiguity-morphogenesis/tests/unit.rs::all_public_helpers_and_presets_directly_exercised",
         "crates/simbiguity-morphogenesis/tests/unit.rs::point_queries_set_fields_errors_and_presets_work",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "xtask/src/gpu_sim_parity_fixtures.rs::export_reaction_diffusion_fixture"
       ],
       "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
         "crates/simbiguity-morphogenesis/src/error.rs::MorphogenesisError",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::d_u",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::d_v",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::d_u",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::d_v",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::Jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::GiererMeinhardt",
@@ -1541,6 +1581,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::Model::diffusions",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Model::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::with_diffusion_ratio",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg",
@@ -1548,6 +1589,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::d_v",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::check_positive"
       ],
@@ -1563,6 +1605,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::Model::diffusions",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Model::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::with_diffusion_ratio"
       ],
@@ -1581,6 +1624,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::Model::diffusions",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Model::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::with_diffusion_ratio"
       ],
@@ -1598,6 +1642,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::Model::diffusions",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Model::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::with_diffusion_ratio",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg"
@@ -1827,6 +1872,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::Model::diffusions",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Model::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::with_diffusion_ratio",
         "crates/simbiguity-morphogenesis/src/presets.rs::cheetah_model",
@@ -1840,6 +1886,7 @@
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
         "crates/simbiguity-morphogenesis/src/error.rs::MorphogenesisError",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::d_u",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::d_v",
@@ -1847,12 +1894,14 @@
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::new",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::d_u",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::d_v",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::new",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::Jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Jacobian::f_u",
@@ -1862,6 +1911,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::Model::Schnakenberg",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Model::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Model::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::a",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::b",
@@ -1871,6 +1921,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::new",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::steady_state",
         "crates/simbiguity-morphogenesis/src/models.rs::check_non_negative",
         "crates/simbiguity-morphogenesis/src/models.rs::check_positive"
@@ -1884,6 +1935,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::new",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::steady_state"
       ],
       "imports": [],
@@ -1896,6 +1948,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::new",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::steady_state"
       ],
       "imports": [],
@@ -1953,10 +2006,12 @@
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::new",
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::react_x2",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::jacobian",
         "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::new",
-        "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react"
+        "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react",
+        "crates/simbiguity-morphogenesis/src/models.rs::Schnakenberg::react_x2"
       ],
       "imports": [
         "crates/simbiguity-morphogenesis/src/models.rs::GiererMeinhardt::gamma"
@@ -2173,6 +2228,8 @@
         "crates/simbiguity-morphogenesis/src/presets.rs::zebra",
         "crates/simbiguity-morphogenesis/src/seeding.rs::Pattern",
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/tests/acceptance.rs::morphogenesis_step_speedup_implicit",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::narrow_tail_makes_stripes_body_makes_spots",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::pattern_256x256_step",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::pattern_wavelength_matches_linear_theory",
@@ -2182,14 +2239,19 @@
         "crates/simbiguity-morphogenesis/tests/unit.rs::all_public_helpers_and_presets_directly_exercised",
         "crates/simbiguity-morphogenesis/tests/unit.rs::point_queries_set_fields_errors_and_presets_work",
         "crates/simbiguity-morphogenesis/tests/unit.rs::snapshot_restore_and_lockstep_are_bit_exact",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "xtask/src/gpu_sim_parity_fixtures.rs::export_reaction_diffusion_fixture",
+        "xtask/src/stencil_bench.rs::bench_morphogenesis_256",
+        "xtask/src/stencil_simd_tests.rs::morphogenesis_256_simd_speedup",
+        "xtask/src/stencil_simd_tests.rs::verify_morphogenesis_and_wildfire"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
         "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-core/src/simulation.rs::Simulation",
         "crates/simbiguity-core/src/simulation.rs::Snapshot",
-        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
         "crates/simbiguity-morphogenesis/src/domain.rs::Domain",
         "crates/simbiguity-morphogenesis/src/error.rs::MorphogenesisError",
         "crates/simbiguity-morphogenesis/src/models.rs::Model",
@@ -2359,7 +2421,6 @@
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::restore",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::set_model",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::snapshot",
-        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::step_dt",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternSnapshot",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternSnapshot::model",
         "crates/simbiguity-morphogenesis/src/pattern.rs::model"
@@ -2409,7 +2470,8 @@
       "filePath": "crates/simbiguity-morphogenesis/src/pattern.rs",
       "importedBy": [
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern",
-        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::model"
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::model",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::refresh_state"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
@@ -2494,11 +2556,15 @@
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::step_dt"
       ],
       "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::activator_field",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::elapsed",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::new",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::v",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternSnapshot::elapsed",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternSnapshot::scale",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternSnapshot::state",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::PatternSnapshot::v",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternState",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternState::contrast",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternState::elapsed",
@@ -2515,7 +2581,12 @@
         "activator_field",
         "is_empty",
         "is_finite",
-        "len"
+        "len",
+        "max",
+        "min",
+        "new",
+        "splat",
+        "to_array"
       ]
     },
     "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::reset_uniform": {
@@ -2707,31 +2778,37 @@
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::step"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-morphogenesis/src/domain.rs::DomainKind",
+        "crates/simbiguity-morphogenesis/src/domain.rs::DomainKind::Plane",
         "crates/simbiguity-morphogenesis/src/error.rs::MorphogenesisError",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::elapsed",
-        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::model",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::refresh_state",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::u",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::u_next",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::v",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::v_next",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternSnapshot::domain",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternSnapshot::elapsed",
-        "crates/simbiguity-morphogenesis/src/pattern.rs::PatternSnapshot::model",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternSnapshot::scale",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::PatternSnapshot::u",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::PatternSnapshot::v",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternState::elapsed",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternState::scale",
         "crates/simbiguity-morphogenesis/src/pattern.rs::domain",
-        "crates/simbiguity-morphogenesis/src/pattern.rs::model",
         "crates/simbiguity-morphogenesis/src/pattern.rs::scale"
       ],
       "inherentMethod": true,
       "name": "Pattern::step_dt",
       "namedMethods": [
-        "diffusions",
-        "dx",
-        "floor",
+        "domain",
+        "exp",
         "is_finite",
-        "min_spacing",
+        "kind",
+        "rebuild_metric_cache",
         "refresh_state",
-        "step_single"
+        "step_adi",
+        "swap"
       ]
     },
     "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::u": {
@@ -2746,6 +2823,7 @@
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::restore",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::set_fields",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::snapshot",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::step_dt",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::u_field",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternInput",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternInput::PaintSpot",
@@ -2775,7 +2853,8 @@
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::model",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::new",
-        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::restore"
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::restore",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::step_dt"
       ],
       "imports": [],
       "name": "Pattern::u_next"
@@ -2788,10 +2867,12 @@
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::apply",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::model",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::new",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::refresh_state",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::reset_uniform",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::restore",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::set_fields",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::snapshot",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::step_dt",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::v_field",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternInput",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternInput::PaintSpot",
@@ -2821,7 +2902,8 @@
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::model",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::new",
-        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::restore"
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::restore",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::step_dt"
       ],
       "imports": [],
       "name": "Pattern::v_next"
@@ -3006,7 +3088,6 @@
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::restore",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::set_model",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::snapshot",
-        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::step_dt",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternSnapshot",
         "crates/simbiguity-morphogenesis/src/pattern.rs::model"
       ],
@@ -3086,6 +3167,7 @@
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::restore",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::set_fields",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::snapshot",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::step_dt",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::u",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::u_field",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternInput",
@@ -3105,10 +3187,12 @@
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::apply",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::model",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::new",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::refresh_state",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::reset_uniform",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::restore",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::set_fields",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::snapshot",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::step_dt",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::v",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::v_field",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternInput",
@@ -3131,6 +3215,8 @@
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternSnapshot",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternSnapshot::state",
         "crates/simbiguity-morphogenesis/src/pattern.rs::State",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::refresh_state_scalar",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -3297,7 +3383,6 @@
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::restore",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::set_model",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::snapshot",
-        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern::step_dt",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternSnapshot",
         "crates/simbiguity-morphogenesis/src/pattern.rs::PatternSnapshot::model"
       ],
@@ -3646,6 +3731,7 @@
         "crates/simbiguity-morphogenesis/src/presets.rs::Preset",
         "crates/simbiguity-morphogenesis/src/presets.rs::Preset::model",
         "crates/simbiguity-morphogenesis/src/presets.rs::leopard",
+        "crates/simbiguity-morphogenesis/tests/acceptance.rs::morphogenesis_step_speedup_implicit",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::narrow_tail_makes_stripes_body_makes_spots",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::pattern_wavelength_matches_linear_theory",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::stable_parameters_decay_to_uniform",
@@ -3690,7 +3776,10 @@
         "crates/simbiguity-morphogenesis/src/presets.rs::mitosis",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::pattern_256x256_step",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::uniform_state_stays_uniform_without_noise",
-        "crates/simbiguity-morphogenesis/tests/unit.rs::model_validation_and_diffusion_ratio_updates"
+        "crates/simbiguity-morphogenesis/tests/unit.rs::model_validation_and_diffusion_ratio_updates",
+        "xtask/src/stencil_bench.rs::bench_morphogenesis_256",
+        "xtask/src/stencil_simd_tests.rs::morphogenesis_256_simd_speedup",
+        "xtask/src/stencil_simd_tests.rs::verify_morphogenesis_and_wildfire"
       ],
       "imports": [
         "crates/simbiguity-morphogenesis/src/models.rs::GrayScott",
@@ -4076,13 +4165,27 @@
       "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-math/src/float.rs::exp",
         "crates/simbiguity-morphogenesis/src/domain.rs::DomainKind",
+        "crates/simbiguity-morphogenesis/src/models.rs::Model",
         "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::adi_sweep_plane",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::adi_sweep_revolution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_plane",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_revolution",
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::rebuild_metric_cache",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_plane",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_single",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_surface_of_revolution"
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_adi",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow::inv_dy2_col",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow::r_left",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow::r_right",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::d_u",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::d_v",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::dilution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::dt",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::apply_delta_into",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::delta_rhs_plane_with_model",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::step_revolution_with_model",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_plane_species",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_revolution_species"
       ],
       "name": "Pattern"
     },
@@ -4093,7 +4196,10 @@
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_adi"
       ],
       "imports": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_plane_species"
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::d_u",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::d_v",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::dt",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_plane_species"
       ],
       "inherentMethod": true,
       "name": "Pattern::adi_sweep_plane",
@@ -4109,7 +4215,13 @@
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_adi"
       ],
       "imports": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_revolution_species"
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow::inv_dy2_col",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow::r_left",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow::r_right",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::d_u",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::d_v",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::dt",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_revolution_species"
       ],
       "inherentMethod": true,
       "name": "Pattern::adi_sweep_revolution"
@@ -4120,13 +4232,25 @@
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_adi"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-morphogenesis/src/models.rs::Model",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::d_u",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::d_v",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::dilution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::dt",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::delta_rhs_plane_with_model"
+      ],
       "inherentMethod": true,
       "name": "Pattern::compute_delta_rhs_plane",
       "namedMethods": [
         "dx",
         "dy_at_col",
-        "react"
+        "react",
+        "react_x2",
+        "u",
+        "u_next",
+        "v",
+        "v_next"
       ]
     },
     "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_revolution": {
@@ -4135,20 +4259,33 @@
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_adi"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow::inv_dy2_col",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow::r_left",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow::r_right",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::d_u",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::d_v",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::dilution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::dt",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::step_revolution_with_model"
+      ],
       "inherentMethod": true,
       "name": "Pattern::compute_delta_rhs_revolution",
       "namedMethods": [
-        "react"
+        "react",
+        "react_x2"
       ]
     },
     "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::rebuild_metric_cache": {
       "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
       "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_single"
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow::inv_dy2_col",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow::r_left",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow::r_right"
+      ],
       "inherentMethod": true,
       "name": "Pattern::rebuild_metric_cache",
       "namedMethods": [
@@ -4168,6 +4305,10 @@
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::adi_sweep_revolution",
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_plane",
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_revolution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::d_u",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::d_v",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::dilution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::dt",
         "crates/simbiguity-morphogenesis/src/stepper.rs::apply_delta_into"
       ],
       "inherentMethod": true,
@@ -4178,60 +4319,6 @@
         "compute_delta_rhs_plane",
         "compute_delta_rhs_revolution",
         "diffusions"
-      ]
-    },
-    "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_plane": {
-      "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
-      "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_single"
-      ],
-      "imports": [],
-      "inherentMethod": true,
-      "name": "Pattern::step_plane",
-      "namedMethods": [
-        "diffusions",
-        "dx",
-        "dy_at_col",
-        "react"
-      ]
-    },
-    "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_single": {
-      "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
-      "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::exp",
-        "crates/simbiguity-morphogenesis/src/domain.rs::DomainKind",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::rebuild_metric_cache",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_plane",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_surface_of_revolution"
-      ],
-      "inherentMethod": true,
-      "name": "Pattern::step_single",
-      "namedMethods": [
-        "domain",
-        "exp",
-        "kind",
-        "rebuild_metric_cache",
-        "step_plane",
-        "step_surface_of_revolution",
-        "swap"
-      ]
-    },
-    "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_surface_of_revolution": {
-      "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
-      "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_single"
-      ],
-      "imports": [],
-      "inherentMethod": true,
-      "name": "Pattern::step_surface_of_revolution",
-      "namedMethods": [
-        "diffusions",
-        "react"
       ]
     },
     "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow": {
@@ -4258,8 +4345,9 @@
       "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
       "importedBy": [
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::adi_sweep_revolution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_revolution",
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::rebuild_metric_cache",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_surface_of_revolution",
         "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow",
         "crates/simbiguity-morphogenesis/src/stepper.rs::step_revolution_cell_scalar",
         "crates/simbiguity-morphogenesis/src/stepper.rs::step_revolution_interior_row_simd",
@@ -4272,8 +4360,9 @@
       "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
       "importedBy": [
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::adi_sweep_revolution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_revolution",
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::rebuild_metric_cache",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_surface_of_revolution",
         "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow",
         "crates/simbiguity-morphogenesis/src/stepper.rs::step_revolution_cell_scalar",
         "crates/simbiguity-morphogenesis/src/stepper.rs::step_revolution_interior_row_simd",
@@ -4286,8 +4375,9 @@
       "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
       "importedBy": [
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::adi_sweep_revolution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_revolution",
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::rebuild_metric_cache",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_surface_of_revolution",
         "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow",
         "crates/simbiguity-morphogenesis/src/stepper.rs::step_revolution_cell_scalar",
         "crates/simbiguity-morphogenesis/src/stepper.rs::step_revolution_interior_row_simd",
@@ -4380,8 +4470,11 @@
       "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
       "importedBy": [
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_plane",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_surface_of_revolution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::adi_sweep_plane",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::adi_sweep_revolution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_plane",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_revolution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_adi",
         "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars",
         "crates/simbiguity-morphogenesis/src/stepper.rs::step_revolution_cell_scalar",
         "crates/simbiguity-morphogenesis/src/stepper.rs::step_revolution_with_model"
@@ -4393,8 +4486,11 @@
       "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
       "importedBy": [
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_plane",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_surface_of_revolution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::adi_sweep_plane",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::adi_sweep_revolution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_plane",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_revolution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_adi",
         "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars",
         "crates/simbiguity-morphogenesis/src/stepper.rs::step_revolution_cell_scalar",
         "crates/simbiguity-morphogenesis/src/stepper.rs::step_revolution_with_model"
@@ -4406,11 +4502,11 @@
       "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
       "importedBy": [
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_plane",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_single",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_surface_of_revolution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_plane",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_revolution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_adi",
         "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::step_plane_with_model",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::delta_rhs_plane_with_model",
         "crates/simbiguity-morphogenesis/src/stepper.rs::step_revolution_cell_scalar",
         "crates/simbiguity-morphogenesis/src/stepper.rs::step_revolution_with_model"
       ],
@@ -4421,11 +4517,13 @@
       "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
       "importedBy": [
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_plane",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_single",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_surface_of_revolution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::adi_sweep_plane",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::adi_sweep_revolution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_plane",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_revolution",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_adi",
         "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::step_plane_with_model",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::delta_rhs_plane_with_model",
         "crates/simbiguity-morphogenesis/src/stepper.rs::step_revolution_cell_scalar",
         "crates/simbiguity-morphogenesis/src/stepper.rs::step_revolution_with_model"
       ],
@@ -4438,18 +4536,25 @@
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_adi"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD"
+      ],
       "name": "apply_delta_into",
       "namedMethods": [
         "iter_mut",
+        "len",
+        "min",
+        "new",
+        "to_array",
         "zip"
       ]
     },
-    "crates/simbiguity-morphogenesis/src/stepper.rs::step_plane_with_model": {
+    "crates/simbiguity-morphogenesis/src/stepper.rs::delta_rhs_plane_with_model": {
       "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
       "importedBy": [
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_plane"
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_plane"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2",
@@ -4458,7 +4563,7 @@
         "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::dilution",
         "crates/simbiguity-morphogenesis/src/stepper.rs::RevScalars::dt"
       ],
-      "name": "step_plane_with_model",
+      "name": "delta_rhs_plane_with_model",
       "namedMethods": [
         "splat"
       ]
@@ -4508,6 +4613,7 @@
       "name": "step_revolution_interior_row_simd",
       "namedMethods": [
         "from_array",
+        "splat",
         "to_array"
       ]
     },
@@ -4515,10 +4621,11 @@
       "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
       "importedBy": [
         "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::step_surface_of_revolution"
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::compute_delta_rhs_revolution"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD",
         "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow",
         "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow::inv_dy2_col",
         "crates/simbiguity-morphogenesis/src/stepper.rs::RevRow::r_left",
@@ -4543,13 +4650,22 @@
         "splat"
       ]
     },
-    "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_plane_species": {
-      "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
-      "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::adi_sweep_plane"
-      ],
+    "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern": {
+      "filePath": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
+      "importedBy": [],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-morphogenesis/src/domain.rs::DomainKind",
+        "crates/simbiguity-morphogenesis/src/error.rs::MorphogenesisError",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/pattern.rs::PatternState",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_plane_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_revolution_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::compute_delta_rhs_plane_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::compute_delta_rhs_revolution_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::refresh_state_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_adi_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_dt_scalar",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::alpha",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::c_prime",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::inv_denom",
@@ -4557,36 +4673,66 @@
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::n",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major_scalar",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
-        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::z"
-      ],
-      "name": "sweep_plane_species",
-      "namedMethods": [
-        "chunks_exact_mut",
-        "new",
-        "solve_columns_row_major",
-        "solve_in_place"
-      ]
-    },
-    "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_revolution_species": {
-      "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
-      "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::adi_sweep_revolution"
-      ],
-      "imports": [
-        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::alpha",
-        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::c_prime",
-        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::inv_denom",
-        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::inv_sm_denom",
-        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::n",
-        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
-        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major",
-        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::z",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor"
       ],
-      "name": "sweep_revolution_species",
+      "name": "Pattern"
+    },
+    "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_plane_scalar": {
+      "filePath": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
+      "importedBy": [
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_adi_scalar"
+      ],
+      "imports": [
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::alpha",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::c_prime",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::inv_denom",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::inv_sm_denom",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::n",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major_scalar",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::z"
+      ],
+      "inherentMethod": true,
+      "name": "Pattern::adi_sweep_plane_scalar",
+      "namedMethods": [
+        "chunks_exact_mut",
+        "dx",
+        "dy_at_col",
+        "new",
+        "solve_columns_row_major_scalar",
+        "solve_in_place"
+      ]
+    },
+    "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_revolution_scalar": {
+      "filePath": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
+      "importedBy": [
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_adi_scalar"
+      ],
+      "imports": [
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::alpha",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::c_prime",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::inv_denom",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::inv_sm_denom",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::n",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major_scalar",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::z",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor"
+      ],
+      "inherentMethod": true,
+      "name": "Pattern::adi_sweep_revolution_scalar",
       "namedMethods": [
         "chunks_exact_mut",
         "enumerate",
@@ -4599,23 +4745,33 @@
         "with_capacity"
       ]
     },
-    "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern": {
+    "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::compute_delta_rhs_plane_scalar": {
       "filePath": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::exp",
-        "crates/simbiguity-math/src/float.rs::floor",
-        "crates/simbiguity-morphogenesis/src/domain.rs::DomainKind",
-        "crates/simbiguity-morphogenesis/src/error.rs::MorphogenesisError",
-        "crates/simbiguity-morphogenesis/src/pattern.rs::Pattern",
-        "crates/simbiguity-morphogenesis/src/pattern.rs::PatternState",
-        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::refresh_state_scalar",
-        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_dt_scalar",
-        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_plane_scalar",
-        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_single_scalar",
-        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_surface_of_revolution_scalar"
+      "importedBy": [
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_adi_scalar"
       ],
-      "name": "Pattern"
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Pattern::compute_delta_rhs_plane_scalar",
+      "namedMethods": [
+        "dx",
+        "dy_at_col",
+        "react"
+      ]
+    },
+    "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::compute_delta_rhs_revolution_scalar": {
+      "filePath": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
+      "importedBy": [
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_adi_scalar"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Pattern::compute_delta_rhs_revolution_scalar",
+      "namedMethods": [
+        "react"
+      ]
     },
     "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::refresh_state_scalar": {
       "filePath": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
@@ -4635,92 +4791,67 @@
         "len"
       ]
     },
-    "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_dt_scalar": {
-      "filePath": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
-      "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::floor",
-        "crates/simbiguity-morphogenesis/src/error.rs::MorphogenesisError",
-        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::refresh_state_scalar",
-        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_single_scalar"
-      ],
-      "inherentMethod": true,
-      "name": "Pattern::step_dt_scalar",
-      "namedMethods": [
-        "diffusions",
-        "dx",
-        "floor",
-        "is_finite",
-        "max",
-        "min_spacing",
-        "refresh_state_scalar",
-        "step_single_scalar"
-      ]
-    },
-    "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_plane_scalar": {
-      "filePath": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
-      "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
-        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_single_scalar"
-      ],
-      "imports": [],
-      "inherentMethod": true,
-      "name": "Pattern::step_plane_scalar",
-      "namedMethods": [
-        "diffusions",
-        "dx",
-        "dy_at_col",
-        "react"
-      ]
-    },
-    "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_single_scalar": {
+    "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_adi_scalar": {
       "filePath": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
       "importedBy": [
         "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
         "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_dt_scalar"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs::exp",
         "crates/simbiguity-morphogenesis/src/domain.rs::DomainKind",
-        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_plane_scalar",
-        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_surface_of_revolution_scalar"
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_plane_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_revolution_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::compute_delta_rhs_plane_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::compute_delta_rhs_revolution_scalar"
       ],
       "inherentMethod": true,
-      "name": "Pattern::step_single_scalar",
+      "name": "Pattern::step_adi_scalar",
+      "namedMethods": [
+        "adi_sweep_plane_scalar",
+        "adi_sweep_revolution_scalar",
+        "compute_delta_rhs_plane_scalar",
+        "compute_delta_rhs_revolution_scalar",
+        "diffusions",
+        "iter_mut",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_dt_scalar": {
+      "filePath": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
+      "importedBy": [
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-morphogenesis/src/domain.rs::DomainKind",
+        "crates/simbiguity-morphogenesis/src/error.rs::MorphogenesisError",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::refresh_state_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_adi_scalar"
+      ],
+      "inherentMethod": true,
+      "name": "Pattern::step_dt_scalar",
       "namedMethods": [
         "domain",
         "exp",
+        "is_finite",
         "kind",
         "rebuild_metric_cache",
-        "step_plane_scalar",
-        "step_surface_of_revolution_scalar",
+        "refresh_state_scalar",
+        "step_adi_scalar",
         "swap"
-      ]
-    },
-    "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_surface_of_revolution_scalar": {
-      "filePath": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
-      "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
-        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::step_single_scalar"
-      ],
-      "imports": [],
-      "inherentMethod": true,
-      "name": "Pattern::step_surface_of_revolution_scalar",
-      "namedMethods": [
-        "diffusions",
-        "react"
       ]
     },
     "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::alpha": {
       "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
       "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_plane_species",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_revolution_species",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_plane_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_revolution_scalar",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major_scalar",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::thomas_const_sub_in_place"
       ],
       "imports": [],
@@ -4729,15 +4860,19 @@
     "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::c_prime": {
       "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
       "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_plane_species",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_revolution_species",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_plane_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_revolution_scalar",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major_scalar",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::c_prime",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::new",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_two_rows_in_place",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::thomas_const_sub_in_place"
       ],
       "imports": [
@@ -4748,15 +4883,19 @@
     "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::inv_denom": {
       "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
       "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_plane_species",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_revolution_species",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_plane_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_revolution_scalar",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major_scalar",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::inv_denom",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::new",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_two_rows_in_place",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::thomas_const_sub_in_place"
       ],
       "imports": [
@@ -4767,11 +4906,14 @@
     "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::inv_sm_denom": {
       "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
       "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_plane_species",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_revolution_species",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_plane_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_revolution_scalar",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major",
-        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place"
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major_scalar",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place"
       ],
       "imports": [],
       "name": "CyclicTridiagFactor::inv_sm_denom"
@@ -4779,14 +4921,18 @@
     "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::n": {
       "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
       "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_plane_species",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_revolution_species",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_plane_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_revolution_scalar",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major_scalar",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::new",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_two_rows_in_place",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::thomas_const_sub_in_place"
       ],
       "imports": [],
@@ -4795,10 +4941,16 @@
     "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new": {
       "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
       "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_plane_species",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_revolution_species",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_plane_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_revolution_scalar",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor",
-        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::new"
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::new",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_two_rows_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_plane_species",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_revolution_species"
       ],
       "imports": [
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::alpha",
@@ -4821,8 +4973,48 @@
     "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major": {
       "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
       "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_plane_species",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_revolution_species"
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_plane_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_revolution_scalar",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_plane_species"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::alpha",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::c_prime",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::inv_denom",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::inv_sm_denom",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::n",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major_scalar",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::z",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::c_prime",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::inv_denom",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::new"
+      ],
+      "inherentMethod": true,
+      "name": "CyclicTridiagFactor::solve_columns_row_major",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "iter_mut",
+        "new",
+        "rev",
+        "solve_columns_row_major_scalar",
+        "splat",
+        "split_at_mut",
+        "to_array",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major_scalar": {
+      "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
+      "importedBy": [
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_plane_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_revolution_scalar",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major"
       ],
       "imports": [
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::alpha",
@@ -4835,7 +5027,7 @@
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::inv_denom"
       ],
       "inherentMethod": true,
-      "name": "CyclicTridiagFactor::solve_columns_row_major",
+      "name": "CyclicTridiagFactor::solve_columns_row_major_scalar",
       "namedMethods": [
         "enumerate",
         "iter",
@@ -4848,10 +5040,15 @@
     "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place": {
       "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
       "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_plane_species",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_revolution_species",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_plane_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_revolution_scalar",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor",
-        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_in_place"
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_two_rows_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_plane_species",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_revolution_species"
       ],
       "imports": [
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::alpha",
@@ -4872,14 +5069,57 @@
         "zip"
       ]
     },
+    "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place": {
+      "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
+      "importedBy": [
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_plane_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_revolution_scalar",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_two_rows_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_plane_species",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_revolution_species"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::alpha",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::c_prime",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::inv_denom",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::inv_sm_denom",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::n",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::z",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::c_prime",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::inv_denom",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::new",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_two_rows_in_place"
+      ],
+      "inherentMethod": true,
+      "name": "CyclicTridiagFactor::solve_two_rows_in_place",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "new",
+        "rev",
+        "solve_in_place",
+        "splat",
+        "to_array"
+      ]
+    },
     "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::z": {
       "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
       "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_plane_species",
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_revolution_species",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_plane_scalar",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_revolution_scalar",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major",
-        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place"
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major_scalar",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place"
       ],
       "imports": [],
       "name": "CyclicTridiagFactor::z"
@@ -4887,18 +5127,24 @@
     "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor": {
       "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
       "importedBy": [
-        "crates/simbiguity-morphogenesis/src/stepper.rs::sweep_revolution_species"
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs::Pattern::adi_sweep_revolution_scalar",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_revolution_species"
       ],
       "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::c_prime",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::inv_denom",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::n",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::c_prime",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::inv_denom",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::new",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_two_rows_in_place",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::sub"
       ],
       "name": "TridiagFactor"
@@ -4909,10 +5155,13 @@
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::c_prime",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major_scalar",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::new",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_two_rows_in_place",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::thomas_const_sub_in_place"
       ],
       "imports": [
@@ -4926,10 +5175,13 @@
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::inv_denom",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major_scalar",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::new",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_two_rows_in_place",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::thomas_const_sub_in_place"
       ],
       "imports": [
@@ -4941,7 +5193,12 @@
       "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
       "importedBy": [
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
-        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor"
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_two_rows_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_plane_species",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_revolution_species"
       ],
       "imports": [
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::c_prime",
@@ -4962,7 +5219,11 @@
       "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
       "importedBy": [
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
-        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor"
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_two_rows_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_plane_species",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_revolution_species"
       ],
       "imports": [
         "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::c_prime",
@@ -4980,15 +5241,113 @@
         "rev"
       ]
     },
+    "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_two_rows_in_place": {
+      "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
+      "importedBy": [
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_plane_species",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_revolution_species"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::c_prime",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::inv_denom",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::n",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::c_prime",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::inv_denom",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::new",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::sub"
+      ],
+      "inherentMethod": true,
+      "name": "TridiagFactor::solve_two_rows_in_place",
+      "namedMethods": [
+        "len",
+        "new",
+        "rev",
+        "solve_in_place",
+        "splat",
+        "to_array"
+      ]
+    },
     "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::sub": {
       "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
       "importedBy": [
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor",
         "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::new",
-        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_in_place"
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_two_rows_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_revolution_species"
       ],
       "imports": [],
       "name": "TridiagFactor::sub"
+    },
+    "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_plane_species": {
+      "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
+      "importedBy": [
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::adi_sweep_plane"
+      ],
+      "imports": [
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_columns_row_major",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::new",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_two_rows_in_place"
+      ],
+      "name": "sweep_plane_species",
+      "namedMethods": [
+        "by_ref",
+        "chunks_exact_mut",
+        "into_remainder",
+        "len",
+        "new",
+        "solve_columns_row_major",
+        "solve_in_place",
+        "solve_two_rows_in_place",
+        "split_at_mut"
+      ]
+    },
+    "crates/simbiguity-morphogenesis/src/tridiag.rs::sweep_revolution_species": {
+      "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
+      "importedBy": [
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern",
+        "crates/simbiguity-morphogenesis/src/stepper.rs::Pattern::adi_sweep_revolution"
+      ],
+      "imports": [
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::new",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::CyclicTridiagFactor::solve_two_rows_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::new",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::solve_two_rows_in_place",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs::TridiagFactor::sub"
+      ],
+      "name": "sweep_revolution_species",
+      "namedMethods": [
+        "by_ref",
+        "chunks_exact_mut",
+        "enumerate",
+        "into_remainder",
+        "iter",
+        "iter_mut",
+        "len",
+        "new",
+        "push",
+        "solve_in_place",
+        "solve_two_rows_in_place",
+        "split_at_mut",
+        "take",
+        "with_capacity"
+      ]
     },
     "crates/simbiguity-morphogenesis/src/tridiag.rs::thomas_const_sub_in_place": {
       "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
@@ -5039,12 +5398,19 @@
         "crates/simbiguity-morphogenesis/src/lib.rs",
         "crates/simbiguity-morphogenesis/src/lib.rs",
         "crates/simbiguity-morphogenesis/src/pattern.rs",
+        "crates/simbiguity-morphogenesis/src/pattern.rs",
         "crates/simbiguity-morphogenesis/src/presets.rs",
         "crates/simbiguity-morphogenesis/src/stepper.rs",
+        "crates/simbiguity-morphogenesis/src/stepper.rs",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs",
         "crates/simbiguity-morphogenesis/tests/unit.rs",
         "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity/src/lib.rs",
+        "xtask/src/gpu_sim_parity_fixtures.rs",
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/stencil_simd_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-morphogenesis/src/error.rs",
@@ -5066,6 +5432,7 @@
         "crates/simbiguity-morphogenesis/src/models.rs",
         "crates/simbiguity-morphogenesis/src/pattern.rs",
         "crates/simbiguity-morphogenesis/src/presets.rs",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
         "crates/simbiguity-morphogenesis/tests/unit.rs",
         "crates/simbiguity/src/lib.rs"
       ],
@@ -5081,7 +5448,9 @@
         "crates/simbiguity-morphogenesis/src/presets.rs",
         "crates/simbiguity-morphogenesis/src/seeding.rs",
         "crates/simbiguity-morphogenesis/src/stability.rs",
-        "crates/simbiguity-morphogenesis/src/stepper.rs"
+        "crates/simbiguity-morphogenesis/src/stepper.rs",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs"
       ],
       "importedBy": [
         "crates/simbiguity/src/lib.rs"
@@ -5116,7 +5485,9 @@
         "crates/simbiguity-morphogenesis/src/stability.rs",
         "crates/simbiguity-morphogenesis/src/stability.rs",
         "crates/simbiguity-morphogenesis/src/stability.rs",
-        "crates/simbiguity-morphogenesis/src/stepper.rs"
+        "crates/simbiguity-morphogenesis/src/stepper.rs",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs"
       ],
       "namedMethods": [
         "expect_used",
@@ -5148,6 +5519,10 @@
         "crates/simbiguity-morphogenesis/src/presets.rs",
         "crates/simbiguity-morphogenesis/src/seeding.rs",
         "crates/simbiguity-morphogenesis/src/stability.rs",
+        "crates/simbiguity-morphogenesis/src/stepper.rs",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs",
         "crates/simbiguity-morphogenesis/tests/unit.rs",
@@ -5158,10 +5533,13 @@
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity/src/lib.rs",
+        "xtask/src/gpu_sim_parity_fixtures.rs",
+        "xtask/src/gpu_sim_parity_fixtures.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/simd.rs",
         "crates/simbiguity-morphogenesis/src/error.rs"
       ]
     },
@@ -5185,13 +5563,19 @@
         "crates/simbiguity-morphogenesis/src/presets.rs",
         "crates/simbiguity-morphogenesis/src/seeding.rs",
         "crates/simbiguity-morphogenesis/src/stepper.rs",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs",
         "crates/simbiguity-morphogenesis/tests/unit.rs",
         "crates/simbiguity-morphogenesis/tests/unit.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity/src/lib.rs",
+        "xtask/src/gpu_sim_parity_fixtures.rs",
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/stencil_simd_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
@@ -5199,6 +5583,8 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-morphogenesis/src/domain.rs",
         "crates/simbiguity-morphogenesis/src/domain.rs",
         "crates/simbiguity-morphogenesis/src/error.rs",
         "crates/simbiguity-morphogenesis/src/models.rs",
@@ -5217,6 +5603,11 @@
         "crates/simbiguity-morphogenesis/examples/morphogenesis_quickstart.rs",
         "crates/simbiguity-morphogenesis/src/lib.rs",
         "crates/simbiguity-morphogenesis/src/lib.rs",
+        "crates/simbiguity-morphogenesis/src/stepper.rs",
+        "crates/simbiguity-morphogenesis/src/stepper.rs",
+        "crates/simbiguity-morphogenesis/src/stepper.rs",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs",
@@ -5225,6 +5616,7 @@
         "crates/simbiguity-morphogenesis/tests/acceptance.rs",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs",
+        "crates/simbiguity-morphogenesis/tests/acceptance.rs",
         "crates/simbiguity-morphogenesis/tests/unit.rs",
         "crates/simbiguity-morphogenesis/tests/unit.rs",
         "crates/simbiguity-morphogenesis/tests/unit.rs",
@@ -5242,7 +5634,9 @@
         "crates/simbiguity-morphogenesis/tests/unit.rs",
         "crates/simbiguity-morphogenesis/tests/unit.rs",
         "crates/simbiguity-morphogenesis/tests/unit.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity/src/lib.rs",
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/stencil_simd_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-morphogenesis/src/domain.rs",
@@ -5323,16 +5717,31 @@
         "crates/simbiguity-morphogenesis/src/lib.rs"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/stencil.rs",
+        "crates/simbiguity-math/src/stencil.rs",
+        "crates/simbiguity-math/src/stencil/zip_stencil.rs",
         "crates/simbiguity-morphogenesis/src/domain.rs",
-        "crates/simbiguity-morphogenesis/src/pattern.rs"
+        "crates/simbiguity-morphogenesis/src/domain.rs",
+        "crates/simbiguity-morphogenesis/src/models.rs",
+        "crates/simbiguity-morphogenesis/src/pattern.rs",
+        "crates/simbiguity-morphogenesis/src/presets.rs",
+        "crates/simbiguity-morphogenesis/src/presets.rs",
+        "crates/simbiguity-morphogenesis/src/presets.rs",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-morphogenesis/src/stepper_scalar.rs": {
       "declaredBy": [
+        "crates/simbiguity-morphogenesis/src/lib.rs",
         "crates/simbiguity-morphogenesis/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-morphogenesis/src/lib.rs",
         "crates/simbiguity-morphogenesis/src/lib.rs"
       ],
       "imports": [
@@ -5349,19 +5758,33 @@
         "crates/simbiguity-morphogenesis/src/pattern.rs",
         "crates/simbiguity-morphogenesis/src/pattern.rs",
         "crates/simbiguity-morphogenesis/src/presets.rs",
-        "crates/simbiguity-morphogenesis/src/presets.rs"
+        "crates/simbiguity-morphogenesis/src/presets.rs",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs",
+        "crates/simbiguity-morphogenesis/src/tridiag.rs"
       ]
     },
     "crates/simbiguity-morphogenesis/src/tridiag.rs": {
       "declaredBy": [
+        "crates/simbiguity-morphogenesis/src/lib.rs",
         "crates/simbiguity-morphogenesis/src/lib.rs"
       ],
       "importedBy": [
         "crates/simbiguity-morphogenesis/src/lib.rs",
+        "crates/simbiguity-morphogenesis/src/lib.rs",
         "crates/simbiguity-morphogenesis/src/stepper.rs",
-        "crates/simbiguity-morphogenesis/src/stepper.rs"
+        "crates/simbiguity-morphogenesis/src/stepper.rs",
+        "crates/simbiguity-morphogenesis/src/stepper.rs",
+        "crates/simbiguity-morphogenesis/src/stepper.rs",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
+        "crates/simbiguity-morphogenesis/src/stepper_scalar.rs"
       ],
-      "imports": []
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/stencil.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
     }
   }
 }

@@ -162,11 +162,14 @@ export function createSeaGpuBridge({ exec, gpuCtx = null, waves, seed = 42, nowM
         timed: true,
       });
       lastGpuStepMs = Math.max(0.01, nowMs() - t0);
-      gpuOcean.bindToRenderer(exec, {
-        atlasTexId: waves.w?.waves_ocean_atlas_tex_id?.(ocean.handle) ?? 0,
-        normalTexId: waves.w?.waves_ocean_normal_tex_id?.(ocean.handle) ?? 1,
-        mrTexId: waves.w?.waves_ocean_roughness_tex_id?.(ocean.handle) ?? 2,
-      });
+      const texIds = typeof ocean.textureIds === "function"
+        ? ocean.textureIds()
+        : {
+            atlasTexId: waves.w?.waves_ocean_atlas_tex_id?.(ocean.handle) ?? 0,
+            normalTexId: waves.w?.waves_ocean_normal_tex_id?.(ocean.handle) ?? 1,
+            mrTexId: waves.w?.waves_ocean_roughness_tex_id?.(ocean.handle) ?? 2,
+          };
+      gpuOcean.bindToRenderer(exec, texIds);
       return true;
     }
     gpuHost?.detachAllFrom?.(exec);

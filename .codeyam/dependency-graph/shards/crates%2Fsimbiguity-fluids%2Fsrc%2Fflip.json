@@ -602,12 +602,6 @@
         "retain_mut"
       ]
     },
-    "crates/simbiguity-fluids/src/flip/motion.rs::rebalance_narrow_band": {
-      "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
-      "importedBy": [],
-      "imports": [],
-      "name": "rebalance_narrow_band"
-    },
     "crates/simbiguity-fluids/src/flip/motion.rs::scale3": {
       "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
       "importedBy": [
@@ -690,7 +684,10 @@
       "filePath": "crates/simbiguity-fluids/src/flip/narrow_band.rs",
       "importedBy": [
         "crates/simbiguity-fluids/src/flip/narrow_band.rs::rebalance_narrow_band",
-        "crates/simbiguity-fluids/src/flip/narrow_band.rs::rebalance_narrow_band_with_scratch"
+        "crates/simbiguity-fluids/src/flip/narrow_band.rs::rebalance_narrow_band_with_scratch",
+        "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch",
+        "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch::motion",
+        "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch::new"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/flip/narrow_band.rs::MotionScratch::counts",
@@ -1090,7 +1087,23 @@
         "crates/simbiguity-fluids/src/flip.rs::Liquid::params",
         "crates/simbiguity-fluids/src/flip.rs::Liquid::scratch"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-fluids/src/flip/narrow_band.rs::MotionScratch",
+        "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch::crowd",
+        "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch::eq",
+        "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch::level",
+        "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch::level_counts",
+        "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch::motion",
+        "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch::new",
+        "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch::next",
+        "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch::out",
+        "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch::saved",
+        "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch::sources",
+        "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch::u",
+        "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch::valid",
+        "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch::weight",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
       "name": "FlipScratch"
     },
     "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch::crowd": {
@@ -1164,10 +1177,15 @@
       "namedMethods": [
         "cell_count",
         "default",
+        "face_dims",
         "face_kinds",
+        "iter",
         "len",
+        "map",
         "max",
-        "new"
+        "new",
+        "product",
+        "unwrap_or"
       ]
     },
     "crates/simbiguity-fluids/src/flip/scratch.rs::FlipScratch::next": {
@@ -2126,7 +2144,7 @@
         "crates/simbiguity-fluids/src/flip/types.rs::LiquidState::time",
         "crates/simbiguity-fluids/src/flip/types.rs::LiquidState::u",
         "crates/simbiguity-fluids/src/flip/types.rs::Particle",
-        "crates/simbiguity-fluids/src/poisson/cg.rs::SolveStats"
+        "crates/simbiguity-math/src/cg.rs::SolveStats"
       ],
       "name": "LiquidState"
     },
@@ -2152,7 +2170,7 @@
         "crates/simbiguity-fluids/src/flip/types.rs::LiquidState"
       ],
       "imports": [
-        "crates/simbiguity-fluids/src/poisson/cg.rs::SolveStats"
+        "crates/simbiguity-math/src/cg.rs::SolveStats"
       ],
       "name": "LiquidState::last_solve"
     },
@@ -2366,7 +2384,8 @@
       ],
       "importedBy": [
         "crates/simbiguity-fluids/src/flip.rs",
-        "crates/simbiguity-fluids/src/flip.rs"
+        "crates/simbiguity-fluids/src/flip.rs",
+        "crates/simbiguity-fluids/src/flip/scratch.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
@@ -2392,7 +2411,10 @@
         "crates/simbiguity-fluids/src/flip.rs",
         "crates/simbiguity-fluids/src/flip.rs"
       ],
-      "imports": []
+      "imports": [
+        "crates/simbiguity-fluids/src/flip/narrow_band.rs",
+        "crates/simbiguity-fluids/src/grid.rs"
+      ]
     },
     "crates/simbiguity-fluids/src/flip/sparse.rs": {
       "declaredBy": [
@@ -2468,7 +2490,7 @@
         "crates/simbiguity-fluids/src/grid.rs",
         "crates/simbiguity-fluids/src/params.rs",
         "crates/simbiguity-fluids/src/poisson.rs",
-        "crates/simbiguity-fluids/src/poisson/cg.rs"
+        "crates/simbiguity-math/src/cg.rs"
       ]
     }
   }

@@ -2006,6 +2006,16 @@
     ]
   },
   {
+    "description": "Main-thread client managing a dedicated sim-worker.js instance with FIFO RPC, 2-state interpolation ring, and ping-pong buffer recycling.",
+    "filePath": "site/js/engines/worker-client.js",
+    "name": "SimWorkerClient",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
     "description": "Helper for SimbiguityError",
     "filePath": "site/js/simbiguity.js",
     "name": "SimbiguityError",
@@ -2284,6 +2294,16 @@
     ]
   },
   {
+    "description": "Power-of-two per-channel ping-pong ArrayBuffer pool minimizing allocations across zero-copy worker transfers.",
+    "filePath": "site/js/engines/worker-protocol.js",
+    "name": "TransferPool",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-protocol.test.js"
+  },
+  {
     "description": "Interactive three-panel Turbid Media demo covering diffusion vs seeded MCML photon transport and the sensitivity banana, 4-layer head fNIRS with 760/850 nm MBLL and short-channel subtraction, candlelight through a finger, and Milk/Marble/Skin subsurface scattering.",
     "filePath": "site/demos/turbid/index.html",
     "name": "TurbidPage",
@@ -2496,6 +2516,26 @@
       "3d-rendering",
       "snow"
     ]
+  },
+  {
+    "description": "Stages dirty meshes and textures from worker snapshots, uploads them to WebGL2/WebGPU executors, and recycles texture buffers.",
+    "filePath": "site/js/engines/worker-gpu-queue.js",
+    "name": "WorkerGpuAssetQueue",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
+    "description": "Two-slot (prev, curr) simulation state ring providing display-rate command interpolation and automatic eviction buffer recycling.",
+    "filePath": "site/js/engines/worker-protocol.js",
+    "name": "WorkerStateBuffer",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-protocol.test.js"
   },
   {
     "description": "Computes half the surface area of an axis-aligned bounding box for Surface Area Heuristic BVH split evaluation.",
@@ -3234,7 +3274,7 @@
   },
   {
     "description": "Runs a conservative 1D tridiagonal Thomas sweep along any strided grid axis for implicit ADI spatial population diffusion using exact finite-volume face conductances.",
-    "filePath": "crates/simbiguity-life/src/spatial.rs",
+    "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
     "name": "adi_sweep_strided",
     "tags": [
       "perf",
@@ -4750,6 +4790,16 @@
     ]
   },
   {
+    "description": "Applies speed, gait, terrain, follow, and camera changes synchronously to a main-thread PaddockScene.",
+    "filePath": "site/demos/gaits/paddock-controller.js",
+    "name": "applyMainThreadSoftChange",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/paddock-controller.test.js"
+  },
+  {
     "description": "Clamps an orbit/zoom update onto a copy of `state`.",
     "filePath": "site/demos/sea/controller.js",
     "name": "applyOrbitDelta",
@@ -4942,6 +4992,17 @@
     "filePath": "site/demos/wildfire/controller.js",
     "name": "applyWildfireTool",
     "testFile": "site/demos/wildfire/controller.test.js"
+  },
+  {
+    "description": "Dispatches live or paused parameter/camera updates to a worker-backed 3D paddock scene.",
+    "filePath": "site/demos/gaits/paddock-worker.js",
+    "name": "applyWorkerPaddockSoftChange",
+    "tags": [
+      "locomotion",
+      "gaits-demo",
+      "worker"
+    ],
+    "testFile": "site/demos/gaits/paddock-worker.test.js"
   },
   {
     "description": "Clamps a multiplicative zoom factor onto a copy of `state`.",
@@ -6089,6 +6150,16 @@
       "shadows"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Binds message and error handlers to either an EventTarget Worker or MessagePort/shim transport.",
+    "filePath": "site/js/engines/worker-client.js",
+    "name": "attachWorkerListeners",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
   },
   {
     "description": "Registers dynamic core, branch, and additive corona halo bolt meshes as emissive nodes in the 3D scene.",
@@ -10730,6 +10801,16 @@
       "demo"
     ],
     "testFile": "site/demos/fireflies/state.test.js"
+  },
+  {
+    "description": "Constructs and warms up a synchronous main-thread PaddockScene for the selected species and terrain.",
+    "filePath": "site/demos/gaits/paddock-controller.js",
+    "name": "buildMainThreadPaddock",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/paddock-controller.test.js"
   },
   {
     "description": "Builds in-memory fault-injected shader specs across a map of named shader files without modifying disk files.",
@@ -20188,6 +20269,16 @@
     "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
   },
   {
+    "description": "Clones an ArrayBuffer or TypedArray WASM binary slice into a fresh transferable buffer for worker initialization.",
+    "filePath": "site/js/engines/worker-gpu-queue.js",
+    "name": "cloneTransferableWasmBytes",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
     "description": "Ends the currently open GPURenderPassEncoder on a frame recording object if present.",
     "filePath": "site/js/wgpu-dispatch.js",
     "name": "closePass",
@@ -20546,6 +20637,16 @@
       "3d-rendering",
       "reference-renderer"
     ]
+  },
+  {
+    "description": "Deduplicates non-empty ArrayBuffers from mixed transfer lists before passing them to postMessage.",
+    "filePath": "site/js/engines/worker-protocol.js",
+    "name": "collectTransferables",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-protocol.test.js"
   },
   {
     "description": "Queries crates.io sparse index via cargo info to list crates already uploaded at the target version.",
@@ -22648,6 +22749,16 @@
     "testFile": "site/demos/rivers/components/components.test.js"
   },
   {
+    "description": "Copies f64 initial spectrum tables into contiguous f32 slab storage for display-precision spectral ocean stepping.",
+    "filePath": "crates/simbiguity-waves/src/ocean_f32.rs",
+    "name": "copy_f64_to_f32",
+    "tags": [
+      "ocean-fft",
+      "waves"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_f32.rs"
+  },
+  {
     "description": "Packs a boolean colony obstacle grid into a flat u8 linear-memory buffer for canvas rendering.",
     "filePath": "crates/simbiguity-stigmergy-wasm/src/state.rs",
     "name": "copy_obstacles",
@@ -23136,6 +23247,16 @@
     "testFile": "crates/simbiguity-reference/src/image.rs"
   },
   {
+    "description": "Tracks viewport size, mesh/texture version counters, and dirty texture hashes to pack only changed 3D assets.",
+    "filePath": "site/js/engines/worker-adapter-shared.js",
+    "name": "createAssetPacker",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
     "description": "Creates the stateful WebGL2/WASM loop, live stepping timer, and UI interaction controller for the Polar Aurora demo.",
     "filePath": "site/demos/aurora/controller.js",
     "name": "createAuroraController",
@@ -23243,6 +23364,27 @@
     "testFile": "site/demos/films/controller.test.js"
   },
   {
+    "description": "Creates the worker session adapter over simbiguity_fireflies_wasm.wasm with transferable frame and asset packing.",
+    "filePath": "site/js/engines/worker-adapter-fireflies.js",
+    "name": "createFirefliesAdapter",
+    "tags": [
+      "fireflies",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Coordinates GPU mesh/texture sync, paced frame submission, and worker or main-thread playback loops for the fireflies demo.",
+    "filePath": "site/demos/fireflies/playback.js",
+    "name": "createFirefliesPlayback",
+    "tags": [
+      "fireflies",
+      "demo",
+      "worker"
+    ],
+    "testFile": "site/demos/fireflies/playback.test.js"
+  },
+  {
     "description": "Allocates a WASM flagship view handle using either live-probe or fast baked-light startup.",
     "filePath": "site/js/flagship-bridge-io.js",
     "name": "createFlagshipHandle",
@@ -23271,16 +23413,47 @@
     "testFile": "site/demos/flagship-room/photo.test.js"
   },
   {
+    "description": "Creates the worker session adapter over simbiguity_plants_wasm.wasm for 3D Forest gap dynamics.",
+    "filePath": "site/js/engines/worker-adapter-forest.js",
+    "name": "createForestAdapter",
+    "tags": [
+      "plants",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
     "description": "Creates the stateful 3D viewport, timeline playback, and chart sync controller.",
     "filePath": "site/demos/forest/viewport.js",
     "name": "createForestController",
     "testFile": "site/demos/forest/viewport.test.js"
   },
   {
+    "description": "Manages worker-mode paced frame submission, 2-state display-rate interpolation loop, and state listeners for the forest demo.",
+    "filePath": "site/demos/forest/worker-playback.js",
+    "name": "createForestWorkerPlayback",
+    "tags": [
+      "plants",
+      "forest",
+      "worker"
+    ],
+    "testFile": "site/demos/forest/worker-playback.test.js"
+  },
+  {
     "description": "Allocates uniform/accum/out/readback buffers, optional timestamp query set, and bind group.",
     "filePath": "site/js/webgpu-photo.js",
     "name": "createFrameResources",
     "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
+    "description": "Creates the worker session adapter over simbiguity_locomotion_wasm.wasm for 3D paddock and 2D locomotion RPCs.",
+    "filePath": "site/js/engines/worker-adapter-gaits.js",
+    "name": "createGaitsAdapter",
+    "tags": [
+      "locomotion",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
     "description": "Creates the garden demo control callback table and growth-animation interval controller decoupled from DOM globals.",
@@ -23586,6 +23759,36 @@
     "testFile": "site/js/wgpu-uniforms.test.js"
   },
   {
+    "description": "Creates the worker session adapter over simbiguity_quakes_wasm.wasm with transferable data and 3D frame packing.",
+    "filePath": "site/js/engines/worker-adapter-quakes.js",
+    "name": "createQuakesAdapter",
+    "tags": [
+      "quakes",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Schedules and stops live simulation animation for the quakes demo in both worker interpolated mode and main-thread mode.",
+    "filePath": "site/demos/quakes/live-loop.js",
+    "name": "createQuakesLiveLoop",
+    "tags": [
+      "quakes",
+      "worker"
+    ],
+    "testFile": "site/demos/quakes/worker-live.test.js"
+  },
+  {
+    "description": "Creates a generic low-level WASM bridge worker adapter supporting arbitrary export calls and linear-memory view reads.",
+    "filePath": "site/js/engines/worker-adapters.js",
+    "name": "createRawAdapter",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
     "description": "Creates the stateful 3D Rivers controller managing the WASM scene, GPU mesh/texture uploads, interactive controls, and live animation stepping.",
     "filePath": "site/demos/rivers/controller.js",
     "name": "createRiversController",
@@ -23607,6 +23810,16 @@
       "demo"
     ],
     "testFile": "site/demos/garden/root-handlers.test.js"
+  },
+  {
+    "description": "Creates the spectral ocean worker adapter over simbiguity_waves_wasm.wasm with atlas/detail texture transfers.",
+    "filePath": "site/js/engines/worker-adapter-sea.js",
+    "name": "createSeaAdapter",
+    "tags": [
+      "waves",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
     "description": "Creates the sea demo controller managing the WASM ocean handle, camera, readouts, parameter updates and live frame loop.",
@@ -23638,6 +23851,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Creates the generic simulation Web Worker host handling init, FIFO commands, inputs, autonomous stepping, and buffer recycling.",
+    "filePath": "site/js/engines/sim-worker.js",
+    "name": "createSimWorkerHost",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
   },
   {
     "description": "Creates spatial playback state and `bindControls` handler callbacks for the Spatial Landscape tab. @param {Document} doc @param {{ getState: () => any, getSim: () => any, applyStateToSim: () => void, syncOnly: () => void, draw: () => void, replaceHash: (hash: string) => void, setIntervalFn?: typeof setInterval, clearIntervalFn?: typeof clearInterval }} hooks",
@@ -23823,6 +24046,80 @@
       "wind"
     ],
     "testFile": "site/demos/garden/wind-loop.test.js"
+  },
+  {
+    "description": "Instantiates the named demo or raw worker adapter over checked WASM exports.",
+    "filePath": "site/js/engines/worker-adapters.js",
+    "name": "createWorkerAdapter",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
+    "description": "Creates and initializes a SimWorkerClient for any simbiguity WASM bridge respecting SIMD selection and URL resolution.",
+    "filePath": "site/js/engines/worker-client.js",
+    "name": "createWorkerBridge",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
+    "description": "Creates a worker-backed FirefliesScene proxy forwarding commands, inputs, and GPU asset flushes through SimWorkerClient.",
+    "filePath": "site/js/engines/fireflies.js",
+    "name": "createWorkerFirefliesScene",
+    "tags": [
+      "fireflies",
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/integration/worker-offload.test.js"
+  },
+  {
+    "description": "Creates a worker-backed ForestStand proxy dispatching commands, camera input, and GPU asset sync through SimWorkerClient.",
+    "filePath": "site/js/engines/plants.js",
+    "name": "createWorkerForestStand",
+    "tags": [
+      "plants",
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/integration/worker-offload.test.js"
+  },
+  {
+    "description": "Manages the worker fixed-step timer, frameAck backpressure, coalesced input re-encodes, and state posting.",
+    "filePath": "site/js/engines/sim-worker-loop.js",
+    "name": "createWorkerLoopController",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
+    "description": "Creates a worker-backed spectral ocean proxy exposing mesh/texture upload, readouts, probes, and autonomous stepping.",
+    "filePath": "site/js/engines/waves.js",
+    "name": "createWorkerOcean",
+    "tags": [
+      "waves",
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/integration/worker-offload.test.js"
+  },
+  {
+    "description": "Creates a worker-backed 3D paddock scene proxy backed by SimWorkerClient for horse, human, and dog gaits.",
+    "filePath": "site/js/engines/locomotion-worker.js",
+    "name": "createWorkerPaddockScene",
+    "tags": [
+      "locomotion",
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
     "description": "Helper for create_binary",
@@ -24505,6 +24802,20 @@
       "justification": "Shells out to the system curl to fetch a Poly Haven API page over the network; a test would depend on network access and a third-party site, and the fetched statistics are cached and checked by fit-material --check.",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Builds the control, eye-level, and night-sky Julian-day payload sent to the fireflies scene or worker.",
+    "filePath": "site/demos/fireflies/demo.js",
+    "name": "currentControlPayload",
+    "scenarios": [
+      "fireflies-dusk-random-flickering-becoming-unison",
+      "fireflies-short-visibility-travelling-waves"
+    ],
+    "tags": [
+      "fireflies",
+      "demo",
+      "worker"
+    ]
   },
   {
     "description": "Scales a preset's default simulation speed linearly from the time-rate slider value.",
@@ -25653,6 +25964,16 @@
     "testFile": "site/demos/breakage/state.test.js"
   },
   {
+    "description": "Instantiates a WASM bridge from URL or bytes inside the worker and validates its ABI spec.",
+    "filePath": "site/js/engines/sim-worker.js",
+    "name": "defaultLoadExports",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/integration/worker-offload.test.js"
+  },
+  {
     "description": "Default moisture value for each catalog material.",
     "filePath": "site/demos/granular/state.js",
     "name": "defaultMoistureForMaterial",
@@ -26020,6 +26341,18 @@
     "filePath": "crates/simbiguity-evolution/src/selection.rs",
     "name": "delta_p",
     "testFile": "crates/simbiguity-evolution/tests/acceptance.rs"
+  },
+  {
+    "description": "Computes the planar 2-species delta-form reaction-diffusion right-hand side over periodic 5-point stencils using SIMD and scalar tails.",
+    "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
+    "name": "delta_rhs_plane_with_model",
+    "tags": [
+      "perf",
+      "solvers",
+      "morphogenesis",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/src/stepper.rs"
   },
   {
     "description": "Demangles a legacy Rust _ZN...E symbol name into a readable module path.",
@@ -26754,6 +27087,36 @@
     "testFile": "site/js/gpu-sim.test.js"
   },
   {
+    "description": "Dispatches a single fireflies worker RPC command against the active FirefliesScene instance.",
+    "filePath": "site/js/engines/worker-adapter-fireflies.js",
+    "name": "dispatchFirefliesCmd",
+    "tags": [
+      "fireflies",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Dispatches one forest worker RPC command against the active ForestStand instance.",
+    "filePath": "site/js/engines/worker-adapter-forest.js",
+    "name": "dispatchForestCmd",
+    "tags": [
+      "plants",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Dispatches one gaits/locomotion worker RPC command against PaddockScene or stateless evaluators.",
+    "filePath": "site/js/engines/worker-adapter-gaits.js",
+    "name": "dispatchGaitsCmd",
+    "tags": [
+      "locomotion",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
     "description": "Dispatches multi-stage Stockham global-memory 2D IFFT passes for ocean resolutions exceeding shared-memory limits.",
     "filePath": "site/js/gpu-ocean-sim.js",
     "name": "dispatchOceanGlobalFft",
@@ -26764,6 +27127,16 @@
     "testFile": "site/js/gpu-sim-engines.test.js"
   },
   {
+    "description": "Dispatches one quakes worker RPC command against the active quakes engine instance.",
+    "filePath": "site/js/engines/worker-adapter-quakes.js",
+    "name": "dispatchQuakesCmd",
+    "tags": [
+      "quakes",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
     "description": "Dispatches render target creation, target/slice binding, shadow binding, and auxiliary texture bind commands.",
     "filePath": "site/js/wgpu-dispatch.js",
     "name": "dispatchResourceCommand",
@@ -26771,6 +27144,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Dispatches one sea worker RPC command against the active spectral ocean handle.",
+    "filePath": "site/js/engines/worker-adapter-sea.js",
+    "name": "dispatchSeaCmd",
+    "tags": [
+      "waves",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
     "description": "Dispatches a single decoded draw-command opcode onto a WebGPUExecutor frame encoder.",
@@ -28172,6 +28555,20 @@
     "testFile": "site/demos/life/daisyworld-globe.test.js"
   },
   {
+    "description": "Normalizes raw fireflies bridge readouts and redraws the synchrony chart and DOM telemetry panel.",
+    "filePath": "site/demos/fireflies/demo.js",
+    "name": "drawHudFromReadouts",
+    "scenarios": [
+      "fireflies-dusk-random-flickering-becoming-unison",
+      "fireflies-short-visibility-travelling-waves"
+    ],
+    "tags": [
+      "fireflies",
+      "demo",
+      "worker"
+    ]
+  },
+  {
     "description": "Draws the bound mesh once per xyz offset with an instanced attribute.",
     "filePath": "site/js/gl-ops.js",
     "name": "drawInstanced",
@@ -28505,6 +28902,16 @@
       "clouds",
       "demo"
     ]
+  },
+  {
+    "description": "Measures the ocean canvas, executes GPU or CPU fallback rendering, schedules side-by-side CPU compare, and updates readouts.",
+    "filePath": "site/demos/sea/controller.js",
+    "name": "drawOceanView",
+    "tags": [
+      "waves",
+      "sea"
+    ],
+    "testFile": "site/demos/sea/controller.test.js"
   },
   {
     "description": "Draws the 2D OFC fault shear-stress heatmap and active rupture epicentre ring.",
@@ -29699,6 +30106,16 @@
     "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
   },
   {
+    "description": "Maps a TypedArray instance to its compact worker-protocol dtype tag (f32, f64, u32, u8, u8c).",
+    "filePath": "site/js/engines/worker-protocol.js",
+    "name": "dtypeOf",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-protocol.test.js"
+  },
+  {
     "description": "Formats simulated seconds the way a person says them: 45 s, 12 min 30 s, 3 h 05 min.",
     "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
     "name": "duration",
@@ -30084,6 +30501,16 @@
       "glow"
     ],
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
+  },
+  {
+    "description": "Posts one worker state message envelope along with its deduplicated transferable ArrayBuffer list.",
+    "filePath": "site/js/engines/sim-worker-loop.js",
+    "name": "emitWorkerState",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
   },
   {
     "description": "Recursively subdivides alpha-tested foliage triangles straddling the cutout threshold and emits surviving sub-triangles with packed barycentric alpha masks.",
@@ -38011,6 +38438,16 @@
     "testFile": "site/status/report-view.test.js"
   },
   {
+    "description": "Formats a 64-bit BigInt or 32-bit numeric fingerprint as zero-padded lowercase hexadecimal digits.",
+    "filePath": "site/js/engines/worker-adapter-shared.js",
+    "name": "formatFingerprintHex",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
     "description": "Formats Kuramoto firefly order-parameter metrics into display strings.",
     "filePath": "site/demos/rhythms/readouts.js",
     "name": "formatFireflyReadouts",
@@ -38046,6 +38483,17 @@
       "realism"
     ],
     "testFile": "site/status/realism-section.test.js"
+  },
+  {
+    "description": "Formats a 64-bit BigInt or numeric stand state fingerprint as lowercase hexadecimal digits for UI display.",
+    "filePath": "site/demos/forest/worker-playback.js",
+    "name": "formatFpHex",
+    "tags": [
+      "plants",
+      "forest",
+      "worker"
+    ],
+    "testFile": "site/demos/forest/worker-playback.test.js"
   },
   {
     "description": "Formats a lowercase gait identifier into a capitalized display label",
@@ -41769,6 +42217,26 @@
     "testFile": "site/demos/quakes/scene-controller.test.js"
   },
   {
+    "description": "Routes a 3D terrain pick asynchronously through a worker-backed quakes bridge for triangulate, OFC, town, and waves scenes.",
+    "filePath": "site/demos/quakes/worker-scene-actions.js",
+    "name": "handleTerrainPickWorker",
+    "tags": [
+      "quakes",
+      "worker"
+    ],
+    "testFile": "site/demos/quakes/worker-live.test.js"
+  },
+  {
+    "description": "Dispatches incoming ack, state, loopDone, and error messages from the worker and sends frameAck backpressure signals.",
+    "filePath": "site/js/engines/worker-client.js",
+    "name": "handleWorkerClientMessage",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
     "description": "Looks up the joint handle for each term of a coupling rule, or none if a joint is missing.",
     "filePath": "crates/simbiguity-physics/src/mechanism_rows.rs",
     "name": "handles",
@@ -42358,6 +42826,16 @@
       "smoothness"
     ],
     "testFile": "site/demos/smoothness/smooth.test.js"
+  },
+  {
+    "description": "Computes a fast 32-bit FNV-1a hash over texture RGBA bytes to skip transferring unchanged textures.",
+    "filePath": "site/js/engines/worker-adapter-shared.js",
+    "name": "hashTextureBytes",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
   },
   {
     "description": "Serialises combined materials lighting and photo-mode controls into a shareable URL hash, omitting defaults.",
@@ -45061,6 +45539,17 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Initializes a synchronous main-thread ForestStand with year, sun, season, camera, GPU sync, and initial paced frame.",
+    "filePath": "site/demos/forest/viewport.js",
+    "name": "initMainThreadStand",
+    "tags": [
+      "plants",
+      "forest",
+      "demo"
+    ],
+    "testFile": "site/demos/forest/viewport.test.js"
+  },
+  {
     "description": "Acquires a WebGL2 context, creates WebGL2Executor with software-renderer backing scale, and binds orbit/zoom.",
     "filePath": "site/demos/gaits/paddock-controller.js",
     "name": "initPanelExecutor",
@@ -45075,6 +45564,17 @@
     "filePath": "site/demos/patterns/gpu-compute.js",
     "name": "initPatternsGpu",
     "testFile": "site/demos/patterns/gpu-compute.test.js"
+  },
+  {
+    "description": "Initializes a worker-backed ocean handle with settle time, uploads static meshes to executors, and subscribes to streamed state.",
+    "filePath": "site/demos/sea/worker-loop.js",
+    "name": "initWorkerOceanState",
+    "tags": [
+      "waves",
+      "sea",
+      "worker"
+    ],
+    "testFile": "site/demos/sea/worker-loop.test.js"
   },
   {
     "description": "Deterministically initialises attentive probe query and classifier weights from a seed.",
@@ -45728,6 +46228,26 @@
       "batteries"
     ],
     "testFile": "crates/simbiguity-circuits/src/chemistry.rs"
+  },
+  {
+    "description": "Blends op-30 instanced transforms (pos, scale, shortest-path quaternion, tint) and op-9 offsets between matching command buffers.",
+    "filePath": "site/js/engines/worker-protocol.js",
+    "name": "interpolateCommandBuffer",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-protocol.test.js"
+  },
+  {
+    "description": "Linearly interpolates selected finite numeric properties between two state readout objects.",
+    "filePath": "site/js/engines/worker-protocol.js",
+    "name": "interpolateNumericFields",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-protocol.test.js"
   },
   {
     "description": "Barycentrically interpolates a hit point's lightmap UV coordinates from the intersected triangle.",
@@ -54721,6 +55241,19 @@
     ]
   },
   {
+    "description": "Measures and resizes the firefly meadow WebGL2 canvas to match its CSS size and backing scale.",
+    "filePath": "site/demos/fireflies/demo.js",
+    "name": "measureCanvas",
+    "scenarios": [
+      "fireflies-dusk-random-flickering-becoming-unison"
+    ],
+    "tags": [
+      "fireflies",
+      "demo",
+      "worker"
+    ]
+  },
+  {
     "description": "Opens one demo in headless Chromium for a scalar or SIMD build and captures per-phase timings and reference ratios.",
     "filePath": "scripts/browser-bench-runner.js",
     "name": "measureDemoVariant",
@@ -58823,6 +59356,16 @@
     "testFile": "site/js/gl-pace.test.js"
   },
   {
+    "description": "Packs every texture in a scene unconditionally into transferable descriptors for one-shot static uploads.",
+    "filePath": "site/js/engines/worker-adapter-shared.js",
+    "name": "packAllTextures",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
     "description": "Packs the 192-byte caustics compute uniform buffer including sun direction, dispersion indices, and Fresnel transmittance.",
     "filePath": "site/js/gpu-caustics-sim.js",
     "name": "packCausticsUniforms",
@@ -58833,6 +59376,56 @@
     "testFile": "site/js/gpu-sim-engines.test.js"
   },
   {
+    "description": "Packs only textures whose FNV-1a byte hash changed since the previous transfer.",
+    "filePath": "site/js/engines/worker-adapter-shared.js",
+    "name": "packDirtyTextures",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
+    "description": "Packs fireflies draw commands, changed meshes/textures, readouts, and fingerprint into a transferable snapshot.",
+    "filePath": "site/js/engines/worker-adapter-fireflies.js",
+    "name": "packFirefliesSnapshot",
+    "tags": [
+      "fireflies",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Packs forest commands, instances, history, dirty textures/meshes, readouts, and fingerprint into transferable buffers.",
+    "filePath": "site/js/engines/worker-adapter-forest.js",
+    "name": "packForestSnapshot",
+    "tags": [
+      "plants",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Packs mesh vertex, index, and optional surface buffers into pooled transferable descriptors.",
+    "filePath": "site/js/engines/worker-adapter-shared.js",
+    "name": "packMeshes",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
+    "description": "Packs ocean draw commands, static meshes, cascade atlas/normal/roughness maps, and readouts into transferable buffers.",
+    "filePath": "site/js/engines/worker-adapter-sea.js",
+    "name": "packOceanSnapshot",
+    "tags": [
+      "waves",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
     "description": "Packs the 96-byte uniform struct for ocean_fft.wgsl into u32 and f32 views.",
     "filePath": "site/js/gpu-ocean-sim.js",
     "name": "packOceanUniformData",
@@ -58841,6 +59434,26 @@
       "ocean"
     ],
     "testFile": "site/js/gpu-sim-engines.test.js"
+  },
+  {
+    "description": "Packs 3D paddock commands, changed meshes/textures, readouts, and fingerprint into transferable buffers.",
+    "filePath": "site/js/engines/worker-adapter-gaits.js",
+    "name": "packPaddockSnapshot",
+    "tags": [
+      "locomotion",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Packs quakes simulation arrays, draw commands, dirty 3D assets, metadata, and fingerprint for transfer.",
+    "filePath": "site/js/engines/worker-adapter-quakes.js",
+    "name": "packQuakeSnapshot",
+    "tags": [
+      "quakes",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
     "description": "Packs a Float32Array of RGBA texels into an IEEE-754 binary16 Uint16Array for rgba16float uploads.",
@@ -59277,6 +59890,17 @@
     "filePath": "crates/simbiguity-fluids/src/flip/sparse.rs",
     "name": "padded_subgrid_range",
     "testFile": "crates/simbiguity-fluids/src/flip/sparse.rs"
+  },
+  {
+    "description": "Measures the backing-store pixel dimensions of a paddock WebGL2 canvas entry with a 960x410 fallback.",
+    "filePath": "site/demos/gaits/paddock-worker.js",
+    "name": "paddockEntrySize",
+    "tags": [
+      "locomotion",
+      "gaits-demo",
+      "worker"
+    ],
+    "testFile": "site/demos/gaits/paddock-worker.test.js"
   },
   {
     "description": "Shared terrain height function y(x, z) passed to both Animal::step and the 3D terrain mesh builder.",
@@ -65816,6 +66440,16 @@
     "testFile": "site/js/engines/bridge.test.js"
   },
   {
+    "description": "Determines whether a demo should run its simulation in a Web Worker, honoring explicit options and ?worker=0|1 or #worker=0|1 overrides.",
+    "filePath": "site/js/engines/worker-client.js",
+    "name": "preferWorker",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
     "description": "On macOS, marks the current thread user-interactive so the scheduler keeps a benchmark on performance cores rather than the slower efficiency cores; a no-op elsewhere.",
     "filePath": "xtask/src/cpu_clock.rs",
     "name": "prefer_performance_cores",
@@ -70001,6 +70635,16 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Reads and packs static ocean clipmap and buoy mesh buffers from WASM linear memory.",
+    "filePath": "site/js/engines/worker-adapter-sea.js",
+    "name": "readOceanMeshes",
+    "tags": [
+      "waves",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
     "description": "Reads the current f64 output buffer from the perception WASM bridge into a JS array.",
     "filePath": "site/js/engines/perception.js",
     "name": "readOut",
@@ -70699,6 +71343,17 @@
       "fireflies",
       "demo"
     ]
+  },
+  {
+    "description": "Creates, initializes, and subscribes to a worker-backed 3D paddock scene for the active animal panel.",
+    "filePath": "site/demos/gaits/paddock-worker.js",
+    "name": "rebuildWorkerPaddock",
+    "tags": [
+      "locomotion",
+      "gaits-demo",
+      "worker"
+    ],
+    "testFile": "site/demos/gaits/paddock-worker.test.js"
   },
   {
     "description": "Recomputes prey and predator face conductances and maximum carrying-capacity gradient along one grid axis.",
@@ -72004,6 +72659,17 @@
       "locomotion",
       "gaits-demo"
     ]
+  },
+  {
+    "description": "Redraws basal-area and Yoda self-thinning charts, stand readout text, and simulation-thread/fingerprint DOM metadata.",
+    "filePath": "site/demos/forest/viewport.js",
+    "name": "renderForestChartsAndReadouts",
+    "tags": [
+      "plants",
+      "forest",
+      "demo"
+    ],
+    "testFile": "site/demos/forest/viewport.test.js"
   },
   {
     "description": "Renders all five patterns demo canvases and updates DOM readouts from a WASM simulation snapshot.",
@@ -76354,6 +77020,16 @@
     "testFile": "crates/simbiguity/examples/drop_table.rs"
   },
   {
+    "description": "Forwards worker step and encode timings to window.__browserBenchProbe when the browser benchmark probe is active.",
+    "filePath": "site/js/engines/worker-gpu-queue.js",
+    "name": "reportBenchWorkerSample",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
     "description": "Picks the report the status page loads: a same-site relative `?report=` path, else report.json.",
     "filePath": "site/status/report-view.js",
     "name": "reportUrl",
@@ -79029,6 +79705,16 @@
     ]
   },
   {
+    "description": "Builds the ocean handle, settles to initial time, initializes GPU cascades, renders initial frames, and starts the live loop.",
+    "filePath": "site/demos/sea/controller.js",
+    "name": "runSeaInitialize",
+    "tags": [
+      "waves",
+      "sea"
+    ],
+    "testFile": "site/demos/sea/controller.test.js"
+  },
+  {
     "description": "Starts the live `requestAnimationFrame` loop for an unfrozen sea controller.",
     "filePath": "site/demos/sea/controller.js",
     "name": "runSeaLiveLoop",
@@ -81032,6 +81718,16 @@
       "catalog-materials"
     ],
     "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
+  },
+  {
+    "description": "Advances a newly built fireflies scene deterministically in 1/120 s-aligned chunks to a frozen seek time.",
+    "filePath": "site/js/engines/worker-adapter-fireflies.js",
+    "name": "seekFirefliesScene",
+    "tags": [
+      "fireflies",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
     "description": "What a person would see of a reaction now: its furthest visible change, or no visible change.",
@@ -83143,6 +83839,26 @@
     "testFile": "crates/simbiguity-sky/src/sun.rs"
   },
   {
+    "description": "Evaluates deterministic f64 sin_cos and narrows to f32 for phasor seeding and rotor construction in OceanF32.",
+    "filePath": "crates/simbiguity-waves/src/ocean_phasor_f32.rs",
+    "name": "sin_cos_f32",
+    "tags": [
+      "ocean-fft",
+      "waves"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_phasor_f32.rs"
+  },
+  {
+    "description": "Non-inlined wasm32 wrapper around float::sin_cos so opt-level 3 does not duplicate trig polynomials across FFT twiddle-table constructors.",
+    "filePath": "crates/simbiguity-math/src/fft.rs",
+    "name": "sin_cos_twiddle",
+    "tags": [
+      "ocean-fft",
+      "math"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
     "description": "Converts surface gradient magnitude tan(alpha) to sin(alpha) without inverse trigonometry.",
     "filePath": "crates/simbiguity-glaciers/src/sia.rs",
     "name": "sin_slope",
@@ -83260,6 +83976,17 @@
       "engine-status"
     ],
     "testFile": "xtask/src/main_tests.rs"
+  },
+  {
+    "description": "Measures the forest WebGL2 canvas CSS bounds with clamped DPR and updates its backing-store dimensions.",
+    "filePath": "site/demos/forest/viewport.js",
+    "name": "sizeStandCanvas",
+    "tags": [
+      "plants",
+      "forest",
+      "demo"
+    ],
+    "testFile": "site/demos/forest/viewport.test.js"
   },
   {
     "description": "Computes coordinate transforms between skewed temperature/altitude space and canvas pixels.",
@@ -86040,6 +86767,17 @@
     "testFile": "site/js/gl-setup.test.js"
   },
   {
+    "description": "Starts the display-rate interpolated frame loop paired with the ocean worker's fixed-step simulation loop.",
+    "filePath": "site/demos/sea/worker-loop.js",
+    "name": "startSeaWorkerLoop",
+    "tags": [
+      "waves",
+      "sea",
+      "worker"
+    ],
+    "testFile": "site/demos/sea/worker-loop.test.js"
+  },
+  {
     "description": "Starts compiling one WebGL2 shader stage without blocking on COMPILE_STATUS so drivers can compile stages in parallel.",
     "filePath": "site/js/gl-setup.js",
     "name": "startShader",
@@ -86098,6 +86836,29 @@
       "perception",
       "demo"
     ]
+  },
+  {
+    "description": "Resets the forest stand when at maxYear and launches the worker autonomous stepping loop paired with display-rate interpolation.",
+    "filePath": "site/demos/forest/viewport.js",
+    "name": "startWorkerForestPlay",
+    "tags": [
+      "plants",
+      "forest",
+      "demo",
+      "worker"
+    ],
+    "testFile": "site/integration/worker-offload.test.js"
+  },
+  {
+    "description": "Starts the display-rate interpolated frame loop paired with the worker's autonomous fixed-step paddock simulation loop.",
+    "filePath": "site/demos/gaits/paddock-worker.js",
+    "name": "startWorkerPaddockLoop",
+    "tags": [
+      "locomotion",
+      "gaits-demo",
+      "worker"
+    ],
+    "testFile": "site/demos/gaits/paddock-worker.test.js"
   },
   {
     "description": "Whether a line starts an item whose signature may continue onto later lines.",
@@ -86827,6 +87588,16 @@
     "testFile": "site/demos/quakes/scene-controller.test.js"
   },
   {
+    "description": "Advances one quakes animation step asynchronously in worker mode, re-triggering waves past the replay window.",
+    "filePath": "site/demos/quakes/worker-scene-actions.js",
+    "name": "stepAnimationFrameWorker",
+    "tags": [
+      "quakes",
+      "worker"
+    ],
+    "testFile": "site/demos/quakes/worker-live.test.js"
+  },
+  {
     "description": "Returns the formatted step-forward button label (+14 d, +10 yr, +5 yr, etc.) for the active preset.",
     "filePath": "site/demos/orbits/state.js",
     "name": "stepButtonLabel",
@@ -86879,6 +87650,16 @@
     "testFile": "site/demos/quakes/scene-controller.test.js"
   },
   {
+    "description": "Creates and deterministically pre-steps the requested quakes scene asynchronously inside the worker.",
+    "filePath": "site/demos/quakes/worker-scene-actions.js",
+    "name": "stepInitialSceneWorker",
+    "tags": [
+      "quakes",
+      "worker"
+    ],
+    "testFile": "site/demos/quakes/worker-live.test.js"
+  },
+  {
     "description": "Advances the dynamic-resolution governor scale with hysteresis while respecting an active scale lock.",
     "filePath": "site/js/render-scale.js",
     "name": "stepRenderScale",
@@ -86886,6 +87667,17 @@
       "taa-upscaler"
     ],
     "testFile": "site/js/render-scale.test.js"
+  },
+  {
+    "description": "Advances a worker-backed paddock scene by one explicit slowmo-scaled step and redraws the active frame.",
+    "filePath": "site/demos/gaits/paddock-worker.js",
+    "name": "stepWorkerPaddock",
+    "tags": [
+      "locomotion",
+      "gaits-demo",
+      "worker"
+    ],
+    "testFile": "site/demos/gaits/paddock-worker.test.js"
   },
   {
     "description": "Advances `bodies` by `dt` seconds against `statics`, the optional infinite `ground` and each other. Each body's `force` and `torque` must already hold this step's loads (gravity included).",
@@ -87091,15 +87883,6 @@
     "filePath": "crates/simbiguity-surf/src/circulation.rs",
     "name": "step_momentum_substep",
     "testFile": "crates/simbiguity-surf/tests/unit.rs"
-  },
-  {
-    "description": "Helper step plane with model supporting explicit finite-difference SIMD stepping kernels for flat periodic planes and conservative surfaces of revolution (cylinders and tapering tails).",
-    "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
-    "name": "step_plane_with_model",
-    "tags": [
-      "simd-stencil"
-    ],
-    "testFile": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs"
   },
   {
     "description": "Helper step powder cell scalar supporting coupled suspended powder-snow cloud advection, entrainment from the dense avalanche front, buoyant expansion, turbulent spreading, and particle settling.",
@@ -87695,6 +88478,19 @@
       "contact-sounds"
     ],
     "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
+    "description": "Writes four strided complex radix-4 butterfly outputs into real and imaginary scratch slices on wasm32 without bounds-check panic stubs.",
+    "filePath": "crates/simbiguity-math/src/fft/f64_core_wasm.rs",
+    "name": "store4",
+    "tags": [
+      "ocean-fft",
+      "math"
+    ],
+    "untestabilityReason": {
+      "justification": "wasm32-only radix-4 f64 FFT butterfly store helper exercised by wasm determinism integration tests",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Helper store f32x4 to f64 supporting four-lane F32x4 SIMD and bit-identical scalar row evaluators for crate::Storm 2D output grids.",
@@ -88584,6 +89380,16 @@
     "testFile": "site/js/engines/bridge.test.js"
   },
   {
+    "description": "Reports whether the current JavaScript runtime supports dedicated Web Workers.",
+    "filePath": "site/js/engines/worker-client.js",
+    "name": "supportsWorker",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
     "description": "Wraps validated `surf_*` WebAssembly exports into the SurfScene factory and bridge API.",
     "filePath": "site/js/engines/surf.js",
     "name": "surfApi",
@@ -89029,25 +89835,25 @@
   },
   {
     "description": "Runs one delta-form ADI sweep (row then column) for a single species on a doubly periodic planar Gray-Scott domain.",
-    "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
+    "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
     "name": "sweep_plane_species",
     "tags": [
       "perf",
       "solvers",
       "morphogenesis"
     ],
-    "testFile": "crates/simbiguity-morphogenesis/src/stepper.rs"
+    "testFile": "crates/simbiguity-morphogenesis/src/tridiag.rs"
   },
   {
     "description": "Runs one delta-form ADI sweep (azimuthal cyclic then axial Neumann) for a single species on a surface of revolution.",
-    "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
+    "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
     "name": "sweep_revolution_species",
     "tags": [
       "perf",
       "solvers",
       "morphogenesis"
     ],
-    "testFile": "crates/simbiguity-morphogenesis/src/stepper.rs"
+    "testFile": "crates/simbiguity-morphogenesis/src/tridiag.rs"
   },
   {
     "description": "Computes the unit bisecting tangent along an open or closed sweep path.",
@@ -89622,6 +90428,17 @@
     "testFile": "site/demos/landscape/erosion.test.js"
   },
   {
+    "description": "Updates sidebar thread/fingerprint readouts, document dataset attributes, and window.__forestDebug inspection hooks.",
+    "filePath": "site/demos/forest/worker-playback.js",
+    "name": "syncForestThreadMeta",
+    "tags": [
+      "plants",
+      "forest",
+      "worker"
+    ],
+    "testFile": "site/demos/forest/worker-playback.test.js"
+  },
+  {
     "description": "Puts the hour on the sun demo's slider and its clock time in the time output.",
     "filePath": "site/demos/sun/controls.js",
     "name": "syncHour",
@@ -89756,6 +90573,16 @@
       "gaits-demo"
     ],
     "testFile": "site/demos/gaits/views.test.js"
+  },
+  {
+    "description": "Updates the paddock HUD, footfall timeline chart, readout callback, and document ready flag from a snapshot.",
+    "filePath": "site/demos/gaits/paddock-controller.js",
+    "name": "syncPaddockReadouts",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/paddock-controller.test.js"
   },
   {
     "description": "Writes the material library state and readouts into the page: hashes, caption, pressed view button, material picker and bulb button.",
@@ -89903,18 +90730,6 @@
     "filePath": "site/demos/surf/controller.js",
     "name": "syncSceneMeshes",
     "testFile": "site/demos/surf/controller.test.js"
-  },
-  {
-    "description": "Uploads any new or version-bumped 3D meshes and procedural textures from FirefliesScene into WebGL2Executor.",
-    "filePath": "site/demos/fireflies/demo.js",
-    "name": "syncSceneResources",
-    "scenarios": [
-      "fireflies-dusk-random-flickering-becoming-unison"
-    ],
-    "tags": [
-      "fireflies",
-      "demo"
-    ]
   },
   {
     "description": "Uploads any pending textures and rebuilt dynamic terrain meshes for `sim` into `entry.exec`.",
@@ -92644,6 +93459,47 @@
     "testFile": "crates/simbiguity-texture/src/image.rs"
   },
   {
+    "description": "Unpacks a map of packed TypedArray descriptors into live views plus owned recyclable buffer entries.",
+    "filePath": "site/js/engines/worker-protocol.js",
+    "name": "unpackBufferMap",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-protocol.test.js"
+  },
+  {
+    "description": "Unpacks a worker snapshot entry into the quakes demo snapshot shape with typed array fallbacks.",
+    "filePath": "site/js/engines/quakes-worker.js",
+    "name": "unpackQuakesSnap",
+    "tags": [
+      "quakes",
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Reconstructs a live TypedArray view over a transferred ArrayBuffer without copying.",
+    "filePath": "site/js/engines/worker-protocol.js",
+    "name": "unpackTypedArray",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-protocol.test.js"
+  },
+  {
+    "description": "Unpacks a serialized worker state snapshot into live TypedArray views, mesh/texture descriptors, and recyclable buffer entries.",
+    "filePath": "site/js/engines/worker-gpu-queue.js",
+    "name": "unpackWorkerState",
+    "tags": [
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
     "description": "Unpacks a pair of IEEE-754 half-floats from a u32 back into f32 values.",
     "filePath": "crates/simbiguity-render/src/bake/codec.rs",
     "name": "unpack_f16_pair",
@@ -92988,6 +93844,17 @@
       "demo"
     ],
     "testFile": "site/demos/tides/readouts.test.js"
+  },
+  {
+    "description": "Pushes wind, depth, fetch, hour, and weather-wind parameter patches to either a worker or main-thread ocean handle.",
+    "filePath": "site/demos/sea/controller.js",
+    "name": "updateOceanHandleParams",
+    "tags": [
+      "waves",
+      "sea",
+      "worker"
+    ],
+    "testFile": "site/demos/sea/controller.test.js"
   },
   {
     "description": "Writes formatted two-metronome readouts into the DOM.",
@@ -95046,6 +95913,21 @@
       "caves"
     ],
     "testFile": "crates/simbiguity-groundwater/tests/acceptance.rs"
+  },
+  {
+    "description": "Checks URL hash and query parameters for play=1 or play=true to auto-start forest century playback.",
+    "filePath": "site/demos/forest/demo.js",
+    "name": "wantAutoPlay",
+    "scenarios": [
+      "forest-clearing-to-birch-thicket",
+      "forest-beech-climax-succession"
+    ],
+    "tags": [
+      "plants",
+      "forest",
+      "demo",
+      "worker"
+    ]
   },
   {
     "description": "Pre-compiles heavy instanced & shadow shader programs across macrotasks.",
@@ -99537,6 +100419,50 @@
     "testFile": "crates/simbiguity-texture/src/cloth.rs"
   },
   {
+    "description": "Wraps a worker-mode fireflies bridge in the standard loadFireflies API surface.",
+    "filePath": "site/js/engines/fireflies.js",
+    "name": "workerFirefliesApi",
+    "tags": [
+      "fireflies",
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/integration/worker-offload.test.js"
+  },
+  {
+    "description": "Wraps a worker-mode locomotion bridge in the standard loadLocomotion API for paddock, diagrams, swimmer, and flyer RPCs.",
+    "filePath": "site/js/engines/locomotion-worker.js",
+    "name": "workerLocomotionApi",
+    "tags": [
+      "locomotion",
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Wraps a worker-mode plants bridge in the standard loadPlants API surface.",
+    "filePath": "site/js/engines/plants.js",
+    "name": "workerPlantsApi",
+    "tags": [
+      "plants",
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/integration/worker-offload.test.js"
+  },
+  {
+    "description": "Wraps a worker-mode waves bridge in the standard loadWaves API surface.",
+    "filePath": "site/js/engines/waves.js",
+    "name": "workerWavesApi",
+    "tags": [
+      "waves",
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/integration/worker-offload.test.js"
+  },
+  {
     "description": "Reads a named quoted field from the [workspace.package] table of the root Cargo.toml.",
     "filePath": "repo-rules/src/publish_manifest.rs",
     "name": "workspace_package_field",
@@ -99878,6 +100804,17 @@
       "wasm"
     ],
     "testFile": "site/js/engines/weather.test.js"
+  },
+  {
+    "description": "Wraps a worker-mode quakes bridge in the standard loadQuakes API with streaming state and GPU upload helpers.",
+    "filePath": "site/js/engines/quakes-worker.js",
+    "name": "wrapWorkerQuakesBridge",
+    "tags": [
+      "quakes",
+      "browser-api",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
     "description": "Folds an angle in degrees into the range minus 180 to 180.",

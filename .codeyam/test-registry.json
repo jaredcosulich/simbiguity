@@ -3680,7 +3680,7 @@
       "file": "crates/simbiguity-waves/src/cascades.rs",
       "format": "cargo",
       "key": "cascades::tests::cascades_partition_spectrum_and_grow_waves_with_wind",
-      "line": 138,
+      "line": 247,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
       "runner": "cargo"
     },
@@ -3689,7 +3689,7 @@
       "file": "crates/simbiguity-waves/src/cascades.rs",
       "format": "cargo",
       "key": "cascades::tests::default_test_build_enables_optimized_waves",
-      "line": 294,
+      "line": 398,
       "registeredAt": "2026-12-11T03:52:21.823553573+00:00",
       "runner": "cargo"
     },
@@ -3698,7 +3698,7 @@
       "file": "crates/simbiguity-waves/src/cascades.rs",
       "format": "cargo",
       "key": "cascades::tests::measure_step_cost_records_ordered_positive_ratios",
-      "line": 307,
+      "line": 411,
       "registeredAt": "2026-12-11T03:52:21.823553573+00:00",
       "runner": "cargo"
     },
@@ -3707,7 +3707,7 @@
       "file": "crates/simbiguity-waves/src/cascades.rs",
       "format": "cargo",
       "key": "cascades::tests::ocean_256_step_cost",
-      "line": 328,
+      "line": 438,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
       "runner": "cargo"
     },
@@ -3716,7 +3716,7 @@
       "file": "crates/simbiguity-waves/src/cascades.rs",
       "format": "cargo",
       "key": "cascades::tests::step_cost_budget_check_enforces_limit_when_enabled",
-      "line": 255,
+      "line": 359,
       "registeredAt": "2026-12-11T03:52:21.823553573+00:00",
       "runner": "cargo"
     },
@@ -3725,7 +3725,7 @@
       "file": "crates/simbiguity-waves/src/cascades.rs",
       "format": "cargo",
       "key": "cascades::tests::step_cost_budget_enforcement_gate",
-      "line": 244,
+      "line": 348,
       "registeredAt": "2026-12-11T03:52:21.823553573+00:00",
       "runner": "cargo"
     },
@@ -10056,11 +10056,29 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `FftPlanF32` 1D complex SoA forward/inverse transforms, 1D real packing (`rfft`/`irfft`), and 2D SoA / batched / real-packed inverse FFTs match the `f64` reference across odd and even power-of-two sizes, including `N = 1, 2, 4, 8, 16, 32, 64` and heap-scratch `N = 1024`.",
+      "file": "crates/simbiguity-math/src/fft/f32_plan.rs",
+      "format": "cargo",
+      "key": "fft::f32_plan::tests::fft_f32_matches_f64_reference_across_sizes_and_modes",
+      "line": 186,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `FftPlanF32` rejects non-power-of-two lengths and mismatched input/output/scratch slice lengths with typed `FftError` values.",
+      "file": "crates/simbiguity-math/src/fft/f32_plan.rs",
+      "format": "cargo",
+      "key": "fft::f32_plan::tests::fft_f32_rejects_invalid_dimensions",
+      "line": 381,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Complex arithmetic helpers satisfy algebraic identities.",
       "file": "crates/simbiguity-math/src/fft.rs",
       "format": "cargo",
       "key": "fft::tests::complex_arithmetic_identities",
-      "line": 630,
+      "line": 661,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
       "runner": "cargo"
     },
@@ -10069,8 +10087,26 @@
       "file": "crates/simbiguity-math/src/fft.rs",
       "format": "cargo",
       "key": "fft::tests::fft2d_and_plan_unnormalized_roundtrip",
-      "line": 547,
+      "line": 578,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Exercises heap-scratch fallback paths (`N > STACK_SCRATCH_MAX`) for AoS, SoA, and real-packed `f64` transforms plus dimension error checks.",
+      "file": "crates/simbiguity-math/src/fft.rs",
+      "format": "cargo",
+      "key": "fft::tests::fft_f64_handles_heap_scratch_and_soa_dimension_errors",
+      "line": 850,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required plan acceptance test: radix-4 SIMD SoA/AoS 1D, real-packed 1D, 2D complex SoA, and 2D real-packed `f64` transforms match the direct textbook DFT within `<= 1e-12` across odd and even power-of-two sizes.",
+      "file": "crates/simbiguity-math/src/fft.rs",
+      "format": "cargo",
+      "key": "fft::tests::fft_matches_reference_dft",
+      "line": 696,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "cargo"
     },
     {
@@ -10078,7 +10114,7 @@
       "file": "crates/simbiguity-math/src/fft.rs",
       "format": "cargo",
       "key": "fft::tests::fft_of_single_sine_is_one_bin",
-      "line": 504,
+      "line": 535,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
       "runner": "cargo"
     },
@@ -10087,7 +10123,7 @@
       "file": "crates/simbiguity-math/src/fft.rs",
       "format": "cargo",
       "key": "fft::tests::fft_rejects_invalid_dimensions",
-      "line": 596,
+      "line": 627,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
       "runner": "cargo"
     },
@@ -10096,7 +10132,7 @@
       "file": "crates/simbiguity-math/src/fft.rs",
       "format": "cargo",
       "key": "fft::tests::fft_roundtrip_identity",
-      "line": 478,
+      "line": 509,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
       "runner": "cargo"
     },
@@ -23143,11 +23179,20 @@
       "runner": "cargo"
     },
     {
+      "description": "Uniform-`dt` phasor recurrence matches direct `sin_cos` evaluation across multiple renormalisation intervals (140 steps), and `choppiness == 0.0` takes the single-FFT shortcut with zero horizontal displacement.",
+      "file": "crates/simbiguity-waves/src/ocean.rs",
+      "format": "cargo",
+      "key": "ocean::tests::ocean_phasor_recurrence_and_zero_chop_shortcut_match_reference",
+      "line": 448,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Same seed and time always produce bit-identical displacement, normals and foam, and `Simulation` + `Snapshot` restore exact state.",
       "file": "crates/simbiguity-waves/src/ocean.rs",
       "format": "cargo",
       "key": "ocean::tests::ocean_simulation_and_snapshot_roundtrip",
-      "line": 472,
+      "line": 419,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
       "runner": "cargo"
     },
@@ -23165,7 +23210,7 @@
       "file": "crates/simbiguity-waves/src/ocean.rs",
       "format": "cargo",
       "key": "ocean::tests::pierson_moskowitz_significant_height_10ms",
-      "line": 444,
+      "line": 391,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
       "runner": "cargo"
     },
@@ -23192,8 +23237,17 @@
       "file": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs",
       "format": "cargo",
       "key": "ocean_buoy::tests::floating_buoy_heaves_and_tilts_on_swell",
-      "line": 180,
+      "line": 203,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `OceanF32` matches the `f64` reference `Ocean` in elevation, horizontal chop, normals, foam, and orbital velocity across uniform phasor steps and zero-choppiness mode.",
+      "file": "crates/simbiguity-waves/src/ocean_f32.rs",
+      "format": "cargo",
+      "key": "ocean_f32::tests::ocean_f32_matches_f64_reference_and_zero_chop_shortcut",
+      "line": 355,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "cargo"
     },
     {
@@ -23201,7 +23255,7 @@
       "file": "crates/simbiguity-waves/src/ocean_grid.rs",
       "format": "cargo",
       "key": "ocean_grid::tests::bilerp_wraps_periodically_for_negative_and_shifted_coords",
-      "line": 192,
+      "line": 128,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
       "runner": "cargo"
     },
@@ -23215,12 +23269,12 @@
       "runner": "cargo"
     },
     {
-      "description": "Verifies strongly converging horizontal displacement lowers the Jacobian below `foam_threshold` and emits breaking whitecap foam.",
+      "description": "Verifies `invert_chop` and `invert_chop_f32` are no-ops at zero choppiness and invert constant horizontal offsets cleanly.",
       "file": "crates/simbiguity-waves/src/ocean_grid.rs",
       "format": "cargo",
-      "key": "ocean_grid::tests::folded_horizontal_displacement_triggers_jacobian_foam",
-      "line": 171,
-      "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
+      "key": "ocean_grid::tests::invert_chop_handles_zero_and_constant_horizontal_shift",
+      "line": 144,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "cargo"
     },
     {
@@ -23242,11 +23296,38 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `compute_normals_and_foam_soa_f32` matches `f64` SIMD SoA normals and foam across interior SIMD quads and wrapped boundaries.",
+      "file": "crates/simbiguity-waves/src/ocean_normals_f32.rs",
+      "format": "cargo",
+      "key": "ocean_normals_f32::tests::soa_f32_normals_and_foam_match_f64_reference",
+      "line": 316,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies a flat zero-displacement SoA `f64` grid yields upward unit normals and zero Jacobian whitecap foam everywhere.",
+      "file": "crates/simbiguity-waves/src/ocean_normals_f64.rs",
+      "format": "cargo",
+      "key": "ocean_normals_f64::tests::flat_soa_f64_grid_has_vertical_normals_and_zero_foam",
+      "line": 308,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies strongly converging horizontal displacement lowers the Jacobian below `foam_threshold` and emits breaking whitecap foam in `f64` SIMD SoA.",
+      "file": "crates/simbiguity-waves/src/ocean_normals_f64.rs",
+      "format": "cargo",
+      "key": "ocean_normals_f64::tests::folded_soa_f64_displacement_triggers_jacobian_foam",
+      "line": 334,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies signed, unit and tangent-normal byte encoders map endpoints and zero accurately without overflowing `u8`.",
       "file": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
       "format": "cargo",
       "key": "ocean_pack::tests::byte_encoders_map_extremes_and_midpoint",
-      "line": 299,
+      "line": 324,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
       "runner": "cargo"
     },
@@ -23260,12 +23341,39 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `PhasorStateF32` keeps unit-circle accuracy across multiple `f32` renormalisation intervals (128 steps) and reseeds cleanly on irregular `dt` or `t = 0`.",
+      "file": "crates/simbiguity-waves/src/ocean_phasor_f32.rs",
+      "format": "cargo",
+      "key": "ocean_phasor_f32::tests::phasor_f32_recurrence_renormalizes_and_tracks_exact_trig",
+      "line": 357,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `PhasorStateF64` tracks exact `sin_cos(ωt)` across multiple renormalisation intervals (200 steps) while keeping unit magnitude, resetting cleanly at `t = 0` and falling back accurately on irregular `dt`.",
+      "file": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
+      "format": "cargo",
+      "key": "ocean_phasor_f64::tests::phasor_f64_recurrence_renormalizes_and_tracks_exact_trig",
+      "line": 325,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies OceanWorld parameter updates, camera and weather toggles, texture buffer dimensions, command encoding, and buoy and wave readouts directly.",
       "file": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "format": "cargo",
       "key": "ocean_scene::tests::ocean_world_methods_and_textures",
-      "line": 429,
+      "line": 432,
       "registeredAt": "2026-12-09T14:41:24.280059535+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `is_same_dt`, `orbital_horizontal_velocity`, `cascade_band_params`, and dominant peak wave metrics behave cleanly.",
+      "file": "crates/simbiguity-waves/src/ocean_spectrum.rs",
+      "format": "cargo",
+      "key": "ocean_spectrum::tests::shared_ocean_spectrum_helpers_preserve_invariants",
+      "line": 199,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "cargo"
     },
     {
@@ -33024,7 +33132,7 @@
       "file": "crates/simbiguity-life/src/spatial.rs",
       "format": "cargo",
       "key": "spatial::tests::try_step_scalar_matches_try_step_bit_for_bit",
-      "line": 411,
+      "line": 475,
       "registeredAt": "2026-12-17T20:02:19.714435454+00:00",
       "runner": "cargo"
     },
@@ -34030,7 +34138,7 @@
       "file": "crates/simbiguity-waves-wasm/src/status.rs",
       "format": "cargo",
       "key": "status::tests::fail_records_the_message_for_the_page",
-      "line": 64,
+      "line": 65,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -34136,7 +34244,7 @@
       "file": "crates/simbiguity-waves-wasm/src/status.rs",
       "format": "cargo",
       "key": "status::tests::waves_bridge_reports_abi_version_1",
-      "line": 81,
+      "line": 82,
       "registeredAt": "2026-12-06T22:58:45.824872295+00:00",
       "runner": "cargo"
     },
@@ -34303,7 +34411,7 @@
       "file": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
       "format": "cargo",
       "key": "stepper_scalar::tests::model_react_x2_matches_scalar_bit_for_bit",
-      "line": 193,
+      "line": 234,
       "registeredAt": "2026-12-17T20:02:19.714435454+00:00",
       "runner": "cargo"
     },
@@ -34312,7 +34420,7 @@
       "file": "crates/simbiguity-morphogenesis/src/stepper_scalar.rs",
       "format": "cargo",
       "key": "stepper_scalar::tests::pattern_step_dt_scalar_matches_simd_bit_for_bit",
-      "line": 258,
+      "line": 299,
       "registeredAt": "2026-12-17T20:02:19.714435454+00:00",
       "runner": "cargo"
     },
@@ -35926,6 +36034,15 @@
       "runner": "node"
     },
     {
+      "description": "Steps animation frames and re-triggers quakes when timeS reaches windowS.",
+      "file": "site/demos/quakes/worker-live.test.js",
+      "format": "junit-xml",
+      "key": "test › advances worker animation frames and retriggers past windowS",
+      "line": 53,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The first upload makes a new half-float RGBA texture of the atlas's size from 32-bit floats, filtered bilinearly so the shader can blend between neighbouring probe texels, and returns it.",
       "file": "site/js/gl-setup.test.js",
       "format": "junit-xml",
@@ -36520,6 +36637,15 @@
       "runner": "node"
     },
     {
+      "description": "Blends op-30 pos/scale/shortest-path quat/tint and op-9 offsets using reusable scratch without mutating inputs.",
+      "file": "site/js/engines/worker-protocol.test.js",
+      "format": "junit-xml",
+      "key": "test › blends op 30 transforms and op 9 offsets with shortest-path quaternions",
+      "line": 134,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Renders error message on rejected promise",
       "file": "site/boot.test.js",
       "format": "junit-xml",
@@ -36736,7 +36862,7 @@
       "runner": "node"
     },
     {
-      "description": "Verifies capture-demo builds demo capture URLs with the embed query parameter and normalized hash fragments.",
+      "description": "Verifies buildDemoCaptureUrl formats embed demo URLs with optional leading hash normalization.",
       "file": "site/integration/realism-capture.test.js",
       "format": "junit-xml",
       "key": "test › builds demo capture URLs with embed query and normalized hash",
@@ -38065,6 +38191,15 @@
       "key": "test › computes padded bounds with default floor and wide downwind expansion",
       "line": 39,
       "registeredAt": "2026-12-14T19:57:14.173913171+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Measures canvas entry dimensions cleanly and falls back to default size when missing.",
+      "file": "site/demos/gaits/paddock-worker.test.js",
+      "format": "junit-xml",
+      "key": "test › computes paddock entry dimensions and defaults when entry is null",
+      "line": 18,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
     {
@@ -41227,12 +41362,21 @@
       "runner": "node"
     },
     {
-      "description": "Verifies production pathtrace WGSL enforces alpha-tested foliage cutout thresholds consistently with the reference.",
+      "description": "Verifies pathtrace.wgsl enforces Material.v7.y alpha_cutoff against Triangle.flags barycentric alpha masks in Dawn WebGPU.",
       "file": "site/integration/webgpu-photo-parity.test.js",
       "format": "junit-xml",
       "key": "test › enforces alpha-tested foliage cutoff in production pathtrace WGSL",
       "line": 291,
       "registeredAt": "2026-12-17T17:41:47Z",
+      "runner": "node"
+    },
+    {
+      "description": "Steps autonomously under frameAck backpressure, handles coalesced input encodes, and stops cleanly.",
+      "file": "site/js/engines/worker-runtime.test.js",
+      "format": "junit-xml",
+      "key": "test › enforces frameAck backpressure and coalesces input encodes in createWorkerLoopController",
+      "line": 197,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
     {
@@ -41569,7 +41713,7 @@
       "runner": "node"
     },
     {
-      "description": "Verifies webgpu-photo-reference exports full-resolution width, height, and sample-count constants meeting target floors.",
+      "description": "Verifies WebGPU reference constants enforce at least 1280x720 resolution and 1024 samples per pixel.",
       "file": "site/js/webgpu-photo-reference.test.js",
       "format": "junit-xml",
       "key": "test › exports full-resolution reference constants meeting target floors",
@@ -42514,6 +42658,15 @@
       "runner": "node"
     },
     {
+      "description": "Acceptance target: Forest demo runs off the main thread in headless Chromium with main-thread rAF frame p99 <= 16.7 ms while stepping years and matches main-thread fingerprint bit-for-bit.",
+      "file": "site/integration/worker-offload.test.js",
+      "format": "junit-xml",
+      "key": "test › forest_main_thread_frame_p99",
+      "line": 230,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Reset empties every bucket.",
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
@@ -42817,6 +42970,15 @@
       "key": "test › formats beach walk height field and volume conservation readouts",
       "line": 46,
       "registeredAt": "2026-12-09T13:45:24.736718394+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Formats 64-bit BigInt, numeric, and nullish fingerprints cleanly.",
+      "file": "site/demos/forest/worker-playback.test.js",
+      "format": "junit-xml",
+      "key": "test › formats bigint numeric and missing fingerprints to hex",
+      "line": 16,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
     {
@@ -44773,6 +44935,15 @@
       "runner": "node"
     },
     {
+      "description": "Hashes texture bytes deterministically and formats 64-bit BigInt and numeric fingerprints.",
+      "file": "site/js/engines/worker-runtime.test.js",
+      "format": "junit-xml",
+      "key": "test › hashes texture bytes and formats fingerprints in hex",
+      "line": 54,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
       "description": "When photo mode is inactive all overlay markers stay hidden regardless of split value.",
       "file": "site/demos/materials/photo-controller.test.js",
       "format": "junit-xml",
@@ -45295,6 +45466,15 @@
       "runner": "node"
     },
     {
+      "description": "Runs initial scene creation and pre-stepping across all five scenes in worker mode.",
+      "file": "site/demos/quakes/worker-live.test.js",
+      "format": "junit-xml",
+      "key": "test › initializes and presteps all five quakes scenes asynchronously",
+      "line": 40,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies that controller initializes base hills without loading the terrain WASM bridge.",
       "file": "site/demos/landscape/controller.test.js",
       "format": "junit-xml",
@@ -45328,6 +45508,24 @@
       "key": "test › initializes without errors",
       "line": 17,
       "registeredAt": "2026-12-03T14:14:12.389480363+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Initializes worker ocean, uploads static meshes to primary and CPU executors, and wires state updates.",
+      "file": "site/demos/sea/worker-loop.test.js",
+      "format": "junit-xml",
+      "key": "test › initializes worker ocean uploads meshes and subscribes to state updates",
+      "line": 12,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Initializes worker stand, submits paced frames, coalesces overlapping draws, and detaches listeners.",
+      "file": "site/demos/forest/worker-playback.test.js",
+      "format": "junit-xml",
+      "key": "test › initializes worker stand submits paced frames and detaches listeners",
+      "line": 60,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
     {
@@ -45418,6 +45616,15 @@
       "key": "test › interpolates center values and skips NaN neighbors",
       "line": 82,
       "registeredAt": "2026-12-10T22:31:57.032450678+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Linearly interpolates finite numeric object keys and ignores non-numeric fields.",
+      "file": "site/js/engines/worker-protocol.test.js",
+      "format": "junit-xml",
+      "key": "test › interpolates finite numeric fields and preserves non-numeric properties",
+      "line": 176,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
     {
@@ -47023,6 +47230,15 @@
       "runner": "node"
     },
     {
+      "description": "Maps every supported TypedArray view to its protocol tag and rejects unsupported inputs.",
+      "file": "site/js/engines/worker-protocol.test.js",
+      "format": "junit-xml",
+      "key": "test › maps supported typed arrays to dtype tags and rejects invalid views",
+      "line": 44,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Maps warm 0 C left, cold -30 C right, and clamps out-of-range coordinates.",
       "file": "site/demos/winter/nakaya-diagram.test.js",
       "format": "junit-xml",
@@ -47860,7 +48076,7 @@
       "runner": "node"
     },
     {
-      "description": "Verifies GPU accumulation float4 buffers normalize cleanly into linear RGB pixel arrays.",
+      "description": "Verifies accumToLinearRgb normalises accumulated RGBA float sums by sample count and guards zero weight.",
       "file": "site/js/webgpu-photo-reference.test.js",
       "format": "junit-xml",
       "key": "test › normalises GPU accum float4 buffer into linear RGB pixels",
@@ -47990,7 +48206,7 @@
       "file": "site/integration/waves-wasm.test.js",
       "format": "junit-xml",
       "key": "test › ocean_deterministic matches native Rust bit-for-bit in WASM",
-      "line": 10,
+      "line": 48,
       "registeredAt": "2026-12-09T14:33:54.213225639+00:00",
       "runner": "node"
     },
@@ -48337,6 +48553,24 @@
       "runner": "node"
     },
     {
+      "description": "Packs meshes and tracks dirty vs unchanged textures across repeated frames via createAssetPacker.",
+      "file": "site/js/engines/worker-runtime.test.js",
+      "format": "junit-xml",
+      "key": "test › packs meshes and only transfers changed textures across frames",
+      "line": 65,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Packs views into power-of-two ArrayBuffers, recycles them in ping-pong fashion, and drops undersized buffers.",
+      "file": "site/js/engines/worker-protocol.test.js",
+      "format": "junit-xml",
+      "key": "test › packs recycles and grows buffers per channel while tracking stats",
+      "line": 93,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Packs wildfire terrain, wind direction unit vectors, eccentricity, and arrival times into RGBA32F buffers.",
       "file": "site/demos/wildfire/gpu-compute.test.js",
       "format": "junit-xml",
@@ -48679,7 +48913,7 @@
       "runner": "node"
     },
     {
-      "description": "Verifies capture-demo CLI argument parsing applies full-resolution defaults and explicit overrides.",
+      "description": "Verifies parseCaptureCliArgs parses defaults and explicit capture/reference flags and rejects unknown flags.",
       "file": "site/integration/realism-capture.test.js",
       "format": "junit-xml",
       "key": "test › parses capture and reference CLI arguments with full-res defaults",
@@ -49885,6 +50119,15 @@
       "runner": "node"
     },
     {
+      "description": "Forwards createWorkerPaddockScene and workerLocomotionApi RPCs through a fake client.",
+      "file": "site/js/engines/worker-adapters.test.js",
+      "format": "junit-xml",
+      "key": "test › proxies createWorkerPaddockScene and workerLocomotionApi commands",
+      "line": 155,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
       "description": "",
       "file": "site/js/simbiguity-render.test.js",
       "format": "junit-xml",
@@ -49899,6 +50142,15 @@
       "key": "test › publishes pacer on target object and ignores missing target",
       "line": 205,
       "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "node"
+    },
+    {
+      "description": "Publishes worker and main-thread DOM dataset metadata and debug handle.",
+      "file": "site/demos/forest/worker-playback.test.js",
+      "format": "junit-xml",
+      "key": "test › publishes simThread and fingerprint metadata to document and window",
+      "line": 23,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
     {
@@ -49971,6 +50223,15 @@
       "key": "test › quarters at twice the distance",
       "line": 63,
       "registeredAt": "2026-12-06T13:50:29Z",
+      "runner": "node"
+    },
+    {
+      "description": "Queues meshes/textures, recycles superseded textures before upload, and uploads on flush.",
+      "file": "site/js/engines/worker-runtime.test.js",
+      "format": "junit-xml",
+      "key": "test › queues gpu assets recycles superseded textures and flushes into executor",
+      "line": 113,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
     {
@@ -50082,7 +50343,7 @@
       "runner": "node"
     },
     {
-      "description": "Verifies readDemoFramesInPage reads pre-tonemap HDR frames and consecutive still RGBA frames from the page.",
+      "description": "Verifies readDemoFramesInPage waits for readiness and reads HDR floats plus consecutive still RGBA frames.",
       "file": "site/integration/realism-capture.test.js",
       "format": "junit-xml",
       "key": "test › reads HDR and consecutive still frames via readDemoFramesInPage",
@@ -50595,7 +50856,7 @@
       "runner": "node"
     },
     {
-      "description": "Verifies WebGL2 readback returns both the pre-tonemap HDR float target and top-down tone-mapped canvas RGBA pixels.",
+      "description": "Verifies readPreTonemapHdr and readCanvasRgba flip GL rows top-down, track the composite input target, and restore FBO state.",
       "file": "site/js/webgl2-readback.test.js",
       "format": "junit-xml",
       "key": "test › reads pre-tonemap HDR float target and tone-mapped canvas RGBA top-down",
@@ -50757,6 +51018,15 @@
       "runner": "node"
     },
     {
+      "description": "Rebuilds a worker paddock, routes playing vs paused soft changes, steps, and starts live loop.",
+      "file": "site/demos/gaits/paddock-worker.test.js",
+      "format": "junit-xml",
+      "key": "test › rebuilds routes soft changes steps and starts worker paddock loop",
+      "line": 26,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Manages scene rebuild, hash switching, pause toggling, and timer disposal.",
       "file": "site/demos/evolution/controller.test.js",
       "format": "junit-xml",
@@ -50844,6 +51114,15 @@
       "key": "test › records the right number of samples and copies them out",
       "line": 75,
       "registeredAt": "2026-12-06T16:31:13.068908480+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies browser-bench probe init script records positive worker step/encode samples and ignores invalid values.",
+      "file": "site/js/engines/worker-runtime.test.js",
+      "format": "junit-xml",
+      "key": "test › records worker step and encode samples in browser-bench probe",
+      "line": 317,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
     {
@@ -51927,7 +52206,7 @@
       "runner": "node"
     },
     {
-      "description": "Verifies the realism status section renders extended detail, temporal stability, and CG plausibility columns when data is present.",
+      "description": "Verifies extended detail-energy, temporal-stability, and CG plausibility fields render extra board columns and open forest comparison by default.",
       "file": "site/status/realism-section.test.js",
       "format": "junit-xml",
       "key": "test › renders extended detail stability and CG plausibility columns when present",
@@ -52665,7 +52944,7 @@
       "runner": "node"
     },
     {
-      "description": "Verifies capture-demo resolves MIME types for HTML, JS, WASM, WGSL, and falls back cleanly for unknown extensions.",
+      "description": "Verifies contentTypeForPath maps web asset extensions and falls back to octet-stream.",
       "file": "site/integration/realism-capture.test.js",
       "format": "junit-xml",
       "key": "test › resolves MIME types for HTML JS WASM WGSL and unknown extensions",
@@ -52809,6 +53088,15 @@
       "runner": "node"
     },
     {
+      "description": "Respects explicit boolean options, query/hash overrides, and runtime Worker availability.",
+      "file": "site/js/engines/worker-runtime.test.js",
+      "format": "junit-xml",
+      "key": "test › respects explicit options and query or hash worker overrides",
+      "line": 167,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Computes a symmetric half-integer ceiling respecting minimum floor and margin.",
       "file": "site/demos/signals/charts.test.js",
       "format": "junit-xml",
@@ -52842,6 +53130,15 @@
       "key": "test › rethrows other errors",
       "line": 20,
       "registeredAt": "2026-12-06T17:21:02.755889476+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Maintains a 2-slot ring, interpolates between states at display rate, and recycles evicted buffers.",
+      "file": "site/js/engines/worker-protocol.test.js",
+      "format": "junit-xml",
+      "key": "test › retires old states with recycle callbacks and interpolates display samples",
+      "line": 191,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
     {
@@ -53844,7 +54141,7 @@
       "runner": "node"
     },
     {
-      "description": "Verifies SBF3 linear float image encoding/decoding round-trips faithfully and rejects truncated or corrupt buffers.",
+      "description": "Verifies encodeFloatImage and decodeFloatImage round-trip SBF3 headers and linear HDR values and reject bad inputs.",
       "file": "site/js/webgpu-photo-reference.test.js",
       "format": "junit-xml",
       "key": "test › round-trips SBF3 float images and rejects truncated or corrupt buffers",
@@ -54411,6 +54708,15 @@
       "runner": "node"
     },
     {
+      "description": "Routes 3D terrain picks for triangulate stations/epicentres, OFC grid cells, and town/waves.",
+      "file": "site/demos/quakes/worker-live.test.js",
+      "format": "junit-xml",
+      "key": "test › routes terrain picks across triangulate ofc town and unknown scenes",
+      "line": 63,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Routes view-specific rate and noise parameters for aliasing, epochs, and sync views.",
       "file": "site/demos/signals/state.test.js",
       "format": "junit-xml",
@@ -54555,7 +54861,52 @@
       "runner": "node"
     },
     {
-      "description": "Verifies fixed-seed WebGPU reference mode produces both linear float HDR and RGBA8 outputs.",
+      "description": "Exercises createFirefliesAdapter create, torchPulse, input controls, loopStep, and dispose.",
+      "file": "site/js/engines/worker-adapters.test.js",
+      "format": "junit-xml",
+      "key": "test › runs createFirefliesAdapter commands inputs loopStep and dispose",
+      "line": 61,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Exercises createForestAdapter commands, input orbit/zoom, loopStep completion, unknown cmd errors, and dispose.",
+      "file": "site/js/engines/worker-adapters.test.js",
+      "format": "junit-xml",
+      "key": "test › runs createForestAdapter commands inputs loopStep and dispose",
+      "line": 25,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Exercises createGaitsAdapter paddock lifecycle, diagram RPC, slowmo loopStep, and dispose.",
+      "file": "site/js/engines/worker-adapters.test.js",
+      "format": "junit-xml",
+      "key": "test › runs createGaitsAdapter commands inputs loopStep and dispose",
+      "line": 78,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Exercises createQuakesAdapter commands, camera input, loopStep, and unknown cmd errors.",
+      "file": "site/js/engines/worker-adapters.test.js",
+      "format": "junit-xml",
+      "key": "test › runs createQuakesAdapter commands inputs loopStep and dispose",
+      "line": 46,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Exercises createSeaAdapter create, setParams, heightAt, camera input, loopStep, and dispose.",
+      "file": "site/js/engines/worker-adapters.test.js",
+      "format": "junit-xml",
+      "key": "test › runs createSeaAdapter commands inputs loopStep and dispose",
+      "line": 94,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies WebGpuPhotoExecutor.renderReference drives fixed-seed passes and returns both float HDR and RGBA8 frames.",
       "file": "site/js/webgpu-photo-reference.test.js",
       "format": "junit-xml",
       "key": "test › runs fixed-seed reference mode and returns linear float HDR and RGBA8 outputs",
@@ -54570,6 +54921,15 @@
       "key": "test › runs horse human dog and diagram evaluations through compiled wasm",
       "line": 20,
       "registeredAt": "2026-12-14T17:20:25.486247459+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Runs startSeaWorkerLoop, draws interpolated command buffers, and avoids duplicate redraws on identical samples.",
+      "file": "site/demos/sea/worker-loop.test.js",
+      "format": "junit-xml",
+      "key": "test › runs interpolated display loop and skips redundant samples",
+      "line": 59,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
     {
@@ -54615,6 +54975,15 @@
       "key": "test › runs overfitting masked restoration rvq and scaling law deterministically",
       "line": 36,
       "registeredAt": "2026-12-11T01:09:50.680356731+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Drives raw adapter, SimWorkerClient, createWorkerBridge, and loadBridge worker mode across a real MessageChannel.",
+      "file": "site/js/engines/worker-runtime.test.js",
+      "format": "junit-xml",
+      "key": "test › runs raw adapter and loadBridge worker mode across MessageChannel with buffer recycling",
+      "line": 247,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
     {
@@ -54879,6 +55248,15 @@
       "runner": "node"
     },
     {
+      "description": "Drives worker interpolated loop, renders frames, updates HUD snap, and stops cleanly.",
+      "file": "site/demos/quakes/worker-live.test.js",
+      "format": "junit-xml",
+      "key": "test › schedules worker live loop renders frames and stops cleanly",
+      "line": 82,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › searches descriptions case-insensitively",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
@@ -55122,7 +55500,7 @@
       "runner": "node"
     },
     {
-      "description": "Verifies capture-demo static HTTP server serves files over localhost and returns 404 for missing routes.",
+      "description": "Verifies startSiteServer serves files inside siteDir over localhost and returns 404 for missing routes.",
       "file": "site/integration/realism-capture.test.js",
       "format": "junit-xml",
       "key": "test › serves static files over localhost and returns 404 for missing routes",
@@ -56886,6 +57264,15 @@
       "runner": "node"
     },
     {
+      "description": "Syncs main-thread and worker GPU assets, executes paced frames, and drives worker live loop.",
+      "file": "site/demos/fireflies/playback.test.js",
+      "format": "junit-xml",
+      "key": "test › syncs assets executes paced frames and runs worker and main loops",
+      "line": 12,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Syncs baked indirect buttons, lamp-only pressed state, dimmer percentage, carry label and indirect readout.",
       "file": "site/demos/flagship-room/controls.test.js",
       "format": "junit-xml",
@@ -57984,12 +58371,39 @@
       "runner": "node"
     },
     {
+      "description": "Unpacks buffer maps into views and owned transferable entries and deduplicates transfer lists.",
+      "file": "site/js/engines/worker-protocol.test.js",
+      "format": "junit-xml",
+      "key": "test › unpacks buffer maps and deduplicates transferable ArrayBuffers",
+      "line": 69,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Unpacks valid descriptors, handles null/empty descriptors, and rejects unknown dtypes.",
+      "file": "site/js/engines/worker-protocol.test.js",
+      "format": "junit-xml",
+      "key": "test › unpacks descriptors without copying and handles empty and invalid dtypes",
+      "line": 55,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Unpacks interleaved 8-column history floats into named time-series arrays.",
       "file": "site/demos/epidemics/chart-view.test.js",
       "format": "junit-xml",
       "key": "test › unpacks interleaved history buffer into named series",
       "line": 49,
       "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Unpacks quakes entries safely and forwards wrapWorkerQuakesBridge commands through a fake client.",
+      "file": "site/js/engines/worker-adapters.test.js",
+      "format": "junit-xml",
+      "key": "test › unpacks quakes snapshots and proxies wrapWorkerQuakesBridge commands",
+      "line": 113,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
     {
@@ -58614,7 +59028,7 @@
       "runner": "node"
     },
     {
-      "description": "Verifies captureDemoGpuFrame, renderWebGpuReference, and executeWebGpuReferenceInPage input validation and execution paths.",
+      "description": "Verifies captureDemoGpuFrame, renderWebGpuReference, and executeWebGpuReferenceInPage validate inputs cleanly.",
       "file": "site/integration/realism-capture.test.js",
       "format": "junit-xml",
       "key": "test › validates captureDemoGpuFrame renderWebGpuReference and executeWebGpuReferenceInPage",
@@ -58980,6 +59394,15 @@
       "key": "test › wires uv and tangent attributes when given a surface",
       "line": 104,
       "registeredAt": "2026-12-06T14:32:41.484507717+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Acceptance invariant: worker and main-thread WASM execution produce 0 bit differences after identical inputs across all 5 demos.",
+      "file": "site/integration/worker-offload.test.js",
+      "format": "junit-xml",
+      "key": "test › worker_and_main_thread_states_match",
+      "line": 67,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "node"
     },
     {
@@ -67727,6 +68150,15 @@
       "key": "warm_jar_cold_lid_condenses_and_conserves_mass",
       "line": 205,
       "registeredAt": "2026-12-14T17:10:21.506389772+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that warmed-up `step` calls on `Ocean`, `OceanF32`, `OceanCascades`, and `OceanCascadesF32` perform zero heap allocations across uniform phasor recurrence steps, renormalisation boundaries, and irregular `dt` reseeds.",
+      "file": "crates/simbiguity-waves/tests/alloc_free.rs",
+      "format": "cargo",
+      "key": "warm_ocean_step_allocates_nothing",
+      "line": 14,
+      "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
       "runner": "cargo"
     },
     {

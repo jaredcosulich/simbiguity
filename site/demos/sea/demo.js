@@ -1,5 +1,5 @@
 import { boot } from "../../js/boot.js";
-import { pickExecutor } from "../../js/engines/bridge.js";
+import { pickExecutor, preferWorker } from "../../js/engines/bridge.js";
 import { loadWaves } from "../../js/engines/waves.js";
 import { acquireGpuSimContext } from "../../js/gpu-sim.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
@@ -16,9 +16,13 @@ async function main() {
   const unsupported = document.getElementById("unsupported");
 
   const initialState = stateFromHash(location.hash);
-  const { waves } = await loadWaves(
+  const { waves, isWorker } = await loadWaves(
     new URL("../../pkg/simbiguity_waves_wasm.wasm", import.meta.url),
+    { worker: preferWorker() },
   );
+  if (document.body?.dataset) {
+    document.body.dataset.simThread = isWorker ? "worker" : "main";
+  }
   const exec = await pickExecutor(
     canvas,
     initialState.noFloat ? { floatTargets: false } : {},

@@ -1,10 +1,12 @@
 // controller.js — Ocean simulation lifecycle, orbit camera and animation loop
 // for the open sea and lakes demo.
 
+import { FramePacer, publishPacerProbe } from "../../js/frame-pacer.js";
 import { syncControls } from "./controls.js";
 import { createSeaGpuBridge, renderCpuCompareFrame, updateSeaSimBadge } from "./gpu-compute.js";
 import { readoutText, writeReadouts } from "./readouts.js";
 import { PRESETS, stateFromHash } from "./state.js";
+import { initWorkerOceanState, startSeaWorkerLoop } from "./worker-loop.js";
 
 const SETTLE_STEP = 0.25;
 const DEG_TO_RAD = Math.PI / 180;
@@ -65,6 +67,59 @@ function needsGpuOceanRebuild(rebuildPreset, prevRes, prevSim, state, patch) {
   );
 }
 
+/** Pushes updated wave/weather parameters to either a worker or main-thread ocean. */
+async function updateOceanHandleParams(ocean, state, measureCanvas, syncCamera) {
+  ocean.setWeatherWind(state.weatherWind);
+  const params = { windSpeed: state.wind, depth: state.depth, fetch: state.fetch, hour: state.hour };
+  if (ocean.isWorker) {
+    const [width, height] = measureCanvas();
+    await ocean.setParams({ ...params, width, height });
+  } else {
+    ocean.setParams(params);
+    syncCamera();
+  }
+}
+
+/** Measures canvas, executes the ocean frame (GPU or CPU fallback), and updates readouts. */
+function drawOceanView({
+  doc, canvas, exec, ocean, state, simTime, lastCpuStepMs,
+  gpuBridge, drawFrame, measureCanvas, unsupported, overrideWords, scheduleCompare,
+}) {
+  const [w, h] = measureCanvas();
+  if (canvas.width !== w) canvas.width = w;
+  if (canvas.height !== h) canvas.height = h;
+  const words = overrideWords ?? ocean.encode(w, h);
+  if (!words || words.length === 0) return;
+  gpuBridge.stepOrFallback(state, ocean, words, simTime);
+  drawFrame(exec, words, unsupported);
+  scheduleCompare([w, h]);
+  writeReadouts(doc, readoutText(ocean));
+  updateSeaSimBadge(doc, gpuBridge.badgeState(state, lastCpuStepMs));
+}
+
+/** Runs initial ocean settle, GPU cascade setup, CPU comparison, and starts live playback. */
+async function runSeaInitialize({
+  buildOcean, advanceTo, gpuBridge, doc, stateRef, resolveCpuExec,
+  ensureCpuExec, cpuCanvas, getActiveCpuExec, getOcean, measureCanvas,
+  drawFrame, unsupported, draw, startLoop,
+}) {
+  buildOcean();
+  await yieldTask();
+  const state = stateRef();
+  await advanceTo(state.fixedTime !== null ? state.fixedTime : 4.5);
+  await gpuBridge.ensureOcean(stateRef());
+  syncControls(doc, stateRef());
+  await yieldTask();
+  if (stateRef().compare && ensureCpuExec) { await resolveCpuExec(); await yieldTask(); }
+  draw();
+  const cpuExec = getActiveCpuExec();
+  if (stateRef().compare && cpuCanvas && cpuExec) {
+    await yieldTask();
+    renderCpuCompareFrame({ cpuCanvas, ocean: getOcean(), cpuExec, fallbackDims: measureCanvas(), drawFrame, unsupported });
+  }
+  startLoop();
+}
+
 /**
  * Creates the sea demo controller managing the WASM ocean handle, camera,
  * readouts, parameter updates and live frame loop.
@@ -76,13 +131,23 @@ export function createSeaController({
   scheduleFrame = (cb) => requestAnimationFrame(cb),
   nowMs = () => performance.now(),
 }) {
+  const pacer = new FramePacer();
+  if (typeof globalThis.window === "object") publishPacerProbe(pacer);
+
   let state = stateFromHash(getHash());
   let ocean = null;
   let simTime = 0;
   let lastCpuStepMs = null;
   let activeCpuExec = cpuExec;
   let cpuCompareScheduled = false;
+  let workerLoop = null;
+  let unsubWorkerState = null;
   const gpuBridge = createSeaGpuBridge({ exec, gpuCtx, waves, seed, nowMs });
+
+  const stopWorkerLoop = () => {
+    if (workerLoop) { workerLoop.stop(); workerLoop = null; }
+    if (ocean?.isWorker) void ocean.stopLoop().catch(() => {});
+  };
 
   async function resolveCpuExec() {
     if (activeCpuExec) return activeCpuExec;
@@ -92,47 +157,60 @@ export function createSeaController({
     return activeCpuExec;
   }
 
-  function syncCamera() {
-    if (!ocean) return;
-    ocean.setCamera({ yaw: state.yaw, pitch: state.pitch, distance: state.dist, targetY: state.targetY });
-  }
+  const currentCamera = () => ({ yaw: state.yaw, pitch: state.pitch, distance: state.dist, targetY: state.targetY });
+  const syncCamera = () => { if (ocean) ocean.setCamera(currentCamera()); };
 
   function buildOcean() {
+    stopWorkerLoop();
+    if (unsubWorkerState) { unsubWorkerState(); unsubWorkerState = null; }
     if (ocean) ocean.free();
     simTime = 0;
     ocean = waves.ocean({ windSpeed: state.wind, depth: state.depth, fetch: state.fetch, hour: state.hour, seed });
     ocean.setWeatherWind(state.weatherWind);
-    syncCamera();
-    ocean.uploadMeshes(exec);
-    if (activeCpuExec) ocean.uploadMeshes(activeCpuExec);
+    if (!ocean.isWorker) {
+      syncCamera();
+      ocean.uploadMeshes(exec);
+      if (activeCpuExec) ocean.uploadMeshes(activeCpuExec);
+    }
+  }
+
+  async function initWorkerOcean(settleSeconds = 0) {
+    if (!ocean?.isWorker) return;
+    const res = await initWorkerOceanState({
+      ocean, state, camera: currentCamera(), settleSeconds, measureCanvas, exec, activeCpuExec,
+      onStateEntry: (entry) => {
+        if (entry?.stepMs > 0) lastCpuStepMs = entry.stepMs;
+        if (entry?.simTime !== undefined) simTime = entry.simTime;
+        if (state.fixedTime !== null && entry?.commands?.length) draw(entry.commands);
+      },
+    });
+    simTime = res.simTime;
+    if (res.stepMs !== null) lastCpuStepMs = res.stepMs;
+    unsubWorkerState = res.unsub;
   }
 
   async function advanceTo(targetSeconds) {
+    if (ocean?.isWorker) { await initWorkerOcean(targetSeconds); return; }
     const res = await settleOceanHandle(ocean, targetSeconds, nowMs);
     simTime += res.simTime;
     lastCpuStepMs = res.lastStepMs;
   }
 
-  function draw() {
+  function draw(overrideWords = null) {
     if (!ocean) return;
-    const [w, h] = measureCanvas();
-    if (canvas.width !== w) canvas.width = w;
-    if (canvas.height !== h) canvas.height = h;
-    const words = ocean.encode(w, h);
-    gpuBridge.stepOrFallback(state, ocean, words, simTime);
-    drawFrame(exec, words, unsupported);
-
-    if (state.compare && cpuCanvas && (activeCpuExec || ensureCpuExec) && !cpuCompareScheduled) {
-      cpuCompareScheduled = true;
-      setTimeout(async () => {
-        cpuCompareScheduled = false;
-        if (!state.compare || !ocean) return;
-        const ce = await resolveCpuExec();
-        renderCpuCompareFrame({ cpuCanvas, ocean, cpuExec: ce, fallbackDims: [w, h], drawFrame, unsupported });
-      }, 0);
-    }
-    writeReadouts(doc, readoutText(ocean));
-    updateSeaSimBadge(doc, gpuBridge.badgeState(state, lastCpuStepMs));
+    drawOceanView({
+      doc, canvas, exec, ocean, state, simTime, lastCpuStepMs,
+      gpuBridge, drawFrame, measureCanvas, unsupported, overrideWords,
+      scheduleCompare: (fallbackDims) => {
+        if (!state.compare || !cpuCanvas || (!activeCpuExec && !ensureCpuExec) || cpuCompareScheduled) return;
+        cpuCompareScheduled = true;
+        setTimeout(async () => {
+          cpuCompareScheduled = false;
+          if (!state.compare || !ocean) return;
+          renderCpuCompareFrame({ cpuCanvas, ocean, cpuExec: await resolveCpuExec(), fallbackDims, drawFrame, unsupported });
+        }, 0);
+      },
+    });
   }
 
   async function applyParams(patch, rebuildPreset = false) {
@@ -141,49 +219,45 @@ export function createSeaController({
     state = { ...state, ...patch };
     if (rebuildPreset) {
       buildOcean();
-      if (state.fixedTime !== null) await advanceTo(state.fixedTime);
+      if (ocean?.isWorker) await initWorkerOcean(state.fixedTime ?? 0);
+      else if (state.fixedTime !== null) await advanceTo(state.fixedTime);
     } else if (ocean) {
-      ocean.setParams({ windSpeed: state.wind, depth: state.depth, fetch: state.fetch, hour: state.hour });
-      ocean.setWeatherWind(state.weatherWind);
-      syncCamera();
+      await updateOceanHandleParams(ocean, state, measureCanvas, syncCamera);
     }
-    if (needsGpuOceanRebuild(rebuildPreset, prevRes, prevSim, state, patch)) {
-      await gpuBridge.ensureOcean(state);
-    }
+    if (needsGpuOceanRebuild(rebuildPreset, prevRes, prevSim, state, patch)) await gpuBridge.ensureOcean(state);
     syncControls(doc, state);
     draw();
+    if (rebuildPreset && state.fixedTime === null) startLoop();
   }
 
-  function orbit(dYawDeg, dPitchDeg) {
-    state = applyOrbitDelta(state, dYawDeg, dPitchDeg);
-    syncCamera();
-  }
-
-  function zoom(factor) {
-    state = applyZoomFactor(state, factor);
-    syncCamera();
-  }
-
-  const startLoop = () => runSeaLiveLoop({
-    isFrozen: () => state.fixedTime !== null,
-    hasOcean: () => Boolean(ocean),
-    stepOnce: (dt) => {
-      const t0 = nowMs();
-      ocean.step(dt);
-      lastCpuStepMs = Math.max(0.01, nowMs() - t0);
-      simTime += dt;
-      draw();
-    },
-    scheduleFrame,
-    nowMs,
-  });
+  const startLoop = () => {
+    if (state.fixedTime !== null) return;
+    if (ocean?.isWorker) {
+      stopWorkerLoop();
+      workerLoop = startSeaWorkerLoop({ ocean, pacer, measureCanvas, scheduleFrame, nowMs, isFrozen: () => state.fixedTime !== null, draw });
+      return;
+    }
+    runSeaLiveLoop({
+      isFrozen: () => state.fixedTime !== null,
+      hasOcean: () => Boolean(ocean),
+      stepOnce: (dt) => {
+        const t0 = nowMs();
+        ocean.step(dt);
+        lastCpuStepMs = Math.max(0.01, nowMs() - t0);
+        simTime += dt;
+        draw();
+      },
+      scheduleFrame,
+      nowMs,
+    });
+  };
 
   return {
     get state() { return state; },
     isFrozen: () => state.fixedTime !== null,
     draw,
-    orbit,
-    zoom,
+    orbit: (dYawDeg, dPitchDeg) => { state = applyOrbitDelta(state, dYawDeg, dPitchDeg); syncCamera(); },
+    zoom: (factor) => { state = applyZoomFactor(state, factor); syncCamera(); },
     applyParams,
     selectPreset: (preset) => applyParams({ ...preset, fixedTime: state.fixedTime }, true),
     setGpuResolution: (gpuRes) => applyParams({ gpuRes }),
@@ -191,24 +265,11 @@ export function createSeaController({
     toggleCpuFallback: () => applyParams({ simMode: state.simMode === "cpu" ? "auto" : "cpu" }),
     toggleWeather: () => applyParams({ weatherWind: !state.weatherWind }),
     resetView: () => applyParams({ ...PRESETS.buoy, fixedTime: null }, true),
-    handleHashChange: () => {
-      state = stateFromHash(getHash());
-      return applyParams(state, true);
-    },
-    async initialize() {
-      buildOcean();
-      await yieldTask();
-      await advanceTo(state.fixedTime !== null ? state.fixedTime : 4.5);
-      await gpuBridge.ensureOcean(state);
-      syncControls(doc, state);
-      await yieldTask();
-      if (state.compare && ensureCpuExec) { await resolveCpuExec(); await yieldTask(); }
-      draw();
-      if (state.compare && cpuCanvas && activeCpuExec) {
-        await yieldTask();
-        renderCpuCompareFrame({ cpuCanvas, ocean, cpuExec: activeCpuExec, fallbackDims: measureCanvas(), drawFrame, unsupported });
-      }
-      startLoop();
-    },
+    handleHashChange: () => { state = stateFromHash(getHash()); return applyParams(state, true); },
+    initialize: () => runSeaInitialize({
+      buildOcean, advanceTo, gpuBridge, doc, stateRef: () => state, resolveCpuExec,
+      ensureCpuExec, cpuCanvas, getActiveCpuExec: () => activeCpuExec, getOcean: () => ocean,
+      measureCanvas, drawFrame, unsupported, draw, startLoop,
+    }),
   };
 }

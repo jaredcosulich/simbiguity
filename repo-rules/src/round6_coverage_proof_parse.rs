@@ -3,6 +3,9 @@
 //! Extracted from `round6_coverage_proof` so report parsing and strict
 //! arithmetic/threshold verification live in separate single-concern modules.
 
+use crate::coverage_markdown_cells::{
+    check_uncovered_count, parse_percent_cell, parse_usize_cell, strip_backticks,
+};
 use crate::lcov::{CrateCoverage, FileCoverage};
 
 /// Parsed per-crate row carrying optional `8ce14c69` baseline counts alongside
@@ -49,6 +52,8 @@ pub struct ParsedCoverageReport {
     pub crates: Vec<ParsedCrateRow>,
     /// Target-file breakdown rows parsed from `## Round 6 Target Files`.
     pub target_files: Vec<(FileCoverage, f64)>,
+    /// Top-uncovered file rows parsed from `## Top 15 Remaining Uncovered Files`.
+    pub top_uncovered_files: Vec<(FileCoverage, f64)>,
     /// Whether the recorded `codeyam-editor editor coverage-check` verdict passed.
     pub coverage_check_passed: bool,
     /// Parsed percentage from the verbatim `coverage-check: PASS — X.Y% ...` line.
@@ -58,47 +63,6 @@ pub struct ParsedCoverageReport {
     /// Whether the report includes the `## Ledger and Acceptance Rules` section
     /// naming the Round 6 deferred deliverable and scope reconciliation.
     pub has_ledger_section: bool,
-}
-
-fn parse_percent_cell(cell: &str, label: &str) -> Result<f64, String> {
-    let trimmed = cell
-        .trim()
-        .strip_suffix('%')
-        .ok_or_else(|| format!("missing '%' suffix for {label}: '{cell}'"))?;
-    let val: f64 = trimmed
-        .trim()
-        .parse()
-        .map_err(|e| format!("invalid percentage '{cell}' for {label}: {e}"))?;
-    if !val.is_finite() || !(0.0..=100.0).contains(&val) {
-        return Err(format!("percentage out of [0, 100] for {label}: {val}"));
-    }
-    Ok(val)
-}
-
-fn parse_usize_cell(cell: &str, label: &str) -> Result<usize, String> {
-    let cleaned: String = cell.trim().chars().filter(|&c| c != ',').collect();
-    cleaned
-        .parse::<usize>()
-        .map_err(|e| format!("invalid integer '{cell}' for {label}: {e}"))
-}
-
-fn strip_backticks(cell: &str) -> Option<&str> {
-    cell.trim().strip_prefix('`')?.strip_suffix('`')
-}
-
-fn check_uncovered_count(
-    kind: &str,
-    name: &str,
-    hit_lines: usize,
-    total_lines: usize,
-    uncovered: usize,
-) -> Result<(), String> {
-    if hit_lines > total_lines || total_lines - hit_lines != uncovered {
-        return Err(format!(
-            "inconsistent uncovered count for {kind} '{name}': hit={hit_lines}, total={total_lines}, uncovered={uncovered}"
-        ));
-    }
-    Ok(())
 }
 
 fn parse_signed_pp_cell(cell: &str, label: &str) -> Result<f64, String> {
@@ -210,16 +174,49 @@ fn parse_target_file_row(line: &str, cols: &[&str]) -> Result<Option<(FileCovera
     )))
 }
 
+#[derive(Default)]
+struct OverallRows {
+    before_round5_pct: Option<f64>,
+    before_repro_pct: Option<f64>,
+    before_baseline: Option<(usize, usize, f64)>,
+    overall: Option<(usize, usize, f64)>,
+    cov_check: Option<(usize, usize, f64)>,
+}
+
+fn parse_overall_section_row(cols: &[&str], out: &mut OverallRows) -> Result<(), String> {
+    if cols[1].contains("Round 5") && cols[1].contains("44081cb") {
+        out.before_round5_pct = Some(parse_percent_cell(cols[4], "Round 5 baseline")?);
+    } else if cols[1].contains("Round 6 reproduction") {
+        out.before_repro_pct = Some(parse_percent_cell(cols[4], "Round 6 repro baseline")?);
+    } else if cols[1].contains("8ce14c69") {
+        out.before_baseline = Some((
+            parse_usize_cell(cols[2], "8ce14c69 baseline hit")?,
+            parse_usize_cell(cols[3], "8ce14c69 baseline total")?,
+            parse_percent_cell(cols[4], "8ce14c69 baseline percent")?,
+        ));
+    } else if cols[1].starts_with("After (workspace") {
+        out.overall = Some((
+            parse_usize_cell(cols[2], "overall hit")?,
+            parse_usize_cell(cols[3], "overall total")?,
+            parse_percent_cell(cols[4], "overall percent")?,
+        ));
+    } else if cols[1].starts_with("After (`codeyam-editor") {
+        out.cov_check = Some((
+            parse_usize_cell(cols[2], "coverage-check hit")?,
+            parse_usize_cell(cols[3], "coverage-check total")?,
+            parse_percent_cell(cols[4], "coverage-check percent")?,
+        ));
+    }
+    Ok(())
+}
+
 /// Parses the Markdown sections and tables of `docs/coverage-report.md`.
 pub fn parse_coverage_report(report: &str) -> Result<ParsedCoverageReport, String> {
     let mut section = "";
-    let mut before_round5_pct: Option<f64> = None;
-    let mut before_repro_pct: Option<f64> = None;
-    let mut before_baseline: Option<(usize, usize, f64)> = None;
-    let mut overall: Option<(usize, usize, f64)> = None;
-    let mut cov_check: Option<(usize, usize, f64)> = None;
+    let mut overall_rows = OverallRows::default();
     let mut crates = Vec::new();
     let mut target_files = Vec::new();
+    let mut top_uncovered_files = Vec::new();
     let mut coverage_check_passed = false;
     let mut verdict_pct = None;
     let mut verdict_lines = None;
@@ -250,29 +247,7 @@ pub fn parse_coverage_report(report: &str) -> Result<ParsedCoverageReport, Strin
 
         match section {
             "Overall Before vs. After" if cols.len() >= 6 => {
-                if cols[1].contains("Round 5") && cols[1].contains("44081cb") {
-                    before_round5_pct = Some(parse_percent_cell(cols[4], "Round 5 baseline")?);
-                } else if cols[1].contains("Round 6 reproduction") {
-                    before_repro_pct = Some(parse_percent_cell(cols[4], "Round 6 repro baseline")?);
-                } else if cols[1].contains("8ce14c69") {
-                    before_baseline = Some((
-                        parse_usize_cell(cols[2], "8ce14c69 baseline hit")?,
-                        parse_usize_cell(cols[3], "8ce14c69 baseline total")?,
-                        parse_percent_cell(cols[4], "8ce14c69 baseline percent")?,
-                    ));
-                } else if cols[1].starts_with("After (workspace") {
-                    overall = Some((
-                        parse_usize_cell(cols[2], "overall hit")?,
-                        parse_usize_cell(cols[3], "overall total")?,
-                        parse_percent_cell(cols[4], "overall percent")?,
-                    ));
-                } else if cols[1].starts_with("After (`codeyam-editor") {
-                    cov_check = Some((
-                        parse_usize_cell(cols[2], "coverage-check hit")?,
-                        parse_usize_cell(cols[3], "coverage-check total")?,
-                        parse_percent_cell(cols[4], "coverage-check percent")?,
-                    ));
-                }
+                parse_overall_section_row(&cols, &mut overall_rows)?;
             }
             "Per-Crate Line Coverage" => {
                 if let Some(row) = parse_crate_row(line, &cols)? {
@@ -284,21 +259,31 @@ pub fn parse_coverage_report(report: &str) -> Result<ParsedCoverageReport, Strin
                     target_files.push(row);
                 }
             }
+            "Top 15 Remaining Uncovered Files" => {
+                if let Some(row) = parse_target_file_row(line, &cols)? {
+                    top_uncovered_files.push(row);
+                }
+            }
             _ => {}
         }
     }
 
-    let (before_baseline_hit, before_baseline_total, before_baseline_pct) =
-        before_baseline.ok_or_else(|| "missing 8ce14c69 baseline row".to_string())?;
-    let (overall_hit, overall_total, overall_pct) =
-        overall.ok_or_else(|| "missing After (workspace) overall row".to_string())?;
-    let (coverage_check_hit, coverage_check_total, coverage_check_pct) =
-        cov_check.ok_or_else(|| "missing After (coverage-check) row".to_string())?;
+    let (before_baseline_hit, before_baseline_total, before_baseline_pct) = overall_rows
+        .before_baseline
+        .ok_or_else(|| "missing 8ce14c69 baseline row".to_string())?;
+    let (overall_hit, overall_total, overall_pct) = overall_rows
+        .overall
+        .ok_or_else(|| "missing After (workspace) overall row".to_string())?;
+    let (coverage_check_hit, coverage_check_total, coverage_check_pct) = overall_rows
+        .cov_check
+        .ok_or_else(|| "missing After (coverage-check) row".to_string())?;
 
     Ok(ParsedCoverageReport {
-        before_round5_pct: before_round5_pct
+        before_round5_pct: overall_rows
+            .before_round5_pct
             .ok_or_else(|| "missing Round 5 (44081cb) baseline row".to_string())?,
-        before_repro_pct: before_repro_pct
+        before_repro_pct: overall_rows
+            .before_repro_pct
             .ok_or_else(|| "missing Round 6 reproduction baseline row".to_string())?,
         before_baseline_hit,
         before_baseline_total,
@@ -311,6 +296,7 @@ pub fn parse_coverage_report(report: &str) -> Result<ParsedCoverageReport, Strin
         coverage_check_pct,
         crates,
         target_files,
+        top_uncovered_files,
         coverage_check_passed,
         verdict_pct,
         verdict_lines,

@@ -12635,13 +12635,13 @@
   },
   {
     "description": "Builds workspace test and binary artifacts with -C instrument-coverage and returns their executable paths.",
-    "filePath": "xtask/src/coverage.rs",
+    "filePath": "xtask/src/coverage_collect.rs",
     "name": "build_instrumented_tests",
     "tags": [
       "coverage",
       "xtask"
     ],
-    "testFile": "xtask/src/coverage.rs"
+    "testFile": "xtask/src/coverage_collect.rs"
   },
   {
     "description": "Samples prey density along the landscape diagonal into a plot Series showing the travelling Fisher-KPP front profile.",
@@ -17518,13 +17518,13 @@
   },
   {
     "description": "Validates that hit_lines <= total_lines and total_lines - hit_lines matches the reported uncovered column.",
-    "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+    "filePath": "repo-rules/src/coverage_markdown_cells.rs",
     "name": "check_uncovered_count",
     "tags": [
       "coverage",
       "repo-rules"
     ],
-    "testFile": "repo-rules/src/round6_coverage_proof.rs"
+    "testFile": "repo-rules/src/coverage_markdown_cells.rs"
   },
   {
     "description": "Verifies CHANGELOG.md's Unreleased section matches changelog.d/ fragments, failing with the xtask changelog command if stale.",
@@ -21230,9 +21230,9 @@
   },
   {
     "description": "Collects fresh workspace line coverage into `lcov_out` using native `-C instrument-coverage` + `llvm-profdata` + `llvm-cov export --format=lcov`. When `export_only` is true, existing `.profraw` files under `<lcov_out_dir>/profraw` are merged and exported without re-running the test suite. When `ignore_run_fail` is true, non-zero test exit statuses (such as wall-clock timing checks slowed by coverage instrumentation) log a warning and still export the collected profile data.",
-    "filePath": "xtask/src/coverage.rs",
+    "filePath": "xtask/src/coverage_collect.rs",
     "name": "collect_workspace_lcov",
-    "testFile": "xtask/src/coverage.rs"
+    "testFile": "xtask/src/coverage_collect.rs"
   },
   {
     "description": "Collects and reads every sorted Rust source file under crates/ and xtask/ with forward-slash repo-relative paths.",
@@ -23677,6 +23677,16 @@
       "bridge-headers"
     ],
     "testFile": "repo-rules/src/bridge_headers_tests.rs"
+  },
+  {
+    "description": "Maps a FileCoverage path to its workspace crate name for display in per-file coverage tables, falling back to unknown.",
+    "filePath": "xtask/src/coverage_per_file.rs",
+    "name": "crate_label",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage_per_file.rs"
   },
   {
     "description": "A crate's name, taken from its directory under crates/.",
@@ -33522,13 +33532,13 @@
   },
   {
     "description": "Runs llvm-cov export --format=lcov across all instrumented workspace binaries and writes the LCOV tracefile.",
-    "filePath": "xtask/src/coverage.rs",
+    "filePath": "xtask/src/coverage_collect.rs",
     "name": "export_lcov",
     "tags": [
       "coverage",
       "xtask"
     ],
-    "testFile": "xtask/src/coverage.rs"
+    "testFile": "xtask/src/coverage_collect.rs"
   },
   {
     "description": "Exports 64x64 600-step spectral ocean initial spectrum and stepped CPU heightfield fixtures.",
@@ -33834,9 +33844,9 @@
   },
   {
     "description": "Extracts compiled test and binary executable paths from `cargo test --no-run --message-format=json` stdout lines, skipping build scripts.",
-    "filePath": "xtask/src/coverage.rs",
+    "filePath": "xtask/src/coverage_collect.rs",
     "name": "extract_test_executables",
-    "testFile": "xtask/src/coverage.rs"
+    "testFile": "xtask/src/coverage_collect.rs"
   },
   {
     "description": "Extracts a slice of triangles from a room shell TriMesh into a standalone thin PropPart mesh.",
@@ -36314,9 +36324,9 @@
   },
   {
     "description": "Locates `llvm-profdata` and `llvm-cov` inside the active `rustc` sysroot's `llvm-tools` component directory.",
-    "filePath": "xtask/src/coverage.rs",
+    "filePath": "xtask/src/coverage_collect.rs",
     "name": "find_llvm_tools",
-    "testFile": "xtask/src/coverage.rs"
+    "testFile": "xtask/src/coverage_collect.rs"
   },
   {
     "description": "Compares a current BudgetSnapshot against a baseline snapshot and returns every budget that grew looser.",
@@ -40561,6 +40571,16 @@
     "testFile": "xtask/src/gpu_sim_parity.rs"
   },
   {
+    "description": "Renders the full per-file line coverage Markdown ledger matching repo_rules::per_file_coverage_proof::verify_per_file_coverage_report.",
+    "filePath": "xtask/src/coverage_per_file.rs",
+    "name": "format_per_file_markdown_report",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage_per_file.rs"
+  },
+  {
     "description": "Formats the feature-gated prelude pub use lines for a new engine, wrapping multi-line when exceeding 100 columns.",
     "filePath": "xtask/src/new_engine_umbrella.rs",
     "name": "format_prelude_use_block",
@@ -40754,6 +40774,16 @@
       "render"
     ],
     "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
+  },
+  {
+    "description": "Formats the top-N uncovered workspace files as numbered plain-text lines for terminal inspection and commit-body recording.",
+    "filePath": "xtask/src/coverage_per_file.rs",
+    "name": "format_top_uncovered_lines",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage_per_file.rs"
   },
   {
     "description": "Forward Modified Beer–Lambert model: predicts natural-log optical density changes `ΔOD(λ_i)` at each wavelength given effective photon pathlengths `L_i = ρ · DPF_i` (metres) and haemoglobin changes (`mol/L`).",
@@ -56908,13 +56938,13 @@
   },
   {
     "description": "Discovers collected .profraw files and merges them into a sparse .profdata profile via llvm-profdata.",
-    "filePath": "xtask/src/coverage.rs",
+    "filePath": "xtask/src/coverage_collect.rs",
     "name": "merge_profraw_files",
     "tags": [
       "coverage",
       "xtask"
     ],
-    "testFile": "xtask/src/coverage.rs"
+    "testFile": "xtask/src/coverage_collect.rs"
   },
   {
     "description": "Which mesh ids still need uploading: those added since last time in the same session, or all of them for a new one.",
@@ -62157,6 +62187,16 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Parses a Markdown table row from the All Instrumented Files section of docs/coverage-per-file.md into a ParsedPerFileRow.",
+    "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+    "name": "parse_all_file_row",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/per_file_coverage_proof_parse.rs"
+  },
+  {
     "description": "Maps an uppercase ASCII byte to Allele::Dominant, lowercase to Allele::Recessive, or rejects non-letters.",
     "filePath": "crates/simbiguity-life/src/genetics.rs",
     "name": "parse_allele_byte",
@@ -62188,9 +62228,9 @@
   },
   {
     "description": "Parses CLI arguments for `xtask coverage`.",
-    "filePath": "xtask/src/coverage_report.rs",
+    "filePath": "xtask/src/coverage_args.rs",
     "name": "parse_args",
-    "testFile": "xtask/src/coverage_report.rs"
+    "testFile": "xtask/src/coverage_args.rs"
   },
   {
     "description": "Parses CLI arguments for xtask fit-material including material filter, cache dir, date and check mode.",
@@ -62450,6 +62490,16 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Parses hit, total, uncovered, and percentage cells for a per-file coverage table row and validates hit + uncovered == total.",
+    "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+    "name": "parse_file_metrics_cells",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/per_file_coverage_proof_parse.rs"
+  },
+  {
     "description": "Helper for parse_fixed_part",
     "filePath": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
     "name": "parse_fixed_part",
@@ -62582,9 +62632,9 @@
   },
   {
     "description": "Parses and validates the `--coverage-check-counts <hit>/<total>` CLI flag value, rejecting zero totals or hit counts exceeding total.",
-    "filePath": "xtask/src/coverage_report.rs",
+    "filePath": "xtask/src/coverage_args.rs",
     "name": "parse_hit_total",
-    "testFile": "xtask/src/coverage_report.rs"
+    "testFile": "xtask/src/coverage_args.rs"
   },
   {
     "description": "Extracts 0..26 letter shifts from a keyword string, returning EmptyKey when no ASCII letters exist or KeyTooLong past 20 letters.",
@@ -62686,13 +62736,13 @@
   },
   {
     "description": "Parses and validates the --min-percent CLI threshold flag in [0, 100].",
-    "filePath": "xtask/src/coverage_report.rs",
+    "filePath": "xtask/src/coverage_args.rs",
     "name": "parse_min_percent",
     "tags": [
       "coverage",
       "xtask"
     ],
-    "testFile": "xtask/src/coverage_report.rs"
+    "testFile": "xtask/src/coverage_args.rs"
   },
   {
     "description": "Parses shared --width, --height, and --frames CLI arguments for moonlit-twinkle and shader-parity-ref moonlit-twinkle commands.",
@@ -62743,6 +62793,16 @@
       "readme"
     ],
     "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
+    "description": "Parses one row from the Overall Before vs. After table of docs/coverage-report.md into the OverallRows accumulator.",
+    "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+    "name": "parse_overall_section_row",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/round6_coverage_proof.rs"
   },
   {
     "description": "Parses a frame or step millisecond budget from either a raw pacing test or its historical 6d32ec96~1 averaged form.",
@@ -62804,14 +62864,24 @@
     "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
+    "description": "Parses the Summary, Top 15 Uncovered Files, and All Instrumented Files sections of docs/coverage-per-file.md into a ParsedPerFileReport.",
+    "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+    "name": "parse_per_file_coverage_report",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/per_file_coverage_proof_parse.rs"
+  },
+  {
     "description": "Parses a percentage cell with a trailing percent sign and validates that the value is finite and in [0, 100].",
-    "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+    "filePath": "repo-rules/src/coverage_markdown_cells.rs",
     "name": "parse_percent_cell",
     "tags": [
       "coverage",
       "repo-rules"
     ],
-    "testFile": "repo-rules/src/round6_coverage_proof.rs"
+    "testFile": "repo-rules/src/coverage_markdown_cells.rs"
   },
   {
     "description": "Extracts a named WASM artifact byte budget from site/pkg-budget.txt.",
@@ -62884,6 +62954,16 @@
       "core"
     ],
     "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
+  },
+  {
+    "description": "Parses a ranked row from the Top 15 Uncovered Files section and verifies consecutive 1-based rank numbering.",
+    "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+    "name": "parse_ranked_file_row",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/per_file_coverage_proof_parse.rs"
   },
   {
     "description": "Parse min_ratio speedup floor entries from a benchmark budget file",
@@ -63163,13 +63243,13 @@
   },
   {
     "description": "Parses an integer Markdown table cell, stripping optional thousands commas.",
-    "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+    "filePath": "repo-rules/src/coverage_markdown_cells.rs",
     "name": "parse_usize_cell",
     "tags": [
       "coverage",
       "repo-rules"
     ],
-    "testFile": "repo-rules/src/round6_coverage_proof.rs"
+    "testFile": "repo-rules/src/coverage_markdown_cells.rs"
   },
   {
     "description": "Parses a non-negative integer ceiling from a realism floor file.",
@@ -70115,6 +70195,16 @@
     "testFile": "crates/simbiguity-render/src/probes/gi_scene.rs"
   },
   {
+    "description": "Appends the All Instrumented Files Markdown table sorted by uncovered lines descending to a per-file coverage report.",
+    "filePath": "xtask/src/coverage_per_file.rs",
+    "name": "push_all_files_section",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage_per_file.rs"
+  },
+  {
     "description": "Emits 5 positively oriented tetrahedra for one hexahedral cell whose corners are ordered `[c000, c100, c010, c110, c001, c101, c011, c111]`.",
     "filePath": "crates/simbiguity-geometry/src/tetmesh.rs",
     "name": "push_cell_tets",
@@ -70629,6 +70719,16 @@
     "testFile": "crates/simbiguity-plot/src/num_fmt.rs"
   },
   {
+    "description": "Appends the Summary table, coverage-check verdict, global floor, and cross-reference link to a per-file coverage report.",
+    "filePath": "xtask/src/coverage_per_file.rs",
+    "name": "push_summary_section",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage_per_file.rs"
+  },
+  {
     "description": "Appends a tapered cylindrical plasma segment between two 3D points into a mesh.",
     "filePath": "crates/simbiguity-lightning-wasm/src/geometry.rs",
     "name": "push_tapered_tube",
@@ -70648,6 +70748,16 @@
       "xtask"
     ],
     "testFile": "xtask/src/coverage_report.rs"
+  },
+  {
+    "description": "Appends the ranked Top 15 Uncovered Files Markdown table to a per-file coverage report.",
+    "filePath": "xtask/src/coverage_per_file.rs",
+    "name": "push_top_uncovered_section",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage_per_file.rs"
   },
   {
     "description": "Appends the Top 15 Remaining Uncovered Files Markdown table to the coverage report.",
@@ -79733,13 +79843,13 @@
   },
   {
     "description": "Resolves a CLI path argument relative to the workspace root unless already absolute.",
-    "filePath": "xtask/src/coverage_report.rs",
+    "filePath": "xtask/src/coverage_args.rs",
     "name": "resolve_path",
     "tags": [
       "coverage",
       "xtask"
     ],
-    "testFile": "xtask/src/coverage_report.rs"
+    "testFile": "xtask/src/coverage_args.rs"
   },
   {
     "description": "Resolves one display-resolution output pixel from low-res current color, velocity, depth, and native history.",
@@ -82376,13 +82486,13 @@
   },
   {
     "description": "Runs instrumented workspace or per-package cargo tests into LLVM_PROFILE_FILE, honoring --ignore-run-fail.",
-    "filePath": "xtask/src/coverage.rs",
+    "filePath": "xtask/src/coverage_collect.rs",
     "name": "run_instrumented_tests",
     "tags": [
       "coverage",
       "xtask"
     ],
-    "testFile": "xtask/src/coverage.rs"
+    "testFile": "xtask/src/coverage_collect.rs"
   },
   {
     "description": "Evaluates dense full-geometry probes on flagship-room Evening Lamplight and prints FLIP deltas to stdout.",
@@ -91458,13 +91568,13 @@
   },
   {
     "description": "Extracts the inner text of a Markdown backtick-wrapped table cell.",
-    "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+    "filePath": "repo-rules/src/coverage_markdown_cells.rs",
     "name": "strip_backticks",
     "tags": [
       "coverage",
       "repo-rules"
     ],
-    "testFile": "repo-rules/src/round6_coverage_proof.rs"
+    "testFile": "repo-rules/src/coverage_markdown_cells.rs"
   },
   {
     "description": "Strips unquoted TOML `#` line comments from a determinism.toml line while preserving `#` inside quoted strings.",
@@ -98178,6 +98288,16 @@
     "testFile": "site/integration/webgpu-restir-gi.test.js"
   },
   {
+    "description": "Cross-checks global hit/total line sums, per-crate totals, and Round 6 target-file counts in docs/coverage-per-file.md against docs/coverage-report.md.",
+    "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+    "name": "verify_against_summary",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/per_file_coverage_proof.rs"
+  },
+  {
     "description": "Verifies that the Round 5 and Round 6 reproduction baseline percentages and overall line counts in a parsed report are valid.",
     "filePath": "repo-rules/src/round6_coverage_proof.rs",
     "name": "verify_baselines",
@@ -98200,6 +98320,16 @@
     "testFile": "repo-rules/src/round6_coverage_proof.rs"
   },
   {
+    "description": "Verifies every workspace crate's file count, hit lines, and total lines summed from docs/coverage-per-file.md match docs/coverage-report.md identically.",
+    "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+    "name": "verify_crate_breakdown_matches_summary",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/per_file_coverage_proof.rs"
+  },
+  {
     "description": "Verifies every per-crate percentage within 0.01 pp and checks that exact per-crate line sums equal the overall totals.",
     "filePath": "repo-rules/src/round6_coverage_proof.rs",
     "name": "verify_crate_totals",
@@ -98210,6 +98340,36 @@
     "testFile": "repo-rules/src/round6_coverage_proof.rs"
   },
   {
+    "description": "Validates uniqueness, crate mapping, exclusion rules, percentage rounding, and descending uncovered-line ordering across all rows of docs/coverage-per-file.md while accumulating crate totals.",
+    "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+    "name": "verify_files_integrity_and_order",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/per_file_coverage_proof.rs"
+  },
+  {
+    "description": "Parses and strictly verifies docs/coverage-per-file.md against itself, docs/coverage-report.md, exact top-15 agreement, and the unloosened 90.0% global coverage floor.",
+    "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+    "name": "verify_per_file_coverage_report",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/per_file_coverage_proof.rs"
+  },
+  {
+    "description": "Checks a single per-file coverage row for excluded path leakage, workspace crate column accuracy, and 0.01 percentage-point rounding consistency.",
+    "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+    "name": "verify_per_file_row",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/per_file_coverage_proof.rs"
+  },
+  {
     "description": "Verifies that all twelve Round 6 target files appear with non-zero instrumented lines and accurate line-coverage percentages.",
     "filePath": "repo-rules/src/round6_coverage_proof.rs",
     "name": "verify_target_files",
@@ -98218,6 +98378,46 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/round6_coverage_proof.rs"
+  },
+  {
+    "description": "Ensures every Round 6 target file listed in docs/coverage-report.md appears with identical hit and total line counts in docs/coverage-per-file.md.",
+    "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+    "name": "verify_target_files_match_summary",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/per_file_coverage_proof.rs"
+  },
+  {
+    "description": "Verifies that the Top 15 Uncovered Files table matches the top 15 non-zero uncovered rows of All Instrumented Files and agrees with docs/coverage-report.md.",
+    "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+    "name": "verify_top_uncovered",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/per_file_coverage_proof.rs"
+  },
+  {
+    "description": "Cross-checks the top-15 remaining uncovered file rows between docs/coverage-report.md and docs/coverage-per-file.md for exact rank and count agreement.",
+    "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+    "name": "verify_top_uncovered_matches_summary",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/per_file_coverage_proof.rs"
+  },
+  {
+    "description": "Enforces descending uncovered-line sort order with alphabetical repo-relative path tie-breaking between consecutive per-file coverage rows.",
+    "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+    "name": "verify_uncovered_sort_order",
+    "tags": [
+      "coverage",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/per_file_coverage_proof.rs"
   },
   {
     "description": "Catalogue entry: vermilion darkening in light, Blue Wool 5.",
@@ -105107,6 +105307,16 @@
     "testFile": "repo-rules/src/static_checks_tests.rs"
   },
   {
+    "description": "Formats and writes the full per-file line coverage Markdown ledger to disk and prints the top 15 uncovered files to stdout.",
+    "filePath": "xtask/src/coverage.rs",
+    "name": "write_per_file_report",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage.rs"
+  },
+  {
     "description": "Writes a PerceptionError message including the offending parameter name without linking core::fmt.",
     "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
     "name": "write_perception_error",
@@ -105537,6 +105747,16 @@
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
   },
   {
+    "description": "Formats and writes the Round 6 workspace summary coverage Markdown report to disk and logs its totals to stderr.",
+    "filePath": "xtask/src/coverage.rs",
+    "name": "write_summary_report",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage.rs"
+  },
+  {
     "description": "Emits the linear-depth disocclusion parity scenario reference for taa.frag and taa.wgsl.",
     "filePath": "xtask/src/shader_parity_p1_taa.rs",
     "name": "write_taa_disocc_fields",
@@ -105608,6 +105828,16 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-texture/src/maps.rs"
+  },
+  {
+    "description": "Creates missing parent directories and writes UTF-8 text content to a destination path with contextual error messages.",
+    "filePath": "xtask/src/coverage.rs",
+    "name": "write_text_file",
+    "tags": [
+      "coverage",
+      "xtask"
+    ],
+    "testFile": "xtask/src/coverage.rs"
   },
   {
     "description": "Appends a JSON object containing width, height, and byte pixel array for an RGBA8 Texture.",

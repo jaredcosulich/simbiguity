@@ -1,6 +1,4 @@
-//! CLI argument parsing and Markdown report formatting for `xtask coverage`.
-
-use std::path::{Path, PathBuf};
+//! Summary Markdown report formatting for `xtask coverage --out <path>`.
 
 use repo_rules::lcov::{line_percent, FileCoverage, WorkspaceCoverage};
 use repo_rules::round6_coverage_proof::{
@@ -8,129 +6,6 @@ use repo_rules::round6_coverage_proof::{
     GLOBAL_MIN_LINE_PERCENT, ROUND5_BEFORE_PERCENT, ROUND6_REPRO_BEFORE_PERCENT,
     ROUND6_TARGET_FILES,
 };
-
-const DEFAULT_LCOV_PATH: &str = "target/llvm-cov/lcov.info";
-
-/// Parsed CLI options for `cargo run -p xtask -- coverage`.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct CoverageArgs {
-    pub(crate) measure: bool,
-    pub(crate) export_only: bool,
-    pub(crate) ignore_run_fail: bool,
-    pub(crate) refresh_pkgs: Vec<String>,
-    pub(crate) lcov_path: PathBuf,
-    pub(crate) out_path: Option<PathBuf>,
-    pub(crate) min_percent: f64,
-    pub(crate) check: bool,
-    pub(crate) coverage_check_line: Option<String>,
-    pub(crate) coverage_check_counts: Option<(usize, usize)>,
-    pub(crate) wasm_summary: Option<String>,
-}
-
-/// Parses CLI arguments for `xtask coverage`.
-pub(crate) fn parse_args(root: &Path, args: &[String]) -> Result<CoverageArgs, String> {
-    let mut cfg = CoverageArgs {
-        measure: false,
-        export_only: false,
-        ignore_run_fail: false,
-        refresh_pkgs: Vec::new(),
-        lcov_path: root.join(DEFAULT_LCOV_PATH),
-        out_path: None,
-        min_percent: GLOBAL_MIN_LINE_PERCENT,
-        check: false,
-        coverage_check_line: None,
-        coverage_check_counts: None,
-        wasm_summary: None,
-    };
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--measure" => cfg.measure = true,
-            "--export-only" => cfg.export_only = true,
-            "--ignore-run-fail" => cfg.ignore_run_fail = true,
-            "--refresh-pkg" => {
-                i += 1;
-                let pkg = args.get(i).ok_or("--refresh-pkg needs a package name")?;
-                cfg.refresh_pkgs.push(pkg.clone());
-            }
-            "--check" => cfg.check = true,
-            "--lcov" => {
-                i += 1;
-                let p = args.get(i).ok_or("--lcov needs a path")?;
-                cfg.lcov_path = resolve_path(root, p);
-            }
-            "--out" => {
-                i += 1;
-                let p = args.get(i).ok_or("--out needs a path")?;
-                cfg.out_path = Some(resolve_path(root, p));
-            }
-            "--min-percent" => {
-                i += 1;
-                let raw = args.get(i).ok_or("--min-percent needs a number")?;
-                cfg.min_percent = parse_min_percent(raw)?;
-            }
-            "--coverage-check-line" => {
-                i += 1;
-                let s = args.get(i).ok_or("--coverage-check-line needs a string")?;
-                cfg.coverage_check_line = Some(s.clone());
-            }
-            "--coverage-check-counts" => {
-                i += 1;
-                let raw = args
-                    .get(i)
-                    .ok_or("--coverage-check-counts needs <hit>/<total>")?;
-                cfg.coverage_check_counts = Some(parse_hit_total(raw)?);
-            }
-            "--wasm-summary" => {
-                i += 1;
-                let s = args.get(i).ok_or("--wasm-summary needs a string")?;
-                cfg.wasm_summary = Some(s.clone());
-            }
-            other => return Err(format!("unknown argument `{other}`")),
-        }
-        i += 1;
-    }
-    Ok(cfg)
-}
-
-fn parse_min_percent(raw: &str) -> Result<f64, String> {
-    let val: f64 = raw
-        .parse()
-        .map_err(|e| format!("invalid --min-percent '{raw}': {e}"))?;
-    if !val.is_finite() || !(0.0..=100.0).contains(&val) {
-        return Err(format!("--min-percent out of [0, 100]: {val}"));
-    }
-    Ok(val)
-}
-
-fn parse_hit_total(raw: &str) -> Result<(usize, usize), String> {
-    let (h, t) = raw
-        .split_once('/')
-        .ok_or_else(|| format!("--coverage-check-counts must be <hit>/<total>, got '{raw}'"))?;
-    let hit: usize = h
-        .trim()
-        .parse()
-        .map_err(|e| format!("invalid hit count in '{raw}': {e}"))?;
-    let total: usize = t
-        .trim()
-        .parse()
-        .map_err(|e| format!("invalid total count in '{raw}': {e}"))?;
-    if total == 0 || hit > total {
-        return Err(format!(
-            "invalid --coverage-check-counts '{raw}': hit={hit}, total={total}"
-        ));
-    }
-    Ok((hit, total))
-}
-
-fn resolve_path(root: &Path, raw: &str) -> PathBuf {
-    let p = Path::new(raw);
-    if p.is_absolute() {
-        p.to_path_buf()
-    } else {
-        root.join(p)
-    }
-}
 
 fn push_overall_section(
     md: &mut String,
@@ -292,9 +167,9 @@ fn push_verification_section(
 
 fn push_ledger_section(md: &mut String) {
     md.push_str("\n## Ledger and Acceptance Rules\n\n");
-    md.push_str("- Active deliverable: `plan-1-632c-finish-re-measure` (`1. Finish \"Re-measure\"`), closing deferred Round 6 deliverable `plan-4-re-measure-2` (`4. Re-measure` from `audit--round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests-new`).\n");
+    md.push_str("- Active deliverables: `plan-1-632c-finish-re-measure` (`4. Re-measure`) and `finish-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests` (`1. Measure`, full per-file ledger recorded in `docs/coverage-per-file.md`).\n");
     md.push_str("- Unloosened global floor: `coverageThresholds.global.minLinePercent = 90` in `.codeyam/editor.json` (verified in `repo-rules::round6_coverage_proof::tests::round6_coverage_report_meets_global_floor_and_arithmetic_checks`).\n");
-    md.push_str("- Strict verification: exact crate-to-overall integer sums, exact `8ce14c69` per-crate before-baseline sums (`13554/14935`), 0.01 pp rounding checks, exact `coverage-check` verdict reconciliation, zero loose tolerances (`< 10.0`, `|| true`), and real compiled `site/pkg/*.wasm` execution.\n");
+    md.push_str("- Strict verification: exact crate-to-overall and per-file integer sums, exact `8ce14c69` per-crate before-baseline sums (`13554/14935`), 0.01 pp rounding checks, exact `coverage-check` verdict reconciliation, zero loose tolerances (`< 10.0`, `|| true`), and real compiled `site/pkg/*.wasm` execution.\n");
 }
 
 /// Renders the structured Markdown report matching
@@ -348,103 +223,6 @@ mod tests {
             files,
             hit_lines,
             total_lines,
-        }
-    }
-
-    /// `parse_args` applies default paths and the 90.0% floor when no flags
-    /// are passed, and resolves relative vs. absolute paths cleanly.
-    #[test]
-    fn parse_args_defaults_and_all_flags() {
-        let root = Path::new("/repo");
-        let defaults = parse_args(root, &[]).expect("default args");
-        assert!(!defaults.measure);
-        assert!(!defaults.export_only);
-        assert!(!defaults.ignore_run_fail);
-        assert!(defaults.refresh_pkgs.is_empty());
-        assert!(!defaults.check);
-        assert_eq!(
-            defaults.lcov_path,
-            PathBuf::from("/repo/target/llvm-cov/lcov.info")
-        );
-        assert_eq!(defaults.out_path, None);
-        assert!((defaults.min_percent - 90.0).abs() < 1e-12);
-        assert_eq!(defaults.coverage_check_line, None);
-        assert_eq!(defaults.coverage_check_counts, None);
-        assert_eq!(defaults.wasm_summary, None);
-
-        let args: Vec<String> = [
-            "--measure",
-            "--export-only",
-            "--ignore-run-fail",
-            "--refresh-pkg",
-            "repo-rules",
-            "--refresh-pkg",
-            "xtask",
-            "--check",
-            "--lcov",
-            "/abs/lcov.info",
-            "--out",
-            "docs/coverage-report.md",
-            "--min-percent",
-            "92.5",
-            "--coverage-check-line",
-            "coverage-check: PASS — 92.5% global across 1 runners (1000 lines)",
-            "--coverage-check-counts",
-            "925/1000",
-            "--wasm-summary",
-            "12/12 passed",
-        ]
-        .into_iter()
-        .map(str::to_string)
-        .collect();
-        let parsed = parse_args(root, &args).expect("all flags");
-        assert!(parsed.measure);
-        assert!(parsed.export_only);
-        assert!(parsed.ignore_run_fail);
-        assert_eq!(parsed.refresh_pkgs, vec!["repo-rules", "xtask"]);
-        assert!(parsed.check);
-        assert_eq!(parsed.lcov_path, PathBuf::from("/abs/lcov.info"));
-        assert_eq!(
-            parsed.out_path,
-            Some(PathBuf::from("/repo/docs/coverage-report.md"))
-        );
-        assert!((parsed.min_percent - 92.5).abs() < 1e-12);
-        assert_eq!(
-            parsed.coverage_check_line.as_deref(),
-            Some("coverage-check: PASS — 92.5% global across 1 runners (1000 lines)")
-        );
-        assert_eq!(parsed.coverage_check_counts, Some((925, 1000)));
-        assert_eq!(parsed.wasm_summary.as_deref(), Some("12/12 passed"));
-    }
-
-    /// `parse_args` rejects missing flag arguments, out-of-range or invalid
-    /// `--min-percent` values, malformed `--coverage-check-counts`, and unknown
-    /// options with descriptive errors.
-    #[test]
-    fn parse_args_rejects_invalid_inputs() {
-        let root = Path::new("/repo");
-        for bad in [
-            vec!["--lcov"],
-            vec!["--out"],
-            vec!["--min-percent"],
-            vec!["--min-percent", "abc"],
-            vec!["--min-percent", "101.0"],
-            vec!["--min-percent", "-1.0"],
-            vec!["--min-percent", "NaN"],
-            vec!["--refresh-pkg"],
-            vec!["--coverage-check-line"],
-            vec!["--coverage-check-counts"],
-            vec!["--coverage-check-counts", "not-a-ratio"],
-            vec!["--coverage-check-counts", "10/5"],
-            vec!["--coverage-check-counts", "0/0"],
-            vec!["--wasm-summary"],
-            vec!["--bogus"],
-        ] {
-            let owned: Vec<String> = bad.into_iter().map(str::to_string).collect();
-            assert!(
-                parse_args(root, &owned).is_err(),
-                "expected error for {owned:?}"
-            );
         }
     }
 

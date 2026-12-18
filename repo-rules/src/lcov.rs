@@ -86,21 +86,26 @@ impl WorkspaceCoverage {
         self.files.iter().find(|f| f.path == rel_path)
     }
 
-    /// Returns the `limit` files with the most uncovered lines, breaking ties
-    /// alphabetically by normalized path.
-    pub fn top_uncovered_files(&self, limit: usize) -> Vec<&FileCoverage> {
-        let mut ranked: Vec<&FileCoverage> = self
-            .files
-            .iter()
-            .filter(|f| f.uncovered_lines() > 0)
-            .collect();
+    /// Returns every instrumented file sorted by uncovered lines descending,
+    /// breaking ties alphabetically by normalized path.
+    pub fn files_by_uncovered_desc(&self) -> Vec<&FileCoverage> {
+        let mut ranked: Vec<&FileCoverage> = self.files.iter().collect();
         ranked.sort_by(|a, b| {
             b.uncovered_lines()
                 .cmp(&a.uncovered_lines())
                 .then_with(|| a.path.cmp(&b.path))
         });
-        ranked.truncate(limit);
         ranked
+    }
+
+    /// Returns the `limit` files with the most uncovered lines, breaking ties
+    /// alphabetically by normalized path.
+    pub fn top_uncovered_files(&self, limit: usize) -> Vec<&FileCoverage> {
+        self.files_by_uncovered_desc()
+            .into_iter()
+            .filter(|f| f.uncovered_lines() > 0)
+            .take(limit)
+            .collect()
     }
 }
 
@@ -444,5 +449,60 @@ end_of_record
         )
         .unwrap_err();
         assert!(bad_count.contains("invalid DA hit count"));
+    }
+
+    /// `files_by_uncovered_desc` includes every file (including 0-uncovered
+    /// files at the end) sorted by uncovered lines descending with alphabetical
+    /// path tie-breaking, while `top_uncovered_files` filters out 0-uncovered files.
+    #[test]
+    fn files_by_uncovered_desc_orders_all_files_including_zero_uncovered() {
+        let lcov = "\
+SF:/workspace/crates/simbiguity-core/src/z.rs
+DA:1,1
+DA:2,1
+end_of_record
+SF:/workspace/crates/simbiguity-core/src/a.rs
+DA:1,1
+DA:2,1
+end_of_record
+SF:/workspace/xtask/src/b.rs
+DA:1,0
+DA:2,1
+end_of_record
+SF:/workspace/xtask/src/a.rs
+DA:1,0
+DA:2,1
+end_of_record
+SF:/workspace/repo-rules/src/big.rs
+DA:1,0
+DA:2,0
+DA:3,1
+end_of_record
+";
+        let cov = parse_lcov(lcov, "/workspace").expect("valid LCOV");
+        let ranked: Vec<&str> = cov
+            .files_by_uncovered_desc()
+            .into_iter()
+            .map(|f| f.path.as_str())
+            .collect();
+        assert_eq!(
+            ranked,
+            vec![
+                "repo-rules/src/big.rs",
+                "xtask/src/a.rs",
+                "xtask/src/b.rs",
+                "crates/simbiguity-core/src/a.rs",
+                "crates/simbiguity-core/src/z.rs",
+            ]
+        );
+        let top: Vec<&str> = cov
+            .top_uncovered_files(10)
+            .into_iter()
+            .map(|f| f.path.as_str())
+            .collect();
+        assert_eq!(
+            top,
+            vec!["repo-rules/src/big.rs", "xtask/src/a.rs", "xtask/src/b.rs",]
+        );
     }
 }

@@ -9,13 +9,13 @@ Measured across the full Rust workspace using native LLVM source-based coverage 
 | Before (Round 5, commit `44081cb`, squash-merged into `8ce14c69`) | — | — | 85.59% | -4.41 pp |
 | Before (Round 6 reproduction test, `coverage-check`) | — | — | 86.4% | -3.60 pp |
 | Before (PR #1 squash-merge `8ce14c69`, earliest git-preserved per-crate LCOV, 16 crates) | 13554 | 14935 | 90.75% | +0.75 pp |
-| After (workspace source-only re-measurement, excluding `tests`/`examples`/`benches`) | 304190 | 321503 | 94.61% | +4.61 pp |
-| After (`codeyam-editor editor coverage-check`, full LCOV tracefile) | 316639 | 335496 | 94.38% | +4.38 pp |
+| After (workspace source-only re-measurement, excluding `tests`/`examples`/`benches`) | 305167 | 323731 | 94.27% | +4.27 pp |
+| After (`codeyam-editor editor coverage-check`, full LCOV tracefile) | 317635 | 337743 | 94.05% | +4.05 pp |
 
-- Gain vs. Round 5 baseline (`85.59%`): **+9.02 pp** (source-only) / **+8.79 pp** (`coverage-check`)
-- Gain vs. Round 6 reproduction baseline (`86.4%`): **+8.21 pp** (source-only) / **+7.98 pp** (`coverage-check`)
-- Gain vs. PR #1 per-crate baseline `8ce14c69` (`13554/14935 = 90.75%` across 16 crates): **+3.86 pp** across **116** crates and **1514** instrumented source files (17313 uncovered source lines remaining).
-- Scope reconciliation (`335496` vs. `321503` lines, delta **+13993** lines): both rows are computed from the same `target/llvm-cov/lcov.info` tracefile; the source-only row excludes `**/tests/**`, `**/examples/**`, and `**/benches/**` per `.codeyam/editor.json` `coverageExcludePaths`, while `codeyam-editor editor coverage-check` evaluates the full LCOV tracefile (`316639/335496 = 94.38%`, printed as `94.4%`). Both exceed the unloosened `90.0%` floor.
+- Gain vs. Round 5 baseline (`85.59%`): **+8.68 pp** (source-only) / **+8.46 pp** (`coverage-check`)
+- Gain vs. Round 6 reproduction baseline (`86.4%`): **+7.87 pp** (source-only) / **+7.65 pp** (`coverage-check`)
+- Gain vs. PR #1 per-crate baseline `8ce14c69` (`13554/14935 = 90.75%` across 16 crates): **+3.51 pp** across **116** crates and **1529** instrumented source files (18564 uncovered source lines remaining).
+- Scope reconciliation (`337743` vs. `323731` lines, delta **+14012** lines): both rows are computed from the same `target/llvm-cov/lcov.info` tracefile; the source-only row excludes `**/tests/**`, `**/examples/**`, and `**/benches/**` per `.codeyam/editor.json` `coverageExcludePaths`, while `codeyam-editor editor coverage-check` evaluates the full LCOV tracefile (`317635/337743 = 94.05%`, printed as `94.0%`). Both exceed the unloosened `90.0%` floor.
 
 ## Per-Crate Line Coverage
 
@@ -23,7 +23,7 @@ Per-crate `Before` figures come from the earliest git-preserved per-crate LCOV c
 
 | Crate | Before (`8ce14c69`) | Before % | Files | Hit | Total | Uncovered | After % | Delta |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `repo-rules` | — (new) | — | 68 | 14746 | 15379 | 633 | 95.88% | — |
+| `repo-rules` | — (new) | — | 71 | 15529 | 16217 | 688 | 95.76% | — |
 | `simbiguity` | 11/11 | 100.00% | 1 | 11 | 11 | 0 | 100.00% | +0.00 pp |
 | `simbiguity-aeolian` | — (new) | — | 14 | 3461 | 3535 | 74 | 97.91% | — |
 | `simbiguity-aeolian-wasm` | — (new) | — | 8 | 1148 | 1176 | 28 | 97.62% | — |
@@ -41,9 +41,9 @@ Per-crate `Before` figures come from the earliest git-preserved per-crate LCOV c
 | `simbiguity-ciphers` | — (new) | — | 5 | 639 | 667 | 28 | 95.80% | — |
 | `simbiguity-ciphers-wasm` | — (new) | — | 2 | 42 | 174 | 132 | 24.14% | — |
 | `simbiguity-circuits` | 2083/2261 | 92.13% | 14 | 3680 | 3880 | 200 | 94.85% | +2.72 pp |
-| `simbiguity-circuits-puzzle` | 1052/1232 | 85.39% | 3 | 1310 | 1367 | 57 | 95.83% | +10.44 pp |
+| `simbiguity-circuits-puzzle` | 1052/1232 | 85.39% | 3 | 1319 | 1367 | 48 | 96.49% | +11.10 pp |
 | `simbiguity-circuits-view` | 1315/1417 | 92.80% | 7 | 1779 | 1833 | 54 | 97.05% | +4.25 pp |
-| `simbiguity-circuits-view-wasm` | — (new) | — | 12 | 1289 | 1569 | 280 | 82.15% | — |
+| `simbiguity-circuits-view-wasm` | — (new) | — | 14 | 1611 | 1828 | 217 | 88.13% | — |
 | `simbiguity-circuits-wasm` | 658/746 | 88.20% | 8 | 1255 | 1402 | 147 | 89.51% | +1.31 pp |
 | `simbiguity-colour` | — (new) | — | 13 | 1758 | 1799 | 41 | 97.72% | — |
 | `simbiguity-colour-wasm` | — (new) | — | 4 | 587 | 629 | 42 | 93.32% | — |
@@ -59,14 +59,14 @@ Per-crate `Before` figures come from the earliest git-preserved per-crate LCOV c
 | `simbiguity-flocks-wasm` | — (new) | — | 8 | 1398 | 1475 | 77 | 94.78% | — |
 | `simbiguity-fluids` | — (new) | — | 30 | 7257 | 7370 | 113 | 98.47% | — |
 | `simbiguity-fluids-wasm` | — (new) | — | 6 | 1369 | 1445 | 76 | 94.74% | — |
-| `simbiguity-geometry` | — (new) | — | 18 | 4278 | 4397 | 119 | 97.29% | — |
+| `simbiguity-geometry` | — (new) | — | 18 | 4297 | 4439 | 142 | 96.80% | — |
 | `simbiguity-glaciers` | — (new) | — | 11 | 1750 | 1890 | 140 | 92.59% | — |
 | `simbiguity-glaciers-wasm` | — (new) | — | 10 | 1021 | 1078 | 57 | 94.71% | — |
 | `simbiguity-groundwater` | — (new) | — | 19 | 2319 | 2461 | 142 | 94.23% | — |
 | `simbiguity-groundwater-wasm` | — (new) | — | 11 | 1814 | 1878 | 64 | 96.59% | — |
 | `simbiguity-hemodynamics` | — (new) | — | 5 | 1151 | 1222 | 71 | 94.19% | — |
 | `simbiguity-hemodynamics-wasm` | — (new) | — | 3 | 62 | 311 | 249 | 19.94% | — |
-| `simbiguity-house-wasm` | — (new) | — | 6 | 1429 | 1556 | 127 | 91.84% | — |
+| `simbiguity-house-wasm` | — (new) | — | 7 | 1402 | 1632 | 230 | 85.91% | — |
 | `simbiguity-hurricanes` | — (new) | — | 11 | 1778 | 1831 | 53 | 97.11% | — |
 | `simbiguity-hurricanes-wasm` | — (new) | — | 8 | 1345 | 1390 | 45 | 96.76% | — |
 | `simbiguity-ice` | — (new) | — | 14 | 1765 | 1887 | 122 | 93.53% | — |
@@ -106,8 +106,8 @@ Per-crate `Before` figures come from the earliest git-preserved per-crate LCOV c
 | `simbiguity-quakes` | — (new) | — | 10 | 1637 | 1867 | 230 | 87.68% | — |
 | `simbiguity-quakes-wasm` | — (new) | — | 11 | 2384 | 2619 | 235 | 91.03% | — |
 | `simbiguity-reference` | — (new) | — | 13 | 3701 | 3876 | 175 | 95.49% | — |
-| `simbiguity-render` | 1370/1370 | 100.00% | 90 | 31907 | 32731 | 824 | 97.48% | -2.52 pp |
-| `simbiguity-render-wasm` | 733/1109 | 66.10% | 48 | 13450 | 13949 | 499 | 96.42% | +30.33 pp |
+| `simbiguity-render` | 1370/1370 | 100.00% | 93 | 31733 | 33101 | 1368 | 95.87% | -4.13 pp |
+| `simbiguity-render-wasm` | 733/1109 | 66.10% | 50 | 13215 | 14258 | 1043 | 92.68% | +26.59 pp |
 | `simbiguity-rhythms` | — (new) | — | 8 | 2037 | 2071 | 34 | 98.36% | — |
 | `simbiguity-rhythms-wasm` | — (new) | — | 4 | 932 | 977 | 45 | 95.39% | — |
 | `simbiguity-rivers` | — (new) | — | 7 | 1927 | 2153 | 226 | 89.50% | — |
@@ -138,7 +138,7 @@ Per-crate `Before` figures come from the earliest git-preserved per-crate LCOV c
 | `simbiguity-wildfire-wasm` | — (new) | — | 11 | 1187 | 1544 | 357 | 76.88% | — |
 | `simbiguity-wind` | — (new) | — | 14 | 2504 | 2604 | 100 | 96.16% | — |
 | `simbiguity-wind-wasm` | — (new) | — | 8 | 1110 | 1224 | 114 | 90.69% | — |
-| `xtask` | 1029/1315 | 78.25% | 107 | 24240 | 27139 | 2899 | 89.32% | +11.07 pp |
+| `xtask` | 1029/1315 | 78.25% | 111 | 24520 | 27473 | 2953 | 89.25% | +11.00 pp |
 
 ## Round 6 Target Files
 
@@ -148,11 +148,11 @@ Note: `puzzle.rs` and `sandbox.rs` moved from `crates/simbiguity-render-wasm/src
 |---|---:|---:|---:|---:|
 | `crates/simbiguity-circuits-view-wasm/src/puzzle.rs` | 310 | 435 | 125 | 71.26% |
 | `crates/simbiguity-circuits-view/src/board_layout.rs` | 421 | 466 | 45 | 90.34% |
-| `crates/simbiguity-circuits-view-wasm/src/sandbox.rs` | 234 | 319 | 85 | 73.35% |
+| `crates/simbiguity-circuits-view-wasm/src/sandbox.rs` | 164 | 179 | 15 | 91.62% |
 | `crates/simbiguity-circuits/src/mna.rs` | 956 | 1103 | 147 | 86.67% |
 | `crates/simbiguity-circuits-puzzle/src/share.rs` | 370 | 373 | 3 | 99.20% |
 | `crates/simbiguity-render-wasm/src/lib.rs` | 27 | 48 | 21 | 56.25% |
-| `crates/simbiguity-circuits-puzzle/src/lib.rs` | 644 | 697 | 53 | 92.40% |
+| `crates/simbiguity-circuits-puzzle/src/lib.rs` | 653 | 697 | 44 | 93.69% |
 | `crates/simbiguity-circuits-view/src/board.rs` | 442 | 442 | 0 | 100.00% |
 | `crates/simbiguity-physics-wasm/src/lib.rs` | 1054 | 1128 | 74 | 93.44% |
 | `crates/simbiguity-circuits-wasm/src/lib.rs` | 450 | 555 | 105 | 81.08% |
@@ -168,24 +168,24 @@ Note: `puzzle.rs` and `sandbox.rs` moved from `crates/simbiguity-render-wasm/src
 | `crates/simbiguity-weather-wasm/src/lib.rs` | 0 | 284 | 284 | 0.00% |
 | `xtask/src/stencil_bench.rs` | 28 | 291 | 263 | 9.62% |
 | `crates/simbiguity-hemodynamics-wasm/src/lib.rs` | 10 | 256 | 246 | 3.91% |
+| `crates/simbiguity-render-wasm/src/indirect_sofa.rs` | 0 | 232 | 232 | 0.00% |
 | `crates/simbiguity-rivers/src/field.rs` | 1502 | 1714 | 212 | 87.63% |
 | `xtask/src/fit_material_format.rs` | 235 | 433 | 198 | 54.27% |
 | `crates/simbiguity-wildfire-wasm/src/lib.rs` | 0 | 193 | 193 | 0.00% |
 | `xtask/src/fit_material.rs` | 113 | 296 | 183 | 38.18% |
 | `xtask/src/realism_breakdown.rs` | 296 | 466 | 170 | 63.52% |
 | `xtask/src/bake.rs` | 57 | 225 | 168 | 25.33% |
+| `crates/simbiguity-render-wasm/src/indirect.rs` | 223 | 386 | 163 | 57.77% |
+| `crates/simbiguity-render/src/trace/gpu_pack.rs` | 356 | 517 | 161 | 68.86% |
 | `crates/simbiguity-circuits/src/mna.rs` | 956 | 1103 | 147 | 86.67% |
-| `xtask/src/site_report_cmd.rs` | 59 | 192 | 133 | 30.73% |
-| `crates/simbiguity-wildfire-wasm/src/render_abi.rs` | 0 | 128 | 128 | 0.00% |
-| `crates/simbiguity-ciphers-wasm/src/lib.rs` | 0 | 127 | 127 | 0.00% |
 
 ## Verification
 
-- `codeyam-editor editor coverage-check`: `coverage-check: PASS — 94.4% global across 1 runners (335496 lines)`
+- `codeyam-editor editor coverage-check`: `coverage-check: PASS — 94.0% global across 1 runners (337743 lines)`
 - Real WASM integration tests (`site/pkg/*.wasm`): 204 passed, 0 failed, 7 pre-existing skips across 211 tests in 69 suites (52 scalar+SIMD WASM bridges verified bit-for-bit against native Rust goldens via node --test "site/integration/*.test.js")
 
 ## Ledger and Acceptance Rules
 
-- Active deliverable: `plan-1-632c-finish-re-measure` (`1. Finish "Re-measure"`), closing deferred Round 6 deliverable `plan-4-re-measure-2` (`4. Re-measure` from `audit--round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests-new`).
+- Active deliverables: `plan-1-632c-finish-re-measure` (`4. Re-measure`) and `finish-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests` (`1. Measure`, full per-file ledger recorded in `docs/coverage-per-file.md`).
 - Unloosened global floor: `coverageThresholds.global.minLinePercent = 90` in `.codeyam/editor.json` (verified in `repo-rules::round6_coverage_proof::tests::round6_coverage_report_meets_global_floor_and_arithmetic_checks`).
-- Strict verification: exact crate-to-overall integer sums, exact `8ce14c69` per-crate before-baseline sums (`13554/14935`), 0.01 pp rounding checks, exact `coverage-check` verdict reconciliation, zero loose tolerances (`< 10.0`, `|| true`), and real compiled `site/pkg/*.wasm` execution.
+- Strict verification: exact crate-to-overall and per-file integer sums, exact `8ce14c69` per-crate before-baseline sums (`13554/14935`), 0.01 pp rounding checks, exact `coverage-check` verdict reconciliation, zero loose tolerances (`< 10.0`, `|| true`), and real compiled `site/pkg/*.wasm` execution.

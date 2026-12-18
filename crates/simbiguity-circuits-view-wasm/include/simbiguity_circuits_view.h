@@ -271,8 +271,9 @@ int32_t circuits_view_sandbox_part_cell(uint32_t h, uint32_t cid_plus_1, int32_t
  * Reads out component `cid_plus_1 - 1` for an info panel: writes its set
  * value to `out_v1`, the current through it (amps) to `out_current`, and
  * the voltage across it to `out_voltage` (worked out as power / current,
- * so 0 when no current flows). Returns its part kind code, or `0` if
- * there is no such component.
+ * so 0 when no current flows). Returns its part kind code, `0` if there is
+ * no such component, or a negative status code (with `last_error` set) on
+ * a bad handle, non-sandbox handle, `cid_plus_1 == 0`, or null pointer.
  */
 int32_t circuits_view_sandbox_part_info(uint32_t h, uint32_t cid_plus_1, double* out_v1, double* out_voltage, double* out_current);
 

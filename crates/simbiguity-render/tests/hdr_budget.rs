@@ -6,6 +6,8 @@
 //! crate with `[profile.dev.package.simbiguity-render] opt-level = 3`, matching
 //! release speed without requiring `--release` on the whole workspace.
 
+mod common;
+
 use simbiguity_core::timing::FramePacingStats;
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::brdf::exposure;
@@ -227,25 +229,6 @@ fn assert_exposure_and_tonemap_uniforms(cmds: &[Command], expected_ev100: f64, p
     assert!((tonemap_pass[3] - 1.0 / HEIGHT as f32).abs() < 1e-7);
 }
 
-/// Verifies that no fullscreen pass reads the render target currently bound as
-/// its draw destination.
-fn assert_no_target_feedback_loop(cmds: &[Command]) {
-    let mut bound = None;
-    for cmd in cmds {
-        match *cmd {
-            Command::BindTarget(t) => bound = t,
-            Command::BindTexture { target, .. } => {
-                assert_ne!(
-                    Some(target),
-                    bound,
-                    "render-target feedback loop on target {target}"
-                );
-            }
-            _ => {}
-        }
-    }
-}
-
 /// Decodes a 1440p HDR frame command buffer and checks its 10 RGBA16F render
 /// targets, 5-level bloom down/up chain, filmic tone-map pass, physical camera
 /// exposure uniform, and absence of render-target feedback loops.
@@ -255,7 +238,7 @@ fn assert_valid_1440p_hdr_frame(words: &[u32], expected_ev100: f64, post: &Post)
     assert_1440p_target_pyramid(&cmds);
     assert_bloom_and_tonemap_passes(&cmds);
     assert_exposure_and_tonemap_uniforms(&cmds, expected_ev100, post);
-    assert_no_target_feedback_loop(&cmds);
+    common::assert_no_target_feedback_loop(&cmds);
 }
 
 /// Encoding the 1440p HDR room scene across both indoor-bulb and sunny-16

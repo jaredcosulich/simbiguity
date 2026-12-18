@@ -188,16 +188,6 @@
         "unwrap_or_else"
       ]
     },
-    "crates/simbiguity-render/tests/hdr_budget.rs::assert_no_target_feedback_loop": {
-      "filePath": "crates/simbiguity-render/tests/hdr_budget.rs",
-      "importedBy": [
-        "crates/simbiguity-render/tests/hdr_budget.rs::assert_valid_1440p_hdr_frame"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/commands.rs::Command"
-      ],
-      "name": "assert_no_target_feedback_loop"
-    },
     "crates/simbiguity-render/tests/hdr_budget.rs::assert_valid_1440p_hdr_frame": {
       "filePath": "crates/simbiguity-render/tests/hdr_budget.rs",
       "importedBy": [
@@ -209,11 +199,11 @@
         "crates/simbiguity-render/src/pipeline.rs::Post",
         "crates/simbiguity-render/tests/hdr_budget.rs::assert_1440p_target_pyramid",
         "crates/simbiguity-render/tests/hdr_budget.rs::assert_bloom_and_tonemap_passes",
-        "crates/simbiguity-render/tests/hdr_budget.rs::assert_exposure_and_tonemap_uniforms",
-        "crates/simbiguity-render/tests/hdr_budget.rs::assert_no_target_feedback_loop"
+        "crates/simbiguity-render/tests/hdr_budget.rs::assert_exposure_and_tonemap_uniforms"
       ],
       "name": "assert_valid_1440p_hdr_frame",
       "namedMethods": [
+        "assert_no_target_feedback_loop",
         "decode",
         "unwrap_or_else"
       ]
@@ -334,6 +324,67 @@
         "crates/simbiguity-render/src/tonemap.rs::ev100"
       ],
       "name": "indoor_and_window_ev100"
+    },
+    "crates/simbiguity-render/tests/shadow_budget.rs::BUDGET_MS": {
+      "filePath": "crates/simbiguity-render/tests/shadow_budget.rs",
+      "importedBy": [
+        "crates/simbiguity-render/tests/shadow_budget.rs::shadow_pass_cost_four_lights"
+      ],
+      "imports": [],
+      "name": "BUDGET_MS"
+    },
+    "crates/simbiguity-render/tests/shadow_budget.rs::FRAMES": {
+      "filePath": "crates/simbiguity-render/tests/shadow_budget.rs",
+      "importedBy": [
+        "crates/simbiguity-render/tests/shadow_budget.rs::shadow_pass_cost_four_lights"
+      ],
+      "imports": [],
+      "name": "FRAMES"
+    },
+    "crates/simbiguity-render/tests/shadow_budget.rs::four_light_shadow_pass_1440p_encodes_all_four_shadow_maps": {
+      "filePath": "crates/simbiguity-render/tests/shadow_budget.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/frame.rs::encode_frame"
+      ],
+      "name": "four_light_shadow_pass_1440p_encodes_all_four_shadow_maps",
+      "namedMethods": [
+        "iter_mut",
+        "new",
+        "orbit",
+        "words",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-render/tests/shadow_budget.rs::shadow_pass_cost_four_lights": {
+      "filePath": "crates/simbiguity-render/tests/shadow_budget.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/frame.rs::encode_frame",
+        "crates/simbiguity-render/tests/shadow_budget.rs::BUDGET_MS",
+        "crates/simbiguity-render/tests/shadow_budget.rs::FRAMES"
+      ],
+      "name": "shadow_pass_cost_four_lights",
+      "namedMethods": [
+        "black_box",
+        "check_budget",
+        "is_empty",
+        "iter_mut",
+        "len",
+        "new",
+        "orbit",
+        "println",
+        "record",
+        "summary",
+        "unwrap_or_else",
+        "words",
+        "zip"
+      ]
     }
   },
   "files": {
@@ -362,6 +413,15 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/tonemap.rs"
+      ]
+    },
+    "crates/simbiguity-render/tests/shadow_budget.rs": {
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs"
       ]
     }
   }

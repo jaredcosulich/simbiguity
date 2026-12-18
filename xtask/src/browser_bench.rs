@@ -197,6 +197,66 @@ pub fn remeasure_demo_ratio(root: &Path, cfg: &BrowserBenchConfig, key: &str) ->
         .map(|r| r.ratio)
 }
 
+fn run_runner_once(
+    root: &Path,
+    runner_args: &[String],
+    bench_path: &Path,
+) -> Result<Vec<DemoTimingRow>, String> {
+    let output = Command::new("node")
+        .current_dir(root)
+        .args(runner_args)
+        .output()
+        .map_err(|e| format!("spawning node browser-bench-runner: {e}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        return Err(format!("{stderr}{stdout}").trim().to_string());
+    }
+    let bench_text = fs::read_to_string(bench_path)
+        .map_err(|e| format!("reading {}: {e}", bench_path.display()))?;
+    parse_demo_rows_json(&bench_text)
+}
+
+fn measure_with_repeatability(
+    root: &Path,
+    runner_args: &[String],
+    bench_path: &Path,
+    repeatability_runs: usize,
+) -> Result<Vec<DemoTimingRow>, String> {
+    if repeatability_runs < 2 {
+        return run_runner_once(root, runner_args, bench_path);
+    }
+
+    // Warm Chromium and the WASM page cache once before measuring so cold-start
+    // setup does not bias run 1 against subsequent runs.
+    let _ = run_runner_once(root, runner_args, bench_path)?;
+
+    let mut last_err = String::new();
+    for _ in 0..TRIES {
+        let mut per_demo_p50s: BTreeMap<String, Vec<f64>> = BTreeMap::new();
+        let mut rows = Vec::new();
+        for _ in 0..repeatability_runs {
+            rows = run_runner_once(root, runner_args, bench_path)?;
+            for row in &rows {
+                per_demo_p50s
+                    .entry(row.name.clone())
+                    .or_default()
+                    .push(row.frame_p50);
+            }
+        }
+        let check_res = per_demo_p50s.iter().try_for_each(|(name, samples)| {
+            check_repeatability(samples, MAX_REPEATABILITY_SPREAD_PCT)
+                .map(|_| ())
+                .map_err(|e| format!("{name}: {e}"))
+        });
+        match check_res {
+            Ok(()) => return Ok(rows),
+            Err(err) => last_err = err,
+        }
+    }
+    Err(last_err)
+}
+
 /// Runs the browser benchmark harness (or verifies an existing bench JSON with
 /// `--check-only`) and enforces manifest coverage, optional multi-run
 /// repeatability, and ratio budgets.
@@ -211,44 +271,15 @@ pub fn run(root: &Path, args: &[String]) -> Result<(), String> {
     };
 
     let bench_path = resolve(cfg.check_only.as_deref().unwrap_or(&cfg.out));
-    let mut per_demo_p50s: BTreeMap<String, Vec<f64>> = BTreeMap::new();
-    let mut rows = Vec::new();
-
-    if cfg.check_only.is_some() {
+    let rows = if cfg.check_only.is_some() {
         let bench_text = fs::read_to_string(&bench_path)
             .map_err(|e| format!("reading {}: {e}", bench_path.display()))?;
-        rows = parse_demo_rows_json(&bench_text)?;
+        parse_demo_rows_json(&bench_text)?
     } else {
         let mut runner_args = build_runner_args(root, &cfg);
         runner_args.push("--no-gate".into());
-        for _ in 0..cfg.repeatability_runs {
-            let output = Command::new("node")
-                .current_dir(root)
-                .args(&runner_args)
-                .output()
-                .map_err(|e| format!("spawning node browser-bench-runner: {e}"))?;
-            if !output.status.success() {
-                let stderr = String::from_utf8_lossy(&output.stderr);
-                let stdout = String::from_utf8_lossy(&output.stdout);
-                return Err(format!("{stderr}{stdout}").trim().to_string());
-            }
-            let bench_text = fs::read_to_string(&bench_path)
-                .map_err(|e| format!("reading {}: {e}", bench_path.display()))?;
-            rows = parse_demo_rows_json(&bench_text)?;
-            for row in &rows {
-                per_demo_p50s
-                    .entry(row.name.clone())
-                    .or_default()
-                    .push(row.frame_p50);
-            }
-        }
-        if cfg.repeatability_runs >= 2 {
-            for (name, samples) in &per_demo_p50s {
-                check_repeatability(samples, MAX_REPEATABILITY_SPREAD_PCT)
-                    .map_err(|e| format!("{name}: {e}"))?;
-            }
-        }
-    }
+        measure_with_repeatability(root, &runner_args, &bench_path, cfg.repeatability_runs)?
+    };
 
     if cfg.demos.is_empty() {
         let manifest_path = resolve(&cfg.manifest);

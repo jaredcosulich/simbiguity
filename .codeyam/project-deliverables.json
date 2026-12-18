@@ -39170,13 +39170,14 @@
     {
       "id": "plan-value-c546-house-flip-vs-reference-webgpu",
       "text": "Test `house_flip_vs_reference_webgpu` pins ≤ 0.08",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "deferred",
+      "resolvedAt": "2026-12-18T04:56:21.124962277+00:00",
+      "resolvedInFeature": "Ray-traced bounce light and reflections on WebGPU: ReSTIR GI against real triangles with a denoiser",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Unfinished: house_flip_vs_reference_webgpu currently checks 64x40 flatTextures:true with refDir direct light (0.0595 <= 0.08) and liveHdrVsRef <= 0.10 (0.0784), rather than scoring the full textured live WebGPU house on the realism board at <= 0.08. Follow-up proposed.",
+      "decidedBy": "agent",
       "track": "build",
+      "observed": "0.0595 flatTextures refDir / 0.0784 liveHdrVsRef at 64x40 (full textured realism-board score unfinished)",
       "fromPlan": {
         "slug": "ray-traced-bounce-light-and-reflections-on-webgpu-restir-gi-against-real-triangles-with-a-denoiser",
         "test": "house_flip_vs_reference_webgpu"
@@ -39185,18 +39186,20 @@
       "reviewVerdict": "partly",
       "reviewEvidence": "site/integration/webgpu-restir-gi.test.js:166",
       "reviewReason": "No reason given; pins <= 0.08 only on 64x40 flatTextures:true frameNVsRef which substitutes path-traced refDir for live direct light (scripts/realism/restir-gi-verify.js:110), while loosening liveHdrVsRef to <= 0.10 (site/integration/webgpu-restir-gi.test.js:170) instead of scoring the live textured house on the realism board.",
-      "reviewReasonJudgment": "unjustified"
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "unfinished"
     },
     {
       "id": "plan-value-c546-flagship-room-flip-vs-reference",
       "text": "Test `flagship_room_flip_vs_reference_webgpu` pins ≤ 0.05",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "deferred",
+      "resolvedAt": "2026-12-18T04:56:27.072519092+00:00",
+      "resolvedInFeature": "Ray-traced bounce light and reflections on WebGPU: ReSTIR GI against real triangles with a denoiser",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Unfinished: flagship_room_flip_vs_reference_webgpu currently checks 64x40 flatTextures:true with refDir direct light (0.0416 <= 0.05) and omits liveHdrVsRef and full textured realism-board scoring. Follow-up proposed.",
+      "decidedBy": "agent",
       "track": "build",
+      "observed": "0.0416 flatTextures refDir at 64x40 (liveHdrVsRef and full textured realism-board score unfinished)",
       "fromPlan": {
         "slug": "ray-traced-bounce-light-and-reflections-on-webgpu-restir-gi-against-real-triangles-with-a-denoiser",
         "test": "flagship_room_flip_vs_reference_webgpu"
@@ -39205,7 +39208,8 @@
       "reviewVerdict": "partly",
       "reviewEvidence": "site/integration/webgpu-restir-gi.test.js:190",
       "reviewReason": "No reason given; pins <= 0.05 only on 64x40 flatTextures:true frameNVsRef which substitutes path-traced refDir for live direct light (scripts/realism/restir-gi-verify.js:110, site/integration/webgpu-restir-gi.test.js:121), omits any liveHdrVsRef check, and does not score the live textured flagship room on the realism board.",
-      "reviewReasonJudgment": "unjustified"
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "unfinished"
     },
     {
       "id": "plan-value-c546-restir-gi-converges-to-path",
@@ -39228,13 +39232,14 @@
     {
       "id": "plan-value-c546-gi-frame-cost-webgpu",
       "text": "Test `gi_frame_cost_webgpu` pins ≤ 4",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "deferred",
+      "resolvedAt": "2026-12-18T04:56:32.132317385+00:00",
+      "resolvedInFeature": "Ray-traced bounce light and reflections on WebGPU: ReSTIR GI against real triangles with a denoiser",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Unfinished: gi_frame_cost_webgpu currently records timestamp queries at 64x40 and skips the <= 4.0 ms bound on software Vulkan fallback adapters (~228-322 ms in this headless container) rather than timing and pinning a live-viewport run on a hardware GPU. Follow-up proposed.",
+      "decidedBy": "agent",
       "track": "build",
+      "observed": "228-322 ms on SwiftShader software Vulkan fallback at 64x40 (live-viewport hardware GPU <= 4 ms bound unfinished)",
       "fromPlan": {
         "slug": "ray-traced-bounce-light-and-reflections-on-webgpu-restir-gi-against-real-triangles-with-a-denoiser",
         "test": "gi_frame_cost_webgpu"
@@ -39243,7 +39248,8 @@
       "reviewVerdict": "partly",
       "reviewEvidence": "site/integration/webgpu-restir-gi.test.js:217",
       "reviewReason": "No reason given; measures totalMs <= 4.0 only on a 64x40 thumbnail (2,560 px, site/integration/webgpu-restir-gi.test.js:121) rather than a live viewport resolution, and bypasses the 4.0 ms bound entirely on fallback adapters (line 215).",
-      "reviewReasonJudgment": "unjustified"
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "unfinished"
     }
   ]
 }

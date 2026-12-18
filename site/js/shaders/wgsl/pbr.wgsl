@@ -941,6 +941,17 @@ fn sd_hash13(p_in: vec3<f32>) -> f32 {
   return fract((p.x + p.y) * p.z);
 }
 
+fn sd_value_noise2(p: vec2<f32>) -> f32 {
+  let i = floor(p);
+  let f = fract(p);
+  let uu = f * f * (3.0 - 2.0 * f);
+  let n00 = sd_hash12(i);
+  let n10 = sd_hash12(i + vec2<f32>(1.0, 0.0));
+  let n01 = sd_hash12(i + vec2<f32>(0.0, 1.0));
+  let n11 = sd_hash12(i + vec2<f32>(1.0, 1.0));
+  return mix(mix(n00, n10, uu.x), mix(n01, n11, uu.x), uu.y);
+}
+
 fn sd_value_noise3(p: vec3<f32>) -> f32 {
   let i = floor(p);
   let f = fract(p);
@@ -1207,6 +1218,159 @@ fn sw_snow_slope_retention(nGeom: vec3<f32>) -> f32 {
   return clamp((nGeom.y - SW_SNOW_CRIT_COS) / (SW_SNOW_FLAT_COS - SW_SNOW_CRIT_COS), 0.0, 1.0);
 }
 
+// --- Layered terrain material evaluation (WGSL port of pbr.frag) ---
+
+fn terrain_mod_pos(a: i32, m: i32) -> i32 {
+  let r = a % m;
+  return select(r, r + m, r < 0);
+}
+
+fn terrain_srgb_to_linear(c_in: vec3<f32>) -> vec3<f32> {
+  let c = clamp(c_in, vec3<f32>(0.0), vec3<f32>(1.0));
+  return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3<f32>(2.4)), step(vec3<f32>(0.04045), c));
+}
+
+fn terrain_fetch_band(band: i32, gx: i32, gz: i32, base_x: i32, base_z: i32, tile: i32, level: i32) -> vec4<f32> {
+  let tx = terrain_mod_pos(base_x + gx, tile);
+  let tz = terrain_mod_pos(base_z + gz, tile);
+  return textureLoad(t_heightMap, vec2<i32>(level * tile + tx, band * tile + tz), 0);
+}
+
+fn terrain_bilerp_band(band: i32, gc: vec2<f32>, base_x: i32, base_z: i32, tile: i32, level: i32) -> vec4<f32> {
+  let gx0 = i32(floor(gc.x));
+  let gz0 = i32(floor(gc.y));
+  let f = gc - vec2<f32>(f32(gx0), f32(gz0));
+  let c00 = terrain_fetch_band(band, gx0, gz0, base_x, base_z, tile, level);
+  let c10 = terrain_fetch_band(band, gx0 + 1, gz0, base_x, base_z, tile, level);
+  let c01 = terrain_fetch_band(band, gx0, gz0 + 1, base_x, base_z, tile, level);
+  let c11 = terrain_fetch_band(band, gx0 + 1, gz0 + 1, base_x, base_z, tile, level);
+  return mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y);
+}
+
+fn terrain_layer_height(layer: i32, uv: vec2<f32>, tileDim: vec2<f32>) -> f32 {
+  let inset = 0.5 / max(tileDim, vec2<f32>(16.0));
+  let local = inset + fract(uv) * (1.0 - 2.0 * inset);
+  let auv = (vec2<f32>(f32(layer & 3), f32(layer >> 2)) + local) * vec2<f32>(0.25, 0.5);
+  return textureSampleLevel(t_albedo, s_linear_repeat, auv, 0.0).a;
+}
+
+fn terrain_pom_uv(
+  uv: vec2<f32>, l0: i32, w0: f32, l1: i32, w1: f32,
+  n: vec3<f32>, v: vec3<f32>, depth: f32, tileDim: vec2<f32>,
+) -> vec2<f32> {
+  var t = vec3<f32>(1.0, 0.0, 0.0) - n * n.x;
+  if (dot(t, t) < 1e-8) { return uv; }
+  t = normalize(t);
+  let b = normalize(cross(n, t));
+  let vts = vec3<f32>(dot(v, t), dot(v, b), max(dot(v, n), 0.35));
+  let maxOff = (vts.xy / vts.z) * depth;
+  let terrainPomSteps: i32 = 4;
+  let dUv = maxOff / f32(terrainPomSteps);
+  let dLayer = 1.0 / f32(terrainPomSteps);
+  var curLayer = 0.0;
+  var curUv = uv;
+  let wPair = max(w0 + w1, 1e-4);
+  let h1Start = select(0.0, terrain_layer_height(l1, curUv, tileDim) * w1, w1 > 0.02);
+  var curDepth = 1.0 - (terrain_layer_height(l0, curUv, tileDim) * w0 + h1Start) / wPair;
+  for (var i: i32 = 0; i < terrainPomSteps; i++) {
+    if (curLayer >= curDepth) { break; }
+    curUv -= dUv;
+    let h1 = select(0.0, terrain_layer_height(l1, curUv, tileDim) * w1, w1 > 0.02);
+    curDepth = 1.0 - (terrain_layer_height(l0, curUv, tileDim) * w0 + h1) / wPair;
+    curLayer += dLayer;
+  }
+  let prevUv = curUv + dUv;
+  let h1Prev = select(0.0, terrain_layer_height(l1, prevUv, tileDim) * w1, w1 > 0.02);
+  let hPrev = (terrain_layer_height(l0, prevUv, tileDim) * w0 + h1Prev) / wPair;
+  let afterDepth = curDepth - curLayer;
+  let beforeDepth = (1.0 - hPrev) - (curLayer - dLayer);
+  let denom = afterDepth - beforeDepth;
+  let wt = select(0.0, clamp(afterDepth / denom, 0.0, 1.0), abs(denom) > 1e-5);
+  return mix(curUv, prevUv, wt);
+}
+
+struct TerrainTap {
+  alb: vec3<f32>,
+  height: f32,
+  worldN: vec3<f32>,
+  rough: f32,
+  ao: f32,
+};
+
+fn terrain_sample_plane(
+  layer: i32, uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>,
+  tileDim: vec2<f32>, baseN: vec3<f32>, nStr: f32, axis: i32,
+) -> TerrainTap {
+  let ddxC = clamp(ddx * vec2<f32>(0.25, 0.5), vec2<f32>(-0.015, -0.030), vec2<f32>(0.015, 0.030));
+  let ddyC = clamp(ddy * vec2<f32>(0.25, 0.5), vec2<f32>(-0.015, -0.030), vec2<f32>(0.015, 0.030));
+  let gTile = vec2<f32>(max(abs(ddxC.x), abs(ddyC.x)) * 4.0, max(abs(ddxC.y), abs(ddyC.y)) * 2.0);
+  let inset = clamp(max(gTile * 0.75, 0.5 / max(tileDim, vec2<f32>(16.0))), vec2<f32>(0.002), vec2<f32>(0.08));
+  let local = inset + fract(uv) * (1.0 - 2.0 * inset);
+  let auv = (vec2<f32>(f32(layer & 3), f32(layer >> 2)) + local) * vec2<f32>(0.25, 0.5);
+  let ah = textureSampleGrad(t_albedo, s_linear_repeat, auv, ddxC, ddyC);
+  let nra = textureSampleGrad(t_metalRough, s_linear_repeat, auv, ddxC, ddyC);
+  let tn = ((nra.rg * 255.0 - 128.0) / 127.0) * nStr;
+  var wn: vec3<f32>;
+  if (axis == 1) {
+    wn = normalize(vec3<f32>(baseN.x + tn.x, baseN.y, baseN.z + tn.y));
+  } else if (axis == 0) {
+    let sx = select(-1.0, 1.0, baseN.x >= 0.0);
+    wn = normalize(vec3<f32>(baseN.x, baseN.y + tn.y, baseN.z + tn.x * sx));
+  } else {
+    let sz = select(-1.0, 1.0, baseN.z >= 0.0);
+    wn = normalize(vec3<f32>(baseN.x + tn.x * sz, baseN.y + tn.y, baseN.z));
+  }
+  return TerrainTap(ah.rgb, ah.a, wn, nra.b, nra.a);
+}
+
+fn terrain_sample_layer(
+  layer: i32,
+  uvX: vec2<f32>, ddxX: vec2<f32>, ddyX: vec2<f32>,
+  uvY: vec2<f32>, ddxY: vec2<f32>, ddyY: vec2<f32>,
+  uvZ: vec2<f32>, ddxZ: vec2<f32>, ddyZ: vec2<f32>,
+  tw: vec3<f32>, tileDim: vec2<f32>, baseN: vec3<f32>, nStr: f32,
+) -> TerrainTap {
+  if (tw.y > 0.96) {
+    return terrain_sample_plane(layer, uvY, ddxY, ddyY, tileDim, baseN, nStr, 1);
+  }
+  var acc = TerrainTap(vec3<f32>(0.0), 0.0, vec3<f32>(0.0), 0.0, 0.0);
+  var wSum = 0.0;
+  if (tw.x > 0.04) {
+    let tx = terrain_sample_plane(layer, uvX, ddxX, ddyX, tileDim, baseN, nStr, 0);
+    acc.alb += tx.alb * tw.x;
+    acc.height += tx.height * tw.x;
+    acc.worldN += tx.worldN * tw.x;
+    acc.rough += tx.rough * tw.x;
+    acc.ao += tx.ao * tw.x;
+    wSum += tw.x;
+  }
+  if (tw.y > 0.04) {
+    let ty = terrain_sample_plane(layer, uvY, ddxY, ddyY, tileDim, baseN, nStr, 1);
+    acc.alb += ty.alb * tw.y;
+    acc.height += ty.height * tw.y;
+    acc.worldN += ty.worldN * tw.y;
+    acc.rough += ty.rough * tw.y;
+    acc.ao += ty.ao * tw.y;
+    wSum += tw.y;
+  }
+  if (tw.z > 0.04) {
+    let tz = terrain_sample_plane(layer, uvZ, ddxZ, ddyZ, tileDim, baseN, nStr, 2);
+    acc.alb += tz.alb * tw.z;
+    acc.height += tz.height * tw.z;
+    acc.worldN += tz.worldN * tw.z;
+    acc.rough += tz.rough * tw.z;
+    acc.ao += tz.ao * tw.z;
+    wSum += tw.z;
+  }
+  let invW = 1.0 / max(wSum, 1e-5);
+  acc.alb *= invW;
+  acc.height *= invW;
+  acc.worldN = select(baseN, normalize(acc.worldN), dot(acc.worldN, acc.worldN) > 1e-10);
+  acc.rough *= invW;
+  acc.ao *= invW;
+  return acc;
+}
+
 // Single-texel fetch from 2D shadow array slot s (converts GL bottom-left row to WebGPU top-left).
 fn fetch_shadow_2d(s: i32, tc: vec2<i32>) -> f32 {
   let atlasH = i32(textureDimensions(t_shadowMaps).y);
@@ -1437,6 +1601,7 @@ fn fs_main(in: FsIn) -> FragOut {
   let sdPacked = (sdFlags & 1) != 0;
   let sdIsoStoch = (sdFlags & 2) != 0;
   let sdPlankStoch = (sdFlags & 4) != 0;
+  let sdTerrain = (sdFlags & 8) != 0;
   let sdDetailScale = u.u_surfaceDetail.x;
   let sdDetailStr = u.u_surfaceDetail.y;
 
@@ -1449,8 +1614,202 @@ fn fs_main(in: FsIn) -> FragOut {
   var mr = vec4<f32>(0.0);
   var normalLen = 1.0;
   var surfHeight = 1.0;
+  var terrainSnow = 0.0;
 
-  if (u.u_triplanar.w > 0.5) {
+  if (sdTerrain) {
+    let geomN = n;
+    let terrainWorld = in.v_world + vec3<f32>(u.u_triplanar.x, 0.0, u.u_triplanar.y);
+    let camDist = length(u.u_eye.xyz - in.v_world);
+    let tBaseX = i32(round(u.u_terrainAtlas.x));
+    let tBaseZ = i32(round(u.u_terrainAtlas.y));
+    let tTile = max(i32(round(u.u_terrainAtlas.z)), 1);
+    let tLevel = i32(round(u.u_terrainAtlas.w));
+    let farMix = smoothstep(95.0, 340.0, camDist);
+    let gxn = i32(round(in.v_uv2.x));
+    let gzn = i32(round(in.v_uv2.y));
+    var band0 = terrain_fetch_band(0, gxn, gzn, tBaseX, tBaseZ, tTile, tLevel);
+    if (band0.a < 0.98 && band0.b > 0.004) {
+      band0 = terrain_bilerp_band(0, in.v_uv2, tBaseX, tBaseZ, tTile, tLevel);
+    }
+    var splatA: vec4<f32>;
+    var splatB: vec4<f32>;
+    if (farMix < 0.995) {
+      splatA = terrain_bilerp_band(1, in.v_uv2, tBaseX, tBaseZ, tTile, tLevel);
+      splatB = terrain_bilerp_band(2, in.v_uv2, tBaseX, tBaseZ, tTile, tLevel);
+    } else {
+      splatA = terrain_fetch_band(1, gxn, gzn, tBaseX, tBaseZ, tTile, tLevel);
+      splatB = terrain_fetch_band(2, gxn, gzn, tBaseX, tBaseZ, tTile, tLevel);
+    }
+    terrainSnow = clamp(splatB.y, 0.0, 1.0);
+    let wetW = clamp(splatB.z, 0.0, 1.0);
+    var farAlb = vec3<f32>(0.18);
+    var farRough = 0.85;
+    if (farMix > 0.005) {
+      let farRaw = terrain_bilerp_band(3, in.v_uv2, tBaseX, tBaseZ, tTile, tLevel);
+      farAlb = terrain_srgb_to_linear(farRaw.rgb);
+      farRough = clamp(farRaw.a, 0.16, 0.96);
+    }
+
+    var surfAlb = farAlb;
+    var surfN = geomN;
+    var surfRough = farRough;
+    var surfAo = 1.0;
+
+    if (farMix < 0.995) {
+      var weights = array<f32, 8>(
+        splatA.r, splatA.g, splatA.b, splatA.a,
+        splatB.r, splatB.g, splatB.b, splatB.a,
+      );
+      var i0: i32 = 0; var w0 = -1.0;
+      var i1: i32 = 1; var w1 = -1.0;
+      var i2: i32 = 2; var w2 = -1.0;
+      for (var li: i32 = 0; li < 8; li++) {
+        let wl = weights[li];
+        if (wl > w0) {
+          i2 = i1; w2 = w1;
+          i1 = i0; w1 = w0;
+          i0 = li; w0 = wl;
+        } else if (wl > w1) {
+          i2 = i1; w2 = w1;
+          i1 = li; w1 = wl;
+        } else if (wl > w2) {
+          i2 = li; w2 = wl;
+        }
+      }
+      w0 = max(w0, 0.0); w1 = max(w1, 0.0); w2 = max(w2, 0.0);
+      let topSum = w0 + w1 + w2;
+      if (topSum > 1e-4) {
+        w0 /= topSum; w1 /= topSum; w2 /= topSum;
+      } else {
+        i0 = 0; w0 = 1.0; w1 = 0.0; w2 = 0.0;
+      }
+
+      let tileDim = vec2<f32>(textureDimensions(t_albedo)) * vec2<f32>(0.25, 0.5);
+      let tUvX = terrainWorld.zy * ts;
+      var tUvY = terrainWorld.xz * ts;
+      let tUvZ = terrainWorld.xy * ts;
+      let pomDepth = u_parallax() * (1.0 - smoothstep(14.0, 38.0, camDist)) * smoothstep(0.55, 0.85, geomN.y);
+      if (pomDepth > 0.0005) {
+        tUvY = terrain_pom_uv(tUvY, i0, w0, i1, w1, geomN, v, pomDepth, tileDim);
+      }
+      let tw = triplanar_weights(geomN);
+      let nStr = clamp(u.u_uvScale.z, 0.0, 1.5);
+      let tap0 = terrain_sample_layer(i0, tUvX, ddx_x, ddy_x, tUvY, ddx_y, ddy_y, tUvZ, ddx_z, ddy_z, tw, tileDim, geomN, nStr);
+      var b0 = 1.0;
+      var b1 = 0.0;
+      var b2 = 0.0;
+      var tap1 = tap0;
+      var tap2 = tap0;
+      if (w1 > 0.02) {
+        tap1 = terrain_sample_layer(i1, tUvX, ddx_x, ddy_x, tUvY, ddx_y, ddy_y, tUvZ, ddx_z, ddy_z, tw, tileDim, geomN, nStr);
+        if (w2 > 0.08) {
+          tap2 = terrain_sample_layer(i2, tUvX, ddx_x, ddy_x, tUvY, ddx_y, ddy_y, tUvZ, ddx_z, ddy_z, tw, tileDim, geomN, nStr);
+        }
+        let blendDepth = 0.22;
+        let s0 = tap0.height * 0.48 + w0;
+        let s1 = tap1.height * 0.48 + w1;
+        let s2 = select(-1.0, tap2.height * 0.48 + w2, w2 > 0.08);
+        let sMax = max(s0, max(s1, s2));
+        b0 = max(s0 - (sMax - blendDepth), 0.0);
+        b1 = max(s1 - (sMax - blendDepth), 0.0);
+        b2 = select(0.0, max(s2 - (sMax - blendDepth), 0.0), w2 > 0.08);
+        let bSum = max(b0 + b1 + b2, 1e-5);
+        b0 /= bSum; b1 /= bSum; b2 /= bSum;
+      }
+      let detAlb = tap0.alb * b0 + tap1.alb * b1 + tap2.alb * b2;
+      var detN = normalize(tap0.worldN * b0 + tap1.worldN * b1 + tap2.worldN * b2);
+      var detRough = tap0.rough * b0 + tap1.rough * b1 + tap2.rough * b2;
+      var detAo = tap0.ao * b0 + tap1.ao * b1 + tap2.ao * b2;
+
+      let detFade = (1.0 - smoothstep(20.0, 75.0, camDist)) * sdDetailStr;
+      if (detFade > 0.005 && sdDetailScale > 0.0) {
+        var det: vec4<f32>;
+        if (tw.y > 0.96) {
+          det = textureSampleGrad(t_normal, s_linear_repeat, tUvY * sdDetailScale, ddx_y * sdDetailScale, ddy_y * sdDetailScale);
+        } else {
+          det = textureSampleGrad(t_normal, s_linear_repeat, tUvY * sdDetailScale, ddx_y * sdDetailScale, ddy_y * sdDetailScale) * tw.y
+              + textureSampleGrad(t_normal, s_linear_repeat, tUvX * sdDetailScale, ddx_x * sdDetailScale, ddy_x * sdDetailScale) * tw.x
+              + textureSampleGrad(t_normal, s_linear_repeat, tUvZ * sdDetailScale, ddx_z * sdDetailScale, ddy_z * sdDetailScale) * tw.z;
+        }
+        let dn = ((det.rg * 255.0 - 128.0) / 127.0) * detFade;
+        let dOff = select(
+          vec3<f32>(dn.x * (tw.y + tw.z), dn.y * (tw.x + tw.z), dn.y * tw.y + dn.x * tw.x),
+          vec3<f32>(dn.x, 0.0, dn.y),
+          tw.y > 0.96,
+        );
+        detN = normalize(detN + dOff);
+        detRough = clamp(detRough + (det.b - 0.5) * 0.28 * detFade, 0.08, 0.98);
+        detAo = clamp(detAo * mix(1.0, det.a, 0.55 * detFade), 0.35, 1.0);
+      }
+      surfAlb = mix(detAlb, farAlb, farMix);
+      surfN = normalize(mix(detN, geomN, farMix));
+      surfRough = mix(detRough, farRough, farMix);
+      surfAo = mix(detAo, 1.0, farMix);
+    }
+
+    let rockCliff = max(splatA.b, smoothstep(0.55, 0.85, 1.0 - clamp(geomN.y, 0.0, 1.0)));
+    if (rockCliff > 0.06) {
+      let warp = sd_value_noise2(terrainWorld.xz * 0.032 + vec2<f32>(2.1, 5.7)) * 6.5;
+      let bed = sin((terrainWorld.y + warp) * 0.48) * 0.55 + sin((terrainWorld.y + warp * 1.4) * 1.35) * 0.30
+              + (sd_value_noise2(vec2<f32>(terrainWorld.x * 0.04 + terrainWorld.z * 0.04, (terrainWorld.y + warp) * 0.35)) * 2.0 - 1.0) * 0.35;
+      let crag = sd_value_noise3(terrainWorld * 0.14 + vec3<f32>(8.3, 3.1, 1.9)) * 2.0 - 1.0;
+      let strataShade = 1.0 + rockCliff * (0.24 * bed + 0.18 * crag);
+      surfAlb = clamp(surfAlb * strataShade, vec3<f32>(0.0), vec3<f32>(1.0));
+      surfN = normalize(surfN + vec3<f32>(0.0, 0.32 * bed * rockCliff, 0.0) + vec3<f32>(crag, 0.0, -crag) * (0.18 * rockCliff));
+      surfRough = clamp(surfRough + 0.08 * rockCliff * (0.5 - 0.5 * bed), 0.40, 0.98);
+    }
+
+    if (u.u_surfaceDetail.z > 0.0) {
+      let m16 = sd_value_noise2(terrainWorld.xz * 0.0625 + vec2<f32>(1.7, 4.1));
+      let m64 = sd_value_noise2(terrainWorld.xz * 0.015625 + vec2<f32>(9.2, 3.8));
+      let m256 = sd_value_noise2(terrainWorld.xz * 0.00390625 + vec2<f32>(5.3, 7.9));
+      let macroV = (m16 * 0.35 + m64 * 0.40 + m256 * 0.25) * 2.0 - 1.0;
+      let mWarm = sd_value_noise2(terrainWorld.xz * 0.03125 + vec2<f32>(7.1, 6.3)) * 2.0 - 1.0;
+      let mv = u.u_surfaceDetail.z * (1.0 - 0.55 * terrainSnow);
+      let tintVar = vec3<f32>(
+        1.0 + mv * (macroV * 1.05 + mWarm * 0.28),
+        1.0 + mv * (macroV * 0.98),
+        1.0 + mv * (macroV * 1.05 - mWarm * 0.30),
+      );
+      surfAlb = clamp(surfAlb * tintVar, vec3<f32>(0.0), vec3<f32>(1.0));
+      surfRough = clamp(surfRough * (1.0 - mv * macroV * 0.42), 0.10, 0.98);
+      if (farMix > 0.05) {
+        let m16x = sd_value_noise2((terrainWorld.xz + vec2<f32>(4.0, 0.0)) * 0.0625 + vec2<f32>(1.7, 4.1));
+        let m16z = sd_value_noise2((terrainWorld.xz + vec2<f32>(0.0, 4.0)) * 0.0625 + vec2<f32>(1.7, 4.1));
+        let farGrad = vec2<f32>(m16x - m16, m16z - m16) * (0.85 * farMix);
+        surfN = normalize(surfN + vec3<f32>(farGrad.x, 0.0, farGrad.y));
+      }
+    }
+
+    if (wetW > 0.02) {
+      let puddleN = sd_value_noise2(terrainWorld.xz * 0.125 + vec2<f32>(3.7, 8.1));
+      let puddle = smoothstep(0.52, 0.78, puddleN) * wetW * smoothstep(0.82, 0.98, geomN.y);
+      surfAlb *= 1.0 - (0.14 * wetW + 0.16 * puddle) * (1.0 - terrainSnow);
+      surfRough = mix(surfRough, mix(0.32, 0.12, puddle), wetW * 0.72);
+      surfN = normalize(mix(surfN, vec3<f32>(0.0, 1.0, 0.0), puddle * 0.65));
+    }
+
+    if (band0.a < 0.98 && band0.b > 0.004) {
+      let wCode = band0.b * 255.0;
+      if (wCode >= 127.5) {
+        let depthT = clamp((wCode - 128.0) / 127.0, 0.0, 1.0);
+        let lakeCol = mix(vec3<f32>(0.05, 0.26, 0.34), vec3<f32>(0.015, 0.09, 0.20), depthT);
+        surfAlb = mix(surfAlb, lakeCol, 0.92);
+        surfRough = mix(surfRough, 0.12, 0.92);
+        surfN = normalize(mix(surfN, vec3<f32>(0.0, 1.0, 0.0), 0.85));
+      } else {
+        let rivT = smoothstep(0.04, 0.65, wCode / 127.0);
+        let rivCol = mix(vec3<f32>(0.05, 0.20, 0.28), vec3<f32>(0.09, 0.30, 0.40), rivT);
+        surfAlb = mix(surfAlb, rivCol, rivT * 0.85);
+        surfRough = mix(surfRough, 0.16, rivT * 0.85);
+      }
+    }
+
+    texAlb = surfAlb;
+    mr = vec4<f32>(surfAo, surfRough, 0.0, 1.0);
+    n = surfN;
+    normalLen = 1.0;
+  } else if (u.u_triplanar.w > 0.5) {
     let tw = triplanar_weights(n);
     surfHeight = 0.0;
     var triN = vec3<f32>(0.0);
@@ -1521,7 +1880,7 @@ fn fs_main(in: FsIn) -> FragOut {
   var color = u.u_color.rgb * in.v_tint.rgb * texAlb;
   let ao = select(mr.r, 1.0, u.u_snow.x > 0.0 && u.u_snow.w > 0.5);
   var baseRough = u.u_surface.x * mr.g;
-  if (u.u_surfaceDetail.z > 0.0) {
+  if (!sdTerrain && u.u_surfaceDetail.z > 0.0) {
     let m1 = sd_value_noise3(in.v_world * 0.45 + vec3<f32>(1.3, 2.7, 4.1));
     let m2 = sd_value_noise3(in.v_world * 1.35 + vec3<f32>(9.2, 5.4, 3.8));
     let macroV = (m1 * 0.65 + m2 * 0.35) * 2.0 - 1.0;
@@ -1650,6 +2009,10 @@ fn fs_main(in: FsIn) -> FragOut {
       snowCov = max(snowCov, legSnow);
     }
   }
+  if (sdTerrain && terrainSnow > 0.01) {
+    snowCov = max(snowCov, terrainSnow);
+    snowGlintStr = max(snowGlintStr, 0.45);
+  }
 
   let df0 = dielectric_f0(ior);
   let f0 = df0 * (1.0 - metallic) + color * metallic;
@@ -1660,7 +2023,7 @@ fn fs_main(in: FsIn) -> FragOut {
 
   let baked = u.u_bakedParams.x > 0.5;
   let rtGi = !baked && u.u_meta1.w > 1.5;
-  let bakedUseLm = baked && u.u_bakedParams.y > 0.5 && in.v_uv2.x >= 0.0;
+  let bakedUseLm = !sdTerrain && baked && u.u_bakedParams.y > 0.5 && in.v_uv2.x >= 0.0;
   let probed = !baked && probe_covers(in.v_world);
   let useSkyIbl = !baked && u.u_skySh6.w > 0.5 && (!probed || u.u_skyIblParams.w > 0.5);
   let hasLiveRefl = !baked && u.u_reflProbeParams.x > 0.5;

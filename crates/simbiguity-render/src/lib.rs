@@ -95,6 +95,7 @@ mod brdf_layers;
 pub mod camera;
 pub mod catalog_material;
 pub mod clipmap;
+mod clipmap_layered;
 mod cloud_coverage;
 mod cloud_lighting;
 mod cloud_march;
@@ -145,6 +146,8 @@ pub mod subsurface;
 #[cfg(feature = "surface-weather")]
 pub mod surface_weather;
 pub mod taa;
+mod terrain_atlas;
+pub mod terrain_material;
 mod texture_recipe;
 pub mod tonemap;
 pub mod trace;
@@ -210,5 +213,12 @@ pub use shadow_pass::{ShadowAllocation, ShadowBudget};
 #[cfg(feature = "surface-weather")]
 pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface};
 pub use taa::{RenderScaleConfig, RenderScaleGovernor};
+pub use terrain_material::{
+    bake_terrain_material_atlas, compute_terrain_splat_weights, dominant_terrain_layer,
+    height_blend_weights, pack_far_ground_rgba, pack_splat_rgba, terrain_far_surface,
+    TerrainCellSample, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_GRASS,
+    TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROCK, TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SAND,
+    TERRAIN_LAYER_SCREE, TERRAIN_LAYER_SNOW, TERRAIN_LAYER_SOIL, TERRAIN_LAYER_WET_SOIL,
+};
 pub use tonemap::GradingPreset;
 pub use trace::{Bsdf, LiveGpuScene, PhotoRenderer, SphereLight, TraceScene};

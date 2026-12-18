@@ -137,9 +137,12 @@ pub fn weather_sim(settings: WeatherSettings) -> Result<WeatherSim, String> {
             key(21.0, 1.0, 12.0, 14.0, 270.0),
             key(24.0, 1.0, 5.0, 9.0, 280.0),
         ],
-        _ => return WeatherSim::new(seed, c, 0.0).map_err(|e| std::format!("{e}")),
+        _ => {
+            return WeatherSim::new(seed, c, 0.0)
+                .map_err(|_| String::from("invalid weather settings"))
+        }
     };
-    WeatherSim::scripted(seed, c, 0.0, script).map_err(|e| std::format!("{e}"))
+    WeatherSim::scripted(seed, c, 0.0, script).map_err(|_| String::from("invalid weather settings"))
 }
 
 /// The weather and room at the page's hour, and the light to draw.
@@ -163,7 +166,7 @@ pub struct Outdoors {
 /// weather's cloud dims the sun on the room.
 pub fn outdoors(settings: WeatherSettings) -> Result<Outdoors, String> {
     let s = settings.clamped();
-    let err = |e: simbiguity_sky::SkyError| std::format!("{e}");
+    let err = |_: simbiguity_sky::SkyError| String::from("invalid sky settings");
     let (_, lat, lon) = PLACES[s.place];
     let (month, day) = DATES[s.date];
     let facing = FACINGS[s.facing];
@@ -247,7 +250,7 @@ pub fn cloud_over(sky: &mut SunSky, n: f64) -> (f64, f64) {
 /// wall stops it blowing out through the glass.
 pub fn curtain() -> Result<Cloth, String> {
     let (cols, rows) = (16, 24);
-    let err = |e: simbiguity_physics::PhysicsError| std::format!("{e:?}");
+    let err = |_: simbiguity_physics::PhysicsError| String::from("cannot build cloth curtain");
     let mut c = Cloth::grid(
         Vec3::new(1.84, 2.2, -1.0),
         Vec3::new(0.0, 0.0, 0.8),

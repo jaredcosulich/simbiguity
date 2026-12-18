@@ -268,10 +268,10 @@ pub fn new_from_bytes(bytes: &[u8]) -> u32 {
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 pub extern "C" fn render_model_new(ptr: *const u8, len: u32) -> u32 {
     if ptr.is_null() || len as usize > MAX_MODEL_BYTES {
-        fail(
-            ERR_BAD_MODEL,
-            std::format!("a model must be 1 to {MAX_MODEL_BYTES} bytes"),
-        );
+        let mut msg = std::string::String::from("a model must be 1 to ");
+        crate::status::push_usize(&mut msg, MAX_MODEL_BYTES);
+        msg.push_str(" bytes");
+        fail(ERR_BAD_MODEL, msg);
         return 0;
     }
     // SAFETY: the caller guarantees `ptr` points at `len` initialised bytes

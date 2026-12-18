@@ -74,6 +74,7 @@ function fakeExports() {
     render_landscape_texture_pixels_len: () => 4,
     render_landscape_texture_pixels_ptr: () => 256,
     render_landscape_set_sky: (...a) => { calls.push(["setSky", ...a]); return 0; },
+    render_landscape_set_rain: (...a) => { calls.push(["setRain", ...a]); return 0; },
     render_landscape_set_view: (...a) => { calls.push(["setView", ...a]); return 0; },
     render_landscape_set_world: (...a) => { calls.push(["setWorld", ...a]); return 0; },
     render_landscape_set_debug_rings: (...a) => { calls.push(["setRings", ...a]); return 0; },
@@ -95,13 +96,20 @@ const check = (s) => {
 };
 
 describe("landscapeClass", () => {
-  // Passes default and explicit options across the bridge with enum codes.
+  // Passes default and explicit options across the bridge with enum codes and rain.
   it("constructs with mapped view and world enum codes", () => {
     const { w, calls } = fakeExports();
     const Landscape = landscapeClass(w, check);
-    const v = new Landscape({ hour: 17.75, turbidity: 3.0, view: "fly", world: "empty", rings: true });
+    const v = new Landscape({ hour: 17.75, turbidity: 3.0, view: "wet-valley", world: "empty", rings: true, rain: 0.95 });
     assert.equal(v.handle, 5);
-    assert.deepEqual(calls, [["new", 17.75, 3.0, LANDSCAPE_VIEWS.fly, LANDSCAPE_WORLDS.empty, 1]]);
+    assert.equal(LANDSCAPE_VIEWS.path, 2);
+    assert.equal(LANDSCAPE_VIEWS.cliff, 3);
+    assert.equal(LANDSCAPE_VIEWS["wet-valley"], 4);
+    assert.equal(LANDSCAPE_VIEWS["fly-2km"], 5);
+    assert.deepEqual(calls, [
+      ["new", 17.75, 3.0, LANDSCAPE_VIEWS["wet-valley"], LANDSCAPE_WORLDS.empty, 1],
+      ["setRain", 5, 0.95],
+    ]);
   });
 
   // Copies meshes, optional surface buffers, textures and frames out of WASM linear memory.
@@ -129,7 +137,8 @@ describe("landscapeClass", () => {
     const { w, calls } = fakeExports();
     const view = new (landscapeClass(w, check))();
     view.setSky(6.3, 2.2);
-    view.setView("fly");
+    view.setRain(0.85);
+    view.setView("fly-2km");
     view.setWorld("empty");
     view.setDebugRings(true);
     view.look(0.1, -0.05);
@@ -140,7 +149,8 @@ describe("landscapeClass", () => {
     assert.equal(r.impostorCount, 300);
     assert.deepEqual(calls.slice(1), [
       ["setSky", 5, 6.3, 2.2],
-      ["setView", 5, 1],
+      ["setRain", 5, 0.85],
+      ["setView", 5, 5],
       ["setWorld", 5, 1],
       ["setRings", 5, 1],
       ["look", 5, 0.1, -0.05],

@@ -8,9 +8,11 @@ import {
   syncErosionControls,
 } from "./erosion.js";
 import { syncControls } from "./controls.js";
+import { createSerializedDrawer } from "./draw-queue.js";
 import { KEY_TURN_RAD_PER_SEC } from "./input.js";
 import { readoutText, writeReadouts } from "./readouts.js";
 import { stateFromHash } from "./state.js";
+import { streamTerrainScannedAtlas } from "../../js/terrain-atlas-stream.js";
 
 /** Yields one macrotask so browser rendering stays responsive during setup. */
 export const yieldTask = () => new Promise((r) => setTimeout(r, 0));
@@ -73,6 +75,19 @@ function uploadMeshesFor(ctx, owner) {
   ctx.uploadedOwner = owner;
 }
 
+function scheduleAtlasUpgrade(ctx) {
+  if (ctx.atlasStreamStarted || !ctx.streamAtlas || !ctx.baseView || ctx.erosion.preset) return;
+  ctx.atlasStreamStarted = true;
+  void ctx.streamAtlas(ctx.exec, {
+    albedoId: 0,
+    surfaceId: 1,
+    detailId: 2,
+    onUpgrade: () => {
+      if (!ctx.erosion.preset && ctx.baseView) ctx.drawer.schedule();
+    },
+  });
+}
+
 async function ensureTerrainView(ctx, rebuild = false) {
   if (!ctx.erosion.preset) {
     if (ctx.terrainView) {
@@ -106,6 +121,9 @@ function applyState(ctx) {
     ctx.terrainView.setDebugRings(ctx.state.rings);
   } else if (ctx.baseView) {
     ctx.baseView.setSky(ctx.state.hour, ctx.state.turbidity);
+    if (ctx.state.rain !== undefined && typeof ctx.baseView.setRain === "function") {
+      ctx.baseView.setRain(ctx.state.rain);
+    }
     ctx.baseView.setView(ctx.state.view);
     ctx.baseView.setWorld(ctx.state.world);
     ctx.baseView.setDebugRings(ctx.state.rings);
@@ -121,7 +139,7 @@ function writeHash(ctx) {
   ctx.replaceHash(combinedHash(ctx.state, ctx.erosion));
 }
 
-function drawView(ctx) {
+async function renderViewOnce(ctx) {
   const [w, h] = ctx.measureCanvas();
   if (ctx.canvas.width !== w || ctx.canvas.height !== h) {
     ctx.canvas.width = w;
@@ -129,13 +147,17 @@ function drawView(ctx) {
   }
   if (ctx.erosion.preset && ctx.terrainView) {
     uploadMeshesFor(ctx, "terrain");
-    ctx.drawFrame(ctx.exec, ctx.terrainView.frame(w, h), ctx.unsupported);
+    await ctx.drawFrame(ctx.exec, ctx.terrainView.frame(w, h), ctx.unsupported);
     writeReadouts(ctx.doc, erodedReadoutText(ctx.terrainView.readouts(), ctx.erosion.preset));
   } else if (ctx.baseView) {
     uploadMeshesFor(ctx, "base");
-    ctx.drawFrame(ctx.exec, ctx.baseView.frame(w, h), ctx.unsupported);
+    await ctx.drawFrame(ctx.exec, ctx.baseView.frame(w, h), ctx.unsupported);
     writeReadouts(ctx.doc, readoutText(ctx.baseView.readouts()));
   }
+}
+
+function drawView(ctx) {
+  return ctx.drawer.draw();
 }
 
 function stopErodeLoop(ctx) {
@@ -157,7 +179,7 @@ function tickErode(ctx) {
     ctx.erosion = { ...ctx.erosion, years: Math.round(ctx.terrainView.years()) };
   }
   writeHash(ctx);
-  drawView(ctx);
+  ctx.drawer.schedule();
   ctx.rafId = ctx.requestFrame(() => tickErode(ctx));
 }
 
@@ -169,7 +191,7 @@ async function selectErosionPreset(ctx, preset) {
   writeHash(ctx);
   applyState(ctx);
   syncAllUi(ctx);
-  drawView(ctx);
+  await drawView(ctx);
 }
 
 async function stepErosion(ctx, amount) {
@@ -184,7 +206,7 @@ async function stepErosion(ctx, amount) {
   }
   writeHash(ctx);
   syncAllUi(ctx);
-  drawView(ctx);
+  await drawView(ctx);
 }
 
 async function updateBaseState(ctx, patch) {
@@ -200,7 +222,7 @@ async function updateBaseState(ctx, patch) {
   writeHash(ctx);
   applyState(ctx);
   syncAllUi(ctx);
-  drawView(ctx);
+  await drawView(ctx);
 }
 
 async function initializeController(ctx) {
@@ -215,7 +237,7 @@ async function initializeController(ctx) {
     uploadMeshesFor(ctx, "base");
   }
   syncAllUi(ctx);
-  drawView(ctx);
+  await drawView(ctx);
 }
 
 /**
@@ -236,6 +258,7 @@ export function createLandscapeController({
   requestFrame = (fn) => requestAnimationFrame(fn),
   cancelFrame = (id) => cancelAnimationFrame(id),
   yieldFn = yieldTask,
+  streamAtlas = streamTerrainScannedAtlas,
 }) {
   const hash = getHash();
   const ctx = {
@@ -252,6 +275,8 @@ export function createLandscapeController({
     requestFrame,
     cancelFrame,
     yieldFn,
+    streamAtlas,
+    atlasStreamStarted: false,
     state: stateFromHash(hash),
     erosion: erosionStateFromHash(hash),
     eroding: false,
@@ -261,14 +286,18 @@ export function createLandscapeController({
     baseView: null,
     terrainView: null,
     uploadedOwner: null,
+    drawer: null,
   };
+  ctx.drawer = createSerializedDrawer(() => renderViewOnce(ctx));
 
   return {
     get state() { return ctx.state; },
     get erosion() { return ctx.erosion; },
     get eroding() { return ctx.eroding; },
     initialize: () => initializeController(ctx),
+    startAtlasUpgrade: () => scheduleAtlasUpgrade(ctx),
     draw: () => drawView(ctx),
+    scheduleDraw: () => ctx.drawer.schedule(),
     updateBaseState: (patch) => updateBaseState(ctx, patch),
     selectErosionPreset: (preset) => selectErosionPreset(ctx, preset),
     stepErosion: (amount) => stepErosion(ctx, amount),
@@ -292,12 +321,12 @@ export function createLandscapeController({
       } else if (ctx.baseView) {
         ctx.baseView.reset();
       }
-      drawView(ctx);
+      ctx.drawer.schedule();
     },
     look: (dYaw, dPitch) => {
       if (ctx.erosion.preset && ctx.terrainView) ctx.terrainView.look(dYaw, dPitch);
       else if (ctx.baseView) ctx.baseView.look(dYaw, dPitch);
-      drawView(ctx);
+      ctx.drawer.schedule();
     },
     walk: ({ forward, strafe, turn }, dt) => {
       if (ctx.erosion.preset && ctx.terrainView) {
@@ -307,7 +336,7 @@ export function createLandscapeController({
         if (turn !== 0) ctx.baseView.look(turn * KEY_TURN_RAD_PER_SEC * dt, 0);
         if (forward !== 0 || strafe !== 0) ctx.baseView.step(forward, strafe, dt);
       }
-      drawView(ctx);
+      ctx.drawer.schedule();
     },
     handleHashChange: async () => {
       stopErodeLoop(ctx);
@@ -317,7 +346,8 @@ export function createLandscapeController({
       await ensureTerrainView(ctx, true);
       applyState(ctx);
       syncAllUi(ctx);
-      drawView(ctx);
+      await drawView(ctx);
+      if (!ctx.erosion.preset) scheduleAtlasUpgrade(ctx);
     },
   };
 }

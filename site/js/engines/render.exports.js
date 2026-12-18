@@ -131,6 +131,7 @@ export const EXPORTS = Object.freeze([
   "render_landscape_readouts_ptr",
   "render_landscape_reset",
   "render_landscape_set_debug_rings",
+  "render_landscape_set_rain",
   "render_landscape_set_sky",
   "render_landscape_set_view",
   "render_landscape_set_world",

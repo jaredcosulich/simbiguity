@@ -234,6 +234,7 @@ catalog_material.rs: pub fn catalog_material(id: &str, finish: Finish, wetness: 
 clipmap.rs: pub trait Heightfield
 clipmap.rs: Heightfield :: fn height_at(&self, x: f64, z: f64) -> f64
 clipmap.rs: Heightfield :: fn surface_at(&self, _x: f64, _z: f64) -> (u8, u8)
+clipmap.rs: Heightfield :: fn terrain_sample_at(&self, _x: f64, _z: f64, _spacing: f64) -> Option<TerrainCellSample>
 clipmap.rs: pub struct FlatHeightfield
 clipmap.rs: struct FlatHeightfield :: pub height: f64
 clipmap.rs: pub struct FnHeightfield<F>(pub F)
@@ -285,6 +286,7 @@ clipmap.rs: pub struct Clipmap
 clipmap.rs: struct Clipmap :: pub config: ClipmapConfig
 clipmap.rs: struct Clipmap :: pub levels: Vec<ClipmapLevel>
 clipmap.rs: struct Clipmap :: pub ring_slices: RingIndexSlices
+clipmap.rs: struct Clipmap :: pub layered_splat: bool
 clipmap.rs: struct Clipmap :: pub version: u64
 clipmap.rs: impl Clipmap :: pub fn new(config: ClipmapConfig) -> Clipmap
 clipmap.rs: impl Clipmap :: pub fn update(&mut self, cam_x: f64, cam_z: f64, hf: &impl Heightfield) -> bool
@@ -303,6 +305,10 @@ clipmap.rs: struct Terrain :: pub world_size: f64
 clipmap.rs: struct Terrain :: pub debug_rings: bool
 clipmap.rs: struct Terrain :: pub visible: bool
 clipmap.rs: impl Terrain :: pub fn drawn_vertex_count(&self) -> usize
+clipmap_layered.rs: impl ClipmapLevel :: pub fn cached_splat_words(&self, gx: i64, gz: i64) -> (u32, u32)
+clipmap_layered.rs: impl ClipmapLevel :: pub fn cached_far_word(&self, gx: i64, gz: i64) -> u32
+clipmap_layered.rs: impl Clipmap :: pub fn set_layered_splat(&mut self, enabled: bool)
+clipmap_layered.rs: impl Clipmap :: pub fn update_layered(&mut self, cam_x: f64, cam_z: f64, hf: &impl Heightfield) -> bool
 cloud_coverage.rs: pub struct WeatherMapSample
 cloud_coverage.rs: struct WeatherMapSample :: pub coverage: f64
 cloud_coverage.rs: struct WeatherMapSample :: pub cloud_type: Option<f64>
@@ -839,6 +845,7 @@ lib.rs: pub mod spectral
 lib.rs: pub mod subsurface
 lib.rs: pub mod surface_weather
 lib.rs: pub mod taa
+lib.rs: pub mod terrain_material
 lib.rs: pub mod tonemap
 lib.rs: pub mod trace
 lib.rs: pub mod vision
@@ -873,6 +880,7 @@ lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
 lib.rs: pub use shadow_pass::{ShadowAllocation, ShadowBudget}
 lib.rs: pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface}
 lib.rs: pub use taa::{RenderScaleConfig, RenderScaleGovernor}
+lib.rs: pub use terrain_material::{bake_terrain_material_atlas, compute_terrain_splat_weights, dominant_terrain_layer, height_blend_weights, pack_far_ground_rgba, pack_splat_rgba, terrain_far_surface, TerrainCellSample, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_GRASS, TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROCK, TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SAND, TERRAIN_LAYER_SCREE, TERRAIN_LAYER_SNOW, TERRAIN_LAYER_SOIL, TERRAIN_LAYER_WET_SOIL}
 lib.rs: pub use tonemap::GradingPreset
 lib.rs: pub use trace::{Bsdf, LiveGpuScene, PhotoRenderer, SphereLight, TraceScene}
 look.rs: pub const DEFAULT_LIGHT_SIZE: f64 = 0.03
@@ -1581,6 +1589,7 @@ scene.rs: struct Maps :: pub detail_scale: f32
 scene.rs: struct Maps :: pub detail_strength: f32
 scene.rs: struct Maps :: pub macro_variation: f32
 scene.rs: struct Maps :: pub stochastic: u8
+scene.rs: struct Maps :: pub terrain_splat: bool
 scene.rs: impl Maps :: pub const NONE: Maps = Maps
 scene.rs: impl Maps :: pub fn words(&self) -> [u32; 3]
 scene.rs: pub const NO_TEXTURE: u32 = u32::MAX
@@ -2090,6 +2099,34 @@ taa.rs: impl TaaHistory :: pub fn previous_view_proj(&self) -> Option<Mat4>
 taa.rs: impl TaaHistory :: pub fn begin(&mut self, view_proj: &Mat4, width: u32, height: u32) -> TaaFrame
 taa.rs: impl TaaHistory :: pub fn begin_scaled(&mut self, view_proj: &Mat4, render_width: u32, render_height: u32, display_width: u32, display_height: u32) -> TaaFrame
 taa.rs: pub fn resolve(current: &[f32], history: &[f32], width: usize, height: usize, blend: f32) -> alloc::vec::Vec<f32>
+terrain_atlas.rs: pub fn bake_terrain_material_atlas(tile_size: u32, detail_size: u32, seed: u64) -> (Texture, Texture, Texture)
+terrain_material.rs: pub use crate::terrain_atlas::bake_terrain_material_atlas
+terrain_material.rs: pub const TERRAIN_LAYER_COUNT: usize = 8
+terrain_material.rs: pub const TERRAIN_LAYER_GRASS: usize = 0
+terrain_material.rs: pub const TERRAIN_LAYER_SOIL: usize = 1
+terrain_material.rs: pub const TERRAIN_LAYER_ROCK: usize = 2
+terrain_material.rs: pub const TERRAIN_LAYER_SCREE: usize = 3
+terrain_material.rs: pub const TERRAIN_LAYER_SAND: usize = 4
+terrain_material.rs: pub const TERRAIN_LAYER_SNOW: usize = 5
+terrain_material.rs: pub const TERRAIN_LAYER_WET_SOIL: usize = 6
+terrain_material.rs: pub const TERRAIN_LAYER_DRY_RIDGE: usize = 7
+terrain_material.rs: pub const TERRAIN_LAYER_LINEAR_COLOR: [[f32; 3]; TERRAIN_LAYER_COUNT] = [
+terrain_material.rs: pub const TERRAIN_LAYER_ROUGHNESS: [f32; TERRAIN_LAYER_COUNT] = [
+terrain_material.rs: pub struct TerrainCellSample
+terrain_material.rs: struct TerrainCellSample :: pub elevation: f32
+terrain_material.rs: struct TerrainCellSample :: pub slope: f32
+terrain_material.rs: struct TerrainCellSample :: pub moisture: f32
+terrain_material.rs: struct TerrainCellSample :: pub snow: f32
+terrain_material.rs: struct TerrainCellSample :: pub flow: f32
+terrain_material.rs: struct TerrainCellSample :: pub sediment: f32
+terrain_material.rs: struct TerrainCellSample :: pub path: f32
+terrain_material.rs: struct TerrainCellSample :: pub strata: u8
+terrain_material.rs: pub fn compute_terrain_splat_weights(sample: &TerrainCellSample) -> [f32; TERRAIN_LAYER_COUNT]
+terrain_material.rs: pub fn dominant_terrain_layer(sample: &TerrainCellSample) -> usize
+terrain_material.rs: pub fn height_blend_weights(weights: &[f32; TERRAIN_LAYER_COUNT], heights: &[f32; TERRAIN_LAYER_COUNT], depth: f32) -> [f32; TERRAIN_LAYER_COUNT]
+terrain_material.rs: pub fn pack_splat_rgba(w: [f32; 4]) -> u32
+terrain_material.rs: pub fn terrain_far_surface(sample: &TerrainCellSample) -> ([f32; 3], f32)
+terrain_material.rs: pub fn pack_far_ground_rgba(sample: &TerrainCellSample) -> u32
 texture_recipe.rs: pub enum TextureRecipe
 texture_recipe.rs: TextureRecipe :: Oak
 texture_recipe.rs: TextureRecipe :: Pine

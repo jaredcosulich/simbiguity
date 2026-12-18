@@ -10,9 +10,9 @@ use simbiguity_math::float::{sin_cos, sqrt};
 use simbiguity_math::{Quat, Vec3};
 use simbiguity_physics::MeshCollider;
 use simbiguity_render::{
-    catalog_material, Atmosphere, ClipmapConfig, Daylight, Finish, FlatHeightfield, Heightfield,
-    Impostor, InstanceSet, InstanceTransform, LodLevel, Look, Material, Mesh, ProceduralTerrain,
-    Scene,
+    bake_terrain_material_atlas, catalog_material, Atmosphere, ClipmapConfig, Daylight, Finish,
+    FlatHeightfield, Heightfield, Impostor, InstanceSet, InstanceTransform, LodLevel, Look, Maps,
+    Material, Mesh, ProceduralTerrain, Scene,
 };
 use simbiguity_sky::atmosphere::{
     aerosol_depth, luminance, rayleigh_depth, sunlight, twilight_fade, WAVELENGTHS,
@@ -20,6 +20,11 @@ use simbiguity_sky::atmosphere::{
 use simbiguity_sky::sun::solar_position;
 use simbiguity_sky::{Place, PreethamSky, UtcDateTime};
 
+use crate::landscape_fields::{
+    footpath_mask, LandscapeSimFields, SimulatedHeightfield, DEFAULT_RAIN_WETNESS,
+};
+use crate::landscape_presets::build_landscape_sky_ibl;
+pub use crate::landscape_presets::LandscapeViewMode;
 use crate::weather::outdoor_ev100;
 
 /// Number of instanced boulders placed across the 4 km landscape world.
@@ -52,26 +57,6 @@ impl WorldKind {
         match v {
             1 => WorldKind::Empty,
             _ => WorldKind::Hills,
-        }
-    }
-}
-
-/// Camera viewpoint mode for the landscape demo.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum LandscapeViewMode {
-    /// First-person walking on the terrain via `CharacterController`.
-    Walk = 0,
-    /// High-altitude aerial overview (`~420 m`) showing clipmap rings.
-    Fly = 1,
-}
-
-impl LandscapeViewMode {
-    /// Converts a bridge integer (`0` or `1`) into a [`LandscapeViewMode`].
-    pub fn from_u32(v: u32) -> LandscapeViewMode {
-        match v {
-            1 => LandscapeViewMode::Fly,
-            _ => LandscapeViewMode::Walk,
         }
     }
 }
@@ -198,7 +183,7 @@ pub fn scatter_rocks(hf: &impl Heightfield, count: usize, seed: u64) -> Vec<Inst
     let near_count = count.min(600);
 
     for i in 0..count {
-        let (x, z, scale) = if i < near_count {
+        let (mut x, z, scale) = if i < near_count {
             // Scenic foreground boulder scatter around the starting overlook,
             // keeping a 14 m clear walking area and framing the valley vista.
             let angle = rng.next_f64() * core::f64::consts::TAU;
@@ -213,6 +198,10 @@ pub fn scatter_rocks(hf: &impl Heightfield, count: usize, seed: u64) -> Vec<Inst
             let sc = 0.8 + rng.next_f64() * rng.next_f64() * 4.0;
             (x, z, sc)
         };
+        // Keep the gravel footpath clear of blocking boulders.
+        if footpath_mask(x, z) > 0.15 {
+            x += if x >= 0.0 { 6.5 } else { -6.5 };
+        }
         let y = hf.height_at(x, z) + 0.12 * scale;
         // Uniformly random unit quaternion (Shoemake).
         let u1 = rng.next_f64();
@@ -397,7 +386,8 @@ pub fn compute_sky_lighting(hour: f64, turbidity: f64) -> SkyLighting {
     }
 }
 
-/// Builds the complete outdoor landscape [`Scene`]: clipmap terrain, detailed
+/// Builds the complete outdoor landscape [`Scene`]: layered clipmap terrain
+/// driven by real terrain hydrology, moisture and snow simulations, detailed
 /// and coarse rock meshes, baked octahedral impostor atlas, and 10 000 rock
 /// instances (or zero in [`WorldKind::Empty`]).
 pub fn build_landscape_scene(
@@ -406,8 +396,29 @@ pub fn build_landscape_scene(
     hour: f64,
     turbidity: f64,
 ) -> (Scene, SkyLighting) {
+    let fields = LandscapeSimFields::build(hf, DEFAULT_RAIN_WETNESS);
+    build_landscape_scene_with_fields(hf, &fields, world, hour, turbidity)
+}
+
+/// Builds the outdoor landscape [`Scene`] using precomputed [`LandscapeSimFields`].
+pub fn build_landscape_scene_with_fields(
+    hf: &ActiveHeightfield,
+    fields: &LandscapeSimFields,
+    world: WorldKind,
+    hour: f64,
+    turbidity: f64,
+) -> (Scene, SkyLighting) {
     let mut scene = Scene::new();
     scene.clear = [0.02, 0.04, 0.08, 1.0];
+
+    let sim_hf = SimulatedHeightfield { base: hf, fields };
+
+    // Register the 4x2 terrain material atlas + detail map first so GPU texture
+    // IDs 0, 1, 2 always correspond to (albedo+height, packed NxyRAO, detail).
+    let (terr_alb, terr_nra, terr_det) = bake_terrain_material_atlas(64, 128, 42);
+    let terr_alb_id = scene.add_texture(terr_alb);
+    let terr_nra_id = scene.add_texture(terr_nra);
+    let terr_det_id = scene.add_texture(terr_det);
 
     let cfg = ClipmapConfig {
         grid_size: 48,
@@ -416,11 +427,25 @@ pub fn build_landscape_scene(
         min_height: -20.0,
         max_height: 360.0,
     };
-    let terrain_mat = Material::textured(simbiguity_render::Maps::NONE, 0.92, 0.0);
+    let terrain_maps = Maps {
+        albedo: Some(terr_alb_id),
+        metal_rough: Some(terr_nra_id),
+        normal: Some(terr_det_id),
+        triplanar: true,
+        triplanar_scale: 0.5,
+        normal_strength: 1.25,
+        parallax_scale: 0.055,
+        detail_scale: 3.5,
+        detail_strength: 0.70,
+        macro_variation: 0.18,
+        terrain_splat: true,
+        ..Maps::NONE
+    };
+    let terrain_mat = Material::textured(terrain_maps, 1.0, 0.0);
     {
         let terrain = scene.add_terrain(cfg, terrain_mat);
         terrain.world_size = WORLD_HALF_EXTENT_M * 2.0;
-        terrain.clipmap.update(0.0, 0.0, hf);
+        terrain.clipmap.update_layered(0.0, 0.0, &sim_hf);
     }
 
     // Rock meshes + octahedral billboard impostor.
@@ -436,7 +461,7 @@ pub fn build_landscape_scene(
     let quad_id = scene.add_mesh(Impostor::billboard_quad());
 
     let transforms = match world {
-        WorldKind::Hills => scatter_rocks(hf, ROCK_INSTANCE_COUNT, 2026),
+        WorldKind::Hills => scatter_rocks(&sim_hf, ROCK_INSTANCE_COUNT, 2026),
         WorldKind::Empty => Vec::new(),
     };
 
@@ -462,6 +487,7 @@ pub fn build_landscape_scene(
     scene.set_daylight(&lighting.daylight);
     scene.ev100 = lighting.ev100;
     scene.atmosphere = Some(lighting.atmosphere);
+    scene.sky_ibl = Some(build_landscape_sky_ibl(lighting.daylight.ambient_lux, 1));
     Look::realistic().apply_to_scene(&mut scene);
     (scene, lighting)
 }
@@ -547,6 +573,32 @@ mod tests {
         assert_eq!(
             hills_scene.terrain.as_ref().unwrap().drawn_vertex_count(),
             empty_scene.terrain.as_ref().unwrap().drawn_vertex_count()
+        );
+    }
+
+    /// `build_landscape_scene_with_fields` wires the three terrain material
+    /// textures, layered clipmap splatting, and outdoor `SkyIbl`, and responds
+    /// to precomputed dry vs heavy-rain simulation fields.
+    #[test]
+    fn build_landscape_scene_with_fields_wires_layered_terrain_and_sky_ibl() {
+        let hf = ActiveHeightfield::Hills(ProceduralTerrain::default());
+        let dry_fields = LandscapeSimFields::build(&hf, 0.15);
+        let wet_fields = LandscapeSimFields::build(&hf, 0.95);
+        let (dry_scene, _) =
+            build_landscape_scene_with_fields(&hf, &dry_fields, WorldKind::Hills, 15.0, 2.0);
+        let (wet_scene, _) =
+            build_landscape_scene_with_fields(&hf, &wet_fields, WorldKind::Hills, 15.0, 2.0);
+
+        assert_eq!(dry_scene.textures.len(), 4);
+        assert!(dry_scene.sky_ibl.as_ref().is_some_and(|ibl| ibl.outdoor));
+        let dry_terrain = dry_scene.terrain.as_ref().unwrap();
+        let wet_terrain = wet_scene.terrain.as_ref().unwrap();
+        assert!(dry_terrain.clipmap.layered_splat);
+        assert!(dry_terrain.material.maps.terrain_splat);
+        assert_ne!(
+            dry_terrain.clipmap.atlas_words(),
+            wet_terrain.clipmap.atlas_words(),
+            "heavy rain fields must change baked clipmap splat/far-colour atlas words"
         );
     }
 }

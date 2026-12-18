@@ -4,7 +4,14 @@
 /** `f64`s in the readouts buffer (LANDSCAPE_READOUT_COUNT in landscape.rs). */
 export const LANDSCAPE_READOUT_COUNT = 16;
 
-export const LANDSCAPE_VIEWS = Object.freeze({ walk: 0, fly: 1 });
+export const LANDSCAPE_VIEWS = Object.freeze({
+  walk: 0,
+  fly: 1,
+  path: 2,
+  cliff: 3,
+  "wet-valley": 4,
+  "fly-2km": 5,
+});
 export const LANDSCAPE_WORLDS = Object.freeze({ hills: 0, empty: 1 });
 
 /** Names the slots of `render_landscape_readouts`. Pure. */
@@ -37,10 +44,14 @@ export function landscapeClass(w, check) {
       view = "walk",
       world = "hills",
       rings = false,
+      rain = undefined,
     } = {}) {
       const viewCode = LANDSCAPE_VIEWS[view] ?? 0;
       const worldCode = LANDSCAPE_WORLDS[world] ?? 0;
       this.handle = w.render_landscape_new(hour, turbidity, viewCode, worldCode, rings ? 1 : 0);
+      if (rain !== undefined && typeof w.render_landscape_set_rain === "function") {
+        check(w.render_landscape_set_rain(this.handle, rain));
+      }
     }
 
     /** Every mesh in the scene, copied out of linear memory for upload. */
@@ -86,6 +97,11 @@ export function landscapeClass(w, check) {
     }
 
     setSky(hour, turbidity) { check(w.render_landscape_set_sky(this.handle, hour, turbidity)); }
+    setRain(wetness) {
+      if (typeof w.render_landscape_set_rain === "function") {
+        check(w.render_landscape_set_rain(this.handle, wetness));
+      }
+    }
     setView(view) { check(w.render_landscape_set_view(this.handle, LANDSCAPE_VIEWS[view] ?? 0)); }
     setWorld(world) { check(w.render_landscape_set_world(this.handle, LANDSCAPE_WORLDS[world] ?? 0)); }
     setDebugRings(on) { check(w.render_landscape_set_debug_rings(this.handle, on ? 1 : 0)); }

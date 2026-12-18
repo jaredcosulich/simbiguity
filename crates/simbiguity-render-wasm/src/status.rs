@@ -25,16 +25,41 @@ pub fn fail(code: i32, message: String) -> i32 {
     code
 }
 
+/// Appends `n` in base 10 without pulling `core::fmt` into WASM bridges.
+pub(crate) fn push_usize(out: &mut String, mut n: usize) {
+    let mut buf = [0u8; 20];
+    let mut i = buf.len();
+    loop {
+        i -= 1;
+        buf[i] = b'0' + (n % 10) as u8;
+        n /= 10;
+        if n == 0 {
+            break;
+        }
+    }
+    for &b in &buf[i..] {
+        out.push(b as char);
+    }
+}
+
 /// Records `"no {kind} view with handle {h}"` and returns [`ERR_HANDLE`].
 #[inline(never)]
 pub(crate) fn fail_handle(kind: &str, h: u32) -> i32 {
-    fail(ERR_HANDLE, std::format!("no {kind} view with handle {h}"))
+    let mut msg = String::from("no ");
+    msg.push_str(kind);
+    msg.push_str(" view with handle ");
+    push_usize(&mut msg, h as usize);
+    fail(ERR_HANDLE, msg)
 }
 
 /// Records `"no {kind} {i}"` and returns [`ERR_INDEX`].
 #[inline(never)]
 pub(crate) fn fail_index(kind: &str, i: u32) -> i32 {
-    fail(ERR_INDEX, std::format!("no {kind} {i}"))
+    let mut msg = String::from("no ");
+    msg.push_str(kind);
+    msg.push(' ');
+    push_usize(&mut msg, i as usize);
+    fail(ERR_INDEX, msg)
 }
 
 /// Records a static message and returns `code`.

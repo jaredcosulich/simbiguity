@@ -72,6 +72,34 @@ pub(crate) fn add_boxes(
     }
 }
 
+/// Places a compact static table of `(offset, scale, mesh_idx, mat_idx)` nodes
+/// relative to `origin`, avoiding repeated inline `Mat4` construction in WASM.
+#[inline(never)]
+pub(crate) fn add_placed(
+    s: &mut Scene,
+    meshes: &[MeshId],
+    mats: &[Material],
+    origin: Vec3,
+    items: &[([f32; 3], [f32; 3], u8, u8)],
+) {
+    for &(p, sz, mesh_i, mat_i) in items {
+        if let (Some(&mesh), Some(&mat)) = (meshes.get(mesh_i as usize), mats.get(mat_i as usize)) {
+            let pos = origin + Vec3::new(f64::from(p[0]), f64::from(p[1]), f64::from(p[2]));
+            let xform = if sz == [1.0, 1.0, 1.0] {
+                Mat4::translation(pos)
+            } else {
+                Mat4::translation(pos)
+                    * Mat4::scale(Vec3::new(
+                        f64::from(sz[0]),
+                        f64::from(sz[1]),
+                        f64::from(sz[2]),
+                    ))
+            };
+            s.add_node(mesh, xform, mat);
+        }
+    }
+}
+
 #[inline(never)]
 pub(crate) fn capture_street_probe(
     s: &mut Scene,

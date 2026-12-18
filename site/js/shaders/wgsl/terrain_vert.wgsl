@@ -140,20 +140,32 @@ fn vs_main(in: VsIn) -> VsOut {
     n = normalize(mix(n, vec3<f32>(0.0, 1.0, 0.0), 0.85));
   }
 
-  var col = select(eroded_albedo(h, n, surf.x, surf.y), terrain_albedo(h, n), surf.y >= 250.0);
-  if (u.u_terrainHeight.w > 0.5) {
-    let dbg = ring_debug_color(level);
-    let border = smoothstep(0.92, 1.0, d / max(half_n, 1.0));
-    col = mix(col, dbg, 0.82) * (1.0 - 0.35 * border);
-  }
-
+  let layered = (i32(u.u_surfaceDetail.w + 0.5) & 8) != 0;
   var out: VsOut;
   out.v_world = world;
   out.v_normal = n;
-  out.v_uv = world.xz * 0.06;
   out.v_tangent = vec4<f32>(normalize(vec3<f32>(1.0, hx, 0.0)), 1.0);
-  out.v_tint = vec4<f32>(col, 1.0);
-  out.v_uv2 = vec2<f32>(-1.0);
+  if (layered) {
+    var col = vec3<f32>(1.0);
+    if (u.u_terrainHeight.w > 0.5) {
+      let dbg = ring_debug_color(level);
+      let border = smoothstep(0.92, 1.0, d / max(half_n, 1.0));
+      col = dbg * (1.0 - 0.35 * border);
+    }
+    out.v_uv = world.xz;
+    out.v_tint = vec4<f32>(col, 1.0);
+    out.v_uv2 = vec2<f32>(f32(ix), f32(iz));
+  } else {
+    var col = select(eroded_albedo(h, n, surf.x, surf.y), terrain_albedo(h, n), surf.y >= 250.0);
+    if (u.u_terrainHeight.w > 0.5) {
+      let dbg = ring_debug_color(level);
+      let border = smoothstep(0.92, 1.0, d / max(half_n, 1.0));
+      col = mix(col, dbg, 0.82) * (1.0 - 0.35 * border);
+    }
+    out.v_uv = world.xz * 0.06;
+    out.v_tint = vec4<f32>(col, 1.0);
+    out.v_uv2 = vec2<f32>(-1.0);
+  }
   out.pos = gl_clip_to_wgpu(u.u_viewProj * vec4<f32>(world, 1.0));
   return out;
 }

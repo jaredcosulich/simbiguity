@@ -33,6 +33,7 @@ use simbiguity_texture::weathering::{
 use simbiguity_texture::{metal, wood, Noise, Preset, TextureError};
 
 use crate::gallery_scene::{Baked, AMBIENT_LUX, BULB_LUMENS, EV100, TUNGSTEN};
+use crate::surface_weather_scenes::add_placed;
 
 /// Which hero subject the aging view frames.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -362,6 +363,7 @@ fn bake_weathered_iron(
 }
 
 /// Adds an oak armchair centred at `origin` (standing on `y = origin.y`).
+#[inline(never)]
 fn add_chair(
     s: &mut Scene,
     slab: MeshId,
@@ -371,51 +373,32 @@ fn add_chair(
     seat_mat: Material,
     arm_mat: Material,
 ) {
-    let place = |p: Vec3, sz: Vec3| Mat4::translation(origin + p) * Mat4::scale(sz);
-    // Four sturdy legs.
-    for &(lx, lz) in &[(-0.22, -0.20), (0.22, -0.20), (-0.22, 0.20), (0.22, 0.20)] {
-        let h = if lz < 0.0 { 0.92 } else { 0.64 };
-        s.add_node(
-            slab,
-            place(Vec3::new(lx, h * 0.5, lz), Vec3::new(0.052, h, 0.052)),
-            frame_mat,
-        );
-    }
-    // Seat slab (upward-facing top collects dust and walking/seating scuffs).
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, 0.44, 0.0), Vec3::new(0.50, 0.048, 0.46)),
-        seat_mat,
-    );
-    // Front & side seat aprons.
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, 0.39, 0.20), Vec3::new(0.44, 0.055, 0.03)),
-        frame_mat,
-    );
-    // Three curved-profile horizontal backrest slats.
-    for &by in &[0.62, 0.74, 0.87] {
-        s.add_node(
-            slab,
-            place(Vec3::new(0.0, by, -0.20), Vec3::new(0.44, 0.075, 0.032)),
-            frame_mat,
-        );
-    }
+    const PARTS: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([-0.22, 0.46, -0.20], [0.052, 0.92, 0.052], 0, 0),
+        ([0.22, 0.46, -0.20], [0.052, 0.92, 0.052], 0, 0),
+        ([-0.22, 0.32, 0.20], [0.052, 0.64, 0.052], 0, 0),
+        ([0.22, 0.32, 0.20], [0.052, 0.64, 0.052], 0, 0),
+        ([0.0, 0.44, 0.0], [0.50, 0.048, 0.46], 0, 1),
+        ([0.0, 0.39, 0.20], [0.44, 0.055, 0.03], 0, 0),
+        ([0.0, 0.62, -0.20], [0.44, 0.075, 0.032], 0, 0),
+        ([0.0, 0.74, -0.20], [0.44, 0.075, 0.032], 0, 0),
+        ([0.0, 0.87, -0.20], [0.44, 0.075, 0.032], 0, 0),
+        ([-0.225, 0.665, 0.24], [0.068, 0.048, 0.08], 0, 2),
+        ([0.225, 0.665, 0.24], [0.068, 0.048, 0.08], 0, 2),
+    ];
+    add_placed(s, &[slab], &[frame_mat, seat_mat, arm_mat], origin, PARTS);
     // Two rounded armrests (high curvature → varnish wears through first!).
     for &ax in &[-0.225, 0.225] {
         let arm_xf = Mat4::translation(origin + Vec3::new(ax, 0.665, 0.02))
             * Mat4::rotation(Quat::from_axis_angle(Vec3::X, core::f64::consts::FRAC_PI_2))
             * Mat4::scale(Vec3::new(0.044, 0.48, 0.032));
         s.add_node(cyl, arm_xf, arm_mat);
-        // Rounded end-knobs on the front of each armrest.
-        let cap_xf = Mat4::translation(origin + Vec3::new(ax, 0.665, 0.24))
-            * Mat4::scale(Vec3::new(0.068, 0.048, 0.08));
-        s.add_node(slab, cap_xf, arm_mat);
     }
 }
 
 /// Adds a brass table lamp standing on `origin` (`y = origin.y`).
 #[allow(clippy::too_many_arguments)]
+#[inline(never)]
 fn add_lamp(
     s: &mut Scene,
     cyl: MeshId,
@@ -425,32 +408,22 @@ fn add_lamp(
     crevice_brass: Material,
     shade_mat: Material,
 ) {
-    let place_cyl = |y: f64, r: f64, h: f64| {
-        Mat4::translation(origin + Vec3::new(0.0, y, 0.0)) * Mat4::scale(Vec3::new(r, h, r))
-    };
-    // Wide stepped circular foot.
-    s.add_node(cyl, place_cyl(0.015, 0.13, 0.03), handled_brass);
-    // Recessed decorative collar ring (concave crevice collects tarnish & verdigris).
-    s.add_node(cyl, place_cyl(0.042, 0.095, 0.026), crevice_brass);
-    s.add_node(cyl, place_cyl(0.066, 0.055, 0.024), crevice_brass);
-    // Main handled brass stem & decorative knuckle.
-    s.add_node(cyl, place_cyl(0.22, 0.026, 0.30), handled_brass);
-    s.add_node(
-        ball,
-        Mat4::translation(origin + Vec3::new(0.0, 0.22, 0.0))
-            * Mat4::scale(Vec3::new(0.22, 0.22, 0.22)),
-        handled_brass,
-    );
-    // Upper socket crevice collar.
-    s.add_node(cyl, place_cyl(0.37, 0.034, 0.045), crevice_brass);
-    // Linen drum shade.
-    s.add_node(cyl, place_cyl(0.49, 0.16, 0.20), shade_mat);
-    // Brass finial on top.
-    s.add_node(
-        ball,
-        Mat4::translation(origin + Vec3::new(0.0, 0.61, 0.0))
-            * Mat4::scale(Vec3::new(0.09, 0.09, 0.09)),
-        handled_brass,
+    const PARTS: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([0.0, 0.015, 0.0], [0.13, 0.03, 0.13], 0, 0),
+        ([0.0, 0.042, 0.0], [0.095, 0.026, 0.095], 0, 1),
+        ([0.0, 0.066, 0.0], [0.055, 0.024, 0.055], 0, 1),
+        ([0.0, 0.22, 0.0], [0.026, 0.30, 0.026], 0, 0),
+        ([0.0, 0.22, 0.0], [0.22, 0.22, 0.22], 1, 0),
+        ([0.0, 0.37, 0.0], [0.034, 0.045, 0.034], 0, 1),
+        ([0.0, 0.49, 0.0], [0.16, 0.20, 0.16], 0, 2),
+        ([0.0, 0.61, 0.0], [0.09, 0.09, 0.09], 1, 0),
+    ];
+    add_placed(
+        s,
+        &[cyl, ball],
+        &[handled_brass, crevice_brass, shade_mat],
+        origin,
+        PARTS,
     );
 }
 
@@ -806,7 +779,6 @@ fn build_aging_shelf(
     seed: u64,
     size: u32,
 ) -> Result<(), TextureError> {
-    let place = |p: Vec3, sz: Vec3| Mat4::translation(p) * Mat4::scale(sz);
     let (top_maps, top_c, top_cr, hash_top) = bake_weathered_oak(
         s,
         &wood::Species::WALNUT,
@@ -850,38 +822,8 @@ fn build_aging_shelf(
     )
     .with_clearcoat(side_c, side_cr);
 
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, 0.62, -0.10), Vec3::new(0.92, 0.08, 0.34)),
-        side_mat,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, 0.662, -0.10), Vec3::new(0.918, 0.008, 0.338)),
-        top_mat,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(-0.44, 0.45, -0.10), Vec3::new(0.045, 0.34, 0.34)),
-        side_mat,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(0.44, 0.45, -0.10), Vec3::new(0.045, 0.34, 0.34)),
-        side_mat,
-    );
     let leather_b = bake_with_height(s, Preset::Leather, seed, size, 0.008)?;
     let book_mat = Material::textured(leather_b.maps, 1.0, 0.0);
-    s.add_node(
-        slab,
-        place(Vec3::new(-0.24, 0.77, -0.11), Vec3::new(0.05, 0.21, 0.16)),
-        book_mat,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(-0.18, 0.76, -0.11), Vec3::new(0.05, 0.19, 0.16)),
-        book_mat,
-    );
     let (brass_maps, _) = bake_weathered_brass(
         s,
         seed,
@@ -892,11 +834,26 @@ fn build_aging_shelf(
         0.45,
         0.7,
     )?;
-    s.add_node(
-        cyl,
-        Mat4::translation(Vec3::new(0.22, 0.74, -0.09))
-            * Mat4::scale(Vec3::new(0.055, 0.15, 0.055)),
-        Material::textured(brass_maps, 1.0, 1.0),
+    const SHELF_NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([0.0, 0.62, -0.10], [0.92, 0.08, 0.34], 0, 0),
+        ([0.0, 0.662, -0.10], [0.918, 0.008, 0.338], 0, 1),
+        ([-0.44, 0.45, -0.10], [0.045, 0.34, 0.34], 0, 0),
+        ([0.44, 0.45, -0.10], [0.045, 0.34, 0.34], 0, 0),
+        ([-0.24, 0.77, -0.11], [0.05, 0.21, 0.16], 0, 2),
+        ([-0.18, 0.76, -0.11], [0.05, 0.19, 0.16], 0, 2),
+        ([0.22, 0.74, -0.09], [0.055, 0.15, 0.055], 1, 3),
+    ];
+    add_placed(
+        s,
+        &[slab, cyl],
+        &[
+            side_mat,
+            top_mat,
+            book_mat,
+            Material::textured(brass_maps, 1.0, 1.0),
+        ],
+        Vec3::ZERO,
+        SHELF_NODES,
     );
     baked.push(Baked {
         preset: Preset::Walnut,
@@ -939,7 +896,6 @@ pub fn build_aging_scene(
     );
 
     let mut baked = Vec::new();
-    let place = |p: Vec3, sz: Vec3| Mat4::translation(p) * Mat4::scale(sz);
     // Keep interactive aging-slider rebuilds responsive (< 400 ms in WASM) by
     // baking multi-object weathered maps at up to 128×128 while preserving
     // requested smaller sizes for unit tests.
@@ -965,20 +921,17 @@ pub fn build_aging_scene(
         0.0,
     )
     .with_tint([0.92, 0.90, 0.86]);
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, -0.025, 0.0), Vec3::new(4.4, 0.05, 4.4)),
-        floor_mat,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, 1.3, -1.35), Vec3::new(4.4, 2.7, 0.05)),
-        wall_mat,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(-2.15, 1.3, 0.4), Vec3::new(0.05, 2.7, 4.4)),
-        wall_mat,
+    const ROOM_WALLS: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([0.0, -0.025, 0.0], [4.4, 0.05, 4.4], 0, 0),
+        ([0.0, 1.3, -1.35], [4.4, 2.7, 0.05], 0, 1),
+        ([-2.15, 1.3, 0.4], [0.05, 2.7, 4.4], 0, 1),
+    ];
+    add_placed(
+        &mut s,
+        &[slab],
+        &[floor_mat, wall_mat],
+        Vec3::ZERO,
+        ROOM_WALLS,
     );
 
     match cfg.focus {

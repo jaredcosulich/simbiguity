@@ -13,8 +13,12 @@ use simbiguity_render::{
     ProceduralTerrain, Scene,
 };
 
+use crate::landscape_fields::{LandscapeSimFields, SimulatedHeightfield, DEFAULT_RAIN_WETNESS};
+use crate::landscape_presets::{
+    build_landscape_sky_ibl, fly_speed_for_mode, pack_landscape_readouts, preset_camera_pose,
+};
 use crate::landscape_scene::{
-    build_landscape_scene, build_local_collider, compute_sky_lighting, scatter_rocks,
+    build_landscape_scene_with_fields, build_local_collider, compute_sky_lighting, scatter_rocks,
     ActiveHeightfield, LandscapeViewMode, SkyLighting, WorldKind, ROCK_INSTANCE_COUNT,
 };
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
@@ -25,12 +29,11 @@ pub const LANDSCAPE_READOUT_COUNT: usize = 16;
 /// Walkable speed in outdoor landscape mode (brisk trail pace, m/s).
 const OUTDOOR_WALK_SPEED: f64 = 12.0;
 
-/// Altitude above terrain in Fly view, metres.
-const FLY_ALTITUDE_M: f64 = 340.0;
-
 struct LandscapeView {
     scene: Scene,
     heightfield: ActiveHeightfield,
+    fields: LandscapeSimFields,
+    rain_wetness: f64,
     collider: Option<MeshCollider>,
     collider_center: (f64, f64),
     character: CharacterController,
@@ -41,6 +44,7 @@ struct LandscapeView {
     turbidity: f64,
     debug_rings: bool,
     lighting: SkyLighting,
+    ibl_version: u64,
     buf: FrameBuf,
     cmds: CommandBuffer,
     readouts: [f64; LANDSCAPE_READOUT_COUNT],
@@ -58,13 +62,19 @@ impl LandscapeView {
             WorldKind::Hills => ActiveHeightfield::Hills(ProceduralTerrain::default()),
             WorldKind::Empty => ActiveHeightfield::Empty(FlatHeightfield::default()),
         };
+        let rain_wetness = DEFAULT_RAIN_WETNESS;
+        let fields = LandscapeSimFields::build(&heightfield, rain_wetness);
         let (mut scene, lighting) =
-            build_landscape_scene(&heightfield, world_kind, hour, turbidity);
+            build_landscape_scene_with_fields(&heightfield, &fields, world_kind, hour, turbidity);
         if let Some(t) = scene.terrain.as_mut() {
             t.debug_rings = debug_rings;
         }
-        let ground_y = heightfield.height_at(0.0, 0.0);
-        let collider = build_local_collider(&heightfield, 0.0, 0.0);
+        let sim_hf = SimulatedHeightfield {
+            base: &heightfield,
+            fields: &fields,
+        };
+        let ground_y = sim_hf.height_at(0.0, 0.0);
+        let collider = build_local_collider(&sim_hf, 0.0, 0.0);
         let settings = CharacterSettings {
             walk_speed: OUTDOOR_WALK_SPEED,
             ..CharacterSettings::default()
@@ -77,7 +87,7 @@ impl LandscapeView {
                 ground: None,
                 settings,
             });
-        let mut camera = FirstPersonCamera {
+        let camera = FirstPersonCamera {
             position: character.eye(),
             yaw: 0.0,
             pitch: -0.08,
@@ -86,15 +96,12 @@ impl LandscapeView {
             far: 9_000.0,
             ..FirstPersonCamera::default()
         };
-        if view_mode == LandscapeViewMode::Fly {
-            camera.position = Vec3::new(0.0, ground_y + FLY_ALTITUDE_M, 140.0);
-            camera.pitch = -0.68;
-            camera.yaw = 0.0;
-        }
 
         let mut view = LandscapeView {
             scene,
             heightfield,
+            fields,
+            rain_wetness,
             collider,
             collider_center: (0.0, 0.0),
             character,
@@ -105,12 +112,39 @@ impl LandscapeView {
             turbidity,
             debug_rings,
             lighting,
+            ibl_version: 1,
             buf: FrameBuf::new(),
             cmds: CommandBuffer::new(),
             readouts: [0.0; LANDSCAPE_READOUT_COUNT],
         };
-        view.sync_terrain_and_origin();
+        view.apply_camera_for_mode(false);
         view
+    }
+
+    fn sim_hf(&self) -> SimulatedHeightfield<'_> {
+        SimulatedHeightfield {
+            base: &self.heightfield,
+            fields: &self.fields,
+        }
+    }
+
+    fn apply_camera_for_mode(&mut self, keep_walk_pos: bool) {
+        let walk_xz = (self.character.position.x, self.character.position.z);
+        let pose = preset_camera_pose(self.view_mode, &self.sim_hf(), walk_xz, keep_walk_pos);
+        if let Some(pos) = pose.character_pos {
+            self.character.position = pos;
+            self.character.velocity = Vec3::ZERO;
+            if pose.rebuild_collider {
+                self.collider = build_local_collider(&self.sim_hf(), pos.x, pos.z);
+                self.collider_center = (pos.x, pos.z);
+            }
+        }
+        self.camera.position = pose.camera_pos.unwrap_or_else(|| self.character.eye());
+        if let Some(yaw) = pose.yaw {
+            self.camera.yaw = yaw;
+        }
+        self.camera.pitch = pose.pitch;
+        self.sync_terrain_and_origin();
     }
 
     fn set_sky(&mut self, hour: f64, turbidity: f64) {
@@ -120,29 +154,41 @@ impl LandscapeView {
         self.scene.set_daylight(&self.lighting.daylight);
         self.scene.ev100 = self.lighting.ev100;
         self.scene.atmosphere = Some(self.lighting.atmosphere);
+        self.ibl_version = self.ibl_version.wrapping_add(1);
+        self.scene.sky_ibl = Some(build_landscape_sky_ibl(
+            self.lighting.daylight.ambient_lux,
+            self.ibl_version,
+        ));
+    }
+
+    fn set_rain(&mut self, wetness: f64) {
+        if !wetness.is_finite() {
+            return;
+        }
+        let clamped = wetness.clamp(0.0, 1.0);
+        if (clamped - self.rain_wetness).abs() < 1e-4 {
+            return;
+        }
+        self.rain_wetness = clamped;
+        self.fields = LandscapeSimFields::build(&self.heightfield, self.rain_wetness);
+        if let Some(t) = self.scene.terrain.as_mut() {
+            t.clipmap.invalidate();
+        }
+        self.buf.terrain_sent = None;
+        self.sync_terrain_and_origin();
     }
 
     fn set_view_mode(&mut self, mode: LandscapeViewMode) {
         if self.view_mode == mode {
             return;
         }
+        let keep = matches!(mode, LandscapeViewMode::Walk | LandscapeViewMode::Fly)
+            && matches!(
+                self.view_mode,
+                LandscapeViewMode::Walk | LandscapeViewMode::Fly
+            );
         self.view_mode = mode;
-        let gx = self.character.position.x;
-        let gz = self.character.position.z;
-        let gy = self.heightfield.height_at(gx, gz);
-        match mode {
-            LandscapeViewMode::Walk => {
-                self.character.position = Vec3::new(gx, gy + 0.02, gz);
-                self.character.velocity = Vec3::ZERO;
-                self.camera.position = self.character.eye();
-                self.camera.pitch = -0.08;
-            }
-            LandscapeViewMode::Fly => {
-                self.camera.position = Vec3::new(gx, gy + FLY_ALTITUDE_M, gz + 140.0);
-                self.camera.pitch = -0.68;
-            }
-        }
-        self.sync_terrain_and_origin();
+        self.apply_camera_for_mode(keep);
     }
 
     fn set_world_kind(&mut self, kind: WorldKind) {
@@ -154,11 +200,13 @@ impl LandscapeView {
             WorldKind::Hills => ActiveHeightfield::Hills(ProceduralTerrain::default()),
             WorldKind::Empty => ActiveHeightfield::Empty(FlatHeightfield::default()),
         };
+        self.fields = LandscapeSimFields::build(&self.heightfield, self.rain_wetness);
+        let transforms = match kind {
+            WorldKind::Hills => scatter_rocks(&self.sim_hf(), ROCK_INSTANCE_COUNT, 2026),
+            WorldKind::Empty => Vec::new(),
+        };
         if let Some(set) = self.scene.instance_sets.first_mut() {
-            set.transforms = match kind {
-                WorldKind::Hills => scatter_rocks(&self.heightfield, ROCK_INSTANCE_COUNT, 2026),
-                WorldKind::Empty => Vec::new(),
-            };
+            set.transforms = transforms;
         }
         if let Some(t) = self.scene.terrain.as_mut() {
             t.clipmap.invalidate();
@@ -175,23 +223,12 @@ impl LandscapeView {
     }
 
     fn reset_position(&mut self) {
-        let gy = self.heightfield.height_at(0.0, 0.0);
+        let gy = self.sim_hf().height_at(0.0, 0.0);
         self.character.position = Vec3::new(0.0, gy + 0.02, 0.0);
         self.character.velocity = Vec3::ZERO;
-        self.collider = build_local_collider(&self.heightfield, 0.0, 0.0);
+        self.collider = build_local_collider(&self.sim_hf(), 0.0, 0.0);
         self.collider_center = (0.0, 0.0);
-        self.camera.yaw = 0.0;
-        match self.view_mode {
-            LandscapeViewMode::Walk => {
-                self.camera.position = self.character.eye();
-                self.camera.pitch = -0.08;
-            }
-            LandscapeViewMode::Fly => {
-                self.camera.position = Vec3::new(0.0, gy + FLY_ALTITUDE_M, 140.0);
-                self.camera.pitch = -0.68;
-            }
-        }
-        self.sync_terrain_and_origin();
+        self.apply_camera_for_mode(false);
     }
 
     fn look(&mut self, d_yaw: f64, d_pitch: f64) {
@@ -204,13 +241,14 @@ impl LandscapeView {
             return;
         }
         match self.view_mode {
-            LandscapeViewMode::Walk => {
+            LandscapeViewMode::Walk | LandscapeViewMode::Path => {
                 let (cx, cz) = self.collider_center;
                 let dx = self.character.position.x - cx;
                 let dz = self.character.position.z - cz;
                 if dx * dx + dz * dz > 16.0 {
+                    let sim_hf = self.sim_hf();
                     self.collider = build_local_collider(
-                        &self.heightfield,
+                        &sim_hf,
                         self.character.position.x,
                         self.character.position.z,
                     );
@@ -222,7 +260,7 @@ impl LandscapeView {
                 }
                 // Keep walker gently clamped above terrain in case of teleport/large step.
                 let min_y = self
-                    .heightfield
+                    .sim_hf()
                     .height_at(self.character.position.x, self.character.position.z);
                 if self.character.position.y < min_y - 0.05 {
                     self.character.position.y = min_y + 0.01;
@@ -231,8 +269,11 @@ impl LandscapeView {
                 }
                 self.camera.position = self.character.eye();
             }
-            LandscapeViewMode::Fly => {
-                let speed = 120.0;
+            LandscapeViewMode::Fly
+            | LandscapeViewMode::Cliff
+            | LandscapeViewMode::WetValley
+            | LandscapeViewMode::Fly2km => {
+                let speed = fly_speed_for_mode(self.view_mode);
                 let delta =
                     (self.camera.heading() * forward + self.camera.right() * strafe) * (speed * dt);
                 self.camera.position += delta;
@@ -252,8 +293,12 @@ impl LandscapeView {
             0.0,
             simbiguity_math::float::floor(eye.z),
         );
+        let sim_hf = SimulatedHeightfield {
+            base: &self.heightfield,
+            fields: &self.fields,
+        };
         if let Some(t) = self.scene.terrain.as_mut() {
-            t.clipmap.update(eye.x, eye.z, &self.heightfield);
+            t.clipmap.update_layered(eye.x, eye.z, &sim_hf);
         }
     }
 
@@ -273,31 +318,22 @@ impl LandscapeView {
 
     fn update_readouts(&mut self) {
         let eye = self.camera.eye();
-        let ground = self.heightfield.height_at(eye.x, eye.z);
-        let stats = self.buf.last_instance_stats;
+        let ground = self.sim_hf().height_at(eye.x, eye.z);
         let (rings, verts) = self
             .scene
             .terrain
             .as_ref()
             .map_or((0, 0), |t| (t.clipmap.levels.len(), t.drawn_vertex_count()));
-        self.readouts = [
-            eye.x,
-            eye.y,
-            eye.z,
+        self.readouts = pack_landscape_readouts(
+            eye,
             ground,
             self.hour,
-            self.lighting.sun_elevation_deg,
             self.turbidity,
-            self.lighting.transmittance_10km_g,
-            self.lighting.transmittance_4km[0],
-            self.lighting.transmittance_4km[1],
-            self.lighting.transmittance_4km[2],
-            rings as f64,
-            verts as f64,
-            f64::from(stats.lod0),
-            f64::from(stats.lod_coarse),
-            f64::from(stats.impostors),
-        ];
+            &self.lighting,
+            rings,
+            verts,
+            self.buf.last_instance_stats,
+        );
     }
 }
 
@@ -387,7 +423,18 @@ pub extern "C" fn render_landscape_set_sky(handle: u32, hour: f64, turbidity: f6
     }
 }
 
-/// Switches camera mode (`0` = Walk, `1` = Fly high).
+/// Sets post-rain soil wetness (`0` = dry, `1` = saturated valley floor after rain),
+/// rerunning the porous soil moisture simulation and refreshing the clipmap splat atlas.
+#[no_mangle]
+pub extern "C" fn render_landscape_set_rain(handle: u32, wetness: f64) -> i32 {
+    match with_view(handle, |v| v.set_rain(wetness)) {
+        Some(()) => OK,
+        None => bad_handle(),
+    }
+}
+
+/// Switches camera mode (`0` = Walk, `1` = Fly, `2` = Path, `3` = Cliff,
+/// `4` = WetValley, `5` = Fly2km).
 #[no_mangle]
 pub extern "C" fn render_landscape_set_view(handle: u32, view_mode: u32) -> i32 {
     match with_view(handle, |v| {
@@ -664,10 +711,13 @@ mod tests {
         assert_eq!(render_landscape_mesh_surface_len(h, 999), ERR_INDEX);
 
         let tc = render_landscape_texture_count(h);
-        assert_eq!(tc, 1);
+        assert_eq!(tc, 4);
         assert!(render_landscape_texture_width(h, 0) > 0);
         assert!(render_landscape_texture_height(h, 0) > 0);
         assert_eq!(render_landscape_texture_srgb(h, 0), 1);
+        assert_eq!(render_landscape_texture_srgb(h, 1), 0);
+        assert_eq!(render_landscape_texture_srgb(h, 2), 0);
+        assert_eq!(render_landscape_texture_srgb(h, 3), 1);
         assert!(render_landscape_texture_pixels_len(h, 0) > 0);
         assert!(!render_landscape_texture_pixels_ptr(h, 0).is_null());
         assert_eq!(render_landscape_texture_width(h, 99), ERR_INDEX);
@@ -689,13 +739,17 @@ mod tests {
         assert_eq!(r[11] as usize, 7);
         assert!(r[12] > 0.0);
 
-        // Controls, walking, flying, world switch, reset.
+        // Controls, rain wetness, walking, all 6 camera presets, world switch, reset.
         assert_eq!(render_landscape_set_sky(h, 17.75, 3.0), OK);
+        assert_eq!(render_landscape_set_rain(h, 0.95), OK);
+        assert_eq!(render_landscape_set_rain(h, f64::NAN), OK);
         assert_eq!(render_landscape_set_debug_rings(h, 1), OK);
         assert_eq!(render_landscape_look(h, 0.2, -0.05), OK);
         assert_eq!(render_landscape_step(h, 1.0, 0.0, 0.05), OK);
-        assert_eq!(render_landscape_set_view(h, 1), OK);
-        assert_eq!(render_landscape_step(h, 1.0, 0.5, 0.05), OK);
+        for mode in 1..=5u32 {
+            assert_eq!(render_landscape_set_view(h, mode), OK);
+            assert_eq!(render_landscape_step(h, 1.0, 0.5, 0.05), OK);
+        }
         assert_eq!(render_landscape_set_world(h, 1), OK);
         assert_eq!(render_landscape_reset(h), OK);
         assert!(render_landscape_encode(h, 320, 200) > 2);
@@ -706,7 +760,40 @@ mod tests {
         assert_eq!(render_landscape_free(0), ERR_HANDLE);
         assert_eq!(render_landscape_encode(h, 320, 200), ERR_HANDLE);
         assert_eq!(render_landscape_set_sky(h, 12.0, 2.0), ERR_HANDLE);
+        assert_eq!(render_landscape_set_rain(h, 0.5), ERR_HANDLE);
         assert_eq!(render_landscape_readouts(h), ERR_HANDLE);
+    }
+
+    /// Advisory acceptance test (`landscape_frame_p99 <= 16.7 ms`): measures raw
+    /// per-frame CPU stepping (camera look + terrain walking/flying + layered
+    /// toroidal clipmap update) and frame encoding over 120 frames after warm-up.
+    #[test]
+    #[ignore = "realtime_budget"]
+    fn landscape_frame_p99() {
+        const BUDGET_MS: f64 = 16.7;
+        const FRAMES: usize = 120;
+        let mut view = LandscapeView::new(
+            12.0,
+            2.0,
+            LandscapeViewMode::Fly2km,
+            WorldKind::Hills,
+            false,
+        );
+        let _ = view.encode(1280, 800);
+
+        let stats = simbiguity_core::timing::FramePacingStats::record(FRAMES, |_| {
+            view.look(0.008, 0.0);
+            view.step_move(0.5, 0.0, 1.0 / 60.0);
+            let _ = view.encode(1280, 800);
+        });
+        std::println!("{}", stats.summary("landscape_frame_p99"));
+        if cfg!(not(coverage)) {
+            assert!(
+                stats.p99_ms <= BUDGET_MS,
+                "{} exceeded {BUDGET_MS} ms p99 budget",
+                stats.summary("landscape_frame_p99")
+            );
+        }
     }
 
     /// `render_landscape_mesh_surface_ptr` returns a non-null pointer for every

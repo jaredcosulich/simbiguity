@@ -350,6 +350,11 @@ pub struct Maps {
     /// Stochastic anti-tiling mode: `0` = off, `1` = isotropic hex-tile,
     /// `2` = directional plank-aligned anti-tiling.
     pub stochastic: u8,
+    /// When `true`, enables the 8-layer height-blended terrain material path
+    /// in `pbr.frag` / `pbr.wgsl` (reading splat & far-colour bands from the
+    /// toroidal clipmap atlas and a `4 × 2` packed material atlas from slots
+    /// 0–2).
+    pub terrain_splat: bool,
 }
 
 impl Maps {
@@ -370,6 +375,7 @@ impl Maps {
         detail_strength: 0.0,
         macro_variation: 0.0,
         stochastic: 0,
+        terrain_splat: false,
     };
 
     /// The texture ids as the words of [`crate::Command::BindTextures`]:
@@ -385,6 +391,7 @@ pub const NO_TEXTURE: u32 = u32::MAX;
 
 impl Material {
     /// An opaque lit material.
+    #[inline(never)]
     pub const fn lit(color: [f32; 3]) -> Material {
         Material {
             color,
@@ -423,79 +430,20 @@ impl Material {
     }
 
     /// An opaque unlit material.
+    #[inline(never)]
     pub const fn unlit(color: [f32; 3]) -> Material {
-        Material {
-            color,
-            alpha: 1.0,
-            emissive: 0.0,
-            shading: Shading::Unlit,
-            roughness: 0.5,
-            metallic: 0.0,
-            maps: Maps::NONE,
-            transmission: 0.0,
-            ior: 1.5,
-            attenuation_color: [1.0, 1.0, 1.0],
-            attenuation_distance: f32::INFINITY,
-            dispersion: 0.0,
-            clearcoat: 0.0,
-            clearcoat_roughness: 0.0,
-            sheen_color: [0.0; 3],
-            sheen_roughness: 0.0,
-            anisotropy: 0.0,
-            anisotropy_rotation: 0.0,
-            multiscatter: false,
-            fresnel_lut: None,
-            film_thickness_nm: 0.0,
-            film_max_thickness_nm: 640.0,
-            film_variation_nm: 0.0,
-            film_thickness_map: None,
-            film_ior: 1.5,
-            optical_metal: None,
-            subsurface: Subsurface::NONE,
-            thickness: 0.0,
-            transmission_diffuse: 0.0,
-            snow: [0.0; 4],
-            #[cfg(feature = "surface-weather")]
-            weather: MaterialWeather::NONE,
-        }
+        let mut m = Material::lit(color);
+        m.shading = Shading::Unlit;
+        m
     }
 
     /// A glow halo of `color` at `strength`.
+    #[inline(never)]
     pub const fn glow(color: [f32; 3], strength: f32) -> Material {
-        Material {
-            color,
-            alpha: 1.0,
-            emissive: strength,
-            shading: Shading::Glow,
-            roughness: 0.5,
-            metallic: 0.0,
-            maps: Maps::NONE,
-            transmission: 0.0,
-            ior: 1.5,
-            attenuation_color: [1.0, 1.0, 1.0],
-            attenuation_distance: f32::INFINITY,
-            dispersion: 0.0,
-            clearcoat: 0.0,
-            clearcoat_roughness: 0.0,
-            sheen_color: [0.0; 3],
-            sheen_roughness: 0.0,
-            anisotropy: 0.0,
-            anisotropy_rotation: 0.0,
-            multiscatter: false,
-            fresnel_lut: None,
-            film_thickness_nm: 0.0,
-            film_max_thickness_nm: 640.0,
-            film_variation_nm: 0.0,
-            film_thickness_map: None,
-            film_ior: 1.5,
-            optical_metal: None,
-            subsurface: Subsurface::NONE,
-            thickness: 0.0,
-            transmission_diffuse: 0.0,
-            snow: [0.0; 4],
-            #[cfg(feature = "surface-weather")]
-            weather: MaterialWeather::NONE,
-        }
+        let mut m = Material::lit(color);
+        m.emissive = strength;
+        m.shading = Shading::Glow;
+        m
     }
 
     /// An opaque physically based material. `color` is the albedo of a
@@ -503,41 +451,13 @@ impl Material {
     /// are clamped to `0..=1`. Rough wood is about
     /// `pbr([0.45, 0.3, 0.18], 0.75, 0.0)`, polished brass about
     /// `pbr([0.91, 0.78, 0.42], 0.2, 1.0)`.
+    #[inline(never)]
     pub fn pbr(color: [f32; 3], roughness: f32, metallic: f32) -> Material {
-        Material {
-            color,
-            alpha: 1.0,
-            emissive: 0.0,
-            shading: Shading::Pbr,
-            roughness: roughness.clamp(0.0, 1.0),
-            metallic: metallic.clamp(0.0, 1.0),
-            maps: Maps::NONE,
-            transmission: 0.0,
-            ior: 1.5,
-            attenuation_color: [1.0, 1.0, 1.0],
-            attenuation_distance: f32::INFINITY,
-            dispersion: 0.0,
-            clearcoat: 0.0,
-            clearcoat_roughness: 0.0,
-            sheen_color: [0.0; 3],
-            sheen_roughness: 0.0,
-            anisotropy: 0.0,
-            anisotropy_rotation: 0.0,
-            multiscatter: false,
-            fresnel_lut: None,
-            film_thickness_nm: 0.0,
-            film_max_thickness_nm: 640.0,
-            film_variation_nm: 0.0,
-            film_thickness_map: None,
-            film_ior: 1.5,
-            optical_metal: None,
-            subsurface: Subsurface::NONE,
-            thickness: 0.0,
-            transmission_diffuse: 0.0,
-            snow: [0.0; 4],
-            #[cfg(feature = "surface-weather")]
-            weather: MaterialWeather::NONE,
-        }
+        let mut m = Material::lit(color);
+        m.shading = Shading::Pbr;
+        m.roughness = roughness.clamp(0.0, 1.0);
+        m.metallic = metallic.clamp(0.0, 1.0);
+        m
     }
 
     /// The same material with a dielectric clearcoat of `strength` and
@@ -569,12 +489,14 @@ impl Material {
 
     /// The same material with multiple-scattering energy compensation
     /// toggled (`true` = Kulla–Conty energy conservation on rough metals).
+    #[inline(never)]
     pub const fn with_multiscatter(mut self, enabled: bool) -> Material {
         self.multiscatter = enabled;
         self
     }
 
     /// The same material with a baked spectral Fresnel or thin-film LUT.
+    #[inline(never)]
     pub const fn with_fresnel_lut(mut self, lut: TextureId) -> Material {
         self.fresnel_lut = Some(lut);
         self
@@ -582,6 +504,7 @@ impl Material {
 
     /// The same material backed by measured optical constants `metal_id`
     /// (for direct spectral path tracing) and its baked `lut` (for WebGL2).
+    #[inline(never)]
     pub const fn with_optical_metal(mut self, metal_id: &'static str, lut: TextureId) -> Material {
         self.optical_metal = Some(metal_id);
         self.fresnel_lut = Some(lut);
@@ -591,6 +514,7 @@ impl Material {
     /// The same material coated with an Airy thin film of `thickness_nm` (nm)
     /// and refractive index `film_ior`, using baked `lut` (`max_thickness_nm`
     /// at the top row).
+    #[inline(never)]
     pub fn with_thin_film(
         mut self,
         lut: TextureId,
@@ -619,6 +543,7 @@ impl Material {
 
     /// Adds smooth spatial film-thickness variation of `variation_nm` (nm)
     /// across the surface (used for soap bubbles and oil-on-water puddles).
+    #[inline(never)]
     pub fn with_film_variation(mut self, variation_nm: f32) -> Material {
         self.film_variation_nm = if variation_nm.is_finite() {
             variation_nm.max(0.0)
@@ -631,6 +556,7 @@ impl Material {
     /// Attaches a per-texel thin-film thickness texture (`0..=1` in the red
     /// channel, mapped onto `0..=film_max_thickness_nm`), replacing the
     /// procedural [`Self::film_variation_nm`] term in [`Shading::Pbr`].
+    #[inline(never)]
     pub const fn with_film_thickness_map(mut self, map: TextureId) -> Material {
         self.film_thickness_map = Some(map);
         self
@@ -643,6 +569,7 @@ impl Material {
     /// - `glint`: sparse ice-crystal sparkle intensity (`0..=1`).
     /// - `use_mask`: when `true`, multiplies `coverage` by the per-texel snow
     ///   mask stored in `maps.metal_rough`'s red channel.
+    #[inline(never)]
     pub fn with_snow(mut self, coverage: f32, albedo: f32, glint: f32, use_mask: bool) -> Material {
         self.snow = [
             if coverage.is_finite() {
@@ -672,6 +599,7 @@ impl Material {
     /// (bulbs, candle flames, glowing LEDs, sky-lit window panes, indicator
     /// markers). `strength` is clamped to a positive floor (`>= 0.01`) so this
     /// constructor is reserved strictly for light-emitting surfaces.
+    #[inline(never)]
     pub fn emissive(color: [f32; 3], roughness: f32, strength: f32) -> Material {
         Material::pbr(color, roughness, 0.0).with_emissive(strength.max(0.01))
     }
@@ -681,12 +609,14 @@ impl Material {
     /// Macbeth ColorChecker chart or neutral projection screen). Physical
     /// scene surfaces must use [`crate::render_material`],
     /// [`fn@crate::catalog_material`], or [`crate::MaterialCache`].
+    #[inline(never)]
     pub fn debug_pbr(color: [f32; 3], roughness: f32, metallic: f32) -> Material {
         Material::pbr(color, roughness, metallic)
     }
 
     /// A neutral-albedo PBR material driven by its procedural or baked
     /// texture `maps` (colour multiplier `[1, 1, 1]`).
+    #[inline(never)]
     pub fn textured(maps: Maps, roughness: f32, metallic: f32) -> Material {
         Material::pbr([1.0, 1.0, 1.0], roughness, metallic).with_maps(maps)
     }
@@ -698,6 +628,7 @@ impl Material {
 
     /// Attaches per-material surface weather participation (`MaterialWeather`).
     #[cfg(feature = "surface-weather")]
+    #[inline(never)]
     pub const fn with_weather(mut self, weather: MaterialWeather) -> Material {
         self.weather = weather;
         self
@@ -710,20 +641,23 @@ impl Material {
         self.shading == Shading::Pbr && self.weather.is_active()
     }
 
-    /// `true` when this material uses world-space triplanar mapping or a
-    /// non-zero UV offset (`Uniform::Triplanar`).
+    /// `true` when this material uses world-space triplanar mapping, layered
+    /// terrain splatting, or a non-zero UV offset (`Uniform::Triplanar`).
     pub fn has_triplanar(&self) -> bool {
         self.shading == Shading::Pbr
             && (self.maps.triplanar
+                || self.maps.terrain_splat
                 || self.maps.uv_offset[0] != 0.0
                 || self.maps.uv_offset[1] != 0.0)
     }
 
     /// `true` when this material enables packed surface channels, detail maps,
-    /// stochastic anti-tiling, or macro variation (`Uniform::SurfaceDetail`).
+    /// stochastic anti-tiling, macro variation, or layered terrain splatting
+    /// (`Uniform::SurfaceDetail`).
     pub fn has_surface_detail(&self) -> bool {
         self.shading == Shading::Pbr
             && (self.maps.packed_surface
+                || self.maps.terrain_splat
                 || self.maps.detail_strength > 0.0
                 || self.maps.macro_variation > 0.0
                 || self.maps.stochastic != 0)
@@ -731,6 +665,7 @@ impl Material {
 
     /// Configures fine detail maps, macro variation, stochastic anti-tiling,
     /// and packed-surface mode (`Uniform::SurfaceDetail`) on this material.
+    #[inline(never)]
     pub fn with_surface_detail(
         mut self,
         packed_surface: bool,
@@ -799,18 +734,21 @@ impl Material {
     }
 
     /// The same material with texture coordinate offset `uv_offset`.
+    #[inline(never)]
     pub const fn with_uv_offset(mut self, uv_offset: [f32; 2]) -> Material {
         self.maps.uv_offset = uv_offset;
         self
     }
 
     /// The same material with textures `maps`.
+    #[inline(never)]
     pub const fn with_maps(mut self, maps: Maps) -> Material {
         self.maps = maps;
         self
     }
 
     /// The same material with opacity `alpha`.
+    #[inline(never)]
     pub const fn with_alpha(mut self, alpha: f32) -> Material {
         self.alpha = alpha;
         self
@@ -914,6 +852,7 @@ impl Material {
     /// The same material with an explicit constant optical `thickness` (metres)
     /// for thin-object back-lit transmission (`0.0` = derive from back-face
     /// depth pass).
+    #[inline(never)]
     pub fn with_thickness(mut self, thickness: f32) -> Material {
         self.thickness = if thickness.is_finite() {
             thickness.max(0.0)
@@ -925,6 +864,7 @@ impl Material {
 
     /// The same material with thin-surface diffuse transmission fraction
     /// `transmission_diffuse` (`0..=1`, e.g. `0.45` for backlit leaves).
+    #[inline(never)]
     pub fn with_transmission_diffuse(mut self, transmission_diffuse: f32) -> Material {
         self.transmission_diffuse = if transmission_diffuse.is_finite() {
             transmission_diffuse.clamp(0.0, 1.0)
@@ -1613,6 +1553,7 @@ pub enum LightSource {
 
 impl LightSource {
     /// Builds a spherical area light of `radius` metres emitting `lumens`.
+    #[inline(never)]
     pub fn sphere(
         position: Vec3,
         radius: f64,
@@ -1635,6 +1576,7 @@ impl LightSource {
 
     /// Builds a tube area light along `axis` with total `length` and `radius`
     /// emitting `lumens`.
+    #[inline(never)]
     pub fn tube(
         position: Vec3,
         axis: Vec3,
@@ -1664,6 +1606,7 @@ impl LightSource {
     /// spanned by `right` and `up` (emitting along `right × up`) of `width × height`
     /// metres and total luminous flux `lumens`.
     #[allow(clippy::too_many_arguments)]
+    #[inline(never)]
     pub fn rect(
         position: Vec3,
         right: Vec3,
@@ -1698,6 +1641,7 @@ impl LightSource {
 
     /// Attaches a photometric [`IesId`] profile aimed along `axis` (`θ = 0°`)
     /// to an area or point light.
+    #[inline(never)]
     pub fn with_ies(self, ies: IesId, axis: Vec3) -> LightSource {
         let aim = axis.normalize().unwrap_or(-Vec3::Y);
         match self {
@@ -2174,6 +2118,7 @@ pub struct Daylight {
 
 impl Scene {
     /// An empty scene.
+    #[inline(never)]
     pub fn new() -> Scene {
         Scene::default()
     }
@@ -2182,6 +2127,7 @@ impl Scene {
     /// [`Self::lights`] becomes the sun (one is added at the end if there is
     /// none) and [`Self::ambient_lux`] becomes the sky's light. Returns the
     /// sun's index in [`Self::lights`], so a [`crate::Shadow`] can name it.
+    #[inline(never)]
     pub fn set_daylight(&mut self, daylight: &Daylight) -> usize {
         let sun = LightSource::Sun {
             direction: daylight.sun_toward.normalize().unwrap_or(Vec3::Y),
@@ -2206,6 +2152,7 @@ impl Scene {
     }
 
     /// Registers a mesh.
+    #[inline(never)]
     pub fn add_mesh(&mut self, mesh: Mesh) -> MeshId {
         self.meshes.push(mesh);
         MeshId(self.meshes.len() as u32 - 1)
@@ -2236,6 +2183,7 @@ impl Scene {
     }
 
     /// Registers a texture.
+    #[inline(never)]
     pub fn add_texture(&mut self, texture: Texture) -> TextureId {
         self.textures.push(texture);
         TextureId(self.textures.len() as u32 - 1)

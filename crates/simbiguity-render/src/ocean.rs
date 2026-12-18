@@ -3,13 +3,13 @@
 //! Displaces concentric [`Clipmap`](crate::clipmap::Clipmap) rings using
 //! [`crate::Program::Ocean`] (`site/js/shaders/ocean.vert` + `pbr.frag`) and a packed
 //! `3N × 2N` RGBA8 displacement/normal/foam atlas bound to
-//! [`Command::BindHeightMap`].
+//! [`crate::commands::Command::BindHeightMap`].
 
 #[cfg(feature = "outdoor")]
 use simbiguity_math::Vec3;
 
 #[cfg(feature = "outdoor")]
-use crate::commands::{Command, CommandBuffer, Uniform};
+use crate::commands::{CommandBuffer, Uniform};
 #[cfg(feature = "outdoor")]
 use crate::scene::Scene;
 use crate::scene::{Material, MeshId, TextureId};
@@ -58,8 +58,8 @@ pub(crate) fn encode_ocean_draws(
     origin: Vec3,
     ocean: &OceanLayer,
 ) {
-    out.push(&Command::BindHeightMap(ocean.atlas_texture.0));
-    out.push(&Command::SetUniformVec4(
+    out.push_op1(28, ocean.atlas_texture.0);
+    out.push_vec4(
         Uniform::OceanCascade,
         [
             1.0 / ocean.cascade_sizes[0].max(1e-3),
@@ -67,8 +67,8 @@ pub(crate) fn encode_ocean_draws(
             1.0 / ocean.cascade_sizes[2].max(1e-3),
             ocean.atlas_res.max(1) as f32,
         ],
-    ));
-    out.push(&Command::SetUniformVec4(
+    );
+    out.push_vec4(
         Uniform::OceanScale,
         [
             ocean.max_disp_xz.max(1e-3),
@@ -76,8 +76,8 @@ pub(crate) fn encode_ocean_draws(
             ocean.choppiness,
             ocean.foam_strength,
         ],
-    ));
-    out.push(&Command::SetUniformVec4(
+    );
+    out.push_vec4(
         Uniform::OceanWater,
         [
             ocean.water_color[0],
@@ -85,7 +85,7 @@ pub(crate) fn encode_ocean_draws(
             ocean.water_color[2],
             ocean.depth,
         ],
-    ));
+    );
 
     let cfg = &ocean.clipmap.config;
     let half_n = (cfg.validated_grid_size() / 2) as f32;
@@ -100,32 +100,20 @@ pub(crate) fn encode_ocean_draws(
         let (wx, wz) = lv.world_origin();
         let rx = (wx - origin.x) as f32;
         let rz = (wz - origin.z) as f32;
-        out.push(&Command::SetUniformVec4(
-            Uniform::TerrainRing,
-            [rx, rz, lv.spacing as f32, half_n],
-        ));
-        out.push(&Command::SetUniformVec4(
+        out.push_vec4(Uniform::TerrainRing, [rx, rz, lv.spacing as f32, half_n]);
+        out.push_vec4(
             Uniform::TerrainAtlas,
             [origin.x as f32, origin.z as f32, levels, lv.level as f32],
-        ));
+        );
         if lv.level == 0 {
-            out.push(&Command::BindMesh(ocean.center_mesh.0));
-            out.push(&Command::DrawIndexed {
-                count: center_count,
-                first: 0,
-            });
+            out.push_op1(7, ocean.center_mesh.0);
+            out.push_op2(8, center_count, 0);
         } else {
-            out.push(&Command::BindMesh(ocean.ring_mesh.0));
-            out.push(&Command::DrawIndexed {
-                count: slices.outer_count,
-                first: 0,
-            });
+            out.push_op1(7, ocean.ring_mesh.0);
+            out.push_op2(8, slices.outer_count, 0);
             let (trim_first, trim_count) = slices.trims[lv.trim_index()];
             if trim_count > 0 {
-                out.push(&Command::DrawIndexed {
-                    count: trim_count,
-                    first: trim_first,
-                });
+                out.push_op2(8, trim_count, trim_first);
             }
         }
     }

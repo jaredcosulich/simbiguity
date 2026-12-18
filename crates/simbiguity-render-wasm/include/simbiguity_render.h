@@ -464,10 +464,19 @@ int32_t render_landscape_reset(uint32_t handle);
 /* Toggles the clipmap debug rings colour overlay (`0` = off, nonzero = on). */
 int32_t render_landscape_set_debug_rings(uint32_t handle, uint32_t on);
 
+/*
+ * Sets post-rain soil wetness (`0` = dry, `1` = saturated valley floor after rain),
+ * rerunning the porous soil moisture simulation and refreshing the clipmap splat atlas.
+ */
+int32_t render_landscape_set_rain(uint32_t handle, double wetness);
+
 /* Sets time of day (`hour` in `0..24`) and atmospheric `turbidity` (`1.7..=10`). */
 int32_t render_landscape_set_sky(uint32_t handle, double hour, double turbidity);
 
-/* Switches camera mode (`0` = Walk, `1` = Fly high). */
+/*
+ * Switches camera mode (`0` = Walk, `1` = Fly, `2` = Path, `3` = Cliff,
+ * `4` = WetValley, `5` = Fly2km).
+ */
 int32_t render_landscape_set_view(uint32_t handle, uint32_t view_mode);
 
 /* Switches world preset (`0` = 4 km hills + 10k rocks, `1` = empty flat world). */

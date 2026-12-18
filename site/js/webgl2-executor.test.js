@@ -7,7 +7,7 @@ import {
   UNIFORMS, VERSION, decodeCommands, startFrameLoop, WebGL2Executor,
 } from "./webgl2-executor.js";
 import {
-  compileEagerPrograms, dispatchCommand, getOrCompileProgram, initExecutorGlState, runPacedCommands,
+  compileEagerPrograms, compileProgramAsync, dispatchCommand, getOrCompileProgram, initExecutorGlState, runPacedCommands,
 } from "./webgl2-dispatch.js";
 
 const f = (x) => new Uint32Array(Float32Array.of(x).buffer)[0];
@@ -1337,6 +1337,12 @@ describe("WebGL2Executor face culling", () => {
       fmtExec.uploadMipChainTexture(9, [{ width: 4, height: 4, data: new Uint8Array(64) }], false);
       fmtExec.uploadCompressedTexture(9, [{ width: 4, height: 4, data: new Uint8Array(16) }], "bc3", true);
       assert.ok(fmtExec.textures.has(9));
+
+      // Asynchronous lazy program compilation caches the program and rejects out-of-range ids.
+      const compiled = await compileProgramAsync(fmtExec, PROGRAMS, 21);
+      assert.equal(compiled, fmtExec.programs[21]);
+      assert.equal(await fmtExec.ensureProgramAsync(21), compiled);
+      await assert.rejects(() => compileProgramAsync(fmtExec, PROGRAMS, 999), CommandBufferError);
     } finally {
       global.fetch = originalFetch;
     }

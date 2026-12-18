@@ -234,10 +234,10 @@ pub extern "C" fn render_gallery_new_weathered(
             t.push(Some((v, [0.0; GAL_READOUT_COUNT])));
             t.len() as u32
         }),
-        Err(e) => {
+        Err(_) => {
             fail(
                 ERR_TEXTURE_SIZE,
-                std::format!("cannot bake textures: {e:?}"),
+                std::string::String::from("cannot bake textures"),
             );
             0
         }

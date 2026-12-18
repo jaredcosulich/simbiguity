@@ -926,6 +926,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Target acceptance value (`landscape_detail_energy_vs_reference <= 0.5`): verifies the landscape realism floor pins `detail_energy <= 0.5`, that the canonical landscape scene enables layered terrain splatting, and that it scores `detail_energy <= 0.5` against the CPU path-traced reference.",
+      "file": "xtask/src/assets_compress_tests.rs",
+      "format": "cargo",
+      "key": "assets_compress_tests::landscape_detail_energy_vs_reference",
+      "line": 336,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`flip_y`, `resize_image`, `pack_albedo_height`, `pack_surface_nxy_r_ao`, `extract_detail_map`, and `build_mip_chain` preserve channel layout, unit-normal averages, and power-of-two mip progression down to 4×4.",
       "file": "xtask/src/assets_compress_tests.rs",
       "format": "cargo",
@@ -5667,7 +5676,7 @@
       "file": "crates/simbiguity-render/src/clipmap.rs",
       "format": "cargo",
       "key": "clipmap::tests::clipmap_config_meshes_and_level_queries",
-      "line": 1170,
+      "line": 1206,
       "registeredAt": "2026-12-09T05:23:52.885467211+00:00",
       "runner": "cargo"
     },
@@ -5676,7 +5685,7 @@
       "file": "crates/simbiguity-render/src/clipmap.rs",
       "format": "cargo",
       "key": "clipmap::tests::clipmap_rings_have_no_cracks",
-      "line": 911,
+      "line": 947,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -5685,7 +5694,7 @@
       "file": "crates/simbiguity-render/src/clipmap.rs",
       "format": "cargo",
       "key": "clipmap::tests::clipmap_vertex_count_independent_of_world_size",
-      "line": 959,
+      "line": 995,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -5694,7 +5703,7 @@
       "file": "crates/simbiguity-render/src/clipmap.rs",
       "format": "cargo",
       "key": "clipmap::tests::dem_heightfield_interpolates_and_clamps",
-      "line": 1099,
+      "line": 1135,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -5703,7 +5712,7 @@
       "file": "crates/simbiguity-render/src/clipmap.rs",
       "format": "cargo",
       "key": "clipmap::tests::heightfield_normal_matches_analytic_slope",
-      "line": 1130,
+      "line": 1166,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -5712,7 +5721,7 @@
       "file": "crates/simbiguity-render/src/clipmap.rs",
       "format": "cargo",
       "key": "clipmap::tests::ring_mesh_trims_and_height_quantization",
-      "line": 1145,
+      "line": 1181,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -5721,7 +5730,7 @@
       "file": "crates/simbiguity-render/src/clipmap.rs",
       "format": "cargo",
       "key": "clipmap::tests::surface_at_packs_water_and_layer_bytes",
-      "line": 1264,
+      "line": 1300,
       "registeredAt": "2026-12-09T08:22:41.024189879+00:00",
       "runner": "cargo"
     },
@@ -5730,8 +5739,17 @@
       "file": "crates/simbiguity-render/src/clipmap.rs",
       "format": "cargo",
       "key": "clipmap::tests::toroidal_update_is_incremental_and_invalidate_rebuilds",
-      "line": 1064,
+      "line": 1100,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Clipmap::update_layered` streams 4 toroidal bands (height, splat A, splat B, far colour/roughness), updates incrementally as the camera moves, preserves zero border cracks, and populates zone-accurate splats.",
+      "file": "crates/simbiguity-render/src/clipmap_layered.rs",
+      "format": "cargo",
+      "key": "clipmap_layered::tests::clipmap_layered_streams_four_bands_incrementally_without_cracks",
+      "line": 233,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
       "runner": "cargo"
     },
     {
@@ -17610,7 +17628,7 @@
       "file": "crates/simbiguity-render-wasm/src/landscape.rs",
       "format": "cargo",
       "key": "landscape::tests::landscape_mesh_surface_ptr_valid_and_fallbacks",
-      "line": 715,
+      "line": 802,
       "registeredAt": "2026-12-10T02:44:46.443755747+00:00",
       "runner": "cargo"
     },
@@ -17619,7 +17637,7 @@
       "file": "crates/simbiguity-render-wasm/src/landscape.rs",
       "format": "cargo",
       "key": "landscape::tests::landscape_wasm_bridge_lifecycle_and_errors",
-      "line": 652,
+      "line": 699,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -17633,12 +17651,93 @@
       "runner": "cargo"
     },
     {
+      "description": "Cliff escarpment leaves the starting overlook unchanged while adding a steep rocky cliff wall along the eastern valley flank.",
+      "file": "crates/simbiguity-render-wasm/src/landscape_fields.rs",
+      "format": "cargo",
+      "key": "landscape_fields::tests::cliff_escarpment_and_footpath_target_expected_zones",
+      "line": 263,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Simulation-coupled heightfield selects gravel on the footpath, rock on the eastern escarpment, and saturated wet soil in the valley after rain.",
+      "file": "crates/simbiguity-render-wasm/src/landscape_fields.rs",
+      "format": "cargo",
+      "key": "landscape_fields::tests::simulated_heightfield_couples_hydrology_moisture_and_snow",
+      "line": 276,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Porous soil moisture pools higher in low drainage valleys than on high exposed ridges, increases after heavy rain, and stays uniform on flat worlds.",
+      "file": "crates/simbiguity-render-wasm/src/landscape_moisture.rs",
+      "format": "cargo",
+      "key": "landscape_moisture::tests::simulate_soil_moisture_separates_wet_valley_and_dry_ridge",
+      "line": 126,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Snow accumulates above the lapse-rate freezing elevation on gentle slopes and sheds cleanly on vertical cliff faces and warm lowlands.",
+      "file": "crates/simbiguity-render-wasm/src/landscape_moisture.rs",
+      "format": "cargo",
+      "key": "landscape_moisture::tests::snow_cover_at_follows_lapse_rate_and_sheds_steep_cliffs",
+      "line": 153,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Outdoor landscape SkyIbl matches `ambient_lux / π` radiance across the sky dome and marks the IBL outdoor.",
+      "file": "crates/simbiguity-render-wasm/src/landscape_presets.rs",
+      "format": "cargo",
+      "key": "landscape_presets::tests::build_landscape_sky_ibl_matches_ambient_radiance",
+      "line": 298,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Converts every bridge code 0..=5 into its distinct view mode and falls back safely to `Walk` for unknown integers.",
+      "file": "crates/simbiguity-render-wasm/src/landscape_presets.rs",
+      "format": "cargo",
+      "key": "landscape_presets::tests::landscape_view_mode_from_u32_maps_all_six_modes",
+      "line": 224,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Packs every readout slot in the exact layout expected by JS.",
+      "file": "crates/simbiguity-render-wasm/src/landscape_presets.rs",
+      "format": "cargo",
+      "key": "landscape_presets::tests::pack_landscape_readouts_populates_all_sixteen_slots",
+      "line": 268,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Computes valid elevated poses for every preset mode, keeps walk position only when requested, and uses slower inspection speeds for cliff/valley.",
+      "file": "crates/simbiguity-render-wasm/src/landscape_presets.rs",
+      "format": "cargo",
+      "key": "landscape_presets::tests::preset_camera_pose_and_fly_speed_cover_all_modes",
+      "line": 237,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`build_landscape_scene` populates 10 000 rock instances in `Hills` mode and zero instances in `Empty` mode, keeping identical clipmap vertex count.",
       "file": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
       "format": "cargo",
       "key": "landscape_scene::tests::build_landscape_scene_hills_vs_empty",
-      "line": 531,
+      "line": 557,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`build_landscape_scene_with_fields` wires the three terrain material textures, layered clipmap splatting, and outdoor `SkyIbl`, and responds to precomputed dry vs heavy-rain simulation fields.",
+      "file": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
+      "format": "cargo",
+      "key": "landscape_scene::tests::build_landscape_scene_with_fields_wires_layered_terrain_and_sky_ibl",
+      "line": 583,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
       "runner": "cargo"
     },
     {
@@ -17646,7 +17745,7 @@
       "file": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
       "format": "cargo",
       "key": "landscape_scene::tests::build_local_collider_succeeds",
-      "line": 508,
+      "line": 534,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -17655,7 +17754,7 @@
       "file": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
       "format": "cargo",
       "key": "landscape_scene::tests::compute_sky_lighting_distinguishes_noon_and_sunset",
-      "line": 518,
+      "line": 544,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -17664,7 +17763,7 @@
       "file": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
       "format": "cargo",
       "key": "landscape_scene::tests::rock_mesh_builds_detailed_and_coarse_lods",
-      "line": 475,
+      "line": 501,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -17673,7 +17772,7 @@
       "file": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
       "format": "cargo",
       "key": "landscape_scene::tests::scatter_rocks_is_deterministic_and_normalized",
-      "line": 487,
+      "line": 513,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -36610,6 +36709,42 @@
       "runner": "realtime-budget"
     },
     {
+      "description": "Baking the 4x2 terrain atlas is deterministic, sets sRGB only on albedo, clamps tiny/huge dimensions, and preserves distinct layer physical traits.",
+      "file": "crates/simbiguity-render/src/terrain_atlas.rs",
+      "format": "cargo",
+      "key": "terrain_atlas::tests::bake_terrain_material_atlas_is_deterministic_and_physical",
+      "line": 417,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Height-based layer blending lets higher relief (cobbles/rock) dominate equal-weight transitions instead of washing out linearly.",
+      "file": "crates/simbiguity-render/src/terrain_material.rs",
+      "format": "cargo",
+      "key": "terrain_material::tests::height_blend_weights_favors_higher_relief_and_normalizes",
+      "line": 414,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Packing splat words and far-ground RGBA encodes wet darkening, glossier wet soil, and round-trips dominant layer identification cleanly.",
+      "file": "crates/simbiguity-render/src/terrain_material.rs",
+      "format": "cargo",
+      "key": "terrain_material::tests::pack_splat_and_far_surface_reflect_wetness_and_dominant_layer",
+      "line": 436,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test (`terrain_layers_follow_slope_and_moisture == 0`): verifies zero layer-selection mismatches across a hand-built physical fixture spanning cliff rock, wet valley soil, dry upland ridge, alpine snow, steep snow-shedding cliff, lush meadow grass, riverbank sand, and gravel footpath.",
+      "file": "crates/simbiguity-render/src/terrain_material.rs",
+      "format": "cargo",
+      "key": "terrain_material::tests::terrain_layers_follow_slope_and_moisture",
+      "line": 302,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Auto-registered",
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
@@ -36790,6 +36925,15 @@
       "runner": "node"
     },
     {
+      "description": "Accepts every camera preset view including path, cliff, wet-valley and fly-2km.",
+      "file": "site/demos/landscape/state.test.js",
+      "format": "junit-xml",
+      "key": "test › accepts all six camera view modes",
+      "line": 90,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Every defined preset and floor key round-trips with unique ABI indices.",
       "file": "site/demos/breakage/state.test.js",
       "format": "junit-xml",
@@ -36920,7 +37064,7 @@
       "file": "site/demos/landscape/controller.test.js",
       "format": "junit-xml",
       "key": "test › advances initial geological years and storm seconds in bounded chunks",
-      "line": 170,
+      "line": 171,
       "registeredAt": "2026-12-09T23:15:00.876097499+00:00",
       "runner": "node"
     },
@@ -37183,6 +37327,15 @@
       "key": "test › applies preset defaults, clamps overrides and parses flags",
       "line": 44,
       "registeredAt": "2026-12-09T23:15:00.876158479+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Forwards rain wetness patches to the base view and triggers atlas upgrade only on demand.",
+      "file": "site/demos/landscape/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › applies rain state and runs scanned atlas upgrade after startup",
+      "line": 254,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
       "runner": "node"
     },
     {
@@ -37660,6 +37813,15 @@
       "key": "test › builds a card per pigment",
       "line": 197,
       "registeredAt": "2026-12-07T04:45:23.433356639+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Composites a 4x2 packed atlas deterministically with distinct layer albedo and roughness.",
+      "file": "site/js/terrain-atlas-stream.test.js",
+      "format": "junit-xml",
+      "key": "test › builds a deterministic 4x2 atlas with physical per-layer albedo and roughness",
+      "line": 67,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
       "runner": "node"
     },
     {
@@ -38590,6 +38752,15 @@
       "runner": "node"
     },
     {
+      "description": "Clamps out-of-range rain wetness to 0 and 1 and falls back on non-finite values.",
+      "file": "site/demos/landscape/state.test.js",
+      "format": "junit-xml",
+      "key": "test › clamps out-of-range rain values and handles non-finite inputs",
+      "line": 60,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Out-of-range numbers are clamped to the slider's range; nonsense falls back to the default.",
       "file": "site/demos/waves/state.test.js",
       "format": "junit-xml",
@@ -38914,6 +39085,15 @@
       "runner": "node"
     },
     {
+      "description": "Coalesces background schedule requests while a draw is in flight into one follow-up pass.",
+      "file": "site/demos/landscape/draw-queue.test.js",
+      "format": "junit-xml",
+      "key": "test › coalesces background schedule calls behind an active draw",
+      "line": 58,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The bridge numbers scenes in SCENES order: evening 0, door 1, lamp 2.",
       "file": "site/demos/flames/state.test.js",
       "format": "junit-xml",
@@ -39019,6 +39199,15 @@
       "key": "test › computes active tab pressed liquid and pause button label",
       "line": 43,
       "registeredAt": "2026-12-08T17:43:28.209277299+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Computes average perceived luminance and clamps dark or empty buffers to 16.",
+      "file": "site/js/terrain-atlas-stream.test.js",
+      "format": "junit-xml",
+      "key": "test › computes average luminance and guards dark or empty inputs",
+      "line": 57,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
       "runner": "node"
     },
     {
@@ -39287,7 +39476,7 @@
       "file": "site/js/landscape-bridge.test.js",
       "format": "junit-xml",
       "key": "test › constructs with mapped view and world enum codes",
-      "line": 99,
+      "line": 100,
       "registeredAt": "2026-12-09T23:15:00.876746989+00:00",
       "runner": "node"
     },
@@ -39503,7 +39692,7 @@
       "file": "site/js/landscape-bridge.test.js",
       "format": "junit-xml",
       "key": "test › copies meshes, textures and frames out of linear memory",
-      "line": 108,
+      "line": 116,
       "registeredAt": "2026-12-09T23:15:00.876825219+00:00",
       "runner": "node"
     },
@@ -40736,7 +40925,7 @@
       "file": "site/demos/landscape/controller.test.js",
       "format": "junit-xml",
       "key": "test › defaults to fly unless view is present in the hash",
-      "line": 162,
+      "line": 163,
       "registeredAt": "2026-12-09T23:15:00.876995079+00:00",
       "runner": "node"
     },
@@ -41375,7 +41564,7 @@
       "file": "site/demos/landscape/controls.test.js",
       "format": "junit-xml",
       "key": "test › dispatches patches, ring toggles and resets from DOM events",
-      "line": 108,
+      "line": 120,
       "registeredAt": "2026-12-09T23:15:00.877195879+00:00",
       "runner": "node"
     },
@@ -42907,6 +43096,15 @@
       "key": "test › falls back cleanly when WebGPU or adapter or device initialization fails",
       "line": 164,
       "registeredAt": "2026-12-17T20:23:42.457660304+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Falls back to the plaster scan when the optional fabric scan is omitted.",
+      "file": "site/js/terrain-atlas-stream.test.js",
+      "format": "junit-xml",
+      "key": "test › falls back cleanly when fabric scan is absent",
+      "line": 101,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
       "runner": "node"
     },
     {
@@ -45236,7 +45434,7 @@
       "file": "site/js/landscape-bridge.test.js",
       "format": "junit-xml",
       "key": "test › forwards controls, camera calls, readouts and error statuses",
-      "line": 128,
+      "line": 136,
       "registeredAt": "2026-12-09T23:15:00.878106728+00:00",
       "runner": "node"
     },
@@ -45920,7 +46118,7 @@
       "file": "site/demos/landscape/controller.test.js",
       "format": "junit-xml",
       "key": "test › handles preset switches, erosion steps, play-pause loop, camera and reset",
-      "line": 216,
+      "line": 217,
       "registeredAt": "2026-12-09T23:15:00.878187948+00:00",
       "runner": "node"
     },
@@ -46442,7 +46640,7 @@
       "file": "site/demos/landscape/state.test.js",
       "format": "junit-xml",
       "key": "test › ignores unknown choices and clamps bad numbers",
-      "line": 71,
+      "line": 97,
       "registeredAt": "2026-12-09T23:15:00.878351608+00:00",
       "runner": "node"
     },
@@ -46559,7 +46757,7 @@
       "file": "site/demos/landscape/controller.test.js",
       "format": "junit-xml",
       "key": "test › initializes base hills without loading the terrain WASM bridge",
-      "line": 193,
+      "line": 194,
       "registeredAt": "2026-12-09T23:15:00.878392218+00:00",
       "runner": "node"
     },
@@ -46568,7 +46766,7 @@
       "file": "site/demos/landscape/controller.test.js",
       "format": "junit-xml",
       "key": "test › initializes erosion preset lazily and steps requested years",
-      "line": 202,
+      "line": 203,
       "registeredAt": "2026-12-09T23:15:00.878430398+00:00",
       "runner": "node"
     },
@@ -46957,6 +47155,15 @@
       "key": "test › keeps a short pre-run whole",
       "line": 38,
       "registeredAt": "2026-12-07T06:17:17.765232832+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Shows the crosshair in path view and hides it in cliff, wet-valley and fly-2km views.",
+      "file": "site/demos/landscape/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › keeps crosshair visible on path view and hidden on aerial views",
+      "line": 28,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
       "runner": "node"
     },
     {
@@ -47423,7 +47630,7 @@
       "file": "site/demos/landscape/controls.test.js",
       "format": "junit-xml",
       "key": "test › leaves unknown view and world buttons unpressed",
-      "line": 28,
+      "line": 36,
       "registeredAt": "2026-12-09T23:15:00.878544598+00:00",
       "runner": "node"
     },
@@ -49165,6 +49372,15 @@
       "runner": "node"
     },
     {
+      "description": "Serializes overlapping draw calls so renderOnce never runs concurrently.",
+      "file": "site/demos/landscape/draw-queue.test.js",
+      "format": "junit-xml",
+      "key": "test › never overlaps concurrent draw calls and waits for coalesced redraw",
+      "line": 18,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "node"
+    },
+    {
       "description": "However heavy the frame, the scale never drops below minScale.",
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
@@ -49457,7 +49673,7 @@
       "file": "site/demos/landscape/state.test.js",
       "format": "junit-xml",
       "key": "test › omits default values from the hash",
-      "line": 92,
+      "line": 118,
       "registeredAt": "2026-12-09T23:15:00.879330048+00:00",
       "runner": "node"
     },
@@ -50312,7 +50528,7 @@
       "file": "site/demos/landscape/state.test.js",
       "format": "junit-xml",
       "key": "test › parses true and on aliases for boolean flags",
-      "line": 83,
+      "line": 109,
       "registeredAt": "2026-12-09T23:15:00.879535928+00:00",
       "runner": "node"
     },
@@ -51064,6 +51280,15 @@
       "runner": "node"
     },
     {
+      "description": "Keeps rain soil wetness within the normalized 0 to 1 range.",
+      "file": "site/demos/landscape/state.test.js",
+      "format": "junit-xml",
+      "key": "test › preserves valid rain wetness values",
+      "line": 52,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies that state preserves valid solar hours.",
       "file": "site/demos/landscape/state.test.js",
       "format": "junit-xml",
@@ -51322,6 +51547,15 @@
       "key": "test › projects vertical speed profiles into canvas coordinates",
       "line": 16,
       "registeredAt": "2026-12-14T16:39:47Z",
+      "runner": "node"
+    },
+    {
+      "description": "Propagates render errors to awaiting callers and recovers cleanly for subsequent draws.",
+      "file": "site/demos/landscape/draw-queue.test.js",
+      "format": "junit-xml",
+      "key": "test › propagates errors and recovers on the next draw",
+      "line": 81,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
       "runner": "node"
     },
     {
@@ -51634,7 +51868,7 @@
       "file": "site/demos/landscape/state.test.js",
       "format": "junit-xml",
       "key": "test › reads an empty hash as default landscape state",
-      "line": 52,
+      "line": 70,
       "registeredAt": "2026-12-09T23:15:00.879707588+00:00",
       "runner": "node"
     },
@@ -51886,7 +52120,7 @@
       "file": "site/demos/landscape/state.test.js",
       "format": "junit-xml",
       "key": "test › reads every setting from the hash",
-      "line": 59,
+      "line": 77,
       "registeredAt": "2026-12-07T04:45:23.433452823+00:00",
       "runner": "node"
     },
@@ -54253,7 +54487,7 @@
       "file": "site/demos/landscape/controller.test.js",
       "format": "junit-xml",
       "key": "test › resolves on a macrotask turn",
-      "line": 154,
+      "line": 155,
       "registeredAt": "2026-12-09T23:15:00.880008908+00:00",
       "runner": "node"
     },
@@ -54424,7 +54658,7 @@
       "file": "site/demos/landscape/controller.test.js",
       "format": "junit-xml",
       "key": "test › returns 96 for storm and 128 for geological presets",
-      "line": 145,
+      "line": 146,
       "registeredAt": "2026-12-09T23:15:00.880051048+00:00",
       "runner": "node"
     },
@@ -54924,6 +55158,15 @@
       "runner": "node"
     },
     {
+      "description": "Keeps Rust procedural atlas intact when fetch fails or aborts.",
+      "file": "site/js/terrain-atlas-stream.test.js",
+      "format": "junit-xml",
+      "key": "test › returns null gracefully when fetch rejects or signal is aborted",
+      "line": 149,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Returns null cleanly without caching when the bake file returns an HTTP error.",
       "file": "site/demos/flagship-room/baked.test.js",
       "format": "junit-xml",
@@ -54993,6 +55236,15 @@
       "key": "test › returns null when empty or outside picking distance",
       "line": 35,
       "registeredAt": "2026-12-14T21:06:03.691708216+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Returns null cleanly when executor uploadTexture or fetch is unavailable.",
+      "file": "site/js/terrain-atlas-stream.test.js",
+      "format": "junit-xml",
+      "key": "test › returns null when fetch or executor uploadTexture is missing",
+      "line": 132,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
       "runner": "node"
     },
     {
@@ -55675,7 +55927,7 @@
       "file": "site/demos/landscape/state.test.js",
       "format": "junit-xml",
       "key": "test › round-trips non-default landscape settings",
-      "line": 97,
+      "line": 123,
       "registeredAt": "2026-12-09T23:15:00.880169608+00:00",
       "runner": "node"
     },
@@ -56055,6 +56307,15 @@
       "key": "test › runs a short hold as one tick",
       "line": 28,
       "registeredAt": "2026-12-06T21:01:39.775307538+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Runs a single render pass and resolves once it completes.",
+      "file": "site/demos/landscape/draw-queue.test.js",
+      "format": "junit-xml",
+      "key": "test › runs a single draw to completion",
+      "line": 8,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
       "runner": "node"
     },
     {
@@ -57750,6 +58011,15 @@
       "runner": "node"
     },
     {
+      "description": "Skips network fetches for non-http file URLs when using default global fetch.",
+      "file": "site/js/terrain-atlas-stream.test.js",
+      "format": "junit-xml",
+      "key": "test › skips non-http file URLs with default fetch",
+      "line": 138,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Bad values are skipped, and an empty series is a dash.",
       "file": "site/demos/waves/format.test.js",
       "format": "junit-xml",
@@ -59329,7 +59599,7 @@
       "file": "site/demos/landscape/controls.test.js",
       "format": "junit-xml",
       "key": "test › tolerates missing DOM elements",
-      "line": 100,
+      "line": 112,
       "registeredAt": "2026-12-09T23:15:00.880758137+00:00",
       "runner": "node"
     },
@@ -59887,7 +60157,7 @@
       "file": "site/demos/landscape/controls.test.js",
       "format": "junit-xml",
       "key": "test › updates sliders, outputs, aria-pressed flags and crosshair",
-      "line": 86,
+      "line": 96,
       "registeredAt": "2026-12-09T23:15:00.880914067+00:00",
       "runner": "node"
     },
@@ -60981,6 +61251,15 @@
       "runner": "node"
     },
     {
+      "description": "Wraps seamlessly across integer UV boundaries with bounded distance and edge outputs.",
+      "file": "site/js/terrain-atlas-stream.test.js",
+      "format": "junit-xml",
+      "key": "test › wraps periodically across tile edges and returns bounded values",
+      "line": 44,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Copies meshes, textures, profile floats, command words, and JSON readouts out of WASM memory.",
       "file": "site/js/ice-bridge.test.js",
       "format": "junit-xml",
@@ -61374,6 +61653,15 @@
       "key": "test › writes nothing for the defaults",
       "line": 41,
       "registeredAt": "2026-12-06T14:32:41.446987214+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Writes only the targeted tile region without disturbing neighboring tiles.",
+      "file": "site/js/terrain-atlas-stream.test.js",
+      "format": "junit-xml",
+      "key": "test › writes only the requested tile slot in the shared buffers",
+      "line": 112,
+      "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
       "runner": "node"
     },
     {

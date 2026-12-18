@@ -348,13 +348,40 @@ pub fn compute_mfd_accumulation(
         return;
     }
 
-    // Sort all cell indices from highest elevation to lowest (ties broken by index).
+    // Sort all cell indices from highest elevation to lowest (ties broken by index)
+    // using an in-place heapsort so WASM bridges avoid pulling in std's ~16 KB driftsort.
     let mut order: Vec<u32> = (0..n as u32).collect();
-    order.sort_unstable_by(|&a, &b| {
+    let comes_before = |a: u32, b: u32| -> bool {
         let ka = ordered_f64_key(filled[a as usize]);
         let kb = ordered_f64_key(filled[b as usize]);
-        kb.cmp(&ka).then_with(|| a.cmp(&b))
-    });
+        ka > kb || (ka == kb && a < b)
+    };
+    let sift_down = |arr: &mut [u32], mut root: usize, len: usize| loop {
+        let left = root * 2 + 1;
+        if left >= len {
+            break;
+        }
+        let right = left + 1;
+        let mut target = root;
+        if comes_before(arr[target], arr[left]) {
+            target = left;
+        }
+        if right < len && comes_before(arr[target], arr[right]) {
+            target = right;
+        }
+        if target == root {
+            break;
+        }
+        arr.swap(root, target);
+        root = target;
+    };
+    for start in (0..n / 2).rev() {
+        sift_down(&mut order, start, n);
+    }
+    for end in (1..n).rev() {
+        order.swap(0, end);
+        sift_down(&mut order, 0, end);
+    }
 
     let p = exponent.max(0.1);
     for &idx_u32 in &order {

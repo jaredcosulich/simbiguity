@@ -475,12 +475,9 @@ impl Shadows {
         if self.count == 0 {
             return;
         }
-        out.push(&Command::SetDepth {
-            test: true,
-            write: true,
-        });
-        out.push(&Command::SetBlend(Blend::Off));
-        out.push(&Command::SetProgram(Program::Depth));
+        out.push_op2(11, 1, 1);
+        out.push_op1(10, Blend::Off as u32);
+        out.push_op1(3, Program::Depth as u32);
         let flat_size = self.maps[..self.count]
             .iter()
             .filter(|m| m.kind != MapKind::Point)
@@ -490,12 +487,13 @@ impl Shadows {
         let has_flat = flat_size > 0;
         if has_flat {
             let array_size = flat_size.max(shadow::MAP_SIZE);
-            out.push(&Command::CreateTarget {
-                id: shadow::ARRAY_TARGET,
-                width: array_size,
-                height: array_size,
-                format: TargetFormat::ShadowMap,
-            });
+            out.push_op4(
+                15,
+                shadow::ARRAY_TARGET,
+                array_size,
+                array_size,
+                TargetFormat::ShadowMap as u32,
+            );
         }
         for (slot, map) in self.maps[..self.count].iter().enumerate() {
             let cube = map.kind == MapKind::Point;
@@ -505,50 +503,34 @@ impl Shadows {
                 shadow::ARRAY_TARGET
             };
             if cube {
-                out.push(&Command::CreateTarget {
-                    id: target,
-                    width: map.size,
-                    height: map.size,
-                    format: TargetFormat::ShadowCube,
-                });
-            }
-            out.push(&Command::SetUniformVec4(
-                Uniform::ShadowLight,
-                f32x4(map.light),
-            ));
-            if map.is_cascaded() {
-                out.push(&Command::BindShadowLayer {
+                out.push_op4(
+                    15,
                     target,
-                    layer: slot as u32,
-                });
+                    map.size,
+                    map.size,
+                    TargetFormat::ShadowCube as u32,
+                );
+            }
+            out.push_vec4(Uniform::ShadowLight, f32x4(map.light));
+            if map.is_cascaded() {
+                out.push_op2(37, target, slot as u32);
                 clear_shadow_view(map.size, out);
                 let q = map.quadrant_size();
                 let quadrants = [(0, 0), (q, 0), (0, q)];
                 let count = usize::from(map.cascade_count).min(quadrants.len());
                 for (c, &(qx, qy)) in quadrants.iter().enumerate().take(count) {
-                    out.push(&Command::ViewportRect {
-                        x: qx,
-                        y: qy,
-                        width: q,
-                        height: q,
-                    });
+                    out.push_op4(36, qx, qy, q, q);
                     draw_shadow_view(scene, opaque, &map.view_proj[c], out);
                     #[cfg(feature = "instanced-shadows")]
                     draw_instanced_casters(scene, &map.view_proj[c], map.light, out);
                 }
             } else {
                 for face in 0..map.faces() {
-                    out.push(&if cube {
-                        Command::BindCubeFace {
-                            target,
-                            face: face as u32,
-                        }
+                    if cube {
+                        out.push_op2(19, target, face as u32);
                     } else {
-                        Command::BindShadowLayer {
-                            target,
-                            layer: slot as u32,
-                        }
-                    });
+                        out.push_op2(37, target, slot as u32);
+                    }
                     clear_shadow_view(map.size, out);
                     draw_shadow_view(scene, opaque, &map.view_proj[face], out);
                     #[cfg(feature = "instanced-shadows")]
@@ -556,19 +538,13 @@ impl Shadows {
                 }
             }
         }
-        out.push(&Command::BindTarget(None));
+        out.push_op1(16, crate::commands::SCREEN);
         if has_flat {
-            out.push(&Command::BindShadow {
-                slot: 0,
-                target: shadow::ARRAY_TARGET,
-            });
+            out.push_op2(20, 0, shadow::ARRAY_TARGET);
         }
         for (slot, map) in self.maps[..self.count].iter().enumerate() {
             if map.kind == MapKind::Point {
-                out.push(&Command::BindShadow {
-                    slot: slot as u32,
-                    target: shadow::FIRST_TARGET + slot as u32,
-                });
+                out.push_op2(20, slot as u32, shadow::FIRST_TARGET + slot as u32);
             }
         }
     }
@@ -577,14 +553,8 @@ impl Shadows {
     /// map's world → clip matrix and its [`ShadowMap::params`].
     pub fn push_uniforms(&self, out: &mut CommandBuffer) {
         for (slot, m) in self.maps[..self.count].iter().enumerate() {
-            out.push(&Command::SetUniformMat4(
-                Uniform::shadow_mat(slot),
-                mat(&m.view_proj[0]),
-            ));
-            out.push(&Command::SetUniformVec4(
-                Uniform::shadow_params(slot),
-                f32x4(m.params),
-            ));
+            out.push_mat4(Uniform::shadow_mat(slot), mat(&m.view_proj[0]));
+            out.push_vec4(Uniform::shadow_params(slot), f32x4(m.params));
         }
     }
 
@@ -595,21 +565,15 @@ impl Shadows {
     pub fn push_uniforms_with_frame(&self, frame: u64, out: &mut CommandBuffer) {
         self.push_uniforms(out);
         let frame_step = (frame % crate::taa::JITTER_PERIOD) as f32;
-        out.push(&Command::SetUniformF32(Uniform::ShadowFrame, frame_step));
+        out.push_f32(Uniform::ShadowFrame, frame_step);
         if let Some((slot, m)) = self.maps[..self.count]
             .iter()
             .enumerate()
             .find(|(_, m)| m.is_cascaded())
         {
-            out.push(&Command::SetUniformMat4(
-                Uniform::ShadowCascadeMat1,
-                mat(&m.view_proj[1]),
-            ));
-            out.push(&Command::SetUniformMat4(
-                Uniform::ShadowCascadeMat2,
-                mat(&m.view_proj[2]),
-            ));
-            out.push(&Command::SetUniformVec4(
+            out.push_mat4(Uniform::ShadowCascadeMat1, mat(&m.view_proj[1]));
+            out.push_mat4(Uniform::ShadowCascadeMat2, mat(&m.view_proj[2]));
+            out.push_vec4(
                 Uniform::ShadowCascadeSplits,
                 [
                     m.cascade_splits[0],
@@ -617,8 +581,8 @@ impl Shadows {
                     m.cascade_splits[2],
                     (slot + 1) as f32,
                 ],
-            ));
-            out.push(&Command::SetUniformVec4(
+            );
+            out.push_vec4(
                 Uniform::ShadowCascadeTexels,
                 [
                     m.cascade_texels[0],
@@ -626,8 +590,8 @@ impl Shadows {
                     m.cascade_texels[2],
                     m.quadrant_size() as f32,
                 ],
-            ));
-            out.push(&Command::SetUniformVec4(
+            );
+            out.push_vec4(
                 Uniform::ShadowCascadeDir,
                 [
                     m.camera_forward[0],
@@ -635,12 +599,9 @@ impl Shadows {
                     m.camera_forward[2],
                     m.camera_near,
                 ],
-            ));
+            );
         } else {
-            out.push(&Command::SetUniformVec4(
-                Uniform::ShadowCascadeSplits,
-                [0.0; 4],
-            ));
+            out.push_vec4(Uniform::ShadowCascadeSplits, [0.0; 4]);
         }
     }
 }
@@ -682,7 +643,7 @@ fn caster_bounds_cached(scene: &Scene, opaque: &[usize], mesh_bounds: &[CachedMe
 /// Sets a square shadow viewport and clears it to far depth.
 #[inline(never)]
 fn clear_shadow_view(size: u32, out: &mut CommandBuffer) {
-    out.push(&Command::Viewport(size, size));
+    out.push_op2(2, size, size);
     out.push(&Command::Clear([
         shadow::FAR,
         shadow::FAR,
@@ -694,7 +655,7 @@ fn clear_shadow_view(size: u32, out: &mut CommandBuffer) {
 /// Binds a shadow camera matrix and draws every opaque shadow caster.
 #[inline(never)]
 fn draw_shadow_view(scene: &Scene, opaque: &[usize], vp: &Mat4, out: &mut CommandBuffer) {
-    out.push(&Command::SetUniformMat4(Uniform::ViewProj, mat(vp)));
+    out.push_mat4(Uniform::ViewProj, mat(vp));
     for &i in opaque {
         let n = &scene.nodes[i];
         if !casts_shadow(n) {

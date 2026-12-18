@@ -32,6 +32,7 @@ pub use crate::sss_scenes::{
     backlit_skin_scene, candle_scene, marble_bust_scene, milk_vs_water_scene, PRESET_BACKLIT,
     PRESET_CANDLE, PRESET_MARBLE, PRESET_MILK,
 };
+use crate::surface_weather_scenes::add_placed;
 pub use crate::surface_weather_scenes::{
     first_snow_scene, night_puddle_scene, rain_window_scene, street_rain_scene, StreetRainPhase,
     PRESET_FIRST_SNOW, PRESET_NIGHT_PUDDLE, PRESET_RAIN_WINDOW, PRESET_STREET_AFTER,
@@ -285,6 +286,7 @@ pub fn photo_preset_scene_with_glass(
 }
 
 /// Shared studio room shell: plaster floor and back wall.
+#[inline(never)]
 fn studio_room(ev100: f64, ambient_lux: f64) -> Scene {
     let mut s = Scene::new();
     s.ev100 = ev100;
@@ -292,17 +294,11 @@ fn studio_room(ev100: f64, ambient_lux: f64) -> Scene {
     s.clear = [0.02, 0.02, 0.025, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
-    let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, -0.01, 0.5), Vec3::new(8.0, 0.02, 5.0)),
-        plaster,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, 1.5, -1.0), Vec3::new(8.0, 3.0, 0.04)),
-        plaster,
-    );
+    const WALLS: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([0.0, -0.01, 0.5], [8.0, 0.02, 5.0], 0, 0),
+        ([0.0, 1.5, -1.0], [8.0, 3.0, 0.04], 0, 0),
+    ];
+    add_placed(&mut s, &[slab], &[plaster], Vec3::ZERO, WALLS);
     s
 }
 
@@ -351,17 +347,6 @@ pub fn sheen_scene() -> Scene {
     s.clear = [0.02, 0.02, 0.025, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let backdrop = catalog_material("slate", Finish::Raw, 0.0, 0).with_roughness(0.92);
-    let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, -0.01, 0.5), Vec3::new(8.0, 0.02, 5.0)),
-        backdrop,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, 1.5, -1.0), Vec3::new(8.0, 3.0, 0.04)),
-        backdrop,
-    );
     let cushion = s.add_mesh(Mesh::sphere(0.38, 32, 48));
     let bulb = s.add_mesh(Mesh::sphere(0.03, 12, 16));
     let velvet = catalog_material("velvet", Finish::Raw, 0.0, 0)
@@ -371,16 +356,18 @@ pub fn sheen_scene() -> Scene {
         .with_roughness(0.42)
         .with_sheen([0.65, 0.78, 1.0], 0.30)
         .with_anisotropy(0.60, 0.0);
-    let squash = Vec3::new(1.15, 0.68, 0.95);
-    s.add_node(
-        cushion,
-        Mat4::translation(Vec3::new(-0.56, 0.26, 0.0)) * Mat4::scale(squash),
-        velvet,
-    );
-    s.add_node(
-        cushion,
-        Mat4::translation(Vec3::new(0.56, 0.26, 0.0)) * Mat4::scale(squash),
-        satin,
+    const NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([0.0, -0.01, 0.5], [8.0, 0.02, 5.0], 0, 0),
+        ([0.0, 1.5, -1.0], [8.0, 3.0, 0.04], 0, 0),
+        ([-0.56, 0.26, 0.0], [1.15, 0.68, 0.95], 1, 1),
+        ([0.56, 0.26, 0.0], [1.15, 0.68, 0.95], 1, 2),
+    ];
+    add_placed(
+        &mut s,
+        &[slab, cushion],
+        &[backdrop, velvet, satin],
+        Vec3::ZERO,
+        NODES,
     );
     // Low grazing rim lights on either side + soft front fill.
     let lamps = [
@@ -446,25 +433,21 @@ pub fn aniso_scene() -> Scene {
         .with_multiscatter(true);
     let grip = catalog_material("rubber", Finish::Raw, 0.0, 0).with_roughness(0.55);
 
-    // Kettle on the left (horizontal brushed streaks).
-    let kx = -0.52;
-    s.add_node(body, Mat4::translation(Vec3::new(kx, 0.20, 0.0)), brushed_h);
-    s.add_node(
-        dome,
-        Mat4::translation(Vec3::new(kx, 0.40, 0.0)) * Mat4::scale(Vec3::new(1.0, 0.42, 1.0)),
-        brushed_h,
-    );
-    s.add_node(knob, Mat4::translation(Vec3::new(kx, 0.54, 0.0)), grip);
-    s.add_node(spout, Mat4::translation(Vec3::new(kx, 0.0, 0.0)), brushed_h);
-    s.add_node(handle, Mat4::translation(Vec3::new(kx, 0.0, 0.0)), grip);
-
-    // Rotated-anisotropy brushed-steel vessel on the right (90° rotated streaks).
-    let rx = 0.58;
-    s.add_node(body, Mat4::translation(Vec3::new(rx, 0.20, 0.0)), brushed_v);
-    s.add_node(
-        dome,
-        Mat4::translation(Vec3::new(rx, 0.40, 0.0)) * Mat4::scale(Vec3::new(1.0, 0.42, 1.0)),
-        brushed_v,
+    const PARTS: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([-0.52, 0.20, 0.0], [1.0, 1.0, 1.0], 0, 0),
+        ([-0.52, 0.40, 0.0], [1.0, 0.42, 1.0], 1, 0),
+        ([-0.52, 0.54, 0.0], [1.0, 1.0, 1.0], 2, 2),
+        ([-0.52, 0.0, 0.0], [1.0, 1.0, 1.0], 3, 0),
+        ([-0.52, 0.0, 0.0], [1.0, 1.0, 1.0], 4, 2),
+        ([0.58, 0.20, 0.0], [1.0, 1.0, 1.0], 0, 1),
+        ([0.58, 0.40, 0.0], [1.0, 0.42, 1.0], 1, 1),
+    ];
+    add_placed(
+        &mut s,
+        &[body, dome, knob, spout, handle],
+        &[brushed_h, brushed_v, grip],
+        Vec3::ZERO,
+        PARTS,
     );
 
     let lamp = Vec3::new(0.05, 1.15, 0.95);

@@ -7558,6 +7558,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/gallery_scene.rs"
   },
   {
+    "description": "Computes packed tangent-space normal, roughness, and AO texels from a composited terrain layer heightfield.",
+    "filePath": "site/js/terrain-atlas-composite.js",
+    "name": "bakeTileNormals",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "site/js/terrain-atlas-stream.test.js"
+  },
+  {
     "description": "Non-generic core baking only the sRGB albedo [`Image`], skipping normal, height, roughness and cavity-AO map synthesis for 2D preview callers.",
     "filePath": "crates/simbiguity-texture/src/maps.rs",
     "name": "bake_albedo_dyn",
@@ -7651,6 +7661,16 @@
       "caves"
     ],
     "testFile": "crates/simbiguity-groundwater-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bakes the seamless high-frequency normal, roughness, and AO detail texture for close-up ground relief.",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas.rs",
+    "name": "bake_detail_tile",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
   },
   {
     "description": "Bakes live sand or alpine snow albedo, wind micro-ripples, and 15-degree lee shadow shading onto the dune surface texture.",
@@ -7769,6 +7789,16 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bakes one tile of the 4x2 procedural terrain material atlas into the albedo+height and packed NxyRAO buffers.",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas.rs",
+    "name": "bake_layer_tile",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
   },
   {
     "description": "Traces, coplanar-denoises, and dilates one light channel's diffuse indirect lightmap layer.",
@@ -7967,6 +7997,16 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Bakes the deterministic 4x2 terrain material atlas (albedo+height, packed NxyRAO, and seamless detail map).",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas.rs",
+    "name": "bake_terrain_material_atlas",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
   },
   {
     "description": "Bakes the dynamic 256x256 sRGB alpine terrain texture encoding rock cliffs, snowpack, crown scar, berms, and flowing lobes.",
@@ -12721,6 +12761,26 @@
       "landscape"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
+  },
+  {
+    "description": "Builds the layered outdoor landscape Scene using precomputed hydrology, moisture, and snow fields, 4x2 terrain material atlas, scattered rocks, and SkyIbl.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
+    "name": "build_landscape_scene_with_fields",
+    "tags": [
+      "layered-terrain",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
+  },
+  {
+    "description": "Constructs the outdoor split-sum SkyIbl with analytical horizon-to-earth-albedo diffuse SH irradiance and sky specular texels.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape_presets.rs",
+    "name": "build_landscape_sky_ibl",
+    "tags": [
+      "layered-terrain",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape_presets.rs"
   },
   {
     "description": "Builds the eroded Plateau hillside from simbiguity-terrain banded with grass (FM1), chaparral (FM4), and timber (FM10).",
@@ -19797,6 +19857,16 @@
     "testFile": "site/demos/signals/controls.test.js"
   },
   {
+    "description": "Clamps and rounds a scalar into an 8-bit unsigned byte.",
+    "filePath": "site/js/terrain-atlas-composite.js",
+    "name": "clampByte",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "site/js/terrain-atlas-stream.test.js"
+  },
+  {
     "description": "Clamps effusion rate to `[0, 40]` m³/s integers.",
     "filePath": "site/demos/lava/controls.js",
     "name": "clampEffusion",
@@ -19917,6 +19987,16 @@
       "snow"
     ],
     "testFile": "site/demos/winter/controls.test.js"
+  },
+  {
+    "description": "Clamps the landscape rain-wetness URL/slider parameter to the valid 0..1 range.",
+    "filePath": "site/demos/landscape/state.js",
+    "name": "clampRain",
+    "tags": [
+      "layered-terrain",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/state.test.js"
   },
   {
     "description": "Clamps aerodynamic roughness length z0 to the valid 0.0002..2.0 m range.",
@@ -20586,6 +20666,16 @@
       "clouds",
       "demo"
     ]
+  },
+  {
+    "description": "Evaluates the sculpted eastern valley cliff escarpment and scree talus height offset in metres.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape_fields.rs",
+    "name": "cliff_escarpment_offset",
+    "tags": [
+      "layered-terrain",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape_fields.rs"
   },
   {
     "description": "Builds per-deme diploid camouflage fitnesses spanning sooty industrial city demes to clean lichen countryside.",
@@ -21860,6 +21950,16 @@
     "testFile": "site/js/webgl2-executor.test.js"
   },
   {
+    "description": "Compiles and links WebGL2 shaders asynchronously via KHR_parallel_shader_compile with clean fallback.",
+    "filePath": "site/js/webgl2-dispatch.js",
+    "name": "compileProgramAsync",
+    "tags": [
+      "layered-terrain",
+      "webgl2"
+    ],
+    "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
     "description": "Compiles one shader stage, throwing the driver log on failure.",
     "filePath": "site/js/gl-setup.js",
     "name": "compileShader",
@@ -21924,6 +22024,26 @@
       "realism"
     ],
     "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Composites one scanned-or-procedural terrain layer tile into the 4x2 atlas albedo and NxyRAO buffers.",
+    "filePath": "site/js/terrain-atlas-composite.js",
+    "name": "compositeLayerInto",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "site/js/terrain-atlas-stream.test.js"
+  },
+  {
+    "description": "Builds the full 4x2 scanned terrain material atlas from decoded CC0 plaster and fabric source channels.",
+    "filePath": "site/js/terrain-atlas-composite.js",
+    "name": "compositeTerrainAtlas",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "site/js/terrain-atlas-stream.test.js"
   },
   {
     "description": "Composites procedural cumulus cloud transmittance and sunlit cloud radiance over base sky radiance along an upper-hemisphere direction.",
@@ -22684,6 +22804,16 @@
       "sky"
     ],
     "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Computes normalized 8-layer terrain splat weights from physical slope, moisture, snow, flow, sediment, and footpath samples.",
+    "filePath": "crates/simbiguity-render/src/terrain_material.rs",
+    "name": "compute_terrain_splat_weights",
+    "tags": [
+      "layered-terrain",
+      "terrain-material"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_material.rs"
   },
   {
     "description": "Computes mean linear RGB multipliers for every scene texture to match render_live material resolution.",
@@ -24421,6 +24551,16 @@
     "testFile": "site/demos/sea/gpu-compute.test.js"
   },
   {
+    "description": "Serializes overlapping async WebGL2 draws so at most one draw executes at a time with coalesced redraw requests.",
+    "filePath": "site/demos/landscape/draw-queue.js",
+    "name": "createSerializedDrawer",
+    "tags": [
+      "layered-terrain",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/draw-queue.test.js"
+  },
+  {
     "description": "Allocates a shadow-map render target, or a point light's cube of them, with a float distance image and a depth buffer.",
     "filePath": "site/js/gl-setup.js",
     "name": "createShadowTarget",
@@ -25839,6 +25979,16 @@
     "testFile": "site/js/engines/sky.test.js"
   },
   {
+    "description": "Decodes one BC3/RGBA channel mip from a streamed .sbtex bundle into RGBA8 pixels.",
+    "filePath": "site/js/terrain-atlas-stream.js",
+    "name": "decodeChannelMip",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "site/js/terrain-atlas-stream.test.js"
+  },
+  {
     "description": "Decodes a draw-command buffer into plain objects, rejecting bad headers, unknown opcodes and wrong lengths.",
     "filePath": "site/js/command-decode.js",
     "name": "decodeCommands",
@@ -26887,6 +27037,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view-wasm/src/sandbox_tests.rs"
+  },
+  {
+    "description": "Derives fallback TerrainCellSample fields from heightfield elevation and normal when a Heightfield does not supply simulation samples.",
+    "filePath": "crates/simbiguity-render/src/clipmap_layered.rs",
+    "name": "default_terrain_sample",
+    "tags": [
+      "layered-terrain",
+      "clipmap"
+    ],
+    "testFile": "crates/simbiguity-render/src/clipmap_layered.rs"
   },
   {
     "description": "Queries tropopause outflow temperature at 14 km from simbiguity-weather Sounding::hot_humid_thunderhead.",
@@ -28049,6 +28209,26 @@
       "ocean-fft"
     ],
     "testFile": "crates/simbiguity-waves/src/ocean_spectrum.rs"
+  },
+  {
+    "description": "Decodes the dominant terrain layer index from packed Band 1 and Band 2 RGBA8 splat words.",
+    "filePath": "crates/simbiguity-render/src/terrain_material.rs",
+    "name": "dominant_splat_layer",
+    "tags": [
+      "layered-terrain",
+      "terrain-material"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_material.rs"
+  },
+  {
+    "description": "Returns the highest-weight terrain material layer index for a TerrainCellSample.",
+    "filePath": "crates/simbiguity-render/src/terrain_material.rs",
+    "name": "dominant_terrain_layer",
+    "tags": [
+      "layered-terrain",
+      "terrain-material"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_material.rs"
   },
   {
     "description": "Computes the dominant wavelength corresponding to the JONSWAP spectral peak.",
@@ -32563,6 +32743,46 @@
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
+    "description": "Dispatches per-texel scanned-material colour, height, roughness, and AO evaluation across the eight terrain layers.",
+    "filePath": "site/js/terrain-atlas-composite.js",
+    "name": "evalLayerTexel",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "site/js/terrain-atlas-stream.test.js"
+  },
+  {
+    "description": "Evaluates scanned-material-driven grass, soil, sand, and snow texels in JS for the terrain atlas.",
+    "filePath": "site/js/terrain-atlas-composite.js",
+    "name": "evalOrganicLayer",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "site/js/terrain-atlas-stream.test.js"
+  },
+  {
+    "description": "Evaluates scanned-plaster-driven bedrock and talus scree texels for the terrain atlas.",
+    "filePath": "site/js/terrain-atlas-composite.js",
+    "name": "evalRockScreeLayer",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "site/js/terrain-atlas-stream.test.js"
+  },
+  {
+    "description": "Evaluates wet valley mud and sun-baked dry ridge texels from scanned plaster and fabric relief.",
+    "filePath": "site/js/terrain-atlas-composite.js",
+    "name": "evalWetDryLayer",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "site/js/terrain-atlas-stream.test.js"
+  },
+  {
     "description": "Evaluates Nyquist aliasing of a sinusoid into true trace, aliased ghost trace, discrete sample dots, and Welch PSD for the signals WASM bridge.",
     "filePath": "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs",
     "name": "eval_alias",
@@ -32783,6 +33003,16 @@
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
   },
   {
+    "description": "Evaluates procedural albedo, height, roughness, and AO for mineral terrain layers (rock, scree, wet soil, dry ridge).",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas.rs",
+    "name": "eval_mineral_texel",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
+  },
+  {
     "description": "Evaluates motion_blur.frag Mode 3 shutter-scaled McGuire velocity gather over a step-edge scene.",
     "filePath": "xtask/src/shader_parity_p2_post.rs",
     "name": "eval_motion_blur_gather",
@@ -32828,6 +33058,16 @@
       "trace"
     ],
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Evaluates procedural albedo, height, roughness, and AO for organic and granular terrain layers (grass, soil, sand, snow).",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas.rs",
+    "name": "eval_organic_texel",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
   },
   {
     "description": "Builds an interactive sounding, lifts a surface parcel, and packs LCL, EL, CAPE, CIN and profile rows into the flat f64 output buffer.",
@@ -32901,6 +33141,16 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
+    "description": "Dispatches procedural texel synthesis across the eight terrain material layers.",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas.rs",
+    "name": "eval_terrain_layer_texel",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
   },
   {
     "description": "Evaluates transmission.frag refraction, Fresnel, Beer-Lambert attenuation, Cauchy dispersion, and TIR in Rust.",
@@ -39106,6 +39356,16 @@
     "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
   },
   {
+    "description": "Returns the free-fly camera movement speed in metres per second for each landscape view preset.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape_presets.rs",
+    "name": "fly_speed_for_mode",
+    "tags": [
+      "layered-terrain",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape_presets.rs"
+  },
+  {
     "description": "Formats a camera readout number: thousands grouped with spaces from 10 up, fixed decimals below, a dash for non-finite.",
     "filePath": "site/demos/camera/readouts.js",
     "name": "fmt",
@@ -39326,6 +39586,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Evaluates the compacted gravel-and-earth footpath mask winding past the starting overlook.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape_fields.rs",
+    "name": "footpath_mask",
+    "tags": [
+      "layered-terrain",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape_fields.rs"
   },
   {
     "description": "Evaluates a 5-point stencil (center, left, right, up, down) over a row-major width × height grid with boundary policy halo.  Interior columns 1..(width - 1) are processed two cells at a time via simd_fn over.",
@@ -43655,6 +43925,16 @@
     "testFile": "repo-rules/src/capabilities_tests.rs"
   },
   {
+    "description": "Reports whether terrain or ocean materials require surface-detail uniform uploads during outdoor frame encoding.",
+    "filePath": "crates/simbiguity-render/src/frame.rs",
+    "name": "has_outdoor_surface_detail",
+    "tags": [
+      "layered-terrain",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render/src/frame.rs"
+  },
+  {
     "description": "Returns `true` when outdoor terrain or transform-instanced sets use triplanar projection or a UV offset (always `false` when the `outdoor` feature is disabled).",
     "filePath": "crates/simbiguity-render/src/frame.rs",
     "name": "has_outdoor_triplanar",
@@ -43730,6 +44010,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Deterministic 2D integer hash for JS periodic Worley terrain relief.",
+    "filePath": "site/js/terrain-atlas-composite.js",
+    "name": "hash2",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "site/js/terrain-atlas-stream.test.js"
   },
   {
     "description": "The shortest URL hash that reproduces the acoustics demo's settings.",
@@ -44327,6 +44617,16 @@
     "testFile": "crates/simbiguity-physics-view/src/granular.rs"
   },
   {
+    "description": "Deterministic integer hash used for seamless tileable noise in terrain atlas generation.",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas.rs",
+    "name": "hash_u32",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
+  },
+  {
     "description": "Computes a deterministic signed pseudo-random value in [-1, 1] from two u64 keys.",
     "filePath": "crates/simbiguity-lightning-wasm/src/geometry.rs",
     "name": "hash_u64",
@@ -44514,6 +44814,16 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Refines linear splat weights using per-layer micro-height maps so stones and ridges poke cleanly through soil and grass.",
+    "filePath": "crates/simbiguity-render/src/terrain_material.rs",
+    "name": "height_blend_weights",
+    "tags": [
+      "layered-terrain",
+      "terrain-material"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_material.rs"
   },
   {
     "description": "Evaluates JABOWA parabolic height-diameter allometry H(D) with smooth seedling taper.",
@@ -51949,6 +52259,16 @@
     "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
+    "description": "Encodes a linear RGB float component into an sRGB-encoded 8-bit unsigned byte for Band 3 far-ground packing.",
+    "filePath": "crates/simbiguity-render/src/terrain_material.rs",
+    "name": "linear_to_srgb_u8",
+    "tags": [
+      "layered-terrain",
+      "terrain-material"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_material.rs"
+  },
+  {
     "description": "Converts a linear RGB channel value to sRGB transfer encoding and quantizes it to u8.",
     "filePath": "crates/simbiguity-surf-wasm/src/noise.rs",
     "name": "linear_to_srgb_u8",
@@ -56643,6 +56963,16 @@
     "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
+    "description": "Computes mean luminance across a decoded scanned RGBA texture buffer for albedo normalization.",
+    "filePath": "site/js/terrain-atlas-composite.js",
+    "name": "meanLuma",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "site/js/terrain-atlas-stream.test.js"
+  },
+  {
     "description": "Computes the arithmetic mean dense-core speed across all cells with depth above 0.05 m.",
     "filePath": "crates/simbiguity-avalanche/src/field_ops.rs",
     "name": "mean_active_speed_on_state",
@@ -61287,6 +61617,16 @@
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
+    "description": "Packs blended far-distance sRGB colour and roughness into a Band 3 RGBA8 word.",
+    "filePath": "crates/simbiguity-render/src/terrain_material.rs",
+    "name": "pack_far_ground_rgba",
+    "tags": [
+      "layered-terrain",
+      "terrain-material"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_material.rs"
+  },
+  {
     "description": "Serialises firefly swarm state, torch phase/flash, positions, phases, flashes, frequencies, and history into OUT_BUF.",
     "filePath": "crates/simbiguity-rhythms-wasm/src/fireflies.rs",
     "name": "pack_fireflies",
@@ -61328,6 +61668,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Packs the 16 landscape bridge telemetry readouts for the JS bridge.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape_presets.rs",
+    "name": "pack_landscape_readouts",
+    "tags": [
+      "layered-terrain",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape_presets.rs"
   },
   {
     "description": "Packs a procedural texture triple into contiguous RGBA8 albedo+height, Nxy+roughness+AO surface, and neutral detail buffers.",
@@ -61458,6 +61808,16 @@
       "caves"
     ],
     "testFile": "crates/simbiguity-groundwater-wasm/src/tests.rs"
+  },
+  {
+    "description": "Packs four normalized terrain splat weights into one RGBA8 u32 word.",
+    "filePath": "crates/simbiguity-render/src/terrain_material.rs",
+    "name": "pack_splat_rgba",
+    "tags": [
+      "layered-terrain",
+      "terrain-material"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_material.rs"
   },
   {
     "description": "Packs tangent-space normal XY, roughness, and ambient occlusion into a single linear RGBA8 surface image.",
@@ -64265,6 +64625,46 @@
       "resonance"
     ],
     "testFile": "crates/simbiguity-orbits/src/tests.rs"
+  },
+  {
+    "description": "Periodic Worley distance helper in JS matching Rust stone/pebble cellular relief.",
+    "filePath": "site/js/terrain-atlas-composite.js",
+    "name": "periodicWorley",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "site/js/terrain-atlas-stream.test.js"
+  },
+  {
+    "description": "Tileable fractional Brownian motion value noise for procedural terrain material tiles.",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas.rs",
+    "name": "periodic_fbm",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
+  },
+  {
+    "description": "Single-octave periodic bilinear value noise on an integer tile period.",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas.rs",
+    "name": "periodic_value",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
+  },
+  {
+    "description": "Tileable Worley cellular distance noise producing stone, pebble, and rock-fracture patterns.",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas.rs",
+    "name": "periodic_worley",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
   },
   {
     "description": "The Sun-Moon-Earth angle from the Moon's longitude lead on the Sun, its latitude and both distances, via the geocentric elongation, Meeus 48.2 and 48.3.",
@@ -68848,6 +69248,16 @@
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
+    "description": "Computes the camera position, orientation, and character placement for each LandscapeViewMode preset.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape_presets.rs",
+    "name": "preset_camera_pose",
+    "tags": [
+      "layered-terrain",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape_presets.rs"
+  },
+  {
     "description": "Returns the layered 3D aurora curtain ribbon placements for each fjord preset.",
     "filePath": "crates/simbiguity-aurora-wasm/src/presets.rs",
     "name": "preset_curtain_placements",
@@ -71965,6 +72375,16 @@
       "trace"
     ],
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Clamps and rounds a normalized float channel to an 8-bit unsigned texel value.",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas.rs",
+    "name": "quantize_u8",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
   },
   {
     "description": "Constructs a normalized unit quaternion from a right-handed orthonormal 3D basis.",
@@ -75999,6 +76419,16 @@
     "testFile": "site/status/validation-section.test.js"
   },
   {
+    "description": "Synchronizes terrain/atmosphere state and executes one paced WebGL2 frame draw.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "renderViewOnce",
+    "tags": [
+      "layered-terrain",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
     "description": "Serves the site and drives headless Chromium to render a packed scene with the WebGPU path tracer into SBF3 float and RGBA8 files.",
     "filePath": "scripts/realism/capture-demo.js",
     "name": "renderWebGpuReference",
@@ -77363,6 +77793,16 @@
     "tags": [
       "3d-rendering",
       "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "C-ABI WASM export setting the landscape rain-wetness level, rebuilding soil moisture and terrain clipmap splat/far-colour bands.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_set_rain",
+    "tags": [
+      "layered-terrain",
       "landscape"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
@@ -84154,6 +84594,16 @@
     }
   },
   {
+    "description": "Streams scanned CC0 materials into the 4x2 terrain atlas after initial render and queues a single serialized redraw.",
+    "filePath": "site/demos/landscape/controller.js",
+    "name": "scheduleAtlasUpgrade",
+    "tags": [
+      "layered-terrain",
+      "landscape"
+    ],
+    "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
     "description": "Schlick Fresnel: reflectance rising from F0 to 1 at grazing angles.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "schlick_f",
@@ -86738,6 +87188,16 @@
     "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
   },
   {
+    "description": "Runs simbiguity-moisture porous capillary diffusion seeded by watershed drainage and rainfall and upsamples to the landscape hydrology grid.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape_moisture.rs",
+    "name": "simulate_soil_moisture",
+    "tags": [
+      "layered-terrain",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape_moisture.rs"
+  },
+  {
     "description": "Steps simbiguity-weather and simbiguity-moisture Magnus-Tetens evaporation to produce SurfaceWeather for the Before, During, and AfterOneHour street phases.",
     "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/street.rs",
     "name": "simulate_street_weather",
@@ -87475,6 +87935,16 @@
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
+    "description": "Hermite smoothstep helper for JS terrain atlas compositing.",
+    "filePath": "site/js/terrain-atlas-composite.js",
+    "name": "smooth",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "site/js/terrain-atlas-stream.test.js"
+  },
+  {
     "description": "Wraps the smooth_* WASM exports as a Smooth class; negative statuses become Errors with the bridge message.",
     "filePath": "site/demos/smoothness/smooth.js",
     "name": "smoothApi",
@@ -87585,6 +88055,16 @@
       "surface-weather"
     ],
     "testFile": "crates/simbiguity-render/src/surface_weather/tests.rs"
+  },
+  {
+    "description": "Hermite smoothstep helper for terrain splat transition bands.",
+    "filePath": "crates/simbiguity-render/src/terrain_material.rs",
+    "name": "smoothstep",
+    "tags": [
+      "layered-terrain",
+      "terrain-material"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_material.rs"
   },
   {
     "description": "GLSL-style smooth Hermite step from 0 at one edge to 1 at the other.",
@@ -87729,6 +88209,16 @@
       "snow"
     ],
     "testFile": "crates/simbiguity-snow/src/tests.rs"
+  },
+  {
+    "description": "Computes alpine snow cover fraction from elevation lapse-rate temperature and simbiguity-snow slope retention.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape_moisture.rs",
+    "name": "snow_cover_at",
+    "tags": [
+      "layered-terrain",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape_moisture.rs"
   },
   {
     "description": "WASM export clearing the queued Nakaya atmospheric descent layers on a snow-crystal handle.",
@@ -91657,6 +92147,16 @@
     "testFile": "site/js/texture-assets.test.js"
   },
   {
+    "description": "Streams CC0 plaster and fabric .sbtex sets in the background and composites the upgraded 4x2 terrain material atlas.",
+    "filePath": "site/js/terrain-atlas-stream.js",
+    "name": "streamTerrainScannedAtlas",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "site/js/terrain-atlas-stream.test.js"
+  },
+  {
     "description": "Constructs the street showcase scene (#scene=streetbefore, streetduring, or streetafter) for a given StreetRainPhase.",
     "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/street.rs",
     "name": "street_rain_scene",
@@ -94499,6 +94999,16 @@
     "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
   },
   {
+    "description": "Computes blended far-distance linear albedo and moisture-darkened roughness for a TerrainCellSample.",
+    "filePath": "crates/simbiguity-render/src/terrain_material.rs",
+    "name": "terrain_far_surface",
+    "tags": [
+      "layered-terrain",
+      "terrain-material"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_material.rs"
+  },
+  {
     "description": "Deterministic 64-bit FNV-1a fingerprint of terrain handle `handle`'s heightfield simulation state, or `0` for an invalid handle.",
     "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
     "name": "terrain_fingerprint",
@@ -94639,6 +95149,16 @@
     "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
     "name": "terrain_river_mask_ptr",
     "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Optional Heightfield trait method supplying per-texel physical TerrainCellSample fields for layered terrain splatting.",
+    "filePath": "crates/simbiguity-render/src/clipmap.rs",
+    "name": "terrain_sample_at",
+    "tags": [
+      "layered-terrain",
+      "clipmap"
+    ],
+    "testFile": "crates/simbiguity-render/src/clipmap.rs"
   },
   {
     "description": "Pointer to per-cell suspended sediment (`f32`, metres).",
@@ -106378,6 +106898,16 @@
       "demo"
     ],
     "testFile": "site/demos/garden/renderer.test.js"
+  },
+  {
+    "description": "Yields between atlas streaming slices to keep the browser main thread responsive.",
+    "filePath": "site/js/terrain-atlas-stream.js",
+    "name": "yieldSlice",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "site/js/terrain-atlas-stream.test.js"
   },
   {
     "description": "Yields to the browser macrotask queue between heavy WebGL2 setup and caustic frame chunks so the main thread stays responsive.",

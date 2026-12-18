@@ -9,6 +9,7 @@ use std::{format, fs, path::Path};
 
 use simbiguity_render::camera::Camera;
 use simbiguity_render::scene::{LightSource, Scene};
+use simbiguity_render::terrain_material::{TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROUGHNESS};
 use simbiguity_render::{PhotoRenderer, TraceScene};
 
 use crate::image::RgbImage;
@@ -129,6 +130,26 @@ fn hash_outdoor_scene(mix: &mut impl FnMut(&[u8]), scene: &Scene) {
     if let Some(terrain) = &scene.terrain {
         mix(&terrain.world_size.to_bits().to_le_bytes());
         mix(&(terrain.clipmap.levels.len() as u64).to_le_bytes());
+        mix(&[u8::from(terrain.clipmap.layered_splat)]);
+        for c in terrain.material.color {
+            mix(&c.to_bits().to_le_bytes());
+        }
+        mix(&terrain.material.roughness.to_bits().to_le_bytes());
+        if terrain.clipmap.layered_splat {
+            for rgb in TERRAIN_LAYER_LINEAR_COLOR {
+                for c in rgb {
+                    mix(&c.to_bits().to_le_bytes());
+                }
+            }
+            for r in TERRAIN_LAYER_ROUGHNESS {
+                mix(&r.to_bits().to_le_bytes());
+            }
+        }
+        let words = terrain.clipmap.atlas_words();
+        mix(&(words.len() as u64).to_le_bytes());
+        for &w in words {
+            mix(&w.to_le_bytes());
+        }
     }
     mix(&[u8::from(scene.ocean.as_ref().is_some_and(|o| o.visible))]);
     if let Some(ocean) = &scene.ocean {

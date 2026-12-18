@@ -30,7 +30,7 @@ import {
 import { readCanvasRgbaFrame, readPreTonemapHdrFrame } from "./gl-readback.js";
 import { HdrUnsupportedError, createTarget, deleteTarget, linkProgram } from "./gl-setup.js";
 import {
-  compileEagerPrograms, dispatchCommand, getOrCompileProgram, initExecutorGlState, runPacedCommands,
+  compileEagerPrograms, compileProgramAsync, dispatchCommand, getOrCompileProgram, initExecutorGlState, runPacedCommands,
 } from "./webgl2-dispatch.js";
 import { GpuTimer } from "./frame-pacer.js";
 
@@ -275,6 +275,8 @@ export class WebGL2Executor {
   }
 
   getProgram(id) { return getOrCompileProgram(this, PROGRAMS, id); }
+
+  async ensureProgramAsync(id) { return compileProgramAsync(this, PROGRAMS, id); }
 
   uniformLoc(slot) {
     if (!this.current) throw new CommandBufferError("uniform set before any program");

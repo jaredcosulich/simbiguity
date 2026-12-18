@@ -40,6 +40,7 @@ function makeStubs(initialHash = "") {
     meshes() { return [{ id: 0, vertices: new Float32Array([1]), indices: new Uint32Array([0]), surface: null }]; }
     textures() { return [{ id: 1, width: 1, height: 1, pixels: new Uint8Array([255, 0, 0, 255]), srgb: true }]; }
     setSky(h, t) { baseCalls.push(["setSky", h, t]); }
+    setRain(r) { baseCalls.push(["setRain", r]); }
     setView(v) { baseCalls.push(["setView", v]); }
     setWorld(w) { baseCalls.push(["setWorld", w]); }
     setDebugRings(r) { baseCalls.push(["setDebugRings", r]); }
@@ -247,5 +248,59 @@ describe("createLandscapeController", () => {
     env.setHash("#world=mesa&years=200000");
     await env.ctrl.handleHashChange();
     assert.equal(env.ctrl.erosion.preset, "mesa");
+  });
+
+  // Forwards rain wetness patches to the base view and triggers atlas upgrade only on demand.
+  it("applies rain state and runs scanned atlas upgrade after startup", async () => {
+    let upgradeCalls = 0;
+    const env = makeStubs("#view=wet-valley&rain=0.95");
+    await env.ctrl.initialize();
+    await env.ctrl.updateBaseState({ rain: 0.85 });
+    assert.equal(
+      env.baseCalls.some((c) => c[0] === "setRain" && Math.abs(c[1] - 0.85) < 1e-6),
+      true,
+    );
+
+    const streamCtrl = createLandscapeController({
+      doc: env.doc,
+      canvas: { width: 0, height: 0 },
+      unsupported: {},
+      exec: { uploadMesh: () => {}, uploadTexture: () => {} },
+      loadRenderApi: async () => class {
+        meshes() { return []; }
+        textures() { return []; }
+        setSky() {}
+        setRain() {}
+        setView() {}
+        setWorld() {}
+        setDebugRings() {}
+        frame(w, h) { return new Uint32Array([1, w, h]); }
+        readouts() {
+          return {
+            eye: { x: 0, y: 20, z: 0 }, groundY: 18, hour: 12, sunElevationDeg: 45,
+            turbidity: 2, transmittance4km: [0.9, 0.85, 0.78], transmittance10kmG: 0.72,
+            clipmapRings: 7, clipmapVertices: 1000, lod0Count: 0, lodCoarseCount: 0, impostorCount: 0,
+          };
+        }
+      },
+      loadTerrainApi: async () => ({ world: () => null }),
+      drawFrame: async () => {},
+      measureCanvas: () => [640, 400],
+      getHash: () => "",
+      replaceHash: () => {},
+      requestFrame: () => 1,
+      cancelFrame: () => {},
+      yieldFn: async () => {},
+      streamAtlas: async (_exec, opts) => {
+        upgradeCalls += 1;
+        opts.onUpgrade?.();
+      },
+    });
+    await streamCtrl.initialize();
+    assert.equal(upgradeCalls, 0);
+    streamCtrl.startAtlasUpgrade();
+    assert.equal(upgradeCalls, 1);
+    streamCtrl.startAtlasUpgrade();
+    assert.equal(upgradeCalls, 1);
   });
 });

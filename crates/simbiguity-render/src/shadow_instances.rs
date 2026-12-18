@@ -8,7 +8,7 @@ use alloc::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
 
-use crate::commands::{Command, CommandBuffer, Program, Uniform, INSTANCE_TRANSFORM_STRIDE};
+use crate::commands::{CommandBuffer, Program, Uniform, INSTANCE_TRANSFORM_STRIDE};
 use crate::cull::Frustum;
 use crate::frame::mat;
 use crate::pick::Aabb;
@@ -99,8 +99,8 @@ pub(crate) fn draw_instanced_casters(
             continue;
         }
         if !switched {
-            out.push(&Command::SetProgram(Program::InstancedDepth));
-            out.push(&Command::SetUniformVec4(
+            out.push_op1(3, Program::InstancedDepth as u32);
+            out.push_vec4(
                 Uniform::ShadowLight,
                 [
                     light[0] as f32,
@@ -108,14 +108,14 @@ pub(crate) fn draw_instanced_casters(
                     light[2] as f32,
                     light[3] as f32,
                 ],
-            ));
-            out.push(&Command::SetUniformMat4(Uniform::ViewProj, mat(view_proj)));
+            );
+            out.push_mat4(Uniform::ViewProj, mat(view_proj));
             switched = true;
         }
-        out.push(&Command::BindMesh(mesh_id.0));
+        out.push_op1(7, mesh_id.0);
         out.push_draw_instanced_transforms(count, &packed);
     }
     if switched {
-        out.push(&Command::SetProgram(Program::Depth));
+        out.push_op1(3, Program::Depth as u32);
     }
 }

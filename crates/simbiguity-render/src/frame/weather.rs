@@ -5,7 +5,7 @@
 use super::Encoder;
 use crate::commands::CommandBuffer;
 #[cfg(feature = "surface-weather")]
-use crate::commands::{Command, Uniform};
+use crate::commands::Uniform;
 use crate::scene::{Material, Scene};
 
 /// Returns `true` when outdoor terrain or transform-instanced sets carry
@@ -73,9 +73,9 @@ pub(super) fn push_pbr_surface_weather(
         scene
             .surface_weather
             .material_uniforms(&m.weather, has_height, t.packed_surface);
-    out.push(&Command::SetUniformVec4(Uniform::WeatherSurface, ws));
-    out.push(&Command::SetUniformVec4(Uniform::WeatherSnow, wsn));
-    out.push(&Command::SetUniformVec4(Uniform::WeatherAnim, wa));
+    out.push_vec4(Uniform::WeatherSurface, ws);
+    out.push_vec4(Uniform::WeatherSnow, wsn);
+    out.push_vec4(Uniform::WeatherAnim, wa);
 }
 
 #[cfg(not(feature = "surface-weather"))]
@@ -95,7 +95,7 @@ pub(super) fn push_glass_rain(scene: &Scene, active: bool, m: &Material, out: &m
         return;
     }
     let gr = scene.surface_weather.glass_rain_uniform(&m.weather);
-    out.push(&Command::SetUniformVec4(Uniform::GlassRain, gr));
+    out.push_vec4(Uniform::GlassRain, gr);
 }
 
 #[cfg(all(not(feature = "surface-weather"), feature = "transmission"))]
@@ -115,7 +115,7 @@ impl Encoder<'_> {
     pub(super) fn push_ssr_weather_anim(&mut self) {
         let rain_str = self.scene.surface_weather.active_rain_strength();
         if rain_str > 0.0 {
-            self.out.push(&Command::SetUniformVec4(
+            self.out.push_vec4(
                 Uniform::WeatherAnim,
                 [
                     rain_str as f32,
@@ -123,7 +123,7 @@ impl Encoder<'_> {
                     0.0,
                     0.0,
                 ],
-            ));
+            );
         }
     }
 

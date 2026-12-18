@@ -4,7 +4,7 @@
 //! ([`crate::screen_gi`]) between drawing the scene and tone mapping it.
 
 use super::{Encoder, FrameBuf};
-use crate::commands::{Command, CommandBuffer, Program, Uniform};
+use crate::commands::{CommandBuffer, Program, Uniform};
 use crate::ltc::{LtcTables, LIGHT_LUT_WIDTH, LTC_TABLE_SIZE};
 use crate::pipeline::HdrPipeline;
 use crate::portals::Level;
@@ -200,14 +200,14 @@ impl Encoder<'_> {
         let probe = [[0.0; 4], [1.0, 1.0, 1.0, 1.0], [0.0; 4]];
         let gi = self.gi_uniform();
         let o = &mut *self.out;
-        o.push(&Command::SetUniformVec4(Uniform::ProbeOrigin, probe[0]));
-        o.push(&Command::SetUniformVec4(Uniform::ProbeSpacing, probe[1]));
-        o.push(&Command::SetUniformVec4(Uniform::ProbeCounts, probe[2]));
-        o.push(&Command::SetUniformVec4(Uniform::Gi, gi));
-        o.push(&Command::SetUniformVec4(
+        o.push_vec4(Uniform::ProbeOrigin, probe[0]);
+        o.push_vec4(Uniform::ProbeSpacing, probe[1]);
+        o.push_vec4(Uniform::ProbeCounts, probe[2]);
+        o.push_vec4(Uniform::Gi, gi);
+        o.push_vec4(
             Uniform::ContactShadow,
             self.scene.screen_gi.contact_shadow_uniform(),
-        ));
+        );
         self.push_baked_light_uniforms();
     }
 
@@ -220,21 +220,20 @@ impl Encoder<'_> {
         if let Some(b) = &self.scene.baked_light {
             let scene_u = b.scene_uniforms(true);
             for (slot, val) in Uniform::BAKED_SCENE.iter().zip(scene_u.iter()) {
-                o.push(&Command::SetUniformVec4(*slot, *val));
+                o.push_vec4(*slot, *val);
             }
             let weights = b.weight_uniforms();
             for (slot, val) in Uniform::BAKED_WEIGHTS.iter().zip(weights.iter()) {
-                o.push(&Command::SetUniformVec4(*slot, *val));
+                o.push_vec4(*slot, *val);
             }
         } else {
-            o.push(&Command::SetUniformVec4(Uniform::BakedParams, [0.0; 4]));
+            o.push_vec4(Uniform::BakedParams, [0.0; 4]);
         }
     }
 
     #[cfg(not(feature = "baked-light"))]
     pub(super) fn push_baked_light_uniforms(&mut self) {
-        self.out
-            .push(&Command::SetUniformVec4(Uniform::BakedParams, [0.0; 4]));
+        self.out.push_vec4(Uniform::BakedParams, [0.0; 4]);
     }
 
     /// Pushes the sky IBL SH irradiance polynomial (`u_skySh0..u_skySh6`) and
@@ -246,9 +245,9 @@ impl Encoder<'_> {
         };
         let o = &mut *self.out;
         for (slot, val) in Uniform::SKY_SH.iter().zip(sh.iter()) {
-            o.push(&Command::SetUniformVec4(*slot, *val));
+            o.push_vec4(*slot, *val);
         }
-        o.push(&Command::SetUniformVec4(Uniform::SkyIblParams, params));
+        o.push_vec4(Uniform::SkyIblParams, params);
     }
 
     /// Pushes live local reflection-probe box-parallax parameters for
@@ -259,20 +258,20 @@ impl Encoder<'_> {
         let o = &mut *self.out;
         if let Some(rp) = &self.scene.reflection_probes {
             let u = rp.uniforms();
-            o.push(&Command::SetUniformVec4(Uniform::ReflProbeParams, u.params));
+            o.push_vec4(Uniform::ReflProbeParams, u.params);
             if u.params[0] > 0.5 {
                 for (slot, val) in Uniform::REFL_PROBE_POS.iter().zip(u.pos.iter()) {
-                    o.push(&Command::SetUniformVec4(*slot, *val));
+                    o.push_vec4(*slot, *val);
                 }
                 for (slot, val) in Uniform::REFL_PROBE_MIN.iter().zip(u.box_min.iter()) {
-                    o.push(&Command::SetUniformVec4(*slot, *val));
+                    o.push_vec4(*slot, *val);
                 }
                 for (slot, val) in Uniform::REFL_PROBE_MAX.iter().zip(u.box_max.iter()) {
-                    o.push(&Command::SetUniformVec4(*slot, *val));
+                    o.push_vec4(*slot, *val);
                 }
             }
         } else {
-            o.push(&Command::SetUniformVec4(Uniform::ReflProbeParams, [0.0; 4]));
+            o.push_vec4(Uniform::ReflProbeParams, [0.0; 4]);
         }
     }
 
@@ -284,14 +283,12 @@ impl Encoder<'_> {
         let g = self.gi_uniform();
         if self.scene.screen_gi.ao {
             self.use_program(Program::Gtao);
-            self.out
-                .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
-            self.out.push(&Command::SetUniformVec4(Uniform::Gi, g));
+            self.out.push_mat4(Uniform::InvViewProj, inv);
+            self.out.push_vec4(Uniform::Gi, g);
             p.gtao_pass(self.out);
         }
         self.use_program(Program::Ssr);
-        self.out
-            .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+        self.out.push_mat4(Uniform::InvViewProj, inv);
         self.push_ssr_weather_anim();
         p.gi_passes(self.out)
     }

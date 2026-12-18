@@ -41,7 +41,8 @@ impl SunView {
     pub fn new(settings: SunSettings) -> Result<SunView, std::string::String> {
         let settings = settings.clamped();
         let (mut scene, sky_node) = sun_room();
-        let sky = sun_sky(settings).map_err(|e| std::format!("{e}"))?;
+        let sky =
+            sun_sky(settings).map_err(|_| std::string::String::from("invalid sky settings"))?;
         apply(&mut scene, sky_node, &sky);
         Ok(SunView {
             scene,
@@ -70,7 +71,8 @@ impl SunView {
     /// Relights the room for `settings`, keeping the camera and meshes.
     pub fn set(&mut self, settings: SunSettings) -> Result<(), std::string::String> {
         let settings = settings.clamped();
-        let sky = sun_sky(settings).map_err(|e| std::format!("{e}"))?;
+        let sky =
+            sun_sky(settings).map_err(|_| std::string::String::from("invalid sky settings"))?;
         apply(&mut self.scene, self.sky_node, &sky);
         self.settings = settings;
         self.sky = sky;

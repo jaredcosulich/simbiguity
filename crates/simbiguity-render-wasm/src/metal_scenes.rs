@@ -66,6 +66,7 @@ fn dark_studio_room(ev100: f64, ambient_lux: f64) -> Scene {
 /// Gold, copper, silver and aluminium spheres rendered with exact measured
 /// complex refractive indices (`n + i·k`), lit both head-on and at grazing
 /// angles to show the chromaticity shift toward white at the rim.
+#[inline(never)]
 pub fn metals_scene() -> Scene {
     let mut s = dark_studio_room(4.4, 24.0);
     let ball = s.add_mesh(Mesh::sphere(0.27, 32, 48));
@@ -120,6 +121,7 @@ pub fn metals_scene() -> Scene {
 /// `METALS[metal_idx]` coated with an oxide film (`n = 2.40`) of thickness
 /// `thickness_nm` (`0..=400 nm`), beside a smaller bare reference sphere of the
 /// same metal for instant comparison.
+#[inline(never)]
 pub fn metal_temper_scene(metal_idx: u32, thickness_nm: f64) -> Scene {
     let mut s = dark_studio_room(4.2, 28.0);
     let idx = (metal_idx as usize).min(METALS.len() - 1);
@@ -189,6 +191,7 @@ pub fn metal_temper_scene(metal_idx: u32, thickness_nm: f64) -> Scene {
 
 /// Soap bubble floating above a dark oil-on-water puddle, both shaded with
 /// Airy thin-film LUTs whose thickness varies smoothly across each surface.
+#[inline(never)]
 pub fn thin_film_scene() -> Scene {
     let mut s = dark_studio_room(3.6, 42.0);
     let bubble_mesh = s.add_mesh(Mesh::sphere(0.32, 40, 64));
@@ -264,6 +267,7 @@ pub fn thin_film_scene() -> Scene {
 
 /// Polished brass (left, bare brass Fresnel LUT) beside old brass (right,
 /// coated with a 34 nm Cu₂O oxide tarnish film).
+#[inline(never)]
 pub fn brass_tarnish_scene() -> Scene {
     let mut s = dark_studio_room(4.3, 24.0);
     let ball = s.add_mesh(Mesh::sphere(0.34, 36, 56));

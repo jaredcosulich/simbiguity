@@ -99,8 +99,11 @@ uniform sampler2D u_metalRoughMap;
 uniform sampler2D u_normalMap;
 uniform vec4 u_uvScale;     // xy repeats, z normal-map strength, w multiscatter (1 = on)
 uniform vec4 u_triplanar;   // xy uv_offset, z world-space scale (repeats/m), w triplanar (>0.5)
-// x detail_scale, y detail_strength, z macro_variation, w flags (bit0=packed, bit1=isoStoch, bit2=plankStoch)
+// x detail_scale, y detail_strength, z macro_variation, w flags (bit0=packed, bit1=isoStoch, bit2=plankStoch, bit3=terrainSplat)
 uniform vec4 u_surfaceDetail;
+uniform vec4 u_terrainRing;
+uniform vec4 u_terrainAtlas;
+uniform vec4 u_terrainHeight;
 // Shadows (crates/simbiguity-render/src/shadow.rs). A light whose packed
 // word [3].z is s + 1 reads shadow slot s: layer s of the shared flat
 // shadow-map array (u_shadowMaps, through u_shadowMat[s]) for the sun and
@@ -1145,6 +1148,17 @@ float sd_hash13(vec3 p) {
   return fract((p.x + p.y) * p.z);
 }
 
+float sd_value_noise2(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float n00 = sd_hash12(i);
+  float n10 = sd_hash12(i + vec2(1.0, 0.0));
+  float n01 = sd_hash12(i + vec2(0.0, 1.0));
+  float n11 = sd_hash12(i + vec2(1.0, 1.0));
+  return mix(mix(n00, n10, u.x), mix(n01, n11, u.x), u.y);
+}
+
 float sd_value_noise3(vec3 p) {
   vec3 i = floor(p);
   vec3 f = fract(p);
@@ -1417,6 +1431,169 @@ float sw_snow_slope_retention(vec3 nGeom) {
   return clamp((nGeom.y - SW_SNOW_CRIT_COS) / (SW_SNOW_FLAT_COS - SW_SNOW_CRIT_COS), 0.0, 1.0);
 }
 
+// --- Layered terrain material evaluation (8 scanned/procedural materials in a
+//     4x2 packed atlas, driven by toroidal clipmap splat + far-colour bands) ---
+
+int terrain_mod_pos(int a, int m) {
+  int r = a % m;
+  return r < 0 ? r + m : r;
+}
+
+vec3 terrain_srgb_to_linear(vec3 c) {
+  c = clamp(c, 0.0, 1.0);
+  return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
+
+vec4 terrain_fetch_band(int band, int gx, int gz, int base_x, int base_z, int tile, int level) {
+  int tx = terrain_mod_pos(base_x + gx, tile);
+  int tz = terrain_mod_pos(base_z + gz, tile);
+  return texelFetch(u_heightMap, ivec2(level * tile + tx, band * tile + tz), 0);
+}
+
+vec4 terrain_bilerp_band(int band, vec2 gc, int base_x, int base_z, int tile, int level) {
+  int gx0 = int(floor(gc.x));
+  int gz0 = int(floor(gc.y));
+  vec2 f = gc - vec2(float(gx0), float(gz0));
+  vec4 c00 = terrain_fetch_band(band, gx0, gz0, base_x, base_z, tile, level);
+  vec4 c10 = terrain_fetch_band(band, gx0 + 1, gz0, base_x, base_z, tile, level);
+  vec4 c01 = terrain_fetch_band(band, gx0, gz0 + 1, base_x, base_z, tile, level);
+  vec4 c11 = terrain_fetch_band(band, gx0 + 1, gz0 + 1, base_x, base_z, tile, level);
+  return mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y);
+}
+
+float terrain_layer_height(int layer, vec2 uv, vec2 tileDim) {
+  vec2 inset = 0.5 / max(tileDim, vec2(16.0));
+  vec2 local = inset + fract(uv) * (1.0 - 2.0 * inset);
+  vec2 auv = (vec2(float(layer & 3), float(layer >> 2)) + local) * vec2(0.25, 0.5);
+  return textureLod(u_albedoMap, auv, 0.0).a;
+}
+
+vec2 terrain_pom_uv(vec2 uv, int l0, float w0, int l1, float w1, vec3 n, vec3 v, float depth, vec2 tileDim) {
+  vec3 t = vec3(1.0, 0.0, 0.0) - n * n.x;
+  if (dot(t, t) < 1e-8) return uv;
+  t = normalize(t);
+  vec3 b = normalize(cross(n, t));
+  vec3 vts = vec3(dot(v, t), dot(v, b), max(dot(v, n), 0.35));
+  vec2 maxOff = (vts.xy / vts.z) * depth;
+  const int TERRAIN_POM_STEPS = 4;
+  vec2 dUv = maxOff / float(TERRAIN_POM_STEPS);
+  float dLayer = 1.0 / float(TERRAIN_POM_STEPS);
+  float curLayer = 0.0;
+  vec2 curUv = uv;
+  float wPair = max(w0 + w1, 1e-4);
+  float hStart = (terrain_layer_height(l0, curUv, tileDim) * w0
+    + (w1 > 0.02 ? terrain_layer_height(l1, curUv, tileDim) * w1 : 0.0)) / wPair;
+  float curDepth = 1.0 - hStart;
+  for (int i = 0; i < TERRAIN_POM_STEPS; i++) {
+    if (curLayer >= curDepth) break;
+    curUv -= dUv;
+    float h = (terrain_layer_height(l0, curUv, tileDim) * w0
+      + (w1 > 0.02 ? terrain_layer_height(l1, curUv, tileDim) * w1 : 0.0)) / wPair;
+    curDepth = 1.0 - h;
+    curLayer += dLayer;
+  }
+  vec2 prevUv = curUv + dUv;
+  float hPrev = (terrain_layer_height(l0, prevUv, tileDim) * w0
+    + (w1 > 0.02 ? terrain_layer_height(l1, prevUv, tileDim) * w1 : 0.0)) / wPair;
+  float afterDepth = curDepth - curLayer;
+  float beforeDepth = (1.0 - hPrev) - (curLayer - dLayer);
+  float denom = afterDepth - beforeDepth;
+  float wt = abs(denom) > 1e-5 ? clamp(afterDepth / denom, 0.0, 1.0) : 0.0;
+  return mix(curUv, prevUv, wt);
+}
+
+struct TerrainTap {
+  vec3 alb;
+  float height;
+  vec3 worldN;
+  float rough;
+  float ao;
+};
+
+TerrainTap terrain_sample_plane(
+  int layer, vec2 uv, vec2 ddx, vec2 ddy, vec2 tileDim, vec3 baseN, float nStr, int axis
+) {
+  vec2 ddxC = clamp(ddx * vec2(0.25, 0.5), vec2(-0.015, -0.030), vec2(0.015, 0.030));
+  vec2 ddyC = clamp(ddy * vec2(0.25, 0.5), vec2(-0.015, -0.030), vec2(0.015, 0.030));
+  vec2 gTile = vec2(max(abs(ddxC.x), abs(ddyC.x)) * 4.0, max(abs(ddxC.y), abs(ddyC.y)) * 2.0);
+  vec2 inset = clamp(max(gTile * 0.75, 0.5 / max(tileDim, vec2(16.0))), vec2(0.002), vec2(0.08));
+  vec2 local = inset + fract(uv) * (1.0 - 2.0 * inset);
+  vec2 auv = (vec2(float(layer & 3), float(layer >> 2)) + local) * vec2(0.25, 0.5);
+  vec4 ah = textureGrad(u_albedoMap, auv, ddxC, ddyC);
+  vec4 nra = textureGrad(u_metalRoughMap, auv, ddxC, ddyC);
+  vec2 tn = ((nra.rg * 255.0 - 128.0) / 127.0) * nStr;
+  vec3 wn;
+  if (axis == 1) {
+    wn = normalize(vec3(baseN.x + tn.x, baseN.y, baseN.z + tn.y));
+  } else if (axis == 0) {
+    float sx = baseN.x >= 0.0 ? 1.0 : -1.0;
+    wn = normalize(vec3(baseN.x, baseN.y + tn.y, baseN.z + tn.x * sx));
+  } else {
+    float sz = baseN.z >= 0.0 ? 1.0 : -1.0;
+    wn = normalize(vec3(baseN.x + tn.x * sz, baseN.y + tn.y, baseN.z));
+  }
+  TerrainTap tap;
+  tap.alb = ah.rgb;
+  tap.height = ah.a;
+  tap.worldN = wn;
+  tap.rough = nra.b;
+  tap.ao = nra.a;
+  return tap;
+}
+
+TerrainTap terrain_sample_layer(
+  int layer,
+  vec2 uvX, vec2 ddxX, vec2 ddyX,
+  vec2 uvY, vec2 ddxY, vec2 ddyY,
+  vec2 uvZ, vec2 ddxZ, vec2 ddyZ,
+  vec3 tw, vec2 tileDim, vec3 baseN, float nStr
+) {
+  if (tw.y > 0.96) {
+    return terrain_sample_plane(layer, uvY, ddxY, ddyY, tileDim, baseN, nStr, 1);
+  }
+  TerrainTap acc;
+  acc.alb = vec3(0.0);
+  acc.height = 0.0;
+  acc.worldN = vec3(0.0);
+  acc.rough = 0.0;
+  acc.ao = 0.0;
+  float wSum = 0.0;
+  if (tw.x > 0.04) {
+    TerrainTap tx = terrain_sample_plane(layer, uvX, ddxX, ddyX, tileDim, baseN, nStr, 0);
+    acc.alb += tx.alb * tw.x;
+    acc.height += tx.height * tw.x;
+    acc.worldN += tx.worldN * tw.x;
+    acc.rough += tx.rough * tw.x;
+    acc.ao += tx.ao * tw.x;
+    wSum += tw.x;
+  }
+  if (tw.y > 0.04) {
+    TerrainTap ty = terrain_sample_plane(layer, uvY, ddxY, ddyY, tileDim, baseN, nStr, 1);
+    acc.alb += ty.alb * tw.y;
+    acc.height += ty.height * tw.y;
+    acc.worldN += ty.worldN * tw.y;
+    acc.rough += ty.rough * tw.y;
+    acc.ao += ty.ao * tw.y;
+    wSum += tw.y;
+  }
+  if (tw.z > 0.04) {
+    TerrainTap tz = terrain_sample_plane(layer, uvZ, ddxZ, ddyZ, tileDim, baseN, nStr, 2);
+    acc.alb += tz.alb * tw.z;
+    acc.height += tz.height * tw.z;
+    acc.worldN += tz.worldN * tw.z;
+    acc.rough += tz.rough * tw.z;
+    acc.ao += tz.ao * tw.z;
+    wSum += tw.z;
+  }
+  float invW = 1.0 / max(wSum, 1e-5);
+  acc.alb *= invW;
+  acc.height *= invW;
+  acc.worldN = dot(acc.worldN, acc.worldN) > 1e-10 ? normalize(acc.worldN) : baseN;
+  acc.rough *= invW;
+  acc.ao *= invW;
+  return acc;
+}
+
 // Exact single-texel fetch from 2D shadow array slot s (R32F, NEAREST).
 float fetch_shadow_2d(int s, ivec2 tc) {
   return texelFetch(u_shadowMaps, ivec3(tc, s), 0).r;
@@ -1645,6 +1822,7 @@ void main() {
   bool sdPacked = (sdFlags & 1) != 0;
   bool sdIsoStoch = (sdFlags & 2) != 0;
   bool sdPlankStoch = (sdFlags & 4) != 0;
+  bool sdTerrain = (sdFlags & 8) != 0;
   float sdDetailScale = u_surfaceDetail.x;
   float sdDetailStr = u_surfaceDetail.y;
 
@@ -1657,7 +1835,207 @@ void main() {
   vec4 mr;
   float normalLen = 1.0;
   float surfHeight = 1.0;
-  if (u_triplanar.w > 0.5) {
+  float terrainSnow = 0.0;
+  if (sdTerrain) {
+    vec3 geomN = n;
+    vec3 terrainWorld = v_world + vec3(u_triplanar.x, 0.0, u_triplanar.y);
+    float camDist = length(u_eye.xyz - v_world);
+    int tBaseX = int(round(u_terrainAtlas.x));
+    int tBaseZ = int(round(u_terrainAtlas.y));
+    int tTile = max(int(round(u_terrainAtlas.z)), 1);
+    int tLevel = int(round(u_terrainAtlas.w));
+    float farMix = smoothstep(95.0, 340.0, camDist);
+    int gxn = int(round(v_uv2.x));
+    int gzn = int(round(v_uv2.y));
+    vec4 band0 = terrain_fetch_band(0, gxn, gzn, tBaseX, tBaseZ, tTile, tLevel);
+    if (band0.a < 0.98 && band0.b > 0.004) {
+      band0 = terrain_bilerp_band(0, v_uv2, tBaseX, tBaseZ, tTile, tLevel);
+    }
+    vec4 splatA;
+    vec4 splatB;
+    if (farMix < 0.995) {
+      splatA = terrain_bilerp_band(1, v_uv2, tBaseX, tBaseZ, tTile, tLevel);
+      splatB = terrain_bilerp_band(2, v_uv2, tBaseX, tBaseZ, tTile, tLevel);
+    } else {
+      splatA = terrain_fetch_band(1, gxn, gzn, tBaseX, tBaseZ, tTile, tLevel);
+      splatB = terrain_fetch_band(2, gxn, gzn, tBaseX, tBaseZ, tTile, tLevel);
+    }
+    terrainSnow = clamp(splatB.y, 0.0, 1.0);
+    float wetW = clamp(splatB.z, 0.0, 1.0);
+    vec3 farAlb = vec3(0.18);
+    float farRough = 0.85;
+    if (farMix > 0.005) {
+      vec4 farRaw = terrain_bilerp_band(3, v_uv2, tBaseX, tBaseZ, tTile, tLevel);
+      farAlb = terrain_srgb_to_linear(farRaw.rgb);
+      farRough = clamp(farRaw.a, 0.16, 0.96);
+    }
+
+    vec3 surfAlb = farAlb;
+    vec3 surfN = geomN;
+    float surfRough = farRough;
+    float surfAo = 1.0;
+
+    if (farMix < 0.995) {
+      float weights[8];
+      weights[0] = splatA.r; weights[1] = splatA.g; weights[2] = splatA.b; weights[3] = splatA.a;
+      weights[4] = splatB.r; weights[5] = splatB.g; weights[6] = splatB.b; weights[7] = splatB.a;
+      int i0 = 0; float w0 = -1.0;
+      int i1 = 1; float w1 = -1.0;
+      int i2 = 2; float w2 = -1.0;
+      for (int li = 0; li < 8; li++) {
+        float wl = weights[li];
+        if (wl > w0) {
+          i2 = i1; w2 = w1;
+          i1 = i0; w1 = w0;
+          i0 = li; w0 = wl;
+        } else if (wl > w1) {
+          i2 = i1; w2 = w1;
+          i1 = li; w1 = wl;
+        } else if (wl > w2) {
+          i2 = li; w2 = wl;
+        }
+      }
+      w0 = max(w0, 0.0); w1 = max(w1, 0.0); w2 = max(w2, 0.0);
+      float topSum = w0 + w1 + w2;
+      if (topSum > 1e-4) {
+        w0 /= topSum; w1 /= topSum; w2 /= topSum;
+      } else {
+        i0 = 0; w0 = 1.0; w1 = 0.0; w2 = 0.0;
+      }
+
+      vec2 tileDim = vec2(textureSize(u_albedoMap, 0)) * vec2(0.25, 0.5);
+      vec2 tUvX = terrainWorld.zy * ts;
+      vec2 tUvY = terrainWorld.xz * ts;
+      vec2 tUvZ = terrainWorld.xy * ts;
+      float pomDepth = u_parallax * (1.0 - smoothstep(14.0, 38.0, camDist)) * smoothstep(0.55, 0.85, geomN.y);
+      if (pomDepth > 0.0005) {
+        tUvY = terrain_pom_uv(tUvY, i0, w0, i1, w1, geomN, v, pomDepth, tileDim);
+      }
+      vec3 tw = triplanar_weights(geomN);
+      float nStr = clamp(u_uvScale.z, 0.0, 1.5);
+      TerrainTap tap0 = terrain_sample_layer(i0, tUvX, ddx_x, ddy_x, tUvY, ddx_y, ddy_y, tUvZ, ddx_z, ddy_z, tw, tileDim, geomN, nStr);
+      float b0 = 1.0;
+      float b1 = 0.0;
+      float b2 = 0.0;
+      TerrainTap tap1 = tap0;
+      TerrainTap tap2 = tap0;
+      if (w1 > 0.02) {
+        tap1 = terrain_sample_layer(i1, tUvX, ddx_x, ddy_x, tUvY, ddx_y, ddy_y, tUvZ, ddx_z, ddy_z, tw, tileDim, geomN, nStr);
+        if (w2 > 0.08) {
+          tap2 = terrain_sample_layer(i2, tUvX, ddx_x, ddy_x, tUvY, ddx_y, ddy_y, tUvZ, ddx_z, ddy_z, tw, tileDim, geomN, nStr);
+        }
+        // Height-based layer blending so stones & rock poke cleanly through grass and soil.
+        float blendDepth = 0.22;
+        float s0 = tap0.height * 0.48 + w0;
+        float s1 = tap1.height * 0.48 + w1;
+        float s2 = w2 > 0.08 ? (tap2.height * 0.48 + w2) : -1.0;
+        float sMax = max(s0, max(s1, s2));
+        b0 = max(s0 - (sMax - blendDepth), 0.0);
+        b1 = max(s1 - (sMax - blendDepth), 0.0);
+        b2 = w2 > 0.08 ? max(s2 - (sMax - blendDepth), 0.0) : 0.0;
+        float bSum = max(b0 + b1 + b2, 1e-5);
+        b0 /= bSum; b1 /= bSum; b2 /= bSum;
+      }
+      vec3 detAlb = tap0.alb * b0 + tap1.alb * b1 + tap2.alb * b2;
+      vec3 detN = normalize(tap0.worldN * b0 + tap1.worldN * b1 + tap2.worldN * b2);
+      float detRough = tap0.rough * b0 + tap1.rough * b1 + tap2.rough * b2;
+      float detAo = tap0.ao * b0 + tap1.ao * b1 + tap2.ao * b2;
+
+      // High-frequency near detail normals, roughness and micro-AO (fades cleanly by ~75 m).
+      float detFade = (1.0 - smoothstep(20.0, 75.0, camDist)) * sdDetailStr;
+      if (detFade > 0.005 && sdDetailScale > 0.0) {
+        vec4 det;
+        if (tw.y > 0.96) {
+          det = textureGrad(u_normalMap, tUvY * sdDetailScale, ddx_y * sdDetailScale, ddy_y * sdDetailScale);
+        } else {
+          det = textureGrad(u_normalMap, tUvY * sdDetailScale, ddx_y * sdDetailScale, ddy_y * sdDetailScale) * tw.y
+              + textureGrad(u_normalMap, tUvX * sdDetailScale, ddx_x * sdDetailScale, ddy_x * sdDetailScale) * tw.x
+              + textureGrad(u_normalMap, tUvZ * sdDetailScale, ddx_z * sdDetailScale, ddy_z * sdDetailScale) * tw.z;
+        }
+        vec2 dn = ((det.rg * 255.0 - 128.0) / 127.0) * detFade;
+        vec3 dOff = tw.y > 0.96
+          ? vec3(dn.x, 0.0, dn.y)
+          : vec3(dn.x * (tw.y + tw.z), dn.y * (tw.x + tw.z), dn.y * tw.y + dn.x * tw.x);
+        detN = normalize(detN + dOff);
+        detRough = clamp(detRough + (det.b - 0.5) * 0.28 * detFade, 0.08, 0.98);
+        detAo = clamp(detAo * mix(1.0, det.a, 0.55 * detFade), 0.35, 1.0);
+      }
+      surfAlb = mix(detAlb, farAlb, farMix);
+      surfN = normalize(mix(detN, geomN, farMix));
+      surfRough = mix(detRough, farRough, farMix);
+      surfAo = mix(detAo, 1.0, farMix);
+    }
+
+    // World-space geological strata & rock fissures on steep cliff walls so
+    // vertical faces read as authentic layered rock at any scale without stretching.
+    float rockCliff = max(splatA.b, smoothstep(0.55, 0.85, 1.0 - clamp(geomN.y, 0.0, 1.0)));
+    if (rockCliff > 0.06) {
+      float warp = sd_value_noise2(terrainWorld.xz * 0.032 + vec2(2.1, 5.7)) * 6.5;
+      float bed = sin((terrainWorld.y + warp) * 0.48) * 0.55 + sin((terrainWorld.y + warp * 1.4) * 1.35) * 0.30
+                + (sd_value_noise2(vec2(terrainWorld.x * 0.04 + terrainWorld.z * 0.04, (terrainWorld.y + warp) * 0.35)) * 2.0 - 1.0) * 0.35;
+      float crag = sd_value_noise3(terrainWorld * 0.14 + vec3(8.3, 3.1, 1.9)) * 2.0 - 1.0;
+      float strataShade = 1.0 + rockCliff * (0.24 * bed + 0.18 * crag);
+      surfAlb = clamp(surfAlb * strataShade, vec3(0.0), vec3(1.0));
+      surfN = normalize(surfN + vec3(0.0, 0.32 * bed * rockCliff, 0.0) + vec3(crag, 0.0, -crag) * (0.18 * rockCliff));
+      surfRough = clamp(surfRough + 0.08 * rockCliff * (0.5 - 0.5 * bed), 0.40, 0.98);
+    }
+
+    // Multi-octave world-space macro colour, roughness & far-slope relief
+    // (16 m / 64 m / 256 m) eliminates tiling across 1 m to 20 km views.
+    if (u_surfaceDetail.z > 0.0) {
+      float m16 = sd_value_noise2(terrainWorld.xz * 0.0625 + vec2(1.7, 4.1));
+      float m64 = sd_value_noise2(terrainWorld.xz * 0.015625 + vec2(9.2, 3.8));
+      float m256 = sd_value_noise2(terrainWorld.xz * 0.00390625 + vec2(5.3, 7.9));
+      float macro = (m16 * 0.35 + m64 * 0.40 + m256 * 0.25) * 2.0 - 1.0;
+      float mWarm = sd_value_noise2(terrainWorld.xz * 0.03125 + vec2(7.1, 6.3)) * 2.0 - 1.0;
+      float mv = u_surfaceDetail.z * (1.0 - 0.55 * terrainSnow);
+      vec3 tintVar = vec3(
+        1.0 + mv * (macro * 1.05 + mWarm * 0.28),
+        1.0 + mv * (macro * 0.98),
+        1.0 + mv * (macro * 1.05 - mWarm * 0.30)
+      );
+      surfAlb = clamp(surfAlb * tintVar, vec3(0.0), vec3(1.0));
+      surfRough = clamp(surfRough * (1.0 - mv * macro * 0.42), 0.10, 0.98);
+      if (farMix > 0.05) {
+        float m16x = sd_value_noise2((terrainWorld.xz + vec2(4.0, 0.0)) * 0.0625 + vec2(1.7, 4.1));
+        float m16z = sd_value_noise2((terrainWorld.xz + vec2(0.0, 4.0)) * 0.0625 + vec2(1.7, 4.1));
+        vec2 farGrad = vec2(m16x - m16, m16z - m16) * (0.85 * farMix);
+        surfN = normalize(surfN + vec3(farGrad.x, 0.0, farGrad.y));
+      }
+    }
+
+    // Wet valley soil darkening & organic rainwater puddle sheen (world-space puddles
+    // keep wet valleys glinting realistically without tile-edge contour artifacts).
+    if (wetW > 0.02) {
+      float puddleN = sd_value_noise2(terrainWorld.xz * 0.125 + vec2(3.7, 8.1));
+      float puddle = smoothstep(0.52, 0.78, puddleN) * wetW * smoothstep(0.82, 0.98, geomN.y);
+      surfAlb *= 1.0 - (0.14 * wetW + 0.16 * puddle) * (1.0 - terrainSnow);
+      surfRough = mix(surfRough, mix(0.32, 0.12, puddle), wetW * 0.72);
+      surfN = normalize(mix(surfN, vec3(0.0, 1.0, 0.0), puddle * 0.65));
+    }
+
+    // Eroded river/lake water overlay from Band 0 when terrain erosion encodes water.
+    if (band0.a < 0.98 && band0.b > 0.004) {
+      float wCode = band0.b * 255.0;
+      if (wCode >= 127.5) {
+        float depthT = clamp((wCode - 128.0) / 127.0, 0.0, 1.0);
+        vec3 lakeCol = mix(vec3(0.05, 0.26, 0.34), vec3(0.015, 0.09, 0.20), depthT);
+        surfAlb = mix(surfAlb, lakeCol, 0.92);
+        surfRough = mix(surfRough, 0.12, 0.92);
+        surfN = normalize(mix(surfN, vec3(0.0, 1.0, 0.0), 0.85));
+      } else {
+        float rivT = smoothstep(0.04, 0.65, wCode / 127.0);
+        vec3 rivCol = mix(vec3(0.05, 0.20, 0.28), vec3(0.09, 0.30, 0.40), rivT);
+        surfAlb = mix(surfAlb, rivCol, rivT * 0.85);
+        surfRough = mix(surfRough, 0.16, rivT * 0.85);
+      }
+    }
+
+    texAlb = surfAlb;
+    mr = vec4(surfAo, surfRough, 0.0, 1.0);
+    n = surfN;
+    normalLen = 1.0;
+  } else if (u_triplanar.w > 0.5) {
     vec3 tw = triplanar_weights(n);
     texAlb = vec3(0.0);
     mr = vec4(0.0);
@@ -1729,7 +2107,7 @@ void main() {
   vec3 color = u_color.rgb * v_tint.rgb * texAlb;
   float ao = (u_snow.x > 0.0 && u_snow.w > 0.5) ? 1.0 : mr.r;
   float baseRough = u_surface.x * mr.g;
-  if (u_surfaceDetail.z > 0.0) {
+  if (!sdTerrain && u_surfaceDetail.z > 0.0) {
     float m1 = sd_value_noise3(v_world * 0.45 + vec3(1.3, 2.7, 4.1));
     float m2 = sd_value_noise3(v_world * 1.35 + vec3(9.2, 5.4, 3.8));
     float macro = (m1 * 0.65 + m2 * 0.35) * 2.0 - 1.0;
@@ -1868,6 +2246,10 @@ void main() {
       snowCov = max(snowCov, legSnow);
     }
   }
+  if (sdTerrain && terrainSnow > 0.01) {
+    snowCov = max(snowCov, terrainSnow);
+    snowGlintStr = max(snowGlintStr, 0.45);
+  }
 
   // Indirect light. Without probes (brdf.rs `ambient`): an even glow of
   // radiance u_ambient / PI, returned diffusely and, through Fresnel at the
@@ -1881,7 +2263,7 @@ void main() {
   vec3 ms = u_uvScale.w > 0.5 ? multiscatter_scale(f0, sample_ess_lut(nv, r)) : vec3(1.0);
   vec3 fv = eval_fresnel(f0, nv, filmV);
   bool baked = u_bakedParams.x > 0.5;
-  bool bakedUseLm = baked && u_bakedParams.y > 0.5 && v_uv2.x >= 0.0;
+  bool bakedUseLm = !sdTerrain && baked && u_bakedParams.y > 0.5 && v_uv2.x >= 0.0;
   bool probed = !baked && probe_covers(v_world);
   bool useSkyIbl = !baked && u_skySh6.w > 0.5 && (!probed || u_skyIblParams.w > 0.5);
   bool hasLiveRefl = !baked && u_reflProbeParams.x > 0.5;

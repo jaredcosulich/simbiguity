@@ -1232,6 +1232,67 @@ impl CommandBuffer {
         w[header] = op | (payload << 8);
     }
 
+    /// Appends a [`Command::SetUniformVec4`] directly without building the large
+    /// `Command` enum on the stack.
+    #[inline(always)]
+    pub(crate) fn push_vec4(&mut self, u: Uniform, v: [f32; 4]) {
+        self.push_vec4_raw(u as u32, v[0], v[1], v[2], v[3]);
+    }
+
+    #[inline(never)]
+    fn push_vec4_raw(&mut self, u: u32, x: f32, y: f32, z: f32, w: f32) {
+        self.words.extend_from_slice(&[
+            5 | (5 << 8),
+            u,
+            x.to_bits(),
+            y.to_bits(),
+            z.to_bits(),
+            w.to_bits(),
+        ]);
+    }
+
+    /// Appends a [`Command::SetUniformF32`] directly without building `Command`.
+    #[inline(never)]
+    pub(crate) fn push_f32(&mut self, u: Uniform, f: f32) {
+        self.words
+            .extend_from_slice(&[6 | (2 << 8), u as u32, f.to_bits()]);
+    }
+
+    /// Appends a [`Command::SetUniformMat4`] directly without building `Command`.
+    #[inline(never)]
+    pub(crate) fn push_mat4(&mut self, u: Uniform, m: [f32; 16]) {
+        self.words.reserve(18);
+        self.words.push(4 | (17 << 8));
+        self.words.push(u as u32);
+        for f in m {
+            self.words.push(f.to_bits());
+        }
+    }
+
+    /// Appends a 1-word-payload command `(op, a)` directly without building `Command`.
+    #[inline(never)]
+    pub(crate) fn push_op1(&mut self, op: u32, a: u32) {
+        self.words.extend_from_slice(&[op | (1 << 8), a]);
+    }
+
+    /// Appends a 2-word-payload command `(op, a, b)` directly without building `Command`.
+    #[inline(never)]
+    pub(crate) fn push_op2(&mut self, op: u32, a: u32, b: u32) {
+        self.words.extend_from_slice(&[op | (2 << 8), a, b]);
+    }
+
+    /// Appends a 3-word-payload command `(op, a, b, c)` directly without building `Command`.
+    #[inline(never)]
+    pub(crate) fn push_op3(&mut self, op: u32, a: u32, b: u32, c: u32) {
+        self.words.extend_from_slice(&[op | (3 << 8), a, b, c]);
+    }
+
+    /// Appends a 4-word-payload command `(op, a, b, c, d)` directly without building `Command`.
+    #[inline(never)]
+    pub(crate) fn push_op4(&mut self, op: u32, a: u32, b: u32, c: u32, d: u32) {
+        self.words.extend_from_slice(&[op | (4 << 8), a, b, c, d]);
+    }
+
     /// Appends a [`Command::UploadReflectionProbes`] command directly from a
     /// float slice without intermediate allocation.
     pub fn push_upload_reflection_probes(&mut self, width: u32, height: u32, texels: &[f32]) {

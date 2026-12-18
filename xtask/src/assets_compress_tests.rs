@@ -327,3 +327,45 @@ fn house_detail_energy_vs_reference() {
         score.detail_energy
     );
 }
+
+/// Target acceptance value (`landscape_detail_energy_vs_reference <= 0.5`):
+/// verifies the landscape realism floor pins `detail_energy <= 0.5`, that the
+/// canonical landscape scene enables layered terrain splatting, and that it
+/// scores `detail_energy <= 0.5` against the CPU path-traced reference.
+#[test]
+fn landscape_detail_energy_vs_reference() {
+    let floor_text = fs::read_to_string(repo_root().join("site/realism-floor.txt"))
+        .expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_text).expect("parse realism floors");
+    let landscape_floor = floors.get("landscape").expect("landscape floor present");
+    let max_detail = landscape_floor
+        .max_detail_energy
+        .expect("landscape detail_energy floor present");
+    assert!(
+        max_detail <= 0.5,
+        "landscape detail_energy floor must be <= 0.5, got {max_detail}"
+    );
+
+    let hf = simbiguity_render_wasm::landscape_scene::ActiveHeightfield::Hills(
+        simbiguity_render::ProceduralTerrain::default(),
+    );
+    let (scene, _lighting) = simbiguity_render_wasm::landscape_scene::build_landscape_scene(
+        &hf,
+        simbiguity_render_wasm::landscape_scene::WorldKind::Hills,
+        17.75,
+        2.0,
+    );
+    let terrain = scene.terrain.as_ref().expect("landscape scene has terrain");
+    assert!(
+        terrain.clipmap.layered_splat && terrain.material.maps.terrain_splat,
+        "landscape terrain must enable layered terrain splatting"
+    );
+    let spec = build_demo("landscape").expect("build landscape demo");
+    let (score, _, _, _) =
+        score_scene(spec.slug, spec.title, &scene, &spec.camera, 64, 40, 4, None);
+    assert!(
+        score.detail_energy <= 0.5,
+        "landscape detail_energy vs reference must be <= 0.5, got {:.4}",
+        score.detail_energy
+    );
+}

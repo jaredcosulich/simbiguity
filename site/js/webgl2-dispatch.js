@@ -100,6 +100,36 @@ export async function compileEagerPrograms(gl, programsSpec, sources) {
   return { programs, shaders };
 }
 
+/** Compiles and links lazy program `id` asynchronously, yielding during parallel compile. */
+export async function compileProgramAsync(exec, programsSpec, id) {
+  if (id < 0 || id >= programsSpec.length) {
+    throw new CommandBufferError(`unknown program ${id}`);
+  }
+  if (exec.programs[id]) return exec.programs[id];
+  const yieldTask = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+  const [vs, fs] = programsSpec[id];
+  const label = `${vs}+${fs}`;
+  const gl = exec.gl;
+  const parallel = typeof gl.getExtension === "function"
+    ? gl.getExtension("KHR_parallel_shader_compile")
+    : null;
+  const vsShader = getOrStartShader(gl, exec.shaders, gl.VERTEX_SHADER, vs, exec.sources);
+  const fsShader = getOrStartShader(gl, exec.shaders, gl.FRAGMENT_SHADER, fs, exec.sources);
+  const prog = startProgram(gl, vsShader, fsShader);
+  if (parallel) {
+    while (!gl.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR)) {
+      await yieldTask(16);
+    }
+  }
+  checkShader(gl, vsShader, label);
+  checkShader(gl, fsShader, label);
+  const entry = finishProgram(gl, prog, label);
+  bindOneProgramSamplers(gl, entry.prog);
+  exec.programs[id] = entry;
+  await yieldTask(0);
+  return entry;
+}
+
 /** Looks up or lazily compiles and links program `id`. */
 export function getOrCompileProgram(exec, programsSpec, id) {
   if (id < 0 || id >= programsSpec.length) {
@@ -220,6 +250,14 @@ export async function runPacedCommands(exec, passPrograms, cmds, isCurrent) {
     if (action !== "none") {
       drawsSinceFlush = 0;
       if (await applyPaceAction(gl, action) && !isCurrent()) return false;
+    }
+    if (
+      c.op === "program"
+      && typeof exec.ensureProgramAsync === "function"
+      && (!exec.programs || !exec.programs[c.id])
+    ) {
+      await exec.ensureProgramAsync(c.id);
+      if (!isCurrent()) return false;
     }
     dispatchCommand(exec, passPrograms, c);
     if (c.op === "bakedAtlas") {

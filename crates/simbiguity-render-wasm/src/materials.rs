@@ -60,9 +60,27 @@ pub fn check_lights(n: u32) -> i32 {
 pub fn light_refusal(e: &DecodeError) -> String {
     match e {
         DecodeError::TooManyLights { count, .. } => {
-            std::format!("a frame may carry at most {MAX_LIGHTS} lights; this one had {count}")
+            let mut msg = String::from("a frame may carry at most ");
+            crate::status::push_usize(&mut msg, MAX_LIGHTS);
+            msg.push_str(" lights; this one had ");
+            crate::status::push_usize(&mut msg, *count);
+            msg
         }
-        other => std::format!("the decoder refused the light array: {other:?}"),
+        other => {
+            let name = match other {
+                DecodeError::MissingHeader => "MissingHeader",
+                DecodeError::BadMagic(_) => "BadMagic",
+                DecodeError::UnsupportedVersion(_) => "UnsupportedVersion",
+                DecodeError::UnknownOp { .. } => "UnknownOp",
+                DecodeError::BadLength { .. } => "BadLength",
+                DecodeError::Truncated => "Truncated",
+                DecodeError::BadValue { .. } => "BadValue",
+                DecodeError::TooManyLights { .. } => "TooManyLights",
+            };
+            let mut msg = String::from("the decoder refused the light array: ");
+            msg.push_str(name);
+            msg
+        }
     }
 }
 

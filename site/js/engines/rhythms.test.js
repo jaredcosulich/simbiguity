@@ -10,8 +10,10 @@ import {
   decodeKuramotoOutput,
   decodePairOutput,
   decodeWilsonCowanOutput,
+  loadRhythms,
   rhythmsFromExports,
 } from "./rhythms.js";
+import { BridgeVersionError } from "./bridge.js";
 import { firefliesMethods } from "./rhythms-fireflies.js";
 
 describe("rhythmsDecoders", () => {
@@ -177,6 +179,8 @@ describe("rhythmsFromExports", () => {
     };
 
     const api = rhythmsFromExports(exports);
+    assert.equal(api.bridge.engine, ENGINE);
+    assert.equal(api.bridge.abiVersion, ABI_VERSION);
     assert.equal(api.abiVersion, 1);
     assert.equal(api.evalKuramoto().r, 0.75);
     assert.equal(api.initLiveKuramoto().r, 0.2);
@@ -197,5 +201,11 @@ describe("rhythmsFromExports", () => {
     );
     assert.equal(direct.evalFireflies({ n: 10 }).r, 0.99);
     assert.equal(direct.pulseFirefliesTorch({ strength: 0.2 }).torchFlash, 1.0);
+  });
+
+  // Verifies loadRhythms rejects non-bridge WASM bytes with BridgeVersionError.
+  it("rejects non-bridge wasm bytes via loadRhythms", async () => {
+    const emptyWasm = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
+    await assert.rejects(() => loadRhythms(emptyWasm, { simd: false }), BridgeVersionError);
   });
 });

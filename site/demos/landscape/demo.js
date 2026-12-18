@@ -1,7 +1,7 @@
 import { boot } from "../../js/boot.js";
 import { loadTerrain } from "../../js/engines/terrain.js";
 import { isSoftwareExecutor } from "../../js/renderer-select.js";
-import { loadCircuit3D } from "../../js/simbiguity-render.js";
+import { loadRender } from "../../js/engines/render.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawOrExplainPaced } from "../camera/unsupported.js";
@@ -23,7 +23,7 @@ async function main() {
   let cachedTerrainApi = null;
   const loadRenderApi = async () => {
     if (!cachedRenderCtor) {
-      const mod = await loadCircuit3D(
+      const mod = await loadRender(
         new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url),
       );
       cachedRenderCtor = mod.Landscape;

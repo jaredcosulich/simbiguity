@@ -2,8 +2,8 @@
 // loaded from the local test server by `scripts/realism/restir-gi-verify.js`.
 
 import { UNIFORMS } from "./command-decode.js";
-import { loadHouse } from "./house-bridge.js";
-import { loadCircuit3D } from "./simbiguity-render.js";
+import { loadHouse } from "./engines/house.js";
+import { loadRender } from "./engines/render.js";
 import { WebGPUExecutor } from "./webgpu-executor.js";
 import { WebGpuPhotoExecutor } from "./webgpu-photo.js";
 import { invertMat4 } from "./wgpu-restir-gi-layout.js";
@@ -265,7 +265,7 @@ export async function runGiBatchInBrowser(cfg) {
     .replace("const MAX_BOUNCES: u32 = 12u;", "const MAX_BOUNCES: u32 = 1u;")
     .replace("let mis_w = balance_heuristic(p_light, p_bsdf);", "let mis_w = 1.0;");
 
-  const renderMod = await loadCircuit3D(`${cfg.origin}/pkg/simbiguity_render_wasm.wasm`);
+  const renderMod = await loadRender(`${cfg.origin}/pkg/simbiguity_render_wasm.wasm`);
   const needsHouse = cfg.jobs.some((j) => j.scene === "house");
   const houseMod = needsHouse ? await loadHouse(`${cfg.origin}/pkg/simbiguity_house_wasm.wasm`) : null;
   const photoFull = await WebGpuPhotoExecutor.create({ shaderCode: ptCenterSrc, allowFallback: true });
@@ -297,7 +297,7 @@ export async function runFourScenariosInBrowser(cfg) {
   document.body.appendChild(canvas);
   const exec = await WebGPUExecutor.create(canvas, gpu.adapter, gpu.device);
   exec.enableReadback(true);
-  const mod = await loadCircuit3D(`${cfg.origin}/pkg/simbiguity_render_wasm.wasm`);
+  const mod = await loadRender(`${cfg.origin}/pkg/simbiguity_render_wasm.wasm`);
 
   const renderFrames = async (view, nFrames) => {
     const words = view.frame(cfg.width, cfg.height);

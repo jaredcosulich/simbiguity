@@ -1,6 +1,6 @@
 import { boot } from "../../js/boot.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
-import { loadWalk } from "../../js/walk-bridge.js";
+import { loadWalk } from "../../js/engines/walk.js";
 import { FramePacer } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { fillPlaces, isWalkKey, placeHash, PUSH_KEY } from "./controls.js";

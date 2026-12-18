@@ -1,6 +1,6 @@
 import { boot } from "../../js/boot.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { loadCircuit3D } from "../../js/simbiguity-render.js";
+import { loadRender } from "../../js/engines/render.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawOrExplain } from "../camera/unsupported.js";
@@ -18,7 +18,7 @@ const ALL_CHOICES = Object.freeze({ ...CHOICES, view: VIEWS, speed: SPEEDS });
 async function main() {
   const canvas = document.getElementById("view");
   const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
-  const { Weather } = await loadCircuit3D(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
+  const { Weather } = await loadRender(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
   let state = stateFromHash(location.hash);
   const yieldTask = () => new Promise((r) => setTimeout(r, 0));
   const exec = await WebGL2Executor.create(gl, state.noFloat ? { floatTargets: false } : {});

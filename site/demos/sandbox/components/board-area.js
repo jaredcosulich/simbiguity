@@ -1,7 +1,7 @@
 import './oscilloscope.js';
 import './canvas.js';
 import './issues.js';
-import { loadCircuit3D, Pick } from "../../../js/simbiguity-render.js";
+import { loadCircuitsView, Pick } from "../../../js/engines/circuits-view.js";
 import { WebGL2Executor } from "../../../js/webgl2-executor.js";
 
 export class SandboxBoardArea extends HTMLElement {
@@ -16,8 +16,8 @@ export class SandboxBoardArea extends HTMLElement {
 
     const canvas = this.querySelector("#board-canvas");
     const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
-    const [{ Circuit3D, exports: w }, exec] = await Promise.all([
-      loadCircuit3D(new URL("../../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url)),
+    const [{ Circuit3D, bridge: { exports: w } }, exec] = await Promise.all([
+      loadCircuitsView(new URL("../../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url)),
       WebGL2Executor.create(gl),
     ]);
 

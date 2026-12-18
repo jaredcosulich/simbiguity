@@ -1483,6 +1483,16 @@
     ]
   },
   {
+    "description": "Base class wrapping a WASM physics world handle with stepping, readouts, parameter setters, mesh/texture readers, frame encoding, and disposal.",
+    "filePath": "site/js/engines/physics.js",
+    "name": "PhysicsWorld",
+    "tags": [
+      "browser-api",
+      "physics"
+    ],
+    "testFile": "site/js/engines/physics.test.js"
+  },
+  {
     "description": "The organ-pipe panel: open or stopped choice, length slider, slow-motion pressure, spectrum, harmonic series and measured fundamental.",
     "filePath": "site/demos/waves/components/pipe-panel.js",
     "name": "PipePanel",
@@ -3393,14 +3403,14 @@
     "testFile": "site/demos/flagship-room/loop.test.js"
   },
   {
-    "description": "Steps the cloth curtain forward to match a URL time offset before first frame capture.",
-    "filePath": "site/demos/flagship-room/demo.js",
+    "description": "Steps the cloth curtain forward in fixed substeps to match a URL time offset before first frame capture.",
+    "filePath": "site/demos/flagship-room/scene-assets.js",
     "name": "advanceInitialCurtain",
     "tags": [
       "flagship-room",
       "demo"
     ],
-    "testFile": "site/demos/flagship-room/controls.test.js"
+    "testFile": "site/demos/flagship-room/scene-assets.test.js"
   },
   {
     "description": "Advances a newly constructed `TerrainWorld` to its hash-requested target in chunks.",
@@ -4864,14 +4874,14 @@
     ]
   },
   {
-    "description": "Applies optional URL-parsed walk and look offsets to the Flagship WASM view before first frame capture.",
-    "filePath": "site/demos/flagship-room/demo.js",
+    "description": "Applies URL-parsed walk displacement and yaw/pitch look offsets to the Flagship WASM view before first frame capture.",
+    "filePath": "site/demos/flagship-room/scene-assets.js",
     "name": "applyInitialCameraPose",
     "tags": [
       "flagship-room",
       "demo"
     ],
-    "testFile": "site/demos/flagship-room/state.test.js"
+    "testFile": "site/demos/flagship-room/scene-assets.test.js"
   },
   {
     "description": "Applies initial URL-hash scene ratio, evaporation, pop, fixedTime, and camera overrides onto a FilmsScene.",
@@ -11155,6 +11165,20 @@
       "gaits-demo"
     ],
     "testFile": "site/demos/gaits/paddock-controller.test.js"
+  },
+  {
+    "description": "Builds the analogies parameter table rows, range sliders, and DOM input listeners in the browser demo page.",
+    "filePath": "site/demos/analogies/analogies.js",
+    "name": "buildMappingControls",
+    "scenarios": [
+      "analogies-resonance",
+      "analogies-off-resonance",
+      "analogies-heavily-damped"
+    ],
+    "tags": [
+      "analogies",
+      "demo"
+    ]
   },
   {
     "description": "Builds in-memory fault-injected shader specs across a map of named shader files without modifying disk files.",
@@ -18150,6 +18174,26 @@
     "testFile": "crates/simbiguity-colour/src/blackbody.rs"
   },
   {
+    "description": "Builds the public ciphers engine API object (bridge plus shift, keyword, fit, coincidence, key-length, and key-recovery methods) over a checked Bridge.",
+    "filePath": "site/js/engines/ciphers.js",
+    "name": "ciphersApi",
+    "tags": [
+      "browser-api",
+      "ciphers"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
+    "description": "Validates already-instantiated ciphers WASM exports against the ABI specification and returns the ciphers browser API bound to that bridge.",
+    "filePath": "site/js/engines/ciphers.js",
+    "name": "ciphersFromExports",
+    "tags": [
+      "browser-api",
+      "ciphers"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
     "description": "Returns the WebAssembly bridge ABI version (1) verified by site/js/engines/ciphers.js on load.",
     "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
     "name": "ciphers_abi_version",
@@ -22158,6 +22202,16 @@
     "testFile": "site/demos/caustics/depth-chart.test.js"
   },
   {
+    "description": "Computes the formatted log10 angular separation between the two double pendulums' lower bobs for the physics demo chaos readout.",
+    "filePath": "site/demos/physics/loop.js",
+    "name": "computeDoublePendulumLogDiff",
+    "tags": [
+      "physics",
+      "demo"
+    ],
+    "testFile": "site/demos/physics/physics.test.js"
+  },
+  {
     "description": "Computes relative difference between total floor power and transmitted power with safe zero fallback.",
     "filePath": "site/demos/caustics/readouts.js",
     "name": "computeEnergyRelativeError",
@@ -23972,6 +24026,19 @@
     "testFile": "crates/simbiguity-reference/src/image.rs"
   },
   {
+    "description": "Builds the 3D RLC board handle from layout words and uploads its meshes to the WebGL2 executor.",
+    "filePath": "site/demos/analogies/analogies.js",
+    "name": "createAnalogiesRlcBoard",
+    "scenarios": [
+      "analogies-resonance"
+    ],
+    "tags": [
+      "analogies",
+      "demo"
+    ],
+    "testFile": "site/integration/analogies.test.js"
+  },
+  {
     "description": "Tracks viewport size, mesh/texture version counters, and dirty texture hashes to pack only changed 3D assets.",
     "filePath": "site/js/engines/worker-adapter-shared.js",
     "name": "createAssetPacker",
@@ -24051,6 +24118,16 @@
     "filePath": "site/demos/winter/crystal-studio.js",
     "name": "createCrystalStudio",
     "testFile": "site/demos/winter/crystal-studio.test.js"
+  },
+  {
+    "description": "Constructs an engines/physics.js World instance for any physics demo preset slug including aliases, cloth scenes, chaos pendulums, and driven oscillators.",
+    "filePath": "site/demos/physics/physics.js",
+    "name": "createDemoWorld",
+    "tags": [
+      "physics",
+      "demo"
+    ],
+    "testFile": "site/demos/physics/physics.test.js"
   },
   {
     "description": "Creates a coalescing requestAnimationFrame draw scheduler for the flagship-room demo.",
@@ -24156,6 +24233,20 @@
     "filePath": "site/demos/flagship-room/photo.js",
     "name": "createFlagshipPhotoController",
     "testFile": "site/demos/flagship-room/photo.test.js"
+  },
+  {
+    "description": "Creates the async rebuild handler coordinating Flagship scene reconstruction, URL hash updates, baked lighting, RT-GI settling, and surface streaming.",
+    "filePath": "site/demos/flagship-room/demo.js",
+    "name": "createFlagshipRebuilder",
+    "scenarios": [
+      "flagship-room-webgl2-fallback-override",
+      "flagship-room-webgpu-live-renderer"
+    ],
+    "tags": [
+      "flagship-room",
+      "demo"
+    ],
+    "testFile": "site/demos/flagship-room/baked.test.js"
   },
   {
     "description": "Creates the worker session adapter over simbiguity_plants_wasm.wasm for 3D Forest gap dynamics.",
@@ -28622,6 +28713,19 @@
     "filePath": "site/demos/evolution/allele-chart.js",
     "name": "drawAlleleChart",
     "testFile": "site/demos/evolution/allele-chart.test.js"
+  },
+  {
+    "description": "Draws the analogies oscilloscope plot, uploads its meshes from WASM memory, and submits commands to the WebGL2 executor.",
+    "filePath": "site/demos/analogies/analogies.js",
+    "name": "drawAnalogiesPlot",
+    "scenarios": [
+      "analogies-resonance"
+    ],
+    "tags": [
+      "analogies",
+      "demo"
+    ],
+    "testFile": "site/integration/analogies.test.js"
   },
   {
     "description": "Draws the walking big-cat body silhouette filled with the live body coat and attaches the curving tapering tail.",
@@ -48053,6 +48157,16 @@
     "testFile": "crates/simbiguity-colour/src/blackbody.rs"
   },
   {
+    "description": "Maps physics demo UI integrator slug strings to the engines/physics.js Integrator enum value, defaulting to Velocity Verlet.",
+    "filePath": "site/demos/physics/physics.js",
+    "name": "integratorCode",
+    "tags": [
+      "physics",
+      "demo"
+    ],
+    "testFile": "site/demos/physics/physics.test.js"
+  },
+  {
     "description": "Applies planet-planet mutual interaction kicks to velocities during a Wisdom-Holman step.",
     "filePath": "crates/simbiguity-orbits/src/integrate.rs",
     "name": "interaction_kick",
@@ -52696,23 +52810,6 @@
     ]
   },
   {
-    "description": "Instantiates the 3D view WASM bridge and returns the Circuit3D class wrapping its exports.",
-    "filePath": "site/js/simbiguity-render.js",
-    "name": "loadCircuit3D",
-    "scenarios": [
-      "circuit-3d-switch-open",
-      "circuit-3d-lit-at-rated-voltage",
-      "circuit-3d-warming-up",
-      "circuit-3d-overdriven",
-      "circuit-3d-bulb-blown",
-      "circuit-3d-side-view",
-      "circuit-3d-switch-flipped-by-keyboard"
-    ],
-    "tags": [
-      "3d-rendering"
-    ]
-  },
-  {
     "description": "Fetches, instantiates and version-checks the circuits bridge and returns its browser API (the Circuit class bound to it). The one call an outside page needs.",
     "filePath": "site/js/engines/circuits.js",
     "name": "loadCircuits",
@@ -52720,21 +52817,6 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/engines.test.js"
-  },
-  {
-    "description": "Fetches and instantiates the circuits WASM bridge and returns the Circuit class wrapping its exports.",
-    "filePath": "site/js/simbiguity.js",
-    "name": "loadCircuits",
-    "scenarios": [
-      "hello-circuit-switch-open",
-      "hello-circuit-lit-at-rated-voltage",
-      "hello-circuit-dim-at-low-voltage",
-      "hello-circuit-bulb-blown",
-      "hello-circuit-short-circuit"
-    ],
-    "tags": [
-      "hello-circuit"
-    ]
   },
   {
     "description": "Fetches, instantiates and version-checks the circuitsView bridge and returns its browser API (the Circuit3D class bound to it). The one call an outside page needs.",
@@ -53022,15 +53104,6 @@
       "browser-api"
     ],
     "testFile": "site/integration/perception-wasm.test.js"
-  },
-  {
-    "description": "Helper for loadPhysics",
-    "filePath": "site/demos/physics/physics.js",
-    "name": "loadPhysics",
-    "untestabilityReason": {
-      "justification": "Simple helper",
-      "kind": "trivial-wrapper"
-    }
   },
   {
     "description": "Fetches, instantiates and version-checks the physics bridge and returns its browser API (the World class bound to it). The one call an outside page needs.",
@@ -73290,6 +73363,16 @@
     "testFile": "site/js/plants-bridge.test.js"
   },
   {
+    "description": "Decodes the UTF-8 string currently stored in the ciphers bridge output buffer, returning an empty string when length is zero.",
+    "filePath": "site/js/engines/ciphers.js",
+    "name": "readCiphersOutput",
+    "tags": [
+      "browser-api",
+      "ciphers"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
     "description": "Copies the 3D Perlin-Worley cloud noise volume bytes out of WASM linear memory.",
     "filePath": "site/js/hurricanes-bridge.js",
     "name": "readCloudVolume",
@@ -73751,6 +73834,26 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/wgpu-readback.test.js"
+  },
+  {
+    "description": "Reads mesh i's optional UV and tangent surface Float32Array view from WASM memory, returning null when the mesh has no surface buffer.",
+    "filePath": "site/js/engines/physics.js",
+    "name": "readWorldMeshSurface",
+    "tags": [
+      "browser-api",
+      "physics"
+    ],
+    "testFile": "site/js/engines/physics.test.js"
+  },
+  {
+    "description": "Copies procedural texture i metadata and RGBA pixel bytes out of physics WASM memory for GPU upload.",
+    "filePath": "site/js/engines/physics.js",
+    "name": "readWorldTexture",
+    "tags": [
+      "browser-api",
+      "physics"
+    ],
+    "testFile": "site/js/engines/physics.test.js"
   },
   {
     "description": "Loads demo manifests, reads README.md, and computes the expected regenerated README text.",
@@ -80473,6 +80576,16 @@
     "testFile": "site/demos/gaits/paddock-controller.test.js"
   },
   {
+    "description": "Resolves a cloth or rope scene slug from CLOTH_SCENES or numeric scene code to the integer code accepted by physics_new_cloth_scene.",
+    "filePath": "site/js/engines/physics.js",
+    "name": "resolveClothSceneCode",
+    "tags": [
+      "browser-api",
+      "physics"
+    ],
+    "testFile": "site/js/engines/physics.test.js"
+  },
+  {
     "description": "Resolves a string key or numeric enum code against `table` with `fallback`.",
     "filePath": "site/js/gaits-bridge.js",
     "name": "resolveCode",
@@ -80527,6 +80640,16 @@
       "demo"
     ],
     "testFile": "site/demos/caustics/controls.test.js"
+  },
+  {
+    "description": "Resolves a physics preset slug from PRESETS to its physics_new_* WASM export name or throws a descriptive error listing valid presets.",
+    "filePath": "site/js/engines/physics.js",
+    "name": "resolvePresetExport",
+    "tags": [
+      "browser-api",
+      "physics"
+    ],
+    "testFile": "site/js/engines/physics.test.js"
   },
   {
     "description": "Resolves a URL path beneath a root directory while blocking path-traversal attempts.",
@@ -98247,6 +98370,26 @@
     "testFile": "site/demos/landscape/controller.test.js"
   },
   {
+    "description": "Uploads mesh ids in [from, to) from either an engines/physics.js World or a legacy physics session mock into the GPU executor.",
+    "filePath": "site/demos/physics/mesh-upload.js",
+    "name": "uploadNewMeshes",
+    "tags": [
+      "physics",
+      "demo"
+    ],
+    "testFile": "site/demos/physics/mesh-upload.test.js"
+  },
+  {
+    "description": "Uploads procedural textures starting at uploadedTex from either an engines/physics.js World or a legacy session mock and returns the new count.",
+    "filePath": "site/demos/physics/mesh-upload.js",
+    "name": "uploadNewTextures",
+    "tags": [
+      "physics",
+      "demo"
+    ],
+    "testFile": "site/demos/physics/mesh-upload.test.js"
+  },
+  {
     "description": "Uploads scene data into an existing GPU storage buffer in-place or reallocates it when byte size grows.",
     "filePath": "site/js/wgpu-restir-gi-layout.js",
     "name": "uploadOrGrowStorageBuffer",
@@ -98286,14 +98429,14 @@
     "testFile": "site/js/gl-bindings.test.js"
   },
   {
-    "description": "Uploads all flagship scene meshes and procedural textures into WebGL2Executor.",
-    "filePath": "site/demos/flagship-room/demo.js",
+    "description": "Uploads all flagship-room scene meshes and procedural textures into the GPU executor.",
+    "filePath": "site/demos/flagship-room/scene-assets.js",
     "name": "uploadSceneAssets",
     "tags": [
       "flagship-room",
       "demo"
     ],
-    "testFile": "site/demos/flagship-room/controls.test.js"
+    "testFile": "site/demos/flagship-room/scene-assets.test.js"
   },
   {
     "description": "Uploads all six storage sections of a `WGPT` scene buffer onto `device`.",
@@ -98302,14 +98445,14 @@
     "testFile": "site/js/webgpu-photo.test.js"
   },
   {
-    "description": "Uploads mesh geometry and coarse initial textures from the flagship WASM view into the GPU executor.",
-    "filePath": "site/demos/flagship-room/demo.js",
+    "description": "Uploads mesh geometry, surface buffers, and lightmap UVs from a flagship-room WASM view into the GPU executor.",
+    "filePath": "site/demos/flagship-room/scene-assets.js",
     "name": "uploadSceneMeshes",
     "tags": [
       "photographic-surfaces",
       "flagship-room"
     ],
-    "testFile": "site/demos/flagship-room/controls.test.js"
+    "testFile": "site/demos/flagship-room/scene-assets.test.js"
   },
   {
     "description": "Uploads every texture owned by `sim` to the WebGL2 executor.",
@@ -100159,16 +100302,14 @@
     "testFile": "site/demos/moisture/state.test.js"
   },
   {
-    "description": "Accumulates jittered temporal-upscaler frames into native history when a flagship-room deep link specifies a locked scale.",
-    "filePath": "site/demos/flagship-room/demo.js",
+    "description": "Accumulates 16 jittered temporal-upscaler frames into native history when a flagship-room deep link specifies a locked render scale.",
+    "filePath": "site/demos/flagship-room/scene-assets.js",
     "name": "warmUpscalerHistory",
     "tags": [
-      "taa-upscaler"
+      "taa-upscaler",
+      "flagship-room"
     ],
-    "untestabilityReason": {
-      "justification": "Browser WebGL2/WebGPU canvas warmup loop exercised by live flagship-room scenarios",
-      "kind": "platform-glue"
-    }
+    "testFile": "site/demos/flagship-room/scene-assets.test.js"
   },
   {
     "description": "Computes Nakaya-Libbrecht growth parameters for hexagonal plates in the 0 C to -4 C temperature band.",
@@ -103557,6 +103698,16 @@
       "chromium-lock"
     ],
     "testFile": "site/js/chromium-lock.test.js"
+  },
+  {
+    "description": "Allocates a UTF-8 string buffer in ciphers WASM memory, invokes the callback with pointer and byte length, and frees the buffer in a finally block.",
+    "filePath": "site/js/engines/ciphers.js",
+    "name": "withCiphersString",
+    "tags": [
+      "browser-api",
+      "ciphers"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
   },
   {
     "description": "Copies a JS numeric array into WASM linear memory, invokes a callback, and frees the buffer in a finally block.",

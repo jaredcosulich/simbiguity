@@ -1,6 +1,7 @@
 import { parseState, formatState, onlyWindChanged } from './state.js';
 import { WebGL2Executor } from '../../js/webgl2-executor.js';
-import { loadPhysics } from './physics.js';
+import { loadPhysics } from '../../js/engines/physics.js';
+import { createDemoWorld, integratorCode } from './physics.js';
 import { PhysicsHeader } from './components/header.js';
 import { SimulationView } from './components/simulation-view.js';
 import { PhysicsControls } from './components/controls.js';
@@ -37,7 +38,7 @@ export async function setupUI() {
 
     mainEl.appendChild(EnergyChart());
 
-    const { Physics } = await loadPhysics(new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url));
+    const { World } = await loadPhysics(new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url));
     const executor = await WebGL2Executor.create(canvas.getContext('webgl2'));
 
     let physics = null;
@@ -55,8 +56,8 @@ export async function setupUI() {
         if (physics) {
             physics.free();
         }
-        physics = new Physics(state.preset);
-        physics.setIntegrator(state.integrator);
+        physics = createDemoWorld(World, state.preset);
+        physics.setIntegrator(integratorCode(state.integrator));
         physics.setTimeScale(state.timeScale);
         physics.setRestitution(state.restitution);
         physics.setFriction(state.friction);

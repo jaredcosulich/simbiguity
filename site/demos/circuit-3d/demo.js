@@ -4,7 +4,7 @@
 
 import { boot } from "../../js/boot.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
-import { loadCircuit3D } from "../../js/simbiguity-render.js";
+import { loadCircuitsView } from "../../js/engines/circuits-view.js";
 import { bindCanvasInput } from "./canvas-input.js";
 import { showExplanation, showLoadError } from "./explain-panel.js";
 import { explanation } from "./explain.js";
@@ -18,7 +18,7 @@ const $ = (id) => document.getElementById(id);
 async function main() {
   const canvas = $("view");
   const [{ Circuit3D }, exec] = await Promise.all([
-    loadCircuit3D(new URL("../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url)),
+    loadCircuitsView(new URL("../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url)),
     pickExecutor(canvas, { webglAttributes: { antialias: true, preserveDrawingBuffer: true } }),
   ]);
 

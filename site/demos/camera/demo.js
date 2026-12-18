@@ -1,7 +1,7 @@
 import { boot } from "../../js/boot.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { loadCircuit3D } from "../../js/simbiguity-render.js";
+import { loadRender } from "../../js/engines/render.js";
 import { FramePacer, startFrameLoop } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindControls, fillDials, syncControls } from "./controls.js";
@@ -11,7 +11,7 @@ import { drawOrExplain } from "./unsupported.js";
 
 async function main() {
   const canvas = document.getElementById("view");
-  const { Camera } = await loadCircuit3D(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
+  const { Camera } = await loadRender(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
   let state = stateFromHash(location.hash);
   const exec = await pickExecutor(canvas, state.noFloat ? { floatTargets: false } : {});
   const pacer = new FramePacer();

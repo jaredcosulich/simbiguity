@@ -4,7 +4,7 @@
 import { boot } from "../../js/boot.js";
 import { drawChart, makeChart } from "../../js/chart-canvas.js";
 import { fillTable } from "../../js/table.js";
-import { loadThermal, ThermalScene } from "../../js/thermal-bridge.js";
+import { loadThermal } from "../../js/engines/thermal.js";
 import { circuitRows, gaugeRows, heaterLabel, probeRows } from "./readouts.js";
 import {
   chooseScene,
@@ -52,7 +52,7 @@ function fillSpeeds(select) {
 }
 
 async function main() {
-  const w = await loadThermal(new URL("../../pkg/simbiguity_thermal_wasm.wasm", import.meta.url));
+  const thermal = await loadThermal(new URL("../../pkg/simbiguity_thermal_wasm.wasm", import.meta.url));
   const chart = await makeChart("plot");
   const heater = document.getElementById("heater");
   const speedSelect = document.getElementById("speed");
@@ -68,7 +68,7 @@ async function main() {
 
   function build() {
     scene?.free();
-    scene = new ThermalScene(w, sceneCode(state.scene));
+    scene = thermal.scene(sceneCode(state.scene));
     scene.setHeater(state.heater);
     showScene(state.scene);
     speedSelect.value = String(state.speed);

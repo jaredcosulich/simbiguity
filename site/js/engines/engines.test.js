@@ -6,61 +6,33 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { BridgeVersionError, instantiate, loadBridge } from "./bridge.js";
 import * as audio from "./audio.js";
+import * as chemistry from "./chemistry.js";
 import * as circuits from "./circuits.js";
 import * as circuitsView from "./circuits-view.js";
-import * as house from "./house.js";
-import * as physics from "./physics.js";
-import * as render from "./render.js";
-import * as thermal from "./thermal.js";
 import * as waves from "./waves.js";
-import * as walk from "./walk.js";
-import * as fluids from "./fluids.js";
-import * as chemistry from "./chemistry.js";
-import * as colour from "./colour.js";
-import * as flocks from "./flocks.js";
-import * as terrain from "./terrain.js";
-import * as plants from "./plants.js";
-import * as snow from "./snow.js";
-import * as hemodynamics from "./hemodynamics.js";
-import * as neurons from "./neurons.js";
-import * as turbid from "./turbid.js";
-import * as optics from "./optics.js";
-import * as rivers from "./rivers.js";
-import * as weather from "./weather.js";
-import * as locomotion from "./locomotion.js";
 import { circuitClass } from "../simbiguity.js";
 import { viewClasses } from "../simbiguity-render.js";
 
-/** Each module with its loader and its from-exports constructor. */
-const MODULES = [
-  { mod: audio, load: audio.loadAudio, fromExports: audio.audioFromExports },
-  { mod: circuits, load: circuits.loadCircuits, fromExports: circuits.circuitsFromExports },
-  { mod: circuitsView, load: circuitsView.loadCircuitsView, fromExports: circuitsView.circuitsViewFromExports },
-  { mod: house, load: house.loadHouse, fromExports: house.houseFromExports },
-  { mod: physics, load: physics.loadPhysics, fromExports: physics.physicsFromExports },
-  { mod: render, load: render.loadRender, fromExports: render.renderFromExports },
-  { mod: thermal, load: thermal.loadThermal, fromExports: thermal.thermalFromExports },
-  { mod: waves, load: waves.loadWaves, fromExports: waves.wavesFromExports },
-  { mod: walk, load: walk.loadWalk, fromExports: walk.walkFromExports },
-  { mod: fluids, load: fluids.loadFluids, fromExports: fluids.fluidsFromExports },
-  { mod: chemistry, load: chemistry.loadChemistry, fromExports: chemistry.chemistryFromExports },
-  { mod: colour, load: colour.loadColour, fromExports: colour.colourFromExports },
-  { mod: flocks, load: flocks.loadFlocks, fromExports: flocks.flocksFromExports },
-  { mod: terrain, load: terrain.loadTerrain, fromExports: terrain.terrainFromExports },
-  { mod: plants, load: plants.loadPlants, fromExports: plants.plantsFromExports },
-  { mod: snow, load: snow.loadSnow, fromExports: snow.snowFromExports },
-  { mod: hemodynamics, load: hemodynamics.loadHemodynamics, fromExports: hemodynamics.hemodynamicsFromExports },
-  { mod: neurons, load: neurons.loadNeurons, fromExports: neurons.neuronsFromExports },
-  { mod: turbid, load: turbid.loadTurbid, fromExports: turbid.turbidFromExports },
-  { mod: optics, load: optics.loadOptics, fromExports: optics.opticsFromExports },
-  { mod: rivers, load: rivers.loadRivers, fromExports: rivers.riversFromExports },
-  { mod: weather, load: weather.loadWeather, fromExports: weather.weatherFromExports },
-  { mod: locomotion, load: locomotion.loadLocomotion, fromExports: locomotion.locomotionFromExports },
-];
+/** Dynamically discovers every engine module paired with a generated *.exports.js file. */
+const ENGINES_DIR = path.dirname(fileURLToPath(import.meta.url));
+const ENGINE_STEMS = fs
+  .readdirSync(ENGINES_DIR)
+  .filter((f) => f.endsWith(".exports.js"))
+  .map((f) => f.slice(0, -".exports.js".length))
+  .sort();
+
+const MODULES = await Promise.all(
+  ENGINE_STEMS.map(async (stem) => {
+    const mod = await import(pathToFileURL(path.join(ENGINES_DIR, `${stem}.js`)).href);
+    const loadKey = Object.keys(mod).find((k) => k.startsWith("load") && typeof mod[k] === "function");
+    const fromKey = Object.keys(mod).find((k) => k.endsWith("FromExports") && typeof mod[k] === "function");
+    return { stem, mod, loadKey, fromKey, load: mod[loadKey], fromExports: mod[fromKey] };
+  }),
+);
 
 /** Fake exports for `mod` that report `version` and have every export. */
 function fakeExports(mod, version, overrides = {}) {
@@ -203,4 +175,78 @@ test("every_engine_module_imports_its_generated_exports_file", () => {
       `${engineFile} must not inline a hand-kept EXPORTS array`,
     );
   }
+});
+
+// every_engine_module_exports_standard_contract: every generated engine module
+// under site/js/engines/ exposes ENGINE, ABI_VERSION, EXPORTS, load*, and
+// *FromExports so external callers and demos see one uniform interface.
+test("every_engine_module_exports_standard_contract", () => {
+  assert.ok(MODULES.length >= 52, `expected at least 52 engine modules, found ${MODULES.length}`);
+  for (const { stem, mod, loadKey, fromKey } of MODULES) {
+    assert.equal(typeof mod.ENGINE, "string", `${stem} must export ENGINE`);
+    assert.equal(typeof mod.ABI_VERSION, "number", `${stem} must export ABI_VERSION`);
+    assert.ok(Array.isArray(mod.EXPORTS), `${stem} must export EXPORTS`);
+    assert.ok(loadKey, `${stem} must export a load* function`);
+    assert.ok(fromKey, `${stem} must export a *FromExports function`);
+  }
+});
+
+// upgraded_engine_wrappers_reexport_companion_symbols: demos migrating off
+// legacy bridge files import errors and constants straight from site/js/engines/.
+test("upgraded_engine_wrappers_reexport_companion_symbols", () => {
+  assert.equal(typeof circuits.IssueKind, "object");
+  assert.equal(typeof circuits.SimbiguityError, "function");
+  assert.equal(typeof circuitsView.Pick, "object");
+  assert.equal(typeof circuitsView.READOUT_COUNT, "number");
+  assert.equal(typeof circuitsView.readoutsFromArray, "function");
+  assert.ok(Array.isArray(audio.BANDS_HZ));
+  assert.equal(typeof audio.AudioBridgeError, "function");
+  assert.equal(typeof chemistry.CHARTS, "object");
+  assert.equal(typeof chemistry.FLAME_CHARTS, "object");
+  assert.equal(typeof waves.play, "function");
+  assert.equal(typeof waves.WavesError, "function");
+});
+
+// retired_legacy_loaders_are_removed: loadCircuits on simbiguity.js,
+// loadCircuit3D on simbiguity-render.js, and loadPhysics on demos/physics/physics.js
+// are retired so demos cannot accidentally bypass version checks.
+test("retired_legacy_loaders_are_removed", async () => {
+  const simbiguity = await import("../simbiguity.js");
+  const simbiguityRender = await import("../simbiguity-render.js");
+  const physicsDemo = await import("../../demos/physics/physics.js");
+  assert.equal(simbiguity.loadCircuits, undefined);
+  assert.equal(simbiguityRender.loadCircuit3D, undefined);
+  assert.equal(physicsDemo.loadPhysics, undefined);
+});
+
+function findLegacyDemoLoaders(demosDir) {
+  const offenders = [];
+  const walkDir = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walkDir(full);
+      } else if (entry.name.endsWith(".js") && !entry.name.endsWith(".test.js")) {
+        const src = fs.readFileSync(full, "utf8");
+        if (/\bWebAssembly\.instantiate/.test(src)) {
+          offenders.push(`${path.relative(demosDir, full)}: raw WebAssembly.instantiate`);
+        }
+        const legacyLoaderImport =
+          /import\s*\{[^}]*\bload[A-Z]\w*[^}]*\}\s*from\s*["'][^"']*(?:simbiguity(?:-[\w-]+)?|-bridge)\.js["']/;
+        if (legacyLoaderImport.test(src)) {
+          offenders.push(`${path.relative(demosDir, full)}: legacy bridge loader import`);
+        }
+      }
+    }
+  };
+  walkDir(demosDir);
+  return offenders;
+}
+
+// zero_demos_use_legacy_loaders_or_raw_wasm_instantiate: every demo source file
+// under site/demos/ loads bridges via site/js/engines/*.js instead of legacy
+// unversioned loaders or raw WebAssembly.instantiate calls.
+test("zero_demos_use_legacy_loaders_or_raw_wasm_instantiate", () => {
+  const demosDir = path.resolve(ENGINES_DIR, "../../demos");
+  assert.deepEqual(findLegacyDemoLoaders(demosDir), []);
 });

@@ -1,5 +1,5 @@
 import { boot } from "../../js/boot.js";
-import { loadCircuit3D } from "../../js/simbiguity-render.js";
+import { loadRender } from "../../js/engines/render.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
 import { createSurfaceController, surfaceOptionsChanged } from "../../js/surface-controller.js";
 import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
@@ -24,62 +24,16 @@ import {
 } from "./controls.js";
 import { advanceInitialAdaptation, createFlagshipLoop } from "./loop.js";
 import { createFlagshipPhotoController } from "./photo.js";
+import {
+  advanceInitialCurtain,
+  applyInitialCameraPose,
+  uploadSceneAssets,
+  uploadSceneMeshes,
+  warmUpscalerHistory,
+} from "./scene-assets.js";
 import { cameraPoseFromHash, hashFromState, renderScaleFromHash, stateFromHash } from "./state.js";
 
 const yieldTask = () => new Promise((r) => setTimeout(r, 0));
-
-function uploadSceneMeshes(exec, view) {
-  for (const m of view.meshes()) {
-    exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, m.lightmapUvs);
-  }
-}
-
-function uploadSceneAssets(exec, view) {
-  uploadSceneMeshes(exec, view);
-  for (const t of view.textures()) {
-    exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
-  }
-}
-
-function advanceInitialCurtain(view, state) {
-  if (state.t <= 0 || (state.mode !== "room" && state.mode !== "reflections")) return;
-  let rem = state.t;
-  while (rem > 0) {
-    const dt = Math.min(rem, 0.05);
-    view.step(0, 0, dt);
-    rem -= dt;
-  }
-}
-
-function applyInitialCameraPose(view, state, pose) {
-  if (state.mode !== "room" && state.mode !== "reflections") return;
-  if (pose.fwd !== 0 || pose.str !== 0) {
-    const walkSpeed = 2.6;
-    const dist = Math.hypot(pose.fwd, pose.str);
-    const totalT = dist / walkSpeed;
-    const fwdAxis = pose.fwd / dist;
-    const strAxis = pose.str / dist;
-    let rem = totalT;
-    while (rem > 0) {
-      const dt = Math.min(rem, 0.05);
-      view.step(fwdAxis, strAxis, dt);
-      rem -= dt;
-    }
-  }
-  if (pose.yaw !== 0 || pose.pitch !== 0) {
-    view.look((pose.yaw * Math.PI) / 180, (pose.pitch * Math.PI) / 180);
-  }
-}
-
-function warmUpscalerHistory(exec, view, canvas, lockedScale, onDone) {
-  if (lockedScale === null) return;
-  // Accumulate jittered temporal-upscaler frames into native-resolution history
-  // so deep-linked `#scale=0.67` captures demonstrate full reconstructed detail.
-  for (let i = 0; i < 16; i++) {
-    exec.execute(view.frame(canvas.width, canvas.height));
-  }
-  onDone();
-}
 
 function createCanvasResizer(canvas, exec) {
   return () => {
@@ -207,6 +161,59 @@ function createDrawQueue(canvas, exec, unsupported, getView, onFrameMs, onBefore
   return { resizeCanvas, draw, scheduleDraw, drawSync };
 }
 
+function createFlagshipRebuilder({
+  doc,
+  exec,
+  Flagship,
+  getState,
+  setState,
+  getView,
+  setView,
+  surfaces,
+  photo,
+  loop,
+  syncBaked,
+  draw,
+  replaceHash,
+}) {
+  return async function rebuild(patch) {
+    photo.stop();
+    const prev = getState();
+    const presetReset =
+      patch.preset !== undefined && patch.preset !== prev.preset
+        ? { lampOnly: false, lamp: 1 }
+        : {};
+    const state = { ...prev, ...presetReset, ...patch, to: null, adapt: 0 };
+    setState(state);
+    replaceHash(hashFromState(state));
+    const presetOnly =
+      prev.mode === "room" &&
+      state.mode === "room" &&
+      prev.seed === state.seed &&
+      prev.preset !== state.preset;
+    let view = getView();
+    if (presetOnly) {
+      view.setPreset(state.preset);
+    } else {
+      surfaces.cancel();
+      view.free();
+      view = new Flagship(state);
+      view.setSurfaceDetail(surfaces.isDetailEnabled());
+      setView(view);
+    }
+    await syncBaked();
+    if (presetOnly) uploadSceneMeshes(exec, view);
+    else uploadSceneAssets(exec, view);
+    await syncDemoRtGi(exec, view, presetOnly ? "refit" : "full");
+    await yieldTask();
+    syncButtons(doc, { ...state, textures: surfaces.getOptions().textures }, exec);
+    await draw();
+    await settleDemoRtGi(exec, draw, { skip: state.baked, softwareFrames: 4, hardwareFrames: 12 });
+    if (!presetOnly) surfaces.start();
+    loop.setAdapting(presetOnly && !state.lampOnly);
+  };
+}
+
 async function main() {
   const canvas = document.getElementById("view");
   const photoCanvas = document.getElementById("photo-view");
@@ -220,7 +227,7 @@ async function main() {
     (state.preset === "noon" || state.preset === "lamplight");
   if (wantInitialBake) void fetchBakeBytes(state.preset, import.meta.url);
 
-  const mod = await loadCircuit3D(
+  const mod = await loadRender(
     new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url),
   );
   const Flagship = mod.Flagship;
@@ -294,39 +301,21 @@ async function main() {
     getCanvasSize: resizeCanvas,
   });
 
-  async function rebuild(patch) {
-    photo.stop();
-    const prev = state;
-    const presetReset =
-      patch.preset !== undefined && patch.preset !== prev.preset
-        ? { lampOnly: false, lamp: 1 }
-        : {};
-    state = { ...state, ...presetReset, ...patch, to: null, adapt: 0 };
-    replaceHash(hashFromState(state));
-    const presetOnly =
-      prev.mode === "room" &&
-      state.mode === "room" &&
-      prev.seed === state.seed &&
-      prev.preset !== state.preset;
-    if (presetOnly) {
-      view.setPreset(state.preset);
-    } else {
-      surfaces.cancel();
-      view.free();
-      view = new Flagship(state);
-      view.setSurfaceDetail(surfaces.isDetailEnabled());
-    }
-    await syncBaked();
-    if (presetOnly) uploadSceneMeshes(exec, view);
-    else uploadSceneAssets(exec, view);
-    await syncDemoRtGi(exec, view, presetOnly ? "refit" : "full");
-    await yieldTask();
-    syncButtons(document, { ...state, textures: surfaces.getOptions().textures }, exec);
-    await draw();
-    await settleDemoRtGi(exec, draw, { skip: state.baked, softwareFrames: 4, hardwareFrames: 12 });
-    if (!presetOnly) surfaces.start();
-    loop.setAdapting(presetOnly && !state.lampOnly);
-  }
+  const rebuild = createFlagshipRebuilder({
+    doc: document,
+    exec,
+    Flagship,
+    getState: () => state,
+    setState: (next) => { state = next; },
+    getView: () => view,
+    setView: (next) => { view = next; },
+    surfaces,
+    photo,
+    loop,
+    syncBaked,
+    draw,
+    replaceHash,
+  });
 
   wireFlagshipInteractions({
     doc: document,

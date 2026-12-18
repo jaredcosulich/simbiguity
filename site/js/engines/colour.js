@@ -1,6 +1,5 @@
 // colour.js — the browser API for simbiguity's colour science bridge.
 //
-//   import { loadColour } from "./engines/colour.js";
 //   const colour = await loadColour("./simbiguity_colour_wasm.wasm");
 //   const r = colour.scenes.metamerism(2200);   // two greens under a 2200 K lamp
 //
@@ -25,9 +24,10 @@ const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: E
 /**
  * Fetches, instantiates and checks the colour bridge.
  * @param {string | URL | BufferSource | WebAssembly.Module} source
+ * @param {{ simd?: boolean }} [options]
  */
-export async function loadColour(source) {
-  return colourApi(await loadBridge(source, SPEC));
+export async function loadColour(source, options) {
+  return colourApi(await loadBridge(source, SPEC, options));
 }
 
 /** The same API over exports you instantiated yourself. */

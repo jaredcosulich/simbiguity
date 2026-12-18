@@ -1,4 +1,4 @@
-import { loadCircuit3D } from "../../../js/simbiguity-render.js";
+import { loadCircuitsView } from "../../../js/engines/circuits-view.js";
 import { WebGL2Executor } from "../../../js/webgl2-executor.js";
 import { buildLayout } from "../experiments.js";
 
@@ -13,8 +13,8 @@ export class BoardView {
   }
   
   async init() {
-    const [{ Circuit3D, exports: w }, exec] = await Promise.all([
-      loadCircuit3D(new URL("../../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url)),
+    const [{ Circuit3D, bridge: { exports: w } }, exec] = await Promise.all([
+      loadCircuitsView(new URL("../../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url)),
       WebGL2Executor.create(this.gl)
     ]);
     this.w = w;

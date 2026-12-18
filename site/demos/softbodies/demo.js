@@ -1,4 +1,5 @@
 import { boot } from "../../js/boot.js";
+import { loadPhysics } from "../../js/engines/physics.js";
 import { FramePacer, WebGL2Executor, startFrameLoop } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindControls, showReadouts, syncButtons } from "./controls.js";
@@ -8,11 +9,10 @@ import { defaultPausedForPreset, stateFromHash } from "./state.js";
 async function main() {
   const canvas = document.getElementById("view");
   const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
-  const { instance } = await WebAssembly.instantiateStreaming(
-    fetch(new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url)),
-    {},
+  const { bridge } = await loadPhysics(
+    new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url),
   );
-  const SoftBodies = softBodiesApi(instance.exports);
+  const SoftBodies = softBodiesApi(bridge.exports);
   const exec = await WebGL2Executor.create(gl);
   await new Promise((r) => setTimeout(r, 0));
   const demo = new SoftBodies();

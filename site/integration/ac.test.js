@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert";
 import fs from "node:fs";
-import { loadCircuits } from "../js/simbiguity.js";
+import { loadCircuits } from "../js/engines/circuits.js";
 
 // Verifies JS oscilloscope probes read correctly.
 test("Oscilloscope probes read samples correctly for series RLC at resonance", async () => {

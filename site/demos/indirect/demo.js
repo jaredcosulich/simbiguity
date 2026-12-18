@@ -3,7 +3,7 @@ import { pickExecutor } from "../../js/engines/bridge.js";
 import { SHOTS } from "../../js/indirect-bridge.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { formatGiBackendLabel, readGiOptsFromLocation, settleDemoRtGi, syncDemoRtGi } from "../../js/wgpu-gi-demo.js";
-import { loadCircuit3D } from "../../js/simbiguity-render.js";
+import { loadRender } from "../../js/engines/render.js";
 import { FramePacer, startFrameLoop } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawOrExplain } from "../camera/unsupported.js";
@@ -35,7 +35,7 @@ function syncLampSliderUi(slider, out, lampX) {
 
 async function main() {
   const canvas = document.getElementById("view");
-  const { Indirect } = await loadCircuit3D(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
+  const { Indirect } = await loadRender(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
   let state = stateFromHash(location.hash);
   let lampX = lampXFromHash(location.hash, location.search);
   const exec = await pickExecutor(canvas, state.noFloat ? { floatTargets: false } : {});

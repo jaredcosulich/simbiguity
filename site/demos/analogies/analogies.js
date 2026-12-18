@@ -1,7 +1,7 @@
 import { boot } from "../../js/boot.js";
-import { loadCircuits } from "../../js/simbiguity.js";
-import { loadCircuit3D } from "../../js/simbiguity-render.js";
-import { loadPhysics } from "../physics/physics.js";
+import { loadCircuits } from "../../js/engines/circuits.js";
+import { loadCircuitsView } from "../../js/engines/circuits-view.js";
+import { Integrator, loadPhysics } from "../../js/engines/physics.js";
 import { createMeshUploader } from "../physics/mesh-upload.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { MAGIC, VERSION } from "../../js/command-decode.js";
@@ -10,6 +10,93 @@ import { PARAM_LIMITS, getPhysicsParams, getCircuitParams, getDerived } from "./
 import { buildLayout } from "../circuit-lab/experiments.js";
 
 const $ = id => document.getElementById(id);
+
+const MAPPING_LABELS = {
+  m: ["m", "L", "mass / inductance"],
+  c: ["c", "R", "damping / resistance"],
+  k: ["k", "1/C", "stiffness / inverse capacitance"],
+  f0: ["F₀", "V₀", "drive amplitude"],
+  omega: ["ω", "ω", "drive frequency"],
+};
+
+function buildMappingControls(currentState, onParamChange) {
+  const controlsDiv = $("controls");
+  const tbody = $("mapping-tbody");
+  const sliders = {};
+  for (const [key, limit] of Object.entries(PARAM_LIMITS)) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${MAPPING_LABELS[key][0]}</td><td>${MAPPING_LABELS[key][1]}</td><td id="val-${key}">${currentState[key]}</td>`;
+    tbody.appendChild(tr);
+
+    const label = document.createElement("label");
+    label.innerText = MAPPING_LABELS[key][2];
+    const input = document.createElement("input");
+    input.type = "range";
+    input.min = limit.min;
+    input.max = limit.max;
+    input.step = limit.step;
+    input.value = currentState[key];
+
+    input.addEventListener("input", e => {
+      const v = parseFloat(e.target.value);
+      currentState[key] = v;
+      $(`val-${key}`).innerText = v.toString();
+      onParamChange();
+    });
+    sliders[key] = input;
+    label.appendChild(input);
+    controlsDiv.appendChild(label);
+  }
+  return sliders;
+}
+
+function createAnalogiesRlcBoard(Circuit3D, circWasm, circExecutor, cp) {
+  const layout = {
+    nodeCount: 4,
+    parts: [
+      { kind: 7, a: 0, b: 1, x: 0, y: 0, waveform: 0, amplitude: cp.v0, frequency: cp.omega / (2 * Math.PI), phase: 0, offset: 0 },
+      { kind: 10, a: 1, b: 2, x: 2, y: 0, h: cp.l },
+      { kind: 8, a: 2, b: 3, x: 4, y: 0, r: cp.r },
+      { kind: 9, a: 3, b: 0, x: 6, y: 0, f: cp.c },
+    ],
+    wires: [],
+  };
+  const buf = buildLayout(layout.nodeCount, layout.parts, layout.wires);
+  const ptr = circWasm.circuits_view_mem_alloc(buf.length * 4);
+  new Uint32Array(circWasm.memory.buffer, ptr, buf.length).set(buf);
+  const handle = circWasm.circuits_view_new_from_layout(ptr, buf.length);
+  circWasm.circuits_view_mem_free(ptr, buf.length * 4);
+  if (handle === 0) {
+    const utf8 = new TextDecoder();
+    const errLen = circWasm.circuits_view_last_error_len();
+    const errPtr = circWasm.circuits_view_last_error_ptr();
+    const msg = utf8.decode(new Uint8Array(circWasm.memory.buffer, errPtr, errLen));
+    throw new Error("circuits_view_new_from_layout failed: " + msg);
+  }
+  const circuit3D = new Circuit3D({ volts: 0, closed: false });
+  circuit3D.free();
+  circuit3D.handle = handle;
+  circuit3D.setCamera(-45, 30, 15);
+  for (const m of circuit3D.meshes()) circExecutor.uploadMesh(m.id, m.vertices, m.indices);
+  return circuit3D;
+}
+
+function drawAnalogiesPlot(circuit, circWasmCore, plotExecutor, width, height) {
+  circuit.plotDraw(width, height, -1.0, 1.0);
+  const count = circWasmCore.circuits_plot_mesh_count(circuit.handle);
+  for (let i = 0; i < count; i++) {
+    const vLen = circWasmCore.circuits_plot_mesh_vertices_len(circuit.handle, i);
+    const vPtr = circWasmCore.circuits_plot_mesh_vertices_ptr(circuit.handle, i);
+    const iLen = circWasmCore.circuits_plot_mesh_indices_len(circuit.handle, i);
+    const iPtr = circWasmCore.circuits_plot_mesh_indices_ptr(circuit.handle, i);
+    plotExecutor.uploadMesh(i, new Float32Array(circWasmCore.memory.buffer, vPtr, vLen), new Uint32Array(circWasmCore.memory.buffer, iPtr, iLen));
+  }
+  const plotCmds = new Uint32Array(circWasmCore.memory.buffer, circWasmCore.circuits_plot_commands_ptr(circuit.handle), circWasmCore.circuits_plot_commands_len(circuit.handle));
+  if (!plotExecutor.current) {
+    plotExecutor.execute(new Uint32Array([MAGIC, VERSION, 3 | (1 << 8), 0]));
+  }
+  plotExecutor.execute(plotCmds);
+}
 
 async function main() {
   const physCanvas = $("view-phys");
@@ -25,53 +112,18 @@ async function main() {
   const circExecutor = await WebGL2Executor.create(circGl);
   const plotExecutor = await WebGL2Executor.create(plotGl);
 
-  const { Circuit, exports: circWasmCore } = await loadCircuits(new URL("../../pkg/simbiguity_circuits_wasm.wasm", import.meta.url));
-  const { Physics } = await loadPhysics(new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url));
+  const { Circuit, bridge: { exports: circWasmCore } } = await loadCircuits(new URL("../../pkg/simbiguity_circuits_wasm.wasm", import.meta.url));
+  const { World } = await loadPhysics(new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url));
 
-  const { Circuit3D, exports: circWasm } = await loadCircuit3D(new URL("../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url));
+  const { Circuit3D, bridge: { exports: circWasm } } = await loadCircuitsView(new URL("../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url));
 
   let currentState = parseState(window.location.hash);
 
-  // Setup UI controls
-  const controlsDiv = $("controls");
-  const tbody = $("mapping-tbody");
-
-  const sliders = {};
-  const labels = {
-    m: ["m", "L", "mass / inductance"],
-    c: ["c", "R", "damping / resistance"],
-    k: ["k", "1/C", "stiffness / inverse capacitance"],
-    f0: ["F₀", "V₀", "drive amplitude"],
-    omega: ["ω", "ω", "drive frequency"]
-  };
-
-  for (const [key, limit] of Object.entries(PARAM_LIMITS)) {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${labels[key][0]}</td><td>${labels[key][1]}</td><td id="val-${key}">${currentState[key]}</td>`;
-    tbody.appendChild(tr);
-
-    const label = document.createElement("label");
-    label.innerText = labels[key][2];
-    const input = document.createElement("input");
-    input.type = "range";
-    input.min = limit.min;
-    input.max = limit.max;
-    input.step = limit.step;
-    input.value = currentState[key];
-    
-    input.addEventListener("input", e => {
-      const v = parseFloat(e.target.value);
-      currentState[key] = v;
-      $(`val-${key}`).innerText = v.toString();
-      updateDerived();
-      syncSimulationParams();
-      window.history.replaceState(null, "", formatState(currentState));
-    });
-    sliders[key] = input;
-    
-    label.appendChild(input);
-    controlsDiv.appendChild(label);
-  }
+  buildMappingControls(currentState, () => {
+    updateDerived();
+    syncSimulationParams();
+    window.history.replaceState(null, "", formatState(currentState));
+  });
 
   function updateDerived() {
     const { w0, q } = getDerived(currentState);
@@ -95,8 +147,8 @@ async function main() {
     if (circuit3D) circuit3D.free();
 
     const p = getPhysicsParams(currentState);
-    physics = new Physics("driven_oscillator", 0, p.m, p.k, p.c, p.f0, p.omega);
-    physics.setIntegrator("verlet");
+    physics = World.drivenOscillator(p.m, p.k, p.c, p.f0, p.omega);
+    physics.setIntegrator(Integrator.VELOCITY_VERLET);
     physUploader.sync(physics);
 
     const cp = getCircuitParams(currentState);
@@ -115,38 +167,7 @@ async function main() {
     circuit.setIntegrator(1); // trapezoidal
     chargeProbe = circuit.addProbe(2, cId, 1000);
 
-    // 3D RLC board
-    const layout = {
-      nodeCount: 4,
-      parts: [
-        { kind: 7, a: 0, b: 1, x: 0, y: 0, waveform: 0, amplitude: cp.v0, frequency: cp.omega / (2 * Math.PI), phase: 0, offset: 0 },
-        { kind: 10, a: 1, b: 2, x: 2, y: 0, h: cp.l },
-        { kind: 8, a: 2, b: 3, x: 4, y: 0, r: cp.r },
-        { kind: 9, a: 3, b: 0, x: 6, y: 0, f: cp.c }
-      ],
-      wires: []
-    };
-    const buf = buildLayout(layout.nodeCount, layout.parts, layout.wires);
-    const ptr = circWasm.circuits_view_mem_alloc(buf.length * 4);
-    const mem = new Uint32Array(circWasm.memory.buffer, ptr, buf.length);
-    mem.set(buf);
-    const handle = circWasm.circuits_view_new_from_layout(ptr, buf.length);
-    circWasm.circuits_view_mem_free(ptr, buf.length * 4);
-    if (handle === 0) {
-        const utf8 = new TextDecoder();
-        const errLen = circWasm.circuits_view_last_error_len();
-        const errPtr = circWasm.circuits_view_last_error_ptr();
-        const msg = utf8.decode(new Uint8Array(circWasm.memory.buffer, errPtr, errLen));
-        throw new Error("circuits_view_new_from_layout failed: " + msg);
-    }
-    // wrap handle manually
-    circuit3D = new Circuit3D({ volts: 0, closed: false }); 
-    circuit3D.free(); // free the default hello circuit
-    circuit3D.handle = handle;
-    // Set nice camera
-    circuit3D.setCamera(-45, 30, 15);
-    
-    for (const m of circuit3D.meshes()) circExecutor.uploadMesh(m.id, m.vertices, m.indices);
+    circuit3D = createAnalogiesRlcBoard(Circuit3D, circWasm, circExecutor, cp);
   }
 
   function syncSimulationParams() {
@@ -172,7 +193,7 @@ async function main() {
       circuit.step(dt);
       circuit3D.advance(dt);
 
-      const x = physics.getPositions()[3]; 
+      const x = physics.positions()[3]; 
       
       const results = circuit.step(dt).parts;
       const vC = results[3 * 4]; 
@@ -185,27 +206,12 @@ async function main() {
 
     const physCmds = physics.encode(physCanvas.width, physCanvas.height);
     physUploader.sync(physics);
-    physExecutor.execute(physCmds, physics.getMeshCount(), physics);
+    physExecutor.execute(physCmds, physics.meshCount, physics);
 
     const cmds = circuit3D.frame(circCanvas.width, circCanvas.height);
     circExecutor.execute(cmds);
 
-    circuit.plotDraw(plotCanvas.width, plotCanvas.height, -1.0, 1.0);
-    const count = circWasmCore.circuits_plot_mesh_count(circuit.handle);
-    for (let i = 0; i < count; i++) {
-        const vLen = circWasmCore.circuits_plot_mesh_vertices_len(circuit.handle, i);
-        const vPtr = circWasmCore.circuits_plot_mesh_vertices_ptr(circuit.handle, i);
-        const iLen = circWasmCore.circuits_plot_mesh_indices_len(circuit.handle, i);
-        const iPtr = circWasmCore.circuits_plot_mesh_indices_ptr(circuit.handle, i);
-        plotExecutor.uploadMesh(i, new Float32Array(circWasmCore.memory.buffer, vPtr, vLen), new Uint32Array(circWasmCore.memory.buffer, iPtr, iLen));
-    }
-    const plotCmds = new Uint32Array(circWasmCore.memory.buffer, circWasmCore.circuits_plot_commands_ptr(circuit.handle), circWasmCore.circuits_plot_commands_len(circuit.handle));
-    
-    // The plot executor needs program 0 active before setting uniforms.
-    if (!plotExecutor.current) {
-        plotExecutor.execute(new Uint32Array([MAGIC, VERSION, 3 | (1 << 8), 0]));
-    }
-    plotExecutor.execute(plotCmds);
+    drawAnalogiesPlot(circuit, circWasmCore, plotExecutor, plotCanvas.width, plotCanvas.height);
 
     requestAnimationFrame(frame);
   }

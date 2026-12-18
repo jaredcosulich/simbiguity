@@ -19,8 +19,8 @@ export function isSoftwareAdapterInfo(info) {
 /** Browser-side helper rendering frame 0 (full march) and frame 1 (temporal checkerboard) of the weather sky scene. */
 async function renderCloudsOnBackendInPage(cfg) {
   const { origin, backend, width, height, benchWidth, benchHeight } = cfg;
-  const { loadCircuit3D } = await import(`${origin}/js/simbiguity-render.js`);
-  const mod = await loadCircuit3D(`${origin}/pkg/simbiguity_render_wasm.wasm`);
+  const { loadRender } = await import(`${origin}/js/engines/render.js`);
+  const mod = await loadRender(`${origin}/pkg/simbiguity_render_wasm.wasm`);
 
   const toBase64 = (bytes) => {
     let s = "";

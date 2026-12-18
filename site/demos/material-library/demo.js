@@ -1,6 +1,6 @@
 import { boot } from "../../js/boot.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { loadCircuit3D } from "../../js/simbiguity-render.js";
+import { loadRender } from "../../js/engines/render.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { populateSelect, syncPanel } from "./panel.js";
@@ -12,7 +12,7 @@ import {
 async function main() {
   const canvas = document.getElementById("view");
   const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
-  const { Gallery } = await loadCircuit3D(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
+  const { Gallery } = await loadRender(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
   const exec = await WebGL2Executor.create(gl);
   await new Promise((resolve) => requestAnimationFrame(resolve));
 

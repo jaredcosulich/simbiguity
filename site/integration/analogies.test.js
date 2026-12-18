@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import * as assert from "node:assert";
-import { loadPhysics } from "../demos/physics/physics.js";
-import { loadCircuits } from "../js/simbiguity.js";
+import { Integrator, loadPhysics } from "../js/engines/physics.js";
+import { loadCircuits } from "../js/engines/circuits.js";
 import { getPhysicsParams, getCircuitParams } from "../demos/analogies/mapping.js";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
@@ -12,7 +12,7 @@ const __dirname = url.fileURLToPath(new URL(".", import.meta.url));
 const physWasm = await fs.readFile(path.join(__dirname, "../pkg/simbiguity_physics_wasm.wasm"));
 const circWasm = await fs.readFile(path.join(__dirname, "../pkg/simbiguity_circuits_wasm.wasm"));
 
-const { Physics } = await loadPhysics(physWasm);
+const { World } = await loadPhysics(physWasm);
 const { Circuit } = await loadCircuits(circWasm);
 
 function simulateSteadyState(omega, dt = 1e-4, settleTime = 150, measureTime = 2) {
@@ -20,8 +20,8 @@ function simulateSteadyState(omega, dt = 1e-4, settleTime = 150, measureTime = 2
     const pp = getPhysicsParams(state);
     const cp = getCircuitParams(state);
 
-    const physics = new Physics("driven_oscillator", 0, pp.m, pp.k, pp.c, pp.f0, pp.omega);
-    physics.setIntegrator("verlet");
+    const physics = World.drivenOscillator(pp.m, pp.k, pp.c, pp.f0, pp.omega);
+    physics.setIntegrator(Integrator.VELOCITY_VERLET);
 
     const circuit = new Circuit();
     const n0 = circuit.node(), n1 = circuit.node(), n2 = circuit.node(), n3 = circuit.node();
@@ -45,7 +45,7 @@ function simulateSteadyState(omega, dt = 1e-4, settleTime = 150, measureTime = 2
         physics.step(dt);
         const results = circuit.step(dt);
 
-        const x = physics.getPositions()[3];
+        const x = physics.positions()[3];
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
 

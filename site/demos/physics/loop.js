@@ -1,5 +1,14 @@
 import { createMeshUploader } from './mesh-upload.js';
 
+/** Formats log10 angular separation between the two double pendulums' lower bobs. */
+export function computeDoublePendulumLogDiff(pos) {
+    const angle1 = Math.atan2(pos[7] - pos[4], pos[6] - pos[3]);
+    const angle2 = Math.atan2(pos[16] - pos[13], pos[15] - pos[12]);
+    let diff = Math.abs(angle1 - angle2);
+    if (diff === 0) diff = 1e-16;
+    return Math.log10(diff).toFixed(2);
+}
+
 export function startPhysicsLoop(
     getPhysics,
     executor,
@@ -27,8 +36,14 @@ export function startPhysicsLoop(
         if (physics) {
             physics.step(1/60);
 
-            readouts.update(physics.getTime(), physics.getStepTimeMs(), physics.getMomentum());
-            readouts.updateEnergy(physics.getEnergy());
+            readouts.update(physics.time, physics.stepTimeMs, physics.momentum);
+            const e = physics.energy();
+            readouts.updateEnergy({
+                kinetic: e.kinetic,
+                potential_gravity: e.gravity,
+                potential_spring: e.spring,
+                total: e.total,
+            });
 
             // Encoding builds the frame's scene, which may add meshes (a
             // cloth's first frame), so upload new ones after it.
@@ -38,13 +53,7 @@ export function startPhysicsLoop(
 
             const state = getState();
             if (state.preset === 'double_pendulum') {
-                const pos = physics.getPositions();
-                const angle1 = Math.atan2(pos[7] - pos[4], pos[6] - pos[3]);
-                const angle2 = Math.atan2(pos[16] - pos[13], pos[15] - pos[12]);
-                let diff = Math.abs(angle1 - angle2);
-                if (diff === 0) diff = 1e-16;
-                const logDiff = Math.log10(diff).toFixed(2);
-                readouts.updateChaosAngle(logDiff);
+                readouts.updateChaosAngle(computeDoublePendulumLogDiff(physics.positions()));
             } else {
                 readouts.updateChaosAngle(null);
             }

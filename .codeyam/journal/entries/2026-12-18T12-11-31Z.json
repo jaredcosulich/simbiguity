@@ -1,0 +1,496 @@
+{
+  "timestamp": "2026-12-18T12:11:31Z",
+  "title": "Finish Engine modules: complete all 52 versioned JS engine bridges, migrate demos, and retire ad-hoc loaders",
+  "feature": "Finish \"Engine modules\" from Browser API ready for outside programs: stable names, versions, JS mod…",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn open item from the plan `browser-api-ready-for-outside-programs-stable-names-versions-js-modules-and-releases` (\"Browser API ready for outside programs: stable names, versions, JS modules and releases\"): \"3. Engine modules\". That plan's build left it undone or only partly done, and this plan finishes it.\n\n## What the source plan asked for\n\n**New file**: `site/js/engines/physics.js`\n\nOne module per bridge (circuits, physics, render, plus each future engine's bridge), each with a node test. Move the demos onto these modules and retire the ad-hoc helpers in `site/js/simbiguity.js` that they replace.\n\n## Why it was left open\n\nThe reviewer found this only partly done: site/js/engines/physics.js:80\n\n## Implementation\n\n### 1. Finish \"Engine modules\"\n\nConfirm what is already in place at the evidence location above, then finish what the quoted section asks for.",
+  "description": "Completed the browser engine-module layer across all 52 WASM bridges under site/js/engines/*.js, migrated all 37 remaining demos, shader-parity/GI verification scripts, and 6 integration tests onto versioned engine modules, retired ad-hoc unversioned loaders (loadCircuits in site/js/simbiguity.js, loadCircuit3D in site/js/simbiguity-render.js, loadPhysics in site/demos/physics/physics.js), fixed uniform bridge bugs in ciphers.js/sky.js/rhythms.js, decomposed over-budget functions in physics.js, flagship-room/demo.js, and analogies/analogies.js, and added dynamic 52-engine plus per-engine unit tests.\n\nScope verdict: delivered plan-1-63b6-finish-engine-modules (1. Finish \"Engine modules\", marked decided by agent via independent plan review — not user-confirmed because review check-ins were waived); none deferred.\n\nDisclosure: legacy loadAudio, loadWaves, loadFluids, loadHouse, loadWalk, loadThermal, loadChemistry, and loadColour helpers remain exported in site/js/*-bridge.js and site/js/simbiguity-*.js because existing bridge unit tests call them directly (zero demos import them), and site/js/texture-worker.js remains a classic non-module Web Worker.\n\nIndependent review: plan review (claude, builder was gemini): 1 delivered, 0 partly, 0 missing — 12s, 101676 tokens\n  - `plan-1-63b6-finish-engine-modules`: delivered (site/js/engines/engines.test.js:248) — The demos now load their bridges through site/js/engines/*.js, which check the bridge version. The physics module now has real World factories and a PhysicsWorld class (site/js/engines/physics.js), with its own node test (site/js/engines/physics.test.js). The old loaders loadCircuits (site/js/simbiguity.js), loadCircuit3D (site/js/simbiguity-render.js) and loadPhysics (site/demos/physics/physics.js) are removed. Tests in engines.test.js check that those loaders are gone, that no demo imports a legacy loader or calls WebAssembly.instantiate directly, and that every engine module exports the same standard set of names.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-engine-modules-from-browser-api-ready-for-outside-programs-stable-names-versions-js-mod.md\t.codeyam/plans/completed/finish-engine-modules-from-browser-api-ready-for-outside-programs-stable-names-versions-js-mod.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/clouds-bench.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/wgsl-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/acoustics/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/air/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/analogies/analogies.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/breakage/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/chemistry/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d-parallel/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-lab/components/board-view.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-lab/lab.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/game.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/colour/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flames/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/granular/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hands/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hello-circuit/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/imported-model/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/indirect/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/landscape/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/material-library/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/mechanisms/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/night/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/obscura/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/physics/loop.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/physics/mesh-upload.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/physics/mesh-upload.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/physics/physics.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/physics/ui-controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rc-charging/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sandbox/components/board-area.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sandbox/sandbox-api.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/shadows/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/softbodies/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sun/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/thermal/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/walk/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/waves/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/ac.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/analogies.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/circuit-lab-experiments.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/circuit-puzzles-game-state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/nonlinear.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/physics.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/audio.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/chemistry.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/ciphers.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/ciphers.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/circuits-view.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/circuits.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/colour.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/engines.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/fluids.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/house.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/physics.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/rhythms.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/rhythms.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/sky.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/sky.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/thermal.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/walk.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/waves.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-gi-verify-page.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/scene-assets.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/flagship-room/scene-assets.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/physics/physics.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/life.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/lightning.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/moisture.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/perception.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/physics.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/render.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/wind.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 18,
+    "dependencyGraph": 60
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "SandboxBoardArea - Default",
+      "screenshotPath": "sandboxboardarea-default--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Library Door Open",
+      "screenshotPath": "acoustics-in-the-library-door-open--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Library Door Shut",
+      "screenshotPath": "acoustics-in-the-library-door-shut--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Stone Hall",
+      "screenshotPath": "acoustics-in-the-stone-hall--desktop.png"
+    },
+    {
+      "name": "Acoustics - Library with a Wooden Floor",
+      "screenshotPath": "acoustics-library-with-a-wooden-floor--desktop.png"
+    },
+    {
+      "name": "Analogies - Heavily Damped",
+      "screenshotPath": "analogies-heavily-damped--desktop.png"
+    },
+    {
+      "name": "Analogies - Off Resonance",
+      "screenshotPath": "analogies-off-resonance--desktop.png"
+    },
+    {
+      "name": "Analogies - Resonance",
+      "screenshotPath": "analogies-resonance--desktop.png"
+    },
+    {
+      "name": "Aurora - Dipole Magnetic Bottle",
+      "screenshotPath": "aurora-dipole-magnetic-bottle--desktop.png"
+    },
+    {
+      "name": "Aurora - High-Altitude Red SAR Arc",
+      "screenshotPath": "aurora-high-altitude-red-sar-arc--desktop.png"
+    },
+    {
+      "name": "Aurora - Quiet Green Arc over Arctic Fjord",
+      "screenshotPath": "aurora-quiet-green-arc-over-arctic-fjord--desktop.png"
+    },
+    {
+      "name": "Aurora - Substorm Corona and Folding Curtains",
+      "screenshotPath": "aurora-substorm-corona-and-folding-curtains--desktop.png"
+    },
+    {
+      "name": "Avalanche - Dry-Snow Slab and Powder Cloud",
+      "screenshotPath": "avalanche-dry-snow-slab-and-powder-cloud--desktop.png"
+    },
+    {
+      "name": "Avalanche - Rocky Landslide Runout",
+      "screenshotPath": "avalanche-rocky-landslide-runout--desktop.png"
+    },
+    {
+      "name": "Avalanche - Village Deflection Berm",
+      "screenshotPath": "avalanche-village-deflection-berm--desktop.png"
+    },
+    {
+      "name": "Avalanche - Wet-Snow Gully Flow",
+      "screenshotPath": "avalanche-wet-snow-gully-flow--desktop.png"
+    },
+    {
+      "name": "Ball pit settled",
+      "screenshotPath": "ball-pit-settled--desktop.png"
+    },
+    {
+      "name": "Box Drop - Refuses a wasm from another release",
+      "screenshotPath": "box-drop-refuses-a-wasm-from-another-release--desktop.png"
+    },
+    {
+      "name": "Box Drop - Running from release files",
+      "screenshotPath": "box-drop-running-from-release-files--desktop.png"
+    },
+    {
+      "name": "Breakage - Drop Bench Glass Porcelain and Brass",
+      "screenshotPath": "breakage-drop-bench-glass-porcelain-and-brass--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Shatters on Stone",
+      "screenshotPath": "breakage-glass-shatters-on-stone--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Survives on Wool Carpet",
+      "screenshotPath": "breakage-glass-survives-on-wool-carpet--desktop.png"
+    },
+    {
+      "name": "Breakage - Porcelain Chip Split Shatter",
+      "screenshotPath": "breakage-porcelain-chip-split-shatter--desktop.png"
+    },
+    {
+      "name": "Breakage - Steel Ball Through Window Pane",
+      "screenshotPath": "breakage-steel-ball-through-window-pane--desktop.png"
+    }
+  ],
+  "scenarioScreenshotsOmitted": 414,
+  "testResults": {
+    "total": 2884,
+    "passed": 2828,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 49,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5613,
+        "passed": 5599
+      },
+      {
+        "name": "realtime-budget",
+        "total": 7,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

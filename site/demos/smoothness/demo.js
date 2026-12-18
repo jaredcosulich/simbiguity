@@ -1,5 +1,6 @@
 import { boot } from "../../js/boot.js";
 import { isSoftwareExecutor, pickExecutor } from "../../js/engines/bridge.js";
+import { loadPhysics } from "../../js/engines/physics.js";
 import { FramePacer, startFrameLoop } from "../../js/webgl2-executor.js";
 import { bindControls, bindScaleControl, syncControls, syncScaleControl } from "./controls.js";
 import {
@@ -59,10 +60,10 @@ function advanceInitialFrames(view, exec, canvas, pacer, initialTimeSec, paused)
 
 async function main() {
   const canvas = document.getElementById("view");
-  const { instance } = await WebAssembly.instantiateStreaming(
-    fetch(new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url)), {},
+  const { bridge } = await loadPhysics(
+    new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url),
   );
-  const Smooth = smoothApi(instance.exports);
+  const Smooth = smoothApi(bridge.exports);
   const exec = await pickExecutor(canvas, {});
   const view = new Smooth();
   for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);

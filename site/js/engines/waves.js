@@ -6,11 +6,11 @@
 // ../simbiguity-waves.js; this module loads and checks the bridge
 // (crates/simbiguity-waves-wasm) and hands it out.
 
-import { Waves } from "../simbiguity-waves.js";
+import { play, Waves, WavesError } from "../simbiguity-waves.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
 import { EXPORTS } from "./waves.exports.js";
 
-export { EXPORTS };
+export { EXPORTS, play, WavesError };
 
 /** The export prefix of this bridge. */
 export const ENGINE = "waves";

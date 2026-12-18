@@ -186,7 +186,7 @@ async function renderDemosOnBackendInPage(cfg) {
   const origin = cfg.origin;
   const loadDemoView = async (slug) => {
     if (slug === "walk") {
-      const { loadWalk } = await import(`${origin}/js/walk-bridge.js`);
+      const { loadWalk } = await import(`${origin}/js/engines/walk.js`);
       const { Walk } = await loadWalk(`${origin}/pkg/simbiguity_walk_wasm.wasm`);
       return new Walk();
     }
@@ -196,14 +196,14 @@ async function renderDemosOnBackendInPage(cfg) {
       return new House();
     }
     if (slug === "circuit-3d") {
-      const { loadCircuit3D } = await import(`${origin}/js/simbiguity-render.js`);
-      const { Circuit3D } = await loadCircuit3D(`${origin}/pkg/simbiguity_circuits_view_wasm.wasm`);
+      const { loadCircuitsView } = await import(`${origin}/js/engines/circuits-view.js`);
+      const { Circuit3D } = await loadCircuitsView(`${origin}/pkg/simbiguity_circuits_view_wasm.wasm`);
       const v = new Circuit3D({ volts: 9, closed: true });
       v.seek(0.25);
       return v;
     }
-    const { loadCircuit3D } = await import(`${origin}/js/simbiguity-render.js`);
-    const mod = await loadCircuit3D(`${origin}/pkg/simbiguity_render_wasm.wasm`);
+    const { loadRender } = await import(`${origin}/js/engines/render.js`);
+    const mod = await loadRender(`${origin}/pkg/simbiguity_render_wasm.wasm`);
     if (slug === "flagship-room") return new mod.Flagship({ preset: "noon", mode: "room", seed: 101 });
     if (slug === "flagship-room-lamplight") return new mod.Flagship({ preset: "lamplight", mode: "room", seed: 101 });
     if (slug === "materials") return new mod.Materials({ mode: "grid" });

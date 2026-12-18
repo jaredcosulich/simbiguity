@@ -1,7 +1,7 @@
 import { boot } from "../../js/boot.js";
 import { AIR_ROOMS } from "../../js/air-bridge.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { loadCircuit3D } from "../../js/simbiguity-render.js";
+import { loadRender } from "../../js/engines/render.js";
 import { FramePacer, WebGL2Executor, startFrameLoop } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawOrExplain } from "../camera/unsupported.js";
@@ -12,7 +12,7 @@ import { hashFromState, stateFromHash } from "./state.js";
 async function main() {
   const canvas = document.getElementById("view");
   const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
-  const { Air } = await loadCircuit3D(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
+  const { Air } = await loadRender(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
   let state = stateFromHash(location.hash);
   const exec = await WebGL2Executor.create(gl, state.noFloat ? { floatTargets: false } : {});
   let view = null;

@@ -17,11 +17,13 @@ const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: E
 /**
  * Fetches, instantiates and checks the rhythms WASM bridge.
  * @param {string | URL | BufferSource | WebAssembly.Module} [source]
+ * @param {{ simd?: boolean }} [options]
  */
 export async function loadRhythms(
   source = new URL("../../pkg/simbiguity_rhythms_wasm.wasm", import.meta.url),
+  options,
 ) {
-  return rhythmsApi(await loadBridge(source, SPEC));
+  return rhythmsApi(await loadBridge(source, SPEC, options));
 }
 
 /** Wraps already-instantiated exports after ABI checks. */
@@ -126,6 +128,7 @@ function rhythmsApi(bridge) {
   };
 
   return {
+    bridge,
     abiVersion: bridge.abiVersion,
 
     evalKuramoto({

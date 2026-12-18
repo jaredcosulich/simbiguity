@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert";
 import fs from "node:fs";
-import { loadCircuits } from "../js/simbiguity.js";
+import { loadCircuits } from "../js/engines/circuits.js";
 
 // Solves a 5 V battery, 160 ohm resistor and red LED circuit through the WASM bridge.
 test("LED with 160 ohm resistor", async () => {

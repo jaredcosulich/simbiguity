@@ -1,16 +1,13 @@
-// simbiguity.js — the whole JavaScript side of the simbiguity WASM bridge.
+// simbiguity.js — the `Circuit` wrapper reused by `./engines/circuits.js`.
 //
-// No bundler, no npm, no generated glue. Copy this file next to the .wasm
-// and import it:
+// Outside callers and demos load the bridge through `./engines/circuits.js`:
 //
-//   import { loadCircuits } from "./simbiguity.js";
+//   import { loadCircuits } from "./engines/circuits.js";
 //   const { Circuit } = await loadCircuits("./pkg/simbiguity_circuits_wasm.wasm");
 //   const c = new Circuit();
 //
 // The Rust side (crates/simbiguity-circuits-wasm) exports plain functions
-// over numbers. This file turns them into a small class.
-
-import { instantiate } from "./engines/bridge.js";
+// over numbers. This file turns already-checked exports into a small class.
 
 /** Numbers per component in the results buffer: across, current, power, brightness. */
 const RESULT_STRIDE = 4;
@@ -37,17 +34,6 @@ export class SimbiguityError extends Error {
     this.name = "SimbiguityError";
     this.code = code;
   }
-}
-
-/**
- * Fetches and instantiates the circuits bridge.
- * @param {string | URL} url where simbiguity_circuits_wasm.wasm is served
- * @returns {Promise<{ Circuit: typeof Circuit, exports: WebAssembly.Exports }>}
- */
-export async function loadCircuits(source, options) {
-  const instance = await instantiate(source, options);
-  const w = instance.exports;
-  return { Circuit: circuitClass(w), exports: w };
 }
 
 /**

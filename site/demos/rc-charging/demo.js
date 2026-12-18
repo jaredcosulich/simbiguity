@@ -1,5 +1,5 @@
 import { boot } from "../../js/boot.js";
-import { loadCircuits } from "../../js/simbiguity.js";
+import { loadCircuits } from "../../js/engines/circuits.js";
 import { renderLabels } from "../../js/plot-labels.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { stateFromHash } from "./state.js";
@@ -7,7 +7,7 @@ import { presetStepSeconds, presetPlotRange } from "./torch.js";
 import { buildTorches, updateTorches, showPresetReadouts } from "./torch-preset.js";
 
 async function main() {
-    const { Circuit, exports: w } = await loadCircuits(new URL("../../pkg/simbiguity_circuits_wasm.wasm", import.meta.url));
+    const { Circuit, bridge: { exports: w } } = await loadCircuits(new URL("../../pkg/simbiguity_circuits_wasm.wasm", import.meta.url));
     
     // We need WebGL2 Executor for meshes
     const plotContainer = document.getElementById("plot-container");

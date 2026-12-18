@@ -39609,6 +39609,23 @@
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs:45",
       "reviewReason": "New integration tests test the #[no_mangle] exports for success and for error status: circuits-wasm (bridge_coverage.rs:45,214), physics-wasm (bridge_coverage.rs:43,232,367) and render-wasm (bridge_core_and_rooms.rs:31, bridge_flagship_and_materials.rs:12, bridge_outdoor_and_models.rs:17). These check computed values, ERR_HANDLE/ERR_INDEX returns, null pointers and last_error messages. The plan names puzzle.rs and sandbox.rs under render-wasm, but those bridges live in circuits-view-wasm; that is where they are tested (circuits-view-wasm/tests/bridge_coverage.rs:218,341), with new null-pointer and no-session error statuses added in puzzle.rs:50 and sandbox.rs:175."
+    },
+    {
+      "id": "plan-1-63b6-finish-engine-modules",
+      "text": "1. Finish \"Engine modules\"",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T12:10:43.076126834+00:00",
+      "resolvedInFeature": "Finish \"Engine modules\" from Browser API ready for outside programs: stable names, versions, JS mod…",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/engines/engines.test.js:248)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "finish-engine-modules-from-browser-api-ready-for-outside-programs-stable-names-versions-js-mod"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/engines/engines.test.js:248",
+      "reviewReason": "The demos now load their bridges through site/js/engines/*.js, which check the bridge version. The physics module now has real World factories and a PhysicsWorld class (site/js/engines/physics.js), with its own node test (site/js/engines/physics.test.js). The old loaders loadCircuits (site/js/simbiguity.js), loadCircuit3D (site/js/simbiguity-render.js) and loadPhysics (site/demos/physics/physics.js) are removed. Tests in engines.test.js check that those loaders are gone, that no demo imports a legacy loader or calls WebAssembly.instantiate directly, and that every engine module exports the same standard set of names."
     }
   ]
 }

@@ -216,14 +216,14 @@
       "id": "editor-older-than-committed-managed-gitignore-block",
       "title": "Editor older than committed managed gitignore block",
       "mode": "backend",
-      "body": "## Root cause\nFleet worker VMs run an installed `codeyam-editor` binary (0.1.27 build 79c7679df20c) that lags behind newer managed `.gitignore` rules and `.codeyam/capture.js` / `.codeyam/scenario-capture-clock.js` provenance stamps (0.1.28 build 9b73558768b2) already committed on the shared branch, so every `stage-feature`, `commit-state`, and `pre-commit-sync` emits repeated non-fatal warnings.\n\n## Evidence\nFindings fnd-d3670305f324 and fnd-080eaa92792b (corroborating existing theme `editor-older-than-committed-managed-gitignore-block` across `.gitignore`, `.codeyam/capture.js`, and `.codeyam/scenario-capture-clock.js`).\n\n## Smallest fix\nKeep `.gitignore`, `.codeyam/capture.js`, and `.codeyam/scenario-capture-clock.js` synchronized with a single fleet-wide `codeyam-editor` build or silence repeated provenance warnings once recorded per session.\n\n## Cost of leaving it\nEvery session on the fleet emits repeated noisy warnings across `stage-feature`, `commit-state`, and `pre-commit-sync`, crowding command output and repeatedly surfacing the same theme.",
-      "reason": "Two more sessions (Wind-blown sand and snow dunes; Growth rings from annual weather and matching wood grain) saw non-fatal warnings from older installed codeyam-editor against newer committed .gitignore managed rules and capture script provenance stamps.",
+      "body": "## Root cause\nFleet worker VMs run an installed `codeyam-editor` binary that lags behind newer managed `.gitignore` rules (such as `.codeyam/state/node-junit.xml`) and `.codeyam/` capture-script provenance stamps already committed on the shared branch, so `stage-feature`, `commit-state`, and `pre-commit-sync` emit repeated non-fatal warnings.\n\n## Evidence\nFindings `fnd-e1455527a6f8`, `fnd-a11077c8c122`, and `fnd-f48563fdee63` (corroborating existing theme `editor-older-than-committed-managed-gitignore-block` on `.gitignore` rule `.codeyam/state/node-junit.xml`).\n\n## Smallest fix\nKeep `.gitignore`, `.codeyam/capture.js`, and `.codeyam/scenario-capture-clock.js` synchronized with a single fleet-wide `codeyam-editor` build or silence repeated provenance warnings once recorded per session.\n\n## Cost of leaving it\nEvery session on the fleet emits repeated noisy warnings across `stage-feature`, `commit-state`, and `pre-commit-sync`, crowding command output and repeatedly surfacing the same theme.",
+      "reason": "Three more sessions (Complete behavioural tests for all WASM bridges; Versioned JavaScript engine modules; Smooth fixed-step transform interpolation) saw stage-feature warn that the running codeyam-editor binary does not recognize committed managed gitignore rule .codeyam/state/node-junit.xml.",
       "outcome": "You stop seeing warnings about the editor build being older than the committed .gitignore.",
       "source": "codeyam-improvement",
       "status": "pending",
       "proposedAt": "2026-11-28T12:32:23.594718306+00:00",
       "kind": "tech-debt",
-      "sightings": 11,
+      "sightings": 12,
       "evidenceIds": [
         "fnd-33cecc4607ed",
         "fnd-a6b67b29cd3b",
@@ -257,13 +257,16 @@
         "fnd-0deca33cadc7",
         "fnd-852fd7b0dedb",
         "fnd-d3670305f324",
-        "fnd-080eaa92792b"
+        "fnd-080eaa92792b",
+        "fnd-e1455527a6f8",
+        "fnd-a11077c8c122",
+        "fnd-f48563fdee63"
       ],
-      "evidenceSessions": 28,
+      "evidenceSessions": 31,
       "ideaRank": 1,
       "theme": {
         "lane": "codeyam-improvement",
-        "score": 2057,
+        "score": 2349,
         "notVerified": true
       }
     },
@@ -857,7 +860,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T17:52:41.092536895+00:00",
       "kind": "feature",
-      "sightings": 223
+      "sightings": 224
     },
     {
       "id": "follow-up-the-smoothness-entry-in-site-demos-manifest-json-has-no-thumb-png-yet",
@@ -1028,7 +1031,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T23:09:35.274880514+00:00",
       "kind": "feature",
-      "sightings": 209,
+      "sightings": 210,
       "offeredCount": 1,
       "lastOfferedAt": "2026-12-18T00:32:08.271648465+00:00"
     },
@@ -1063,7 +1066,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T23:09:35.274880514+00:00",
       "kind": "feature",
-      "sightings": 209
+      "sightings": 210
     },
     {
       "id": "finish-3-engine-modules",
@@ -1117,7 +1120,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T23:45:15.796582503+00:00",
       "kind": "feature",
-      "sightings": 207
+      "sightings": 208
     },
     {
       "id": "finish-build-time-benchmark-of-conjugate-gradient-vs-sparselu-for-the-pressure-solve",
@@ -1145,7 +1148,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T01:32:37.587156383+00:00",
       "kind": "feature",
-      "sightings": 204
+      "sightings": 205
     },
     {
       "id": "follow-up-the-ids-are-newtypes-habit-is-documented-in-architecture-md-but-not-applied-physics",
@@ -1186,7 +1189,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T02:31:59.486911370+00:00",
       "kind": "feature",
-      "sightings": 202
+      "sightings": 203
     },
     {
       "id": "finish-3-surface-extraction",
@@ -1214,7 +1217,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T02:35:09.473569473+00:00",
       "kind": "feature",
-      "sightings": 201
+      "sightings": 202
     },
     {
       "id": "follow-up-the-glsl-port-of-perceive-mesopic-and-the-acuity-blur-in-composite-frag-is-not-checked",
@@ -1255,7 +1258,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T03:33:01.245533609+00:00",
       "kind": "feature",
-      "sightings": 199
+      "sightings": 200
     },
     {
       "id": "finish-test-projected-image-cost-at-1440p-pins-0-5-from-optics-lenses-pinholes-and-mirrors",
@@ -1270,7 +1273,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T03:33:01.245533609+00:00",
       "kind": "feature",
-      "sightings": 199
+      "sightings": 200
     },
     {
       "id": "finish-scenario-a-magnifying-glass-over-small-engraved-text-focus-by-moving-it",
@@ -1311,7 +1314,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T04:05:45.210103871+00:00",
       "kind": "feature",
-      "sightings": 198
+      "sightings": 199
     },
     {
       "id": "finish-test-ccd-room-step-cost-pins-1-from-small-fast-and-thin-continuous-collision-so-keys",
@@ -1326,7 +1329,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T04:05:45.210103871+00:00",
       "kind": "feature",
-      "sightings": 198
+      "sightings": 199
     },
     {
       "id": "finish-model-card-and-demo-from-moon-and-night-sky-moonlight-phases-and-the-bright-stars-from-d",
@@ -1341,7 +1344,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T04:11:33.766513463+00:00",
       "kind": "feature",
-      "sightings": 196
+      "sightings": 197
     },
     {
       "id": "finish-4-model-card-and-demo-stars-in-the-demo",
@@ -1395,7 +1398,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T04:56:32.379165209+00:00",
       "kind": "feature",
-      "sightings": 195
+      "sightings": 196
     },
     {
       "id": "finish-test-spectral-shading-cost-at-1440p-pins-1-from-colour-science-spectra-historical-pi",
@@ -1410,7 +1413,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T04:56:32.379165209+00:00",
       "kind": "feature",
-      "sightings": 195
+      "sightings": 196
     },
     {
       "id": "finish-test-contact-sound-synthesis-cost-pins-0-2-from-contact-sounds-what-a-struck-rolling",
@@ -1425,7 +1428,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T05:03:32.423094757+00:00",
       "kind": "feature",
-      "sightings": 194
+      "sightings": 195
     },
     {
       "id": "finish-test-grab-constraint-cost-pins-0-05-from-hands-pick-up-carry-tilt-and-push-objects",
@@ -1440,7 +1443,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T05:50:26.000669034+00:00",
       "kind": "feature",
-      "sightings": 193
+      "sightings": 194
     },
     {
       "id": "finish-scenario-tilting-a-puzzle-box-and-hearing-the-ball-roll",
@@ -1533,7 +1536,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T11:57:21.954440644+00:00",
       "kind": "feature",
-      "sightings": 189
+      "sightings": 190
     },
     {
       "id": "finish-1-reference-path-tracer",
@@ -1706,7 +1709,7 @@
       "status": "pending",
       "proposedAt": "2026-12-08T16:35:42.684033450+00:00",
       "kind": "feature",
-      "sightings": 177
+      "sightings": 178
     },
     {
       "id": "finish-test-shader-matches-rust-brdf-pins-0-1-from-layered-surfaces-varnish-clearcoat-velv",
@@ -1721,7 +1724,7 @@
       "status": "pending",
       "proposedAt": "2026-12-08T17:17:22.827384473+00:00",
       "kind": "feature",
-      "sightings": 176
+      "sightings": 177
     },
     {
       "id": "enable-multigrid-default-for-liquidparams-water-by-updating-the-shallow-wave-speed-benchmark",
@@ -1778,7 +1781,7 @@
       "status": "pending",
       "proposedAt": "2026-12-09T00:35:54.951317346+00:00",
       "kind": "feature",
-      "sightings": 168
+      "sightings": 169
     },
     {
       "id": "finish-test-clouds-pass-cost-1080p-pins-3-from-volumetric-clouds-shaped-by-the-weather-with",
@@ -1793,7 +1796,7 @@
       "status": "pending",
       "proposedAt": "2026-12-09T04:01:49.181404794+00:00",
       "kind": "feature",
-      "sightings": 165
+      "sightings": 166
     },
     {
       "id": "new-workspace-crates-unowned-by-testpartitions-are-only-caught-at-push",
@@ -1833,7 +1836,7 @@
       "status": "pending",
       "proposedAt": "2026-12-09T10:51:25.797346670+00:00",
       "kind": "feature",
-      "sightings": 160
+      "sightings": 161
     },
     {
       "id": "finish-auto-exposure-and-dynamic-resolution-from-realistic-by-default-one-look-every-3d-demo-use",
@@ -1848,7 +1851,7 @@
       "status": "pending",
       "proposedAt": "2026-12-09T13:38:38.985681800+00:00",
       "kind": "feature",
-      "sightings": 157
+      "sightings": 158
     },
     {
       "id": "finish-migrate-every-3d-demo-from-realistic-by-default-one-look-every-3d-demo-uses-with-shadows",
@@ -1863,7 +1866,7 @@
       "status": "pending",
       "proposedAt": "2026-12-09T13:38:38.985681800+00:00",
       "kind": "feature",
-      "sightings": 157
+      "sightings": 158
     },
     {
       "id": "finish-3-auto-exposure-and-dynamic-resolution",
@@ -1891,7 +1894,7 @@
       "status": "pending",
       "proposedAt": "2026-12-09T15:35:30.872411367+00:00",
       "kind": "feature",
-      "sightings": 154
+      "sightings": 155
     },
     {
       "id": "enforce-ocean-256x256-step-cost-budget-in-default-test-runs",
@@ -1984,7 +1987,7 @@
       "status": "pending",
       "proposedAt": "2026-12-09T19:34:33.968735672+00:00",
       "kind": "feature",
-      "sightings": 151
+      "sightings": 152
     },
     {
       "id": "demo-attest-ignores-antigravity-read-file-inspections",
@@ -2009,7 +2012,7 @@
       "ideaRank": 4,
       "theme": {
         "lane": "codeyam-improvement",
-        "score": 522,
+        "score": 521,
         "notVerified": true
       }
     },
@@ -2052,7 +2055,7 @@
       "status": "pending",
       "proposedAt": "2026-12-09T22:58:46.760377839+00:00",
       "kind": "feature",
-      "sightings": 145
+      "sightings": 146
     },
     {
       "id": "analogies-demo-omits-material-texture-uploads-before-rendering",
@@ -2095,7 +2098,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T19:20:25.672384694+00:00",
       "kind": "feature",
-      "sightings": 143
+      "sightings": 144
     },
     {
       "id": "finish-migrate-the-remaining-demos-from-finish-the-realism-work-an-eye-that-adapts-in-every-3d-v",
@@ -2110,7 +2113,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T19:20:25.672384694+00:00",
       "kind": "feature",
-      "sightings": 143
+      "sightings": 144
     },
     {
       "id": "finish-flagship-room-accuracy-from-finish-the-realism-work-an-eye-that-adapts-in-every-3d-view",
@@ -2125,7 +2128,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T19:20:25.672384694+00:00",
       "kind": "feature",
-      "sightings": 143
+      "sightings": 144
     },
     {
       "id": "finish-reference-images-on-demand-from-finish-the-realism-work-an-eye-that-adapts-in-every-3d-vi",
@@ -2140,7 +2143,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T19:20:25.672384694+00:00",
       "kind": "feature",
-      "sightings": 143
+      "sightings": 144
     },
     {
       "id": "finish-test-lamp-on-in-the-dark-adapts-in-about-a-second-pins-2-from-finish-the-realism-work",
@@ -2155,7 +2158,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T19:20:25.672384694+00:00",
       "kind": "feature",
-      "sightings": 143
+      "sightings": 144
     },
     {
       "id": "finish-test-lamp-off-dark-adapts-slowly-pins-60-from-finish-the-realism-work-an-eye-that-ada",
@@ -2170,7 +2173,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T19:20:25.672384694+00:00",
       "kind": "feature",
-      "sightings": 143
+      "sightings": 144
     },
     {
       "id": "finish-test-every-3d-demo-uses-the-realistic-look-pins-0-from-finish-the-realism-work-an-eye-t",
@@ -2185,7 +2188,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T19:20:25.672384694+00:00",
       "kind": "feature",
-      "sightings": 143
+      "sightings": 144
     },
     {
       "id": "finish-test-flagship-reference-has-converged-pins-0-01-from-finish-the-realism-work-an-eye-t",
@@ -2200,7 +2203,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T19:20:25.672384694+00:00",
       "kind": "feature",
-      "sightings": 143
+      "sightings": 144
     },
     {
       "id": "finish-test-flagship-room-flip-vs-reference-pins-0-1-from-finish-the-realism-work-an-eye-tha",
@@ -2215,7 +2218,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T19:20:25.672384694+00:00",
       "kind": "feature",
-      "sightings": 143
+      "sightings": 144
     },
     {
       "id": "finish-test-walk-flip-vs-reference-pins-0-15-from-finish-the-realism-work-an-eye-that-adapts",
@@ -2230,7 +2233,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T19:20:25.672384694+00:00",
       "kind": "feature",
-      "sightings": 143
+      "sightings": 144
     },
     {
       "id": "finish-test-flagship-room-frame-time-pins-16-7-from-finish-the-realism-work-an-eye-that-adap",
@@ -2245,7 +2248,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T19:20:25.672384694+00:00",
       "kind": "feature",
-      "sightings": 143
+      "sightings": 144
     },
     {
       "id": "finish-furniture-from-props-for-a-1920s-painter-s-room-easel-chest-of-drawers-fireplace-candl",
@@ -2260,7 +2263,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T20:57:19.508929165+00:00",
       "kind": "feature",
-      "sightings": 141
+      "sightings": 142
     },
     {
       "id": "finish-fireplace-from-props-for-a-1920s-painter-s-room-easel-chest-of-drawers-fireplace-candl",
@@ -2275,7 +2278,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T20:57:19.508929165+00:00",
       "kind": "feature",
-      "sightings": 141
+      "sightings": 142
     },
     {
       "id": "finish-small-objects-from-props-for-a-1920s-painter-s-room-easel-chest-of-drawers-fireplace-c",
@@ -2290,7 +2293,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T20:57:19.508929165+00:00",
       "kind": "feature",
-      "sightings": 141
+      "sightings": 142
     },
     {
       "id": "finish-shutters-from-props-for-a-1920s-painter-s-room-easel-chest-of-drawers-fireplace-candle",
@@ -2305,7 +2308,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T20:57:19.508929165+00:00",
       "kind": "feature",
-      "sightings": 141
+      "sightings": 142
     },
     {
       "id": "finish-materials-showcase-and-records-from-props-for-a-1920s-painter-s-room-easel-chest-of-dra",
@@ -2320,7 +2323,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T20:57:19.508929165+00:00",
       "kind": "feature",
-      "sightings": 141
+      "sightings": 142
     },
     {
       "id": "finish-test-new-props-rest-on-the-floor-pins-0-0-000001-from-props-for-a-1920s-painter-s-room",
@@ -2335,7 +2338,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T20:57:19.508929165+00:00",
       "kind": "feature",
-      "sightings": 141
+      "sightings": 142
     },
     {
       "id": "finish-test-new-props-match-their-cited-sizes-pins-0-from-props-for-a-1920s-painter-s-room-eas",
@@ -2350,7 +2353,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T20:57:19.508929165+00:00",
       "kind": "feature",
-      "sightings": 141
+      "sightings": 142
     },
     {
       "id": "finish-test-moving-parts-turn-about-their-axes-pins-0-from-props-for-a-1920s-painter-s-room-ea",
@@ -2365,7 +2368,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T20:57:19.508929165+00:00",
       "kind": "feature",
-      "sightings": 141
+      "sightings": 142
     },
     {
       "id": "finish-test-same-seed-same-prop-pins-1-from-props-for-a-1920s-painter-s-room-easel-chest-of-d",
@@ -2380,7 +2383,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T20:57:19.508929165+00:00",
       "kind": "feature",
-      "sightings": 141
+      "sightings": 142
     },
     {
       "id": "finish-test-candle-matches-the-paraffin-fuel-pins-0-0225-5-from-props-for-a-1920s-painter-s",
@@ -2395,7 +2398,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T20:57:19.508929165+00:00",
       "kind": "feature",
-      "sightings": 141
+      "sightings": 142
     },
     {
       "id": "finish-test-desk-lamp-unchanged-pins-1-from-props-for-a-1920s-painter-s-room-easel-chest-of-d",
@@ -2410,7 +2413,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T20:57:19.508929165+00:00",
       "kind": "feature",
-      "sightings": 141
+      "sightings": 142
     },
     {
       "id": "finish-test-flagship-room-frame-time-with-new-props-pins-16-7-from-props-for-a-1920s-painter",
@@ -2425,7 +2428,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T20:57:19.508929165+00:00",
       "kind": "feature",
-      "sightings": 141
+      "sightings": 142
     },
     {
       "id": "finish-wiring-from-classical-ciphers-as-an-engine-shift-and-keyword-ciphers-letter-frequencies",
@@ -2440,7 +2443,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T21:17:20.770437606+00:00",
       "kind": "feature",
-      "sightings": 140
+      "sightings": 141
     },
     {
       "id": "finish-records-from-classical-ciphers-as-an-engine-shift-and-keyword-ciphers-letter-frequencies",
@@ -2455,7 +2458,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T21:17:20.770437606+00:00",
       "kind": "feature",
-      "sightings": 140
+      "sightings": 141
     },
     {
       "id": "finish-test-keyword-cipher-matches-the-textbook-example-pins-1-from-classical-ciphers-as-an-eng",
@@ -2470,7 +2473,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T21:17:20.770437606+00:00",
       "kind": "feature",
-      "sightings": 140
+      "sightings": 141
     },
     {
       "id": "finish-test-shift-of-three-is-caesar-pins-1-from-classical-ciphers-as-an-engine-shift-and-keyw",
@@ -2485,7 +2488,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T21:17:20.770437606+00:00",
       "kind": "feature",
-      "sightings": 140
+      "sightings": 141
     },
     {
       "id": "finish-test-decipher-undoes-encipher-pins-1-from-classical-ciphers-as-an-engine-shift-and-keyw",
@@ -2500,7 +2503,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T21:17:20.770437606+00:00",
       "kind": "feature",
-      "sightings": 140
+      "sightings": 141
     },
     {
       "id": "finish-test-english-index-of-coincidence-pins-0-0655-0-0005-from-classical-ciphers-as-an-engi",
@@ -2515,7 +2518,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T21:17:20.770437606+00:00",
       "kind": "feature",
-      "sightings": 140
+      "sightings": 141
     },
     {
       "id": "finish-test-lamp-key-is-recovered-pins-1-from-classical-ciphers-as-an-engine-shift-and-keyword",
@@ -2530,7 +2533,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T21:17:20.770437606+00:00",
       "kind": "feature",
-      "sightings": 140
+      "sightings": 141
     },
     {
       "id": "finish-test-wrong-key-letter-shows-in-column-fit-pins-3-from-classical-ciphers-as-an-engine-sh",
@@ -2545,7 +2548,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T21:17:20.770437606+00:00",
       "kind": "feature",
-      "sightings": 140
+      "sightings": 141
     },
     {
       "id": "finish-test-punctuation-passes-through-pins-1-from-classical-ciphers-as-an-engine-shift-and-ke",
@@ -2560,7 +2563,7 @@
       "status": "pending",
       "proposedAt": "2026-12-10T21:17:20.770437606+00:00",
       "kind": "feature",
-      "sightings": 140
+      "sightings": 141
     },
     {
       "id": "replace-placeholder-assertions-in-classical-ciphers-unit-tests",
@@ -2597,16 +2600,17 @@
       "outcome": "Projected test runs stop missing cross-language or non-code tests when you edit shared assets, build scripts, or WebAssembly bridges.",
       "severity": 5,
       "source": "codeyam-improvement",
-      "status": "pending",
+      "status": "retired",
       "proposedAt": "2026-12-10T23:04:35.473731586+00:00",
       "kind": "tech-debt",
       "sightings": 1,
+      "decidedAt": "2026-12-18T12:47:32.894852367+00:00",
+      "retiredReason": "displaced-by commit-state-marks-auto-merged-codeyam-delivery-history-jsonl-conflicts-as-untested-hand-merges-blocking-push",
       "evidenceIds": [
         "fnd-aaa583f1657b",
         "fnd-7582fba867fb"
       ],
       "evidenceSessions": 1,
-      "ideaRank": 8,
       "theme": {
         "lane": "codeyam-improvement",
         "score": 345,
@@ -2660,7 +2664,7 @@
       "ideaRank": 3,
       "theme": {
         "lane": "codeyam-improvement",
-        "score": 612,
+        "score": 610,
         "notVerified": true
       }
     },
@@ -2677,7 +2681,7 @@
       "status": "pending",
       "proposedAt": "2026-12-11T04:43:28.317894227+00:00",
       "kind": "feature",
-      "sightings": 123
+      "sightings": 124
     },
     {
       "id": "finish-prove-it-from-timing-tests-that-hold-on-any-machine-compare-against-a-reference-loop-time",
@@ -2692,7 +2696,7 @@
       "status": "pending",
       "proposedAt": "2026-12-11T19:06:45.566974623+00:00",
       "kind": "feature",
-      "sightings": 116
+      "sightings": 117
     },
     {
       "id": "finish-test-flaky-timing-failures-in-10-loaded-runs-pins-0-from-timing-tests-that-hold-on-any-m",
@@ -2707,7 +2711,7 @@
       "status": "pending",
       "proposedAt": "2026-12-11T19:06:45.566974623+00:00",
       "kind": "feature",
-      "sightings": 116
+      "sightings": 117
     },
     {
       "id": "glsl-shaders-have-no-runtime-parity-tests-against-their-rust-models",
@@ -2792,7 +2796,7 @@
       "ideaRank": 2,
       "theme": {
         "lane": "codeyam-improvement",
-        "score": 620,
+        "score": 618,
         "notVerified": true
       }
     },
@@ -2809,7 +2813,7 @@
       "status": "pending",
       "proposedAt": "2026-12-12T05:26:35.406335680+00:00",
       "kind": "feature",
-      "sightings": 101
+      "sightings": 102
     },
     {
       "id": "finish-test-timing-failures-in-10-runs-pins-0-from-real-time-budgets-run-every-time-a-serial-r",
@@ -2824,7 +2828,7 @@
       "status": "pending",
       "proposedAt": "2026-12-12T05:26:35.406335680+00:00",
       "kind": "feature",
-      "sightings": 101
+      "sightings": 102
     },
     {
       "id": "antigravity-stop-hook-blocks-end-of-turn-during-non-codeyam-background-tasks",
@@ -2931,7 +2935,7 @@
       "status": "pending",
       "proposedAt": "2026-12-12T19:43:54.550873710+00:00",
       "kind": "feature",
-      "sightings": 93
+      "sightings": 94
     },
     {
       "id": "finish-test-walkable-house-flip-pins-0-15-from-stop-normal-mapped-surfaces-twinkling-under-mo",
@@ -2946,7 +2950,7 @@
       "status": "pending",
       "proposedAt": "2026-12-12T19:43:54.550873710+00:00",
       "kind": "feature",
-      "sightings": 93
+      "sightings": 94
     },
     {
       "id": "finish-test-frame-time-p99-walkable-house-pins-16-7-from-stop-normal-mapped-surfaces-twinklin",
@@ -2961,7 +2965,7 @@
       "status": "pending",
       "proposedAt": "2026-12-12T19:43:54.550873710+00:00",
       "kind": "feature",
-      "sightings": 93
+      "sightings": 94
     },
     {
       "id": "follow-up-implementation-item-5-tag-a-patch-release-so-ambiguity-house-can-pin-it-is-deferred",
@@ -3014,7 +3018,7 @@
       "status": "pending",
       "proposedAt": "2026-12-13T02:56:29.937583858+00:00",
       "kind": "feature",
-      "sightings": 90
+      "sightings": 91
     },
     {
       "id": "finish-measure-every-ratio-test-on-both-architectures-from-timing-ratio-tests-that-hold-on-both-a",
@@ -3030,7 +3034,7 @@
       "status": "pending",
       "proposedAt": "2026-12-14T16:38:00.946409669+00:00",
       "kind": "feature",
-      "sightings": 88
+      "sightings": 89
     },
     {
       "id": "finish-re-point-gapped-tests-at-the-matching-reference-and-rebalance-durations-from-timing-ratio",
@@ -3046,7 +3050,7 @@
       "status": "pending",
       "proposedAt": "2026-12-14T16:38:00.946409669+00:00",
       "kind": "feature",
-      "sightings": 88
+      "sightings": 89
     },
     {
       "id": "finish-tighten-budgets-from-the-new-two-arch-baselines-from-timing-ratio-tests-that-hold-on-both",
@@ -3062,7 +3066,7 @@
       "status": "pending",
       "proposedAt": "2026-12-14T16:38:00.946409669+00:00",
       "kind": "feature",
-      "sightings": 88
+      "sightings": 89
     },
     {
       "id": "finish-test-marble-512-generation-time-pins-0-15-from-timing-ratio-tests-that-hold-on-both-ar",
@@ -3078,7 +3082,7 @@
       "status": "pending",
       "proposedAt": "2026-12-14T16:38:00.946409669+00:00",
       "kind": "feature",
-      "sightings": 88
+      "sightings": 89
     },
     {
       "id": "refactor:site/demos/wind/demo.js:0",
@@ -3142,7 +3146,7 @@
       "ideaRank": 5,
       "theme": {
         "lane": "codeyam-improvement",
-        "score": 443,
+        "score": 441,
         "notVerified": true
       }
     },
@@ -3159,7 +3163,7 @@
       "status": "pending",
       "proposedAt": "2026-12-16T01:25:12.300353822+00:00",
       "kind": "feature",
-      "sightings": 31
+      "sightings": 32
     },
     {
       "id": "commit-state-rebase-leaves-test-cache-blob-conflicts-unresolved-while-reporting-only-source-conflicts",
@@ -3178,10 +3182,10 @@
         "fnd-38ba599cc8ea"
       ],
       "evidenceSessions": 1,
-      "ideaRank": 7,
+      "ideaRank": 8,
       "theme": {
         "lane": "codeyam-improvement",
-        "score": 356,
+        "score": 354,
         "notVerified": true
       }
     },
@@ -3216,10 +3220,10 @@
         "fnd-04c2696f6617"
       ],
       "evidenceSessions": 1,
-      "ideaRank": 6,
+      "ideaRank": 7,
       "theme": {
         "lane": "codeyam-improvement",
-        "score": 385,
+        "score": 383,
         "notVerified": true
       }
     },
@@ -3251,7 +3255,7 @@
       "status": "pending",
       "proposedAt": "2026-12-17T17:21:06.573178363+00:00",
       "kind": "feature",
-      "sightings": 26
+      "sightings": 27
     },
     {
       "id": "finish-test-wind-solve-speedup-pins-1-1-from-no-memory-allocation-inside-simulation-steps-en",
@@ -3267,7 +3271,7 @@
       "status": "pending",
       "proposedAt": "2026-12-17T17:21:06.573178363+00:00",
       "kind": "feature",
-      "sightings": 26
+      "sightings": 27
     },
     {
       "id": "finish-test-ocean-step-speedup-from-opt-level-pins-1-3-from-compile-the-hot-simulation-crates",
@@ -3283,7 +3287,7 @@
       "status": "pending",
       "proposedAt": "2026-12-17T18:21:25.711329351+00:00",
       "kind": "feature",
-      "sightings": 24
+      "sightings": 25
     },
     {
       "id": "finish-test-wasm-size-growth-per-bridge-pins-15-from-compile-the-hot-simulation-crates-for-sp",
@@ -3299,7 +3303,7 @@
       "status": "pending",
       "proposedAt": "2026-12-17T18:21:25.711329351+00:00",
       "kind": "feature",
-      "sightings": 24
+      "sightings": 25
     },
     {
       "id": "replace-hardcoded-js-route-lists-in-headless-webgpu-test-runners",
@@ -3339,7 +3343,7 @@
       "status": "pending",
       "proposedAt": "2026-12-17T22:35:30.599816732+00:00",
       "kind": "feature",
-      "sightings": 18
+      "sightings": 19
     },
     {
       "id": "finish-test-ocean-256-step-cost-target-pins-2-from-a-fast-ocean-fft-on-the-cpu-simd-radix-4",
@@ -3355,7 +3359,7 @@
       "status": "pending",
       "proposedAt": "2026-12-17T22:35:30.599816732+00:00",
       "kind": "feature",
-      "sightings": 18
+      "sightings": 19
     },
     {
       "id": "score-textured-webgpu-house-flip-directly-against-reference-on-the-realism-board",
@@ -3428,7 +3432,7 @@
       "status": "pending",
       "proposedAt": "2026-12-18T05:58:04.555925082+00:00",
       "kind": "feature",
-      "sightings": 12
+      "sightings": 13
     },
     {
       "id": "finish-test-flagship-room-flip-vs-reference-webgpu-pins-0-05-from-ray-traced-bounce-light-and",
@@ -3443,7 +3447,7 @@
       "status": "pending",
       "proposedAt": "2026-12-18T05:58:04.555925082+00:00",
       "kind": "feature",
-      "sightings": 12
+      "sightings": 13
     },
     {
       "id": "finish-test-gi-frame-cost-webgpu-pins-4-from-ray-traced-bounce-light-and-reflections-on-webgp",
@@ -3458,106 +3462,34 @@
       "status": "pending",
       "proposedAt": "2026-12-18T05:58:04.555925082+00:00",
       "kind": "feature",
-      "sightings": 12
+      "sightings": 13
+    },
+    {
+      "id": "commit-state-marks-auto-merged-codeyam-delivery-history-jsonl-conflicts-as-untested-hand-merges-blocking-push",
+      "title": "commit-state marks auto-merged .codeyam/delivery-history.jsonl conflicts as untested hand-merges blocking push",
+      "mode": "backend",
+      "body": "## Root cause\nWhen `commit-state` rebases onto an advanced branch and auto-merges an insertion-only conflict in `.codeyam/delivery-history.jsonl`, it records the append-only state log as a hand-merged source conflict (`tested as hand-merges`). `push` then blocks on untested hand-merged conflicts even though `.codeyam/delivery-history.jsonl` is a CodeYam state file with zero tests in scope.\n\n## Evidence\n- `fnd-9c3a7dc0d89d` (Complete behavioural tests for all WASM bridges): `commit-state` auto-merged `.codeyam/delivery-history.jsonl` and `push` spent 26s before blocking, forcing a 30s `pre-commit-sync` with zero tests in scope.\n- `fnd-1540c64bbe21` (Smooth fixed-step transform interpolation): `commit-state` tagged auto-merged `.codeyam/delivery-history.jsonl` as `tested as hand-merges`, causing `push` to exit 2 and forcing a 31s `pre-commit-sync` (`conflictTests.unscopedPaths: [\".codeyam/delivery-history.jsonl\"]`) plus a 52s retry `push`.\n\n## Smallest fix\nExclude auto-merged insertion-only `.codeyam/` state logs (such as `.codeyam/delivery-history.jsonl`) from the hand-merged source-conflict test requirement in `codeyam-editor`'s `src/editor/commit_state.rs` and `src/editor/push.rs`.\n\n## Cost of leaving it\nEvery concurrent session that finishes right after another session pays a failed `push`, an extra `pre-commit-sync` that runs zero tests, and a full retry `push`.",
+      "reason": "Two sessions (Complete behavioural tests for all WASM bridges; Smooth fixed-step transform interpolation) had commit-state auto-merge an insertion-only conflict in .codeyam/delivery-history.jsonl and tag it as a hand-merged source conflict, causing push to exit 2 and force a redundant pre-commit-sync that found zero tests in scope.",
+      "outcome": "Uploading your work stops getting blocked for an extra re-check whenever two sessions finish back-to-back.",
+      "source": "codeyam-improvement",
+      "status": "pending",
+      "proposedAt": "2026-12-18T12:47:32.894852367+00:00",
+      "kind": "tech-debt",
+      "sightings": 1,
+      "evidenceIds": [
+        "fnd-9c3a7dc0d89d",
+        "fnd-1540c64bbe21"
+      ],
+      "evidenceSessions": 2,
+      "ideaRank": 6,
+      "theme": {
+        "lane": "codeyam-improvement",
+        "score": 399,
+        "notVerified": true
+      }
     }
   ],
   "rounds": [
-    {
-      "at": "2026-12-15T17:55:24.055766265+00:00",
-      "feature": "Native C libraries and headers for game engines",
-      "notes": "Landed native C library builds ([profile.native], scripts/build-native.sh, scripts/native-smoke.sh, scripts/package-native.sh), checked-in C99/C11 headers for all 43 bridges (repo-rules/src/bridge_headers*.rs + xtask headers), native ABI a…",
-      "proposedIds": [
-        "finish-test-part-info-is-written-and-passes-from-round-6-finish-the-sandbox-all-13-exports-t",
-        "finish-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests",
-        "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
-        "finish-measure-and-record-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behav",
-        "finish-wasm-bridges-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural",
-        "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
-        "finish-texture-commands-and-material-slots-from-textures-and-a-procedural-material-library-for-wo",
-        "finish-new-file-site-demos-materials-index-html-exists-from-textures-and-a-procedural-material",
-        "finish-test-wood-512-generation-time-pins-30-from-textures-and-a-procedural-material-library",
-        "finish-test-hdr-frame-time-1440p-pins-4-from-hdr-rendering-with-physical-camera-exposure-fil",
-        "finish-test-shadow-pass-cost-four-lights-pins-3-from-soft-shadows-for-sun-spot-and-point-lig",
-        "finish-interpolation-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pac",
-        "finish-taa-and-motion-vectors-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing",
-        "finish-budgets-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-an",
-        "finish-rename-exports-and-add-versions-from-browser-api-ready-for-outside-programs-stable-names",
-        "finish-engine-modules-from-browser-api-ready-for-outside-programs-stable-names-versions-js-mod",
-        "finish-release-and-example-from-browser-api-ready-for-outside-programs-stable-names-versions-j",
-        "finish-test-controller-step-time-room-mesh-pins-0-2-from-walkable-worlds-triangle-mesh-colli",
-        "finish-api-habits-from-rust-api-ready-for-outside-programs-docs-shared-habits-examples-and-ver",
-        "finish-surface-extraction-from-liquid-water-with-a-free-surface-pouring-filling-and-ripples",
-        "finish-test-vision-stage-cost-at-1440p-pins-0-5-from-night-vision-how-the-eye-sees-by-moonli",
-        "finish-projected-image-light-from-optics-lenses-pinholes-and-mirrors-that-form-real-images",
-        "finish-test-projected-image-cost-at-1440p-pins-0-5-from-optics-lenses-pinholes-and-mirrors",
-        "finish-substeps-and-the-stepping-loop-from-small-fast-and-thin-continuous-collision-so-keys-co",
-        "finish-test-ccd-room-step-cost-pins-1-from-small-fast-and-thin-continuous-collision-so-keys",
-        "finish-model-card-and-demo-from-moon-and-night-sky-moonlight-phases-and-the-bright-stars-from-d",
-        "finish-spectral-shading-in-the-renderer-from-colour-science-spectra-historical-pigments-paint",
-        "finish-test-spectral-shading-cost-at-1440p-pins-1-from-colour-science-spectra-historical-pi",
-        "finish-test-contact-sound-synthesis-cost-pins-0-2-from-contact-sounds-what-a-struck-rolling",
-        "finish-test-grab-constraint-cost-pins-0-05-from-hands-pick-up-carry-tilt-and-push-objects",
-        "finish-test-gi-frame-cost-pins-3-from-indirect-light-that-updates-live-irradiance-probes-am",
-        "finish-test-live-refraction-matches-reference-pins-0-5-from-glass-and-water-you-can-see-thro",
-        "finish-test-shader-matches-rust-brdf-pins-0-1-from-layered-surfaces-varnish-clearcoat-velv",
-        "finish-catalog-from-marble-wax-skin-and-milk-that-glow-from-inside-measured-subsurface-scatter",
-        "finish-test-clouds-pass-cost-1080p-pins-3-from-volumetric-clouds-shaped-by-the-weather-with",
-        "finish-test-crowded-trees-grow-taller-and-narrower-pins-1-from-trees-and-plants-that-grow-tow",
-        "finish-auto-exposure-and-dynamic-resolution-from-realistic-by-default-one-look-every-3d-demo-use",
-        "finish-migrate-every-3d-demo-from-realistic-by-default-one-look-every-3d-demo-uses-with-shadows",
-        "finish-test-ocean-256-step-cost-pins-2-from-open-sea-and-lakes-wind-driven-ocean-waves-foam",
-        "finish-test-dof-and-blur-cost-1080p-pins-2-5-from-a-camera-that-looks-like-footage-depth-of",
-        "finish-test-flagship-room-flip-vs-reference-pins-0-1-from-rooms-furnished-like-real-rooms-a",
-        "finish-auto-exposure-in-every-first-person-view-from-finish-the-realism-work-an-eye-that-adapts",
-        "finish-migrate-the-remaining-demos-from-finish-the-realism-work-an-eye-that-adapts-in-every-3d-v",
-        "finish-flagship-room-accuracy-from-finish-the-realism-work-an-eye-that-adapts-in-every-3d-view",
-        "finish-reference-images-on-demand-from-finish-the-realism-work-an-eye-that-adapts-in-every-3d-vi",
-        "finish-test-lamp-on-in-the-dark-adapts-in-about-a-second-pins-2-from-finish-the-realism-work",
-        "finish-test-lamp-off-dark-adapts-slowly-pins-60-from-finish-the-realism-work-an-eye-that-ada",
-        "finish-test-every-3d-demo-uses-the-realistic-look-pins-0-from-finish-the-realism-work-an-eye-t",
-        "finish-test-flagship-reference-has-converged-pins-0-01-from-finish-the-realism-work-an-eye-t",
-        "finish-test-flagship-room-flip-vs-reference-pins-0-1-from-finish-the-realism-work-an-eye-tha",
-        "finish-test-walk-flip-vs-reference-pins-0-15-from-finish-the-realism-work-an-eye-that-adapts",
-        "finish-test-flagship-room-frame-time-pins-16-7-from-finish-the-realism-work-an-eye-that-adap",
-        "finish-furniture-from-props-for-a-1920s-painter-s-room-easel-chest-of-drawers-fireplace-candl",
-        "finish-fireplace-from-props-for-a-1920s-painter-s-room-easel-chest-of-drawers-fireplace-candl",
-        "finish-small-objects-from-props-for-a-1920s-painter-s-room-easel-chest-of-drawers-fireplace-c",
-        "finish-shutters-from-props-for-a-1920s-painter-s-room-easel-chest-of-drawers-fireplace-candle",
-        "finish-materials-showcase-and-records-from-props-for-a-1920s-painter-s-room-easel-chest-of-dra",
-        "finish-test-new-props-rest-on-the-floor-pins-0-0-000001-from-props-for-a-1920s-painter-s-room",
-        "finish-test-new-props-match-their-cited-sizes-pins-0-from-props-for-a-1920s-painter-s-room-eas",
-        "finish-test-moving-parts-turn-about-their-axes-pins-0-from-props-for-a-1920s-painter-s-room-ea",
-        "finish-test-same-seed-same-prop-pins-1-from-props-for-a-1920s-painter-s-room-easel-chest-of-d",
-        "finish-test-candle-matches-the-paraffin-fuel-pins-0-0225-5-from-props-for-a-1920s-painter-s",
-        "finish-test-desk-lamp-unchanged-pins-1-from-props-for-a-1920s-painter-s-room-easel-chest-of-d",
-        "finish-test-flagship-room-frame-time-with-new-props-pins-16-7-from-props-for-a-1920s-painter",
-        "finish-wiring-from-classical-ciphers-as-an-engine-shift-and-keyword-ciphers-letter-frequencies",
-        "finish-records-from-classical-ciphers-as-an-engine-shift-and-keyword-ciphers-letter-frequencies",
-        "finish-test-keyword-cipher-matches-the-textbook-example-pins-1-from-classical-ciphers-as-an-eng",
-        "finish-test-shift-of-three-is-caesar-pins-1-from-classical-ciphers-as-an-engine-shift-and-keyw",
-        "finish-test-decipher-undoes-encipher-pins-1-from-classical-ciphers-as-an-engine-shift-and-keyw",
-        "finish-test-english-index-of-coincidence-pins-0-0655-0-0005-from-classical-ciphers-as-an-engi",
-        "finish-test-lamp-key-is-recovered-pins-1-from-classical-ciphers-as-an-engine-shift-and-keyword",
-        "finish-test-wrong-key-letter-shows-in-column-fit-pins-3-from-classical-ciphers-as-an-engine-sh",
-        "finish-test-punctuation-passes-through-pins-1-from-classical-ciphers-as-an-engine-shift-and-ke",
-        "finish-test-shadow-filter-cost-1080p-pins-1-5-from-smooth-shadow-edges-no-stair-steps-from-s",
-        "finish-prove-it-from-timing-tests-that-hold-on-any-machine-compare-against-a-reference-loop-time",
-        "finish-test-flaky-timing-failures-in-10-loaded-runs-pins-0-from-timing-tests-that-hold-on-any-m",
-        "finish-prove-it-from-real-time-budgets-run-every-time-a-serial-realtime-budget-step-in-ci-and-th",
-        "finish-test-timing-failures-in-10-runs-pins-0-from-real-time-budgets-run-every-time-a-serial-r",
-        "finish-release-from-stop-normal-mapped-surfaces-twinkling-under-moonlight-specular-anti-aliasing",
-        "finish-test-walkable-house-flip-pins-0-15-from-stop-normal-mapped-surfaces-twinkling-under-mo",
-        "finish-test-frame-time-p99-walkable-house-pins-16-7-from-stop-normal-mapped-surfaces-twinklin",
-        "finish-test-gpu-still-1440p-time-to-flip-002-pins-10-from-add-webgpu-compute-photo-mode-for-g",
-        "finish-measure-every-ratio-test-on-both-architectures-from-timing-ratio-tests-that-hold-on-both-a",
-        "finish-re-point-gapped-tests-at-the-matching-reference-and-rebalance-durations-from-timing-ratio",
-        "finish-tighten-budgets-from-the-new-two-arch-baselines-from-timing-ratio-tests-that-hold-on-both",
-        "finish-test-marble-512-generation-time-pins-0-15-from-timing-ratio-tests-that-hold-on-both-ar",
-        "refactor:site/js/plants-bridge.js:0",
-        "refactor:site/demos/tides/orbit-bulge-view.js:0",
-        "refactor:site/demos/wind/demo.js:0"
-      ]
-    },
     {
       "at": "2026-12-15T18:21:09.355589755+00:00",
       "feature": "Headless quickstarts for all 38 engine crates",
@@ -8017,6 +7949,95 @@
         "finish-test-flagship-room-flip-vs-reference-webgpu-pins-0-05-from-ray-traced-bounce-light-and",
         "finish-test-gi-frame-cost-webgpu-pins-4-from-ray-traced-bounce-light-and-reflections-on-webgp"
       ]
+    },
+    {
+      "at": "2026-12-18T12:47:32.894852367+00:00",
+      "feature": "Jitter-free motion vectors for temporal anti-aliasing",
+      "notes": "Finished TAA and motion vectors by cancelling Halton sub-pixel jitter in the moving-node velocity pass across WebGL2 and WebGPU, extracted velocity encoding into crates/simbiguity-render/src/frame/velocity.rs (shrinking frame.rs 1892->1854…",
+      "proposedIds": [
+        "finish-budgets-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-an",
+        "finish-rename-exports-and-add-versions-from-browser-api-ready-for-outside-programs-stable-names",
+        "finish-release-and-example-from-browser-api-ready-for-outside-programs-stable-names-versions-j",
+        "finish-test-controller-step-time-room-mesh-pins-0-2-from-walkable-worlds-triangle-mesh-colli",
+        "finish-api-habits-from-rust-api-ready-for-outside-programs-docs-shared-habits-examples-and-ver",
+        "finish-surface-extraction-from-liquid-water-with-a-free-surface-pouring-filling-and-ripples",
+        "finish-test-vision-stage-cost-at-1440p-pins-0-5-from-night-vision-how-the-eye-sees-by-moonli",
+        "finish-projected-image-light-from-optics-lenses-pinholes-and-mirrors-that-form-real-images",
+        "finish-test-projected-image-cost-at-1440p-pins-0-5-from-optics-lenses-pinholes-and-mirrors",
+        "finish-substeps-and-the-stepping-loop-from-small-fast-and-thin-continuous-collision-so-keys-co",
+        "finish-test-ccd-room-step-cost-pins-1-from-small-fast-and-thin-continuous-collision-so-keys",
+        "finish-model-card-and-demo-from-moon-and-night-sky-moonlight-phases-and-the-bright-stars-from-d",
+        "finish-spectral-shading-in-the-renderer-from-colour-science-spectra-historical-pigments-paint",
+        "finish-test-spectral-shading-cost-at-1440p-pins-1-from-colour-science-spectra-historical-pi",
+        "finish-test-contact-sound-synthesis-cost-pins-0-2-from-contact-sounds-what-a-struck-rolling",
+        "finish-test-grab-constraint-cost-pins-0-05-from-hands-pick-up-carry-tilt-and-push-objects",
+        "finish-test-gi-frame-cost-pins-3-from-indirect-light-that-updates-live-irradiance-probes-am",
+        "finish-test-live-refraction-matches-reference-pins-0-5-from-glass-and-water-you-can-see-thro",
+        "finish-test-shader-matches-rust-brdf-pins-0-1-from-layered-surfaces-varnish-clearcoat-velv",
+        "finish-catalog-from-marble-wax-skin-and-milk-that-glow-from-inside-measured-subsurface-scatter",
+        "finish-test-clouds-pass-cost-1080p-pins-3-from-volumetric-clouds-shaped-by-the-weather-with",
+        "finish-test-crowded-trees-grow-taller-and-narrower-pins-1-from-trees-and-plants-that-grow-tow",
+        "finish-auto-exposure-and-dynamic-resolution-from-realistic-by-default-one-look-every-3d-demo-use",
+        "finish-migrate-every-3d-demo-from-realistic-by-default-one-look-every-3d-demo-uses-with-shadows",
+        "finish-test-ocean-256-step-cost-pins-2-from-open-sea-and-lakes-wind-driven-ocean-waves-foam",
+        "finish-test-dof-and-blur-cost-1080p-pins-2-5-from-a-camera-that-looks-like-footage-depth-of",
+        "finish-test-flagship-room-flip-vs-reference-pins-0-1-from-rooms-furnished-like-real-rooms-a",
+        "finish-auto-exposure-in-every-first-person-view-from-finish-the-realism-work-an-eye-that-adapts",
+        "finish-migrate-the-remaining-demos-from-finish-the-realism-work-an-eye-that-adapts-in-every-3d-v",
+        "finish-flagship-room-accuracy-from-finish-the-realism-work-an-eye-that-adapts-in-every-3d-view",
+        "finish-reference-images-on-demand-from-finish-the-realism-work-an-eye-that-adapts-in-every-3d-vi",
+        "finish-test-lamp-on-in-the-dark-adapts-in-about-a-second-pins-2-from-finish-the-realism-work",
+        "finish-test-lamp-off-dark-adapts-slowly-pins-60-from-finish-the-realism-work-an-eye-that-ada",
+        "finish-test-every-3d-demo-uses-the-realistic-look-pins-0-from-finish-the-realism-work-an-eye-t",
+        "finish-test-flagship-reference-has-converged-pins-0-01-from-finish-the-realism-work-an-eye-t",
+        "finish-test-flagship-room-flip-vs-reference-pins-0-1-from-finish-the-realism-work-an-eye-tha",
+        "finish-test-walk-flip-vs-reference-pins-0-15-from-finish-the-realism-work-an-eye-that-adapts",
+        "finish-test-flagship-room-frame-time-pins-16-7-from-finish-the-realism-work-an-eye-that-adap",
+        "finish-furniture-from-props-for-a-1920s-painter-s-room-easel-chest-of-drawers-fireplace-candl",
+        "finish-fireplace-from-props-for-a-1920s-painter-s-room-easel-chest-of-drawers-fireplace-candl",
+        "finish-small-objects-from-props-for-a-1920s-painter-s-room-easel-chest-of-drawers-fireplace-c",
+        "finish-shutters-from-props-for-a-1920s-painter-s-room-easel-chest-of-drawers-fireplace-candle",
+        "finish-materials-showcase-and-records-from-props-for-a-1920s-painter-s-room-easel-chest-of-dra",
+        "finish-test-new-props-rest-on-the-floor-pins-0-0-000001-from-props-for-a-1920s-painter-s-room",
+        "finish-test-new-props-match-their-cited-sizes-pins-0-from-props-for-a-1920s-painter-s-room-eas",
+        "finish-test-moving-parts-turn-about-their-axes-pins-0-from-props-for-a-1920s-painter-s-room-ea",
+        "finish-test-same-seed-same-prop-pins-1-from-props-for-a-1920s-painter-s-room-easel-chest-of-d",
+        "finish-test-candle-matches-the-paraffin-fuel-pins-0-0225-5-from-props-for-a-1920s-painter-s",
+        "finish-test-desk-lamp-unchanged-pins-1-from-props-for-a-1920s-painter-s-room-easel-chest-of-d",
+        "finish-test-flagship-room-frame-time-with-new-props-pins-16-7-from-props-for-a-1920s-painter",
+        "finish-wiring-from-classical-ciphers-as-an-engine-shift-and-keyword-ciphers-letter-frequencies",
+        "finish-records-from-classical-ciphers-as-an-engine-shift-and-keyword-ciphers-letter-frequencies",
+        "finish-test-keyword-cipher-matches-the-textbook-example-pins-1-from-classical-ciphers-as-an-eng",
+        "finish-test-shift-of-three-is-caesar-pins-1-from-classical-ciphers-as-an-engine-shift-and-keyw",
+        "finish-test-decipher-undoes-encipher-pins-1-from-classical-ciphers-as-an-engine-shift-and-keyw",
+        "finish-test-english-index-of-coincidence-pins-0-0655-0-0005-from-classical-ciphers-as-an-engi",
+        "finish-test-lamp-key-is-recovered-pins-1-from-classical-ciphers-as-an-engine-shift-and-keyword",
+        "finish-test-wrong-key-letter-shows-in-column-fit-pins-3-from-classical-ciphers-as-an-engine-sh",
+        "finish-test-punctuation-passes-through-pins-1-from-classical-ciphers-as-an-engine-shift-and-ke",
+        "finish-test-shadow-filter-cost-1080p-pins-1-5-from-smooth-shadow-edges-no-stair-steps-from-s",
+        "finish-prove-it-from-timing-tests-that-hold-on-any-machine-compare-against-a-reference-loop-time",
+        "finish-test-flaky-timing-failures-in-10-loaded-runs-pins-0-from-timing-tests-that-hold-on-any-m",
+        "finish-prove-it-from-real-time-budgets-run-every-time-a-serial-realtime-budget-step-in-ci-and-th",
+        "finish-test-timing-failures-in-10-runs-pins-0-from-real-time-budgets-run-every-time-a-serial-r",
+        "finish-release-from-stop-normal-mapped-surfaces-twinkling-under-moonlight-specular-anti-aliasing",
+        "finish-test-walkable-house-flip-pins-0-15-from-stop-normal-mapped-surfaces-twinkling-under-mo",
+        "finish-test-frame-time-p99-walkable-house-pins-16-7-from-stop-normal-mapped-surfaces-twinklin",
+        "finish-test-gpu-still-1440p-time-to-flip-002-pins-10-from-add-webgpu-compute-photo-mode-for-g",
+        "finish-measure-every-ratio-test-on-both-architectures-from-timing-ratio-tests-that-hold-on-both-a",
+        "finish-re-point-gapped-tests-at-the-matching-reference-and-rebalance-durations-from-timing-ratio",
+        "finish-tighten-budgets-from-the-new-two-arch-baselines-from-timing-ratio-tests-that-hold-on-both",
+        "finish-test-marble-512-generation-time-pins-0-15-from-timing-ratio-tests-that-hold-on-both-ar",
+        "finish-test-gaits-paddock-frame-pacing-pins-16-7-from-photorealistic-3d-walking-and-running-a",
+        "finish-test-browser-bench-covers-every-demo-pins-0-from-measure-every-demo-s-speed-in-the-brows",
+        "finish-test-wind-solve-speedup-pins-1-1-from-no-memory-allocation-inside-simulation-steps-en",
+        "finish-test-ocean-step-speedup-from-opt-level-pins-1-3-from-compile-the-hot-simulation-crates",
+        "finish-test-wasm-size-growth-per-bridge-pins-15-from-compile-the-hot-simulation-crates-for-sp",
+        "finish-test-ocean-256-step-cost-pins-6-from-a-fast-ocean-fft-on-the-cpu-simd-radix-4-real-s",
+        "finish-test-ocean-256-step-cost-target-pins-2-from-a-fast-ocean-fft-on-the-cpu-simd-radix-4",
+        "finish-test-house-flip-vs-reference-webgpu-pins-0-08-from-ray-traced-bounce-light-and-reflect",
+        "finish-test-flagship-room-flip-vs-reference-webgpu-pins-0-05-from-ray-traced-bounce-light-and",
+        "finish-test-gi-frame-cost-webgpu-pins-4-from-ray-traced-bounce-light-and-reflections-on-webgp"
+      ]
     }
   ],
   "syntheses": [
@@ -8269,27 +8290,6 @@
         "render-bridge-s-own-comment-contradicts-its-engine-dependencies"
       ],
       "notes": "Batch held hinge-angle wrap findings (same session, cosmetic) and an unimpacted docs-bug list; neither admits a new theme yet. site/bench.json was dirty again this session, consistent with the benchmark-timings theme.",
-      "cycle": "Liquid water you can pour, fill and ripple"
-    },
-    {
-      "at": "2026-12-07T02:31:59.486911370+00:00",
-      "lane": "codeyam-improvement",
-      "consumedIds": [
-        "fnd-89f20f76bffa",
-        "fnd-578195f00826",
-        "fnd-bf73984bfac6",
-        "fnd-2ea37a89c86c",
-        "fnd-2af016f1f319",
-        "fnd-c5b8f888561a",
-        "fnd-db26810a1845",
-        "fnd-9103bd295bd9"
-      ],
-      "keptIds": [
-        "give-the-node-test-runner-its-own-test-partition-so-its-results-count",
-        "editor-older-than-committed-managed-gitignore-block"
-      ],
-      "refused": 1,
-      "notes": "Deliverables-not-auto-resolved recurred this session (second session); expect it to qualify as a theme on the next pass.",
       "cycle": "Liquid water you can pour, fill and ripple"
     },
     {
@@ -9785,6 +9785,33 @@
       "refused": 2,
       "notes": "Merged 2 new sightings into #1 (editor-older-than-committed-managed-gitignore-block) and 1 new sighting into #7 (commit-state-rebase-leaves-test-cache-blob-conflicts-unresolved-while-reporting-only-source-conflicts). Four remaining single-session time-lost/cosmetic findings (fnd-e68c32d8523c, fnd-22f4880e2644, fnd-dc3e791ba038, fnd-68b2da11f8f0) did not meet the new-theme admission threshold.",
       "cycle": "Texture upload commands and material map slots"
+    },
+    {
+      "at": "2026-12-18T12:47:32.894852367+00:00",
+      "lane": "codeyam-improvement",
+      "consumedIds": [
+        "fnd-e1455527a6f8",
+        "fnd-ba792d122599",
+        "fnd-9c3a7dc0d89d",
+        "fnd-a11077c8c122",
+        "fnd-f48563fdee63",
+        "fnd-1540c64bbe21",
+        "fnd-5a341bd3a24e",
+        "fnd-173751270b88",
+        "fnd-f6e3df31bb8a"
+      ],
+      "keptIds": [
+        "editor-older-than-committed-managed-gitignore-block",
+        "commit-state-marks-auto-merged-codeyam-delivery-history-jsonl-conflicts-as-untested-hand-merges-blocking-push",
+        "pre-commit-sync-ignores-cy-git-user-name-and-cy-git-user-email-when-git-user-config-is-unset",
+        "push-runs-delta-tests-without-rebuilding-gitignored-artifacts-changed-by-rebase",
+        "demo-attest-ignores-antigravity-read-file-inspections",
+        "refresh-tests-file-emits-noop-cargo-filter-caching-zero-tests-and-skipping-node-runner",
+        "playwright-scenario-capture-disables-webgpu-and-falls-back-to-webgl2",
+        "commit-state-rebase-leaves-test-cache-blob-conflicts-unresolved-while-reporting-only-source-conflicts"
+      ],
+      "notes": "Merged 3 gitignore-block sightings (fnd-e1455527a6f8, fnd-a11077c8c122, fnd-f48563fdee63) into editor-older-than-committed-managed-gitignore-block. Admitted 1 new theme from 2 sessions (fnd-9c3a7dc0d89d, fnd-1540c64bbe21) for commit-state marking auto-merged .codeyam/delivery-history.jsonl as an untested hand-merge blocking push, displacing the weakest 1-session theme (edit-reach-misses-cross-runner-dependson-multi-partition-sourcefilepatterns-and-non-code-files-with-empty-graph-nodes, score 345). Left single time-lost sighting fnd-ba792d122599 (check-extra 600s timeoutSeconds in .codeyam/editor.json) unpromoted.",
+      "cycle": "Jitter-free motion vectors for temporal anti-aliasing"
     }
   ]
 }

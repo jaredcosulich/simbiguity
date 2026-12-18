@@ -1,6 +1,8 @@
 //! How a [`CircuitIssue`] crosses the bridge: a kind code and a part id.
 
+use crate::slot;
 use simbiguity_circuits::CircuitIssue;
+use std::string::String;
 
 /// The number JS reads back for an issue's kind: 1 invalid value, 2 short
 /// circuit, 3 battery loop, 4 floating node, 5 open circuit, 6 blown bulb,
@@ -41,11 +43,82 @@ pub fn issue_part_index(issue: &CircuitIssue) -> u32 {
     }) as u32
 }
 
+/// Formats a [`CircuitIssue`] as a human-readable explanation for JS.
+pub(crate) fn issue_message_text(issue: &CircuitIssue) -> String {
+    match issue {
+        CircuitIssue::SolverFailure { message } => {
+            let mut s = String::from("internal solver error: ");
+            s.push_str(message);
+            s
+        }
+        CircuitIssue::InvalidValue { component } => slot::fmt_num(
+            "component ",
+            component.index(),
+            " has a value that cannot exist (it must be positive and finite)",
+        ),
+        CircuitIssue::ShortCircuit {
+            battery,
+            current: None,
+        } => slot::fmt_num(
+            "battery ",
+            battery.index(),
+            " is short-circuited: a wire joins its terminals with no resistance, so the current would be unlimited",
+        ),
+        CircuitIssue::ShortCircuit {
+            battery,
+            current: Some(amps),
+        } => {
+            let mut s = slot::fmt_num(
+                "battery ",
+                battery.index(),
+                " is short-circuited: only its internal resistance limits the current (",
+            );
+            simbiguity_plot::json::push_fixed(&mut s, *amps, 2);
+            s.push_str(" A)");
+            s
+        }
+        CircuitIssue::VoltageSourceLoop { battery } => slot::fmt_num(
+            "battery ",
+            battery.index(),
+            " closes a loop made only of batteries and wires, so the loop's voltages cannot all be true at once",
+        ),
+        CircuitIssue::FloatingNode { node } => slot::fmt_num(
+            "node ",
+            node.index(),
+            " is in a part of the circuit with no battery, so nothing sets its voltage",
+        ),
+        CircuitIssue::OpenCircuit { battery } => slot::fmt_num(
+            "battery ",
+            battery.index(),
+            " has no complete loop, so no current flows",
+        ),
+        CircuitIssue::BulbBlown { bulb } => slot::fmt_num(
+            "bulb ",
+            bulb.index(),
+            " blew: it drew more than 1.5× its rated power",
+        ),
+        CircuitIssue::Inrush { capacitor } => slot::fmt_num(
+            "capacitor ",
+            capacitor.index(),
+            " is connected directly across an ideal battery, which would cause an infinite inrush current",
+        ),
+        CircuitIssue::InvalidTimeStep => String::from("the time step must be a positive number"),
+        CircuitIssue::BatteryDrained { battery } => slot::fmt_num(
+            "battery ",
+            battery.index(),
+            " is flat: it has used up all its charge, so it pushes no current",
+        ),
+        CircuitIssue::ChargeRefused { battery } => slot::fmt_num(
+            "battery ",
+            battery.index(),
+            " cannot be recharged, but current is being pushed into it",
+        ),
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    extern crate alloc;
     use super::*;
-    use alloc::string::String;
     use simbiguity_circuits::CircuitIssue;
 
     /// Bridge monkey tests for solver failure mappings.
@@ -96,5 +169,52 @@ mod tests {
             message: String::from("boom"),
         };
         assert_eq!(issue_part_index(&issue), 0);
+    }
+
+    /// Verifies `issue_message_text` produces specific, non-empty explanations
+    /// for every `CircuitIssue` variant, including finite short-circuit current.
+    #[test]
+    fn issue_message_text_covers_all_variants() {
+        let mut c = simbiguity_circuits::Circuit::new();
+        let n = c.node();
+        let comp = c.add_resistor(n, n, 1.0);
+        let cases = [
+            (
+                CircuitIssue::SolverFailure {
+                    message: String::from("singular"),
+                },
+                "singular",
+            ),
+            (CircuitIssue::InvalidValue { component: comp }, "positive"),
+            (
+                CircuitIssue::ShortCircuit {
+                    battery: comp,
+                    current: None,
+                },
+                "unlimited",
+            ),
+            (
+                CircuitIssue::ShortCircuit {
+                    battery: comp,
+                    current: Some(12.5),
+                },
+                "12.50 A",
+            ),
+            (CircuitIssue::VoltageSourceLoop { battery: comp }, "loop"),
+            (CircuitIssue::FloatingNode { node: n }, "node 0"),
+            (
+                CircuitIssue::OpenCircuit { battery: comp },
+                "no complete loop",
+            ),
+            (CircuitIssue::BulbBlown { bulb: comp }, "blew"),
+            (CircuitIssue::Inrush { capacitor: comp }, "inrush"),
+            (CircuitIssue::InvalidTimeStep, "time step"),
+            (CircuitIssue::BatteryDrained { battery: comp }, "flat"),
+            (CircuitIssue::ChargeRefused { battery: comp }, "recharged"),
+        ];
+        for (issue, expected) in cases {
+            let text = issue_message_text(&issue);
+            assert!(text.contains(expected), "expected {expected:?} in {text:?}");
+        }
     }
 }

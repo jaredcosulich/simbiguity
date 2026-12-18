@@ -58,28 +58,18 @@ fn test_sandbox_lifecycle() {
     let res = circuits_view_sandbox_remove(h, 0, 0);
     assert_eq!(res, OK);
 
-    let res = circuits_view_sandbox_set_value(h, 0, 0, 10.0);
-    let _ = res;
-
-    let res = circuits_view_sandbox_undo(h);
-    assert_eq!(res, OK);
-
-    let res = circuits_view_sandbox_redo(h);
-    assert_eq!(res, OK);
-
-    let res = circuits_view_sandbox_reset(h);
-    assert_eq!(res, OK);
-
-    let res = circuits_view_sandbox_issue_text(h);
-    let _ = res;
-
-    let res = circuits_view_sandbox_share(h);
-    let _ = res;
+    assert_eq!(circuits_view_sandbox_set_value(h, 0, 0, 10.0), OK);
+    assert_eq!(circuits_view_sandbox_undo(h), OK);
+    assert_eq!(circuits_view_sandbox_redo(h), OK);
+    assert_eq!(circuits_view_sandbox_reset(h), OK);
+    assert_eq!(circuits_view_sandbox_issue_text(h), 0);
+    assert_eq!(circuits_view_sandbox_share(h), OK);
+    assert!(!out_string().is_empty());
 
     let s = "v2:0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0";
     let c_str = CString::new(s).unwrap();
-    let res = circuits_view_sandbox_load_share(h, c_str.as_ptr());
-    let _ = res;
+    assert_eq!(circuits_view_sandbox_load_share(h, c_str.as_ptr()), -1);
+    assert!(last_error().contains("Failed to load share"));
 
     assert_eq!(circuits_view_free(h), OK);
 }

@@ -99,17 +99,7 @@ pub extern "C" fn physics_det_replay(scenario: u32, seed: u32, steps: u32, k: u3
 /// state, or `0` for an invalid handle.
 #[no_mangle]
 pub extern "C" fn physics_fingerprint(h: u32) -> u64 {
-    crate::SLOTS.with(|slots| {
-        let slots = slots.borrow();
-        match (h as usize)
-            .checked_sub(1)
-            .and_then(|i| slots.get(i))
-            .and_then(Option::as_ref)
-        {
-            Some(session) => fingerprint_world(&session.world),
-            None => 0,
-        }
-    })
+    crate::session::with_session_ref(h, 0, |session| fingerprint_world(&session.world))
 }
 
 #[cfg(test)]

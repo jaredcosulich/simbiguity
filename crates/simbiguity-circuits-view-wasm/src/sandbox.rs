@@ -43,10 +43,10 @@ pub extern "C" fn circuits_view_sandbox_new() -> u32 {
 pub extern "C" fn circuits_view_sandbox_place(h: u32, kind: i32, x: i32, z: i32, rot: i32) -> i32 {
     with_view(h, |slot| {
         let Some(session) = &mut slot.sandbox else {
-            return -1;
+            return fail(-1, "no sandbox session");
         };
         let Some(k) = part_kind_from_code(kind) else {
-            return -1;
+            return fail(-1, "unknown part kind");
         };
         if k == PartKind::Wire {
             let (dx, dy) = wire_step(rot);
@@ -73,7 +73,7 @@ pub extern "C" fn circuits_view_sandbox_place(h: u32, kind: i32, x: i32, z: i32,
 pub extern "C" fn circuits_view_sandbox_remove(h: u32, x: i32, z: i32) -> i32 {
     with_view(h, |slot| {
         let Some(session) = &mut slot.sandbox else {
-            return -1;
+            return fail(-1, "no sandbox session");
         };
         if session.remove(x, z) {
             update_view(slot);
@@ -89,7 +89,7 @@ pub extern "C" fn circuits_view_sandbox_remove(h: u32, x: i32, z: i32) -> i32 {
 pub extern "C" fn circuits_view_sandbox_set_value(h: u32, x: i32, z: i32, v1: f64) -> i32 {
     with_view(h, |slot| {
         let Some(session) = &mut slot.sandbox else {
-            return -1;
+            return fail(-1, "no sandbox session");
         };
         if session.set_value(x, z, v1) {
             update_view(slot);
@@ -172,6 +172,9 @@ pub extern "C" fn circuits_view_sandbox_share(h: u32) -> i32 {
 /// string). The undo history starts fresh.
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_load_share(h: u32, s_ptr: *const core::ffi::c_char) -> i32 {
+    if s_ptr.is_null() {
+        return fail(-1, "null share code pointer");
+    }
     let code = unsafe { CStr::from_ptr(s_ptr) }.to_str().unwrap_or("");
     with_view(h, |slot| match decode_share_v2(code) {
         Ok(mut session) => {
@@ -209,10 +212,13 @@ pub extern "C" fn circuits_view_sandbox_part_cell(
     out_x: *mut i32,
     out_z: *mut i32,
 ) -> i32 {
+    if out_x.is_null() || out_z.is_null() {
+        return fail(-2, "null output pointer");
+    }
     with_view(h, |s| {
         if let Some(session) = &s.sandbox {
             if cid_plus_1 == 0 {
-                return -1; // ERR_INDEX
+                return fail(-1, "part id 0 is invalid");
             }
             if let Some((x, z)) = sandbox_core::part_cell(session, cid_plus_1 as usize - 1) {
                 unsafe {

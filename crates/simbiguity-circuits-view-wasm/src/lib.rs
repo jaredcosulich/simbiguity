@@ -38,12 +38,14 @@
 //!   `circuits_view_last_error_ptr()/circuits_view_last_error_len()`.
 #![deny(missing_docs)]
 
+mod board_core;
 mod determinism;
 pub mod memory;
 pub mod meshes;
 pub mod part_codes;
 pub mod probes;
 pub mod puzzle;
+mod puzzle_core;
 pub mod readouts;
 pub mod sandbox;
 mod sandbox_core;

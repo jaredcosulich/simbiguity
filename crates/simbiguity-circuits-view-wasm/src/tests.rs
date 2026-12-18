@@ -276,40 +276,53 @@ fn puzzle_bridge_tests() {
     );
 
     // Manipulation
-    let res = circuits_view_puzzle_place(h, 2, 0, 0, 0); // try place a switch
-    assert!(res == OK || res < 0);
+    assert_eq!(circuits_view_puzzle_place(h, 2, 0, 0, 0), OK);
+    assert_eq!(circuits_view_puzzle_undo(h), OK);
+    assert_eq!(circuits_view_puzzle_redo(h), OK);
+    assert_eq!(circuits_view_puzzle_remove(h, 0, 0), OK);
+    assert_eq!(circuits_view_puzzle_reset(h), OK);
 
-    let _ = circuits_view_puzzle_undo(h);
-    let _ = circuits_view_puzzle_redo(h);
-    let _ = circuits_view_puzzle_remove(h, 0, 0);
-    let _ = circuits_view_puzzle_reset(h);
+    assert_eq!(circuits_view_puzzle_goal_text(h, 0), OK);
+    assert!(circuits_view_out_len() > 0);
+    assert!(!circuits_view_out_ptr().is_null());
+    assert_eq!(circuits_view_puzzle_goal_status(h, 0), 0);
+    assert_eq!(circuits_view_puzzle_issue_text(h), 1);
+    assert_eq!(circuits_view_puzzle_share(h), OK);
+    assert!(circuits_view_out_len() > 0);
 
-    let _ = circuits_view_puzzle_goal_text(h, 0);
-    let _ = circuits_view_puzzle_goal_status(h, 0);
-    let _ = circuits_view_puzzle_issue_text(h);
-    let _ = circuits_view_puzzle_share(h);
     let share_id = std::ffi::CString::new("invalid_share").unwrap();
-    let _ = circuits_view_puzzle_load_share(h, share_id.as_ptr());
-    let _ = circuits_view_puzzle_level_title(0);
+    assert_eq!(circuits_view_puzzle_load_share(h, share_id.as_ptr()), -1);
+    assert!(!error_message().is_empty());
+
+    assert_eq!(circuits_view_puzzle_level_title(0), OK);
+    assert!(circuits_view_out_len() > 0);
 
     let mut out_x = 0;
     let mut out_z = 0;
-    let _ = circuits_view_puzzle_pick_cell(h, 0.0, 0.0, 100.0, 100.0, &mut out_x, &mut out_z);
-    let _ = circuits_view_puzzle_part_cell(h, 0, &mut out_x, &mut out_z);
+    assert_eq!(
+        circuits_view_puzzle_pick_cell(h, 50.0, 50.0, 100.0, 100.0, &mut out_x, &mut out_z),
+        1
+    );
+    assert_eq!(
+        circuits_view_puzzle_part_cell(h, 0, &mut out_x, &mut out_z),
+        -1
+    );
+    assert!(error_message().contains("part id 0"));
+    assert_eq!(
+        circuits_view_puzzle_part_cell(h, 1, &mut out_x, &mut out_z),
+        1
+    );
 
-    let _ = circuits_view_out_ptr();
-    let _ = circuits_view_out_len();
+    // Unsupported kinds (0, 5, 6) are rejected; allowed kinds (1..=4) succeed.
+    assert_eq!(circuits_view_puzzle_place(h, 0, 0, 0, 0), -1);
+    assert_eq!(circuits_view_puzzle_place(h, 1, 0, 0, 0), OK);
+    assert_eq!(circuits_view_puzzle_place(h, 2, 1, 0, 0), OK);
+    assert_eq!(circuits_view_puzzle_place(h, 3, 2, 0, 90), OK);
+    assert_eq!(circuits_view_puzzle_place(h, 4, 0, 0, 180), OK);
+    assert_eq!(circuits_view_puzzle_place(h, 5, 0, 0, 270), -1);
+    assert_eq!(circuits_view_puzzle_place(h, 6, 0, 0, 0), -1);
 
-    // Place a wire to trigger wire rendering
-    let _ = circuits_view_puzzle_place(h, 0, 0, 0, 0);
-    let _ = circuits_view_puzzle_place(h, 1, 0, 0, 0);
-    let _ = circuits_view_puzzle_place(h, 2, 0, 0, 0); // part kind Wire=6
-    let _ = circuits_view_puzzle_place(h, 3, 0, 0, 90); // 90 rot
-    let _ = circuits_view_puzzle_place(h, 4, 0, 0, 180); // 180 rot
-    let _ = circuits_view_puzzle_place(h, 5, 0, 0, 270); // 270 rot
-    let _ = circuits_view_puzzle_place(h, 6, 0, 0, 0);
-
-    circuits_view_free(h);
+    assert_eq!(circuits_view_free(h), OK);
 }
 
 /// Sandbox loading and manipulation bridge tests
@@ -322,43 +335,51 @@ fn sandbox_bridge_tests() {
     );
 
     // Manipulation
-    let res = circuits_view_sandbox_place(h, 2, 0, 0, 0); // try place a switch
-    assert_eq!(res, OK);
-
+    assert_eq!(circuits_view_sandbox_place(h, 2, 0, 0, 0), OK);
     assert_eq!(circuits_view_sandbox_set_value(h, 0, 0, 10.0), OK);
+    assert_eq!(circuits_view_sandbox_undo(h), OK);
+    assert_eq!(circuits_view_sandbox_redo(h), OK);
+    assert_eq!(circuits_view_sandbox_remove(h, 0, 0), OK);
+    assert_eq!(circuits_view_sandbox_reset(h), OK);
 
-    let _ = circuits_view_sandbox_undo(h);
-    let _ = circuits_view_sandbox_redo(h);
-    let _ = circuits_view_sandbox_remove(h, 0, 0);
-    let _ = circuits_view_sandbox_reset(h);
-
-    let _ = circuits_view_sandbox_issue_text(h);
-    let _ = circuits_view_sandbox_share(h);
+    assert_eq!(circuits_view_sandbox_issue_text(h), 0);
+    assert_eq!(circuits_view_sandbox_share(h), OK);
     let share_id = std::ffi::CString::new("invalid_share").unwrap();
-    let _ = circuits_view_sandbox_load_share(h, share_id.as_ptr());
+    assert_eq!(circuits_view_sandbox_load_share(h, share_id.as_ptr()), -1);
+    assert!(error_message().contains("Failed to load share"));
 
     let mut out_x = 0;
     let mut out_z = 0;
-    let _ = circuits_view_sandbox_pick_cell(h, 0.0, 0.0, 100.0, 100.0, &mut out_x, &mut out_z);
-    let _ = circuits_view_sandbox_part_cell(h, 0, &mut out_x, &mut out_z);
+    assert_eq!(
+        circuits_view_sandbox_pick_cell(h, 50.0, 50.0, 100.0, 100.0, &mut out_x, &mut out_z),
+        1
+    );
+    assert_eq!(
+        circuits_view_sandbox_part_cell(h, 0, &mut out_x, &mut out_z),
+        -1
+    );
+    assert!(error_message().contains("part id 0"));
 
     let mut v1 = 0.0;
     let mut v2 = 0.0;
     let mut v3 = 0.0;
-    let _ = circuits_view_sandbox_part_info(h, 0, &mut v1, &mut v2, &mut v3);
+    assert_eq!(
+        circuits_view_sandbox_part_info(h, 0, &mut v1, &mut v2, &mut v3),
+        ERR_INDEX
+    );
 
-    // Add components to test sandbox view builder and encode
-    let _ = circuits_view_sandbox_place(h, 1, 0, 0, 0); // Battery
-    let _ = circuits_view_sandbox_place(h, 2, 1, 0, 0); // Switch
-    let _ = circuits_view_sandbox_place(h, 3, 2, 0, 0); // Bulb
-    let _ = circuits_view_sandbox_place(h, 4, 3, 0, 0); // Wire
-    let _ = circuits_view_sandbox_place(h, 5, 4, 0, 0); // Resistor
-    let _ = circuits_view_sandbox_place(h, 6, 5, 0, 0); // Capacitor
-    let _ = circuits_view_sandbox_place(h, 7, 6, 0, 0); // Inductor
-    let _ = circuits_view_sandbox_place(h, 4, 0, 0, 90); // wire with 90 rot
-    let _ = circuits_view_encode(h, 800, 600);
+    // Add every sandbox part kind and verify encode produces draw words.
+    assert_eq!(circuits_view_sandbox_place(h, 1, 0, 0, 0), OK); // Battery
+    assert_eq!(circuits_view_sandbox_place(h, 2, 1, 0, 0), OK); // Switch
+    assert_eq!(circuits_view_sandbox_place(h, 3, 2, 0, 0), OK); // Bulb
+    assert_eq!(circuits_view_sandbox_place(h, 4, 3, 0, 0), OK); // Wire
+    assert_eq!(circuits_view_sandbox_place(h, 5, 4, 0, 0), OK); // Resistor
+    assert_eq!(circuits_view_sandbox_place(h, 6, 5, 0, 0), OK); // Capacitor
+    assert_eq!(circuits_view_sandbox_place(h, 7, 6, 0, 0), OK); // Inductor
+    assert_eq!(circuits_view_sandbox_place(h, 4, 0, 0, 90), OK); // wire with 90 rot
+    assert!(circuits_view_encode(h, 800, 600) > 2);
 
-    circuits_view_free(h);
+    assert_eq!(circuits_view_free(h), OK);
 }
 
 /// One switch between nodes 0 and 1, sitting in cell (x, 0): the smallest

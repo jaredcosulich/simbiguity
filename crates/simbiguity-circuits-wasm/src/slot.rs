@@ -180,9 +180,9 @@ impl Slot {
         id.index() as i32
     }
 
-    /// Steps forward in time by `dt` seconds, re-solves, and refreshes the shared results buffer.
-    pub(crate) fn step(&mut self, dt: f64) -> i32 {
-        self.sim.step(Seconds(dt));
+    /// Refreshes the shared flat results buffer from the current simulation state
+    /// and returns the number of reported issues.
+    fn refresh_results(&mut self) -> i32 {
         let analysis = self.sim.state();
         self.results.clear();
         for &id in &self.parts {
@@ -200,24 +200,16 @@ impl Slot {
         analysis.issues().len() as i32
     }
 
+    /// Steps forward in time by `dt` seconds, re-solves, and refreshes the shared results buffer.
+    pub(crate) fn step(&mut self, dt: f64) -> i32 {
+        self.sim.step(Seconds(dt));
+        self.refresh_results()
+    }
+
     /// Re-solves and refreshes the shared results buffer.
     pub(crate) fn solve(&mut self) -> i32 {
         self.sim.solve();
-        let analysis = self.sim.state();
-        self.results.clear();
-        for &id in &self.parts {
-            let row = match analysis.solution() {
-                Some(s) => [
-                    s.voltage_across(id).unwrap_or(f64::NAN),
-                    s.current(id),
-                    s.power(id),
-                    s.brightness(id).unwrap_or(f64::NAN),
-                ],
-                None => [f64::NAN; RESULT_STRIDE],
-            };
-            self.results.extend_from_slice(&row);
-        }
-        analysis.issues().len() as i32
+        self.refresh_results()
     }
 
     pub(crate) fn issue(&self, i: u32) -> Result<CircuitIssue, i32> {

@@ -5,39 +5,22 @@
 //! Like every bridge export these are plain Rust functions, so the tests
 //! below call them natively exactly as the JS demo does over WASM.
 
+use crate::session::{insert_or_fail, map_error, with_session, Session};
 use crate::status::OK;
-use crate::{insert, map_error, with_session, Session};
 use simbiguity_physics::PhysicsError;
 use simbiguity_physics_view::PhysicsView;
-use simbiguity_render::FrameBuf;
-use std::vec::Vec;
 
 fn create_cloth_scene(kind: u32) -> Result<Session, PhysicsError> {
     use simbiguity_physics::cloth_scenes::ClothScene;
     let scene = ClothScene::from_index(kind).ok_or(PhysicsError::InvalidParameter)?;
     let world = scene.build()?;
-    let e = world.compute_energy();
     let (target, distance) = scene.framing();
     let mut view = PhysicsView::new();
     view.camera.target = target;
     view.camera.distance = distance;
     view.camera.yaw = 0.6;
     view.camera.pitch = 0.25;
-    Ok(Session {
-        world,
-        view,
-        commands: simbiguity_render::CommandBuffer::new(),
-        frame_buf: FrameBuf::new(),
-        time: 0.0,
-        step_time_ms: 0.0,
-        results: [
-            e.kinetic,
-            e.potential_gravity,
-            e.potential_spring,
-            e.total(),
-        ],
-        positions_buf: Vec::new(),
-    })
+    Ok(Session::from_world_with_view(world, view))
 }
 
 /// A cloth or rope scene: `0` curtain, `1` rope, `2` tablecloth, `3`
@@ -45,13 +28,7 @@ fn create_cloth_scene(kind: u32) -> Result<Session, PhysicsError> {
 /// handle, or `0` with the error recorded.
 #[no_mangle]
 pub extern "C" fn physics_new_cloth_scene(kind: u32) -> u32 {
-    match create_cloth_scene(kind) {
-        Ok(s) => insert(s),
-        Err(e) => {
-            map_error(e);
-            0
-        }
-    }
+    insert_or_fail(create_cloth_scene(kind))
 }
 
 /// Sets a breeze of `speed` m/s along `+z` on every cloth in the session,

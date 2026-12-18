@@ -33,17 +33,30 @@ pub mod bulb;
 mod determinism;
 pub use determinism::{circuits_det_probe, circuits_det_replay, circuits_fingerprint};
 pub mod issues;
+pub mod plot;
+pub mod probes;
 mod slot;
 pub mod status;
 #[cfg(test)]
 mod tests;
 
 pub use bulb::{circuits_add_tungsten_bulb, circuits_bulb_kelvin, circuits_bulb_lumens};
+pub use plot::{
+    circuits_plot_commands_len, circuits_plot_commands_ptr, circuits_plot_draw,
+    circuits_plot_labels_len, circuits_plot_labels_ptr, circuits_plot_mesh_count,
+    circuits_plot_mesh_indices_len, circuits_plot_mesh_indices_ptr,
+    circuits_plot_mesh_vertices_len, circuits_plot_mesh_vertices_ptr, circuits_plot_push,
+    circuits_plot_push2,
+};
+pub use probes::{
+    circuits_sim_add_probe, circuits_sim_probe_samples_len, circuits_sim_probe_samples_ptr,
+    circuits_sim_time, part_probe,
+};
 
 use simbiguity_circuits::{CircuitInput, Component};
 use simbiguity_core::Simulation;
 
-use issues::{issue_kind_code, issue_part_index};
+use issues::{issue_kind_code, issue_message_text, issue_part_index};
 use slot::{with_slot, Slot};
 use status::{fail, output, ERR_KIND, OK};
 
@@ -247,100 +260,6 @@ pub extern "C" fn circuits_add_opamp(
     with_slot(h, |s| {
         s.place_3(Component::OpAmp { gain, v_sat }, ctrl_plus, ctrl_minus, out)
     })
-}
-
-/// How much simulated time (seconds) the circuit's simulation has run.
-/// Returns 0 for a bad handle.
-#[no_mangle]
-pub extern "C" fn circuits_sim_time(h: u32) -> f64 {
-    let mut out = 0.0;
-    with_slot(h, |s| {
-        out = s.sim.time().0;
-        OK
-    });
-    out
-}
-
-/// Attaches a probe that records a value at every step, like an
-/// oscilloscope, keeping the last `capacity` samples; returns the probe id.
-/// `probe_type` 0 measures the voltage of node `target_id`; other types
-/// measure component `target_id` (see [`part_probe`]). Returns `-1` if the
-/// target does not exist.
-#[no_mangle]
-pub extern "C" fn circuits_sim_add_probe(
-    h: u32,
-    probe_type: u32,
-    target_id: u32,
-    capacity: u32,
-) -> i32 {
-    with_slot(h, |s| {
-        let probe = if probe_type == 0 {
-            if let Ok(id) = s.node(target_id) {
-                simbiguity_circuits::sim::Probe::NodeVoltage(id)
-            } else {
-                return -1;
-            }
-        } else {
-            if let Ok(id) = s.part(target_id) {
-                part_probe(probe_type, id)
-            } else {
-                return -1;
-            }
-        };
-        let id = s.sim.add_probe(probe, capacity as usize);
-        id.0 as i32
-    })
-}
-
-/// The probe JS means by `probe_type` on a component: `1` its current, `3`
-/// a battery's state of charge, anything else (`2`) a capacitor's charge.
-/// (`0`, a node voltage, targets a node, not a component.)
-pub fn part_probe(
-    probe_type: u32,
-    id: simbiguity_circuits::ComponentId,
-) -> simbiguity_circuits::sim::Probe {
-    use simbiguity_circuits::sim::Probe;
-    match probe_type {
-        1 => Probe::Current(id),
-        3 => Probe::StateOfCharge(id),
-        _ => Probe::Charge(id),
-    }
-}
-
-static mut LAST_PROBE_SAMPLES: std::vec::Vec<f64> = std::vec::Vec::new();
-
-/// Copies a probe's recorded samples into a shared buffer and returns a
-/// pointer to it. The buffer is flat `[time, value, time, value, ...]`
-/// pairs (seconds, then the measured value); read its length with
-/// [`circuits_sim_probe_samples_len`].
-#[allow(static_mut_refs)]
-#[no_mangle]
-pub extern "C" fn circuits_sim_probe_samples_ptr(h: u32, probe_id: u32) -> *const f64 {
-    let mut ptr = core::ptr::null();
-    with_slot(h, |s| {
-        let samples = s
-            .sim
-            .probe_samples(simbiguity_circuits::sim::ProbeId(probe_id as usize));
-        let mut flat = std::vec::Vec::with_capacity(samples.len() * 2);
-        for (t, v) in samples {
-            flat.push(t);
-            flat.push(v);
-        }
-        unsafe {
-            LAST_PROBE_SAMPLES = flat;
-            ptr = LAST_PROBE_SAMPLES.as_ptr();
-        }
-        OK
-    });
-    ptr
-}
-
-/// How many `f64` numbers (twice the number of samples) the last
-/// [`circuits_sim_probe_samples_ptr`] call put in the shared buffer.
-#[allow(static_mut_refs)]
-#[no_mangle]
-pub extern "C" fn circuits_sim_probe_samples_len() -> i32 {
-    unsafe { LAST_PROBE_SAMPLES.len() as i32 }
 }
 
 /// A diode between nodes `a` and `b`: a part that lets current through
@@ -559,79 +478,6 @@ pub extern "C" fn circuits_issue_part(h: u32, i: u32) -> i32 {
     })
 }
 
-fn issue_message_text(issue: &simbiguity_circuits::CircuitIssue) -> String {
-    use simbiguity_circuits::CircuitIssue;
-    match issue {
-        CircuitIssue::SolverFailure { message } => {
-            let mut s = String::from("internal solver error: ");
-            s.push_str(message);
-            s
-        }
-        CircuitIssue::InvalidValue { component } => slot::fmt_num(
-            "component ",
-            component.index(),
-            " has a value that cannot exist (it must be positive and finite)",
-        ),
-        CircuitIssue::ShortCircuit {
-            battery,
-            current: None,
-        } => slot::fmt_num(
-            "battery ",
-            battery.index(),
-            " is short-circuited: a wire joins its terminals with no resistance, so the current would be unlimited",
-        ),
-        CircuitIssue::ShortCircuit {
-            battery,
-            current: Some(amps),
-        } => {
-            let mut s = slot::fmt_num(
-                "battery ",
-                battery.index(),
-                " is short-circuited: only its internal resistance limits the current (",
-            );
-            simbiguity_plot::json::push_fixed(&mut s, *amps, 2);
-            s.push_str(" A)");
-            s
-        }
-        CircuitIssue::VoltageSourceLoop { battery } => slot::fmt_num(
-            "battery ",
-            battery.index(),
-            " closes a loop made only of batteries and wires, so the loop's voltages cannot all be true at once",
-        ),
-        CircuitIssue::FloatingNode { node } => slot::fmt_num(
-            "node ",
-            node.index(),
-            " is in a part of the circuit with no battery, so nothing sets its voltage",
-        ),
-        CircuitIssue::OpenCircuit { battery } => slot::fmt_num(
-            "battery ",
-            battery.index(),
-            " has no complete loop, so no current flows",
-        ),
-        CircuitIssue::BulbBlown { bulb } => slot::fmt_num(
-            "bulb ",
-            bulb.index(),
-            " blew: it drew more than 1.5× its rated power",
-        ),
-        CircuitIssue::Inrush { capacitor } => slot::fmt_num(
-            "capacitor ",
-            capacitor.index(),
-            " is connected directly across an ideal battery, which would cause an infinite inrush current",
-        ),
-        CircuitIssue::InvalidTimeStep => String::from("the time step must be a positive number"),
-        CircuitIssue::BatteryDrained { battery } => slot::fmt_num(
-            "battery ",
-            battery.index(),
-            " is flat: it has used up all its charge, so it pushes no current",
-        ),
-        CircuitIssue::ChargeRefused { battery } => slot::fmt_num(
-            "battery ",
-            battery.index(),
-            " cannot be recharged, but current is being pushed into it",
-        ),
-    }
-}
-
 /// Writes issue `i`'s explanation to `circuits_out_ptr()`; returns its length.
 #[no_mangle]
 pub extern "C" fn circuits_issue_message(h: u32, i: u32) -> i32 {
@@ -655,222 +501,77 @@ pub extern "C" fn circuits_set_integrator(h: u32, method: i32) -> i32 {
     })
 }
 
-/// Adds a point to the chart's first line (drawn red): value `v` at the
-/// circuit's current time.
-#[no_mangle]
-pub extern "C" fn circuits_plot_push(h: u32, v: f64) -> i32 {
-    with_slot(h, |s| {
-        s.chart_series.push(s.time, v);
-        OK
-    })
-}
-
-/// Adds a point to the chart's optional second line (drawn blue): value `v`
-/// at the circuit's current time.
-#[no_mangle]
-pub extern "C" fn circuits_plot_push2(h: u32, v: f64) -> i32 {
-    with_slot(h, |s| {
-        s.chart_series2.push(s.time, v);
-        OK
-    })
-}
-
-/// Builds the chart: the last 5 seconds of the plotted lines on a
-/// `width` x `height` pixel area, with the y axis running from `y_min` to
-/// `y_max`. The results (draw commands, meshes and axis labels) are kept for
-/// the `circuits_plot_*` readers below.
-#[no_mangle]
-pub extern "C" fn circuits_plot_draw(
-    h: u32,
-    width: f64,
-    height: f64,
-    y_min: f64,
-    y_max: f64,
-) -> i32 {
-    with_slot(h, |s| {
-        let t_max = s.time;
-        let t_min = (t_max - 5.0).max(0.0);
-        let axes = simbiguity_plot::Axes {
-            x_min: t_min,
-            x_max: t_min + 5.0,
-            y_min,
-            y_max,
-            px_x: 0.0,
-            px_y: 0.0,
-            px_w: width,
-            px_h: height,
-        };
-        let series_list = if s.chart_series2.is_empty() {
-            vec![(&s.chart_series, [1.0, 0.0, 0.0, 1.0])]
-        } else {
-            vec![
-                (&s.chart_series, [1.0, 0.0, 0.0, 1.0]),
-                (&s.chart_series2, [0.0, 0.5, 1.0, 1.0]),
-            ]
-        };
-        let chart = simbiguity_plot::Chart {
-            axes,
-            series: series_list,
-        };
-
-        let mut cmd = simbiguity_render::CommandBuffer::new();
-        let (meshes, labels) = chart.draw(&mut cmd, 0);
-
-        s.chart_meshes = meshes;
-        s.chart_commands = cmd.words().to_vec();
-
-        s.chart_labels = simbiguity_plot::json::labels_json(&labels);
-
-        OK
-    })
-}
-
-/// Pointer to the chart's draw-command words from the last
-/// [`circuits_plot_draw`], for the WebGL executor to replay.
-#[no_mangle]
-pub extern "C" fn circuits_plot_commands_ptr(h: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with_slot(h, |s| {
-        ptr = s.chart_commands.as_ptr();
-        OK
-    });
-    ptr
-}
-
-/// How many `u32` words are at [`circuits_plot_commands_ptr`].
-#[no_mangle]
-pub extern "C" fn circuits_plot_commands_len(h: u32) -> i32 {
-    with_slot(h, |s| s.chart_commands.len() as i32)
-}
-
-/// How many meshes (lines, axes, ...) the last chart draw made.
-#[no_mangle]
-pub extern "C" fn circuits_plot_mesh_count(h: u32) -> i32 {
-    with_slot(h, |s| s.chart_meshes.len() as i32)
-}
-
-/// Pointer to chart mesh `i`'s vertex data (`f32`s), or null if there is no
-/// such mesh.
-#[no_mangle]
-pub extern "C" fn circuits_plot_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    let mut ptr = core::ptr::null();
-    with_slot(h, |s| {
-        if let Some(m) = s.chart_meshes.get(i as usize) {
-            ptr = m.vertices.as_ptr();
-        }
-        OK
-    });
-    ptr
-}
-
-/// How many `f32`s are in chart mesh `i`'s vertex data (0 if no such mesh).
-#[no_mangle]
-pub extern "C" fn circuits_plot_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    with_slot(h, |s| {
-        if let Some(m) = s.chart_meshes.get(i as usize) {
-            m.vertices.len() as i32
-        } else {
-            0
-        }
-    })
-}
-
-/// Pointer to chart mesh `i`'s vertex indices (`u32`s), or null if there
-/// is no such mesh.
-#[no_mangle]
-pub extern "C" fn circuits_plot_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with_slot(h, |s| {
-        if let Some(m) = s.chart_meshes.get(i as usize) {
-            ptr = m.indices.as_ptr();
-        }
-        OK
-    });
-    ptr
-}
-
-/// How many indices chart mesh `i` has (0 if no such mesh).
-#[no_mangle]
-pub extern "C" fn circuits_plot_mesh_indices_len(h: u32, i: u32) -> i32 {
-    with_slot(h, |s| {
-        if let Some(m) = s.chart_meshes.get(i as usize) {
-            m.indices.len() as i32
-        } else {
-            0
-        }
-    })
-}
-
-/// Pointer to the chart's axis labels as UTF-8 JSON: an array of
-/// `[text, x, y]` entries giving each label and its pixel position.
-#[no_mangle]
-pub extern "C" fn circuits_plot_labels_ptr(h: u32) -> *const u8 {
-    let mut ptr = core::ptr::null();
-    with_slot(h, |s| {
-        ptr = s.chart_labels.as_ptr();
-        OK
-    });
-    ptr
-}
-
-/// Length in bytes of the labels JSON at [`circuits_plot_labels_ptr`].
-#[no_mangle]
-pub extern "C" fn circuits_plot_labels_len(h: u32) -> i32 {
-    with_slot(h, |s| s.chart_labels.len() as i32)
-}
-
 #[cfg(test)]
 mod tests_circuits_wasm {
     use super::*;
-    /// Verifies that creating a new circuit through WASM yields a valid ID.
+    /// Verifies component placement, solving, stepping, issue queries, and chart
+    /// plotting through the WASM bridge return valid ids, counts, and pointers.
     #[test]
     fn test_circuits_wasm_basic() {
         let h = circuits_new();
         assert!(h > 0);
         let n0 = circuits_node(h);
         let n1 = circuits_node(h);
-        let _ = circuits_add_battery(h, n1 as u32, n0 as u32, 5.0);
-        let _ = circuits_add_resistor(h, n1 as u32, n0 as u32, 10.0);
-        let _ = circuits_add_bulb(h, n1 as u32, n0 as u32, 5.0, 1.0);
-        let _ = circuits_add_bjt(h, n1 as u32, n0 as u32, n0 as u32, 1, 1e-14, 100.0, 1.0);
-        let _ = circuits_add_signal(h, n1 as u32, n0 as u32, 1, 1.0, 1.0, 1.0, 0.0);
-        let _ = circuits_add_vcvs(h, n1 as u32, n0 as u32, n1 as u32, n0 as u32, 1.0);
-        let _ = circuits_add_opamp(h, n1 as u32, n0 as u32, n1 as u32, 1.0, 10.0);
-        let _ = circuits_add_diode(h, n1 as u32, n0 as u32, 1e-14, 1.0);
-        let _ = circuits_add_led(h, n1 as u32, n0 as u32, 0.02, 1e-14, 1.0);
-        let _ = circuits_add_capacitor(h, n1 as u32, n0 as u32, 1.0);
-        let _ = circuits_add_inductor(h, n1 as u32, n0 as u32, 1.0);
-        let _ = circuits_add_switch(h, n1 as u32, n0 as u32, 1);
-        let _ = circuits_add_wire(h, n1 as u32, n0 as u32);
+        assert_eq!((n0, n1), (0, 1));
+        assert_eq!(circuits_add_battery(h, n1 as u32, n0 as u32, 5.0), 0);
+        assert_eq!(circuits_add_resistor(h, n1 as u32, n0 as u32, 10.0), 1);
+        assert_eq!(circuits_add_bulb(h, n1 as u32, n0 as u32, 5.0, 1.0), 2);
+        assert_eq!(
+            circuits_add_bjt(h, n1 as u32, n0 as u32, n0 as u32, 1, 1e-14, 100.0, 1.0),
+            3
+        );
+        assert_eq!(
+            circuits_add_signal(h, n1 as u32, n0 as u32, 1, 1.0, 1.0, 1.0, 0.0),
+            4
+        );
+        assert_eq!(
+            circuits_add_vcvs(h, n1 as u32, n0 as u32, n1 as u32, n0 as u32, 1.0),
+            5
+        );
+        assert_eq!(
+            circuits_add_opamp(h, n1 as u32, n0 as u32, n1 as u32, 1.0, 10.0),
+            6
+        );
+        assert_eq!(circuits_add_diode(h, n1 as u32, n0 as u32, 1e-14, 1.0), 7);
+        assert_eq!(
+            circuits_add_led(h, n1 as u32, n0 as u32, 0.02, 1e-14, 1.0),
+            8
+        );
+        assert_eq!(circuits_add_capacitor(h, n1 as u32, n0 as u32, 1.0), 9);
+        assert_eq!(circuits_add_inductor(h, n1 as u32, n0 as u32, 1.0), 10);
+        assert_eq!(circuits_add_switch(h, n1 as u32, n0 as u32, 1), 11);
+        assert_eq!(circuits_add_wire(h, n1 as u32, n0 as u32), 12);
 
-        let _ = circuits_solve(h);
-        let _ = circuits_step(h, 0.01);
-        let _ = circuits_has_solution(h);
+        let issue_count = circuits_solve(h);
+        assert!(issue_count > 0, "shorted battery+wire reports issues");
+        assert!(circuits_step(h, 0.01) >= 0);
+        assert_eq!(circuits_has_solution(h), 0);
 
-        let _ = circuits_results_ptr(h);
-        let _ = circuits_results_len(h);
+        assert!(!circuits_results_ptr(h).is_null());
+        assert_eq!(circuits_results_len(h), 13 * RESULT_STRIDE as i32);
 
-        let _ = circuits_set_integrator(h, 1);
+        assert_eq!(circuits_set_integrator(h, 1), OK);
 
-        let _ = circuits_issue_kind(h, 0);
-        let _ = circuits_issue_part(h, 0);
-        let _ = circuits_issue_message(h, 0);
+        assert!(circuits_issue_kind(h, 0) > 0);
+        assert!(circuits_issue_part(h, 0) >= 0);
+        assert!(circuits_issue_message(h, 0) > 0);
 
-        let _ = circuits_plot_push(h, 1.0);
-        let _ = circuits_plot_push2(h, 2.0);
-        let _ = circuits_plot_draw(h, 100.0, 100.0, -10.0, 10.0);
+        assert_eq!(circuits_plot_push(h, 1.0), OK);
+        assert_eq!(circuits_plot_push2(h, 2.0), OK);
+        assert_eq!(circuits_plot_draw(h, 100.0, 100.0, -10.0, 10.0), OK);
+        assert!(circuits_plot_commands_len(h) > 0);
+        assert!(!circuits_plot_commands_ptr(h).is_null());
 
         let mc = circuits_plot_mesh_count(h);
-        if mc > 0 {
-            let _ = circuits_plot_mesh_vertices_ptr(h, 0);
-            let _ = circuits_plot_mesh_vertices_len(h, 0);
-            let _ = circuits_plot_mesh_indices_ptr(h, 0);
-            let _ = circuits_plot_mesh_indices_len(h, 0);
-        }
-        let _ = circuits_plot_labels_ptr(h);
-        let _ = circuits_plot_labels_len(h);
+        assert!(mc > 0);
+        assert!(!circuits_plot_mesh_vertices_ptr(h, 0).is_null());
+        assert!(circuits_plot_mesh_vertices_len(h, 0) > 0);
+        assert!(!circuits_plot_mesh_indices_ptr(h, 0).is_null());
+        assert!(circuits_plot_mesh_indices_len(h, 0) > 0);
+        assert!(!circuits_plot_labels_ptr(h).is_null());
+        assert!(circuits_plot_labels_len(h) > 0);
 
-        circuits_free(h);
+        assert_eq!(circuits_free(h), OK);
     }
 
     /// Verifies bad handles and invalid operations return correct errors.

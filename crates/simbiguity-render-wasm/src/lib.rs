@@ -112,6 +112,9 @@ pub extern "C" fn render_mem_alloc(size: u32) -> *mut u8 {
 #[no_mangle]
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 pub extern "C" fn render_mem_free(ptr: *mut u8, size: u32) {
+    if ptr.is_null() {
+        return;
+    }
     unsafe {
         let _ = std::vec::Vec::from_raw_parts(ptr, 0, size as usize);
     }

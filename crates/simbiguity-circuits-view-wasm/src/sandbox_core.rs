@@ -3,14 +3,12 @@
 //! electrical readouts. Kept separate from [`crate::sandbox`] so the
 //! `extern "C"` bridge stays thin and every calculation is directly testable.
 
-use crate::part_codes::rotation_from_degrees;
-use simbiguity_circuits::sim::CircuitSim;
-use simbiguity_circuits::{CircuitIssue, ComponentId};
+use crate::board_core;
+use simbiguity_circuits::ComponentId;
 use simbiguity_circuits_puzzle::level_format::Level;
 use simbiguity_circuits_puzzle::{PartKind, SandboxSession};
-use simbiguity_circuits_view::board_layout::{BoardLayout, PartPlacement, WireRoute};
 use simbiguity_circuits_view::CircuitView;
-use simbiguity_core::{Seconds, Simulation};
+use simbiguity_core::Simulation;
 use std::vec::Vec;
 
 /// Component inspection data returned for a sandbox board part or wire segment.
@@ -55,72 +53,18 @@ pub(crate) fn default_part_value(kind: PartKind) -> f64 {
 /// falling back to the default hello view if layout validation refuses it.
 pub(crate) fn build_sandbox_view(session: &SandboxSession) -> CircuitView {
     let level = sandbox_level();
-    let circuit = simbiguity_circuits_puzzle::build_circuit(&level, &session.edits);
-    let mut parts = Vec::new();
-    let mut wires = Vec::new();
-    let mut cid = 0usize;
-
-    for w in &session.edits.wires {
-        for i in 0..w.points.len().saturating_sub(1) {
-            let (x1, y1) = w.points[i];
-            let (x2, y2) = w.points[i + 1];
-            wires.push(WireRoute {
-                component: ComponentId::from_index(cid),
-                points: vec![(x1, y1), (x2, y2)],
-            });
-            cid += 1;
-        }
-    }
-
-    for p in &session.edits.parts {
-        parts.push(PartPlacement {
-            component: ComponentId::from_index(cid),
-            cell: (p.x, p.y),
-            rotation: rotation_from_degrees(p.rot),
-        });
-        cid += 1;
-    }
-
-    let layout = BoardLayout { parts, wires };
-    CircuitView::from_layout(circuit, layout).unwrap_or_else(|_| CircuitView::new(12.0, false))
+    board_core::build_board_view(&level, &session.edits)
 }
 
 /// Evaluates the sandbox board's first circuit diagnostic message, if any.
 pub(crate) fn sandbox_issue_message(session: &SandboxSession) -> Option<&'static str> {
     let level = sandbox_level();
-    let circuit = simbiguity_circuits_puzzle::build_circuit(&level, &session.edits);
-    let mut sim = CircuitSim::new(circuit);
-    sim.step(Seconds(0.01));
-    let state = sim.state();
-    state.issues().first().map(|issue| match issue {
-        CircuitIssue::ShortCircuit { .. } => {
-            "Short Circuit! The battery is connected directly to itself."
-        }
-        CircuitIssue::BulbBlown { .. } => "Bulb Blown! Too much voltage.",
-        CircuitIssue::OpenCircuit { .. } => "Open circuit.",
-        CircuitIssue::FloatingNode { .. } => "Floating node.",
-        _ => "Circuit Issue",
-    })
+    board_core::first_issue_message(&level, &session.edits)
 }
 
 /// Finds the board grid cell `(x, z)` for 0-based component index `target_cid`.
 pub(crate) fn part_cell(session: &SandboxSession, target_cid: usize) -> Option<(i32, i32)> {
-    let mut cid = 0usize;
-    for w in &session.edits.wires {
-        for i in 0..w.points.len().saturating_sub(1) {
-            if cid == target_cid {
-                return Some((w.points[i].0, w.points[i].1));
-            }
-            cid += 1;
-        }
-    }
-    for p in &session.edits.parts {
-        if cid == target_cid {
-            return Some((p.x, p.y));
-        }
-        cid += 1;
-    }
-    None
+    board_core::board_part_cell(&[], &session.edits, target_cid)
 }
 
 /// Looks up `(kind, v1)` for 0-based component index `target_cid` in `session.edits`.

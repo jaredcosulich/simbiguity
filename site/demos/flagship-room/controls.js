@@ -21,6 +21,10 @@ export function syncButtons(doc, state) {
     const want = btn.dataset.indirect === "baked";
     btn.setAttribute("aria-pressed", String(Boolean(state.baked) === want));
   }
+  const activeTex = state.textures === "legacy" ? "legacy" : "scanned";
+  for (const btn of doc.querySelectorAll("button[data-textures]")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.textures === activeTex));
+  }
   const lampOnlyBtn = doc.getElementById("lamp-only-toggle");
   lampOnlyBtn?.setAttribute("aria-pressed", String(Boolean(state.lampOnly)));
   const dimmer = doc.getElementById("lamp-dimmer");
@@ -58,6 +62,7 @@ export function bindFlagshipControls(
     onTogglePhoto,
     onReset,
     onSetBaked,
+    onSetTextures,
     onToggleLampOnly,
     onLampDimmer,
     onCarryBox,
@@ -81,6 +86,11 @@ export function bindFlagshipControls(
   for (const btn of doc.querySelectorAll("button[data-indirect]")) {
     btn.addEventListener("click", () => {
       onSetBaked?.(btn.dataset.indirect === "baked");
+    });
+  }
+  for (const btn of doc.querySelectorAll("button[data-textures]")) {
+    btn.addEventListener("click", () => {
+      onSetTextures?.(btn.dataset.textures === "legacy" ? "legacy" : "scanned");
     });
   }
   doc.getElementById("lamp-only-toggle")?.addEventListener("click", () => {

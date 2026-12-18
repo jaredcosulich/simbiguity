@@ -111,6 +111,29 @@ export function houseClass(w, check) {
       return out;
     }
 
+    /** Progressive scanned CC0 and 1024px procedural texture upgrade descriptors. */
+    textureBindings() {
+      const h = this.handle;
+      if (
+        typeof w.house_texture_bindings_len !== "function" ||
+        typeof w.house_texture_bindings_ptr !== "function"
+      ) {
+        return [];
+      }
+      const len = check(w.house_texture_bindings_len(h));
+      if (len <= 0) return [];
+      const ptr = w.house_texture_bindings_ptr(h);
+      const text = new TextDecoder().decode(new Uint8Array(w.memory.buffer, ptr, len));
+      return JSON.parse(text);
+    }
+
+    /** Toggles detail maps, stochastic anti-tiling and macro variation across the house scene. */
+    setSurfaceDetail(enabled) {
+      if (typeof w.house_set_surface_detail === "function") {
+        check(w.house_set_surface_detail(this.handle, enabled ? 1 : 0));
+      }
+    }
+
     /** Culls and encodes one frame; returns its command words. */
     frame(width, height) {
       const len = check(w.house_encode(this.handle, width, height));

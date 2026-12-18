@@ -1,6 +1,8 @@
 import { boot } from "../../js/boot.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
 import { loadHouse } from "../../js/engines/house.js";
+import { createSurfaceController, surfaceOptionsChanged } from "../../js/surface-controller.js";
+import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
 import { FramePacer } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindHouseControls, bindWalkLookInput, createExposureLoop, syncHouseUi } from "./controls.js";
@@ -24,9 +26,20 @@ async function main() {
   await yieldTask();
   for (const t of view.textures()) exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
   await yieldTask();
-  let state = stateFromHash(location.hash);
+  let state = stateFromHash(location.hash || location.search.replace(/^\?/, "#"));
   let frameMs = [];
   const pacer = new FramePacer();
+  const surfaces = createSurfaceController({
+    doc: document,
+    exec,
+    getView: () => view,
+    initialOptions: surfaceOptionsFromHash(location.hash, location.search),
+    assetsBaseUrl: new URL("../../assets/materials/", import.meta.url),
+    wasmUrl: new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url),
+    onSyncUi: () => show(),
+    onRedraw: () => void draw(),
+    onImmediateRedraw: () => draw(),
+  });
 
   function writeHash() {
     history.replaceState(null, "", hashFromState(state) || location.pathname + location.search);
@@ -38,6 +51,7 @@ async function main() {
     view.setView(state.map ? "map" : "walk");
     view.setHeadBob(state.bob ? BOB_METRES : 0);
     view.setAutofocus(true, state.af ? 1.8 : 8.0);
+    view.setSurfaceDetail(surfaces.isDetailEnabled());
   }
 
   function sizeCanvas() {
@@ -51,7 +65,7 @@ async function main() {
   }
 
   function show() {
-    syncHouseUi(document, view, state, frameMs, pacer.scale);
+    syncHouseUi(document, view, { ...state, textures: surfaces.getOptions().textures }, frameMs, pacer.scale);
   }
 
   let drawing = false;
@@ -106,6 +120,7 @@ async function main() {
     onView: (map) => void go({ map }),
     onBob: () => void go({ bob: !state.bob }),
     onAf: () => void go({ af: !state.af }),
+    onTextures: (mode) => void surfaces.applyMode(mode),
     onReset: async () => {
       state = { ...state, at: { ...START } };
       writeHash();
@@ -119,13 +134,21 @@ async function main() {
   await draw();
   kickExposureLoop();
   document.body.dataset.ready = "true";
+  surfaces.start();
 
   new ResizeObserver(() => {
     const dpr = window.devicePixelRatio * pacer.scale;
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
     if (canvas.width !== w || canvas.height !== h) draw();
   }).observe(canvas);
-  window.addEventListener("hashchange", () => { state = stateFromHash(location.hash); apply(); draw(); });
+  window.addEventListener("hashchange", () => {
+    state = stateFromHash(location.hash || location.search.replace(/^\?/, "#"));
+    const nextSurface = surfaceOptionsFromHash(location.hash, location.search);
+    const changed = surfaceOptionsChanged(surfaces.getOptions(), nextSurface);
+    apply();
+    if (changed) void surfaces.applyMode(nextSurface);
+    else draw();
+  });
 }
 
 boot(main);

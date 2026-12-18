@@ -1,6 +1,8 @@
 import { boot } from "../../js/boot.js";
 import { loadCircuit3D } from "../../js/simbiguity-render.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
+import { createSurfaceController, surfaceOptionsChanged } from "../../js/surface-controller.js";
+import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawOrExplain, drawOrExplainPaced } from "../camera/unsupported.js";
 import {
@@ -25,10 +27,14 @@ import { cameraPoseFromHash, hashFromState, renderScaleFromHash, stateFromHash }
 
 const yieldTask = () => new Promise((r) => setTimeout(r, 0));
 
-function uploadSceneAssets(exec, view) {
+function uploadSceneMeshes(exec, view) {
   for (const m of view.meshes()) {
     exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, m.lightmapUvs);
   }
+}
+
+function uploadSceneAssets(exec, view) {
+  uploadSceneMeshes(exec, view);
   for (const t of view.textures()) {
     exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
   }
@@ -101,6 +107,8 @@ function wireFlagshipInteractions({
   loop,
   photo,
   rebuild,
+  onSetTextures,
+  onSurfaceHashChange,
   syncBaked,
   draw,
   drawSync,
@@ -113,13 +121,14 @@ function wireFlagshipInteractions({
       getView,
       rebuild,
       syncBaked,
-      uploadAssets: () => uploadSceneAssets(exec, getView()),
+      uploadAssets: () => uploadSceneMeshes(exec, getView()),
       syncUi: () => syncButtons(doc, getState()),
       draw,
       drawSync,
       loop,
       replaceHash,
     }),
+    onSetTextures,
     onTogglePhoto: () => photo.toggle(),
   });
   bindPointerLook(canvas, (dyaw, dpitch) => {
@@ -132,8 +141,14 @@ function wireFlagshipInteractions({
     if (!loop.isBreezeActive()) loop.startLoop();
   });
   win.addEventListener("hashchange", () => {
-    const next = stateFromHash(location.hash);
-    if (stateChangedForRebuild(getState(), next)) void rebuild(next);
+    const next = stateFromHash(location.hash, location.search);
+    const nextSurface = surfaceOptionsFromHash(location.hash, location.search);
+    if (stateChangedForRebuild(getState(), next)) {
+      onSurfaceHashChange?.(nextSurface, false);
+      void rebuild(next);
+    } else {
+      onSurfaceHashChange?.(nextSurface, true);
+    }
   });
   new ResizeObserver(() => {
     const [w, h] = canvasSize(
@@ -145,12 +160,57 @@ function wireFlagshipInteractions({
   }).observe(canvas);
 }
 
+function createDrawQueue(canvas, exec, unsupported, getView, onFrameMs) {
+  const resizeCanvas = createCanvasResizer(canvas, exec);
+  let drawing = false;
+  let redrawQueued = false;
+
+  async function draw() {
+    if (drawing) return;
+    drawing = true;
+    try {
+      const [w, h] = resizeCanvas();
+      const t0 = performance.now();
+      await drawOrExplainPaced(exec, getView().frame(w, h), unsupported);
+      const ms = performance.now() - t0;
+      onFrameMs(ms);
+      writeReadouts(document, getView().readouts(), ms);
+    } finally {
+      drawing = false;
+      if (redrawQueued) {
+        redrawQueued = false;
+        void draw();
+      }
+    }
+  }
+
+  function scheduleDraw() {
+    if (drawing) {
+      redrawQueued = true;
+      return;
+    }
+    void draw();
+  }
+
+  function drawSync() {
+    const [w, h] = resizeCanvas();
+    const t0 = performance.now();
+    drawOrExplain(exec, getView().frame(w, h), unsupported);
+    const ms = performance.now() - t0;
+    onFrameMs(ms);
+    writeReadouts(document, getView().readouts(), ms);
+  }
+
+  return { resizeCanvas, draw, scheduleDraw, drawSync };
+}
+
 async function main() {
   const canvas = document.getElementById("view");
   const photoCanvas = document.getElementById("photo-view");
   const unsupported = document.getElementById("unsupported");
 
   let state = stateFromHash(location.hash, location.search);
+  const initialSurface = surfaceOptionsFromHash(location.hash, location.search);
   const wantInitialBake =
     state.mode === "room" &&
     state.baked &&
@@ -179,40 +239,35 @@ async function main() {
     }
   };
   await syncBaked();
+  view.setSurfaceDetail(initialSurface.textures !== "legacy");
   uploadSceneAssets(exec, view);
   await yieldTask();
-  syncButtons(document, state);
+  syncButtons(document, { ...state, textures: initialSurface.textures });
   initComparePanel(document, import.meta.url, state.compare, (compare) => {
     state = { ...state, compare };
   });
 
   let lastFrameMs = 0;
-  let drawing = false;
   const keys = new Set();
+  const { resizeCanvas, draw, scheduleDraw, drawSync } = createDrawQueue(
+    canvas,
+    exec,
+    unsupported,
+    () => view,
+    (ms) => { lastFrameMs = ms; },
+  );
 
-  const resizeCanvas = createCanvasResizer(canvas, exec);
-
-  async function draw() {
-    if (drawing) return;
-    drawing = true;
-    try {
-      const [w, h] = resizeCanvas();
-      const t0 = performance.now();
-      await drawOrExplainPaced(exec, view.frame(w, h), unsupported);
-      lastFrameMs = performance.now() - t0;
-      writeReadouts(document, view.readouts(), lastFrameMs);
-    } finally {
-      drawing = false;
-    }
-  }
-
-  function drawSync() {
-    const [w, h] = resizeCanvas();
-    const t0 = performance.now();
-    drawOrExplain(exec, view.frame(w, h), unsupported);
-    lastFrameMs = performance.now() - t0;
-    writeReadouts(document, view.readouts(), lastFrameMs);
-  }
+  const surfaces = createSurfaceController({
+    doc: document,
+    exec,
+    getView: () => view,
+    initialOptions: initialSurface,
+    assetsBaseUrl: new URL("../../assets/materials/", import.meta.url),
+    wasmUrl: new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url),
+    onSyncUi: (opts) => syncButtons(document, { ...state, textures: opts.textures }),
+    onRedraw: scheduleDraw,
+    onImmediateRedraw: draw,
+  });
 
   const loop = createFlagshipLoop({
     getView: () => view,
@@ -237,8 +292,7 @@ async function main() {
         ? { lampOnly: false, lamp: 1 }
         : {};
     state = { ...state, ...presetReset, ...patch, to: null, adapt: 0 };
-    const nextHash = hashFromState(state);
-    replaceHash(nextHash);
+    replaceHash(hashFromState(state));
     const presetOnly =
       prev.mode === "room" &&
       state.mode === "room" &&
@@ -247,14 +301,18 @@ async function main() {
     if (presetOnly) {
       view.setPreset(state.preset);
     } else {
+      surfaces.cancel();
       view.free();
       view = new Flagship(state);
+      view.setSurfaceDetail(surfaces.isDetailEnabled());
     }
     await syncBaked();
-    uploadSceneAssets(exec, view);
+    if (presetOnly) uploadSceneMeshes(exec, view);
+    else uploadSceneAssets(exec, view);
     await yieldTask();
-    syncButtons(document, state);
+    syncButtons(document, { ...state, textures: surfaces.getOptions().textures });
     await draw();
+    if (!presetOnly) surfaces.start();
     loop.setAdapting(presetOnly && !state.lampOnly);
   }
 
@@ -263,15 +321,19 @@ async function main() {
     win: window,
     canvas,
     keys,
-    getState: () => state,
-    setState: (next) => {
-      state = next;
-    },
+    getState: () => ({ ...state, textures: surfaces.getOptions().textures }),
+    setState: (next) => { state = next; },
     getView: () => view,
     exec,
     loop,
     photo,
     rebuild,
+    onSetTextures: (mode) => void surfaces.applyMode(mode),
+    onSurfaceHashChange: (nextSurface, applyNow) => {
+      if (!surfaceOptionsChanged(surfaces.getOptions(), nextSurface)) return;
+      surfaces.setOptions(nextSurface);
+      if (applyNow) void surfaces.applyMode(nextSurface);
+    },
     syncBaked,
     draw,
     drawSync,
@@ -282,6 +344,7 @@ async function main() {
     writeReadouts(document, view.readouts(), lastFrameMs),
   );
   document.body.dataset.ready = "true";
+  surfaces.start();
 }
 
 boot(main);

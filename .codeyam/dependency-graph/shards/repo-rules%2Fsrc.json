@@ -3055,6 +3055,9 @@
         "repo-rules/src/render_budget_gate.rs::build_site_matches_path",
         "repo-rules/src/render_budget_gate.rs::missing_render_partition_deps",
         "repo-rules/src/render_budget_gate.rs::partition_depends_on",
+        "repo-rules/src/scanned_assets.rs::parse_manifest",
+        "repo-rules/src/scanned_assets.rs::req_str",
+        "repo-rules/src/scanned_assets.rs::req_u64",
         "repo-rules/src/static_checks.rs::build_site_gate_ready",
         "repo-rules/src/static_checks.rs::collect_gated_commands",
         "repo-rules/src/static_checks.rs::extract_section_commands",
@@ -3680,6 +3683,7 @@
       "importedBy": [
         "repo-rules/src/json_tests.rs::__file_root__",
         "repo-rules/src/render_budget_gate_tests.rs::render_change_over_budget_refused",
+        "repo-rules/src/scanned_assets.rs::__file_root__",
         "repo-rules/src/static_checks.rs::__file_root__"
       ],
       "imports": [],
@@ -3697,6 +3701,7 @@
         "repo-rules/src/render_budget_gate_tests.rs::build_site_matches_path_checks_readiness_and_patterns",
         "repo-rules/src/render_budget_gate_tests.rs::missing_render_partition_deps_detects_omitted_render_dependency",
         "repo-rules/src/render_budget_gate_tests.rs::partition_depends_on_checks_partition_name_and_dep",
+        "repo-rules/src/scanned_assets.rs::parse_manifest",
         "repo-rules/src/static_checks.rs::load_editor_json",
         "repo-rules/src/static_checks_tests.rs::build_site_gate_ready_validates_command_and_inputs",
         "repo-rules/src/static_checks_tests.rs::collect_gated_commands_expands_local_shell_scripts",
@@ -8776,6 +8781,696 @@
         "write"
       ]
     },
+    "repo-rules/src/scanned_assets.rs::ASSETS_REL_DIR": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets",
+        "repo-rules/src/scanned_assets_tests.rs::temp_root"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::materials"
+      ],
+      "name": "ASSETS_REL_DIR"
+    },
+    "repo-rules/src/scanned_assets.rs::ASSET_BUDGETS_REL_DIR": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets",
+        "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets",
+        "repo-rules/src/scanned_assets_tests.rs::temp_root"
+      ],
+      "imports": [],
+      "name": "ASSET_BUDGETS_REL_DIR"
+    },
+    "repo-rules/src/scanned_assets.rs::MANIFEST_REL_PATH": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::materials"
+      ],
+      "name": "MANIFEST_REL_PATH"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestAudit": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ManifestAudit::disk_files",
+        "repo-rules/src/scanned_assets.rs::ManifestAudit::errors",
+        "repo-rules/src/scanned_assets.rs::ManifestAudit::manifest_files",
+        "repo-rules/src/scanned_assets.rs::ManifestAudit::missing_metadata_or_checksum"
+      ],
+      "name": "ManifestAudit"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestAudit::disk_files": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestAudit",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets"
+      ],
+      "imports": [],
+      "name": "ManifestAudit::disk_files"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestAudit::errors": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestAudit",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets"
+      ],
+      "imports": [],
+      "name": "ManifestAudit::errors"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestAudit::manifest_files": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestAudit",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets"
+      ],
+      "imports": [],
+      "name": "ManifestAudit::manifest_files"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestAudit::missing_metadata_or_checksum": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestAudit",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets"
+      ],
+      "imports": [],
+      "name": "ManifestAudit::missing_metadata_or_checksum"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestFile": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::files",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile::bytes",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::format",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::height",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::mips",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::path",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::sha256",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::width"
+      ],
+      "name": "ManifestFile"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestFile::bytes": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestFile::bytes"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestFile::format": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest",
+        "repo-rules/src/scanned_assets.rs::req_str",
+        "repo-rules/src/scanned_assets.rs::req_u64"
+      ],
+      "imports": [],
+      "name": "ManifestFile::format"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestFile::height": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestFile::height"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestFile::mips": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestFile::mips"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestFile::path": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestFile::path"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestFile::sha256": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestFile::sha256"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestFile::width": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestFile::width"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestMaterial": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::materials",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::files",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::id",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::license",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::license_url",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::source_id",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::source_url",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::tile_metres"
+      ],
+      "name": "ManifestMaterial"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestMaterial::files": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile"
+      ],
+      "name": "ManifestMaterial::files"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestMaterial::id": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestMaterial::id"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestMaterial::license": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestMaterial::license"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestMaterial::license_url": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestMaterial::license_url"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestMaterial::source_id": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestMaterial::source_id"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestMaterial::source_url": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestMaterial::source_url"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestMaterial::tile_metres": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestMaterial::tile_metres"
+    },
+    "repo-rules/src/scanned_assets.rs::ScannedAssetManifest": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::materials",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::version"
+      ],
+      "name": "ScannedAssetManifest"
+    },
+    "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::materials": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ASSETS_REL_DIR",
+        "repo-rules/src/scanned_assets.rs::MANIFEST_REL_PATH",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial"
+      ],
+      "name": "ScannedAssetManifest::materials"
+    },
+    "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::version": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ScannedAssetManifest::version"
+    },
+    "repo-rules/src/scanned_assets.rs::__file_root__": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/json.rs::__file_root__",
+        "repo-rules/src/sha256.rs::sha256_bytes"
+      ],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/scanned_assets.rs::audit_asset_budgets": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets",
+        "repo-rules/src/scanned_assets_tests.rs::repo_scanned_assets_manifest_and_budgets_pass"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ASSETS_REL_DIR",
+        "repo-rules/src/scanned_assets.rs::ASSET_BUDGETS_REL_DIR",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::format",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::path",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::files",
+        "repo-rules/src/wasm_budget.rs::check_ratchet",
+        "repo-rules/src/wasm_budget.rs::parse_budget_entries"
+      ],
+      "name": "audit_asset_budgets",
+      "namedMethods": [
+        "and_then",
+        "collect",
+        "display",
+        "enumerate",
+        "extension",
+        "filter",
+        "filter_map",
+        "insert",
+        "is_empty",
+        "is_file",
+        "iter",
+        "join",
+        "len",
+        "lines",
+        "map",
+        "map_err",
+        "metadata",
+        "new",
+        "ok",
+        "path",
+        "push",
+        "read_dir",
+        "read_to_string",
+        "sort",
+        "starts_with",
+        "to_str",
+        "to_string",
+        "trim"
+      ]
+    },
+    "repo-rules/src/scanned_assets.rs::audit_scanned_assets": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets",
+        "repo-rules/src/scanned_assets_tests.rs::repo_scanned_assets_manifest_and_budgets_pass"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ASSETS_REL_DIR",
+        "repo-rules/src/scanned_assets.rs::MANIFEST_REL_PATH",
+        "repo-rules/src/scanned_assets.rs::ManifestAudit",
+        "repo-rules/src/scanned_assets.rs::ManifestAudit::disk_files",
+        "repo-rules/src/scanned_assets.rs::ManifestAudit::errors",
+        "repo-rules/src/scanned_assets.rs::ManifestAudit::manifest_files",
+        "repo-rules/src/scanned_assets.rs::ManifestAudit::missing_metadata_or_checksum",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::bytes",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::format",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::path",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::sha256",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::files",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::id",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::license",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::license_url",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::source_url",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::tile_metres",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::materials",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::version",
+        "repo-rules/src/scanned_assets.rs::parse_manifest",
+        "repo-rules/src/sha256.rs::is_valid_sha256_hex",
+        "repo-rules/src/sha256.rs::sha256_hex"
+      ],
+      "name": "audit_scanned_assets",
+      "namedMethods": [
+        "and_then",
+        "bytes",
+        "clone",
+        "contains",
+        "default",
+        "display",
+        "extension",
+        "file_name",
+        "id",
+        "insert",
+        "is_empty",
+        "is_file",
+        "is_finite",
+        "join",
+        "len",
+        "license",
+        "license_url",
+        "map_err",
+        "new",
+        "path",
+        "push",
+        "read",
+        "read_dir",
+        "read_to_string",
+        "sha256",
+        "source_url",
+        "starts_with",
+        "tile_metres",
+        "to_str",
+        "to_string",
+        "trim",
+        "version"
+      ]
+    },
+    "repo-rules/src/scanned_assets.rs::parse_manifest": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs::Json",
+        "repo-rules/src/json.rs::parse",
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::bytes",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::format",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::height",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::mips",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::path",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::sha256",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::width",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::files",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::id",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::license",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::license_url",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::source_id",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::source_url",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::tile_metres",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::materials",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::version",
+        "repo-rules/src/scanned_assets.rs::req_str",
+        "repo-rules/src/scanned_assets.rs::req_u64"
+      ],
+      "name": "parse_manifest",
+      "namedMethods": [
+        "and_then",
+        "as_f64",
+        "enumerate",
+        "get",
+        "items",
+        "iter",
+        "len",
+        "map_err",
+        "ok_or_else",
+        "parse",
+        "push",
+        "to_string",
+        "with_capacity"
+      ]
+    },
+    "repo-rules/src/scanned_assets.rs::req_str": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs::Json",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::format"
+      ],
+      "name": "req_str",
+      "namedMethods": [
+        "and_then",
+        "as_str",
+        "get",
+        "ok_or_else"
+      ]
+    },
+    "repo-rules/src/scanned_assets.rs::req_u64": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs::Json",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::format"
+      ],
+      "name": "req_u64",
+      "namedMethods": [
+        "and_then",
+        "as_f64",
+        "fract",
+        "get",
+        "is_finite",
+        "ok_or_else"
+      ]
+    },
+    "repo-rules/src/scanned_assets_tests.rs::COUNTER": {
+      "filePath": "repo-rules/src/scanned_assets_tests.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets_tests.rs::temp_root"
+      ],
+      "imports": [],
+      "name": "COUNTER",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets": {
+      "filePath": "repo-rules/src/scanned_assets_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ASSETS_REL_DIR",
+        "repo-rules/src/scanned_assets.rs::ASSET_BUDGETS_REL_DIR",
+        "repo-rules/src/scanned_assets.rs::MANIFEST_REL_PATH",
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest",
+        "repo-rules/src/scanned_assets_tests.rs::temp_root",
+        "repo-rules/src/sha256.rs::sha256_hex"
+      ],
+      "name": "audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets",
+      "namedMethods": [
+        "any",
+        "contains",
+        "errors",
+        "expect",
+        "is_empty",
+        "is_err",
+        "iter",
+        "join",
+        "len",
+        "materials",
+        "missing_metadata_or_checksum",
+        "remove_dir_all",
+        "remove_file",
+        "repeat",
+        "write"
+      ]
+    },
+    "repo-rules/src/scanned_assets_tests.rs::repo_root": {
+      "filePath": "repo-rules/src/scanned_assets_tests.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets_tests.rs::repo_scanned_assets_manifest_and_budgets_pass"
+      ],
+      "imports": [],
+      "name": "repo_root",
+      "namedMethods": [
+        "expect",
+        "from",
+        "parent",
+        "to_path_buf"
+      ]
+    },
+    "repo-rules/src/scanned_assets_tests.rs::repo_scanned_assets_manifest_and_budgets_pass": {
+      "filePath": "repo-rules/src/scanned_assets_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets_tests.rs::repo_root"
+      ],
+      "name": "repo_scanned_assets_manifest_and_budgets_pass",
+      "namedMethods": [
+        "disk_files",
+        "errors",
+        "expect",
+        "is_empty",
+        "manifest_files",
+        "missing_metadata_or_checksum"
+      ]
+    },
+    "repo-rules/src/scanned_assets_tests.rs::sha256_matches_fips_180_4_test_vectors": {
+      "filePath": "repo-rules/src/scanned_assets_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/sha256.rs::is_valid_sha256_hex",
+        "repo-rules/src/sha256.rs::sha256_bytes",
+        "repo-rules/src/sha256.rs::sha256_hex"
+      ],
+      "name": "sha256_matches_fips_180_4_test_vectors"
+    },
+    "repo-rules/src/scanned_assets_tests.rs::temp_root": {
+      "filePath": "repo-rules/src/scanned_assets_tests.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ASSETS_REL_DIR",
+        "repo-rules/src/scanned_assets.rs::ASSET_BUDGETS_REL_DIR",
+        "repo-rules/src/scanned_assets_tests.rs::COUNTER"
+      ],
+      "name": "temp_root",
+      "namedMethods": [
+        "create_dir_all",
+        "expect",
+        "fetch_add",
+        "id",
+        "join",
+        "process",
+        "remove_dir_all",
+        "temp_dir"
+      ]
+    },
+    "repo-rules/src/sha256.rs::HEX": {
+      "filePath": "repo-rules/src/sha256.rs",
+      "importedBy": [
+        "repo-rules/src/sha256.rs::sha256_hex"
+      ],
+      "imports": [],
+      "name": "HEX"
+    },
+    "repo-rules/src/sha256.rs::K": {
+      "filePath": "repo-rules/src/sha256.rs",
+      "importedBy": [
+        "repo-rules/src/sha256.rs::sha256_bytes"
+      ],
+      "imports": [],
+      "name": "K"
+    },
+    "repo-rules/src/sha256.rs::is_valid_sha256_hex": {
+      "filePath": "repo-rules/src/sha256.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets_tests.rs::sha256_matches_fips_180_4_test_vectors"
+      ],
+      "imports": [],
+      "name": "is_valid_sha256_hex",
+      "namedMethods": [
+        "all",
+        "bytes",
+        "len"
+      ]
+    },
+    "repo-rules/src/sha256.rs::sha256_bytes": {
+      "filePath": "repo-rules/src/sha256.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::__file_root__",
+        "repo-rules/src/scanned_assets_tests.rs::sha256_matches_fips_180_4_test_vectors",
+        "repo-rules/src/sha256.rs::sha256_hex"
+      ],
+      "imports": [
+        "repo-rules/src/sha256.rs::K"
+      ],
+      "name": "sha256_bytes",
+      "namedMethods": [
+        "chunks_exact",
+        "copy_from_slice",
+        "enumerate",
+        "extend_from_slice",
+        "from_be_bytes",
+        "iter",
+        "iter_mut",
+        "len",
+        "push",
+        "resize",
+        "rotate_right",
+        "to_be_bytes",
+        "with_capacity",
+        "wrapping_add",
+        "wrapping_mul",
+        "wrapping_sub",
+        "zip"
+      ]
+    },
+    "repo-rules/src/sha256.rs::sha256_hex": {
+      "filePath": "repo-rules/src/sha256.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets",
+        "repo-rules/src/scanned_assets_tests.rs::sha256_matches_fips_180_4_test_vectors"
+      ],
+      "imports": [
+        "repo-rules/src/sha256.rs::HEX",
+        "repo-rules/src/sha256.rs::sha256_bytes"
+      ],
+      "name": "sha256_hex",
+      "namedMethods": [
+        "push",
+        "with_capacity"
+      ]
+    },
     "repo-rules/src/static_checks.rs::NEXT_FIXTURE_ID": {
       "filePath": "repo-rules/src/static_checks.rs",
       "importedBy": [
@@ -13294,7 +13989,9 @@
     },
     "repo-rules/src/wasm_budget.rs::check_ratchet": {
       "filePath": "repo-rules/src/wasm_budget.rs",
-      "importedBy": [],
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets"
+      ],
       "imports": [
         "repo-rules/src/wasm_budget.rs::has_excess_headroom",
         "repo-rules/src/wasm_budget.rs::tightened_budget"
@@ -13408,6 +14105,7 @@
     "repo-rules/src/wasm_budget.rs::parse_budget_entries": {
       "filePath": "repo-rules/src/wasm_budget.rs",
       "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets",
         "repo-rules/src/wasm_budget_files.rs::load_budget_entries",
         "repo-rules/src/wasm_budget_files.rs::migrate_budget_file"
       ],
@@ -14976,6 +15674,9 @@
         "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks.rs",
@@ -15112,6 +15813,9 @@
         "repo-rules/src/reference_convergence_gate.rs",
         "repo-rules/src/render_budget_gate.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/sha256.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/test_descriptions.rs",
         "repo-rules/src/test_ownership.rs",
@@ -15203,6 +15907,9 @@
         "repo-rules/src/reference_convergence_gate.rs",
         "repo-rules/src/render_budget_gate.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/sha256.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/test_descriptions.rs",
         "repo-rules/src/test_ownership.rs",
@@ -15230,6 +15937,7 @@
         "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/realism_floor_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
         "repo-rules/src/test_ownership.rs",
         "repo-rules/src/timing_budget_tests.rs",
         "repo-rules/src/validation_store_tests.rs"
@@ -15778,6 +16486,64 @@
         "repo-rules/src/test_ownership.rs"
       ]
     },
+    "repo-rules/src/scanned_assets.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/scanned_assets_tests.rs"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/sha256.rs",
+        "repo-rules/src/sha256.rs",
+        "repo-rules/src/sha256.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget.rs"
+      ]
+    },
+    "repo-rules/src/scanned_assets_tests.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/sha256.rs",
+        "repo-rules/src/sha256.rs",
+        "repo-rules/src/sha256.rs"
+      ]
+    },
+    "repo-rules/src/sha256.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/scanned_assets_tests.rs"
+      ],
+      "imports": []
+    },
     "repo-rules/src/static_checks.rs": {
       "declaredBy": [
         "repo-rules/src/lib.rs"
@@ -16172,6 +16938,8 @@
         "repo-rules/src/lib.rs",
         "repo-rules/src/pkg_budget_tests.rs",
         "repo-rules/src/render_budget_gate.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
         "repo-rules/src/wasm_budget_files.rs",
         "repo-rules/src/wasm_budget_tests.rs",
         "repo-rules/src/wasm_profile_tests.rs",

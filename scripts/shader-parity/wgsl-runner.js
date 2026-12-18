@@ -13,6 +13,7 @@ import {
   runInWebGPUBrowser,
 } from "../webgpu-prototype/webgpu-harness.js";
 import { loadPlaywright } from "./webgl2-harness.js";
+import { withChromiumLock } from "../browser-bench/chromium-lock.js";
 import { computeFlipRgba } from "./flip-metric.js";
 import { WGSL_PROGRAMS } from "../../site/js/wgpu-pipelines.js";
 
@@ -366,56 +367,58 @@ export async function checkDemoFallbackAndOverrides({
 } = {}) {
   const pw = loadPlaywright(repoRoot);
   if (!pw) return { available: false, reason: "Playwright not installed" };
-  const srv = await startSiteServer(path.join(repoRoot, "site"));
-  const browser = await pw.chromium.launch({ headless: true, args: [...WEBGPU_HEADLESS_ARGS] });
-  try {
-    const runCase = async (query, hideGpu) => {
-      const context = await browser.newContext({ viewport: { width: 640, height: 400 } });
-      if (hideGpu) {
-        await context.addInitScript(() => {
-          Object.defineProperty(navigator, "gpu", { value: undefined, configurable: true });
+  return withChromiumLock("shared", async () => {
+    const srv = await startSiteServer(path.join(repoRoot, "site"));
+    const browser = await pw.chromium.launch({ headless: true, args: [...WEBGPU_HEADLESS_ARGS] });
+    try {
+      const runCase = async (query, hideGpu) => {
+        const context = await browser.newContext({ viewport: { width: 640, height: 400 } });
+        if (hideGpu) {
+          await context.addInitScript(() => {
+            Object.defineProperty(navigator, "gpu", { value: undefined, configurable: true });
+          });
+        }
+        const page = await context.newPage();
+        const pageErrors = [];
+        const consoleErrors = [];
+        page.on("pageerror", (err) => pageErrors.push(err.message));
+        page.on("console", (msg) => {
+          if (msg.type() === "error") consoleErrors.push(msg.text());
         });
-      }
-      const page = await context.newPage();
-      const pageErrors = [];
-      const consoleErrors = [];
-      page.on("pageerror", (err) => pageErrors.push(err.message));
-      page.on("console", (msg) => {
-        if (msg.type() === "error") consoleErrors.push(msg.text());
-      });
-      await page.goto(`${srv.origin}${demoPath}${query}`, { waitUntil: "domcontentloaded" });
-      try {
-        await page.waitForFunction(
-          () => Boolean(document.body.dataset.renderer) && document.body.dataset.renderer !== "",
-          null,
-          { timeout: 60_000 },
-        );
-      } catch (err) {
-        const notice = await page.evaluate(() => document.getElementById("notice")?.textContent || "");
-        throw new Error(
-          `${err.message} (query=${query} hideGpu=${hideGpu} notice=${JSON.stringify(notice)} pageErrors=${JSON.stringify(pageErrors)} consoleErrors=${JSON.stringify(consoleErrors)})`,
-        );
-      }
-      await page.waitForTimeout(300);
-      const info = await page.evaluate(() => ({
-        renderer: document.body.dataset.renderer || "",
-        rendererLabel: document.getElementById("r-renderer")?.textContent?.trim() || "",
-        canvasW: document.querySelector("canvas")?.width || 0,
-        canvasH: document.querySelector("canvas")?.height || 0,
-      }));
-      await context.close();
-      const rendered =
-        info.renderer !== "" && info.canvasW > 0 && info.canvasH > 0 && pageErrors.length === 0 ? 1 : 0;
-      return { ...info, pageErrors, rendered };
-    };
-    return {
-      available: true,
-      forcedWebGpu: await runCase("?webgpu=1", false),
-      forcedWebGl2: await runCase("?webgpu=0", false),
-      fallbackNoGpu: await runCase("", true),
-    };
-  } finally {
-    await browser.close();
-    await srv.close();
-  }
+        await page.goto(`${srv.origin}${demoPath}${query}`, { waitUntil: "domcontentloaded" });
+        try {
+          await page.waitForFunction(
+            () => Boolean(document.body.dataset.renderer) && document.body.dataset.renderer !== "",
+            null,
+            { timeout: 60_000 },
+          );
+        } catch (err) {
+          const notice = await page.evaluate(() => document.getElementById("notice")?.textContent || "");
+          throw new Error(
+            `${err.message} (query=${query} hideGpu=${hideGpu} notice=${JSON.stringify(notice)} pageErrors=${JSON.stringify(pageErrors)} consoleErrors=${JSON.stringify(consoleErrors)})`,
+          );
+        }
+        await page.waitForTimeout(300);
+        const info = await page.evaluate(() => ({
+          renderer: document.body.dataset.renderer || "",
+          rendererLabel: document.getElementById("r-renderer")?.textContent?.trim() || "",
+          canvasW: document.querySelector("canvas")?.width || 0,
+          canvasH: document.querySelector("canvas")?.height || 0,
+        }));
+        await context.close();
+        const rendered =
+          info.renderer !== "" && info.canvasW > 0 && info.canvasH > 0 && pageErrors.length === 0 ? 1 : 0;
+        return { ...info, pageErrors, rendered };
+      };
+      return {
+        available: true,
+        forcedWebGpu: await runCase("?webgpu=1", false),
+        forcedWebGl2: await runCase("?webgpu=0", false),
+        fallbackNoGpu: await runCase("", true),
+      };
+    } finally {
+      await browser.close();
+      await srv.close();
+    }
+  });
 }

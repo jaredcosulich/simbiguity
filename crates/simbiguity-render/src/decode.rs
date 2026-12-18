@@ -581,6 +581,7 @@ fn uniform(v: u32) -> Option<Uniform> {
         BakedWeight6,
         BakedWeight7,
         CloudCoverage,
+        SurfaceDetail,
     ]
     .get(v as usize)
     .copied()
@@ -1217,8 +1218,9 @@ mod tests {
         assert_eq!(uniform(86), Some(Uniform::BakedParams));
         assert_eq!(uniform(100), Some(Uniform::BakedWeight7));
         assert_eq!(uniform(101), Some(Uniform::CloudCoverage));
-        assert_eq!(uniform(102), None);
-        assert_eq!(Uniform::COUNT, 102);
+        assert_eq!(uniform(102), Some(Uniform::SurfaceDetail));
+        assert_eq!(uniform(103), None);
+        assert_eq!(Uniform::COUNT, 103);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects

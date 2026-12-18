@@ -200,6 +200,7 @@ pub fn scene_cache_hash(
             .metal_rough
             .map_or(u32::MAX, |t| t.0)
             .to_le_bytes());
+        mix(&[u8::from(node.material.maps.packed_surface)]);
     }
     hash_outdoor_scene(&mut mix, scene);
     mix(&(scene.textures.len() as u64).to_le_bytes());

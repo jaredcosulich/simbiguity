@@ -152,7 +152,11 @@ impl TraceScene {
                 needs_lut = true;
             }
             #[cfg(feature = "trace-outdoor")]
-            let alpha_cutoff = detect_alpha_cutoff(&scene.textures, node.material.maps.albedo);
+            let alpha_cutoff = if node.material.maps.packed_surface {
+                0.0
+            } else {
+                detect_alpha_cutoff(&scene.textures, node.material.maps.albedo)
+            };
             #[cfg(not(feature = "trace-outdoor"))]
             let alpha_cutoff = 0.0;
             materials.push(TraceMaterial {

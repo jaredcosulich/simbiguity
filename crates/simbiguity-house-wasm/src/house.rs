@@ -67,6 +67,8 @@ pub struct HouseView {
     look: Look,
     buf: FrameBuf,
     pub(crate) out: CommandBuffer,
+    bindings_json: Vec<u8>,
+    saved_surface_detail: Vec<(f32, f32, u8)>,
 }
 
 impl Default for HouseView {
@@ -81,6 +83,8 @@ impl HouseView {
     pub fn new() -> HouseView {
         let (scene, layout) = house_scene();
         let start = room_centre(0, 0);
+        let bindings_json =
+            simbiguity_render::format_texture_bindings_json(&scene.texture_bindings).into_bytes();
         let mut v = HouseView {
             scene,
             layout,
@@ -113,6 +117,8 @@ impl HouseView {
                 .with_auto_exposure(AutoExposure::from_ev100(crate::house_scene::EV100)),
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
+            bindings_json,
+            saved_surface_detail: Vec::new(),
         };
         v.update_visibility(16.0 / 10.0);
         v.update_autofocus(0.0);
@@ -594,6 +600,38 @@ pub extern "C" fn house_readouts_ptr(h: u32) -> *const f64 {
         OK
     });
     ptr
+}
+
+/// Byte length of the JSON progressive texture-binding list for the house scene.
+#[no_mangle]
+pub extern "C" fn house_texture_bindings_len(h: u32) -> i32 {
+    with(h, |v, _| v.bindings_json.len() as i32)
+}
+
+/// Pointer to UTF-8 JSON describing progressive scanned and 1024px procedural
+/// texture upgrade bindings for the house scene.
+#[no_mangle]
+pub extern "C" fn house_texture_bindings_ptr(h: u32) -> *const u8 {
+    let mut ptr = core::ptr::null();
+    with(h, |v, _| {
+        ptr = v.bindings_json.as_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Enables (`enabled != 0`) or disables (`enabled == 0`) fine detail maps,
+/// stochastic anti-tiling, and macro variation across all house scene nodes.
+#[no_mangle]
+pub extern "C" fn house_set_surface_detail(h: u32, enabled: u32) -> i32 {
+    with(h, |v, _| {
+        simbiguity_render::set_scene_surface_detail(
+            &mut v.scene.nodes,
+            &mut v.saved_surface_detail,
+            enabled != 0,
+        );
+        OK
+    })
 }
 
 /// The player's pose `[x, z, yaw°, pitch°]` into the readouts buffer;
@@ -1321,8 +1359,22 @@ mod tests {
         assert_eq!(house_texture_pixels_len(h, oob_t), ERR_INDEX);
         assert!(house_texture_pixels_ptr(h, oob_t).is_null());
 
+        let blen = house_texture_bindings_len(h);
+        assert!(blen > 10, "expected non-empty house texture bindings JSON");
+        let bptr = house_texture_bindings_ptr(h);
+        assert!(!bptr.is_null());
+        let bjson = unsafe {
+            core::str::from_utf8(core::slice::from_raw_parts(bptr, blen as usize))
+                .expect("valid utf8 bindings JSON")
+        };
+        assert!(bjson.contains("\"scanned\":\"plaster\""));
+        assert!(bjson.contains("\"scanned\":\"wood-floor\""));
+        assert_eq!(house_set_surface_detail(h, 0), OK);
+        assert_eq!(house_set_surface_detail(h, 1), OK);
+
         assert_eq!(house_step_exposure(h, 0.1), OK);
         assert_eq!(house_free(h), OK);
+        assert_eq!(house_set_surface_detail(h, 0), ERR_HANDLE);
         assert_eq!(house_step_exposure(h, 0.1), ERR_HANDLE);
         assert_eq!(house_mesh_surface_len(h, 0), ERR_HANDLE);
         assert!(house_mesh_surface_ptr(h, 0).is_null());

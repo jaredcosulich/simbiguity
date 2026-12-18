@@ -197,6 +197,9 @@ flagship.rs: pub extern "C" fn render_flagship_texture_height(handle: u32, index
 flagship.rs: pub extern "C" fn render_flagship_texture_srgb(handle: u32, index: u32) -> i32
 flagship.rs: pub extern "C" fn render_flagship_texture_pixels_len(handle: u32, index: u32) -> i32
 flagship.rs: pub extern "C" fn render_flagship_texture_pixels_ptr(handle: u32, index: u32) -> *const u8
+flagship.rs: pub extern "C" fn render_flagship_texture_bindings_len(handle: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_texture_bindings_ptr(handle: u32) -> *const u8
+flagship.rs: pub extern "C" fn render_flagship_set_surface_detail(handle: u32, enabled: u32) -> i32
 flagship.rs: pub extern "C" fn render_flagship_readouts(handle: u32) -> i32
 flagship.rs: pub extern "C" fn render_flagship_readouts_ptr(handle: u32) -> *const f64
 flagship_scene/bake.rs: impl FlagshipRoom :: pub fn load_baked_light(&mut self, bytes: &[u8]) -> Result<(), BakeError>
@@ -482,6 +485,8 @@ lib.rs: pub use materials::{render_materials_set_glass, render_materials_set_met
 lib.rs: pub use status::{last_error, ERR_HANDLE, ERR_INDEX, OK}
 lib.rs: pub extern "C" fn render_mem_alloc(size: u32) -> *mut u8
 lib.rs: pub extern "C" fn render_mem_free(ptr: *mut u8, size: u32)
+lib.rs: pub extern "C" fn render_bake_procedural(recipe_code: u32, seed: u32, size: u32, detail_size: u32) -> i32
+lib.rs: pub extern "C" fn render_bake_procedural_ptr() -> *const u8
 lib.rs: pub extern "C" fn render_fingerprint(h: u32) -> u64
 lib.rs: pub extern "C" fn render_det_probe(scenario: u32, seed: u32, steps: u32) -> u64
 lib.rs: pub extern "C" fn render_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64
@@ -875,17 +880,14 @@ sun_scene.rs: pub fn glow_nits(glow_lux: f64) -> f64
 sun_scene.rs: pub fn sun_room() -> (Scene, Option<NodeId>)
 sun_scene.rs: pub fn apply(scene: &mut Scene, sky_node: Option<NodeId>, sky: &SunSky)
 sun_scene.rs: pub fn sun_scene(settings: SunSettings) -> Result<(Scene, Option<NodeId>, SunSky), SkyError>
+weather.rs: pub use crate::weather_sky::{cloud_layer_from_weather, cloud_type_for_weather, outdoor_ev100, CLEAR_SKY_THRESHOLD}
 weather.rs: pub const WX_READOUT_COUNT: usize = 17
 weather.rs: pub const WX_CLOUD_INFO_COUNT: usize = 5
-weather.rs: pub const CLEAR_SKY_THRESHOLD: f64 = 0.06
 weather.rs: pub enum WeatherViewMode
 weather.rs: WeatherViewMode :: Room = 0
 weather.rs: WeatherViewMode :: Sky = 1
 weather.rs: WeatherViewMode :: Cloud = 2
 weather.rs: impl WeatherViewMode :: pub fn from_u32(v: u32) -> WeatherViewMode
-weather.rs: pub fn cloud_type_for_weather(weather: &Weather) -> CloudType
-weather.rs: pub fn cloud_layer_from_weather(weather: &Weather, sky: &SunSky, facing_deg: f64, time_s: f64) -> CloudLayer
-weather.rs: pub fn outdoor_ev100(outdoor_lux: f64) -> f64
 weather.rs: pub struct WeatherView
 weather.rs: struct WeatherView :: pub room: WeatherRoom
 weather.rs: struct WeatherView :: pub camera: OrbitCamera
@@ -965,3 +967,8 @@ weather_scene.rs: pub fn gusts(seed: u32) -> Gusts
 weather_scene.rs: pub fn gustiness(rain_mm_per_h: f64) -> f64
 weather_scene.rs: pub fn drops(rain_mm_per_h: f64) -> (f64, f64)
 weather_scene.rs: pub fn daylight_through(cloud: f64) -> f64
+weather_sky.rs: pub const CLEAR_SKY_THRESHOLD: f64 = 0.06
+weather_sky.rs: pub fn cloud_type_for_weather(weather: &Weather) -> CloudType
+weather_sky.rs: pub fn cloud_layer_from_weather(weather: &Weather, sky: &SunSky, facing_deg: f64, time_s: f64) -> CloudLayer
+weather_sky.rs: pub fn outdoor_ev100(outdoor_lux: f64) -> f64
+weather_sky.rs: pub fn build_weather_sky_ibl(layer: &CloudLayer, version: u64) -> SkyIbl

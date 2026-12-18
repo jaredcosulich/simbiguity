@@ -50,10 +50,10 @@ export function buildTwinkleBisectVariants(baseShaders) {
   const comp = baseShaders["composite.frag"];
 
   const noNormalMaps = pbr
-    .replace("vec3 ts = vec3(raw.xy * u_uvScale.z, raw.z);", "vec3 ts = vec3(0.0, 0.0, 1.0);")
-    .replace("vec3 nx = vec3(rawX.xy * u_uvScale.z, rawX.z);", "vec3 nx = vec3(0.0, 0.0, 1.0);")
-    .replace("vec3 ny = vec3(rawY.xy * u_uvScale.z, rawY.z);", "vec3 ny = vec3(0.0, 0.0, 1.0);")
-    .replace("vec3 nz = vec3(rawZ.xy * u_uvScale.z, rawZ.z);", "vec3 nz = vec3(0.0, 0.0, 1.0);");
+    .replace("vec3 ts = vec3(rawN.xy * u_uvScale.z, rawN.z);", "vec3 ts = vec3(0.0, 0.0, 1.0);")
+    .replace("vec3 nx = vec3(sx.rawN.xy * u_uvScale.z, sx.rawN.z);", "vec3 nx = vec3(0.0, 0.0, 1.0);")
+    .replace("vec3 ny = vec3(sy.rawN.xy * u_uvScale.z, sy.rawN.z);", "vec3 ny = vec3(0.0, 0.0, 1.0);")
+    .replace("vec3 nz = vec3(sz.rawN.xy * u_uvScale.z, sz.rawN.z);", "vec3 nz = vec3(0.0, 0.0, 1.0);");
 
   return [
     { name: "baseline", overrides: {} },

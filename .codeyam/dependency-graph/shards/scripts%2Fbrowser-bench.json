@@ -105,13 +105,91 @@
       "imports": [],
       "name": "parseFeaturedHashes"
     },
+    "scripts/browser-bench/chromium-lock.js::DEFAULT_LOCK_DIR": {
+      "filePath": "scripts/browser-bench/chromium-lock.js",
+      "importedBy": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock"
+      ],
+      "imports": [],
+      "name": "DEFAULT_LOCK_DIR"
+    },
+    "scripts/browser-bench/chromium-lock.js::acquireExclusive": {
+      "filePath": "scripts/browser-bench/chromium-lock.js",
+      "importedBy": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::reclaimStaleExclusive",
+        "scripts/browser-bench/chromium-lock.js::sleep"
+      ],
+      "name": "acquireExclusive"
+    },
+    "scripts/browser-bench/chromium-lock.js::isOwnerStale": {
+      "filePath": "scripts/browser-bench/chromium-lock.js",
+      "importedBy": [
+        "scripts/browser-bench/chromium-lock.js::reclaimStaleExclusive"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::isPidAlive"
+      ],
+      "name": "isOwnerStale"
+    },
+    "scripts/browser-bench/chromium-lock.js::isPidAlive": {
+      "filePath": "scripts/browser-bench/chromium-lock.js",
+      "importedBy": [
+        "scripts/browser-bench/chromium-lock.js::isOwnerStale"
+      ],
+      "imports": [],
+      "name": "isPidAlive"
+    },
+    "scripts/browser-bench/chromium-lock.js::parseOwnerFile": {
+      "filePath": "scripts/browser-bench/chromium-lock.js",
+      "importedBy": [
+        "scripts/browser-bench/chromium-lock.js::reclaimStaleExclusive"
+      ],
+      "imports": [],
+      "name": "parseOwnerFile"
+    },
+    "scripts/browser-bench/chromium-lock.js::reclaimStaleExclusive": {
+      "filePath": "scripts/browser-bench/chromium-lock.js",
+      "importedBy": [
+        "scripts/browser-bench/chromium-lock.js::acquireExclusive"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::isOwnerStale",
+        "scripts/browser-bench/chromium-lock.js::parseOwnerFile"
+      ],
+      "name": "reclaimStaleExclusive"
+    },
+    "scripts/browser-bench/chromium-lock.js::sleep": {
+      "filePath": "scripts/browser-bench/chromium-lock.js",
+      "importedBy": [
+        "scripts/browser-bench/chromium-lock.js::acquireExclusive"
+      ],
+      "imports": [],
+      "name": "sleep"
+    },
+    "scripts/browser-bench/chromium-lock.js::withChromiumLock": {
+      "filePath": "scripts/browser-bench/chromium-lock.js",
+      "importedBy": [
+        "scripts/browser-bench-runner.js::runBrowserBench",
+        "scripts/realism/capture-demo.js::__file_root__",
+        "scripts/shader-parity/webgl2-harness.js::evaluateWithPlaywright",
+        "scripts/shader-parity/wgsl-runner.js::checkDemoFallbackAndOverrides",
+        "scripts/webgpu-prototype/webgpu-harness.js::evaluateWebGpuWithPlaywright",
+        "site/js/chromium-lock.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::DEFAULT_LOCK_DIR",
+        "scripts/browser-bench/chromium-lock.js::acquireExclusive"
+      ],
+      "name": "withChromiumLock"
+    },
     "scripts/browser-bench/probe.js::buildProbeInitScript": {
       "filePath": "scripts/browser-bench/probe.js",
       "importedBy": [
         "scripts/browser-bench-runner.js::measureDemoVariant",
-        "site/integration/browser-bench.test.js::__file_root__",
-        "site/integration/worker-offload.test.js::__file_root__",
-        "site/js/engines/worker-runtime.test.js::__file_root__"
+        "site/integration/browser-bench.test.js::__file_root__"
       ],
       "imports": [
         "scripts/browser-bench/probe.js::probeApiSource",
@@ -261,8 +339,7 @@
       "filePath": "scripts/browser-bench/server.js",
       "importedBy": [
         "scripts/browser-bench-runner.js::runBrowserBench",
-        "site/integration/browser-bench.test.js::__file_root__",
-        "site/integration/worker-offload.test.js::__file_root__"
+        "site/integration/browser-bench.test.js::__file_root__"
       ],
       "imports": [
         "scripts/browser-bench/server.js::mimeTypeForPath",
@@ -330,8 +407,7 @@
     "scripts/browser-bench/stats.js::nearestRankQuantile": {
       "filePath": "scripts/browser-bench/stats.js",
       "importedBy": [
-        "site/integration/browser-bench.test.js::__file_root__",
-        "site/integration/worker-offload.test.js::__file_root__"
+        "site/integration/browser-bench.test.js::__file_root__"
       ],
       "imports": [],
       "name": "nearestRankQuantile"
@@ -376,12 +452,21 @@
       ],
       "imports": []
     },
+    "scripts/browser-bench/chromium-lock.js": {
+      "importedBy": [
+        "scripts/browser-bench-runner.js",
+        "scripts/realism/capture-demo.js",
+        "scripts/shader-parity/webgl2-harness.js",
+        "scripts/shader-parity/wgsl-runner.js",
+        "scripts/webgpu-prototype/webgpu-harness.js",
+        "site/js/chromium-lock.test.js"
+      ],
+      "imports": []
+    },
     "scripts/browser-bench/probe.js": {
       "importedBy": [
         "scripts/browser-bench-runner.js",
-        "site/integration/browser-bench.test.js",
-        "site/integration/worker-offload.test.js",
-        "site/js/engines/worker-runtime.test.js"
+        "site/integration/browser-bench.test.js"
       ],
       "imports": [
         "scripts/browser-bench/reference-wasm.js"
@@ -397,16 +482,14 @@
     "scripts/browser-bench/server.js": {
       "importedBy": [
         "scripts/browser-bench-runner.js",
-        "site/integration/browser-bench.test.js",
-        "site/integration/worker-offload.test.js"
+        "site/integration/browser-bench.test.js"
       ],
       "imports": []
     },
     "scripts/browser-bench/stats.js": {
       "importedBy": [
         "scripts/browser-bench-runner.js",
-        "site/integration/browser-bench.test.js",
-        "site/integration/worker-offload.test.js"
+        "site/integration/browser-bench.test.js"
       ],
       "imports": []
     }

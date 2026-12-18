@@ -117,7 +117,7 @@ impl PhysicsView {
             soft_body_meshes: alloc::vec::Vec::new(),
             ground_field_meshes: alloc::vec::Vec::new(),
             grain_mesh,
-            materials: MaterialCache::default(),
+            materials: MaterialCache::new(simbiguity_render::PREVIEW_TEXTURE_SIZE),
             vertex_buf: alloc::vec::Vec::new(),
         }
     }

@@ -24,7 +24,9 @@ import {
 import {
   createNeutralResources,
   createSharedSamplers,
+  createWgpuCompressedTexture,
   createWgpuMesh,
+  createWgpuMipChainTexture,
   createWgpuTarget,
   createWgpuTexture,
   deleteWgpuTarget,
@@ -251,6 +253,12 @@ function destroyExecutorResources(exec) {
   exec.pipelines.clear();
 }
 
+function replaceWgpuTexture(exec, id, entry) {
+  const old = exec.textures.get(id);
+  if (old && !old.external) old.texture?.destroy?.();
+  exec.textures.set(id, entry);
+}
+
 function startExecutorTimestampReadback(exec) {
   if (!exec.timestampReadBuf || exec.timestampPending) return;
   exec.timestampPending = true;
@@ -332,15 +340,31 @@ export class WebGPUExecutor {
   }
 
   /** Whether mesh `id` has been uploaded. */
-  hasMesh(id) {
-    return this.meshes.has(id);
-  }
+  hasMesh(id) { return this.meshes.has(id); }
 
   /** Uploads (or replaces) RGBA8 / SRGB8_ALPHA8 2D texture `id` with mipmaps. */
   uploadTexture(id, width, height, pixels, srgb) {
-    const old = this.textures.get(id);
-    if (old && !old.external) old.texture?.destroy?.();
-    this.textures.set(id, createWgpuTexture(this.device, width, height, pixels, srgb));
+    replaceWgpuTexture(this, id, createWgpuTexture(this.device, width, height, pixels, srgb));
+  }
+
+  /** Reports which GPU compressed texture formats (`bc3`, `etc2`, `astc`) this device supports. */
+  supportedCompressedFormats() {
+    const f = this.device?.features;
+    return {
+      bc3: Boolean(f?.has?.("texture-compression-bc")),
+      etc2: Boolean(f?.has?.("texture-compression-etc2")),
+      astc: Boolean(f?.has?.("texture-compression-astc")),
+    };
+  }
+
+  /** Uploads (or replaces) texture `id` from a pre-compressed GPU mip chain (`bc3`, `etc2`, `astc`). */
+  uploadCompressedTexture(id, mips, formatTag, srgb) {
+    replaceWgpuTexture(this, id, createWgpuCompressedTexture(this.device, mips, formatTag, srgb));
+  }
+
+  /** Uploads (or replaces) texture `id` from an explicit uncompressed RGBA8 mip chain. */
+  uploadMipChainTexture(id, mips, srgb) {
+    replaceWgpuTexture(this, id, createWgpuMipChainTexture(this.device, mips, srgb));
   }
 
   /**
@@ -389,9 +413,7 @@ export class WebGPUExecutor {
   }
 
   /** Polls the latest completed GPU frame time in milliseconds, or `null`. */
-  lastGpuMs() {
-    return this.lastMeasuredGpuMs;
-  }
+  lastGpuMs() { return this.lastMeasuredGpuMs; }
 
   startTimestampReadback() {
     startExecutorTimestampReadback(this);
@@ -431,7 +453,5 @@ export class WebGPUExecutor {
   }
 
   /** Releases all GPU buffers, textures, and query sets owned by this executor. */
-  destroy() {
-    destroyExecutorResources(this);
-  }
+  destroy() { destroyExecutorResources(this); }
 }

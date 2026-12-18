@@ -45,6 +45,8 @@ pub mod realtime_budget_gate;
 pub mod realtime_budget_proof;
 pub mod reference_convergence_gate;
 pub mod render_budget_gate;
+pub mod scanned_assets;
+pub mod sha256;
 pub mod static_checks;
 pub mod test_descriptions;
 pub mod timing_budget;
@@ -80,6 +82,8 @@ mod readme_demos_tests;
 mod realism_floor_tests;
 #[cfg(test)]
 mod repo_hygiene_tests;
+#[cfg(test)]
+mod scanned_assets_tests;
 #[cfg(test)]
 mod test_ownership;
 #[cfg(test)]

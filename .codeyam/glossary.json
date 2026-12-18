@@ -2727,6 +2727,16 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Acquires the exclusive cross-process Chromium lock directory and waits for active shared readers to drain.",
+    "filePath": "scripts/browser-bench/chromium-lock.js",
+    "name": "acquireExclusive",
+    "tags": [
+      "browser-bench",
+      "chromium-lock"
+    ],
+    "testFile": "site/js/chromium-lock.test.js"
+  },
+  {
     "description": "Acquires a WebGPU compute context, preferring to share the `GPUDevice` already owned by a `WebGPUExecutor` so compute storage textures hand off to rendering with zero CPU readback. Falls back cleanly to `{ backend: \"cpu\" }` when WebGPU is missing, disabled via URL override, or device creation fails.",
     "filePath": "site/js/gpu-sim.js",
     "name": "acquireGpuSimContext",
@@ -2741,6 +2751,16 @@
       "test-harness"
     ],
     "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
+    "description": "Acquires a shared cross-process Chromium reader lock once no exclusive writer holds the lock.",
+    "filePath": "scripts/browser-bench/chromium-lock.js",
+    "name": "acquireShared",
+    "tags": [
+      "browser-bench",
+      "chromium-lock"
+    ],
+    "testFile": "site/js/chromium-lock.test.js"
   },
   {
     "description": "Resolves active color views, depth view, format, and dimensions for either the screen canvas or bound render target.",
@@ -6552,6 +6572,26 @@
     "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
   },
   {
+    "description": "Verifies every shipped scanned .sbtex file stays within its ratcheted byte ceiling in site/pkg-budget/assets/scanned_materials.txt.",
+    "filePath": "repo-rules/src/scanned_assets.rs",
+    "name": "audit_asset_budgets",
+    "tags": [
+      "photographic-surfaces",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/scanned_assets_tests.rs"
+  },
+  {
+    "description": "Audits site/assets/materials/manifest.json and all .sbtex files on disk for CC0 licensing, complete source metadata, exact SHA-256 checksums, and no unlisted files.",
+    "filePath": "repo-rules/src/scanned_assets.rs",
+    "name": "audit_scanned_assets",
+    "tags": [
+      "photographic-surfaces",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/scanned_assets_tests.rs"
+  },
+  {
     "description": "Loads CI, check-all.sh, and editor.json under root and returns the realtime_budget test count plus any uncovered tests.",
     "filePath": "repo-rules/src/realtime_budget_gate.rs",
     "name": "audit_workspace_realtime_budget_gates",
@@ -8171,6 +8211,26 @@
     "filePath": "crates/simbiguity-surf/src/breaking.rs",
     "name": "battjes_janssen_fraction",
     "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Computes initial RGB565 endpoints for a 4x4 BC1 color block along its principal color axis.",
+    "filePath": "xtask/src/assets_bc3.rs",
+    "name": "bc1_initial_endpoints",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
+    "description": "Expands two RGB565 endpoints into the 4-entry BC1 interpolated color palette.",
+    "filePath": "xtask/src/assets_bc3.rs",
+    "name": "bc1_palette",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "Maps a surf-zone bed elevation into vertical scene coordinates with vertical exaggeration.",
@@ -10966,6 +11026,16 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Builds a structured streaming progress snapshot covering scanned tiers and worker procedural bake completion.",
+    "filePath": "site/js/texture-assets.js",
+    "name": "buildStatusSnapshot",
+    "tags": [
+      "photographic-surfaces",
+      "streaming"
+    ],
+    "testFile": "site/js/texture-assets.test.js"
+  },
+  {
     "description": "Builds formatted high/low tide schedule row models starting at cursorHours.",
     "filePath": "site/demos/tides/tide-table-view.js",
     "name": "buildTideTableRows",
@@ -12548,6 +12618,16 @@
     "testFile": "crates/simbiguity-lightning/src/laplace/mod.rs"
   },
   {
+    "description": "Generates a power-of-two mipmap chain from a base image down to 4x4 with optional sRGB or normal-map renormalization.",
+    "filePath": "xtask/src/assets_compress.rs",
+    "name": "build_mip_chain",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
     "description": "Constructs a moonlit interior scene with normal-mapped catalog materials (linen, varnished walnut, painted wood, oak floorboards, brass) and settled night auto-exposure.",
     "filePath": "xtask/src/realism_twinkle.rs",
     "name": "build_moonlit_still_scene",
@@ -12648,6 +12728,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Fetches, calibrates, packs, mipmaps, and compresses one CC0 scanned material into BC3, ETC2, and ASTC .sbtex bundles.",
+    "filePath": "xtask/src/assets.rs",
+    "name": "build_one_material",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "Builds the 1D linear prolongation weights for open-boundary horizontal coarsening so coarse cells preserve constant and linear modes.",
@@ -15054,6 +15144,16 @@
     "testFile": "crates/simbiguity-circuits-puzzle/src/lib.rs"
   },
   {
+    "description": "Calibrates a scanned diffuse map's linear albedo mean, hue neutrality, and contrast to match scene material targets.",
+    "filePath": "xtask/src/assets_manifest.rs",
+    "name": "calibrate_albedo",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
     "description": "Iteratively solves per-channel albedo gain so baked mean albedo stays anchored to catalog reflectance.",
     "filePath": "xtask/src/fit_material.rs",
     "name": "calibrate_albedo_gain",
@@ -15066,6 +15166,16 @@
       "justification": "Scales a fitted material's albedo to the photograph's measured mean using baked textures and the downloaded photo cache; part of the offline fit only.",
       "kind": "no-isolation-harness"
     }
+  },
+  {
+    "description": "Linearly remaps a scanned roughness image into a target calibrated roughness interval.",
+    "filePath": "xtask/src/assets_manifest.rs",
+    "name": "calibrate_roughness",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "A cam coupling's one-sided rule: the follower stays at or above the lift at the cam's angle, with the profile's slope as the cam's coefficient.",
@@ -21453,6 +21563,16 @@
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
   },
   {
+    "description": "Dispatches an RGBA8 image to the BC3, ETC2 RGBA8, or ASTC 4x4 block compressor.",
+    "filePath": "xtask/src/assets_compress.rs",
+    "name": "compress_image",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
     "description": "Computes backed WebGL2 canvas pixel dimensions clamped to `[320x240 .. DPR<=2]`.",
     "filePath": "site/demos/rivers/controller.js",
     "name": "computeCanvasDims",
@@ -23306,6 +23426,16 @@
     "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
+    "description": "Uploads a pre-compressed BC3/ETC2/ASTC mip chain into a WebGL2 texture with anisotropic filtering.",
+    "filePath": "site/js/gl-ops.js",
+    "name": "createCompressedTexture",
+    "tags": [
+      "photographic-surfaces",
+      "webgl2"
+    ],
+    "testFile": "site/js/gl-ops.test.js"
+  },
+  {
     "description": "Builds the callback table passed to `Controls`.",
     "filePath": "site/demos/quakes/scene-controller.js",
     "name": "createControlHandlers",
@@ -23316,6 +23446,16 @@
     "filePath": "site/demos/winter/crystal-studio.js",
     "name": "createCrystalStudio",
     "testFile": "site/demos/winter/crystal-studio.test.js"
+  },
+  {
+    "description": "Creates a coalescing requestAnimationFrame draw scheduler for the flagship-room demo.",
+    "filePath": "site/demos/flagship-room/demo.js",
+    "name": "createDrawQueue",
+    "tags": [
+      "photographic-surfaces",
+      "flagship-room"
+    ],
+    "testFile": "site/demos/flagship-room/controls.test.js"
   },
   {
     "description": "Creates the stateful WebGL2 and WASM controller managing AeolianScene lifecycle, live stepping, and UI bindings.",
@@ -23664,6 +23804,16 @@
     "testFile": "site/demos/materials/metal-controls.test.js"
   },
   {
+    "description": "Uploads an explicit multi-level RGBA8 mip chain into a WebGL2 texture with trilinear and anisotropic filtering.",
+    "filePath": "site/js/gl-ops.js",
+    "name": "createMipChainTexture",
+    "tags": [
+      "photographic-surfaces",
+      "webgl2"
+    ],
+    "testFile": "site/js/gl-ops.test.js"
+  },
+  {
     "description": "Allocates 1x1 neutral placeholder textures so unbound Group 1 texture slots remain valid.",
     "filePath": "site/js/wgpu-resources.js",
     "name": "createNeutralResources",
@@ -23887,6 +24037,16 @@
     "testFile": "site/demos/surf/handlers.test.js"
   },
   {
+    "description": "Creates a reusable controller that manages scanned vs legacy surface toggles, streaming cancellation, coarse texture resets, and readout updates.",
+    "filePath": "site/js/surface-controller.js",
+    "name": "createSurfaceController",
+    "tags": [
+      "photographic-surfaces",
+      "demo"
+    ],
+    "testFile": "site/js/surface-controller.test.js"
+  },
+  {
     "description": "Allocates a render target for CreateTarget: one half-float image, or two plus depth for a scene; frees and throws if the framebuffer is incomplete.",
     "filePath": "site/js/gl-setup.js",
     "name": "createTarget",
@@ -23998,11 +24158,31 @@
     "testFile": "site/demos/rivers/controller.test.js"
   },
   {
+    "description": "Creates and populates a block-compressed BC3/ETC2/ASTC GPUTexture with full mip levels.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "createWgpuCompressedTexture",
+    "tags": [
+      "photographic-surfaces",
+      "webgpu"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Creates GPU vertex, surface, lightmap UV, and index buffers for an uploaded mesh.",
     "filePath": "site/js/wgpu-resources.js",
     "name": "createWgpuMesh",
     "tags": [
       "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Creates and populates an RGBA8 GPUTexture with an explicit multi-level mip chain.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "createWgpuMipChainTexture",
+    "tags": [
+      "photographic-surfaces",
+      "webgpu"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
   },
@@ -25190,6 +25370,16 @@
       "wasm-size"
     ],
     "testFile": "site/integration/wasm-size.test.js"
+  },
+  {
+    "description": "Decodes a BC3/DXT5 compressed texture buffer into RGBA8 pixels as a software fallback when compressed GPU upload is unavailable.",
+    "filePath": "site/js/sbtex-decode.js",
+    "name": "decodeBc3ToRgba",
+    "tags": [
+      "photographic-surfaces",
+      "sbtex"
+    ],
+    "testFile": "site/js/texture-assets.test.js"
   },
   {
     "description": "Decodes the raw f64 buffer from sky_tides_equilibrium_bulge_ring into geometry and longitude samples.",
@@ -30703,6 +30893,26 @@
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
+    "description": "Compresses an RGBA8 image into 16-byte ASTC 4x4 LDR blocks.",
+    "filePath": "xtask/src/assets_astc.rs",
+    "name": "encode_astc_4x4",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
+    "description": "Encodes a single 4x4 RGBA texel block into a 16-byte ASTC 4x4 LDR block.",
+    "filePath": "xtask/src/assets_astc.rs",
+    "name": "encode_astc_4x4_block",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
     "description": "Helper for encode_b64",
     "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
     "name": "encode_b64",
@@ -30716,6 +30926,36 @@
     "filePath": "crates/simbiguity-render/src/bake/format.rs",
     "name": "encode_baked",
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
+    "description": "Encodes the 8-byte BC1 RGB color half of a 4x4 BC3 compressed block.",
+    "filePath": "xtask/src/assets_bc3.rs",
+    "name": "encode_bc1_color_block",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
+    "description": "Compresses an RGBA8 image into 16-byte BC3/DXT5 blocks.",
+    "filePath": "xtask/src/assets_bc3.rs",
+    "name": "encode_bc3",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
+    "description": "Encodes the 8-byte BC4 interpolated alpha half of a 4x4 BC3 compressed block.",
+    "filePath": "xtask/src/assets_bc3.rs",
+    "name": "encode_bc4_alpha_block",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "Maps a TraceMaterial Bsdf variant into flat GPU material fields and appends sampled spectral Fresnel LUT rows when needed.",
@@ -30746,6 +30986,36 @@
       "sky-ibl"
     ],
     "testFile": "crates/simbiguity-render/src/ibl.rs"
+  },
+  {
+    "description": "Encodes an 8-byte EAC single-channel alpha block for ETC2 RGBA8 compression.",
+    "filePath": "xtask/src/assets_etc2.rs",
+    "name": "encode_eac_alpha_block",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
+    "description": "Encodes an 8-byte ETC1/ETC2 individual/differential RGB block for a 4x4 texel tile.",
+    "filePath": "xtask/src/assets_etc2.rs",
+    "name": "encode_etc2_rgb_block",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
+    "description": "Compresses an RGBA8 image into 16-byte ETC2 RGBA8 + EAC alpha blocks.",
+    "filePath": "xtask/src/assets_etc2.rs",
+    "name": "encode_etc2_rgba8",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "Encodes a FlightRegime enum variant (Hover, Forward, Glide, Stall) into its numeric FFI code.",
@@ -30865,6 +31135,16 @@
     "filePath": "crates/simbiguity-render/src/bake/codec.rs",
     "name": "encode_rgb9e5",
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
+    "description": "Serializes albedo, surface, and detail mip chains into a coarse-to-fine .sbtex v1 binary container.",
+    "filePath": "xtask/src/assets_compress.rs",
+    "name": "encode_sbtex_bundle",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "Helper for encode_share_v2",
@@ -31120,6 +31400,16 @@
       "landscape"
     ],
     "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
+    "description": "Lazily loads and caches the render WASM instance inside the off-main-thread procedural texture bake worker.",
+    "filePath": "site/js/texture-worker.js",
+    "name": "ensureWasm",
+    "tags": [
+      "photographic-surfaces",
+      "worker"
+    ],
+    "testFile": "site/js/texture-assets.test.js"
   },
   {
     "description": "Populates automatic irradiance probes from scene or portal-level bounds if none are attached.",
@@ -32777,6 +33067,16 @@
     "testFile": "site/demos/sea/gpu-compute.test.js"
   },
   {
+    "description": "Extracts available coarse-to-fine mip entries up to a target dimension for all three channels of an .sbtex buffer.",
+    "filePath": "site/js/sbtex-decode.js",
+    "name": "extractTierMips",
+    "tags": [
+      "photographic-surfaces",
+      "sbtex"
+    ],
+    "testFile": "site/js/texture-assets.test.js"
+  },
+  {
     "description": "Extracts raw JSON object strings for every kind=browser-demo entry in bench.json so native bench writes can preserve them verbatim.",
     "filePath": "xtask/src/browser_bench_parse.rs",
     "name": "extract_browser_demo_json_objects",
@@ -32804,6 +33104,16 @@
       "realtime-budget"
     ],
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+  },
+  {
+    "description": "Extracts a tileable high-pass fine-scale detail map (dNx, dNy, dRough, dAO) from scanned surface maps.",
+    "filePath": "xtask/src/assets_compress.rs",
+    "name": "extract_detail_map",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "Extracts equal-length time-locked epochs around event times in seconds that fit within a recording.",
@@ -34223,6 +34533,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Downloads and hashes the five Poly Haven 1K PNG PBR maps (diffuse, normal, roughness, AO, displacement) for a scanned asset.",
+    "filePath": "xtask/src/assets.rs",
+    "name": "fetch_polyhaven_five_maps",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "Downloads missing Diffuse, Rough and nor_gl 1k PNG maps for a Poly Haven asset into the cache.",
@@ -36584,6 +36904,16 @@
     "testFile": "crates/simbiguity-render/src/ltc.rs"
   },
   {
+    "description": "Selects the best ETC modifier table and 2-bit pixel indices for a 2x4 or 4x2 subblock.",
+    "filePath": "xtask/src/assets_etc2.rs",
+    "name": "fit_etc_subblock",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
     "description": "Assembles normal equations (X^T X + lambda I) w = X^T y and solves them via LU decomposition.",
     "filePath": "crates/simbiguity-learn/src/linear.rs",
     "name": "fit_linear_system",
@@ -36885,6 +37215,16 @@
       "flip"
     ],
     "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
+    "description": "Flips an RGBA8 image vertically to align texture origin conventions.",
+    "filePath": "xtask/src/assets_compress.rs",
+    "name": "flip_y",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "Converts a 32-bit float scalar to an IEEE-754 binary16 bit pattern with round-to-nearest-even.",
@@ -39213,6 +39553,16 @@
     "testFile": "site/demos/fluids/format.test.js"
   },
   {
+    "description": "Formats the compact Surfaces HUD status label from live streaming progress and active texture mode.",
+    "filePath": "site/js/texture-assets.js",
+    "name": "formatSurfaceReadout",
+    "tags": [
+      "photographic-surfaces",
+      "streaming"
+    ],
+    "testFile": "site/js/texture-assets.test.js"
+  },
+  {
     "description": "Maps a swimming mode identifier (anguilliform, subcarangiform, carangiform, thunniform) to its human-readable label.",
     "filePath": "site/demos/gaits/readouts.js",
     "name": "formatSwimMode",
@@ -39667,6 +40017,16 @@
     "filePath": "xtask/src/timing_survey.rs",
     "name": "format_survey_table",
     "testFile": "xtask/src/timing_survey.rs"
+  },
+  {
+    "description": "Serializes a scene's progressive texture bindings (scanned asset IDs, procedural recipes, texture IDs, and target sizes) as JSON.",
+    "filePath": "crates/simbiguity-render/src/scanned_material.rs",
+    "name": "format_texture_bindings_json",
+    "tags": [
+      "photographic-surfaces",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
   },
   {
     "description": "Forward Modified Beer–Lambert model: predicts natural-log optical density changes `ΔOD(λ_i)` at each wavelength given effective photon pathlengths `L_i = ρ · DPF_i` (metres) and haemoglobin changes (`mol/L`).",
@@ -42295,6 +42655,16 @@
     "testFile": "site/status/realism-section.test.js"
   },
   {
+    "description": "Checks for active shared Chromium reader PID files while reclaiming dead or expired reader entries.",
+    "filePath": "scripts/browser-bench/chromium-lock.js",
+    "name": "hasLiveReaders",
+    "tags": [
+      "browser-bench",
+      "chromium-lock"
+    ],
+    "testFile": "site/js/chromium-lock.test.js"
+  },
+  {
     "description": "Returns true when a WASM budget exceeds the measured artifact size by more than the downward-ratchet threshold max(4000, measured * 4%).",
     "filePath": "repo-rules/src/wasm_budget.rs",
     "name": "has_excess_headroom",
@@ -44159,6 +44529,16 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "Toggles fine-scale detail-map and stochastic-tiling flags on all house scene materials via WASM FFI.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_set_surface_detail",
+    "tags": [
+      "photographic-surfaces",
+      "house"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
     "description": "Bridge export: chooses the walk view, 0, or the overhead map debug view, 1.",
     "filePath": "crates/simbiguity-house-wasm/src/house.rs",
     "name": "house_set_view",
@@ -44174,6 +44554,26 @@
     "tags": [
       "house-culling",
       "auto-exposure"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "Returns byte length of the serialized progressive texture-binding JSON for the house scene.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_texture_bindings_len",
+    "tags": [
+      "photographic-surfaces",
+      "house"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "Returns linear-memory pointer to the serialized progressive texture-binding JSON for the house scene.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_texture_bindings_ptr",
+    "tags": [
+      "photographic-surfaces",
+      "house"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
@@ -45566,6 +45966,16 @@
     "testFile": "site/demos/patterns/gpu-compute.test.js"
   },
   {
+    "description": "Initializes WebGL2Executor resource tables, format capabilities, and cached uniform/buffer slots.",
+    "filePath": "site/js/webgl2-executor.js",
+    "name": "initWebGL2ExecutorFields",
+    "tags": [
+      "photographic-surfaces",
+      "webgl2"
+    ],
+    "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
     "description": "Initializes a worker-backed ocean handle with settle time, uploads static meshes to executors, and subscribes to streamed state.",
     "filePath": "site/demos/sea/worker-loop.js",
     "name": "initWorkerOceanState",
@@ -46506,6 +46916,16 @@
     "testFile": "site/status/bench-section.test.js"
   },
   {
+    "description": "Determines whether a parsed lock owner record refers to a dead PID or has exceeded its staleness window.",
+    "filePath": "scripts/browser-bench/chromium-lock.js",
+    "name": "isOwnerStale",
+    "tags": [
+      "browser-bench",
+      "chromium-lock"
+    ],
+    "testFile": "site/js/chromium-lock.test.js"
+  },
+  {
     "description": "Identifies major offscreen render targets where executePaced inserts a GPU fence flush between passes.",
     "filePath": "site/js/gl-pace.js",
     "name": "isPaceFlushTarget",
@@ -46514,6 +46934,16 @@
       "webgl2"
     ],
     "testFile": "site/js/gl-pace.test.js"
+  },
+  {
+    "description": "Probes whether a POSIX process ID is still alive via zero-signal process.kill.",
+    "filePath": "scripts/browser-bench/chromium-lock.js",
+    "name": "isPidAlive",
+    "tags": [
+      "browser-bench",
+      "chromium-lock"
+    ],
+    "testFile": "site/js/chromium-lock.test.js"
   },
   {
     "description": "Whether a fluids view is drawn as a Rust-made picture of pixels (the stir tank and the liquid views) rather than in 3D.",
@@ -46898,6 +47328,16 @@
       "publish"
     ],
     "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
+    "description": "Validates that a string is a 64-character lowercase hexadecimal SHA-256 digest.",
+    "filePath": "repo-rules/src/sha256.rs",
+    "name": "is_valid_sha256_hex",
+    "tags": [
+      "photographic-surfaces",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/scanned_assets_tests.rs"
   },
   {
     "description": "Runs cargo info against the crates-io sparse index to check whether name@version is published.",
@@ -50275,6 +50715,16 @@
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
+    "description": "Encodes a linear-light f64 reflectance channel into an sRGB u8 texel value.",
+    "filePath": "xtask/src/assets_manifest.rs",
+    "name": "lin_to_srgb_u8",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
     "description": "Quantizes a clamped linear unit-interval float into an 8-bit unsigned texture channel value.",
     "filePath": "crates/simbiguity-surf-wasm/src/noise.rs",
     "name": "lin_u8",
@@ -50342,6 +50792,16 @@
       "flip"
     ],
     "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
+    "description": "Converts a linear-light float channel into an sRGB float value for mipmap filtering.",
+    "filePath": "xtask/src/assets_compress.rs",
+    "name": "linear_to_srgb",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "Encodes a linear-light radiance channel in [0, 1] to an 8-bit sRGB byte via simbiguity-colour.",
@@ -59471,6 +59931,16 @@
     "testFile": "site/demos/wildfire/gpu-compute.test.js"
   },
   {
+    "description": "Packs resized sRGB diffuse RGB and linear displacement height into a single RGBA8 albedo+height image.",
+    "filePath": "xtask/src/assets_compress.rs",
+    "name": "pack_albedo_height",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
     "description": "Serializes TraceScene analytic lights into 80-byte little-endian records with a non-empty placeholder when absent.",
     "filePath": "xtask/src/webgpu_pack_lights.rs",
     "name": "pack_analytic_lights",
@@ -59596,6 +60066,16 @@
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
+    "description": "Packs 16 ETC pixel selector indices into the MSB and LSB 16-bit bitfields.",
+    "filePath": "xtask/src/assets_etc2.rs",
+    "name": "pack_etc_indices",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
     "description": "Packs two f32 Chebyshev visibility moments into two IEEE-754 half-floats inside a u32.",
     "filePath": "crates/simbiguity-render/src/bake/codec.rs",
     "name": "pack_f16_pair",
@@ -59643,6 +60123,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Packs a procedural texture triple into contiguous RGBA8 albedo+height, Nxy+roughness+AO surface, and neutral detail buffers.",
+    "filePath": "crates/simbiguity-render/src/scanned_material.rs",
+    "name": "pack_material_maps",
+    "tags": [
+      "photographic-surfaces",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
   },
   {
     "description": "Packs TraceScene BSDF materials and spectral Fresnel LUTs into WebGPU storage buffers.",
@@ -59763,6 +60253,16 @@
       "caves"
     ],
     "testFile": "crates/simbiguity-groundwater-wasm/src/tests.rs"
+  },
+  {
+    "description": "Packs tangent-space normal XY, roughness, and ambient occlusion into a single linear RGBA8 surface image.",
+    "filePath": "xtask/src/assets_compress.rs",
+    "name": "pack_surface_nxy_r_ao",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "Serializes a SwimmerState and its SwimmerPlan scalars (mode, Strouhal number, slip ratio, thrust, drag, power, and 16-station midline) into the FFI slice.",
@@ -60542,6 +61042,16 @@
     "testFile": "site/demos/lightning/state.test.js"
   },
   {
+    "description": "Reads and parses a PID-and-timestamp lock owner file from the Chromium lock directory.",
+    "filePath": "scripts/browser-bench/chromium-lock.js",
+    "name": "parseOwnerFile",
+    "tags": [
+      "browser-bench",
+      "chromium-lock"
+    ],
+    "testFile": "site/js/chromium-lock.test.js"
+  },
+  {
     "description": "Parses and validates a positive integer CLI argument.",
     "filePath": "scripts/browser-bench/args.js",
     "name": "parsePositiveInt",
@@ -60558,6 +61068,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/renderer-select.test.js"
+  },
+  {
+    "description": "Parses and validates the 32-byte header and 16-byte entry table of an .sbtex v1 coarse-to-fine texture bundle.",
+    "filePath": "site/js/sbtex-decode.js",
+    "name": "parseSbtexHeader",
+    "tags": [
+      "photographic-surfaces",
+      "sbtex"
+    ],
+    "testFile": "site/js/texture-assets.test.js"
   },
   {
     "description": "Validates and parses the 20-word WGPT binary header of scene.bin into section counts and byte offsets.",
@@ -61039,6 +61559,16 @@
       "publish"
     ],
     "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
+    "description": "Parses and validates site/assets/materials/manifest.json into a typed ScannedAssetManifest.",
+    "filePath": "repo-rules/src/scanned_assets.rs",
+    "name": "parse_manifest",
+    "tags": [
+      "photographic-surfaces",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/scanned_assets_tests.rs"
   },
   {
     "description": "Parses glTF KHR_materials_transmission, KHR_materials_ior, and KHR_materials_volume material extensions into MaterialTransmission.",
@@ -63863,6 +64393,16 @@
     "filePath": "site/demos/rivers/controller.js",
     "name": "pickTerrainHit",
     "testFile": "site/demos/rivers/controller.test.js"
+  },
+  {
+    "description": "Selects the best supported GPU compressed texture format (BC3, ASTC, ETC2, or software-decoded BC3) for an executor.",
+    "filePath": "site/js/sbtex-decode.js",
+    "name": "pickTextureFormat",
+    "tags": [
+      "photographic-surfaces",
+      "sbtex"
+    ],
+    "testFile": "site/js/texture-assets.test.js"
   },
   {
     "description": "Finds the closest `PersonId` within `maxDistPx` of a canvas pointer event.",
@@ -67403,6 +67943,16 @@
     "testFile": "site/integration/browser-bench.test.js"
   },
   {
+    "description": "Probes a WebGL2 context for supported BC3, ETC2, and ASTC compressed texture extensions.",
+    "filePath": "site/js/gl-ops.js",
+    "name": "probeGlCompressedFormats",
+    "tags": [
+      "photographic-surfaces",
+      "webgl2"
+    ],
+    "testFile": "site/js/gl-ops.test.js"
+  },
+  {
     "description": "Arranges the bridge's probe readouts into [colour, name, temperature] rows.",
     "filePath": "site/demos/thermal/readouts.js",
     "name": "probeRows",
@@ -68303,6 +68853,16 @@
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
+    "description": "Appends a fixed 3-decimal-place f64 representation to a JSON output string without std formatting.",
+    "filePath": "crates/simbiguity-render/src/scanned_material.rs",
+    "name": "push_f64_3dp",
+    "tags": [
+      "photographic-surfaces",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
+  },
+  {
     "description": "Appends a JSON key with a fixed-decimal floating-point array to the growth-rings JSON buffer.",
     "filePath": "crates/simbiguity-plants-wasm/src/rings.rs",
     "name": "push_f64_array",
@@ -68808,6 +69368,16 @@
     "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
     "name": "push_u64",
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "Appends a base-10 unsigned 64-bit integer to a JSON output string in no_std environments.",
+    "filePath": "crates/simbiguity-render/src/scanned_material.rs",
+    "name": "push_u64_dec",
+    "tags": [
+      "photographic-surfaces",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
   },
   {
     "description": "Appends a JSON unsigned integer field to the readout string buffer.",
@@ -70442,11 +71012,12 @@
     "testFile": "site/js/flagship-bridge.test.js"
   },
   {
-    "description": "Copies RGBA photo capture bytes from Flagship WASM linear memory.",
+    "description": "Copies progressive CPU path-traced photo RGBA pixels out of flagship WASM linear memory.",
     "filePath": "site/js/flagship-bridge-io.js",
     "name": "readFlagshipPhotoPixels",
     "tags": [
-      "taa-upscaler"
+      "photographic-surfaces",
+      "flagship"
     ],
     "testFile": "site/js/flagship-bridge.test.js"
   },
@@ -70460,17 +71031,28 @@
     "testFile": "site/js/flagship-bridge.test.js"
   },
   {
+    "description": "Reads and parses progressive texture-binding descriptors from flagship WASM linear memory.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "readFlagshipTextureBindings",
+    "tags": [
+      "photographic-surfaces",
+      "flagship"
+    ],
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
     "description": "Reads procedural RGBA texture payloads for the flagship room from WASM linear memory.",
     "filePath": "site/js/flagship-bridge-io.js",
     "name": "readFlagshipTextures",
     "testFile": "site/js/flagship-bridge.test.js"
   },
   {
-    "description": "Reads the ray-trace camera descriptor floats from Flagship WASM memory.",
+    "description": "Reads the packed camera float buffer for WebGPU Photo Mode tracing from flagship WASM memory.",
     "filePath": "site/js/flagship-bridge-io.js",
     "name": "readFlagshipTraceCamera",
     "tags": [
-      "taa-upscaler"
+      "photographic-surfaces",
+      "flagship"
     ],
     "testFile": "site/js/flagship-bridge.test.js"
   },
@@ -70809,6 +71391,16 @@
       "changelog"
     ],
     "testFile": "repo-rules/src/changelog_tests.rs"
+  },
+  {
+    "description": "Extracts a clamped 4x4 RGBA texel block from an image for block compression.",
+    "filePath": "xtask/src/assets_compress.rs",
+    "name": "read_block_4x4",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "Checks the .sbmesh magic, version and reserved word and returns the part count.",
@@ -71401,6 +71993,16 @@
     "testFile": "site/demos/colour/format.test.js"
   },
   {
+    "description": "Reclaims an abandoned or dead-PID exclusive Chromium lock directory.",
+    "filePath": "scripts/browser-bench/chromium-lock.js",
+    "name": "reclaimStaleExclusive",
+    "tags": [
+      "browser-bench",
+      "chromium-lock"
+    ],
+    "testFile": "site/js/chromium-lock.test.js"
+  },
+  {
     "description": "Reconstructs physical cell-centred Cartesian wind velocity components from mass-consistent staggered fluxes.",
     "filePath": "crates/simbiguity-wind/src/mass_consistent/fluxes.rs",
     "name": "reconstruct_cell_velocities",
@@ -71655,6 +72257,16 @@
       "realtime-budget"
     ],
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+  },
+  {
+    "description": "Applies least-squares endpoint refinement to reduce BC1 color block quantization error.",
+    "filePath": "xtask/src/assets_bc3.rs",
+    "name": "refine_bc1_endpoints",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "Attempts to re-project a chart onto its area-weighted mean normal when that stays front-facing and overlap-free.",
@@ -73769,6 +74381,26 @@
     "testFile": "crates/simbiguity-render-wasm/src/air.rs"
   },
   {
+    "description": "Bakes a procedural catalog material recipe into packed albedo+height, surface, and detail RGBA maps in a WASM worker scratch buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/lib.rs",
+    "name": "render_bake_procedural",
+    "tags": [
+      "photographic-surfaces",
+      "worker"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Returns linear-memory pointer to the packed procedural texture buffer produced by render_bake_procedural.",
+    "filePath": "crates/simbiguity-render-wasm/src/lib.rs",
+    "name": "render_bake_procedural_ptr",
+    "tags": [
+      "photographic-surfaces",
+      "worker"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "Where the camera view's last encoded frame starts in linear memory.",
     "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
     "name": "render_camera_commands_ptr",
@@ -74202,6 +74834,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
+    "description": "Toggles fine-scale detail-map and stochastic-tiling flags on flagship scene materials via WASM FFI.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_set_surface_detail",
+    "tags": [
+      "photographic-surfaces",
+      "flagship"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "Steps walking physics and cloth curtain simulation.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
     "name": "render_flagship_step",
@@ -74214,6 +74856,26 @@
     "tags": [
       "flagship-room",
       "auto-exposure"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Returns byte length of the serialized progressive texture-binding JSON for the flagship scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_texture_bindings_len",
+    "tags": [
+      "photographic-surfaces",
+      "flagship"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Returns linear-memory pointer to the serialized progressive texture-binding JSON for the flagship scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_texture_bindings_ptr",
+    "tags": [
+      "photographic-surfaces",
+      "flagship"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
@@ -75002,6 +75664,16 @@
       "manifest"
     ],
     "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
+    "description": "Renders site/assets/materials/manifest.json with CC0 license metadata, source URLs, and SHA-256 digests.",
+    "filePath": "xtask/src/assets_manifest.rs",
+    "name": "render_manifest_json",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "Converts a simbiguity-materials catalog id, finish, wetness and seed into a full physically based renderer Material (albedo, roughness, IOR, coat, sheen, anisotropy, transmission, SSS, wet clearcoat).",
@@ -76538,6 +77210,16 @@
     "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
+    "description": "Replaces a tracked WebGL2 texture slot while safely deleting any previous GPU texture handle.",
+    "filePath": "site/js/webgl2-executor.js",
+    "name": "replaceGlTexture",
+    "tags": [
+      "photographic-surfaces",
+      "webgl2"
+    ],
+    "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
     "description": "Applies a required anchor replacement to pbr.frag GLSL source with PBR-specific error reporting.",
     "filePath": "scripts/shader-parity/pbr-mutations.js",
     "name": "replacePbr",
@@ -76565,6 +77247,16 @@
       "shadows"
     ],
     "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Replaces a tracked WebGPU texture entry while destroying any prior GPUTexture allocation.",
+    "filePath": "site/js/webgpu-executor.js",
+    "name": "replaceWgpuTexture",
+    "tags": [
+      "photographic-surfaces",
+      "webgpu"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Rewires one endpoint vertex of a FoamEdge during a T1 neighbour swap.",
@@ -77068,6 +77760,26 @@
     "testFile": "crates/simbiguity-render/src/taa/resolve.rs"
   },
   {
+    "description": "Extracts a required non-empty JSON string field during scanned asset manifest parsing.",
+    "filePath": "repo-rules/src/scanned_assets.rs",
+    "name": "req_str",
+    "tags": [
+      "photographic-surfaces",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/scanned_assets_tests.rs"
+  },
+  {
+    "description": "Extracts a required non-negative integer JSON field during scanned asset manifest parsing.",
+    "filePath": "repo-rules/src/scanned_assets.rs",
+    "name": "req_u64",
+    "tags": [
+      "photographic-surfaces",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/scanned_assets_tests.rs"
+  },
+  {
     "description": "Looks up an uploaded texture view by id or throws CommandBufferError if missing.",
     "filePath": "site/js/wgpu-dispatch.js",
     "name": "requireUploadedTexture",
@@ -77212,6 +77924,16 @@
     "filePath": "site/demos/wildfire/components/viewport-3d.js",
     "name": "resizeCanvas",
     "testFile": "site/demos/wildfire/components/viewport-3d.test.js"
+  },
+  {
+    "description": "Resizes a tileable RGBA8 image with wrap-aware filtering in sRGB, linear, or tangent-normal space.",
+    "filePath": "xtask/src/assets_compress.rs",
+    "name": "resize_image",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "CPU reference TAA resolve: clamps reprojected history to the current 3x3 neighbourhood range then blends; returns current on size mismatch.",
@@ -77579,6 +78301,26 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-render/src/spectral.rs"
+  },
+  {
+    "description": "Expands a 16-bit RGB565 color into 8-bit RGB channels matching hardware BC1 decoding.",
+    "filePath": "xtask/src/assets_bc3.rs",
+    "name": "rgb565_to_888",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
+    "description": "Quantizes an 8-bit RGB triple into a packed 16-bit RGB565 endpoint.",
+    "filePath": "xtask/src/assets_bc3.rs",
+    "name": "rgb888_to_565",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "Computes per-channel maximum absolute and relative RGB error between a GPU pixel and a Rust reference value.",
@@ -79309,6 +80051,16 @@
     "testFile": "crates/simbiguity/examples/room_with_a_falling_book.rs"
   },
   {
+    "description": "CLI entrypoint for cargo run -p xtask -- assets [--check] [--cache-dir] to build or verify scanned CC0 material bundles.",
+    "filePath": "xtask/src/assets.rs",
+    "name": "run",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
     "description": "Entry point for the `xtask bake` CLI subcommand that bakes and optionally scores flagship room .sbbake assets.",
     "filePath": "xtask/src/bake.rs",
     "name": "run",
@@ -79679,6 +80431,16 @@
     "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
+    "description": "Dispatches remaining procedural-only materials to texture-worker.js at 1024px and uploads baked maps into the GPU executor.",
+    "filePath": "site/js/texture-assets.js",
+    "name": "runProceduralBakeQueue",
+    "tags": [
+      "photographic-surfaces",
+      "streaming"
+    ],
+    "testFile": "site/js/texture-assets.test.js"
+  },
+  {
     "description": "End-to-end WebGPU prototype orchestrator that exports TraceScene, runs pathtrace.wgsl in headless Chromium WebGPU, and compares the output against CPU PhotoRenderer via FLIP.",
     "filePath": "scripts/webgpu-prototype/runner.js",
     "name": "runPrototypeComparison",
@@ -79819,6 +80581,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
+    "description": "Sends a single procedural material bake request to a Web Worker and resolves with the transferred RGBA buffers.",
+    "filePath": "site/js/texture-assets.js",
+    "name": "runWorkerBakeJob",
+    "tags": [
+      "photographic-surfaces",
+      "streaming"
+    ],
+    "testFile": "site/js/texture-assets.test.js"
   },
   {
     "description": "Executes cargo run -q -p xtask -- shader-parity-ref and parses its JSON reference payload from stdout.",
@@ -81161,6 +81933,16 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
+    "description": "Maps a catalog MaterialId to its matching shipped CC0 scanned texture set metadata when available.",
+    "filePath": "crates/simbiguity-render/src/scanned_material.rs",
+    "name": "scanned_set_for",
+    "tags": [
+      "photographic-surfaces",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
   },
   {
     "description": "Spreads the solved temperature changes of the free nodes back over every node, zero for boundaries.",
@@ -82587,6 +83369,16 @@
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
+    "description": "Enables or disables detail-map and stochastic-tiling shader parameters across all materials in a scene.",
+    "filePath": "crates/simbiguity-render/src/scanned_material.rs",
+    "name": "set_scene_surface_detail",
+    "tags": [
+      "photographic-surfaces",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
+  },
+  {
     "description": "Writes a Vec3 into consecutive f32 slots of a WGPT record.",
     "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
     "name": "set_vec3",
@@ -82817,6 +83609,26 @@
       "sky-ibl"
     ],
     "testFile": "crates/simbiguity-render/src/ibl.rs"
+  },
+  {
+    "description": "Computes a zero-dependency FIPS 180-4 SHA-256 32-byte digest of a byte slice.",
+    "filePath": "repo-rules/src/sha256.rs",
+    "name": "sha256_bytes",
+    "tags": [
+      "photographic-surfaces",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/scanned_assets_tests.rs"
+  },
+  {
+    "description": "Computes a lowercase 64-character hexadecimal FIPS 180-4 SHA-256 digest of a byte slice.",
+    "filePath": "repo-rules/src/sha256.rs",
+    "name": "sha256_hex",
+    "tags": [
+      "photographic-surfaces",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/scanned_assets_tests.rs"
   },
   {
     "description": "Shades the signal or noise PDF tail above an observer's decision criterion on the SDT canvas.",
@@ -84287,6 +85099,26 @@
     "filePath": "crates/simbiguity-texture/src/stone.rs",
     "name": "slate",
     "testFile": "crates/simbiguity-texture/src/stone.rs"
+  },
+  {
+    "description": "Returns a promise resolving after the given millisecond delay for lock polling.",
+    "filePath": "scripts/browser-bench/chromium-lock.js",
+    "name": "sleep",
+    "tags": [
+      "browser-bench",
+      "chromium-lock"
+    ],
+    "testFile": "site/js/chromium-lock.test.js"
+  },
+  {
+    "description": "Delays streaming chunk processing for optional slowTex bandwidth simulation while honoring AbortSignal.",
+    "filePath": "site/js/texture-assets.js",
+    "name": "sleepMs",
+    "tags": [
+      "photographic-surfaces",
+      "streaming"
+    ],
+    "testFile": "site/js/texture-assets.test.js"
   },
   {
     "description": "Slerp blend weights with a lerp fallback for nearly identical rotations.",
@@ -86463,6 +87295,26 @@
     "testFile": "crates/simbiguity-texture/src/image.rs"
   },
   {
+    "description": "Converts an sRGB byte channel into linear-light f64 for energy-preserving mip filtering.",
+    "filePath": "xtask/src/assets_compress.rs",
+    "name": "srgb_to_linear",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
+    "description": "Decodes an sRGB u8 texel channel into linear-light f64 reflectance.",
+    "filePath": "xtask/src/assets_manifest.rs",
+    "name": "srgb_u8_to_lin",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
     "description": "Converts an 8-bit sRGB channel value to linear floating-point reflectance.",
     "filePath": "crates/simbiguity-render/src/scene.rs",
     "name": "srgb_u8_to_linear",
@@ -88546,6 +89398,36 @@
     "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
   },
   {
+    "description": "Streams every unique scanned CC0 .sbtex material bundle in a scene and uploads progressive mip tiers to all matching bindings.",
+    "filePath": "site/js/texture-assets.js",
+    "name": "streamAllScannedBindings",
+    "tags": [
+      "photographic-surfaces",
+      "streaming"
+    ],
+    "testFile": "site/js/texture-assets.test.js"
+  },
+  {
+    "description": "Incrementally fetches an .sbtex container and emits coarse-to-fine mip tiers as soon as each tier's bytes arrive.",
+    "filePath": "site/js/texture-assets.js",
+    "name": "streamSbtexBundle",
+    "tags": [
+      "photographic-surfaces",
+      "streaming"
+    ],
+    "testFile": "site/js/texture-assets.test.js"
+  },
+  {
+    "description": "Coordinates concurrent coarse-to-fine scanned .sbtex streaming and background worker 1024px procedural baking for a scene.",
+    "filePath": "site/js/texture-assets.js",
+    "name": "streamSceneMaterials",
+    "tags": [
+      "photographic-surfaces",
+      "streaming"
+    ],
+    "testFile": "site/js/texture-assets.test.js"
+  },
+  {
     "description": "Const constructor for a cited fracture-mechanics Strength block in the material catalog.",
     "filePath": "crates/simbiguity-materials/src/catalog_strength.rs",
     "name": "strength",
@@ -88869,6 +89751,16 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-math/src/cg.rs"
+  },
+  {
+    "description": "Computes the mean RGB color of an ETC 2x4 or 4x2 subblock.",
+    "filePath": "xtask/src/assets_etc2.rs",
+    "name": "subblock_avg",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "A unique number for the sub-cell holding a point, used to skip sub-cells that already hold water when filling.",
@@ -89630,6 +90522,26 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
+    "description": "Returns true when textures mode, maxMip cap, or slowTex throttling differs between two surface option snapshots.",
+    "filePath": "site/js/surface-controller.js",
+    "name": "surfaceOptionsChanged",
+    "tags": [
+      "photographic-surfaces",
+      "demo"
+    ],
+    "testFile": "site/js/surface-controller.test.js"
+  },
+  {
+    "description": "Parses textures, maxMip, and slowTex surface options from URL hash and search parameters with clamping.",
+    "filePath": "site/js/texture-assets.js",
+    "name": "surfaceOptionsFromHash",
+    "tags": [
+      "photographic-surfaces",
+      "streaming"
+    ],
+    "testFile": "site/js/texture-assets.test.js"
   },
   {
     "description": "Optional per-texel surface mask `(water_code, layer_code)` packed into the toroidal clipmap atlas's `B` and `A` channels. - `water_code`: `0` = dry, `1..=127` = river/gully flow intensity, `128..=255` = standing lake depth. - `layer_code`: `255` (default) selects natural altitude/slope shading; `0..=5` selects exposed bedrock strata (granite, slate, sandstone, limestone, soil, sediment).",
@@ -94162,6 +95074,16 @@
     "testFile": "site/js/webgl2-executor.test.js"
   },
   {
+    "description": "Uploads albedo, surface, and detail mip chains from a streamed .sbtex tier into a WebGL2 or WebGPU executor.",
+    "filePath": "site/js/texture-assets.js",
+    "name": "uploadBundleChannels",
+    "tags": [
+      "photographic-surfaces",
+      "streaming"
+    ],
+    "testFile": "site/js/texture-assets.test.js"
+  },
+  {
     "description": "Reads all 3D caustics scene vertex, index, and surface buffers from WASM memory and uploads them to WebGL2Executor.",
     "filePath": "site/js/engines/optics-scene.js",
     "name": "uploadCausticMeshes",
@@ -94318,6 +95240,16 @@
     "filePath": "site/js/webgpu-photo.js",
     "name": "uploadSceneBuffers",
     "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
+    "description": "Uploads mesh geometry and coarse initial textures from the flagship WASM view into the GPU executor.",
+    "filePath": "site/demos/flagship-room/demo.js",
+    "name": "uploadSceneMeshes",
+    "tags": [
+      "photographic-surfaces",
+      "flagship-room"
+    ],
+    "testFile": "site/demos/flagship-room/controls.test.js"
   },
   {
     "description": "Uploads every texture owned by `sim` to the WebGL2 executor.",
@@ -94577,6 +95509,16 @@
     "filePath": "site/demos/rivers/gpu-compute.js",
     "name": "upsampleRiverSnapshotToRgba32f",
     "testFile": "site/demos/rivers/gpu-compute.test.js"
+  },
+  {
+    "description": "Bilinearly upsamples a tileable RGBA image with wrap addressing during high-pass detail extraction.",
+    "filePath": "xtask/src/assets_compress.rs",
+    "name": "upsample_bilinear_wrap",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "Doubles a bloom level with a tent filter and mixes it with the level of the same size by a spread weight.",
@@ -97452,6 +98394,16 @@
     "testFile": "crates/simbiguity-render/src/rain.rs"
   },
   {
+    "description": "Maps an .sbtex format tag and sRGB flag to the corresponding WebGPU GPUTextureFormat string.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "wgpuCompressedFormat",
+    "tags": [
+      "photographic-surfaces",
+      "webgpu"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Builds static HTTP routes serving WGSL shader files and WebGPU runtime modules for parity tests.",
     "filePath": "scripts/shader-parity/wgsl-parity-rust.js",
     "name": "wgslSupportRoutes",
@@ -99290,6 +100242,16 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Runs an async callback under a shared or exclusive cross-process Chromium lock so timing benchmarks avoid SwiftShader contention.",
+    "filePath": "scripts/browser-bench/chromium-lock.js",
+    "name": "withChromiumLock",
+    "tags": [
+      "browser-bench",
+      "chromium-lock"
+    ],
+    "testFile": "site/js/chromium-lock.test.js"
   },
   {
     "description": "Copies a JS numeric array into WASM linear memory, invokes a callback, and frees the buffer in a finally block.",
@@ -101482,6 +102444,16 @@
       "shader-parity"
     ],
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
+  },
+  {
+    "description": "Writes ratcheted per-file byte budgets for shipped scanned .sbtex assets into site/pkg-budget/assets/scanned_materials.txt.",
+    "filePath": "xtask/src/assets_manifest.rs",
+    "name": "write_asset_budgets",
+    "tags": [
+      "photographic-surfaces",
+      "xtask"
+    ],
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "Serializes baked-light GPU atlas payloads and exact Rust reference outputs for WebGL2 pbr.frag parity testing.",

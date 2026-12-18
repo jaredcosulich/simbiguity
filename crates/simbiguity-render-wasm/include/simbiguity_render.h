@@ -69,6 +69,20 @@ const double* render_air_readouts_ptr(uint32_t h);
 /* Zooms the camera by `factor` (below 1 moves closer). */
 int32_t render_air_zoom(uint32_t h, double factor);
 
+/*
+ * Bakes a packed procedural PBR texture set (`albedo+height`, `Nxy+roughness+AO`,
+ * and `detail`) at `size × size` (detail `detail_size × detail_size`) into an
+ * internal buffer for off-main-thread Web Worker upgrades. Returns the total
+ * byte length, or a negative status code on invalid arguments.
+ */
+int32_t render_bake_procedural(uint32_t recipe_code, uint32_t seed, uint32_t size, uint32_t detail_size);
+
+/*
+ * Pointer to the packed byte buffer produced by [`render_bake_procedural`]:
+ * `[albedo_rgba, surface_nxy_r_ao, detail_nxy_r_ao]` concatenated in order.
+ */
+const uint8_t* render_bake_procedural_ptr(void);
+
 /* Where the last encoded frame's words start. */
 const uint32_t* render_camera_commands_ptr(uint32_t h);
 
@@ -210,11 +224,27 @@ int32_t render_flagship_set_render_scale(uint32_t handle, double scale);
 /* Rebuilds the active view with a new base seed. */
 int32_t render_flagship_set_seed(uint32_t handle, uint32_t seed);
 
+/*
+ * Enables (`enabled != 0`) or disables (`enabled == 0`) fine detail maps,
+ * stochastic anti-tiling, and macro variation across all scene nodes (for
+ * before/after surface comparison).
+ */
+int32_t render_flagship_set_surface_detail(uint32_t handle, uint32_t enabled);
+
 /* Steps walking physics, cloth curtain simulation, and eye auto-exposure. */
 int32_t render_flagship_step(uint32_t handle, double forward, double strafe, double dt);
 
 /* Advances eye auto-exposure by `dt` seconds (leaving walking/cloth unchanged). */
 int32_t render_flagship_step_exposure(uint32_t handle, double dt);
+
+/* Byte length of the JSON progressive texture-binding list for this scene. */
+int32_t render_flagship_texture_bindings_len(uint32_t handle);
+
+/*
+ * Pointer to UTF-8 JSON describing progressive scanned and 1024px procedural
+ * texture upgrade bindings for this scene.
+ */
+const uint8_t* render_flagship_texture_bindings_ptr(uint32_t handle);
 
 /* Number of procedural textures uploaded in the scene. */
 int32_t render_flagship_texture_count(uint32_t handle);

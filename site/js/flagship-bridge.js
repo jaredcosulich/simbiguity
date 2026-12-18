@@ -8,6 +8,7 @@ import {
   readFlagshipMeshes,
   readFlagshipPhotoPixels,
   readFlagshipReadouts,
+  readFlagshipTextureBindings,
   readFlagshipTextures,
   readFlagshipTraceCamera,
   readFlagshipTraceScene,
@@ -70,6 +71,18 @@ export function flagshipClass(w, check) {
     /** Every procedural RGBA8 texture in the scene. */
     textures() {
       return readFlagshipTextures(w, check, this.handle);
+    }
+
+    /** Progressive scanned CC0 and 1024px procedural texture upgrade descriptors. */
+    textureBindings() {
+      return readFlagshipTextureBindings(w, check, this.handle);
+    }
+
+    /** Toggles detail maps, stochastic anti-tiling and macro variation (for before/after comparison). */
+    setSurfaceDetail(enabled) {
+      if (typeof w.render_flagship_set_surface_detail === "function") {
+        check(w.render_flagship_set_surface_detail(this.handle, enabled ? 1 : 0));
+      }
     }
 
     setPreset(preset) {
@@ -160,27 +173,19 @@ export function flagshipClass(w, check) {
     }
 
     /** Starts CPU progressive `PhotoRenderer` fallback at `width × height`. */
-    photoBegin(width, height) {
-      check(w.render_flagship_photo_begin(this.handle, width, height));
-    }
+    photoBegin(width, height) { check(w.render_flagship_photo_begin(this.handle, width, height)); }
 
     /** Steps CPU progressive `PhotoRenderer` fallback within `budgetMs` ms. */
-    photoStep(budgetMs) {
-      return check(w.render_flagship_photo_step(this.handle, budgetMs));
-    }
+    photoStep(budgetMs) { return check(w.render_flagship_photo_step(this.handle, budgetMs)); }
 
     /** Fractional samples-per-pixel accumulated by CPU fallback photo mode. */
-    photoProgress() {
-      return w.render_flagship_photo_progress(this.handle);
-    }
+    photoProgress() { return w.render_flagship_photo_progress(this.handle); }
 
     /** Current RGBA8 CPU fallback photo buffer as a fresh `Uint8ClampedArray`. */
     photoPixels() {
       return readFlagshipPhotoPixels(w, check, this.handle);
     }
 
-    free() {
-      check(w.render_flagship_free(this.handle));
-    }
+    free() { check(w.render_flagship_free(this.handle)); }
   };
 }

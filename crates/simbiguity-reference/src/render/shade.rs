@@ -63,8 +63,12 @@ pub(super) fn resolve_material_maps(mut mat: Material, tex_means: &[[f32; 3]]) -
     }
     if let Some(id) = mat.maps.metal_rough {
         if let Some(&mean) = tex_means.get(id.0 as usize) {
-            mat.roughness = (mat.roughness * mean[1]).clamp(0.0, 1.0);
-            mat.metallic = (mat.metallic * mean[2]).clamp(0.0, 1.0);
+            if mat.maps.packed_surface {
+                mat.roughness = (mat.roughness * mean[2]).clamp(0.0, 1.0);
+            } else {
+                mat.roughness = (mat.roughness * mean[1]).clamp(0.0, 1.0);
+                mat.metallic = (mat.metallic * mean[2]).clamp(0.0, 1.0);
+            }
         }
     }
     mat

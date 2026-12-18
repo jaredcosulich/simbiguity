@@ -163,7 +163,7 @@ fn build_flagship_room_inner(
     prebake_probes: bool,
 ) -> FlagshipRoom {
     let mut scene = Scene::new();
-    let mut cache = MaterialCache::default();
+    let mut cache = MaterialCache::progressive();
     let mut colliders = Vec::new();
     let shade_ies = scene.add_ies_profile(IesProfile::drum_shade());
 
@@ -213,7 +213,7 @@ fn build_flagship_room_inner(
 /// Builds one of the studio showcase views (`Seeds`, `OpenProps`, `StudioSeeds`).
 pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom {
     let mut scene = Scene::new();
-    let mut cache = MaterialCache::default();
+    let mut cache = MaterialCache::progressive();
     let mut colliders = Vec::new();
     let shade_ies = scene.add_ies_profile(IesProfile::drum_shade());
 

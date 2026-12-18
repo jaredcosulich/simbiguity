@@ -97,7 +97,7 @@ impl ModelView {
         s.ambient_lux = AMBIENT_LUX;
         s.clear = [0.02, 0.02, 0.025, 1.0];
         let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-        let mut materials = MaterialCache::default();
+        let mut materials = MaterialCache::new(simbiguity_render::PREVIEW_TEXTURE_SIZE);
         let fallback = |id: &str| simbiguity_render::catalog_material(id, Finish::Raw, 0.0, 0);
         let floor_mat = materials
             .floorboards(&mut s, Finish::Raw, 0.0, 1, true)

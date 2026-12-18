@@ -285,7 +285,7 @@ pub fn house_scene() -> (Scene, HouseLayout) {
         }
     }
 
-    let mut materials = MaterialCache::default();
+    let mut materials = MaterialCache::progressive();
     let fallback = |id: &str, finish: Finish, seed: u64| {
         simbiguity_render::catalog_material(id, finish, 0.0, seed)
     };

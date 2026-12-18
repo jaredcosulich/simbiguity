@@ -68,6 +68,7 @@ export const UNIFORMS = Object.freeze([
   "u_bakedWeight6",
   "u_bakedWeight7",
   "u_cloudCoverage",
+  "u_surfaceDetail",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */

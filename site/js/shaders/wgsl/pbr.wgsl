@@ -71,6 +71,16 @@ struct MappedNorm {
   len: f32,
 };
 
+struct SurfaceSample {
+  alb: vec3<f32>,
+  mr: vec4<f32>,
+  rawN: vec3<f32>,
+  normalLen: f32,
+};
+
+const PLANKS_PER_TILE: f32 = 13.0;
+const PLANK_GROOVE_V: f32 = 17.0 / 512.0;
+
 fn gl_mod(x: f32, y: f32) -> f32 {
   return x - y * floor(x / y);
 }
@@ -780,16 +790,231 @@ fn triplanar_weights(n: vec3<f32>) -> vec3<f32> {
   return select(vec3<f32>(0.0, 1.0, 0.0), w / s, s > 1e-12);
 }
 
-fn mapped_normal(n: vec3<f32>, uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, tangent: vec4<f32>) -> MappedNorm {
-  let raw = (textureSampleGrad(t_normal, s_linear_repeat, uv, ddx, ddy).xyz * 255.0 - 128.0) / 127.0;
+fn apply_tangent_normal(n: vec3<f32>, rawN: vec3<f32>, rawLen: f32, tangent: vec4<f32>) -> MappedNorm {
   let strength = clamp(u.u_uvScale.z, 0.0, 1.0);
-  let outLen = mix(1.0, clamp(length(raw), 0.0, 1.0), strength);
-  let ts = vec3<f32>(raw.xy * u.u_uvScale.z, raw.z);
+  let outLen = mix(1.0, clamp(rawLen, 0.0, 1.0), strength);
+  let ts = vec3<f32>(rawN.xy * u.u_uvScale.z, rawN.z);
   var t = tangent.xyz - n * dot(n, tangent.xyz);
   if (dot(t, t) < 1e-12) { return MappedNorm(n, outLen); }
   t = normalize(t);
   let b = cross(n, t) * select(1.0, -1.0, tangent.w < 0.0);
   return MappedNorm(normalize(t * ts.x + b * ts.y + n * ts.z), outLen);
+}
+
+fn sd_hash22(p: vec2<f32>) -> vec2<f32> {
+  var p3 = fract(vec3<f32>(p.x, p.y, p.x) * vec3<f32>(0.1031, 0.1030, 0.0973));
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+fn sd_hash12(p: vec2<f32>) -> f32 {
+  var p3 = fract(vec3<f32>(p.x, p.y, p.x) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+fn sd_hash13(p_in: vec3<f32>) -> f32 {
+  var p = fract(p_in * 0.1031);
+  p += dot(p, p.zyx + 31.32);
+  return fract((p.x + p.y) * p.z);
+}
+
+fn sd_value_noise3(p: vec3<f32>) -> f32 {
+  let i = floor(p);
+  let f = fract(p);
+  let uu = f * f * (3.0 - 2.0 * f);
+  let n000 = sd_hash13(i + vec3<f32>(0.0, 0.0, 0.0));
+  let n100 = sd_hash13(i + vec3<f32>(1.0, 0.0, 0.0));
+  let n010 = sd_hash13(i + vec3<f32>(0.0, 1.0, 0.0));
+  let n110 = sd_hash13(i + vec3<f32>(1.0, 1.0, 0.0));
+  let n001 = sd_hash13(i + vec3<f32>(0.0, 0.0, 1.0));
+  let n101 = sd_hash13(i + vec3<f32>(1.0, 0.0, 1.0));
+  let n011 = sd_hash13(i + vec3<f32>(0.0, 1.0, 1.0));
+  let n111 = sd_hash13(i + vec3<f32>(1.0, 1.0, 1.0));
+  let nx00 = mix(n000, n100, uu.x);
+  let nx10 = mix(n010, n110, uu.x);
+  let nx01 = mix(n001, n101, uu.x);
+  let nx11 = mix(n011, n111, uu.x);
+  return mix(mix(nx00, nx10, uu.y), mix(nx01, nx11, uu.y), uu.z);
+}
+
+fn sample_raw_tap(uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, packed: bool) -> SurfaceSample {
+  var s: SurfaceSample;
+  s.alb = textureSampleGrad(t_albedo, s_linear_repeat, uv, ddx, ddy).rgb;
+  if (packed) {
+    let surf = textureSampleGrad(t_metalRough, s_linear_repeat, uv, ddx, ddy);
+    let nx = (surf.r * 255.0 - 128.0) / 127.0;
+    let ny = (surf.g * 255.0 - 128.0) / 127.0;
+    let nz = sqrt(max(1.0 - nx * nx - ny * ny, 0.0));
+    s.rawN = vec3<f32>(nx, ny, nz);
+    s.normalLen = 1.0;
+    s.mr = vec4<f32>(surf.a, surf.b, 1.0, 1.0);
+  } else {
+    s.mr = textureSampleGrad(t_metalRough, s_linear_repeat, uv, ddx, ddy);
+    s.rawN = (textureSampleGrad(t_normal, s_linear_repeat, uv, ddx, ddy).xyz * 255.0 - 128.0) / 127.0;
+    s.normalLen = clamp(length(s.rawN), 0.0, 1.0);
+  }
+  return s;
+}
+
+fn sample_raw_tap_rot(uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, offset: vec2<f32>, rotIdx: i32, packed: bool) -> SurfaceSample {
+  var ruv = uv;
+  var rddx = ddx;
+  var rddy = ddy;
+  if (rotIdx == 1) {
+    ruv = vec2<f32>(-uv.y, uv.x);
+    rddx = vec2<f32>(-ddx.y, ddx.x);
+    rddy = vec2<f32>(-ddy.y, ddy.x);
+  } else if (rotIdx == 2) {
+    ruv = -uv;
+    rddx = -ddx;
+    rddy = -ddy;
+  } else if (rotIdx == 3) {
+    ruv = vec2<f32>(uv.y, -uv.x);
+    rddx = vec2<f32>(ddx.y, -ddx.x);
+    rddy = vec2<f32>(ddy.y, -ddy.x);
+  }
+  var s = sample_raw_tap(ruv + offset, rddx, rddy, packed);
+  if (rotIdx == 1) {
+    s.rawN = vec3<f32>(s.rawN.y, -s.rawN.x, s.rawN.z);
+  } else if (rotIdx == 2) {
+    s.rawN = vec3<f32>(-s.rawN.x, -s.rawN.y, s.rawN.z);
+  } else if (rotIdx == 3) {
+    s.rawN = vec3<f32>(-s.rawN.y, s.rawN.x, s.rawN.z);
+  }
+  return s;
+}
+
+fn sample_iso_stochastic(uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, packed: bool) -> SurfaceSample {
+  let skewUv = uv * 1.75;
+  let sc = vec2<f32>(skewUv.x - 0.57735027 * skewUv.y, 1.15470054 * skewUv.y);
+  let bi = floor(sc);
+  let bf = fract(sc);
+  var v1: vec2<f32>;
+  var v2: vec2<f32>;
+  var v3: vec2<f32>;
+  var bw: vec3<f32>;
+  if (bf.x > bf.y) {
+    v1 = bi;
+    v2 = bi + vec2<f32>(1.0, 0.0);
+    v3 = bi + vec2<f32>(1.0, 1.0);
+    bw = vec3<f32>(1.0 - bf.x, bf.x - bf.y, bf.y);
+  } else {
+    v1 = bi;
+    v2 = bi + vec2<f32>(0.0, 1.0);
+    v3 = bi + vec2<f32>(1.0, 1.0);
+    bw = vec3<f32>(1.0 - bf.y, bf.y - bf.x, bf.x);
+  }
+  let w2 = bw * bw;
+  let w4 = w2 * w2;
+  var w = w4 * w4;
+  w /= max(w.x + w.y + w.z, 1e-6);
+
+  var outS = SurfaceSample(vec3<f32>(0.0), vec4<f32>(0.0), vec3<f32>(0.0), 0.0);
+  var wSum = 0.0;
+  if (w.x > 0.02) {
+    let r1 = i32(floor(sd_hash12(v1 + vec2<f32>(17.3, 4.1)) * 4.0)) & 3;
+    let t1 = sample_raw_tap_rot(uv, ddx, ddy, sd_hash22(v1), r1, packed);
+    outS.alb += t1.alb * w.x;
+    outS.mr += t1.mr * w.x;
+    outS.rawN += t1.rawN * w.x;
+    outS.normalLen += t1.normalLen * w.x;
+    wSum += w.x;
+  }
+  if (w.y > 0.02) {
+    let r2 = i32(floor(sd_hash12(v2 + vec2<f32>(17.3, 4.1)) * 4.0)) & 3;
+    let t2 = sample_raw_tap_rot(uv, ddx, ddy, sd_hash22(v2), r2, packed);
+    outS.alb += t2.alb * w.y;
+    outS.mr += t2.mr * w.y;
+    outS.rawN += t2.rawN * w.y;
+    outS.normalLen += t2.normalLen * w.y;
+    wSum += w.y;
+  }
+  if (w.z > 0.02) {
+    let r3 = i32(floor(sd_hash12(v3 + vec2<f32>(17.3, 4.1)) * 4.0)) & 3;
+    let t3 = sample_raw_tap_rot(uv, ddx, ddy, sd_hash22(v3), r3, packed);
+    outS.alb += t3.alb * w.z;
+    outS.mr += t3.mr * w.z;
+    outS.rawN += t3.rawN * w.z;
+    outS.normalLen += t3.normalLen * w.z;
+    wSum += w.z;
+  }
+  let invW = 1.0 / max(wSum, 1e-6);
+  outS.alb *= invW;
+  outS.mr *= invW;
+  outS.rawN *= invW;
+  outS.normalLen *= invW;
+  return outS;
+}
+
+fn sample_plank_seg(
+  uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, plankRow: f32, plankLocalV: f32, segIdx: f32, packed: bool
+) -> SurfaceSample {
+  let srcRow = floor(sd_hash12(vec2<f32>(plankRow, segIdx * 7.13 + 1.9)) * PLANKS_PER_TILE);
+  let uOff = sd_hash12(vec2<f32>(plankRow * 3.7 + 0.5, segIdx * 13.37 + 2.3));
+  let flipU = select(1.0, -1.0, sd_hash12(vec2<f32>(plankRow + 2.1, segIdx * 5.3 + 9.1)) > 0.5);
+  let pUv = vec2<f32>(uv.x * flipU + uOff, (srcRow + plankLocalV) / PLANKS_PER_TILE + PLANK_GROOVE_V);
+  let pDdx = vec2<f32>(ddx.x * flipU, ddx.y);
+  let pDdy = vec2<f32>(ddy.x * flipU, ddy.y);
+  var s = sample_raw_tap(pUv, pDdx, pDdy, packed);
+  s.rawN.x *= flipU;
+  let tone = 0.90 + 0.20 * sd_hash12(vec2<f32>(plankRow * 1.9 + 3.1, segIdx * 19.1 + 4.7));
+  let warm = (sd_hash12(vec2<f32>(plankRow * 2.3 + 6.7, segIdx * 11.7 + 8.3)) - 0.5) * 0.09;
+  s.alb *= vec3<f32>(tone * (1.0 + warm), tone, tone * (1.0 - warm));
+  return s;
+}
+
+fn sample_plank_stochastic(uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, packed: bool) -> SurfaceSample {
+  let shiftedV = uv.y - PLANK_GROOVE_V;
+  let plankRow = floor(shiftedV * PLANKS_PER_TILE);
+  let plankLocalV = fract(shiftedV * PLANKS_PER_TILE);
+  let rowStagger = sd_hash12(vec2<f32>(plankRow, 5.71));
+  let uPos = uv.x / 0.85 + rowStagger;
+  let seg0 = floor(uPos);
+  let segF = fract(uPos);
+  var s0 = sample_plank_seg(uv, ddx, ddy, plankRow, plankLocalV, seg0, packed);
+  if (segF > 0.86) {
+    let blend = smoothstep(0.86, 1.0, segF);
+    let s1 = sample_plank_seg(uv, ddx, ddy, plankRow, plankLocalV, seg0 + 1.0, packed);
+    s0.alb = mix(s0.alb, s1.alb, blend);
+    s0.mr = mix(s0.mr, s1.mr, blend);
+    s0.rawN = mix(s0.rawN, s1.rawN, blend);
+    s0.normalLen = mix(s0.normalLen, s1.normalLen, blend);
+  }
+  return s0;
+}
+
+fn sample_surface_plane(
+  uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>,
+  packed: bool, isoStoch: bool, plankStoch: bool,
+  detailScale: f32, detailStr: f32,
+) -> SurfaceSample {
+  var s: SurfaceSample;
+  if (plankStoch) {
+    s = sample_plank_stochastic(uv, ddx, ddy, packed);
+  } else if (isoStoch) {
+    s = sample_iso_stochastic(uv, ddx, ddy, packed);
+  } else {
+    s = sample_raw_tap(uv, ddx, ddy, packed);
+  }
+  if (packed && detailStr > 0.0 && detailScale > 0.0) {
+    let gradMag = max(length(ddx), length(ddy));
+    let distFade = 1.0 - smoothstep(0.008, 0.045, gradMag);
+    let dStr = detailStr * distFade;
+    if (dStr > 0.002) {
+      let det = textureSampleGrad(t_normal, s_linear_repeat, uv * detailScale, ddx * detailScale, ddy * detailScale);
+      let dnx = (det.r * 255.0 - 128.0) / 127.0;
+      let dny = (det.g * 255.0 - 128.0) / 127.0;
+      let dnz = sqrt(max(1.0 - dnx * dnx - dny * dny, 0.0));
+      let baseN = normalize(vec3<f32>(s.rawN.xy, max(s.rawN.z, 1e-4)));
+      let tN = vec3<f32>(baseN.xy, baseN.z + 1.0);
+      let uN = vec3<f32>(-dnx * dStr, -dny * dStr, max(dnz, 1e-4));
+      s.rawN = normalize(tN * dot(tN, uN) / max(tN.z, 1e-4) - uN);
+      s.mr.g = clamp(s.mr.g + (det.b - 0.5) * 0.28 * dStr, 0.04, 1.0);
+      s.mr.r = clamp(s.mr.r * mix(1.0, det.a, 0.50 * dStr), 0.0, 1.0);
+    }
+  }
+  return s;
 }
 
 // Single-texel fetch from 2D shadow array slot s (converts GL bottom-left row to WebGPU top-left).
@@ -1018,6 +1243,13 @@ fn fs_main(in: FsIn) -> FragOut {
   let ddx_y = dpdx(uvY); let ddy_y = dpdy(uvY);
   let ddx_z = dpdx(uvZ); let ddy_z = dpdy(uvZ);
 
+  let sdFlags = i32(u.u_surfaceDetail.w + 0.5);
+  let sdPacked = (sdFlags & 1) != 0;
+  let sdIsoStoch = (sdFlags & 2) != 0;
+  let sdPlankStoch = (sdFlags & 4) != 0;
+  let sdDetailScale = u.u_surfaceDetail.x;
+  let sdDetailStr = u.u_surfaceDetail.y;
+
   var n = normalize(in.v_normal);
   let v = normalize(u.u_eye.xyz - in.v_world);
   if (dot(n, v) < 0.0) { n = -n; }
@@ -1032,27 +1264,27 @@ fn fs_main(in: FsIn) -> FragOut {
     let strength = clamp(u.u_uvScale.z, 0.0, 1.0);
     var triLen = 0.0;
     if (tw.x > 0.005) {
-      texAlb += textureSampleGrad(t_albedo, s_linear_repeat, uvX, ddx_x, ddy_x).rgb * tw.x;
-      mr += textureSampleGrad(t_metalRough, s_linear_repeat, uvX, ddx_x, ddy_x) * tw.x;
-      let rawX = (textureSampleGrad(t_normal, s_linear_repeat, uvX, ddx_x, ddy_x).xyz * 255.0 - 128.0) / 127.0;
-      triLen += mix(1.0, clamp(length(rawX), 0.0, 1.0), strength) * tw.x;
-      let nx = vec3<f32>(rawX.xy * u.u_uvScale.z, rawX.z);
+      let sx = sample_surface_plane(uvX, ddx_x, ddy_x, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
+      texAlb += sx.alb * tw.x;
+      mr += sx.mr * tw.x;
+      triLen += mix(1.0, clamp(sx.normalLen, 0.0, 1.0), strength) * tw.x;
+      let nx = vec3<f32>(sx.rawN.xy * u.u_uvScale.z, sx.rawN.z);
       triN += normalize(vec3<f32>(n.x, n.y + nx.y, n.z + nx.x)) * tw.x;
     }
     if (tw.y > 0.005) {
-      texAlb += textureSampleGrad(t_albedo, s_linear_repeat, uvY, ddx_y, ddy_y).rgb * tw.y;
-      mr += textureSampleGrad(t_metalRough, s_linear_repeat, uvY, ddx_y, ddy_y) * tw.y;
-      let rawY = (textureSampleGrad(t_normal, s_linear_repeat, uvY, ddx_y, ddy_y).xyz * 255.0 - 128.0) / 127.0;
-      triLen += mix(1.0, clamp(length(rawY), 0.0, 1.0), strength) * tw.y;
-      let ny = vec3<f32>(rawY.xy * u.u_uvScale.z, rawY.z);
+      let sy = sample_surface_plane(uvY, ddx_y, ddy_y, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
+      texAlb += sy.alb * tw.y;
+      mr += sy.mr * tw.y;
+      triLen += mix(1.0, clamp(sy.normalLen, 0.0, 1.0), strength) * tw.y;
+      let ny = vec3<f32>(sy.rawN.xy * u.u_uvScale.z, sy.rawN.z);
       triN += normalize(vec3<f32>(n.x + ny.x, n.y, n.z + ny.y)) * tw.y;
     }
     if (tw.z > 0.005) {
-      texAlb += textureSampleGrad(t_albedo, s_linear_repeat, uvZ, ddx_z, ddy_z).rgb * tw.z;
-      mr += textureSampleGrad(t_metalRough, s_linear_repeat, uvZ, ddx_z, ddy_z) * tw.z;
-      let rawZ = (textureSampleGrad(t_normal, s_linear_repeat, uvZ, ddx_z, ddy_z).xyz * 255.0 - 128.0) / 127.0;
-      triLen += mix(1.0, clamp(length(rawZ), 0.0, 1.0), strength) * tw.z;
-      let nz = vec3<f32>(rawZ.xy * u.u_uvScale.z, rawZ.z);
+      let sz = sample_surface_plane(uvZ, ddx_z, ddy_z, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
+      texAlb += sz.alb * tw.z;
+      mr += sz.mr * tw.z;
+      triLen += mix(1.0, clamp(sz.normalLen, 0.0, 1.0), strength) * tw.z;
+      let nz = vec3<f32>(sz.rawN.xy * u.u_uvScale.z, sz.rawN.z);
       triN += normalize(vec3<f32>(n.x + nz.x, n.y + nz.y, n.z)) * tw.z;
     }
     normalLen = select(1.0, triLen, triLen > 0.0);
@@ -1063,11 +1295,12 @@ fn fs_main(in: FsIn) -> FragOut {
     }
   } else {
     let uv = parallax_uv(baseUv, n, v, in.v_tangent);
-    let mn = mapped_normal(n, uv, ddx_uv, ddy_uv, in.v_tangent);
+    let sp = sample_surface_plane(uv, ddx_uv, ddy_uv, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
+    let mn = apply_tangent_normal(n, sp.rawN, sp.normalLen, in.v_tangent);
     n = mn.n;
     normalLen = mn.len;
-    texAlb = textureSampleGrad(t_albedo, s_linear_repeat, uv, ddx_uv, ddy_uv).rgb;
-    mr = textureSampleGrad(t_metalRough, s_linear_repeat, uv, ddx_uv, ddy_uv);
+    texAlb = sp.alb;
+    mr = sp.mr;
   }
 
   let aaVar = specular_aa_variance(normalLen, dpdx(n), dpdy(n));
@@ -1090,7 +1323,22 @@ fn fs_main(in: FsIn) -> FragOut {
 
   var color = u.u_color.rgb * in.v_tint.rgb * texAlb;
   let ao = select(mr.r, 1.0, u.u_snow.x > 0.0 && u.u_snow.w > 0.5);
-  var r = specular_aa_roughness(u.u_surface.x * mr.g, aaVar);
+  var baseRough = u.u_surface.x * mr.g;
+  if (u.u_surfaceDetail.z > 0.0) {
+    let m1 = sd_value_noise3(in.v_world * 0.45 + vec3<f32>(1.3, 2.7, 4.1));
+    let m2 = sd_value_noise3(in.v_world * 1.35 + vec3<f32>(9.2, 5.4, 3.8));
+    let macroV = (m1 * 0.65 + m2 * 0.35) * 2.0 - 1.0;
+    let mWarm = sd_value_noise3(in.v_world * 0.35 + vec3<f32>(7.1, 1.9, 6.3)) * 2.0 - 1.0;
+    let mv = u.u_surfaceDetail.z;
+    let tintVar = vec3<f32>(
+      1.0 + mv * (macroV * 0.85 + mWarm * 0.22),
+      1.0 + mv * (macroV * 0.80),
+      1.0 + mv * (macroV * 0.85 - mWarm * 0.25),
+    );
+    color = clamp(color * tintVar, vec3<f32>(0.0), vec3<f32>(1.0));
+    baseRough = clamp(baseRough * (1.0 - mv * macroV * 0.45), MIN_ROUGHNESS, 1.0);
+  }
+  var r = specular_aa_roughness(baseRough, aaVar);
   var a = r * r;
   let coatRough = specular_aa_roughness(u.u_coat.y, aaVar);
   let sheenRough = specular_aa_roughness(u.u_sheen.w, aaVar);

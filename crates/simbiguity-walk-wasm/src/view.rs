@@ -154,7 +154,7 @@ impl WalkView {
             range: 14.0,
             color: [1.0, 0.88, 0.70],
         });
-        let mut materials = MaterialCache::default();
+        let mut materials = MaterialCache::new(simbiguity_render::PREVIEW_TEXTURE_SIZE);
         let mut colliders = Vec::new();
         let mut labels = Vec::new();
         let mut nodes = Vec::new();

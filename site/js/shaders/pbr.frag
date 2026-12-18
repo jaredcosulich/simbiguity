@@ -78,6 +78,8 @@ uniform sampler2D u_metalRoughMap;
 uniform sampler2D u_normalMap;
 uniform vec4 u_uvScale;     // xy repeats, z normal-map strength, w multiscatter (1 = on)
 uniform vec4 u_triplanar;   // xy uv_offset, z world-space scale (repeats/m), w triplanar (>0.5)
+// x detail_scale, y detail_strength, z macro_variation, w flags (bit0=packed, bit1=isoStoch, bit2=plankStoch)
+uniform vec4 u_surfaceDetail;
 // Shadows (crates/simbiguity-render/src/shadow.rs). A light whose packed
 // word [3].z is s + 1 reads shadow slot s: layer s of the shared flat
 // shadow-map array (u_shadowMaps, through u_shadowMat[s]) for the sun and
@@ -952,22 +954,252 @@ vec3 triplanar_weights(vec3 n) {
   return s > 1e-12 ? w / s : vec3(0.0, 1.0, 0.0);
 }
 
-// Tilts the geometric normal n by the normal map at uv, outputting the
-// pre-normalised filtered normal length in outLen for Toksvig specular AA.
-// The map stores a direction in tangent space (x along u, y along v, z out of
-// the surface), byte b meaning (b - 128) / 127; the TBN frame turns it into
-// world space.
-vec3 mapped_normal(vec3 n, vec2 uv, out float outLen) {
-  vec3 raw = (texture(u_normalMap, uv).xyz * 255.0 - 128.0) / 127.0;
+// Tilts the geometric normal n by a sampled tangent-space normal rawN,
+// outputting the pre-normalised filtered normal length in outLen for Toksvig specular AA.
+vec3 apply_tangent_normal(vec3 n, vec3 rawN, float rawLen, out float outLen) {
   float strength = clamp(u_uvScale.z, 0.0, 1.0);
-  outLen = mix(1.0, clamp(length(raw), 0.0, 1.0), strength);
-  vec3 ts = vec3(raw.xy * u_uvScale.z, raw.z);
+  outLen = mix(1.0, clamp(rawLen, 0.0, 1.0), strength);
+  vec3 ts = vec3(rawN.xy * u_uvScale.z, rawN.z);
   // Gram-Schmidt: make the interpolated tangent perpendicular to n again.
   vec3 t = v_tangent.xyz - n * dot(n, v_tangent.xyz);
   if (dot(t, t) < 1e-12) return n;
   t = normalize(t);
   vec3 b = cross(n, t) * (v_tangent.w < 0.0 ? -1.0 : 1.0);
   return normalize(t * ts.x + b * ts.y + n * ts.z);
+}
+
+// --- Photographic surface sampling: packed maps, fine detail layer,
+//     stochastic anti-tiling (isotropic hex-tile + directional plank-aligned),
+//     and world-space macro variation ---
+
+const float PLANKS_PER_TILE = 13.0;
+const float PLANK_GROOVE_V = 17.0 / 512.0;
+
+struct SurfaceSample {
+  vec3 alb;
+  vec4 mr;
+  vec3 rawN;
+  float normalLen;
+};
+
+vec2 sd_hash22(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+float sd_hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+float sd_hash13(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.zyx + 31.32);
+  return fract((p.x + p.y) * p.z);
+}
+
+float sd_value_noise3(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  vec3 u = f * f * (3.0 - 2.0 * f);
+  float n000 = sd_hash13(i + vec3(0.0, 0.0, 0.0));
+  float n100 = sd_hash13(i + vec3(1.0, 0.0, 0.0));
+  float n010 = sd_hash13(i + vec3(0.0, 1.0, 0.0));
+  float n110 = sd_hash13(i + vec3(1.0, 1.0, 0.0));
+  float n001 = sd_hash13(i + vec3(0.0, 0.0, 1.0));
+  float n101 = sd_hash13(i + vec3(1.0, 0.0, 1.0));
+  float n011 = sd_hash13(i + vec3(0.0, 1.0, 1.0));
+  float n111 = sd_hash13(i + vec3(1.0, 1.0, 1.0));
+  float nx00 = mix(n000, n100, u.x);
+  float nx10 = mix(n010, n110, u.x);
+  float nx01 = mix(n001, n101, u.x);
+  float nx11 = mix(n011, n111, u.x);
+  return mix(mix(nx00, nx10, u.y), mix(nx01, nx11, u.y), u.z);
+}
+
+SurfaceSample sample_raw_tap(vec2 uv, vec2 ddx, vec2 ddy, bool packed) {
+  SurfaceSample s;
+  s.alb = textureGrad(u_albedoMap, uv, ddx, ddy).rgb;
+  if (packed) {
+    vec4 surf = textureGrad(u_metalRoughMap, uv, ddx, ddy);
+    float nx = (surf.r * 255.0 - 128.0) / 127.0;
+    float ny = (surf.g * 255.0 - 128.0) / 127.0;
+    float nz = sqrt(max(1.0 - nx * nx - ny * ny, 0.0));
+    s.rawN = vec3(nx, ny, nz);
+    s.normalLen = 1.0;
+    s.mr = vec4(surf.a, surf.b, 1.0, 1.0);
+  } else {
+    s.mr = textureGrad(u_metalRoughMap, uv, ddx, ddy);
+    s.rawN = (textureGrad(u_normalMap, uv, ddx, ddy).xyz * 255.0 - 128.0) / 127.0;
+    s.normalLen = clamp(length(s.rawN), 0.0, 1.0);
+  }
+  return s;
+}
+
+SurfaceSample sample_raw_tap_rot(vec2 uv, vec2 ddx, vec2 ddy, vec2 offset, int rotIdx, bool packed) {
+  vec2 ruv = uv;
+  vec2 rddx = ddx;
+  vec2 rddy = ddy;
+  if (rotIdx == 1) {
+    ruv = vec2(-uv.y, uv.x);
+    rddx = vec2(-ddx.y, ddx.x);
+    rddy = vec2(-ddy.y, ddy.x);
+  } else if (rotIdx == 2) {
+    ruv = -uv;
+    rddx = -ddx;
+    rddy = -ddy;
+  } else if (rotIdx == 3) {
+    ruv = vec2(uv.y, -uv.x);
+    rddx = vec2(ddx.y, -ddx.x);
+    rddy = vec2(ddy.y, -ddy.x);
+  }
+  SurfaceSample s = sample_raw_tap(ruv + offset, rddx, rddy, packed);
+  if (rotIdx == 1) {
+    s.rawN.xy = vec2(s.rawN.y, -s.rawN.x);
+  } else if (rotIdx == 2) {
+    s.rawN.xy = -s.rawN.xy;
+  } else if (rotIdx == 3) {
+    s.rawN.xy = vec2(-s.rawN.y, s.rawN.x);
+  }
+  return s;
+}
+
+SurfaceSample sample_iso_stochastic(vec2 uv, vec2 ddx, vec2 ddy, bool packed) {
+  vec2 skewUv = uv * 1.75;
+  vec2 sc = vec2(skewUv.x - 0.57735027 * skewUv.y, 1.15470054 * skewUv.y);
+  vec2 bi = floor(sc);
+  vec2 bf = fract(sc);
+  vec2 v1;
+  vec2 v2;
+  vec2 v3;
+  vec3 bw;
+  if (bf.x > bf.y) {
+    v1 = bi;
+    v2 = bi + vec2(1.0, 0.0);
+    v3 = bi + vec2(1.0, 1.0);
+    bw = vec3(1.0 - bf.x, bf.x - bf.y, bf.y);
+  } else {
+    v1 = bi;
+    v2 = bi + vec2(0.0, 1.0);
+    v3 = bi + vec2(1.0, 1.0);
+    bw = vec3(1.0 - bf.y, bf.y - bf.x, bf.x);
+  }
+  vec3 w2 = bw * bw;
+  vec3 w4 = w2 * w2;
+  vec3 w = w4 * w4;
+  w /= max(w.x + w.y + w.z, 1e-6);
+
+  SurfaceSample outS;
+  outS.alb = vec3(0.0);
+  outS.mr = vec4(0.0);
+  outS.rawN = vec3(0.0);
+  outS.normalLen = 0.0;
+  float wSum = 0.0;
+  if (w.x > 0.02) {
+    int r1 = int(floor(sd_hash12(v1 + vec2(17.3, 4.1)) * 4.0)) & 3;
+    SurfaceSample t1 = sample_raw_tap_rot(uv, ddx, ddy, sd_hash22(v1), r1, packed);
+    outS.alb += t1.alb * w.x;
+    outS.mr += t1.mr * w.x;
+    outS.rawN += t1.rawN * w.x;
+    outS.normalLen += t1.normalLen * w.x;
+    wSum += w.x;
+  }
+  if (w.y > 0.02) {
+    int r2 = int(floor(sd_hash12(v2 + vec2(17.3, 4.1)) * 4.0)) & 3;
+    SurfaceSample t2 = sample_raw_tap_rot(uv, ddx, ddy, sd_hash22(v2), r2, packed);
+    outS.alb += t2.alb * w.y;
+    outS.mr += t2.mr * w.y;
+    outS.rawN += t2.rawN * w.y;
+    outS.normalLen += t2.normalLen * w.y;
+    wSum += w.y;
+  }
+  if (w.z > 0.02) {
+    int r3 = int(floor(sd_hash12(v3 + vec2(17.3, 4.1)) * 4.0)) & 3;
+    SurfaceSample t3 = sample_raw_tap_rot(uv, ddx, ddy, sd_hash22(v3), r3, packed);
+    outS.alb += t3.alb * w.z;
+    outS.mr += t3.mr * w.z;
+    outS.rawN += t3.rawN * w.z;
+    outS.normalLen += t3.normalLen * w.z;
+    wSum += w.z;
+  }
+  float invW = 1.0 / max(wSum, 1e-6);
+  outS.alb *= invW;
+  outS.mr *= invW;
+  outS.rawN *= invW;
+  outS.normalLen *= invW;
+  return outS;
+}
+
+SurfaceSample sample_plank_seg(
+  vec2 uv, vec2 ddx, vec2 ddy, float plankRow, float plankLocalV, float segIdx, bool packed
+) {
+  float srcRow = floor(sd_hash12(vec2(plankRow, segIdx * 7.13 + 1.9)) * PLANKS_PER_TILE);
+  float uOff = sd_hash12(vec2(plankRow * 3.7 + 0.5, segIdx * 13.37 + 2.3));
+  float flipU = sd_hash12(vec2(plankRow + 2.1, segIdx * 5.3 + 9.1)) > 0.5 ? -1.0 : 1.0;
+  vec2 pUv = vec2(uv.x * flipU + uOff, (srcRow + plankLocalV) / PLANKS_PER_TILE + PLANK_GROOVE_V);
+  vec2 pDdx = vec2(ddx.x * flipU, ddx.y);
+  vec2 pDdy = vec2(ddy.x * flipU, ddy.y);
+  SurfaceSample s = sample_raw_tap(pUv, pDdx, pDdy, packed);
+  s.rawN.x *= flipU;
+  float tone = 0.90 + 0.20 * sd_hash12(vec2(plankRow * 1.9 + 3.1, segIdx * 19.1 + 4.7));
+  float warm = (sd_hash12(vec2(plankRow * 2.3 + 6.7, segIdx * 11.7 + 8.3)) - 0.5) * 0.09;
+  s.alb *= vec3(tone * (1.0 + warm), tone, tone * (1.0 - warm));
+  return s;
+}
+
+SurfaceSample sample_plank_stochastic(vec2 uv, vec2 ddx, vec2 ddy, bool packed) {
+  float shiftedV = uv.y - PLANK_GROOVE_V;
+  float plankRow = floor(shiftedV * PLANKS_PER_TILE);
+  float plankLocalV = fract(shiftedV * PLANKS_PER_TILE);
+  float rowStagger = sd_hash12(vec2(plankRow, 5.71));
+  float uPos = uv.x / 0.85 + rowStagger;
+  float seg0 = floor(uPos);
+  float segF = fract(uPos);
+  SurfaceSample s0 = sample_plank_seg(uv, ddx, ddy, plankRow, plankLocalV, seg0, packed);
+  if (segF > 0.86) {
+    float blend = smoothstep(0.86, 1.0, segF);
+    SurfaceSample s1 = sample_plank_seg(uv, ddx, ddy, plankRow, plankLocalV, seg0 + 1.0, packed);
+    s0.alb = mix(s0.alb, s1.alb, blend);
+    s0.mr = mix(s0.mr, s1.mr, blend);
+    s0.rawN = mix(s0.rawN, s1.rawN, blend);
+    s0.normalLen = mix(s0.normalLen, s1.normalLen, blend);
+  }
+  return s0;
+}
+
+SurfaceSample sample_surface_plane(
+  vec2 uv, vec2 ddx, vec2 ddy,
+  bool packed, bool isoStoch, bool plankStoch,
+  float detailScale, float detailStr
+) {
+  SurfaceSample s;
+  if (plankStoch) {
+    s = sample_plank_stochastic(uv, ddx, ddy, packed);
+  } else if (isoStoch) {
+    s = sample_iso_stochastic(uv, ddx, ddy, packed);
+  } else {
+    s = sample_raw_tap(uv, ddx, ddy, packed);
+  }
+  if (packed && detailStr > 0.0 && detailScale > 0.0) {
+    float gradMag = max(length(ddx), length(ddy));
+    float distFade = 1.0 - smoothstep(0.008, 0.045, gradMag);
+    float dStr = detailStr * distFade;
+    if (dStr > 0.002) {
+      vec4 det = textureGrad(u_normalMap, uv * detailScale, ddx * detailScale, ddy * detailScale);
+      float dnx = (det.r * 255.0 - 128.0) / 127.0;
+      float dny = (det.g * 255.0 - 128.0) / 127.0;
+      float dnz = sqrt(max(1.0 - dnx * dnx - dny * dny, 0.0));
+      vec3 baseN = normalize(vec3(s.rawN.xy, max(s.rawN.z, 1e-4)));
+      vec3 tN = vec3(baseN.xy, baseN.z + 1.0);
+      vec3 uN = vec3(-dnx * dStr, -dny * dStr, max(dnz, 1e-4));
+      s.rawN = normalize(tN * dot(tN, uN) / max(tN.z, 1e-4) - uN);
+      s.mr.g = clamp(s.mr.g + (det.b - 0.5) * 0.28 * dStr, 0.04, 1.0);
+      s.mr.r = clamp(s.mr.r * mix(1.0, det.a, 0.50 * dStr), 0.0, 1.0);
+    }
+  }
+  return s;
 }
 
 // Exact single-texel fetch from 2D shadow array slot s (R32F, NEAREST).
@@ -1182,6 +1414,25 @@ float shadow_factor(int s, vec3 x, vec3 n, vec3 l, vec3 lp) {
 }
 
 void main() {
+  // Precompute UV & triplanar derivatives in uniform control flow for textureGrad.
+  vec2 baseUv = v_uv * u_uvScale.xy + u_triplanar.xy;
+  vec2 ddx_uv = dFdx(baseUv);
+  vec2 ddy_uv = dFdy(baseUv);
+  float ts = u_triplanar.z > 0.0 ? u_triplanar.z : 1.0;
+  vec2 uvX = v_world.zy * ts + u_triplanar.xy;
+  vec2 uvY = v_world.xz * ts + u_triplanar.xy;
+  vec2 uvZ = v_world.xy * ts + u_triplanar.xy;
+  vec2 ddx_x = dFdx(uvX); vec2 ddy_x = dFdy(uvX);
+  vec2 ddx_y = dFdx(uvY); vec2 ddy_y = dFdy(uvY);
+  vec2 ddx_z = dFdx(uvZ); vec2 ddy_z = dFdy(uvZ);
+
+  int sdFlags = int(u_surfaceDetail.w + 0.5);
+  bool sdPacked = (sdFlags & 1) != 0;
+  bool sdIsoStoch = (sdFlags & 2) != 0;
+  bool sdPlankStoch = (sdFlags & 4) != 0;
+  float sdDetailScale = u_surfaceDetail.x;
+  float sdDetailStr = u_surfaceDetail.y;
+
   vec3 n = normalize(v_normal);
   vec3 v = normalize(u_eye.xyz - v_world);
   // A face seen from behind (thin wall) shades as its front.
@@ -1190,8 +1441,6 @@ void main() {
   vec4 mr;
   float normalLen = 1.0;
   if (u_triplanar.w > 0.5) {
-    float ts = u_triplanar.z > 0.0 ? u_triplanar.z : 1.0;
-    vec2 off = u_triplanar.xy;
     vec3 tw = triplanar_weights(n);
     texAlb = vec3(0.0);
     mr = vec4(0.0);
@@ -1199,30 +1448,27 @@ void main() {
     float strength = clamp(u_uvScale.z, 0.0, 1.0);
     float triLen = 0.0;
     if (tw.x > 0.005) {
-      vec2 uvX = v_world.zy * ts + off;
-      texAlb += texture(u_albedoMap, uvX).rgb * tw.x;
-      mr += texture(u_metalRoughMap, uvX) * tw.x;
-      vec3 rawX = (texture(u_normalMap, uvX).xyz * 255.0 - 128.0) / 127.0;
-      triLen += mix(1.0, clamp(length(rawX), 0.0, 1.0), strength) * tw.x;
-      vec3 nx = vec3(rawX.xy * u_uvScale.z, rawX.z);
+      SurfaceSample sx = sample_surface_plane(uvX, ddx_x, ddy_x, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
+      texAlb += sx.alb * tw.x;
+      mr += sx.mr * tw.x;
+      triLen += mix(1.0, clamp(sx.normalLen, 0.0, 1.0), strength) * tw.x;
+      vec3 nx = vec3(sx.rawN.xy * u_uvScale.z, sx.rawN.z);
       triN += normalize(vec3(n.x, n.y + nx.y, n.z + nx.x)) * tw.x;
     }
     if (tw.y > 0.005) {
-      vec2 uvY = v_world.xz * ts + off;
-      texAlb += texture(u_albedoMap, uvY).rgb * tw.y;
-      mr += texture(u_metalRoughMap, uvY) * tw.y;
-      vec3 rawY = (texture(u_normalMap, uvY).xyz * 255.0 - 128.0) / 127.0;
-      triLen += mix(1.0, clamp(length(rawY), 0.0, 1.0), strength) * tw.y;
-      vec3 ny = vec3(rawY.xy * u_uvScale.z, rawY.z);
+      SurfaceSample sy = sample_surface_plane(uvY, ddx_y, ddy_y, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
+      texAlb += sy.alb * tw.y;
+      mr += sy.mr * tw.y;
+      triLen += mix(1.0, clamp(sy.normalLen, 0.0, 1.0), strength) * tw.y;
+      vec3 ny = vec3(sy.rawN.xy * u_uvScale.z, sy.rawN.z);
       triN += normalize(vec3(n.x + ny.x, n.y, n.z + ny.y)) * tw.y;
     }
     if (tw.z > 0.005) {
-      vec2 uvZ = v_world.xy * ts + off;
-      texAlb += texture(u_albedoMap, uvZ).rgb * tw.z;
-      mr += texture(u_metalRoughMap, uvZ) * tw.z;
-      vec3 rawZ = (texture(u_normalMap, uvZ).xyz * 255.0 - 128.0) / 127.0;
-      triLen += mix(1.0, clamp(length(rawZ), 0.0, 1.0), strength) * tw.z;
-      vec3 nz = vec3(rawZ.xy * u_uvScale.z, rawZ.z);
+      SurfaceSample sz = sample_surface_plane(uvZ, ddx_z, ddy_z, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
+      texAlb += sz.alb * tw.z;
+      mr += sz.mr * tw.z;
+      triLen += mix(1.0, clamp(sz.normalLen, 0.0, 1.0), strength) * tw.z;
+      vec3 nz = vec3(sz.rawN.xy * u_uvScale.z, sz.rawN.z);
       triN += normalize(vec3(n.x + nz.x, n.y + nz.y, n.z)) * tw.z;
     }
     normalLen = triLen > 0.0 ? triLen : 1.0;
@@ -1232,10 +1478,11 @@ void main() {
       n = triN / triNLen;
     }
   } else {
-    vec2 uv = parallax_uv(v_uv * u_uvScale.xy + u_triplanar.xy, n, v);
-    n = mapped_normal(n, uv, normalLen);
-    texAlb = texture(u_albedoMap, uv).rgb;
-    mr = texture(u_metalRoughMap, uv);
+    vec2 uv = parallax_uv(baseUv, n, v);
+    SurfaceSample sp = sample_surface_plane(uv, ddx_uv, ddy_uv, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
+    n = apply_tangent_normal(n, sp.rawN, sp.normalLen, normalLen);
+    texAlb = sp.alb;
+    mr = sp.mr;
   }
   // Specular anti-aliasing (Toksvig + Tokuyoshi & Kaplanyan 2019) applied to
   // GGX, clearcoat and sheen lobes; zero on flat constant normals.
@@ -1259,7 +1506,22 @@ void main() {
 
   vec3 color = u_color.rgb * v_tint.rgb * texAlb;
   float ao = (u_snow.x > 0.0 && u_snow.w > 0.5) ? 1.0 : mr.r;
-  float r = specular_aa_roughness(u_surface.x * mr.g, aaVar);
+  float baseRough = u_surface.x * mr.g;
+  if (u_surfaceDetail.z > 0.0) {
+    float m1 = sd_value_noise3(v_world * 0.45 + vec3(1.3, 2.7, 4.1));
+    float m2 = sd_value_noise3(v_world * 1.35 + vec3(9.2, 5.4, 3.8));
+    float macro = (m1 * 0.65 + m2 * 0.35) * 2.0 - 1.0;
+    float mWarm = sd_value_noise3(v_world * 0.35 + vec3(7.1, 1.9, 6.3)) * 2.0 - 1.0;
+    float mv = u_surfaceDetail.z;
+    vec3 tintVar = vec3(
+      1.0 + mv * (macro * 0.85 + mWarm * 0.22),
+      1.0 + mv * (macro * 0.80),
+      1.0 + mv * (macro * 0.85 - mWarm * 0.25)
+    );
+    color = clamp(color * tintVar, vec3(0.0), vec3(1.0));
+    baseRough = clamp(baseRough * (1.0 - mv * macro * 0.45), MIN_ROUGHNESS, 1.0);
+  }
+  float r = specular_aa_roughness(baseRough, aaVar);
   float a = r * r;
   float coatRough = specular_aa_roughness(u_coat.y, aaVar);
   float sheenRough = specular_aa_roughness(u_sheen.w, aaVar);

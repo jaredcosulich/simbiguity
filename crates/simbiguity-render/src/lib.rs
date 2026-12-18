@@ -110,6 +110,7 @@ pub mod frame;
 pub mod ibl;
 pub mod look;
 pub mod ltc;
+mod material_cache;
 pub mod media;
 pub mod mesh;
 pub mod motes;
@@ -125,6 +126,7 @@ pub mod probes;
 pub mod projector;
 pub mod rain;
 pub mod sbmesh;
+pub mod scanned_material;
 pub mod scene;
 pub mod screen_gi;
 pub mod shadow;
@@ -136,6 +138,7 @@ pub mod shadow_pass;
 pub mod spectral;
 pub mod subsurface;
 pub mod taa;
+mod texture_recipe;
 pub mod tonemap;
 pub mod trace;
 pub mod vision;
@@ -147,9 +150,11 @@ pub use bake::{
 };
 pub use camera::{Camera, FirstPersonCamera, OrbitCamera, PhysicalCamera};
 pub use catalog_material::{
-    bevel_radius_for, catalog_material, catalog_specular_aa_roughness, render_material,
-    seed_uv_offset, seed_variation, triplanar_weights, CachedMaps, Finish, MaterialCache,
-    MaterialError, TextureRecipe, DEFAULT_BEVEL_RADIUS, DEFAULT_TEXTURE_SIZE,
+    bevel_radius_for, catalog_material, catalog_specular_aa_roughness,
+    format_texture_bindings_json, pack_material_maps, render_material, scanned_set_for,
+    seed_uv_offset, seed_variation, set_scene_surface_detail, triplanar_weights, CachedMaps,
+    Finish, MaterialCache, MaterialError, MaterialSource, ScannedSet, TextureBinding,
+    TextureRecipe, DEFAULT_BEVEL_RADIUS, DEFAULT_TEXTURE_SIZE, PREVIEW_TEXTURE_SIZE,
 };
 pub use clipmap::{
     Clipmap, ClipmapConfig, ClipmapLevel, DemHeightfield, FlatHeightfield, FnHeightfield,

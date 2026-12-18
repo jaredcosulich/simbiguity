@@ -17,6 +17,7 @@ test("demo.js history.replaceState hash write", async () => {
                         FRAMEBUFFER_COMPLETE: 36053,
                         getExtension: (name) => (name === "EXT_color_buffer_float" ? {} : null),
                         createTexture: () => ({}),
+                        deleteTexture: () => {},
                         createFramebuffer: () => ({}),
                         createRenderbuffer: () => {},
                         bindFramebuffer: () => {},

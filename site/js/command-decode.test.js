@@ -104,7 +104,7 @@ describe("UNIFORMS indirect light slots", () => {
   // grass, snow, ocean, sky IBL, lighting LUT, contact-shadow, camera, triplanar,
   // shadow-cascade and baked-lighting slots follow in the exact order Rust numbers them in commands.rs.
   it("lists the indirect surface camera shadow cascade and baked slots at 32 to 101", () => {
-    assert.equal(UNIFORMS.length, 102);
+    assert.equal(UNIFORMS.length, 103);
     assert.deepEqual(UNIFORMS.slice(32), [
       "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
       "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
@@ -124,6 +124,7 @@ describe("UNIFORMS indirect light slots", () => {
       "u_bakedWeight0", "u_bakedWeight1", "u_bakedWeight2", "u_bakedWeight3",
       "u_bakedWeight4", "u_bakedWeight5", "u_bakedWeight6", "u_bakedWeight7",
       "u_cloudCoverage",
+      "u_surfaceDetail",
     ]);
   });
 });

@@ -114,11 +114,26 @@ int32_t house_set_head_bob(uint32_t h, double metres);
 /* See [`HouseView::set_pose`]. */
 int32_t house_set_pose(uint32_t h, double x, double z, double yaw_deg, double pitch_deg);
 
+/*
+ * Enables (`enabled != 0`) or disables (`enabled == 0`) fine detail maps,
+ * stochastic anti-tiling, and macro variation across all house scene nodes.
+ */
+int32_t house_set_surface_detail(uint32_t h, uint32_t enabled);
+
 /* `0` = walk view, `1` = map (debug) view. */
 int32_t house_set_view(uint32_t h, uint32_t mode);
 
 /* Advances eye auto-exposure by `dt` seconds. */
 int32_t house_step_exposure(uint32_t h, double dt);
+
+/* Byte length of the JSON progressive texture-binding list for the house scene. */
+int32_t house_texture_bindings_len(uint32_t h);
+
+/*
+ * Pointer to UTF-8 JSON describing progressive scanned and 1024px procedural
+ * texture upgrade bindings for the house scene.
+ */
+const uint8_t* house_texture_bindings_ptr(uint32_t h);
 
 /* Number of procedural textures registered on the house scene. */
 int32_t house_texture_count(uint32_t h);

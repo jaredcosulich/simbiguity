@@ -22,6 +22,7 @@ import {
 import { loadDemoCatalog } from "./browser-bench/catalog.js";
 import { buildProbeInitScript } from "./browser-bench/probe.js";
 import { startStaticServer } from "./browser-bench/server.js";
+import { withChromiumLock } from "./browser-bench/chromium-lock.js";
 import {
   buildDemoEntry,
   computeInterleavedRatio,
@@ -174,31 +175,31 @@ export async function runBrowserBench(argv, rootDir = process.cwd()) {
     ? filterBudgetsForSelection(allBudgets, demos, opts.variants)
     : allBudgets;
   const { chromium } = loadPlaywright();
-  const { port, close } = await startStaticServer(rootDir);
-  const browser = await chromium.launch({
-    headless: true,
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-  });
-
-  const env = {
-    browser: `Chromium ${browser.version()}`,
-    machine: `${os.type()} ${os.arch()}`,
-  };
-  const tasks = [];
-  for (const variant of opts.variants) {
-    for (const demo of demos) tasks.push({ demo, variant });
-  }
-
-  let results;
-  try {
-    results = await measureAllTasks(browser, rootDir, port, tasks, opts, env);
-    if (budgets.size > 0) {
-      await retryOverBudgetEntries(browser, rootDir, port, budgets, results, demosBySlug, opts, env);
+  const results = await withChromiumLock("exclusive", async () => {
+    const { port, close } = await startStaticServer(rootDir);
+    const browser = await chromium.launch({
+      headless: true,
+      args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+    });
+    const env = {
+      browser: `Chromium ${browser.version()}`,
+      machine: `${os.type()} ${os.arch()}`,
+    };
+    const tasks = [];
+    for (const variant of opts.variants) {
+      for (const demo of demos) tasks.push({ demo, variant });
     }
-  } finally {
-    await browser.close();
-    await close();
-  }
+    try {
+      const measured = await measureAllTasks(browser, rootDir, port, tasks, opts, env);
+      if (budgets.size > 0) {
+        await retryOverBudgetEntries(browser, rootDir, port, budgets, measured, demosBySlug, opts, env);
+      }
+      return measured;
+    } finally {
+      await browser.close();
+      await close();
+    }
+  });
 
   let existing = [];
   if (fs.existsSync(outPath)) {

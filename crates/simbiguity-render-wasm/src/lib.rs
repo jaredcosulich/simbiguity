@@ -109,6 +109,52 @@ pub extern "C" fn render_mem_free(ptr: *mut u8, size: u32) {
     }
 }
 
+std::thread_local! {
+    static PROCEDURAL_BAKE_BUF: std::cell::RefCell<std::vec::Vec<u8>> =
+        const { std::cell::RefCell::new(std::vec::Vec::new()) };
+}
+
+/// Bakes a packed procedural PBR texture set (`albedo+height`, `Nxy+roughness+AO`,
+/// and `detail`) at `size × size` (detail `detail_size × detail_size`) into an
+/// internal buffer for off-main-thread Web Worker upgrades. Returns the total
+/// byte length, or a negative status code on invalid arguments.
+#[no_mangle]
+pub extern "C" fn render_bake_procedural(
+    recipe_code: u32,
+    seed: u32,
+    size: u32,
+    detail_size: u32,
+) -> i32 {
+    let Some(recipe) = simbiguity_render::TextureRecipe::from_code(recipe_code) else {
+        return status::fail_str(ERR_INDEX, "unknown texture recipe code");
+    };
+    let clamped = size.clamp(16, 2048);
+    let dsz = detail_size.clamp(16, clamped.min(512));
+    match recipe.bake(u64::from(seed), clamped) {
+        Ok(maps) => {
+            let (alb, surf, det) = simbiguity_render::pack_material_maps(&maps, dsz);
+            let total = alb.pixels.len() + surf.pixels.len() + det.pixels.len();
+            PROCEDURAL_BAKE_BUF.with(|cell| {
+                let mut buf = cell.borrow_mut();
+                buf.clear();
+                buf.reserve(total);
+                buf.extend_from_slice(&alb.pixels);
+                buf.extend_from_slice(&surf.pixels);
+                buf.extend_from_slice(&det.pixels);
+            });
+            total as i32
+        }
+        Err(_) => status::fail_str(ERR_INDEX, "procedural texture bake failed"),
+    }
+}
+
+/// Pointer to the packed byte buffer produced by [`render_bake_procedural`]:
+/// `[albedo_rgba, surface_nxy_r_ao, detail_nxy_r_ao]` concatenated in order.
+#[no_mangle]
+pub extern "C" fn render_bake_procedural_ptr() -> *const u8 {
+    PROCEDURAL_BAKE_BUF.with(|cell| cell.borrow().as_ptr())
+}
+
 /// Bit-exact 64-bit FNV-1a fingerprint of the render view behind handle `h`,
 /// or `0` if `h` is not a live handle.
 #[no_mangle]

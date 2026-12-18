@@ -899,6 +899,60 @@
       "runner": "cargo"
     },
     {
+      "description": "Calibration shifts albedo/roughness into catalog ranges, manifest & budget writers emit clean audit output, and `xtask assets --check` passes on disk.",
+      "file": "xtask/src/assets_compress_tests.rs",
+      "format": "cargo",
+      "key": "assets_compress_tests::assets_calibration_manifest_and_check_command_succeed",
+      "line": 182,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "BC3, ETC2 RGBA8, and ASTC 4×4 encoders emit exact 16-byte 4×4 blocks on constant, gradient, and non-multiple-of-4 images, with valid codec headers.",
+      "file": "xtask/src/assets_compress_tests.rs",
+      "format": "cargo",
+      "key": "assets_compress_tests::bc3_etc2_astc_compress_block_counts_and_headers",
+      "line": 48,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Acceptance value (`house_detail_energy_vs_reference <= 0.5`): verifies the house realism floor pins `detail_energy <= 0.5` and scores the progressive scanned-surface house scene against the path-traced reference well under 0.5.",
+      "file": "xtask/src/assets_compress_tests.rs",
+      "format": "cargo",
+      "key": "assets_compress_tests::house_detail_energy_vs_reference",
+      "line": 250,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`flip_y`, `resize_image`, `pack_albedo_height`, `pack_surface_nxy_r_ao`, `extract_detail_map`, and `build_mip_chain` preserve channel layout, unit-normal averages, and power-of-two mip progression down to 4×4.",
+      "file": "xtask/src/assets_compress_tests.rs",
+      "format": "cargo",
+      "key": "assets_compress_tests::pack_resize_detail_and_mip_chain_preserve_layout",
+      "line": 91,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`.sbtex` v1 container encodes coarse-to-fine mip chains with valid header, strictly non-decreasing mip dimensions, compact <= 64px streaming prefix, and rejects empty mip chains.",
+      "file": "xtask/src/assets_compress_tests.rs",
+      "format": "cargo",
+      "key": "assets_compress_tests::sbtex_bundle_orders_coarse_to_fine_with_compact_prefix",
+      "line": 135,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Runs xtask assets --check and repo-rules scanned asset audit to verify 0 shipped CC0 assets lack license/checksum metadata and every catalog material maps to a verified manifest asset.",
+      "file": "xtask/src/assets_compress_tests.rs",
+      "format": "cargo",
+      "key": "assets_compress_tests::scanned_asset_manifest_complete",
+      "line": 252,
+      "registeredAt": "2026-12-17T21:26:34.820615178+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Compares `slab_surface_velocity` (with Raymond's geometric Nye shape factor `f = 0.58`) against Raymond (1971) Section A centre-line borehole deformational velocity on Athabasca Glacier, confirming the ratio lies in `[0.5, 2.0]` and matches the manifest pin.",
       "file": "crates/simbiguity-glaciers/tests/validation.rs",
       "format": "cargo",
@@ -4031,7 +4085,7 @@
       "file": "crates/simbiguity-render/src/catalog_material_tests.rs",
       "format": "cargo",
       "key": "catalog_material::tests::bevel_radius_for_scales_with_material_class",
-      "line": 93,
+      "line": 94,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
       "runner": "cargo"
     },
@@ -4040,7 +4094,7 @@
       "file": "crates/simbiguity-render/src/catalog_material_tests.rs",
       "format": "cargo",
       "key": "catalog_material::tests::cache_floorboards_triplanar_and_wetness_behaviour",
-      "line": 126,
+      "line": 127,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
       "runner": "cargo"
     },
@@ -4049,8 +4103,17 @@
       "file": "crates/simbiguity-render/src/catalog_material_tests.rs",
       "format": "cargo",
       "key": "catalog_material::tests::calibrated_recipes_wire_wool_canvas_pine_floorboards_and_worn_brass",
-      "line": 243,
+      "line": 244,
       "registeredAt": "2026-12-12T16:14:33.030627862+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Acceptance value: default procedural catalog texture size is at least 1024×1024, while progressive preview size stays lightweight at 64×64 for immediate first frames.",
+      "file": "crates/simbiguity-render/src/catalog_material_tests.rs",
+      "format": "cargo",
+      "key": "catalog_material::tests::catalog_default_texture_size",
+      "line": 319,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
       "runner": "cargo"
     },
     {
@@ -4058,7 +4121,7 @@
       "file": "crates/simbiguity-render/src/catalog_material_tests.rs",
       "format": "cargo",
       "key": "catalog_material::tests::catalog_specular_aa_roughness_scales_by_normal_strength",
-      "line": 290,
+      "line": 291,
       "registeredAt": "2026-12-12T19:08:11.158952632+00:00",
       "runner": "cargo"
     },
@@ -4067,8 +4130,35 @@
       "file": "crates/simbiguity-render/src/catalog_material_tests.rs",
       "format": "cargo",
       "key": "catalog_material::tests::material_builder_modifiers_and_triplanar_flags",
-      "line": 207,
+      "line": 208,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Material::with_surface_detail`, `has_surface_detail`, and `set_scene_surface_detail` clamp inputs and cleanly disable/restore per-node detail, macro variation, and stochastic anti-tiling across a scene.",
+      "file": "crates/simbiguity-render/src/catalog_material_tests.rs",
+      "format": "cargo",
+      "key": "catalog_material::tests::material_surface_detail_and_scene_toggle_round_trip",
+      "line": 462,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`pack_material_maps` packs sRGB albedo + linear height into slot 0, `(Nx, Ny, Roughness, AO)` into slot 1, and extracts a tile-wrapped high-pass detail texture into slot 2.",
+      "file": "crates/simbiguity-render/src/catalog_material_tests.rs",
+      "format": "cargo",
+      "key": "catalog_material::tests::pack_material_maps_packs_height_surface_and_highpass_detail",
+      "line": 440,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`MaterialCache::progressive` bakes lightweight preview textures synchronously, enables packed surface maps, records scanned and procedural `TextureBinding`s, and serialises them into compact JSON via `format_texture_bindings_json`.",
+      "file": "crates/simbiguity-render/src/catalog_material_tests.rs",
+      "format": "cargo",
+      "key": "catalog_material::tests::progressive_cache_bakes_preview_and_serialises_texture_bindings",
+      "line": 370,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
       "runner": "cargo"
     },
     {
@@ -4076,8 +4166,17 @@
       "file": "crates/simbiguity-render/src/catalog_material_tests.rs",
       "format": "cargo",
       "key": "catalog_material::tests::render_material_matches_catalog_albedo",
-      "line": 6,
+      "line": 7,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`scanned_set_for` maps plaster, floorboards, fabric, brass and stone catalog ids to their shipped CC0 sets with physical tile spans and anti-tiling modes, while procedural-only woods and glass return `None`.",
+      "file": "crates/simbiguity-render/src/catalog_material_tests.rs",
+      "format": "cargo",
+      "key": "catalog_material::tests::scanned_set_for_resolves_flagship_materials_and_none_for_procedural",
+      "line": 338,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
       "runner": "cargo"
     },
     {
@@ -4085,7 +4184,7 @@
       "file": "crates/simbiguity-render/src/catalog_material_tests.rs",
       "format": "cargo",
       "key": "catalog_material::tests::seed_helpers_are_deterministic_and_bounded",
-      "line": 107,
+      "line": 108,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
       "runner": "cargo"
     },
@@ -4094,7 +4193,7 @@
       "file": "crates/simbiguity-render/src/catalog_material_tests.rs",
       "format": "cargo",
       "key": "catalog_material::tests::texture_cache_generates_each_preset_once",
-      "line": 30,
+      "line": 31,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
       "runner": "cargo"
     },
@@ -4103,7 +4202,7 @@
       "file": "crates/simbiguity-render/src/catalog_material_tests.rs",
       "format": "cargo",
       "key": "catalog_material::tests::texture_recipe_lookup_and_cache_direct_api",
-      "line": 164,
+      "line": 165,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
       "runner": "cargo"
     },
@@ -4112,7 +4211,7 @@
       "file": "crates/simbiguity-render/src/catalog_material_tests.rs",
       "format": "cargo",
       "key": "catalog_material::tests::triplanar_weights_sum_to_one",
-      "line": 57,
+      "line": 58,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
       "runner": "cargo"
     },
@@ -10749,6 +10848,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Progressive texture-binding JSON, surface-detail toggle FFI, and off-main-thread `render_bake_procedural` export return valid packed buffers and reject invalid codes.",
+      "file": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "format": "cargo",
+      "key": "flagship::tests::flagship_texture_bindings_surface_detail_and_procedural_bake_ffi",
+      "line": 1118,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "FlagshipView encodes a non-empty command buffer, updates readouts across preset/mode/seed transitions, and walks without penetrating walls.",
       "file": "crates/simbiguity-render-wasm/src/flagship.rs",
       "format": "cargo",
@@ -15265,7 +15373,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::a_wall_stops_the_walk",
-      "line": 1020,
+      "line": 1058,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -15274,7 +15382,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::an_open_doorway_lets_you_through",
-      "line": 1032,
+      "line": 1070,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -15283,7 +15391,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::autofocus_tracks_crosshair_depth_and_exposes_focus_m",
-      "line": 1247,
+      "line": 1285,
       "registeredAt": "2026-12-09T17:37:28.290580435+00:00",
       "runner": "cargo"
     },
@@ -15292,7 +15400,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::bad_handles_are_refused",
-      "line": 1152,
+      "line": 1190,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -15301,7 +15409,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::bad_indices_are_refused",
-      "line": 1166,
+      "line": 1204,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -15310,7 +15418,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::bridge_look_and_walk",
-      "line": 1215,
+      "line": 1253,
       "registeredAt": "2026-12-06T16:31:10.579688792+00:00",
       "runner": "cargo"
     },
@@ -15319,7 +15427,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::bridge_round_trip",
-      "line": 1108,
+      "line": 1146,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -15328,7 +15436,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::can_stand_keeps_the_body_clear_of_walls",
-      "line": 1007,
+      "line": 1045,
       "registeredAt": "2026-12-06T16:35:58.720248135+00:00",
       "runner": "cargo"
     },
@@ -15337,7 +15445,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::closing_the_door_ahead_leaves_one_room_drawn",
-      "line": 976,
+      "line": 1014,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -15346,7 +15454,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::doors_show_their_leaf_only_when_closed",
-      "line": 988,
+      "line": 1026,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -15355,7 +15463,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::head_bob_is_clamped",
-      "line": 1234,
+      "line": 1272,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -15364,7 +15472,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::house_surface_and_texture_exports_and_fallbacks",
-      "line": 1286,
+      "line": 1324,
       "registeredAt": "2026-12-10T02:44:46.443755747+00:00",
       "runner": "cargo"
     },
@@ -15373,7 +15481,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::map_keep_lifts_the_ceilings_and_adds_the_map_extras",
-      "line": 1063,
+      "line": 1101,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -15382,7 +15490,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::map_view_draws_the_map_extras",
-      "line": 1135,
+      "line": 1173,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -15391,7 +15499,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::mesh_indices_read_through_the_pointer_match_the_scene",
-      "line": 1183,
+      "line": 1221,
       "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
@@ -15400,7 +15508,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::portal_culling_matches_brute_force_visibility",
-      "line": 808,
+      "line": 846,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -15409,7 +15517,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::realistic_house_cpu_step_and_encode_pacing",
-      "line": 922,
+      "line": 960,
       "registeredAt": "2026-12-13T12:07:48.135144+00:00",
       "runner": "realtime-budget"
     },
@@ -15418,7 +15526,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::reduced_detail_count_follows_screen_size",
-      "line": 1080,
+      "line": 1118,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -15427,7 +15535,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::ten_room_house_cpu_step_and_encode_pacing",
-      "line": 888,
+      "line": 926,
       "registeredAt": "2026-12-13T12:07:53.217557+00:00",
       "runner": "realtime-budget"
     },
@@ -15436,7 +15544,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::the_walk_starts_in_room_one_looking_down_the_row",
-      "line": 961,
+      "line": 999,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -15445,7 +15553,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::walking_into_a_wall_at_an_angle_slides_along_it",
-      "line": 1047,
+      "line": 1085,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -15454,7 +15562,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::world_object_count_leaves_out_map_extras",
-      "line": 1096,
+      "line": 1134,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -30292,6 +30400,33 @@
       "runner": "cargo"
     },
     {
+      "description": "`parse_manifest`, `audit_scanned_assets`, and `audit_asset_budgets` reject tampered checksums, unlisted `.sbtex` files, non-CC0 licenses, invalid URLs, missing `# reason:` comments, and over-budget assets.",
+      "file": "repo-rules/src/scanned_assets_tests.rs",
+      "format": "cargo",
+      "key": "scanned_assets_tests::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets",
+      "line": 100,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Acceptance value (`scanned_asset_manifest_complete == 0`): every shipped `.sbtex` container under `site/assets/materials/` has a CC0-1.0 license, valid HTTPS source URL, matching SHA-256 checksum, exact byte length, and passes its ratcheted byte budget under `site/pkg-budget/assets/`.",
+      "file": "repo-rules/src/scanned_assets_tests.rs",
+      "format": "cargo",
+      "key": "scanned_assets_tests::repo_scanned_assets_manifest_and_budgets_pass",
+      "line": 38,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "FIPS 180-4 SHA-256 implementation matches published NIST test vectors and `is_valid_sha256_hex` enforces 64-character lowercase hex digests.",
+      "file": "repo-rules/src/scanned_assets_tests.rs",
+      "format": "cargo",
+      "key": "scanned_assets_tests::sha256_matches_fips_180_4_test_vectors",
+      "line": 67,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Through a closed door the high notes lose more than the low (the mass law), so the clock sounds muffled: the cutoff drops below 20 kHz. Open the door and nothing is filtered: 20 kHz.",
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
@@ -30305,7 +30440,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::a_miss_is_none",
-      "line": 2284,
+      "line": 2351,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -30322,7 +30457,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::area_light_shadow_size_and_scene_ies_profiles",
-      "line": 2781,
+      "line": 2848,
       "registeredAt": "2026-12-09T18:38:54.604198252+00:00",
       "runner": "cargo"
     },
@@ -30349,7 +30484,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::default_light_is_unit_and_overhead",
-      "line": 2321,
+      "line": 2388,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -30376,7 +30511,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::hidden_and_untagged_nodes_are_not_picked",
-      "line": 2274,
+      "line": 2341,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -30385,7 +30520,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::ids_and_world_bounds",
-      "line": 2294,
+      "line": 2361,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -30394,7 +30529,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::impostor_atlas_bake_and_instance_set_lod_thresholds",
-      "line": 2707,
+      "line": 2774,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -30403,7 +30538,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::instance_transform_roundtrip",
-      "line": 2655,
+      "line": 2722,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -30412,7 +30547,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::maps_become_bind_words",
-      "line": 2407,
+      "line": 2474,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -30421,7 +30556,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::material_subsurface_builders_and_burley_d",
-      "line": 2625,
+      "line": 2692,
       "registeredAt": "2026-12-09T00:02:01.861007687+00:00",
       "runner": "cargo"
     },
@@ -30430,7 +30565,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::material_transmission_builders_and_sigma_a",
-      "line": 2602,
+      "line": 2669,
       "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
@@ -30439,7 +30574,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::materials_know_when_they_blend",
-      "line": 2304,
+      "line": 2371,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -30448,7 +30583,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_picks_the_level_by_pixels",
-      "line": 2462,
+      "line": 2529,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -30457,7 +30592,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_without_levels_is_the_mesh",
-      "line": 2473,
+      "line": 2540,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -30483,7 +30618,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::pick_returns_the_nearest_hit",
-      "line": 2259,
+      "line": 2326,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -30526,7 +30661,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_adds_a_sun_when_there_is_none",
-      "line": 2492,
+      "line": 2559,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -30535,7 +30670,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_replaces_the_existing_sun",
-      "line": 2516,
+      "line": 2583,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -30544,7 +30679,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_with_no_direction_points_up",
-      "line": 2535,
+      "line": 2602,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -30576,7 +30711,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::textures_are_numbered_in_order",
-      "line": 2390,
+      "line": 2457,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -30603,7 +30738,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::with_maps_keeps_the_material",
-      "line": 2421,
+      "line": 2488,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -35939,7 +36074,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › accepts the GI scene format and refuses the next one",
-      "line": 174,
+      "line": 175,
       "registeredAt": "2026-12-07T01:56:19.356016134+00:00",
       "runner": "node"
     },
@@ -36173,7 +36308,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › applies back front and disabled face culling commands",
-      "line": 989,
+      "line": 990,
       "registeredAt": "2026-12-08T16:12:24.974559401+00:00",
       "runner": "node"
     },
@@ -36493,6 +36628,15 @@
       "runner": "node"
     },
     {
+      "description": "Instantiates WASM once via ensureWasm, bakes packed procedural buffers on message, and reports errors cleanly.",
+      "file": "site/js/texture-assets.test.js",
+      "format": "junit-xml",
+      "key": "test › bakes packed procedural maps in worker message handler and caches WASM instance",
+      "line": 421,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Binds the 2D shadow array on SHADOW_UNIT and cube shadow maps on SHADOW_CUBE_UNIT + slot, rejecting non-shadow targets.",
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
@@ -36506,7 +36650,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › binds a Fresnel LUT to unit 14",
-      "line": 560,
+      "line": 561,
       "registeredAt": "2026-12-08T21:25:11.384885442+00:00",
       "runner": "node"
     },
@@ -36524,7 +36668,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › binds a height map to unit 11",
-      "line": 577,
+      "line": 578,
       "registeredAt": "2026-12-09T01:47:20.772679401+00:00",
       "runner": "node"
     },
@@ -36533,7 +36677,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › binds a projector picture to its own unit",
-      "line": 543,
+      "line": 544,
       "registeredAt": "2026-12-07T03:17:39.832873982+00:00",
       "runner": "node"
     },
@@ -36542,7 +36686,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › binds an uploaded energy LUT texture onto LUT_UNIT",
-      "line": 973,
+      "line": 974,
       "registeredAt": "2026-12-08T15:50:53.618236798+00:00",
       "runner": "node"
     },
@@ -36551,7 +36695,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › binds pass slot 3 on unit 13 and refuses slot 5",
-      "line": 959,
+      "line": 960,
       "registeredAt": "2026-12-07T01:56:19.356276054+00:00",
       "runner": "node"
     },
@@ -36596,7 +36740,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › binds uploaded and neutral textures by slot",
-      "line": 523,
+      "line": 524,
       "registeredAt": "2026-12-06T14:32:41.484620876+00:00",
       "runner": "node"
     },
@@ -37964,7 +38108,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › clears depth on every frame, even after the post-pass",
-      "line": 316,
+      "line": 317,
       "registeredAt": "2026-12-05T19:23:33.481723+00:00",
       "runner": "node"
     },
@@ -38056,6 +38200,15 @@
       "key": "test › compares linear and attentive probes across clean and local-token modes",
       "line": 21,
       "registeredAt": "2026-12-11T01:09:50.680356731+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Detects differences in textures mode, maxMip cap, or slowTex throttling and returns false for identical configs.",
+      "file": "site/js/surface-controller.test.js",
+      "format": "junit-xml",
+      "key": "test › compares textures maxMip and slowTex option fields",
+      "line": 22,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
       "runner": "node"
     },
     {
@@ -38443,6 +38596,24 @@
       "key": "test › coordinates paddock rebuild soft updates live stepping and dispose",
       "line": 66,
       "registeredAt": "2026-12-16T00:27:01.653105359+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Drives scanned streaming status updates, legacy fallback, empty-binding procedural fallback, and mode-switch texture restore.",
+      "file": "site/js/surface-controller.test.js",
+      "format": "junit-xml",
+      "key": "test › coordinates scanned streaming legacy mode toggling and DOM status updates",
+      "line": 33,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Rejects unknown lock modes and allows multiple shared readers concurrently while keeping exclusive writers mutually exclusive with readers.",
+      "file": "site/js/chromium-lock.test.js",
+      "format": "junit-xml",
+      "key": "test › coordinates shared readers and exclusive writers without overlap",
+      "line": 11,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
       "runner": "node"
     },
     {
@@ -38882,7 +39053,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a 3D grading LUT cube and rejects mismatched texel counts",
-      "line": 305,
+      "line": 306,
       "registeredAt": "2026-12-09T17:39:59.097349609+00:00",
       "runner": "node"
     },
@@ -38891,7 +39062,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a Fresnel LUT bind and rejects bad lengths",
-      "line": 211,
+      "line": 212,
       "registeredAt": "2026-12-08T21:25:11.385140933+00:00",
       "runner": "node"
     },
@@ -38900,7 +39071,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a LUT bind and rejects bad lengths",
-      "line": 201,
+      "line": 202,
       "registeredAt": "2026-12-08T15:50:53.618321338+00:00",
       "runner": "node"
     },
@@ -38909,7 +39080,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a baked lighting 2D array atlas and rejects mismatched lengths",
-      "line": 339,
+      "line": 340,
       "registeredAt": "2026-12-12T17:05:13.014602426+00:00",
       "runner": "node"
     },
@@ -38918,7 +39089,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a cloud shadow target bind and rejects bad lengths",
-      "line": 231,
+      "line": 232,
       "registeredAt": "2026-12-09T03:32:29.607157158+00:00",
       "runner": "node"
     },
@@ -38945,7 +39116,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a grass bend atlas and rejects mismatched texel counts",
-      "line": 268,
+      "line": 269,
       "registeredAt": "2026-12-09T12:21:11.273950988+00:00",
       "runner": "node"
     },
@@ -38954,7 +39125,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a height map bind and rejects bad lengths",
-      "line": 221,
+      "line": 222,
       "registeredAt": "2026-12-09T01:47:20.772794891+00:00",
       "runner": "node"
     },
@@ -38972,7 +39143,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a probe atlas upload",
-      "line": 135,
+      "line": 136,
       "registeredAt": "2026-12-07T01:56:19.355961392+00:00",
       "runner": "node"
     },
@@ -38990,7 +39161,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a shadow layer bind and rejects out-of-range layers or bad lengths",
-      "line": 328,
+      "line": 329,
       "registeredAt": "2026-12-11T06:58:43.425010192+00:00",
       "runner": "node"
     },
@@ -38999,7 +39170,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a sub-viewport rectangle and rejects bad lengths",
-      "line": 318,
+      "line": 319,
       "registeredAt": "2026-12-11T06:08:46.054895653+00:00",
       "runner": "node"
     },
@@ -39008,7 +39179,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes a terrain height atlas and rejects mismatched texel counts",
-      "line": 254,
+      "line": 255,
       "registeredAt": "2026-12-09T05:14:32.407850645+00:00",
       "runner": "node"
     },
@@ -39053,7 +39224,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes an empty atlas",
-      "line": 164,
+      "line": 165,
       "registeredAt": "2026-12-07T01:56:19.356002534+00:00",
       "runner": "node"
     },
@@ -39098,7 +39269,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes back front and disabled culling modes",
-      "line": 185,
+      "line": 186,
       "registeredAt": "2026-12-08T16:12:24.974676784+00:00",
       "runner": "node"
     },
@@ -39368,7 +39539,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes per-instance transforms and rejects partial strides",
-      "line": 240,
+      "line": 241,
       "registeredAt": "2026-12-09T05:14:32.407905011+00:00",
       "runner": "node"
     },
@@ -39440,7 +39611,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes sky IBL and light LUT uploads and rejects mismatched float counts",
-      "line": 282,
+      "line": 283,
       "registeredAt": "2026-12-09T18:19:20.216423917+00:00",
       "runner": "node"
     },
@@ -39535,11 +39706,20 @@
       "runner": "node"
     },
     {
+      "description": "Decodes both 8-value and 6-value BC4 alpha ramps and 4-color or 3-color BC1 RGB blocks plus real shipped BC3 mips.",
+      "file": "site/js/texture-assets.test.js",
+      "format": "junit-xml",
+      "key": "test › decodes synthetic BC3 blocks and shipped plaster mip data into RGBA8",
+      "line": 133,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "node"
+    },
+    {
       "description": "An upload is variable-sized and may sit between other commands: the decoder steps over exactly its payload to reach the next command.",
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › decodes the command after a probe upload",
-      "line": 146,
+      "line": 147,
       "registeredAt": "2026-12-07T01:56:19.355975012+00:00",
       "runner": "node"
     },
@@ -39548,7 +39728,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › decodes the cube-face and shadow opcodes",
-      "line": 365,
+      "line": 366,
       "registeredAt": "2026-12-06T17:21:02.755527727+00:00",
       "runner": "node"
     },
@@ -39575,7 +39755,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › decodes the target and pass opcodes",
-      "line": 345,
+      "line": 346,
       "registeredAt": "2026-12-06T16:33:14.463858142+00:00",
       "runner": "node"
     },
@@ -39584,7 +39764,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › decodes the three texture ids",
-      "line": 162,
+      "line": 163,
       "registeredAt": "2026-12-06T14:32:41.484581788+00:00",
       "runner": "node"
     },
@@ -40349,7 +40529,7 @@
       "file": "site/demos/house/controls.test.js",
       "format": "junit-xml",
       "key": "test › dispatches door view bob af and reset callbacks",
-      "line": 94,
+      "line": 97,
       "registeredAt": "2026-12-09T17:39:59.097013945+00:00",
       "runner": "node"
     },
@@ -40970,7 +41150,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › draws shadow array layers and cube faces and binds maps to their units",
-      "line": 660,
+      "line": 661,
       "registeredAt": "2026-12-11T06:58:43.425010192+00:00",
       "runner": "node"
     },
@@ -40988,7 +41168,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › draws straight to the screen when nothing glows",
-      "line": 433,
+      "line": 434,
       "registeredAt": "2026-12-05T21:12:21.053622+00:00",
       "runner": "node"
     },
@@ -41546,7 +41726,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › executes GL calls from decoded commands",
-      "line": 177,
+      "line": 178,
       "registeredAt": "2026-11-28T03:03:14.259608067+00:00",
       "runner": "node"
     },
@@ -41573,7 +41753,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › exercises direct resource pipeline bindgroup dispatch and shader loader helpers",
-      "line": 268,
+      "line": 271,
       "registeredAt": "2026-12-17T15:47:15Z",
       "runner": "node"
     },
@@ -41845,6 +42025,15 @@
       "key": "test › extracts ocean displacement height and foam scale or returns defaults",
       "line": 22,
       "registeredAt": "2026-12-17T20:23:42.457660304+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Returns null while coarse prefix is incomplete and extracts finest-to-coarsest 3-channel mip chains once complete.",
+      "file": "site/js/texture-assets.test.js",
+      "format": "junit-xml",
+      "key": "test › extracts ordered 3-channel mip chains only when all required bytes arrived",
+      "line": 191,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
       "runner": "node"
     },
     {
@@ -42577,6 +42766,15 @@
       "runner": "node"
     },
     {
+      "description": "Acceptance value first_frame_before_full_textures: coarse 64px tier arrives under 2s on a throttled link long before the full 512px bundle finishes.",
+      "file": "site/js/texture-assets.test.js",
+      "format": "junit-xml",
+      "key": "test › first_frame_before_full_textures",
+      "line": 212,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The slider spans the whole house and the door button offers the opposite of the door's state; each control calls its handler.",
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
@@ -42608,7 +42806,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › flips OpenGL viewport Y to WebGPU top-left coordinates",
-      "line": 175,
+      "line": 178,
       "registeredAt": "2026-12-17T15:47:15Z",
       "runner": "node"
     },
@@ -44390,7 +44588,7 @@
       "file": "site/demos/house/controls.test.js",
       "format": "junit-xml",
       "key": "test › gates software WebGL redraws by EV drift threshold and stops when settled",
-      "line": 163,
+      "line": 174,
       "registeredAt": "2026-12-11T07:36:57.445343368+00:00",
       "runner": "node"
     },
@@ -44471,7 +44669,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › gives every sampler its own texture unit within the sixteen WebGL2 guarantees",
-      "line": 753,
+      "line": 754,
       "registeredAt": "2026-12-07T11:47:36.747828886+00:00",
       "runner": "node"
     },
@@ -44480,7 +44678,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › gives full-screen passes five source slots",
-      "line": 743,
+      "line": 744,
       "registeredAt": "2026-12-07T01:56:19.356153260+00:00",
       "runner": "node"
     },
@@ -44966,7 +45164,7 @@
       "file": "site/demos/house/controls.test.js",
       "format": "junit-xml",
       "key": "test › hides crosshair in map view or without autofocus",
-      "line": 76,
+      "line": 79,
       "registeredAt": "2026-12-09T17:39:59.096918778+00:00",
       "runner": "node"
     },
@@ -45128,7 +45326,7 @@
       "file": "site/demos/flagship-room/controls.test.js",
       "format": "junit-xml",
       "key": "test › hydrates reference images and toggles compare panel state",
-      "line": 259,
+      "line": 279,
       "registeredAt": "2026-12-11T07:36:57.445343368+00:00",
       "runner": "node"
     },
@@ -45983,7 +46181,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › keeps the background out of a GI scene's extra images",
-      "line": 460,
+      "line": 461,
       "registeredAt": "2026-12-07T12:25:06.727746620+00:00",
       "runner": "node"
     },
@@ -45992,7 +46190,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › keeps the background out of the glow image",
-      "line": 327,
+      "line": 328,
       "registeredAt": "2026-12-06T16:33:14.463872283+00:00",
       "runner": "node"
     },
@@ -46712,7 +46910,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › looks up post-pass uniforms once, not every frame",
-      "line": 446,
+      "line": 447,
       "registeredAt": "2026-12-05T21:12:21.763842+00:00",
       "runner": "node"
     },
@@ -47513,7 +47711,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › matches all 30 WebGL2 program ids and layout families",
-      "line": 159,
+      "line": 162,
       "registeredAt": "2026-12-17T15:47:15Z",
       "runner": "node"
     },
@@ -49084,6 +49282,15 @@
       "runner": "node"
     },
     {
+      "description": "Parses shipped plaster.bc3.sbtex header and entry table, returns null on partial bytes, and rejects corrupt magic or version.",
+      "file": "site/js/texture-assets.test.js",
+      "format": "junit-xml",
+      "key": "test › parses shipped sbtex header and rejects truncated or invalid headers",
+      "line": 93,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Spatial presets, diffusion and advection bounds, stochastic toggle, and brush tool parse cleanly.",
       "file": "site/demos/life/state.test.js",
       "format": "junit-xml",
@@ -49099,6 +49306,15 @@
       "key": "test › parses subject and query hashes and ignores plain section anchors",
       "line": 176,
       "registeredAt": "2026-12-16T00:40:17.084077153+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Parses query and hash overrides with hash precedence, clamps maxMip, normalizes slowTex, and formats panel readouts.",
+      "file": "site/js/texture-assets.test.js",
+      "format": "junit-xml",
+      "key": "test › parses surface URL options and formats human-readable status readouts",
+      "line": 293,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
       "runner": "node"
     },
     {
@@ -49583,7 +49799,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › points the pass and probe samplers at their units",
-      "line": 905,
+      "line": 906,
       "registeredAt": "2026-12-07T01:56:19.356216104+00:00",
       "runner": "node"
     },
@@ -49592,7 +49808,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › points the samplers at units 0, 1 and 2",
-      "line": 510,
+      "line": 511,
       "registeredAt": "2026-12-06T14:32:41.484607506+00:00",
       "runner": "node"
     },
@@ -49700,7 +49916,7 @@
       "file": "site/demos/flagship-room/controls.test.js",
       "format": "junit-xml",
       "key": "test › populates side panel readout elements",
-      "line": 122,
+      "line": 129,
       "registeredAt": "2026-12-09T22:41:02.315064770+00:00",
       "runner": "node"
     },
@@ -50176,7 +50392,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › puts TAA at 9 transmission at 16 sss at 17 clouds at 18 to 20 outdoor at 21 to 23 grass at 24 ocean at 25 camera at 26 to 28 and instanced depth at 29",
-      "line": 707,
+      "line": 708,
       "registeredAt": "2026-12-15T22:37:47.813446906+00:00",
       "runner": "node"
     },
@@ -50275,7 +50491,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › re-exports the frame pacer",
-      "line": 768,
+      "line": 769,
       "registeredAt": "2026-12-06T17:42:12.027339080+00:00",
       "runner": "node"
     },
@@ -51063,6 +51279,15 @@
       "runner": "node"
     },
     {
+      "description": "Reclaims dead-PID exclusive and shared lock files so crashed processes cannot wedge subsequent runs.",
+      "file": "site/js/chromium-lock.test.js",
+      "format": "junit-xml",
+      "key": "test › reclaims stale dead-PID lock entries automatically",
+      "line": 76,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies camera state preset recognition for exposure presets and physical-camera footage presets.",
       "file": "site/demos/camera/state.test.js",
       "format": "junit-xml",
@@ -51166,7 +51391,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › refuses HDR frames without float targets",
-      "line": 406,
+      "line": 407,
       "registeredAt": "2026-12-06T16:33:14.463898763+00:00",
       "runner": "node"
     },
@@ -51175,7 +51400,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › refuses a pass with the wrong program",
-      "line": 416,
+      "line": 417,
       "registeredAt": "2026-12-06T16:33:14.463912084+00:00",
       "runner": "node"
     },
@@ -51184,7 +51409,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › refuses a projector picture that was never uploaded",
-      "line": 595,
+      "line": 596,
       "registeredAt": "2026-12-07T03:17:39.832890396+00:00",
       "runner": "node"
     },
@@ -51220,7 +51445,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › refuses a texture that was never uploaded",
-      "line": 615,
+      "line": 616,
       "registeredAt": "2026-12-06T14:32:41.484646765+00:00",
       "runner": "node"
     },
@@ -51400,7 +51625,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › refuses an unknown target",
-      "line": 424,
+      "line": 425,
       "registeredAt": "2026-12-06T16:33:14.463925684+00:00",
       "runner": "node"
     },
@@ -51526,7 +51751,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › refuses cube faces of flat targets shadow layers of cubes and non-shadow maps",
-      "line": 683,
+      "line": 684,
       "registeredAt": "2026-12-11T06:58:43.425010192+00:00",
       "runner": "node"
     },
@@ -51535,7 +51760,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › refuses the depth program as a pass",
-      "line": 692,
+      "line": 693,
       "registeredAt": "2026-12-06T17:21:02.755861715+00:00",
       "runner": "node"
     },
@@ -51544,7 +51769,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › refuses the retired bloom opcode",
-      "line": 338,
+      "line": 339,
       "registeredAt": "2026-12-06T16:33:14.463938904+00:00",
       "runner": "node"
     },
@@ -51553,7 +51778,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › refuses unknown meshes and mismatched sizes",
-      "line": 814,
+      "line": 815,
       "registeredAt": "2026-12-06T18:51:37.910625888+00:00",
       "runner": "node"
     },
@@ -51670,7 +51895,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › rejects a probe upload whose texels do not fit its size",
-      "line": 155,
+      "line": 156,
       "registeredAt": "2026-12-07T01:56:19.355988813+00:00",
       "runner": "node"
     },
@@ -51823,7 +52048,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › rejects a short texture bind",
-      "line": 170,
+      "line": 171,
       "registeredAt": "2026-12-06T14:32:41.484594677+00:00",
       "runner": "node"
     },
@@ -52012,7 +52237,7 @@
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
       "key": "test › rejects unknown cull mode and wrong payload length",
-      "line": 193,
+      "line": 194,
       "registeredAt": "2026-12-08T16:12:24.975096458+00:00",
       "runner": "node"
     },
@@ -52624,7 +52849,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › replaces a resized probe atlas and rewrites a same-sized one",
-      "line": 926,
+      "line": 927,
       "registeredAt": "2026-12-07T01:56:19.356246269+00:00",
       "runner": "node"
     },
@@ -52633,7 +52858,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › replaces a resized volume and frees the old one",
-      "line": 856,
+      "line": 857,
       "registeredAt": "2026-12-07T01:56:19.356200611+00:00",
       "runner": "node"
     },
@@ -52642,7 +52867,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › replaces a texture and frees the old one",
-      "line": 603,
+      "line": 604,
       "registeredAt": "2026-12-06T14:32:41.484633696+00:00",
       "runner": "node"
     },
@@ -52687,7 +52912,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › replays shadow scene and fullscreen tonemap commands onto mock WebGPU device",
-      "line": 193,
+      "line": 196,
       "registeredAt": "2026-12-17T15:47:15Z",
       "runner": "node"
     },
@@ -52696,7 +52921,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › replays the pass chain and ends on the screen",
-      "line": 381,
+      "line": 382,
       "registeredAt": "2026-12-06T16:33:14.463951974+00:00",
       "runner": "node"
     },
@@ -54037,7 +54262,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › reuses a same-sized volume texture",
-      "line": 845,
+      "line": 846,
       "registeredAt": "2026-12-07T01:56:19.356184647+00:00",
       "runner": "node"
     },
@@ -54055,7 +54280,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › reuses targets until the size changes",
-      "line": 393,
+      "line": 394,
       "registeredAt": "2026-12-06T16:33:14.463965374+00:00",
       "runner": "node"
     },
@@ -54082,7 +54307,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › rewrites an uploaded mesh's vertices",
-      "line": 802,
+      "line": 803,
       "registeredAt": "2026-12-06T18:51:37.910611426+00:00",
       "runner": "node"
     },
@@ -55311,6 +55536,15 @@
       "runner": "node"
     },
     {
+      "description": "Desktop GPUs prefer BC3, mobile GPUs prefer ASTC then ETC2, and unsupported GPUs fall back to JS BC3 decoding.",
+      "file": "site/js/texture-assets.test.js",
+      "format": "junit-xml",
+      "key": "test › selects desktop BC3 mobile ASTC or ETC2 and pure-JS BC3 fallback",
+      "line": 63,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Reports error on nonzero residual, warning on limb swaps, and ok when normal.",
       "file": "site/demos/bioelectric/readouts.test.js",
       "format": "junit-xml",
@@ -55567,7 +55801,7 @@
       "file": "site/demos/flagship-room/controls.test.js",
       "format": "junit-xml",
       "key": "test › sets aria-pressed to match active state",
-      "line": 78,
+      "line": 80,
       "registeredAt": "2026-12-09T22:41:02.315019310+00:00",
       "runner": "node"
     },
@@ -56665,7 +56899,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › starts with a dark one-texel probe atlas",
-      "line": 916,
+      "line": 917,
       "registeredAt": "2026-12-07T01:56:19.356231447+00:00",
       "runner": "node"
     },
@@ -56823,6 +57057,15 @@
       "runner": "node"
     },
     {
+      "description": "Streams scanned bundles into compressed or decoded uploads, runs procedural worker bakes, and supports cancellation.",
+      "file": "site/js/texture-assets.test.js",
+      "format": "junit-xml",
+      "key": "test › streams scanned CC0 materials uploads mips and upgrades procedural bindings via Worker",
+      "line": 327,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "node"
+    },
+    {
       "description": "With `top` = 0.5 the scale is stretched: 0.5 reaches the top edge.",
       "file": "site/demos/colour/state.test.js",
       "format": "junit-xml",
@@ -56901,6 +57144,15 @@
       "key": "test › supports fast baked init lightmap UVs loadBake and live mixing exports",
       "line": 173,
       "registeredAt": "2026-12-12T17:05:13.014602426+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Stops early when maxMip caps streaming at 64px and handles non-streaming arrayBuffer responses plus HTTP error statuses.",
+      "file": "site/js/texture-assets.test.js",
+      "format": "junit-xml",
+      "key": "test › supports maxMip cap arrayBuffer fallback and HTTP error rejection",
+      "line": 248,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
       "runner": "node"
     },
     {
@@ -57277,7 +57529,7 @@
       "file": "site/demos/flagship-room/controls.test.js",
       "format": "junit-xml",
       "key": "test › syncs baked indirect buttons sliders and readouts",
-      "line": 96,
+      "line": 98,
       "registeredAt": "2026-12-12T17:05:13.014602426+00:00",
       "runner": "node"
     },
@@ -57493,7 +57745,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › throws CommandBufferError on missing mesh target or mismatched pass id",
-      "line": 252,
+      "line": 255,
       "registeredAt": "2026-12-17T15:47:15Z",
       "runner": "node"
     },
@@ -58015,7 +58267,7 @@
       "file": "site/demos/flagship-room/controls.test.js",
       "format": "junit-xml",
       "key": "test › tracks active walk keys and starts walk loop once",
-      "line": 238,
+      "line": 258,
       "registeredAt": "2026-12-09T22:41:02.315192810+00:00",
       "runner": "node"
     },
@@ -58033,7 +58285,7 @@
       "file": "site/demos/flagship-room/controls.test.js",
       "format": "junit-xml",
       "key": "test › translates pointer drag into yaw and pitch look deltas",
-      "line": 221,
+      "line": 241,
       "registeredAt": "2026-12-09T22:41:02.315150940+00:00",
       "runner": "node"
     },
@@ -58069,7 +58321,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › treats exactly the fullscreen.vert programs as passes",
-      "line": 736,
+      "line": 737,
       "registeredAt": "2026-12-07T01:56:19.356137636+00:00",
       "runner": "node"
     },
@@ -58366,7 +58618,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › unbinds the pass units each frame but keeps the probes bound",
-      "line": 946,
+      "line": 947,
       "registeredAt": "2026-12-07T01:56:19.356260781+00:00",
       "runner": "node"
     },
@@ -58600,7 +58852,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › uploads and binds the 3D grading LUT when Program Tonemap is selected",
-      "line": 1090,
+      "line": 1091,
       "registeredAt": "2026-12-09T17:39:59.098186741+00:00",
       "runner": "node"
     },
@@ -58609,7 +58861,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › uploads and binds the grass bend atlas when Program Grass is selected",
-      "line": 1018,
+      "line": 1019,
       "registeredAt": "2026-12-09T12:21:11.274427644+00:00",
       "runner": "node"
     },
@@ -58647,6 +58899,15 @@
       "key": "test › uploads every texture to the executor",
       "line": 157,
       "registeredAt": "2026-12-15T15:07:05.503125126+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Uploads explicit RGBA8 mip levels and compressed BC3/ETC2/ASTC mip chains with TEXTURE_MAX_LEVEL clamping.",
+      "file": "site/js/gl-ops.test.js",
+      "format": "junit-xml",
+      "key": "test › uploads explicit RGBA8 mip chains probes compressed formats and uploads compressed mips",
+      "line": 346,
+      "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
       "runner": "node"
     },
     {
@@ -58726,7 +58987,7 @@
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
       "key": "test › uploads sky IBL and light LUT atlases and compiles specialized programs lazily",
-      "line": 1048,
+      "line": 1049,
       "registeredAt": "2026-12-09T18:19:24.136193401+00:00",
       "runner": "node"
     },
@@ -59167,7 +59428,7 @@
       "file": "site/demos/house/controls.test.js",
       "format": "junit-xml",
       "key": "test › walks on held keys and looks on pointer drag",
-      "line": 116,
+      "line": 127,
       "registeredAt": "2026-12-09T17:39:59.097073332+00:00",
       "runner": "node"
     },
@@ -59266,7 +59527,7 @@
       "file": "site/demos/flagship-room/controls.test.js",
       "format": "junit-xml",
       "key": "test › wires baked indirect lampOnly dimmer and carry box controls",
-      "line": 188,
+      "line": 195,
       "registeredAt": "2026-12-12T17:05:13.014602426+00:00",
       "runner": "node"
     },
@@ -59302,7 +59563,7 @@
       "file": "site/demos/flagship-room/controls.test.js",
       "format": "junit-xml",
       "key": "test › wires preset mode seed breeze and reset buttons",
-      "line": 148,
+      "line": 155,
       "registeredAt": "2026-12-09T22:41:02.315108840+00:00",
       "runner": "node"
     },
@@ -60058,7 +60319,7 @@
       "file": "site/demos/house/controls.test.js",
       "format": "junit-xml",
       "key": "test › writes readouts focus distance and aria-pressed states",
-      "line": 52,
+      "line": 54,
       "registeredAt": "2026-12-09T17:39:59.096863658+00:00",
       "runner": "node"
     },

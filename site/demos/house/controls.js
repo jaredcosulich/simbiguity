@@ -36,6 +36,10 @@ export function syncHouseUi(doc, view, state, frameMs, scale) {
   }
   const bobBtn = doc.getElementById("bob");
   if (bobBtn) bobBtn.setAttribute("aria-pressed", String(state.bob));
+  const activeTex = state.textures === "legacy" ? "legacy" : "scanned";
+  for (const b of doc.querySelectorAll("[data-textures]")) {
+    b.setAttribute("aria-pressed", String(b.dataset.textures === activeTex));
+  }
 }
 
 /**
@@ -89,10 +93,13 @@ export function bindWalkLookInput(canvas, view, { draw, remember, requestFrame =
 /**
  * Wires the house panel's door, view-mode, head-bob, autofocus, and reset buttons.
  */
-export function bindHouseControls(doc, { onDoor, onView, onBob, onAf, onReset }) {
+export function bindHouseControls(doc, { onDoor, onView, onBob, onAf, onTextures, onReset }) {
   doc.getElementById("door")?.addEventListener("click", onDoor);
   for (const b of doc.querySelectorAll("[data-view]")) {
     b.addEventListener("click", () => onView(b.dataset.view === "map"));
+  }
+  for (const b of doc.querySelectorAll("[data-textures]")) {
+    b.addEventListener("click", () => onTextures?.(b.dataset.textures === "legacy" ? "legacy" : "scanned"));
   }
   doc.getElementById("bob")?.addEventListener("click", onBob);
   doc.getElementById("af")?.addEventListener("click", onAf);

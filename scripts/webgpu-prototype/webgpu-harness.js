@@ -21,6 +21,7 @@ import {
   removeProfileDir,
   terminateChildProcess,
 } from "../shader-parity/webgl2-harness.js";
+import { withChromiumLock } from "../browser-bench/chromium-lock.js";
 
 /** Chromium flags enabling headless WebGPU (Dawn + Vulkan SwiftShader + ANGLE compositor). */
 export const WEBGPU_HEADLESS_ARGS = Object.freeze([
@@ -191,18 +192,20 @@ export function buildWebGpuCdpChromeArgs(chromePath, userDataDir, originUrl) {
 
 /** Evaluates `pageFn(arg)` on `originUrl` using a Playwright Chromium browser with WebGPU enabled. */
 export async function evaluateWebGpuWithPlaywright(pw, originUrl, pageFn, arg, timeoutMs) {
-  const browser = await pw.chromium.launch({
-    headless: true,
-    args: [...WEBGPU_HEADLESS_ARGS],
+  return withChromiumLock("shared", async () => {
+    const browser = await pw.chromium.launch({
+      headless: true,
+      args: [...WEBGPU_HEADLESS_ARGS],
+    });
+    try {
+      const page = await browser.newPage();
+      page.setDefaultTimeout(timeoutMs);
+      await page.goto(`${originUrl}/`);
+      return await page.evaluate(pageFn, arg);
+    } finally {
+      await browser.close();
+    }
   });
-  try {
-    const page = await browser.newPage();
-    page.setDefaultTimeout(timeoutMs);
-    await page.goto(`${originUrl}/`);
-    return await page.evaluate(pageFn, arg);
-  } finally {
-    await browser.close();
-  }
 }
 
 /**

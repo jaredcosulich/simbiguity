@@ -132,6 +132,59 @@ export function createWgpuTexture(device, width, height, pixels, srgb) {
   return { texture, view: texture.createView(), width, height, srgb: Boolean(srgb) };
 }
 
+/** Uploads an explicit uncompressed RGBA8/sRGB mip chain (finest at index 0). */
+export function createWgpuMipChainTexture(device, mips, srgb) {
+  const base = mips[0];
+  const texture = device.createTexture({
+    size: [base.width, base.height, 1],
+    mipLevelCount: mips.length,
+    format: srgb ? "rgba8unorm-srgb" : "rgba8unorm",
+    usage: TEX_USAGE_SAMPLE(),
+  });
+  for (let mip = 0; mip < mips.length; mip++) {
+    const lvl = mips[mip];
+    device.queue.writeTexture(
+      { texture, mipLevel: mip },
+      lvl.data,
+      { bytesPerRow: lvl.width * 4, rowsPerImage: lvl.height },
+      [lvl.width, lvl.height, 1],
+    );
+  }
+  return { texture, view: texture.createView(), width: base.width, height: base.height, srgb: Boolean(srgb) };
+}
+
+/** Maps a `.sbtex` format tag (`bc3`, `etc2`, `astc`) and sRGB flag to a WebGPU texture format. */
+export function wgpuCompressedFormat(formatTag, srgb) {
+  if (formatTag === "bc3") return srgb ? "bc3-rgba-unorm-srgb" : "bc3-rgba-unorm";
+  if (formatTag === "etc2") return srgb ? "etc2-rgba8unorm-srgb" : "etc2-rgba8unorm";
+  if (formatTag === "astc") return srgb ? "astc-4x4-unorm-srgb" : "astc-4x4-unorm";
+  throw new Error(`Unsupported WebGPU compressed format tag: ${formatTag}`);
+}
+
+/** Uploads a pre-compressed GPU mip chain (`bc3`, `etc2`, or `astc`, 4×4 blocks of 16 bytes). */
+export function createWgpuCompressedTexture(device, mips, formatTag, srgb) {
+  const base = mips[0];
+  const format = wgpuCompressedFormat(formatTag, srgb);
+  const texture = device.createTexture({
+    size: [base.width, base.height, 1],
+    mipLevelCount: mips.length,
+    format,
+    usage: TEX_USAGE_SAMPLE(),
+  });
+  for (let mip = 0; mip < mips.length; mip++) {
+    const lvl = mips[mip];
+    const bw = Math.max(1, Math.ceil(lvl.width / 4));
+    const bh = Math.max(1, Math.ceil(lvl.height / 4));
+    device.queue.writeTexture(
+      { texture, mipLevel: mip },
+      lvl.data,
+      { bytesPerRow: bw * 16, rowsPerImage: bh },
+      [bw * 4, bh * 4, 1],
+    );
+  }
+  return { texture, view: texture.createView(), width: base.width, height: base.height, srgb: Boolean(srgb) };
+}
+
 /** Uploads or updates an R8 3D density volume texture. */
 export function uploadWgpuVolume(device, width, height, depth, data, existing = null, repeat = false) {
   const bytes = data instanceof Uint8Array

@@ -19,6 +19,7 @@ import {
   SWIFTSHADER_ARGS,
   resolveWebGL2Backend,
 } from "../shader-parity/webgl2-harness.js";
+import { withChromiumLock } from "../browser-bench/chromium-lock.js";
 import {
   WEBGPU_HEADLESS_ARGS,
   runInWebGPUBrowser,
@@ -44,6 +45,7 @@ const MIME_TYPES = Object.freeze({
   ".wgsl": "text/plain; charset=utf-8",
   ".bin": "application/octet-stream",
   ".sbmesh": "application/octet-stream",
+  ".sbtex": "application/octet-stream",
   ".txt": "text/plain; charset=utf-8",
 });
 
@@ -118,7 +120,11 @@ export async function readDemoFramesInPage({ settleFrames = 8, stabilityFrames =
 
   const deadline = performance.now() + 25_000;
   while (performance.now() < deadline) {
-    if (document.body?.dataset?.ready === "true" && globalThis.__simbiguityLastExecutor) {
+    if (
+      document.body?.dataset?.ready === "true" &&
+      document.body?.dataset?.surfacesReady !== "loading" &&
+      globalThis.__simbiguityLastExecutor
+    ) {
       break;
     }
     await new Promise((r) => setTimeout(r, 50));
@@ -187,60 +193,62 @@ export async function captureDemoGpuFrame({
   if (!backend.available || backend.backend !== "playwright") {
     return { available: false, reason: backend.reason || "Playwright Chromium required for demo capture" };
   }
-  const srv = await startSiteServer(path.join(repoRoot, "site"));
-  const browser = await backend.pw.chromium.launch({
-    headless: true,
-    args: [...SWIFTSHADER_ARGS],
-  });
-  try {
-    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
-    page.setDefaultTimeout(timeoutMs);
-    await page.goto(buildDemoCaptureUrl(srv.origin, slug, hash), { waitUntil: "domcontentloaded" });
-    await page.addStyleTag({
-      content: "html,body{margin:0!important;padding:0!important;overflow:hidden!important}#view{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;aspect-ratio:auto!important;border-radius:0!important}",
+  return withChromiumLock("shared", async () => {
+    const srv = await startSiteServer(path.join(repoRoot, "site"));
+    const browser = await backend.pw.chromium.launch({
+      headless: true,
+      args: [...SWIFTSHADER_ARGS],
     });
-    const res = await page.evaluate(readDemoFramesInPage, { settleFrames, stabilityFrames });
-    if (!res?.ok) {
-      throw new Error(`GPU capture failed for ${slug}: ${res?.error || "unknown error"}`);
-    }
-    const rgbaBytes = Buffer.from(res.tonemappedBase64, "base64");
-    const stillFrames = res.stillFramesBase64.map((b64) => Buffer.from(b64, "base64"));
-    let hdrSbf3 = null;
-    if (res.hasHdr && res.hdrFloatBase64) {
-      const raw = Buffer.from(res.hdrFloatBase64, "base64");
-      const rgb = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4);
-      hdrSbf3 = encodeFloatImage({ width: res.hdrWidth, height: res.hdrHeight, exposureScale: 1.0, rgb });
-    }
-    const files = {};
-    if (outDir) {
-      fs.mkdirSync(outDir, { recursive: true });
-      files.tonemappedRgba = path.join(outDir, `${slug}-gpu.rgba`);
-      fs.writeFileSync(files.tonemappedRgba, rgbaBytes);
-      files.stillFrames = stillFrames.map((buf, idx) => {
-        const p = path.join(outDir, `${slug}-still-${idx}.rgba`);
-        fs.writeFileSync(p, buf);
-        return p;
+    try {
+      const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+      page.setDefaultTimeout(timeoutMs);
+      await page.goto(buildDemoCaptureUrl(srv.origin, slug, hash), { waitUntil: "domcontentloaded" });
+      await page.addStyleTag({
+        content: "html,body{margin:0!important;padding:0!important;overflow:hidden!important}#view{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;aspect-ratio:auto!important;border-radius:0!important}",
       });
-      if (hdrSbf3) {
-        files.hdrFloat = path.join(outDir, `${slug}-hdr.sbf3`);
-        fs.writeFileSync(files.hdrFloat, hdrSbf3);
+      const res = await page.evaluate(readDemoFramesInPage, { settleFrames, stabilityFrames });
+      if (!res?.ok) {
+        throw new Error(`GPU capture failed for ${slug}: ${res?.error || "unknown error"}`);
       }
+      const rgbaBytes = Buffer.from(res.tonemappedBase64, "base64");
+      const stillFrames = res.stillFramesBase64.map((b64) => Buffer.from(b64, "base64"));
+      let hdrSbf3 = null;
+      if (res.hasHdr && res.hdrFloatBase64) {
+        const raw = Buffer.from(res.hdrFloatBase64, "base64");
+        const rgb = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4);
+        hdrSbf3 = encodeFloatImage({ width: res.hdrWidth, height: res.hdrHeight, exposureScale: 1.0, rgb });
+      }
+      const files = {};
+      if (outDir) {
+        fs.mkdirSync(outDir, { recursive: true });
+        files.tonemappedRgba = path.join(outDir, `${slug}-gpu.rgba`);
+        fs.writeFileSync(files.tonemappedRgba, rgbaBytes);
+        files.stillFrames = stillFrames.map((buf, idx) => {
+          const p = path.join(outDir, `${slug}-still-${idx}.rgba`);
+          fs.writeFileSync(p, buf);
+          return p;
+        });
+        if (hdrSbf3) {
+          files.hdrFloat = path.join(outDir, `${slug}-hdr.sbf3`);
+          fs.writeFileSync(files.hdrFloat, hdrSbf3);
+        }
+      }
+      return {
+        available: true,
+        slug,
+        width: res.width,
+        height: res.height,
+        hasHdr: res.hasHdr,
+        hdrWidth: res.hdrWidth,
+        hdrHeight: res.hdrHeight,
+        stillFrameCount: stillFrames.length,
+        files,
+      };
+    } finally {
+      await browser.close();
+      await srv.close();
     }
-    return {
-      available: true,
-      slug,
-      width: res.width,
-      height: res.height,
-      hasHdr: res.hasHdr,
-      hdrWidth: res.hdrWidth,
-      hdrHeight: res.hdrHeight,
-      stillFrameCount: stillFrames.length,
-      files,
-    };
-  } finally {
-    await browser.close();
-    await srv.close();
-  }
+  });
 }
 
 /** Browser-side executor driving `site/js/webgpu-photo.js` reference mode. */

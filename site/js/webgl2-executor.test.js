@@ -92,7 +92,8 @@ describe("UNIFORMS", () => {
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
   it("lists the one hundred and two slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 102);
+    assert.equal(UNIFORMS.length, 103);
+    assert.equal(UNIFORMS[102], "u_surfaceDetail");
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
     assert.equal(UNIFORMS[35], "u_gi");
@@ -1300,6 +1301,26 @@ describe("WebGL2Executor face culling", () => {
         () => true,
       );
       assert.equal(pacedOk, true);
+
+      // Compressed & explicit mip-chain upload methods replace previous texture handles cleanly.
+      const fmtGl = new Proxy({
+        TEXTURE_2D: 0x0de1, SRGB8_ALPHA8: 0x8c43, RGBA8: 0x8058, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+        UNPACK_ALIGNMENT: 0x0cf5, TEXTURE_BASE_LEVEL: 0x813c, TEXTURE_MAX_LEVEL: 0x813d,
+        TEXTURE_MIN_FILTER: 0x2801, TEXTURE_MAG_FILTER: 0x2800, LINEAR_MIPMAP_LINEAR: 0x2703, LINEAR: 0x2601,
+        TEXTURE_WRAP_S: 0x2802, TEXTURE_WRAP_T: 0x2803, REPEAT: 0x2901,
+        getExtension: (name) => (name === "WEBGL_compressed_texture_s3tc"
+          ? { COMPRESSED_RGBA_S3TC_DXT5_EXT: 0x83f3 }
+          : name === "WEBGL_compressed_texture_s3tc_srgb"
+            ? { COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT: 0x8c4f }
+            : null),
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}), createTexture: () => ({}),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const fmtExec = await WebGL2Executor.create(fmtGl, { floatTargets: true });
+      assert.deepEqual(fmtExec.supportedCompressedFormats(), { bc3: true, etc2: false, astc: false });
+      fmtExec.uploadMipChainTexture(9, [{ width: 4, height: 4, data: new Uint8Array(64) }], false);
+      fmtExec.uploadCompressedTexture(9, [{ width: 4, height: 4, data: new Uint8Array(16) }], "bc3", true);
+      assert.ok(fmtExec.textures.has(9));
     } finally {
       global.fetch = originalFetch;
     }

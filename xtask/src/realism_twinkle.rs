@@ -215,7 +215,7 @@ pub fn build_moonlit_still_scene() -> (Scene, FirstPersonCamera) {
     let cyl = scene.add_mesh(Mesh::cylinder(0.10, 0.55, 24));
     let sphere = scene.add_mesh(Mesh::sphere(0.11, 20, 28));
 
-    let mut cache = MaterialCache::default();
+    let mut cache = MaterialCache::new(simbiguity_render::PREVIEW_TEXTURE_SIZE);
 
     // Room floor (varnished oak floorboards, normal-mapped, triplanar).
     let floor_mat = cache

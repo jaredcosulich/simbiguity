@@ -334,6 +334,7 @@ fn encode_inner(
         has_snow: false,
         has_light_lut,
         has_triplanar: false,
+        has_surface_detail: false,
     };
     let is_opaque_inst = |i: &crate::scene::Instances| {
         !i.offsets.is_empty()
@@ -358,6 +359,12 @@ fn encode_inner(
         .chain(buf.transmissive.iter())
         .any(|&i| scene.nodes[i].material.has_triplanar())
         || has_outdoor_triplanar(scene);
+    let has_surface_detail = buf
+        .opaque
+        .iter()
+        .chain(buf.glass.iter())
+        .chain(buf.transmissive.iter())
+        .any(|&i| scene.nodes[i].material.has_surface_detail());
     // Light in the air and aerial perspective need real units, so only the
     // physical camera draws them; clear air with no atmosphere draws nothing.
     let active_atmos = (scene.post.tone == Tone::Filmic)
@@ -395,6 +402,7 @@ fn encode_inner(
     }
     enc.has_snow = has_snow;
     enc.has_triplanar = has_triplanar;
+    enc.has_surface_detail = has_surface_detail;
     if let Some(p) = &hdr {
         enc.encode_cloud_shadow_pass(p, eye);
     }
@@ -820,6 +828,9 @@ struct Encoder<'a> {
     /// The frame has at least one visible PBR node using triplanar projection
     /// or a non-zero UV offset.
     has_triplanar: bool,
+    /// The frame has at least one visible PBR node using packed surface maps,
+    /// detail maps, stochastic anti-tiling, or macro variation.
+    has_surface_detail: bool,
 }
 
 impl Encoder<'_> {
@@ -1374,6 +1385,23 @@ impl Encoder<'_> {
                     ],
                 ));
             }
+            if self.has_surface_detail {
+                let flags = u32::from(t.packed_surface)
+                    | match t.stochastic {
+                        1 => 2,
+                        2 => 4,
+                        _ => 0,
+                    };
+                o.push(&Command::SetUniformVec4(
+                    Uniform::SurfaceDetail,
+                    [
+                        t.detail_scale,
+                        t.detail_strength,
+                        t.macro_variation,
+                        flags as f32,
+                    ],
+                ));
+            }
             #[cfg(feature = "baked-light")]
             if let Some(b) = &self.scene.baked_light {
                 let use_lm = n.baked_lightmap && !self.scene.mesh_lightmap_uvs(mesh).is_empty();
@@ -1478,6 +1506,23 @@ impl Encoder<'_> {
                     t.uv_offset[1],
                     t.triplanar_scale,
                     if t.triplanar { 1.0 } else { 0.0 },
+                ],
+            ));
+        }
+        if self.has_surface_detail {
+            let flags = u32::from(t.packed_surface)
+                | match t.stochastic {
+                    1 => 2,
+                    2 => 4,
+                    _ => 0,
+                };
+            o.push(&Command::SetUniformVec4(
+                Uniform::SurfaceDetail,
+                [
+                    t.detail_scale,
+                    t.detail_strength,
+                    t.macro_variation,
+                    flags as f32,
                 ],
             ));
         }

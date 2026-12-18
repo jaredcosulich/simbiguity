@@ -274,8 +274,13 @@ pub(crate) fn resolve_textured_material(mut mat: Material, means: &[[f32; 3]]) -
     }
     if let Some(id) = mat.maps.metal_rough {
         if let Some(&mean) = means.get(id.0 as usize) {
-            mat.roughness = (mat.roughness * mean[1]).clamp(0.0, 1.0);
-            mat.metallic = (mat.metallic * mean[2]).clamp(0.0, 1.0);
+            if mat.maps.packed_surface {
+                // Packed NxyRAO: R=Nx, G=Ny, B=Roughness, A=AO; metallic stays scalar.
+                mat.roughness = (mat.roughness * mean[2]).clamp(0.0, 1.0);
+            } else {
+                mat.roughness = (mat.roughness * mean[1]).clamp(0.0, 1.0);
+                mat.metallic = (mat.metallic * mean[2]).clamp(0.0, 1.0);
+            }
         }
     }
     mat
@@ -323,6 +328,19 @@ pub struct Maps {
     /// World-space repeats per metre for triplanar projection (e.g. `2.0`
     /// means one tile covers 0.5 m).
     pub triplanar_scale: f32,
+    /// When `true`, `metal_rough` holds packed `(Nx, Ny, Roughness, AO)`,
+    /// `albedo.a` holds linear height, and `normal` holds the fine detail map
+    /// `(dNx, dNy, dRough, dAO)` — relieving texture-unit pressure (14/16).
+    pub packed_surface: bool,
+    /// Fine detail map UV repeat multiplier relative to the base UV (`0` = off).
+    pub detail_scale: f32,
+    /// Fine detail normal/roughness modulation strength (`0..=1`, `0` = off).
+    pub detail_strength: f32,
+    /// Low-frequency world-space albedo and roughness variation amplitude (`0..=0.5`, `0` = off).
+    pub macro_variation: f32,
+    /// Stochastic anti-tiling mode: `0` = off, `1` = isotropic hex-tile,
+    /// `2` = directional plank-aligned anti-tiling.
+    pub stochastic: u8,
 }
 
 impl Maps {
@@ -338,6 +356,11 @@ impl Maps {
         parallax_scale: 0.0,
         triplanar: false,
         triplanar_scale: 1.0,
+        packed_surface: false,
+        detail_scale: 0.0,
+        detail_strength: 0.0,
+        macro_variation: 0.0,
+        stochastic: 0,
     };
 
     /// The texture ids as the words of [`crate::Command::BindTextures`]:
@@ -660,6 +683,46 @@ impl Material {
             && (self.maps.triplanar
                 || self.maps.uv_offset[0] != 0.0
                 || self.maps.uv_offset[1] != 0.0)
+    }
+
+    /// `true` when this material enables packed surface channels, detail maps,
+    /// stochastic anti-tiling, or macro variation (`Uniform::SurfaceDetail`).
+    pub fn has_surface_detail(&self) -> bool {
+        self.shading == Shading::Pbr
+            && (self.maps.packed_surface
+                || self.maps.detail_strength > 0.0
+                || self.maps.macro_variation > 0.0
+                || self.maps.stochastic != 0)
+    }
+
+    /// Configures fine detail maps, macro variation, stochastic anti-tiling,
+    /// and packed-surface mode (`Uniform::SurfaceDetail`) on this material.
+    pub fn with_surface_detail(
+        mut self,
+        packed_surface: bool,
+        detail_scale: f32,
+        detail_strength: f32,
+        macro_variation: f32,
+        stochastic: u8,
+    ) -> Material {
+        self.maps.packed_surface = packed_surface;
+        self.maps.detail_scale = if detail_scale.is_finite() && detail_scale > 0.0 {
+            detail_scale
+        } else {
+            0.0
+        };
+        self.maps.detail_strength = if detail_strength.is_finite() {
+            detail_strength.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        self.maps.macro_variation = if macro_variation.is_finite() {
+            macro_variation.clamp(0.0, 0.5)
+        } else {
+            0.0
+        };
+        self.maps.stochastic = stochastic.min(2);
+        self
     }
 
     /// The same material with its perceptual roughness replaced (clamped to `0..=1`).
@@ -1988,6 +2051,9 @@ pub struct Scene {
     /// Optional per-light path-traced baked lighting asset (lightmaps,
     /// reflection probes, and irradiance volume) mixed live by simulation weights.
     pub baked_light: Option<crate::bake::BakedLight>,
+    /// Progressive texture upgrade descriptors (scanned CC0 sets and 1024px
+    /// off-main-thread procedural bakes) registered by [`crate::MaterialCache`].
+    pub texture_bindings: Vec<crate::catalog_material::TextureBinding>,
 }
 
 impl Default for Scene {
@@ -2026,6 +2092,7 @@ impl Default for Scene {
             sky_ibl: None,
             mesh_lightmap_uvs: Vec::new(),
             baked_light: None,
+            texture_bindings: Vec::new(),
         }
     }
 }

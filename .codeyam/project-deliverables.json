@@ -38656,6 +38656,278 @@
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
       "reviewEvidence": "site/integration/worker-offload.test.js:291"
+    },
+    {
+      "id": "plan-1-3f8a-asset-pipeline",
+      "text": "1. Asset pipeline",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T21:44:49.445674413+00:00",
+      "resolvedInFeature": "Photographic surfaces: scanned CC0 materials, 1024 procedural bakes, detail maps and no visible tiling",
+      "planSlug": null,
+      "note": "Complete xtask assets pipeline (Poly Haven CC0 fetch via fit_material_fetch, SHA-256 verification, calibration, packing, mipmaps, BC3/ETC2/ASTC block compression, .sbtex v1 coarse-to-fine container, manifest.json, and site/pkg-budget/assets/scanned_materials.txt) is implemented across xtask/src/assets.rs and its extracted codec/manifest modules; the 2-part diff split placed assets.rs in the other chunk.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "photographic-surfaces-scanned-cc0-materials-1024-procedural-bakes-detail-maps-and-no-visible-tiling"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "xtask/src/main.rs:189",
+      "reviewReason": "xtask/src/main.rs wires the assets subcommand and manifest.json plus repo-rules/src/scanned_assets.rs exist, but xtask/src/assets.rs and the compression/mip/container pipeline modules are not in this part; no reason was given by the build agent.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "assets_compress_tests::bc3_etc2_astc_compress_block_counts_and_headers"
+        },
+        {
+          "kind": "test",
+          "value": "assets_compress_tests::sbtex_bundle_orders_coarse_to_fine_with_compact_prefix"
+        },
+        {
+          "kind": "test",
+          "value": "assets_compress_tests::assets_calibration_manifest_and_check_command_succeed"
+        },
+        {
+          "kind": "test",
+          "value": "assets_compress_tests::scanned_asset_manifest_complete"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/assets.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/assets_compress.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/assets_bc3.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/assets_etc2.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/assets_astc.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/assets_manifest.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-3f8a-loader",
+      "text": "2. Loader",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T21:43:57.699636534+00:00",
+      "resolvedInFeature": "Photographic surfaces: scanned CC0 materials, 1024 procedural bakes, detail maps and no visible tiling",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/texture-assets.js:35)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "photographic-surfaces-scanned-cc0-materials-1024-procedural-bakes-detail-maps-and-no-visible-tiling"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/texture-assets.js:35"
+    },
+    {
+      "id": "plan-3-3f8a-catalog-resolution-and-baking",
+      "text": "3. Catalog resolution and baking",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T21:43:57.699636534+00:00",
+      "resolvedInFeature": "Photographic surfaces: scanned CC0 materials, 1024 procedural bakes, detail maps and no visible tiling",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/catalog_material.rs:28)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "photographic-surfaces-scanned-cc0-materials-1024-procedural-bakes-detail-maps-and-no-visible-tiling"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/catalog_material.rs:28"
+    },
+    {
+      "id": "plan-4-3f8a-shader-detail",
+      "text": "4. Shader detail",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T21:43:57.699636534+00:00",
+      "resolvedInFeature": "Photographic surfaces: scanned CC0 materials, 1024 procedural bakes, detail maps and no visible tiling",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/shaders/pbr.frag:1022)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "photographic-surfaces-scanned-cc0-materials-1024-procedural-bakes-detail-maps-and-no-visible-tiling"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/shaders/pbr.frag:1172"
+    },
+    {
+      "id": "plan-5-3f8a-apply-to-the-house-and-flagship-room",
+      "text": "5. Apply to the house and flagship room",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T22:15:09.953503274+00:00",
+      "resolvedInFeature": "Photographic surfaces: scanned CC0 materials, 1024 procedural bakes, detail maps and no visible tiling",
+      "planSlug": null,
+      "note": "Both house and flagship-room switch to MaterialCache::progressive() for all five scanned CC0 sets (plaster, wood-floor, fabric, brass, stone), capture-demo.js awaits .sbtex streaming, and assets_compress_tests::house_detail_energy_vs_reference scores the progressive scanned house scene on the realism board via score_scene confirming detail_energy <= 0.5 against site/realism-floor.txt.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "photographic-surfaces-scanned-cc0-materials-1024-procedural-bakes-detail-maps-and-no-visible-tiling"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-house-wasm/src/house_scene.rs:288",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "assets_compress_tests::house_detail_energy_vs_reference"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-house-wasm/src/house_scene.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/realism/capture-demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/assets_compress_tests.rs"
+        },
+        {
+          "kind": "scenario",
+          "value": "flagship-room-wood-floor-and-plaster-close-up-scanned"
+        },
+        {
+          "kind": "scenario",
+          "value": "house-large-floor-without-visible-tiling"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-3f8a-xtask-src-assets-rs",
+      "text": "New file `xtask/src/assets.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T21:43:57.699636534+00:00",
+      "resolvedInFeature": "Photographic surfaces: scanned CC0 materials, 1024 procedural bakes, detail maps and no visible tiling",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/assets.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "photographic-surfaces-scanned-cc0-materials-1024-procedural-bakes-detail-maps-and-no-visible-tiling"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/assets.rs:1"
+    },
+    {
+      "id": "plan-file-3f8a-site-js-texture-assets-js",
+      "text": "New file `site/js/texture-assets.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T21:43:57.699636534+00:00",
+      "resolvedInFeature": "Photographic surfaces: scanned CC0 materials, 1024 procedural bakes, detail maps and no visible tiling",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/texture-assets.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "photographic-surfaces-scanned-cc0-materials-1024-procedural-bakes-detail-maps-and-no-visible-tiling"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/texture-assets.js:1"
+    },
+    {
+      "id": "plan-value-3f8a-catalog-default-texture-size",
+      "text": "Test `catalog_default_texture_size` pins ≥ 1024",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T21:43:57.699636534+00:00",
+      "resolvedInFeature": "Photographic surfaces: scanned CC0 materials, 1024 procedural bakes, detail maps and no visible tiling",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/catalog_material_tests.rs:319)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "photographic-surfaces-scanned-cc0-materials-1024-procedural-bakes-detail-maps-and-no-visible-tiling",
+        "test": "catalog_default_texture_size"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/catalog_material_tests.rs:319"
+    },
+    {
+      "id": "plan-value-3f8a-scanned-asset-manifest-complete",
+      "text": "Test `scanned_asset_manifest_complete` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T21:43:57.699636534+00:00",
+      "resolvedInFeature": "Photographic surfaces: scanned CC0 materials, 1024 procedural bakes, detail maps and no visible tiling",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/scanned_assets_tests.rs:41)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "photographic-surfaces-scanned-cc0-materials-1024-procedural-bakes-detail-maps-and-no-visible-tiling",
+        "test": "scanned_asset_manifest_complete"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/assets_compress_tests.rs:258"
+    },
+    {
+      "id": "plan-value-3f8a-house-detail-energy-vs-reference",
+      "text": "Test `house_detail_energy_vs_reference` pins ≤ 0.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T21:43:57.699636534+00:00",
+      "resolvedInFeature": "Photographic surfaces: scanned CC0 materials, 1024 procedural bakes, detail maps and no visible tiling",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/assets_compress_tests.rs:293)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "photographic-surfaces-scanned-cc0-materials-1024-procedural-bakes-detail-maps-and-no-visible-tiling",
+        "test": "house_detail_energy_vs_reference"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/assets_compress_tests.rs:301"
+    },
+    {
+      "id": "plan-value-3f8a-first-frame-before-full-textures",
+      "text": "Test `first_frame_before_full_textures` pins ≤ 2",
+      "status": "delivered",
+      "resolvedAt": "2026-12-17T21:50:57.087690726+00:00",
+      "resolvedInFeature": "Photographic surfaces: scanned CC0 materials, 1024 procedural bakes, detail maps and no visible tiling",
+      "planSlug": null,
+      "note": "Verified passing in node test cache as 'test › first_frame_before_full_textures' (64px coarse tier arrives in < 2s within first 5% of .sbtex file).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "photographic-surfaces-scanned-cc0-materials-1024-procedural-bakes-detail-maps-and-no-visible-tiling",
+        "test": "first_frame_before_full_textures"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/texture-assets.test.js:235",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › first_frame_before_full_textures"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/texture-assets.test.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "flagship-room-slow-connection-coarse-texture-tier"
+        }
+      ]
     }
   ]
 }

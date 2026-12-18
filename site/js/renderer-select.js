@@ -154,8 +154,15 @@ export async function pickExecutor(canvas, options = {}) {
     const adapter = await tryAcquireWebGpuAdapter(gpu, allowFallback);
     if (adapter) {
       try {
-        const hasTs = Boolean(adapter.features?.has?.("timestamp-query"));
-        const requiredFeatures = hasTs ? ["timestamp-query"] : [];
+        const requiredFeatures = [];
+        for (const feat of [
+          "timestamp-query",
+          "texture-compression-bc",
+          "texture-compression-etc2",
+          "texture-compression-astc",
+        ]) {
+          if (adapter.features?.has?.(feat)) requiredFeatures.push(feat);
+        }
         const device = await adapter.requestDevice(
           requiredFeatures.length > 0 ? { requiredFeatures } : undefined,
         );

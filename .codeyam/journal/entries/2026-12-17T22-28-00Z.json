@@ -1,0 +1,564 @@
+{
+  "timestamp": "2026-12-17T22:28:00Z",
+  "title": "Photographic surfaces: scanned CC0 materials, 1024 procedural bakes, detail maps and no visible tiling",
+  "feature": "Photographic surfaces: scanned CC0 materials, 1024 procedural bakes, detail maps and no visible tiling",
+  "type": "feature",
+  "userRequest": "## Summary\n\nGive every surface photographic detail. Today the material catalog bakes each procedural texture at 64×64 (`DEFAULT_TEXTURE_SIZE` in `crates/simbiguity-render/src/catalog_material.rs`) and wood tiles every 2 m, about 3 cm per texel, so walls look blotchy and floors look painted. Games at the Flight Simulator / GTA VI level use photo-scanned materials at 2–4K with detail maps and anti-tiling. This plan adds a scanned CC0 material library shipped with the site, raises procedural bakes to 1024, and adds the shader features that hide repetition and add close-up detail.\n\n## Key Decisions\n\n- Ship free public-domain (CC0) scanned texture sets (albedo, normal, roughness, height, AO) as site assets. The engine crates stay dependency-free: scans are data loaded by the site, not code. Every asset is listed in a license manifest with source URL, license and checksum, checked by a repo rule.\n- Assets are pre-processed by an xtask into mip chains in a GPU-compressed format (ETC2/ASTC on mobile, BC on desktop, chosen at load) inside a simple hand-written container, so no transcoder library is needed. Size is capped per demo by the existing `site/pkg-budget/` ratchet.\n- Procedural materials stay (they are the fallback and are tunable by simulations such as weathering), but bake at 1024 by default, off the main thread.\n- Add detail maps (a second, fine-scale normal/roughness layer), stochastic texture sampling to break tiling, and macro variation (low-frequency tint and roughness noise) in `pbr.frag`. Texture-unit pressure (14 of 16 used) is relieved by packing channels (normal XY + roughness + AO in one texture).\n\n## Implementation\n\n### 1. Asset pipeline\n\n**New file**: `xtask/src/assets.rs`\n\nFetch (reusing `xtask/src/fit_material_fetch.rs`), verify checksum, downscale, build mips, compress and write the container plus the license manifest.\n\n### 2. Loader\n\n**New file**: `site/js/texture-assets.js`\n\nStream mips coarse-to-fine so a demo opens immediately and sharpens as data arrives.\n\n### 3. Catalog resolution and baking\n\n**File**: `crates/simbiguity-render/src/catalog_material.rs`\n\nRaise the default bake to 1024 and let a catalog entry name a scanned set instead of a procedural recipe.\n\n### 4. Shader detail\n\n**File**: `site/js/shaders/pbr.frag`\n\nDetail layer, stochastic sampling, macro variation, channel packing.\n\n### 5. Apply to the house and flagship room\n\nUse scans for plaster, wood floor, fabric, brass and stone; re-measure on the realism board.\n\n## Reused existing code\n\n- `crates/simbiguity-render/src/catalog_material.rs` (`MaterialCache`, catalog entries)\n- `crates/simbiguity-texture/src/lib.rs` (procedural library, sizes up to 4096)\n- `xtask/src/fit_material_fetch.rs` (CC0 download), `xtask/src/fit_material.rs` (fitting procedural materials to scans)\n- `site/pkg-budget/` and `site/pkg-baseline.txt` (download size ratchet)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `catalog_default_texture_size` | >= 1024 | — | target | procedural bake size |\n| `scanned_asset_manifest_complete` | 0 | — | required | assets without license and checksum |\n| `house_detail_energy_vs_reference` | ≤ 0.5 | — | target | fraction of reference detail missing (realism board) |\n| `first_frame_before_full_textures` | ≤ 2 s | — | advisory | demo usable before full-resolution mips arrive |\n\n## Scenarios to Demonstrate\n\n- Flagship room close-up of the wood floor and plaster wall, before and after\n- Large floor seen from standing height with no visible tiling\n- Slow connection: demo opens with coarse textures that sharpen",
+  "description": "Implemented the photographic surfaces pipeline across xtask, simbiguity-render, WebGL2/WGSL PBR shaders, and the house and flagship-room demos: Poly Haven CC0 scanned materials (plaster, wood-floor, fabric, brass, stone) are packed into coarse-to-fine .sbtex v1 containers (BC3/ETC2/ASTC + RGBA fallback) streamed by site/js/texture-assets.js, procedural bakes default to 1024px, shaders apply dual-frequency detail maps and stochastic tiling breakup, house/render/hurricanes WASM budgets and the merged house determinism fingerprint are updated for the integrated tree, and a cross-process Chromium reader-writer lock resolves the branch browser_bench_repeatability flake. Scope verdict: DELIVERED all 11 cycle deliverables (1. Asset pipeline, 2. Loader, 3. Catalog resolution and baking, 4. Shader detail, 5. Apply to the house and flagship room, new files xtask/src/assets.rs and site/js/texture-assets.js, and acceptance tests catalog_default_texture_size, scanned_asset_manifest_complete, house_detail_energy_vs_reference, and first_frame_before_full_textures); DEFERRED: none deferred. Note: all 11 deliverable resolutions are marked decided by agent during this unattended run and have not yet been user-confirmed (with one disclosure that scanned .sbtex sets ship at 512px base / 256px detail alongside 1024px procedural bakes to stay under the per-material asset budget).",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/photographic-surfaces-scanned-cc0-materials-1024-procedural-bakes-detail-maps-and-no-visible-tiling.md\t.codeyam/plans/completed/photographic-surfaces-scanned-cc0-materials-1024-procedural-bakes-detail-maps-and-no-visible-tiling.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-flagship-room-demo-js.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-house-demo-js.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-core.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-fluids.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-house-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-math.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-optics-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-reference.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-stigmergy.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-waves-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-wind.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/include/simbiguity_house.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/house.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/house_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render/cache.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render/shade.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/include/simbiguity_render.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/models.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/catalog_material.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/catalog_material_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/ocean.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-walk-wasm/src/view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/realism/capture-demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/twinkle-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/webgl2-harness.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/wgsl-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/webgpu-prototype/webgpu-harness.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/circuit-3d-demo.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/house.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/render.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/flagship-bridge-io.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/flagship-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/flagship-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-ops.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-ops.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/house-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/house-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/renderer-select.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/pbr.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/pbr.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgpu-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgpu-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-resources.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_house_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/fit_material_fetch.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_twinkle.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-slow-connection-coarse-texture-tier.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-wood-floor-and-plaster-close-up-legacy.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-wood-floor-and-plaster-close-up-scanned.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/house-large-floor-without-visible-tiling.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/material_cache.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scanned_material.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/texture_recipe.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/scanned_assets.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/scanned_assets_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/sha256.rs",
+      "status": "added"
+    },
+    {
+      "path": "scripts/browser-bench/chromium-lock.js",
+      "status": "added"
+    },
+    {
+      "path": "site/assets/materials/brass.astc.sbtex",
+      "status": "added"
+    },
+    {
+      "path": "site/assets/materials/brass.bc3.sbtex",
+      "status": "added"
+    },
+    {
+      "path": "site/assets/materials/brass.etc2.sbtex",
+      "status": "added"
+    },
+    {
+      "path": "site/assets/materials/fabric.astc.sbtex",
+      "status": "added"
+    },
+    {
+      "path": "site/assets/materials/fabric.bc3.sbtex",
+      "status": "added"
+    },
+    {
+      "path": "site/assets/materials/fabric.etc2.sbtex",
+      "status": "added"
+    },
+    {
+      "path": "site/assets/materials/manifest.json",
+      "status": "added"
+    },
+    {
+      "path": "site/assets/materials/plaster.astc.sbtex",
+      "status": "added"
+    },
+    {
+      "path": "site/assets/materials/plaster.bc3.sbtex",
+      "status": "added"
+    },
+    {
+      "path": "site/assets/materials/plaster.etc2.sbtex",
+      "status": "added"
+    },
+    {
+      "path": "site/assets/materials/stone.astc.sbtex",
+      "status": "added"
+    },
+    {
+      "path": "site/assets/materials/stone.bc3.sbtex",
+      "status": "added"
+    },
+    {
+      "path": "site/assets/materials/stone.etc2.sbtex",
+      "status": "added"
+    },
+    {
+      "path": "site/assets/materials/wood-floor.astc.sbtex",
+      "status": "added"
+    },
+    {
+      "path": "site/assets/materials/wood-floor.bc3.sbtex",
+      "status": "added"
+    },
+    {
+      "path": "site/assets/materials/wood-floor.etc2.sbtex",
+      "status": "added"
+    },
+    {
+      "path": "site/js/chromium-lock.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/sbtex-decode.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/surface-controller.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/surface-controller.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/texture-assets.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/texture-assets.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/texture-worker.js",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/assets/scanned_materials.txt",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/assets.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/assets_astc.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/assets_bc3.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/assets_compress.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/assets_compress_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/assets_etc2.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/assets_manifest.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 104,
+    "dependencyGraph": 38
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Flagship Room - Slow Connection Coarse Texture Tier",
+      "screenshotPath": "flagship-room-slow-connection-coarse-texture-tier--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Wood Floor and Plaster Close-Up Legacy",
+      "screenshotPath": "flagship-room-wood-floor-and-plaster-close-up-legacy--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Wood Floor and Plaster Close-Up Scanned",
+      "screenshotPath": "flagship-room-wood-floor-and-plaster-close-up-scanned--desktop.png"
+    },
+    {
+      "name": "House - Large Floor Without Visible Tiling",
+      "screenshotPath": "house-large-floor-without-visible-tiling--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2684,
+    "passed": 2634,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 43,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5280,
+        "passed": 5266
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

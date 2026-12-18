@@ -11,6 +11,14 @@
 //! fail the command: showing them is the point of the page.
 
 mod acceptance_tests;
+mod assets;
+mod assets_astc;
+mod assets_bc3;
+mod assets_compress;
+#[cfg(test)]
+mod assets_compress_tests;
+mod assets_etc2;
+mod assets_manifest;
 mod bake;
 #[cfg(test)]
 mod bake_tests;
@@ -191,6 +199,7 @@ fn main() -> ExitCode {
         Some("fit-material") => {
             run_subcommand("fit-material", fit_material::run(&repo_root(), &args[1..]))
         }
+        Some("assets") => run_subcommand("assets", assets::run(&repo_root(), &args[1..])),
         Some("bake") => run_subcommand("bake", bake::run(&repo_root(), &args[1..])),
         Some("timing-survey") => run_subcommand("timing-survey", timing_survey::run(&repo_root())),
         Some("new-engine") => {

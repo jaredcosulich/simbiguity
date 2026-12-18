@@ -163,5 +163,21 @@ describe("houseClass", () => {
     assert.equal(t.srgb, false);
     assert.deepEqual(Array.from(t.pixels), [40, 50, 60, 255]);
     assert.notEqual(t.pixels.buffer, w.memory.buffer);
+
+    // Progressive texture bindings JSON and surface detail toggle forward cleanly when exported.
+    assert.deepEqual(h.textureBindings(), []);
+    const bindingBytes = new TextEncoder().encode('[{"albedo":0,"surface":1,"detail":2,"scanned":"wood-floor"}]');
+    new Uint8Array(w.memory.buffer, 1400, bindingBytes.length).set(bindingBytes);
+    let detailCalls = [];
+    w.house_texture_bindings_len = () => bindingBytes.length;
+    w.house_texture_bindings_ptr = () => 1400;
+    w.house_set_surface_detail = (handle, en) => {
+      detailCalls = detailCalls.concat([[handle, en]]);
+      return 0;
+    };
+    assert.equal(h.textureBindings()[0].scanned, "wood-floor");
+    h.setSurfaceDetail(false);
+    h.setSurfaceDetail(true);
+    assert.deepEqual(detailCalls.slice(), [[4, 0], [4, 1]]);
   });
 });

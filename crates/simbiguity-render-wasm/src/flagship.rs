@@ -71,6 +71,8 @@ pub struct FlagshipView {
     buf: FrameBuf,
     cmds: CommandBuffer,
     readouts: [f64; FLAGSHIP_READOUT_COUNT],
+    bindings_json: Vec<u8>,
+    saved_surface_detail: Vec<(f32, f32, u8)>,
     trace_pack: Vec<u8>,
     trace_camera: [f32; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
     photo: Option<simbiguity_render::PhotoRenderer>,
@@ -131,6 +133,9 @@ impl FlagshipView {
             .with_auto_exposure(AutoExposure::from_ev100(room.scene.ev100));
         let mut buf = FrameBuf::new();
         buf.ltc_tables = Some(simbiguity_render::LtcTables::default_tables());
+        let bindings_json =
+            simbiguity_render::format_texture_bindings_json(&room.scene.texture_bindings)
+                .into_bytes();
         let mut view = FlagshipView {
             room,
             player,
@@ -139,6 +144,8 @@ impl FlagshipView {
             buf,
             cmds: CommandBuffer::new(),
             readouts: [0.0; FLAGSHIP_READOUT_COUNT],
+            bindings_json,
+            saved_surface_detail: Vec::new(),
             trace_pack: Vec::new(),
             trace_camera: [0.0; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
             photo: None,
@@ -163,6 +170,10 @@ impl FlagshipView {
         } else {
             let seed = self.room.seed;
             self.room = build_flagship_room(preset, seed);
+            self.bindings_json =
+                simbiguity_render::format_texture_bindings_json(&self.room.scene.texture_bindings)
+                    .into_bytes();
+            self.saved_surface_detail.clear();
             let ltc_tables = self.buf.ltc_tables.take();
             self.buf = FrameBuf::new();
             self.buf.ltc_tables = ltc_tables;
@@ -587,6 +598,34 @@ pub extern "C" fn render_flagship_texture_pixels_ptr(handle: u32, index: u32) ->
             .map_or(core::ptr::null(), |t| t.pixels.as_ptr().cast())
     })
     .cast()
+}
+
+/// Byte length of the JSON progressive texture-binding list for this scene.
+#[no_mangle]
+pub extern "C" fn render_flagship_texture_bindings_len(handle: u32) -> i32 {
+    with_view_i32_0(handle, |v| v.bindings_json.len() as i32)
+}
+
+/// Pointer to UTF-8 JSON describing progressive scanned and 1024px procedural
+/// texture upgrade bindings for this scene.
+#[no_mangle]
+pub extern "C" fn render_flagship_texture_bindings_ptr(handle: u32) -> *const u8 {
+    with_view_ptr_0(handle, |v| v.bindings_json.as_ptr().cast()).cast()
+}
+
+/// Enables (`enabled != 0`) or disables (`enabled == 0`) fine detail maps,
+/// stochastic anti-tiling, and macro variation across all scene nodes (for
+/// before/after surface comparison).
+#[no_mangle]
+pub extern "C" fn render_flagship_set_surface_detail(handle: u32, enabled: u32) -> i32 {
+    with_view_i32_u32(handle, enabled, |v, on| {
+        simbiguity_render::set_scene_surface_detail(
+            &mut v.room.scene.nodes,
+            &mut v.saved_surface_detail,
+            on != 0,
+        );
+        OK
+    })
 }
 
 /// Populates and returns the readout count.
@@ -1114,5 +1153,31 @@ mod tests {
 
         assert_eq!(render_flagship_free(h), OK);
         assert_eq!(render_flagship_set_render_scale(h, 0.67), ERR_HANDLE);
+    }
+
+    /// Progressive texture-binding JSON, surface-detail toggle FFI, and off-main-thread
+    /// `render_bake_procedural` export return valid packed buffers and reject invalid codes.
+    #[test]
+    fn flagship_texture_bindings_surface_detail_and_procedural_bake_ffi() {
+        let h = render_flagship_new(0, 0, DEFAULT_SEED as u32);
+        let len = render_flagship_texture_bindings_len(h);
+        assert!(len > 10, "expected non-empty texture bindings JSON");
+        let ptr = render_flagship_texture_bindings_ptr(h);
+        assert!(!ptr.is_null());
+        let json = unsafe {
+            core::str::from_utf8(core::slice::from_raw_parts(ptr, len as usize))
+                .expect("valid utf8 bindings JSON")
+        };
+        assert!(json.contains("\"scanned\":\"plaster\""));
+        assert!(json.contains("\"scanned\":\"wood-floor\""));
+        assert_eq!(render_flagship_set_surface_detail(h, 0), OK);
+        assert_eq!(render_flagship_set_surface_detail(h, 1), OK);
+        assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_set_surface_detail(h, 0), ERR_HANDLE);
+
+        let baked_len = crate::render_bake_procedural(0, 1, 16, 16);
+        assert_eq!(baked_len, 16 * 16 * 4 * 3);
+        assert!(!crate::render_bake_procedural_ptr().is_null());
+        assert_eq!(crate::render_bake_procedural(999, 1, 16, 16), ERR_INDEX);
     }
 }

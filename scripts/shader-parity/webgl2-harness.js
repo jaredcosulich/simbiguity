@@ -8,6 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
+import { withChromiumLock } from "../browser-bench/chromium-lock.js";
 
 /** Chromium flags enabling headless ANGLE + SwiftShader WebGL2 software rendering. */
 export const SWIFTSHADER_ARGS = Object.freeze([
@@ -108,18 +109,20 @@ export function buildHelperPrelude(helpers = []) {
 
 /** Evaluates a self-contained function inside a Playwright Chromium page with SwiftShader WebGL2. */
 export async function evaluateWithPlaywright(pw, pageFn, arg, { helpers = [] } = {}) {
-  const browser = await pw.chromium.launch({
-    headless: true,
-    args: [...SWIFTSHADER_ARGS],
+  return withChromiumLock("shared", async () => {
+    const browser = await pw.chromium.launch({
+      headless: true,
+      args: [...SWIFTSHADER_ARGS],
+    });
+    try {
+      const page = await browser.newPage();
+      const prelude = buildHelperPrelude(helpers);
+      if (prelude) await page.addScriptTag({ content: prelude });
+      return await page.evaluate(pageFn, arg);
+    } finally {
+      await browser.close();
+    }
   });
-  try {
-    const page = await browser.newPage();
-    const prelude = buildHelperPrelude(helpers);
-    if (prelude) await page.addScriptTag({ content: prelude });
-    return await page.evaluate(pageFn, arg);
-  } finally {
-    await browser.close();
-  }
 }
 
 /** Waits for Chrome to emit its DevTools listening URL on stderr and returns the TCP port. */

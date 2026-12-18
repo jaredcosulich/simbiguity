@@ -15,6 +15,7 @@ import {
   readFlagshipMeshes,
   readFlagshipPhotoPixels,
   readFlagshipReadouts,
+  readFlagshipTextureBindings,
   readFlagshipTextures,
   readFlagshipTraceCamera,
   readFlagshipTraceScene,
@@ -264,6 +265,42 @@ describe("flagshipClass", () => {
     assert.equal(readFlagshipMeshes(texExports, (n) => n, hDirect).length, 1);
     assert.equal(readFlagshipTextures(texExports, (n) => n, hDirect).length, 1);
     loadFlagshipBake(texExports, (n) => n, hDirect, new Uint8Array([1, 2, 3, 4]));
+
+    // Progressive texture-bindings JSON, surface-detail toggle, trace pack/camera, and CPU photo read helpers.
+    const jsonBytes = new TextEncoder().encode('[{"albedo":0,"surface":1,"detail":2,"scanned":"plaster"}]');
+    new Uint8Array(memory.buffer, 3072, jsonBytes.length).set(jsonBytes);
+    new Uint8Array(memory.buffer, 3584, 4).set([87, 71, 80, 84]);
+    new Float32Array(memory.buffer, 3600, 4).set([1.5, 2.5, 3.5, 4.5]);
+    new Uint8ClampedArray(memory.buffer, 3648, 4).set([10, 20, 30, 255]);
+    let detailLog = [];
+    const extExports = {
+      ...texExports,
+      render_flagship_texture_bindings_len: () => jsonBytes.length,
+      render_flagship_texture_bindings_ptr: () => 3072,
+      render_flagship_set_surface_detail: (h, en) => {
+        detailLog = detailLog.concat([[h, en]]);
+        return 0;
+      },
+      render_flagship_trace_scene_pack: () => 4,
+      render_flagship_trace_scene_pack_ptr: () => 3584,
+      render_flagship_trace_camera: () => 4,
+      render_flagship_trace_camera_ptr: () => 3600,
+      render_flagship_photo_pixels_len: () => 4,
+      render_flagship_photo_pixels_ptr: () => 3648,
+    };
+    const bindings = readFlagshipTextureBindings(extExports, (n) => n, hDirect);
+    assert.equal(bindings.length, 1);
+    assert.equal(bindings[0].scanned, "plaster");
+    assert.deepEqual([...readFlagshipTraceScene(extExports, (n) => n, hDirect)], [87, 71, 80, 84]);
+    assert.deepEqual([...readFlagshipTraceCamera(extExports, (n) => n, hDirect, 64, 40)], [1.5, 2.5, 3.5, 4.5]);
+    assert.deepEqual([...readFlagshipPhotoPixels(extExports, (n) => n, hDirect)], [10, 20, 30, 255]);
+
+    const FlagshipExt = flagshipClass(extExports, (n) => n);
+    const vExt = new FlagshipExt({ preset: "lamplight", mode: "room", seed: 101, baked: true });
+    assert.equal(vExt.textureBindings()[0].scanned, "plaster");
+    vExt.setSurfaceDetail(false);
+    vExt.setSurfaceDetail(true);
+    assert.deepEqual(detailLog.slice(), [[11, 0], [11, 1]]);
   });
 
   // Forwards setRenderScale and reads commands, readouts, trace scene, trace camera, and photo pixels.

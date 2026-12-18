@@ -27,7 +27,9 @@ import {
 import {
   createNeutralResources,
   createSharedSamplers,
+  createWgpuCompressedTexture,
   createWgpuMesh,
+  createWgpuMipChainTexture,
   createWgpuTarget,
   createWgpuTexture,
   deleteWgpuTarget,
@@ -38,6 +40,7 @@ import {
   uploadWgpuGradingLut3d,
   uploadWgpuPacked2d,
   uploadWgpuVolume,
+  wgpuCompressedFormat,
 } from "./wgpu-resources.js";
 import { buildGroup1BindGroup, recordWgpuDraw } from "./wgpu-bindgroups.js";
 import {
@@ -331,6 +334,26 @@ describe("WebGPUExecutor command replay", () => {
     );
     flushFrameEncoder(exec, frame, false);
     assert.ok(env.log.some((e) => e.op === "submit"));
+
+    // Explicit RGBA8 mip chain and BC3/ETC2/ASTC compressed texture helpers + executor wrappers.
+    assert.equal(wgpuCompressedFormat("bc3", true), "bc3-rgba-unorm-srgb");
+    assert.equal(wgpuCompressedFormat("etc2", false), "etc2-rgba8unorm");
+    assert.equal(wgpuCompressedFormat("astc", true), "astc-4x4-unorm-srgb");
+    assert.throws(() => wgpuCompressedFormat("bogus", false), /Unsupported WebGPU compressed format/);
+    const mipTex = createWgpuMipChainTexture(env.device, [
+      { width: 8, height: 8, data: new Uint8Array(256) },
+      { width: 4, height: 4, data: new Uint8Array(64) },
+    ], true);
+    assert.equal(mipTex.width, 8);
+    const cmpTex = createWgpuCompressedTexture(env.device, [
+      { width: 8, height: 8, data: new Uint8Array(64) },
+      { width: 4, height: 4, data: new Uint8Array(16) },
+    ], "bc3", false);
+    assert.equal(cmpTex.texture.desc.format, "bc3-rgba-unorm");
+    assert.deepEqual(exec.supportedCompressedFormats(), { bc3: false, etc2: false, astc: false });
+    exec.uploadMipChainTexture(5, [{ width: 4, height: 4, data: new Uint8Array(64) }], false);
+    exec.uploadCompressedTexture(5, [{ width: 4, height: 4, data: new Uint8Array(16) }], "bc3", true);
+
     neutral.destroy();
     exec.destroy();
   });

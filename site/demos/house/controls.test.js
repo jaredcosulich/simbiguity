@@ -37,12 +37,14 @@ function fakeHouseDoc() {
     crosshair: makeEl(), af: makeEl(), door: makeEl(), bob: makeEl(), reset: makeEl(),
   };
   const views = [makeEl({ view: "walk" }), makeEl({ view: "map" })];
+  const textures = [makeEl({ textures: "scanned" }), makeEl({ textures: "legacy" })];
   return {
     els,
     views,
+    textures,
     doc: {
       getElementById: (id) => els[id] ?? null,
-      querySelectorAll: (q) => (q === "[data-view]" ? views : []),
+      querySelectorAll: (q) => (q === "[data-view]" ? views : q === "[data-textures]" ? textures : []),
     },
   };
 }
@@ -50,7 +52,7 @@ function fakeHouseDoc() {
 describe("syncHouseUi", () => {
   // Syncs readouts, scale, focus distance, crosshair visibility, and toggle button states.
   it("writes readouts focus distance and aria-pressed states", () => {
-    const { doc, els, views } = fakeHouseDoc();
+    const { doc, els, views, textures } = fakeHouseDoc();
     const view = {
       readouts: () => ({
         roomsDrawn: 3, rooms: 10, objectsDrawn: 40, objects: 200, portals: 2,
@@ -59,7 +61,7 @@ describe("syncHouseUi", () => {
       }),
       focusM: () => 2.75,
     };
-    const state = { at: { ...START }, map: false, closed: [FEATURE_DOOR], bob: true, af: true };
+    const state = { at: { ...START }, map: false, closed: [FEATURE_DOOR], bob: true, af: true, textures: "legacy" };
     syncHouseUi(doc, view, state, [1.5], 0.85);
     assert.equal(els["r-rooms"].textContent, "3 of 10");
     assert.equal(els["r-scale"].textContent, "85 %");
@@ -70,6 +72,7 @@ describe("syncHouseUi", () => {
     assert.equal(els.door.attrs["aria-pressed"], "true");
     assert.equal(els.bob.attrs["aria-pressed"], "true");
     assert.deepEqual(views.map((v) => v.attrs["aria-pressed"]), ["true", "false"]);
+    assert.deepEqual(textures.map((t) => t.attrs["aria-pressed"]), ["false", "true"]);
   });
 
   // Hides the crosshair in map mode or when shallow autofocus is off.
@@ -92,22 +95,30 @@ describe("syncHouseUi", () => {
 describe("bindHouseControls", () => {
   // Routes button clicks to the corresponding callbacks.
   it("dispatches door view bob af and reset callbacks", () => {
-    const { doc, els, views } = fakeHouseDoc();
-    const calls = [];
+    const { doc, els, views, textures } = fakeHouseDoc();
+    let calls = [];
+    const record = (entry) => {
+      calls = calls.concat([entry]);
+    };
     bindHouseControls(doc, {
-      onDoor: () => calls.push("door"),
-      onView: (map) => calls.push(["view", map]),
-      onBob: () => calls.push("bob"),
-      onAf: () => calls.push("af"),
-      onReset: () => calls.push("reset"),
+      onDoor: () => record("door"),
+      onView: (map) => record(["view", map]),
+      onBob: () => record("bob"),
+      onAf: () => record("af"),
+      onTextures: (m) => record(["textures", m]),
+      onReset: () => record("reset"),
     });
     els.door.emit("click");
     views[0].emit("click");
     views[1].emit("click");
+    textures[1].emit("click");
+    textures[0].emit("click");
     els.bob.emit("click");
     els.af.emit("click");
     els.reset.emit("click");
-    assert.deepEqual(calls, ["door", ["view", false], ["view", true], "bob", "af", "reset"]);
+    assert.deepEqual(calls, [
+      "door", ["view", false], ["view", true], ["textures", "legacy"], ["textures", "scanned"], "bob", "af", "reset",
+    ]);
   });
 });
 

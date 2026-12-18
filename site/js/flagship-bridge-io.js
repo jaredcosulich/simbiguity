@@ -89,6 +89,21 @@ export function readFlagshipTextures(w, check, h) {
   return out;
 }
 
+/** Reads the JSON progressive texture-binding table (`scanned` CC0 sets and 1024px procedural jobs). */
+export function readFlagshipTextureBindings(w, check, h) {
+  if (
+    typeof w.render_flagship_texture_bindings_len !== "function" ||
+    typeof w.render_flagship_texture_bindings_ptr !== "function"
+  ) {
+    return [];
+  }
+  const len = check(w.render_flagship_texture_bindings_len(h));
+  if (len <= 0) return [];
+  const ptr = w.render_flagship_texture_bindings_ptr(h);
+  const text = new TextDecoder().decode(new Uint8Array(w.memory.buffer, ptr, len));
+  return JSON.parse(text);
+}
+
 /** Uploads a `.sbbake` byte buffer into WASM linear memory and loads it into `h`. */
 export function loadFlagshipBake(w, check, h, bytes) {
   if (!w.render_flagship_load_bake || !w.render_mem_alloc || !w.render_mem_free) {

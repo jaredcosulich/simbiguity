@@ -86,4 +86,13 @@ describe("shader texture budget", () => {
       [...src.matchAll(/@group\(0\)\s+@binding\(\d+\)\s+var<storage/g)].length;
     assert.ok(group0StorageCount(restir) <= 6, "restir_gi.wgsl group 0 must leave storage slots for group 1");
   });
+
+  // Verifies GLSL and WGSL per-node velocity shaders cancel TAA Halton jitter from u_cameraDof.xy, with WebGPU flipping Y to match top-down UVs.
+  it("cancels Halton sub-pixel jitter in GLSL and WGSL velocity shaders", () => {
+    const glsl = readFileSync(join(SHADERS, "velocity.frag"), "utf8");
+    const wgsl = readFileSync(join(WGSL_SHADERS, "velocity.wgsl"), "utf8");
+    assert.match(glsl, /currUv\s*=\s*currClip\.xy\s*\/\s*currClip\.w\s*\*\s*0\.5\s*\+\s*0\.5\s*-\s*u_cameraDof\.xy\s*\*\s*u_pass\.zw/);
+    assert.match(wgsl, /vec2<f32>\(u\.u_cameraDof\.x,\s*-u\.u_cameraDof\.y\)\s*\*\s*u\.u_pass\.zw/);
+    assert.match(wgsl, /currUv\s*=\s*ndc_to_wgpu_uv\(currClip\.xy\s*\/\s*currClip\.w\)\s*-\s*jitterUv/);
+  });
 });

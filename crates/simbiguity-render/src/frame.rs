@@ -26,7 +26,7 @@ use crate::commands::{Blend, Command, CommandBuffer, Program, Uniform, INSTANCE_
 use crate::cull::Frustum;
 use crate::media::{Froxels, ATMOS_UNIFORM_COUNT};
 use crate::pick::Aabb;
-use crate::pipeline::{HdrPipeline, Tone, DEPTH_ATTACHMENT, SCENE_TARGET};
+use crate::pipeline::{HdrPipeline, Tone, SCENE_TARGET};
 use crate::portals::Visibility;
 #[cfg(feature = "outdoor")]
 use crate::scene::{Material, NO_TEXTURE};
@@ -41,6 +41,7 @@ use crate::tonemap::{
 pub(crate) mod gi;
 #[cfg(feature = "texture-uploads")]
 mod textures;
+mod velocity;
 mod weather;
 
 /// Per-frame culling and LOD counts recorded by [`encode_frame`] across all
@@ -564,53 +565,18 @@ fn encode_inner(
                 && (has_moving_nodes || camera_moved);
             let build_velocity = run_motion || (taa.is_some() && has_moving_nodes);
             if build_velocity {
-                let base_reproject = if let Some(t) = &taa {
-                    mat(&t.reproject)
-                } else if let (Some(prev), Some(inv_f64)) = (prev_rel_vp, inv_view_proj_f64) {
-                    mat(&(prev * inv_f64))
-                } else {
-                    mat(&Mat4::IDENTITY)
-                };
-                p.velocity_base_pass(base_reproject, depth_proj, enc.out);
-                if has_moving_nodes {
-                    let prev_vp = prev_rel_vp.unwrap_or(rel_camera_vp);
-                    enc.out.push_op1(3, Program::Velocity as u32);
-                    enc.out.push_mat4(Uniform::ViewProj, view_proj);
-                    enc.out
-                        .push_vec4(Uniform::CameraDof, [0.0, 0.0, depth_proj[0], depth_proj[1]]);
-                    enc.out
-                        .push_vec4(Uniform::Pass, [0.0, 0.0, 1.0 / rw as f32, 1.0 / rh as f32]);
-                    enc.out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
-                    for &i in &buf.opaque {
-                        let n = &scene.nodes[i];
-                        let Some(prev_m) = n.prev_transform else {
-                            continue;
-                        };
-                        let rel_curr = if origin == Vec3::ZERO {
-                            n.transform
-                        } else {
-                            Mat4::translation(-origin) * n.transform
-                        };
-                        let rel_prev = if origin == Vec3::ZERO {
-                            prev_m
-                        } else {
-                            Mat4::translation(-origin) * prev_m
-                        };
-                        let Some(inv_curr) = rel_curr.inverse() else {
-                            continue;
-                        };
-                        let node_reproject = prev_vp * rel_prev * inv_curr;
-                        let mesh = enc.lod_mesh(NodeId(i));
-                        let count = scene.meshes[mesh.0 as usize].indices.len() as u32;
-                        enc.out.push_mat4(Uniform::Model, mat(&rel_curr));
-                        enc.out.push_mat4(Uniform::Reproject, mat(&node_reproject));
-                        enc.out
-                            .push_vec4(Uniform::CameraMotion, [0.0, 0.0, n.velocity_scale, 0.0]);
-                        enc.out.push_op1(7, mesh.0);
-                        enc.out.push_op2(8, count, 0);
-                    }
-                }
-                enc.program = None;
+                enc.encode_velocity_pass(
+                    p,
+                    &buf.opaque,
+                    has_moving_nodes,
+                    &velocity::VelocityCamera {
+                        rel_camera_vp,
+                        prev_rel_vp,
+                        inv_view_proj: inv_view_proj_f64,
+                        depth_proj,
+                    },
+                    taa.as_ref(),
+                );
             }
             if let (true, Some(inv)) = (gi, inv_view_proj) {
                 source = enc.gi_passes(p, inv);

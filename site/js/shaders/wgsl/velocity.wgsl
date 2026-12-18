@@ -19,7 +19,9 @@ fn fs_main(in: FsIn) -> @location(0) vec4<f32> {
 
   let currClip = u.u_viewProj * vec4<f32>(in.v_world, 1.0);
   let prevClip = u.u_reproject * vec4<f32>(in.v_world, 1.0);
-  let currUv = ndc_to_wgpu_uv(currClip.xy / currClip.w);
+  // Cancel this frame's Halton sub-pixel jitter (WebGPU top-down UV flips Y).
+  let jitterUv = vec2<f32>(u.u_cameraDof.x, -u.u_cameraDof.y) * u.u_pass.zw;
+  let currUv = ndc_to_wgpu_uv(currClip.xy / currClip.w) - jitterUv;
   let prevUv = ndc_to_wgpu_uv(prevClip.xy / prevClip.w);
   let scale = select(1.0, u.u_cameraMotion.z, u.u_cameraMotion.z > 0.0);
   let vel = (currUv - prevUv) * scale;

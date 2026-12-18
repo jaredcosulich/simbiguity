@@ -13560,6 +13560,42 @@
       "runner": "cargo"
     },
     {
+      "description": "Under a distant floating origin, `Program::Velocity` emits camera-relative `Model` matrices, finite `Reproject` matrices, and the node's custom `velocity_scale` in `CameraMotion.z`.",
+      "file": "crates/simbiguity-render/src/frame/velocity.rs",
+      "format": "cargo",
+      "key": "frame::velocity::tests::floating_origin_moving_node_emits_relative_model_and_velocity_scale",
+      "line": 247,
+      "registeredAt": "2026-12-18T12:10:12.399000878+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Switching TAA off while physical-camera motion blur stays on sends `[0.0, 0.0]` jitter in `Program::Velocity`'s `CameraDof.xy` so unjittered draws never inherit a previous TAA frame's Halton offset.",
+      "file": "crates/simbiguity-render/src/frame/velocity.rs",
+      "format": "cargo",
+      "key": "frame::velocity::tests::motion_blur_without_taa_sends_zero_jitter_to_velocity",
+      "line": 225,
+      "registeredAt": "2026-12-18T12:10:12.399000878+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A TAA scene with no moving nodes (`prev_transform = None`) skips the velocity pass completely and tells `Program::Taa` to use analytic camera reprojection (`u_pass.y == 0`).",
+      "file": "crates/simbiguity-render/src/frame/velocity.rs",
+      "format": "cargo",
+      "key": "frame::velocity::tests::static_scene_with_taa_skips_velocity_pass",
+      "line": 302,
+      "registeredAt": "2026-12-18T12:10:12.399000878+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "TAA-only mode (no `CameraPost` motion blur) with a moving opaque node forwards the frame's non-zero Halton sub-pixel jitter in `CameraDof.xy` to `Program::Velocity` (matching `Program::Taa`), skips motion-blur gather passes, and binds `VELOCITY_TARGET` on unit 3 with `u_pass.y == 1`.",
+      "file": "crates/simbiguity-render/src/frame/velocity.rs",
+      "format": "cargo",
+      "key": "frame::velocity::tests::taa_only_moving_node_passes_halton_jitter_to_velocity_and_binds_taa_velocity",
+      "line": 175,
+      "registeredAt": "2026-12-18T12:10:12.399000878+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Free-drift wind-speed factor `√(ρ_a C_a / (ρ_w C_w))` with textbook polar drag constants equals `0.01663` (`±1e-5`, Nansen's ~2% rule).",
       "file": "crates/simbiguity-ice/tests/acceptance.rs",
       "format": "cargo",
@@ -36877,7 +36913,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::governor_set_scale_clamps_within_bounds",
-      "line": 620,
+      "line": 623,
       "registeredAt": "2026-12-09T13:25:33.672748859+00:00",
       "runner": "cargo"
     },
@@ -36886,7 +36922,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::halton_mirrors_the_digits",
-      "line": 369,
+      "line": 372,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -36895,7 +36931,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::jitter_cycles_through_sixteen_offsets_inside_the_pixel",
-      "line": 398,
+      "line": 401,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -36904,7 +36940,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::jitter_matrix_shifts_clip_space_by_the_pixel_fraction",
-      "line": 412,
+      "line": 415,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -36913,7 +36949,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::jitter_phase_count_scales_with_upscale_ratio_and_clamps",
-      "line": 662,
+      "line": 665,
       "registeredAt": "2026-12-17T21:25:53.773386394+00:00",
       "runner": "cargo"
     },
@@ -36922,7 +36958,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::jitter_scaled_matches_native_and_expands_period_when_upscaling",
-      "line": 674,
+      "line": 677,
       "registeredAt": "2026-12-17T21:25:53.773386394+00:00",
       "runner": "cargo"
     },
@@ -36931,7 +36967,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::moving_camera_blends_at_least_the_moving_floor",
-      "line": 440,
+      "line": 443,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -36940,7 +36976,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::render_scale_governor_is_deterministic_and_bounded",
-      "line": 550,
+      "line": 553,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -36949,7 +36985,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::render_scale_governor_shrinks_on_overload_and_recovers",
-      "line": 576,
+      "line": 579,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -36958,7 +36994,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::resize_and_reset_start_the_history_over",
-      "line": 453,
+      "line": 456,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -36967,7 +37003,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::resolve_blends_history_inside_the_neighbourhood",
-      "line": 482,
+      "line": 485,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -36976,7 +37012,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::resolve_clamps_away_a_ghost",
-      "line": 470,
+      "line": 473,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -36985,7 +37021,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::resolve_with_mismatched_sizes_returns_current",
-      "line": 493,
+      "line": 496,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -36994,7 +37030,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::sharpen_strength_ramps_smoothly_across_render_scales",
-      "line": 692,
+      "line": 695,
       "registeredAt": "2026-12-17T21:25:53.773386394+00:00",
       "runner": "cargo"
     },
@@ -37003,7 +37039,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::sixteen_halton_points_fill_every_sixteenth",
-      "line": 384,
+      "line": 387,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -37012,7 +37048,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::still_camera_reproject_is_identity_across_jittered_frames",
-      "line": 634,
+      "line": 637,
       "registeredAt": "2026-12-12T19:08:11.158952632+00:00",
       "runner": "cargo"
     },
@@ -37021,7 +37057,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::still_view_blends_a_running_mean_with_ping_pong_targets",
-      "line": 424,
+      "line": 427,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -37030,7 +37066,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::taa_begin_scaled_preserves_history_across_scale_changes",
-      "line": 603,
+      "line": 606,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -37039,7 +37075,7 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::taa_converges_on_static_scene",
-      "line": 522,
+      "line": 525,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -37048,8 +37084,44 @@
       "file": "crates/simbiguity-render/src/taa.rs",
       "format": "cargo",
       "key": "taa::tests::taa_frame_with_depth_proj_preserves_other_fields",
-      "line": 705,
+      "line": 708,
       "registeredAt": "2026-12-17T21:25:53.773386394+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Zero render dimensions and degenerate zero-w clip matrices remain finite without dividing by zero or panicking.",
+      "file": "crates/simbiguity-render/src/taa/velocity.rs",
+      "format": "cargo",
+      "key": "taa::velocity::tests::degenerate_render_size_and_zero_clip_w_stay_finite",
+      "line": 204,
+      "registeredAt": "2026-12-18T12:10:12.399000878+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A moving node under jittered `view_proj` and camera motion produces the exact unjittered screen-UV displacement across jitter phases and render scales, and differs from uncancelled jittered projection.",
+      "file": "crates/simbiguity-render/src/taa/velocity.rs",
+      "format": "cargo",
+      "key": "taa::velocity::tests::moving_node_matches_unjittered_uv_displacement_under_jitter",
+      "line": 101,
+      "registeredAt": "2026-12-18T12:10:12.399000878+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Stationary nodes with `prev_transform == transform` emit exact zero screen velocity across every Halton jitter phase at both native and upscaled render sizes, proving sub-pixel jitter is cancelled cleanly.",
+      "file": "crates/simbiguity-render/src/taa/velocity.rs",
+      "format": "cargo",
+      "key": "taa::velocity::tests::stationary_node_emits_zero_velocity_across_halton_jitter_phases",
+      "line": 69,
+      "registeredAt": "2026-12-18T12:10:12.399000878+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`velocity_scale` linearly scales the output vector when positive and falls back to `1.0` when zero or negative, matching the GPU shader guard.",
+      "file": "crates/simbiguity-render/src/taa/velocity.rs",
+      "format": "cargo",
+      "key": "taa::velocity::tests::velocity_scale_scales_motion_and_non_positive_defaults_to_one",
+      "line": 143,
+      "registeredAt": "2026-12-18T12:10:12.399000878+00:00",
       "runner": "cargo"
     },
     {
@@ -38695,6 +38767,15 @@
       "key": "test › calls restart and swirl",
       "line": 129,
       "registeredAt": "2026-12-07T02:15:48.924540771+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies GLSL and WGSL per-node velocity shaders cancel TAA Halton jitter from u_cameraDof.xy, with WebGPU flipping Y to match top-down UVs.",
+      "file": "site/js/shader-limits.test.js",
+      "format": "junit-xml",
+      "key": "test › cancels Halton sub-pixel jitter in GLSL and WGSL velocity shaders",
+      "line": 91,
+      "registeredAt": "2026-12-18T12:10:12.399000878+00:00",
       "runner": "node"
     },
     {

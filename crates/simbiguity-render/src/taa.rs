@@ -34,8 +34,9 @@
 //!    contrast-adaptive sharpening ([`rcas_sharpen`]) outside the history
 //!    feedback loop.
 //!
-//! [`resolve_frame`] and [`rcas_sharpen`] are the CPU references of
-//! `site/js/shaders/taa.frag`, `site/js/shaders/wgsl/taa.wgsl`,
+//! [`resolve_frame`], [`node_screen_velocity`], and [`rcas_sharpen`] are the
+//! CPU references of `site/js/shaders/taa.frag`, `site/js/shaders/wgsl/taa.wgsl`,
+//! `site/js/shaders/velocity.frag`, `site/js/shaders/wgsl/velocity.wgsl`,
 //! `site/js/shaders/composite.frag`, and `site/js/shaders/wgsl/composite.wgsl`;
 //! [`TaaHistory`] is the per-view state that picks each frame's jitter,
 //! blend and ping-pong targets.
@@ -43,6 +44,7 @@
 mod governor;
 mod resolve;
 mod sampling;
+mod velocity;
 
 pub use governor::{RenderScaleConfig, RenderScaleGovernor};
 pub use resolve::{resolve_frame, TaaResolveInputs, TaaResolveOutput, TaaResolveParams};
@@ -50,6 +52,7 @@ pub use sampling::{
     clip_aabb_ycocg, dilate_closest_depth, disocclusion_factor, karis_luma_blend, linearize_depth,
     rcas_sharpen, rgb_to_ycocg, sample_bilinear_rgb, sample_catmull_rom, ycocg_to_rgb,
 };
+pub use velocity::node_screen_velocity;
 
 use simbiguity_math::Mat4;
 

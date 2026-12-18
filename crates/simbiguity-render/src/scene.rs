@@ -220,6 +220,20 @@ pub struct Texture {
     pub srgb: bool,
 }
 
+impl Texture {
+    /// Returns `true` when `width` and `height` are both non-zero and
+    /// `pixels.len()` equals `width × height × 4` without arithmetic overflow.
+    pub fn has_valid_rgba8_pixels(&self) -> bool {
+        if self.width == 0 || self.height == 0 {
+            return false;
+        }
+        (self.width as usize)
+            .checked_mul(self.height as usize)
+            .and_then(|n| n.checked_mul(4))
+            == Some(self.pixels.len())
+    }
+}
+
 fn srgb_u8_to_linear(v: u8) -> f64 {
     let s = f64::from(v) / 255.0;
     if s <= 0.040_45 {
@@ -744,6 +758,39 @@ impl Material {
     #[inline(never)]
     pub const fn with_maps(mut self, maps: Maps) -> Material {
         self.maps = maps;
+        self
+    }
+
+    /// Optional base-colour (albedo) texture id (`self.maps.albedo`).
+    pub const fn albedo_map(&self) -> Option<TextureId> {
+        self.maps.albedo
+    }
+
+    /// Optional roughness/metalness texture id (`self.maps.metal_rough`).
+    pub const fn roughness_map(&self) -> Option<TextureId> {
+        self.maps.metal_rough
+    }
+
+    /// Optional tangent-space normal-map texture id (`self.maps.normal`).
+    pub const fn normal_map(&self) -> Option<TextureId> {
+        self.maps.normal
+    }
+
+    /// The same material with its albedo texture slot set to `map`.
+    pub const fn with_albedo_map(mut self, map: TextureId) -> Material {
+        self.maps.albedo = Some(map);
+        self
+    }
+
+    /// The same material with its roughness/metalness texture slot set to `map`.
+    pub const fn with_roughness_map(mut self, map: TextureId) -> Material {
+        self.maps.metal_rough = Some(map);
+        self
+    }
+
+    /// The same material with its tangent-space normal-map slot set to `map`.
+    pub const fn with_normal_map(mut self, map: TextureId) -> Material {
+        self.maps.normal = Some(map);
         self
     }
 
@@ -2046,6 +2093,14 @@ pub struct Scene {
     /// Progressive texture upgrade descriptors (scanned CC0 sets and 1024px
     /// off-main-thread procedural bakes) registered by [`crate::MaterialCache`].
     pub texture_bindings: Vec<crate::catalog_material::TextureBinding>,
+    /// When `true`, [`crate::encode_frame`] emits [`crate::Command::UploadTexture`]
+    /// once per newly added entry in [`Self::textures`] (tracked in
+    /// [`crate::FrameBuf::textures_sent`]) so backends upload RGBA8 textures
+    /// straight from the command stream. Defaults to `false` so demos that
+    /// upload textures out-of-band or stream compressed `.sbtex` tiers keep
+    /// their existing behaviour.
+    #[cfg(feature = "texture-uploads")]
+    pub upload_textures_in_frame: bool,
     /// Scene-wide surface weather layer forcing (wetness, puddles, up-facing
     /// snow, dust/grime, and rain on glass/lens) driven by simulation outputs.
     #[cfg(feature = "surface-weather")]
@@ -2091,6 +2146,8 @@ impl Default for Scene {
             mesh_lightmap_uvs: Vec::new(),
             baked_light: None,
             texture_bindings: Vec::new(),
+            #[cfg(feature = "texture-uploads")]
+            upload_textures_in_frame: false,
             #[cfg(feature = "surface-weather")]
             surface_weather: SurfaceWeather::NONE,
         }
@@ -2187,6 +2244,33 @@ impl Scene {
     pub fn add_texture(&mut self, texture: Texture) -> TextureId {
         self.textures.push(texture);
         TextureId(self.textures.len() as u32 - 1)
+    }
+
+    /// Encodes a [`crate::Command::UploadTexture`] for registered texture `id`
+    /// into `out`. Returns `false` if `id` is out of range or its pixel buffer
+    /// does not match `width × height × 4` with non-zero dimensions.
+    pub fn encode_texture_upload(&self, id: TextureId, out: &mut CommandBuffer) -> bool {
+        let Some(tex) = self.textures.get(id.0 as usize) else {
+            return false;
+        };
+        if !tex.has_valid_rgba8_pixels() {
+            return false;
+        }
+        out.push_upload_texture(id.0, tex.width, tex.height, tex.srgb, &tex.pixels);
+        true
+    }
+
+    /// Encodes [`crate::Command::UploadTexture`] for every valid registered
+    /// texture in [`Self::textures`] in id order, returning how many were
+    /// written.
+    pub fn encode_texture_uploads(&self, out: &mut CommandBuffer) -> usize {
+        let mut count = 0;
+        for i in 0..self.textures.len() {
+            if self.encode_texture_upload(TextureId(i as u32), out) {
+                count += 1;
+            }
+        }
+        count
     }
 
     /// Registers an IES photometric lamp profile and returns its [`IesId`].
@@ -2870,5 +2954,143 @@ mod tests {
             color: [1.0; 3],
         };
         assert!((point.shadow_size(0.03) - 0.03).abs() < 1e-12);
+    }
+
+    /// `Material` texture-slot accessors (`albedo_map`, `roughness_map`,
+    /// `normal_map`) and builders (`with_albedo_map`, `with_roughness_map`,
+    /// `with_normal_map`) stay in lockstep with `Material::maps`.
+    #[test]
+    fn material_texture_slot_accessors_and_builders_sync_with_maps() {
+        let base = Material::pbr([0.8, 0.7, 0.6], 0.5, 0.1);
+        assert_eq!(base.albedo_map(), None);
+        assert_eq!(base.roughness_map(), None);
+        assert_eq!(base.normal_map(), None);
+
+        let textured = base
+            .with_albedo_map(TextureId(3))
+            .with_roughness_map(TextureId(4))
+            .with_normal_map(TextureId(5));
+        assert_eq!(textured.albedo_map(), Some(TextureId(3)));
+        assert_eq!(textured.roughness_map(), Some(TextureId(4)));
+        assert_eq!(textured.normal_map(), Some(TextureId(5)));
+        assert_eq!(textured.maps.albedo, Some(TextureId(3)));
+        assert_eq!(textured.maps.metal_rough, Some(TextureId(4)));
+        assert_eq!(textured.maps.normal, Some(TextureId(5)));
+
+        let via_maps = Material::pbr([1.0; 3], 0.8, 0.0).with_maps(Maps {
+            albedo: Some(TextureId(10)),
+            metal_rough: Some(TextureId(11)),
+            normal: Some(TextureId(12)),
+            ..Maps::NONE
+        });
+        assert_eq!(via_maps.albedo_map(), Some(TextureId(10)));
+        assert_eq!(via_maps.roughness_map(), Some(TextureId(11)));
+        assert_eq!(via_maps.normal_map(), Some(TextureId(12)));
+    }
+
+    /// `Texture::has_valid_rgba8_pixels` accepts matching non-zero dimensions
+    /// and rejects zero dimensions, wrong byte counts, and overflowing sizes.
+    #[test]
+    fn texture_has_valid_rgba8_pixels_checks_dimensions_and_byte_length() {
+        assert!(Texture {
+            width: 2,
+            height: 3,
+            pixels: alloc::vec![0u8; 24],
+            srgb: true,
+        }
+        .has_valid_rgba8_pixels());
+        assert!(!Texture {
+            width: 0,
+            height: 2,
+            pixels: alloc::vec![],
+            srgb: true,
+        }
+        .has_valid_rgba8_pixels());
+        assert!(!Texture {
+            width: 2,
+            height: 0,
+            pixels: alloc::vec![],
+            srgb: false,
+        }
+        .has_valid_rgba8_pixels());
+        assert!(!Texture {
+            width: 2,
+            height: 2,
+            pixels: alloc::vec![0u8; 12],
+            srgb: false,
+        }
+        .has_valid_rgba8_pixels());
+        assert!(!Texture {
+            width: u32::MAX,
+            height: u32::MAX,
+            pixels: alloc::vec![],
+            srgb: false,
+        }
+        .has_valid_rgba8_pixels());
+    }
+
+    /// `Scene::encode_texture_upload` and `Scene::encode_texture_uploads` emit
+    /// `Command::UploadTexture` only for valid in-range RGBA8 textures and
+    /// skip malformed or missing entries cleanly.
+    #[test]
+    fn scene_encode_texture_upload_and_uploads_emit_valid_entries_only() {
+        let mut s = Scene::new();
+        let t0 = s.add_texture(Texture {
+            width: 2,
+            height: 1,
+            pixels: alloc::vec![1, 2, 3, 255, 4, 5, 6, 255],
+            srgb: true,
+        });
+        // Malformed entry (wrong byte length) must be skipped without writing.
+        let t_bad = s.add_texture(Texture {
+            width: 2,
+            height: 2,
+            pixels: alloc::vec![9, 9, 9],
+            srgb: false,
+        });
+        let t2 = s.add_texture(Texture {
+            width: 1,
+            height: 1,
+            pixels: alloc::vec![128, 128, 255, 255],
+            srgb: false,
+        });
+
+        let mut single = CommandBuffer::new();
+        assert!(!s.encode_texture_upload(TextureId(99), &mut single));
+        assert!(!s.encode_texture_upload(t_bad, &mut single));
+        assert!(CommandBuffer::decode(single.words()).unwrap().is_empty());
+        assert!(s.encode_texture_upload(t0, &mut single));
+        assert_eq!(
+            CommandBuffer::decode(single.words()).unwrap(),
+            alloc::vec![Command::UploadTexture {
+                id: t0.0,
+                width: 2,
+                height: 1,
+                srgb: true,
+                pixels: alloc::vec![1, 2, 3, 255, 4, 5, 6, 255],
+            }]
+        );
+
+        let mut all = CommandBuffer::new();
+        assert_eq!(s.encode_texture_uploads(&mut all), 2);
+        assert_eq!(
+            CommandBuffer::decode(all.words()).unwrap(),
+            alloc::vec![
+                Command::UploadTexture {
+                    id: t0.0,
+                    width: 2,
+                    height: 1,
+                    srgb: true,
+                    pixels: alloc::vec![1, 2, 3, 255, 4, 5, 6, 255],
+                },
+                Command::UploadTexture {
+                    id: t2.0,
+                    width: 1,
+                    height: 1,
+                    srgb: false,
+                    pixels: alloc::vec![128, 128, 255, 255],
+                },
+            ]
+        );
     }
 }

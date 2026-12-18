@@ -453,7 +453,32 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 texels: p[2..].iter().map(|w| f32::from_bits(*w)).collect(),
             }
         }
+        41 => decode_upload_texture(p, at)?,
         _ => return Err(DecodeError::UnknownOp { op, at }),
+    })
+}
+
+fn decode_upload_texture(p: &[u32], at: usize) -> Result<Command, DecodeError> {
+    let length = DecodeError::BadLength { op: 41, at };
+    let texels = p.len().checked_sub(4).ok_or(length)?;
+    let (id, width, height, srgb_word) = (p[0], p[1], p[2], p[3]);
+    if srgb_word > 1 {
+        return Err(DecodeError::BadValue { at });
+    }
+    if width == 0 || height == 0 || (width as usize).checked_mul(height as usize) != Some(texels) {
+        return Err(length);
+    }
+    let byte_len = texels.checked_mul(4).ok_or(length)?;
+    let mut pixels = Vec::with_capacity(byte_len);
+    for &word in &p[4..] {
+        pixels.extend_from_slice(&word.to_le_bytes());
+    }
+    Ok(Command::UploadTexture {
+        id,
+        width,
+        height,
+        srgb: srgb_word != 0,
+        pixels,
     })
 }
 
@@ -1564,6 +1589,95 @@ mod tests {
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, header(36, 3), 0, 0, 1024]),
             Err(DecodeError::BadLength { op: 36, at: 2 })
+        );
+    }
+
+    /// `Command::UploadTexture` (opcode 41) round-trips rectangular sRGB and
+    /// linear RGBA8 payloads via `decode_upload_texture` and leaves the stream
+    /// aligned for subsequent commands.
+    #[test]
+    fn upload_texture_round_trips_srgb_and_linear_pixels() {
+        let pixels_2x3: Vec<u8> = (0..24u8).map(|i| i.wrapping_mul(11)).collect();
+        let cmds = vec![
+            Command::UploadTexture {
+                id: 5,
+                width: 2,
+                height: 3,
+                srgb: true,
+                pixels: pixels_2x3,
+            },
+            Command::UploadTexture {
+                id: 6,
+                width: 1,
+                height: 1,
+                srgb: false,
+                pixels: vec![128, 129, 255, 255],
+            },
+            Command::BindTextures([5, 6, crate::NO_TEXTURE]),
+        ];
+        let mut buf = CommandBuffer::new();
+        for c in &cmds {
+            buf.push(c);
+        }
+        assert_eq!(CommandBuffer::decode(buf.words()), Ok(cmds));
+    }
+
+    /// `decode_upload_texture` rejects truncated headers, zero dimensions,
+    /// mismatched texel counts, overflowing dimensions, and `srgb > 1`.
+    #[test]
+    fn upload_texture_rejects_bad_lengths_zero_dims_overflow_and_bad_srgb() {
+        let header = |n: u32| 41 | (n << 8);
+        // Header shorter than 4 words.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(0)]),
+            Err(DecodeError::BadLength { op: 41, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(3), 0, 1, 1]),
+            Err(DecodeError::BadLength { op: 41, at: 2 })
+        );
+        // Zero width or zero height.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(4), 0, 0, 1, 1]),
+            Err(DecodeError::BadLength { op: 41, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(4), 0, 1, 0, 0]),
+            Err(DecodeError::BadLength { op: 41, at: 2 })
+        );
+        // Texel count too short or too long.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(5), 0, 2, 1, 1, 0xff00_00ff]),
+            Err(DecodeError::BadLength { op: 41, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[
+                MAGIC,
+                VERSION,
+                header(7),
+                0,
+                2,
+                1,
+                0,
+                0x0102_0304,
+                0x0506_0708,
+                0x090a_0b0c,
+            ]),
+            Err(DecodeError::BadLength { op: 41, at: 2 })
+        );
+        // Overflowing width * height.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(4), 0, u32::MAX, u32::MAX, 0]),
+            Err(DecodeError::BadLength { op: 41, at: 2 })
+        );
+        // Invalid srgb flag (> 1).
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(5), 0, 1, 1, 2, 0xff00_00ff]),
+            Err(DecodeError::BadValue { at: 2 })
+        );
+        assert_eq!(
+            decode_upload_texture(&[0, 1, 1, u32::MAX, 0], 10),
+            Err(DecodeError::BadValue { at: 10 })
         );
     }
 }

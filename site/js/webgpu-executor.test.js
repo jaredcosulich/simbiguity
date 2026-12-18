@@ -52,6 +52,11 @@ import {
   flushFrameEncoder,
   resetWgpuFrameState,
 } from "./wgpu-dispatch.js";
+import {
+  dispatchAtlasUpload,
+  dispatchResourceCommand,
+  requireUploadedTexture,
+} from "./wgpu-dispatch-resources.js";
 import { WebGPUExecutor, loadWgslSources } from "./webgpu-executor.js";
 
 function installMockGpuGlobals() {
@@ -459,6 +464,95 @@ describe("WebGPUExecutor command replay", () => {
       const off = SLOT_LAYOUT[ws].floatOffset;
       assert.deepEqual(Array.from(exec.uniformBank[0].subarray(off, off + 4)), [0, 0, 0, 0]);
     }
+    exec.destroy();
+  });
+
+  // Verifies WebGPUExecutor dispatches opcode 41 UploadTexture, replaces existing slots cleanly, and flushes mid-frame work before uploading.
+  it("uploads and binds RGBA8 textures via opcode 41 and flushes mid-frame work first", async () => {
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    exec.uploadMesh(0, new Float32Array(18), new Uint32Array([0, 1, 2]));
+    env.log.length = 0;
+
+    // Upload sRGB texture 4 and linear texture 5 before binding and drawing.
+    const words1 = encodeCommands([
+      [41, [4, 2, 1, 1, 0x44332211, 0xddccbbaa]],
+      [41, [5, 1, 1, 0, 0xff808000]],
+      [1, [{ f: 0.1 }, { f: 0.2 }, { f: 0.3 }, { f: 1 }]],
+      [2, [320, 200]],
+      [3, [4]],
+      [14, [4, 5, NO_TEXTURE]],
+      [7, [0]],
+      [8, [3, 0]],
+    ]);
+    exec.execute(words1);
+    const tex4First = exec.textures.get(4);
+    const tex5 = exec.textures.get(5);
+    assert.ok(tex4First && tex5);
+    assert.equal(tex4First.width, 2);
+    assert.equal(tex4First.height, 1);
+    assert.equal(tex4First.srgb, true);
+    assert.equal(tex4First.texture.desc.format, "rgba8unorm-srgb");
+    assert.equal(tex5.srgb, false);
+    assert.equal(tex5.texture.desc.format, "rgba8unorm");
+
+    // Mid-frame opcode 41 after a clear flushes the active encoder before replacing slot 4.
+    env.log.length = 0;
+    const words2 = encodeCommands([
+      [1, [{ f: 0 }, { f: 0 }, { f: 0 }, { f: 1 }]],
+      [41, [4, 1, 1, 1, 0xffffffff]],
+      [14, [4, NO_TEXTURE, NO_TEXTURE]],
+    ]);
+    exec.execute(words2);
+    const submitIdx = env.log.findIndex((e) => e.op === "submit");
+    const destroyIdx = env.log.findIndex((e) => e.op === "destroyTexture" && e.format === "rgba8unorm-srgb");
+    assert.ok(submitIdx >= 0 && destroyIdx > submitIdx, "mid-frame upload must flush before destroying old texture");
+    assert.notEqual(exec.textures.get(4), tex4First);
+    exec.destroy();
+  });
+
+  // Verifies extracted wgpu-dispatch-resources helpers requireUploadedTexture, dispatchResourceCommand, and dispatchAtlasUpload directly.
+  it("exercises requireUploadedTexture dispatchResourceCommand and dispatchAtlasUpload directly", async () => {
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    const frame = { hasOps: false, velocityRendered: false };
+    let closed = 0;
+    let flushed = 0;
+    const closePass = () => { closed += 1; };
+    const flushBefore = () => { flushed += 1; };
+
+    assert.throws(() => requireUploadedTexture(exec, 99), CommandBufferError);
+    assert.equal(dispatchResourceCommand(exec, frame, { op: "draw" }, closePass), false);
+    assert.equal(dispatchAtlasUpload(exec, frame, { op: "draw" }, flushBefore), false);
+
+    assert.equal(
+      dispatchAtlasUpload(
+        exec,
+        frame,
+        { op: "uploadTexture", id: 12, width: 1, height: 1, pixels: new Uint8Array([9, 8, 7, 255]), srgb: false },
+        flushBefore,
+      ),
+      true,
+    );
+    assert.equal(flushed, 1);
+    const view12 = requireUploadedTexture(exec, 12);
+    assert.equal(view12, exec.textures.get(12).view);
+
+    assert.equal(dispatchResourceCommand(exec, frame, { op: "heightMap", id: 12 }, closePass), true);
+    assert.equal(exec.state.heightView, view12);
+    assert.equal(dispatchResourceCommand(exec, frame, { op: "bindTarget", id: null }, closePass), true);
+    assert.equal(closed, 1);
+    assert.equal(exec.state.boundTarget, null);
     exec.destroy();
   });
 });

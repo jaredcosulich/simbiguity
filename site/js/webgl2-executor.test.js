@@ -1347,4 +1347,62 @@ describe("WebGL2Executor face culling", () => {
       global.fetch = originalFetch;
     }
   });
+
+  // UploadTexture opcode 41 selects TEXTURE0 before uploading sRGB and linear RGBA8 textures and deletes replaced handles.
+  it("uploads and replaces RGBA8 textures via opcode 41 while guarding TEXTURE0", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const activeUnits = [];
+      const tex2dCalls = [];
+      const deleted = [];
+      let nextTexId = 1;
+      const noop = () => {};
+      const gl = new Proxy({
+        VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS",
+        TEXTURE0: 0x84c0, TEXTURE_2D: 0x0de1,
+        SRGB8_ALPHA8: 0x8c43, RGBA8: 0x8058, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+        UNPACK_ALIGNMENT: 0x0cf5,
+        TEXTURE_MIN_FILTER: 0x2801, TEXTURE_MAG_FILTER: 0x2800,
+        LINEAR_MIPMAP_LINEAR: 0x2703, LINEAR: 0x2601,
+        TEXTURE_WRAP_S: 0x2802, TEXTURE_WRAP_T: 0x2803, REPEAT: 0x2901,
+        activeTexture: (unit) => { activeUnits.push(unit); },
+        texImage2D: (...args) => { tex2dCalls.push({ unit: activeUnits.at(-1), args }); },
+        deleteTexture: (tex) => { deleted.push(tex); },
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}),
+        createTexture: () => ({ texId: nextTexId++ }),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      tex2dCalls.length = 0;
+      activeUnits.length = 0;
+
+      // Leave active texture on a high unit to prove opcode 41 resets to TEXTURE0 before createTexture.
+      gl.activeTexture(gl.TEXTURE0 + PROBE_UNIT);
+      exec.execute(words(
+        [head(41, 6), 5, 2, 1, 1, 0x44332211, 0xddccbbaa],
+        [head(41, 5), 6, 1, 1, 0, 0xff808000],
+        [head(14, 3), 5, 6, NO_TEXTURE],
+      ));
+      const tex5First = exec.textures.get(5);
+      assert.ok(tex5First);
+      assert.ok(exec.textures.get(6));
+      assert.equal(tex2dCalls.length, 2);
+      assert.equal(tex2dCalls[0].unit, gl.TEXTURE0);
+      assert.equal(tex2dCalls[0].args[2], gl.SRGB8_ALPHA8);
+      assert.equal(tex2dCalls[0].args[3], 2);
+      assert.equal(tex2dCalls[0].args[4], 1);
+      assert.deepEqual(Array.from(tex2dCalls[0].args[8]), [0x11, 0x22, 0x33, 0x44, 0xaa, 0xbb, 0xcc, 0xdd]);
+      assert.equal(tex2dCalls[1].unit, gl.TEXTURE0);
+      assert.equal(tex2dCalls[1].args[2], gl.RGBA8);
+      assert.deepEqual(Array.from(tex2dCalls[1].args[8]), [0x00, 0x80, 0x80, 0xff]);
+
+      // Replacing texture slot 5 deletes the previous WebGL texture handle.
+      exec.execute(words([head(41, 5), 5, 1, 1, 1, 0xffffffff]));
+      assert.ok(deleted.includes(tex5First));
+      assert.notEqual(exec.textures.get(5), tex5First);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
 });

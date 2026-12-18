@@ -632,12 +632,14 @@ commands.rs: Command :: ViewportRect
 commands.rs: Command :: UploadBakedAtlas
 commands.rs: Command :: UploadCloudDetail
 commands.rs: Command :: UploadReflectionProbes
+commands.rs: Command :: UploadTexture
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
 commands.rs: impl CommandBuffer :: pub fn words(&self) -> &[u32]
 commands.rs: impl CommandBuffer :: pub fn push(&mut self, c: &Command)
 commands.rs: impl CommandBuffer :: pub fn push_upload_reflection_probes(&mut self, width: u32, height: u32, texels: &[f32])
+commands.rs: impl CommandBuffer :: pub fn push_upload_texture(&mut self, id: u32, width: u32, height: u32, srgb: bool, pixels: &[u8])
 commands.rs: impl CommandBuffer :: pub fn push_upload_baked_atlas(&mut self, width: u32, height: u32, layers: u32, texels: &[f32])
 commands.rs: impl CommandBuffer :: pub fn push_upload_probes(&mut self, width: u32, height: u32, texels: &[f32])
 commands.rs: impl CommandBuffer :: pub fn push_draw_instanced(&mut self, count: u32, offsets: &[[f32; 3]])
@@ -752,6 +754,7 @@ frame.rs: struct FrameBuf :: pub light_lut_sent: Option<(u64, usize)>
 frame.rs: struct FrameBuf :: pub ltc_tables: Option<crate::ltc::LtcTables>
 frame.rs: struct FrameBuf :: pub prev_view_proj: Option<Mat4>
 frame.rs: struct FrameBuf :: pub grading_sent: Option<GradingPreset>
+frame.rs: struct FrameBuf :: pub textures_sent: usize
 frame.rs: impl FrameBuf :: pub fn new() -> Self
 frame.rs: impl FrameBuf :: pub fn clear(&mut self)
 frame.rs: impl FrameBuf :: pub fn capacity(&self) -> usize
@@ -1573,6 +1576,7 @@ scene.rs: struct Texture :: pub width: u32
 scene.rs: struct Texture :: pub height: u32
 scene.rs: struct Texture :: pub pixels: Vec<u8>
 scene.rs: struct Texture :: pub srgb: bool
+scene.rs: impl Texture :: pub fn has_valid_rgba8_pixels(&self) -> bool
 scene.rs: pub struct Maps
 scene.rs: struct Maps :: pub albedo: Option<TextureId>
 scene.rs: struct Maps :: pub metal_rough: Option<TextureId>
@@ -1622,6 +1626,12 @@ scene.rs: impl Material :: pub fn with_tint(mut self, tint: [f32; 3]) -> Materia
 scene.rs: impl Material :: pub fn with_triplanar(mut self, repeats_per_metre: f32) -> Material
 scene.rs: impl Material :: pub const fn with_uv_offset(mut self, uv_offset: [f32; 2]) -> Material
 scene.rs: impl Material :: pub const fn with_maps(mut self, maps: Maps) -> Material
+scene.rs: impl Material :: pub const fn albedo_map(&self) -> Option<TextureId>
+scene.rs: impl Material :: pub const fn roughness_map(&self) -> Option<TextureId>
+scene.rs: impl Material :: pub const fn normal_map(&self) -> Option<TextureId>
+scene.rs: impl Material :: pub const fn with_albedo_map(mut self, map: TextureId) -> Material
+scene.rs: impl Material :: pub const fn with_roughness_map(mut self, map: TextureId) -> Material
+scene.rs: impl Material :: pub const fn with_normal_map(mut self, map: TextureId) -> Material
 scene.rs: impl Material :: pub const fn with_alpha(mut self, alpha: f32) -> Material
 scene.rs: impl Material :: pub const fn with_emissive(mut self, emissive: f32) -> Material
 scene.rs: impl Material :: pub fn with_transmission(mut self, transmission: f32) -> Material
@@ -1757,6 +1767,7 @@ scene.rs: struct Scene :: pub reflection_probes: Option<ReflectionProbes>
 scene.rs: struct Scene :: pub mesh_lightmap_uvs: Vec<Vec<f32>>
 scene.rs: struct Scene :: pub baked_light: Option<crate::bake::BakedLight>
 scene.rs: struct Scene :: pub texture_bindings: Vec<crate::catalog_material::TextureBinding>
+scene.rs: struct Scene :: pub upload_textures_in_frame: bool
 scene.rs: struct Scene :: pub surface_weather: SurfaceWeather
 scene.rs: pub struct Daylight
 scene.rs: struct Daylight :: pub sun_toward: Vec3
@@ -1769,6 +1780,8 @@ scene.rs: impl Scene :: pub fn add_mesh(&mut self, mesh: Mesh) -> MeshId
 scene.rs: impl Scene :: pub fn add_terrain(&mut self, config: ClipmapConfig, material: Material) -> &mut Terrain
 scene.rs: impl Scene :: pub fn add_instance_set(&mut self, set: InstanceSet) -> usize
 scene.rs: impl Scene :: pub fn add_texture(&mut self, texture: Texture) -> TextureId
+scene.rs: impl Scene :: pub fn encode_texture_upload(&self, id: TextureId, out: &mut CommandBuffer) -> bool
+scene.rs: impl Scene :: pub fn encode_texture_uploads(&self, out: &mut CommandBuffer) -> usize
 scene.rs: impl Scene :: pub fn add_ies_profile(&mut self, profile: IesProfile) -> IesId
 scene.rs: impl Scene :: pub fn enable_energy_lut(&mut self) -> TextureId
 scene.rs: impl Scene :: pub fn mesh_lightmap_uvs(&self, mesh: MeshId) -> &[f32]

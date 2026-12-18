@@ -85,6 +85,7 @@ export async function verifyAllWgslPipelinesInBrowser(repoRoot) {
     "wgpu-resources.js",
     "wgpu-pipelines.js",
     "wgpu-bindgroups.js",
+    "wgpu-dispatch-resources.js",
     "wgpu-dispatch.js",
     "wgpu-readback.js",
     "webgpu-photo-layout.js",

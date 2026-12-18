@@ -26531,6 +26531,16 @@
     "testFile": "site/demos/perception/decoders.test.js"
   },
   {
+    "description": "Decodes an UploadTexture opcode 41 payload into an uploadTexture command object with a zero-copy RGBA8 Uint8Array view and validated srgb flag.",
+    "filePath": "site/js/command-decode.js",
+    "name": "decodeUploadTexture",
+    "tags": [
+      "3d-rendering",
+      "textures"
+    ],
+    "testFile": "site/js/command-decode.test.js"
+  },
+  {
     "description": "Decodes raw output from `rhythms_wilson_cowan_eval`.",
     "filePath": "site/js/engines/rhythms.js",
     "name": "decodeWilsonCowanOutput",
@@ -26710,6 +26720,16 @@
       "swimming"
     ],
     "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
+    "description": "Validates and decodes opcode 41 UploadTexture payloads into Command::UploadTexture, rejecting truncated headers, zero or mismatched dimensions, and invalid sRGB flags.",
+    "filePath": "crates/simbiguity-render/src/decode.rs",
+    "name": "decode_upload_texture",
+    "tags": [
+      "3d-rendering",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-render/src/decode.rs"
   },
   {
     "description": "Tikhonov ridge-regularised least-squares deconvolution solving (H^T H + lambda I) u = H^T y via LU factorisation.",
@@ -27939,8 +27959,8 @@
     "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
   },
   {
-    "description": "Handles mid-frame probe, baked atlas, terrain, grass bend, sky IBL, light LUT, and 3D grading LUT uploads.",
-    "filePath": "site/js/wgpu-dispatch.js",
+    "description": "Handles mid-frame probe, baked atlas, terrain, grass bend, sky IBL, reflection probe, light LUT, 3D grading/cloud-detail LUT, and RGBA8 2D texture uploads.",
+    "filePath": "site/js/wgpu-dispatch-resources.js",
     "name": "dispatchAtlasUpload",
     "tags": [
       "webgpu-renderer"
@@ -28039,7 +28059,7 @@
   },
   {
     "description": "Dispatches render target creation, target/slice binding, shadow binding, and auxiliary texture bind commands.",
-    "filePath": "site/js/wgpu-dispatch.js",
+    "filePath": "site/js/wgpu-dispatch-resources.js",
     "name": "dispatchResourceCommand",
     "tags": [
       "webgpu-renderer"
@@ -33412,6 +33432,10 @@
     "description": "Evaluates core surface weather adjustments (dust/grime, wetness, standing puddles, and snow) without puddle raindrop ripple normal perturbation.",
     "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
     "name": "evaluate_surface_weather_core",
+    "tags": [
+      "3d-rendering",
+      "surface-weather"
+    ],
     "testFile": "crates/simbiguity-render/src/surface_weather/tests.rs"
   },
   {
@@ -80105,7 +80129,7 @@
   },
   {
     "description": "Looks up an uploaded texture view by id or throws CommandBufferError if missing.",
-    "filePath": "site/js/wgpu-dispatch.js",
+    "filePath": "site/js/wgpu-dispatch-resources.js",
     "name": "requireUploadedTexture",
     "tags": [
       "webgpu-renderer"
@@ -98236,6 +98260,16 @@
     "testFile": "site/js/gl-ops.test.js"
   },
   {
+    "description": "Validates that an UploadTexture opcode 41 payload has at least 4 header words, non-zero dimensions, and width * height packed texel words.",
+    "filePath": "site/js/command-decode.js",
+    "name": "uploadTextureLengthOk",
+    "tags": [
+      "3d-rendering",
+      "textures"
+    ],
+    "testFile": "site/js/command-decode.test.js"
+  },
+  {
     "description": "Uploads every mesh and texture from the current Materials WASM view to WebGL2Executor.",
     "filePath": "site/demos/materials/demo.js",
     "name": "uploadViewAssets",
@@ -98365,6 +98399,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/frame/gi.rs"
+  },
+  {
+    "description": "Emits Command::UploadTexture once per newly registered Scene::textures entry when upload_textures_in_frame is enabled, resetting the sent cursor when disabled or shrunk.",
+    "filePath": "crates/simbiguity-render/src/frame/textures.rs",
+    "name": "upload_scene_textures",
+    "tags": [
+      "3d-rendering",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-render/src/frame/textures.rs"
   },
   {
     "description": "Uploads a scene's prefiltered GGX sky IBL atlas on version change and skips redundant uploads across frames.",
@@ -106694,6 +106738,16 @@
       "changelog"
     ],
     "testFile": "repo-rules/src/changelog_tests.rs"
+  },
+  {
+    "description": "Encodes UploadTexture header words and little-endian packed RGBA8 texel words into a CommandBuffer word vector.",
+    "filePath": "crates/simbiguity-render/src/commands.rs",
+    "name": "write_upload_texture_payload",
+    "tags": [
+      "3d-rendering",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-render/src/commands.rs"
   },
   {
     "description": "Writes the real-world validation rows, references, and curve points array into the status report JSON stream.",

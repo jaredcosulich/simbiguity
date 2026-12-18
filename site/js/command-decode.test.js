@@ -379,3 +379,44 @@ describe("decodeCommands cloudDetail", () => {
     assert.throws(() => decodeCommands(words([head(39, 5), 2, 1, 2, 3, 4])), /bad length 5 for opcode 39/);
   });
 });
+
+describe("decodeCommands uploadTexture", () => {
+  // UploadTexture opcode 41 carries id, width, height, srgb flag and width * height packed little-endian RGBA8 words.
+  it("decodes srgb and linear uploadTexture payloads into RGBA8 byte views", () => {
+    const cmds = decodeCommands(words(
+      [head(41, 6), 3, 2, 1, 1, 0x44332211, 0xddccbbaa],
+      [head(41, 5), 7, 1, 1, 0, 0xff808001],
+      [head(14, 3), 3, 7, 0xffffffff],
+    ));
+    assert.equal(cmds.length, 3);
+    assert.equal(cmds[0].op, "uploadTexture");
+    assert.equal(cmds[0].id, 3);
+    assert.equal(cmds[0].width, 2);
+    assert.equal(cmds[0].height, 1);
+    assert.equal(cmds[0].srgb, true);
+    assert.ok(cmds[0].pixels instanceof Uint8Array);
+    assert.deepEqual(Array.from(cmds[0].pixels), [0x11, 0x22, 0x33, 0x44, 0xaa, 0xbb, 0xcc, 0xdd]);
+
+    assert.equal(cmds[1].op, "uploadTexture");
+    assert.equal(cmds[1].id, 7);
+    assert.equal(cmds[1].width, 1);
+    assert.equal(cmds[1].height, 1);
+    assert.equal(cmds[1].srgb, false);
+    assert.deepEqual(Array.from(cmds[1].pixels), [0x01, 0x80, 0x80, 0xff]);
+    assert.deepEqual(cmds[2], { op: "textures", ids: [3, 7, 0xffffffff] });
+  });
+
+  // Opcode 41 rejects truncated headers, zero dimensions, mismatched texel counts and srgb values above 1.
+  it("rejects uploadTexture payloads with bad length zero dimensions or invalid srgb flag", () => {
+    assert.throws(() => decodeCommands(words([head(41, 0)])), /bad length 0 for opcode 41/);
+    assert.throws(() => decodeCommands(words([head(41, 3), 0, 1, 1])), /bad length 3 for opcode 41/);
+    assert.throws(() => decodeCommands(words([head(41, 4), 0, 0, 1, 1])), /bad length 4 for opcode 41/);
+    assert.throws(() => decodeCommands(words([head(41, 4), 0, 1, 0, 0])), /bad length 4 for opcode 41/);
+    assert.throws(() => decodeCommands(words([head(41, 5), 0, 2, 1, 1, 0xff0000ff])), /bad length 5 for opcode 41/);
+    assert.throws(() => decodeCommands(words([head(41, 7), 0, 2, 1, 0, 1, 2, 3])), /bad length 7 for opcode 41/);
+    assert.throws(
+      () => decodeCommands(words([head(41, 5), 0, 1, 1, 2, 0xff0000ff])),
+      (e) => e instanceof CommandBufferError && /bad srgb flag 2 at word 2/.test(e.message),
+    );
+  });
+});

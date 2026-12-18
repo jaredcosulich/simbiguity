@@ -39,6 +39,8 @@ use crate::tonemap::{
 };
 
 pub(crate) mod gi;
+#[cfg(feature = "texture-uploads")]
+mod textures;
 mod weather;
 
 /// Per-frame culling and LOD counts recorded by [`encode_frame`] across all
@@ -142,6 +144,11 @@ pub struct FrameBuf {
     /// The [`GradingPreset`] 32³ 3D LUT last uploaded to the GPU, so the LUT
     /// crosses only when the grading preset changes. Kept across frames.
     pub grading_sent: Option<GradingPreset>,
+    /// Number of [`Scene::textures`] already uploaded via
+    /// [`Command::UploadTexture`] when [`Scene::upload_textures_in_frame`] is
+    /// enabled. Kept across frames so each texture uploads once.
+    #[cfg(feature = "texture-uploads")]
+    pub textures_sent: usize,
     /// Cached local bounding boxes per scene mesh so static meshes are not
     /// rescanned every frame.
     pub(crate) mesh_bounds: Vec<CachedMeshBounds>,
@@ -287,6 +294,8 @@ fn encode_inner(
             out.push_update_mesh(id.0, &m.vertices);
         }
     }
+    #[cfg(feature = "texture-uploads")]
+    textures::upload_scene_textures(scene, &mut buf.textures_sent, out);
     gi::upload_probes(scene, &mut buf.probes_sent, out);
     gi::upload_baked_light(scene, &mut buf.baked_sent, out);
     gi::upload_sky_ibl(scene, &mut buf.sky_ibl_sent, out);
@@ -3759,5 +3768,134 @@ mod tests {
         s.clouds = None;
         encode_frame(&s, &cam, 320, 200, &mut buf, &mut out);
         assert_eq!(buf.cloud_history.frame(), 0);
+    }
+
+    /// By default (`upload_textures_in_frame == false`), `encode_frame` omits
+    /// `Command::UploadTexture` so out-of-band / `.sbtex` streaming demos do
+    /// not double-upload textures.
+    #[cfg(feature = "texture-uploads")]
+    #[test]
+    fn encode_frame_omits_upload_texture_by_default() {
+        let mut s = Scene::new();
+        let albedo = s.add_texture(crate::Texture {
+            width: 1,
+            height: 1,
+            pixels: alloc::vec![220, 180, 140, 255],
+            srgb: true,
+        });
+        let mesh = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let mat = Material::pbr([1.0; 3], 0.5, 0.0).with_albedo_map(albedo);
+        s.add_node(mesh, Mat4::IDENTITY, mat);
+
+        let cam = OrbitCamera::default();
+        let mut buf = FrameBuf::new();
+        let mut out = CommandBuffer::new();
+        encode_frame(&s, &cam, 320, 200, &mut buf, &mut out);
+
+        let cmds = CommandBuffer::decode(out.words()).unwrap();
+        assert!(!cmds
+            .iter()
+            .any(|c| matches!(c, Command::UploadTexture { .. })));
+        assert_eq!(buf.textures_sent, 0);
+        assert!(cmds.contains(&Command::BindTextures([
+            albedo.0,
+            crate::NO_TEXTURE,
+            crate::NO_TEXTURE,
+        ])));
+    }
+
+    /// Enabling `Scene::upload_textures_in_frame` makes `encode_frame` emit
+    /// `Command::UploadTexture` once per newly registered texture before draws,
+    /// skip re-uploads on subsequent frames, and reset when disabled.
+    #[cfg(feature = "texture-uploads")]
+    #[test]
+    fn encode_frame_uploads_scene_textures_once_before_draws() {
+        let mut s = Scene::new();
+        s.upload_textures_in_frame = true;
+        let albedo = s.add_texture(crate::Texture {
+            width: 2,
+            height: 1,
+            pixels: alloc::vec![10, 20, 30, 255, 40, 50, 60, 255],
+            srgb: true,
+        });
+        let rough = s.add_texture(crate::Texture {
+            width: 1,
+            height: 1,
+            pixels: alloc::vec![0, 180, 12, 255],
+            srgb: false,
+        });
+        let normal = s.add_texture(crate::Texture {
+            width: 1,
+            height: 1,
+            pixels: alloc::vec![128, 128, 255, 255],
+            srgb: false,
+        });
+        let mesh = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let mat = Material::pbr([1.0; 3], 1.0, 1.0)
+            .with_albedo_map(albedo)
+            .with_roughness_map(rough)
+            .with_normal_map(normal);
+        s.add_node(mesh, Mat4::IDENTITY, mat);
+
+        let cam = OrbitCamera::default();
+        let mut buf = FrameBuf::new();
+        let mut out = CommandBuffer::new();
+
+        encode_frame(&s, &cam, 320, 200, &mut buf, &mut out);
+        let c0 = CommandBuffer::decode(out.words()).unwrap();
+        let uploads0: alloc::vec::Vec<u32> = c0
+            .iter()
+            .filter_map(|c| match c {
+                Command::UploadTexture { id, .. } => Some(*id),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(uploads0, alloc::vec![albedo.0, rough.0, normal.0]);
+        assert_eq!(buf.textures_sent, 3);
+        let last_upload = c0
+            .iter()
+            .rposition(|c| matches!(c, Command::UploadTexture { .. }))
+            .unwrap();
+        let first_bind = c0
+            .iter()
+            .position(|c| matches!(c, Command::BindTextures(_)))
+            .unwrap();
+        assert!(
+            last_upload < first_bind,
+            "textures must upload before BindTextures"
+        );
+        assert!(c0.contains(&Command::BindTextures([albedo.0, rough.0, normal.0])));
+
+        // Second frame does not re-upload already-sent textures.
+        encode_frame(&s, &cam, 320, 200, &mut buf, &mut out);
+        let c1 = CommandBuffer::decode(out.words()).unwrap();
+        assert!(!c1
+            .iter()
+            .any(|c| matches!(c, Command::UploadTexture { .. })));
+        assert_eq!(buf.textures_sent, 3);
+
+        // Adding another texture uploads only the new slot.
+        let extra = s.add_texture(crate::Texture {
+            width: 1,
+            height: 1,
+            pixels: alloc::vec![9, 8, 7, 255],
+            srgb: true,
+        });
+        encode_frame(&s, &cam, 320, 200, &mut buf, &mut out);
+        let c2 = CommandBuffer::decode(out.words()).unwrap();
+        let uploads2: alloc::vec::Vec<u32> = c2
+            .iter()
+            .filter_map(|c| match c {
+                Command::UploadTexture { id, .. } => Some(*id),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(uploads2, alloc::vec![extra.0]);
+        assert_eq!(buf.textures_sent, 4);
+
+        // Disabling in-frame texture uploads resets `textures_sent`.
+        s.upload_textures_in_frame = false;
+        encode_frame(&s, &cam, 320, 200, &mut buf, &mut out);
+        assert_eq!(buf.textures_sent, 0);
     }
 }

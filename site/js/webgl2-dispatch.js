@@ -192,6 +192,10 @@ export function dispatchCommand(exec, passPrograms, c) {
     case "mesh": bindUploadedMesh(gl, exec.meshes, c.id); break;
     case "updateMesh": updateUploadedMesh(gl, exec.meshes, c.id, c.vertices); break;
     case "textures": bindTexturesSlot(gl, exec.textures, exec.neutral, c.ids); break;
+    case "uploadTexture":
+      gl.activeTexture(gl.TEXTURE0);
+      exec.uploadTexture(c.id, c.width, c.height, c.pixels, c.srgb);
+      break;
     case "draw": gl.drawElements(gl.TRIANGLES, c.count, gl.UNSIGNED_INT, c.first * 4); break;
     case "instanced": drawInstanced(gl, exec.instanceBuffer, c); break;
     case "instancedXform": drawInstancedTransforms(gl, exec.instanceBuffer, c); break;

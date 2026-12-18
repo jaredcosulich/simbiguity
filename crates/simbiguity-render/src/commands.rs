@@ -54,6 +54,7 @@
 //! | 38 | `UploadBakedAtlas` | width height layers (`u32`), then `width · height · layers · 4` `f32` |
 //! | 39 | `UploadCloudDetail` | size (`u32`), then `size³` packed RGBA8 `u32`s (3D Worley erosion + curl noise) |
 //! | 40 | `UploadReflectionProbes` | width height (`u32`), then `width · height · 4` `f32` |
+//! | 41 | `UploadTexture`  | id, width, height, srgb (`0`/`1`), then `width · height` packed RGBA8 `u32`s |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -969,6 +970,23 @@ pub enum Command {
         /// `width · height · 4` linear RGBA floats.
         texels: Vec<f32>,
     },
+    /// Uploads (or replaces) RGBA8 2D texture `id` (`width × height` texels,
+    /// rows from `v = 0`); backends generate mipmaps on the GPU. `srgb` marks
+    /// colour data (`SRGB8_ALPHA8`, decoded to linear on sampling); `false`
+    /// keeps linear data (`RGBA8`, e.g. roughness/metalness, normal or height
+    /// maps).
+    UploadTexture {
+        /// Texture slot id ([`crate::TextureId`]).
+        id: u32,
+        /// Texels across (must be non-zero).
+        width: u32,
+        /// Texels down (must be non-zero).
+        height: u32,
+        /// `true` for sRGB colour (albedo), `false` for linear data.
+        srgb: bool,
+        /// `width · height · 4` RGBA8 bytes, rows from `v = 0`.
+        pixels: Vec<u8>,
+    },
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -1116,15 +1134,6 @@ impl CommandBuffer {
                 w.push(*id);
                 23
             }
-            Command::UploadProbes {
-                width,
-                height,
-                texels,
-            } => {
-                w.extend([*width, *height]);
-                w.extend(texels.iter().map(|f| f.to_bits()));
-                24
-            }
             Command::SetCull(cull) => {
                 w.push(*cull as u32);
                 25
@@ -1171,7 +1180,12 @@ impl CommandBuffer {
                     32
                 }
             }
-            Command::UploadSkyIbl {
+            Command::UploadProbes {
+                width,
+                height,
+                texels,
+            }
+            | Command::UploadSkyIbl {
                 width,
                 height,
                 texels,
@@ -1180,13 +1194,19 @@ impl CommandBuffer {
                 width,
                 height,
                 texels,
+            }
+            | Command::UploadReflectionProbes {
+                width,
+                height,
+                texels,
             } => {
                 w.extend([*width, *height]);
                 w.extend(texels.iter().map(|f| f.to_bits()));
-                if matches!(c, Command::UploadSkyIbl { .. }) {
-                    33
-                } else {
-                    34
+                match c {
+                    Command::UploadProbes { .. } => 24,
+                    Command::UploadSkyIbl { .. } => 33,
+                    Command::UploadLightLut { .. } => 34,
+                    _ => 40,
                 }
             }
             Command::UploadGradingLut { size, texels }
@@ -1218,14 +1238,15 @@ impl CommandBuffer {
                 w.extend(texels.iter().map(|f| f.to_bits()));
                 38
             }
-            Command::UploadReflectionProbes {
+            Command::UploadTexture {
+                id,
                 width,
                 height,
-                texels,
+                srgb,
+                pixels,
             } => {
-                w.extend([*width, *height]);
-                w.extend(texels.iter().map(|f| f.to_bits()));
-                40
+                write_upload_texture_payload(w, *id, *width, *height, *srgb, pixels);
+                41
             }
         };
         let payload = (w.len() - header - 1) as u32;
@@ -1304,6 +1325,25 @@ impl CommandBuffer {
         w.extend(texels.iter().map(|f| f.to_bits()));
         let payload = (w.len() - header - 1) as u32;
         w[header] = 40 | (payload << 8);
+    }
+
+    /// Appends a [`Command::UploadTexture`] command directly from an RGBA8 byte
+    /// slice without cloning into a `Vec`.
+    #[inline(never)]
+    pub fn push_upload_texture(
+        &mut self,
+        id: u32,
+        width: u32,
+        height: u32,
+        srgb: bool,
+        pixels: &[u8],
+    ) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.push(0);
+        write_upload_texture_payload(w, id, width, height, srgb, pixels);
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 41 | (payload << 8);
     }
 
     /// Appends an `UploadBakedAtlas` command directly from a texel slice.
@@ -1499,6 +1539,20 @@ impl CommandBuffer {
     /// The capacity of the underlying buffer.
     pub fn capacity(&self) -> usize {
         self.words.capacity()
+    }
+}
+
+fn write_upload_texture_payload(
+    w: &mut Vec<u32>,
+    id: u32,
+    width: u32,
+    height: u32,
+    srgb: bool,
+    pixels: &[u8],
+) {
+    w.extend([id, width, height, u32::from(srgb)]);
+    for rgba in pixels.chunks_exact(4) {
+        w.push(u32::from_le_bytes([rgba[0], rgba[1], rgba[2], rgba[3]]));
     }
 }
 
@@ -1883,5 +1937,75 @@ mod tests {
                 ..
             })
         ));
+    }
+
+    /// `push_upload_texture` matches `Command::UploadTexture` (opcode 41) word
+    /// for word using little-endian RGBA8 word packing via
+    /// `write_upload_texture_payload`, for both sRGB and linear textures.
+    #[test]
+    fn push_upload_texture_matches_enum_and_packs_le_words() {
+        let pixels = [0x11u8, 0x22, 0x33, 0x44, 0xaa, 0xbb, 0xcc, 0xdd];
+        for (id, srgb, srgb_word) in [(0u32, true, 1u32), (7u32, false, 0u32)] {
+            let mut streamed = CommandBuffer::new();
+            streamed.push_upload_texture(id, 2, 1, srgb, &pixels);
+            let mut built = CommandBuffer::new();
+            built.push(&Command::UploadTexture {
+                id,
+                width: 2,
+                height: 1,
+                srgb,
+                pixels: pixels.to_vec(),
+            });
+            assert_eq!(streamed.words(), built.words());
+            assert_eq!(
+                &streamed.words()[2..],
+                &[41 | (6 << 8), id, 2, 1, srgb_word, 0x4433_2211, 0xddcc_bbaa,]
+            );
+        }
+
+        let mut raw = Vec::new();
+        write_upload_texture_payload(&mut raw, 3, 1, 1, true, &[1, 2, 3, 4]);
+        assert_eq!(raw, alloc::vec![3, 1, 1, 1, 0x0403_0201]);
+    }
+
+    /// `UploadTexture` (opcode 41) and `BindTextures` (opcode 14) round-trip
+    /// together in a single command stream for albedo, roughness, and normal
+    /// slots.
+    #[test]
+    fn upload_texture_and_bind_textures_round_trip() {
+        let mut buf = CommandBuffer::new();
+        buf.push_upload_texture(0, 1, 1, true, &[200, 150, 100, 255]);
+        buf.push_upload_texture(1, 1, 1, false, &[0, 192, 0, 255]);
+        buf.push_upload_texture(2, 1, 1, false, &[128, 128, 255, 255]);
+        buf.push(&Command::BindTextures([0, 1, 2]));
+
+        let decoded = CommandBuffer::decode(buf.words()).expect("decode texture command stream");
+        assert_eq!(
+            decoded,
+            alloc::vec![
+                Command::UploadTexture {
+                    id: 0,
+                    width: 1,
+                    height: 1,
+                    srgb: true,
+                    pixels: alloc::vec![200, 150, 100, 255],
+                },
+                Command::UploadTexture {
+                    id: 1,
+                    width: 1,
+                    height: 1,
+                    srgb: false,
+                    pixels: alloc::vec![0, 192, 0, 255],
+                },
+                Command::UploadTexture {
+                    id: 2,
+                    width: 1,
+                    height: 1,
+                    srgb: false,
+                    pixels: alloc::vec![128, 128, 255, 255],
+                },
+                Command::BindTextures([0, 1, 2]),
+            ]
+        );
     }
 }

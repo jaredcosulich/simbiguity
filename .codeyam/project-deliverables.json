@@ -39889,12 +39889,12 @@
     {
       "id": "plan-value-148a-sea-frame-p99",
       "text": "Test `sea_frame_p99` pins ≤ 16.7",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-18T18:02:04.987011593+00:00",
+      "resolvedInFeature": "A flight-simulator sea: high-resolution float cascades, a stable horizon, crest light and textured foam",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Advisory p99 pacing diagnostic in xtask/src/sea_acceptance_tests.rs is registered PrintOnly in timing-inventory.toml; it measures and prints p99 and checks finite > 0 without asserting <= 16.7 ms because this CI host is not the reference GPU machine named in the plan. Verify the <= 16.7 ms p99 budget directly on the reference GPU machine (headless captures on this host observed 6.4-7.4 ms/step).",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "a-flight-simulator-sea-high-resolution-float-cascades-a-stable-horizon-crest-light-and-textured-foam",
@@ -39904,7 +39904,8 @@
       "reviewVerdict": "partly",
       "reviewEvidence": "xtask/src/sea_acceptance_tests.rs:161",
       "reviewReason": "p99 is measured and printed but never asserted against 16.7 ms; the test only checks that p99 is finite and above 0. timing-inventory.toml marks it 'PrintOnly … advisory p99 pacing diagnostic', and the plan names a reference machine this host isn't, so not asserting is reasonable.",
-      "reviewReasonJudgment": "justified"
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

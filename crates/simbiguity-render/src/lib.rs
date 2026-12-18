@@ -142,6 +142,8 @@ mod shadow_instances;
 pub mod shadow_pass;
 pub mod spectral;
 pub mod subsurface;
+#[cfg(feature = "surface-weather")]
+pub mod surface_weather;
 pub mod taa;
 mod texture_recipe;
 pub mod tonemap;
@@ -205,6 +207,8 @@ pub use scene::{
 pub use screen_gi::ScreenGi;
 pub use shadow::{Shadow, MAX_SHADOWS};
 pub use shadow_pass::{ShadowAllocation, ShadowBudget};
+#[cfg(feature = "surface-weather")]
+pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface};
 pub use taa::{RenderScaleConfig, RenderScaleGovernor};
 pub use tonemap::GradingPreset;
 pub use trace::{Bsdf, LiveGpuScene, PhotoRenderer, SphereLight, TraceScene};

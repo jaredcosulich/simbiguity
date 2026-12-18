@@ -402,6 +402,23 @@ pub(super) fn shade_live_hit(
         [0.0; 3]
     };
 
+    let weathered_mat;
+    let material = if scene.surface_weather.is_active() && material.weather.is_active() {
+        let h =
+            simbiguity_render::surface_weather::puddle_hollow_height([hit.point.x, hit.point.z]);
+        weathered_mat = simbiguity_render::surface_weather::apply_surface_weather_to_material(
+            *material,
+            &scene.surface_weather,
+            hit.geo_normal,
+            hit.point,
+            h,
+            1.0,
+        );
+        &weathered_mat
+    } else {
+        material
+    };
+
     let v = -ray.dir;
     let direct = shade_direct_lights(scene, trace_scene, shadowed_lights, hit, v, material);
     let indirect = shade_indirect_ambient(

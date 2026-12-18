@@ -1,0 +1,1494 @@
+{
+  "entities": {
+    "crates/simbiguity-render/src/surface_weather/glass.rs::glass_rain_normal": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/glass.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/surface_weather/puddle.rs::fract",
+        "crates/simbiguity-render/src/surface_weather/puddle.rs::hash12",
+        "crates/simbiguity-render/src/surface_weather/puddle.rs::smoothstep"
+      ],
+      "name": "glass_rain_normal",
+      "namedMethods": [
+        "from",
+        "max",
+        "new",
+        "normalize",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/surface_weather.rs::__file_root__",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_dust_and_grime",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_snow_layer",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::evaluate_surface_weather"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::albedo",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::clearcoat",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::clearcoat_roughness",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::ior",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::metallic",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::normal",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::puddle_mask",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::roughness",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::snow_coverage",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::wetness"
+      ],
+      "name": "WeatheredSurface"
+    },
+    "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::albedo": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_dust_and_grime",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_snow_layer",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_surface_weather_to_material",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::evaluate_surface_weather"
+      ],
+      "imports": [],
+      "name": "WeatheredSurface::albedo"
+    },
+    "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::clearcoat": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_snow_layer",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_surface_weather_to_material",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::evaluate_surface_weather"
+      ],
+      "imports": [],
+      "name": "WeatheredSurface::clearcoat"
+    },
+    "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::clearcoat_roughness": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_surface_weather_to_material",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::evaluate_surface_weather"
+      ],
+      "imports": [],
+      "name": "WeatheredSurface::clearcoat_roughness"
+    },
+    "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::ior": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_snow_layer",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_surface_weather_to_material",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::evaluate_surface_weather"
+      ],
+      "imports": [],
+      "name": "WeatheredSurface::ior"
+    },
+    "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::metallic": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_dust_and_grime",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_snow_layer",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_surface_weather_to_material",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::evaluate_surface_weather"
+      ],
+      "imports": [],
+      "name": "WeatheredSurface::metallic"
+    },
+    "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::normal": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_surface_weather_to_material",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::evaluate_surface_weather"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "WeatheredSurface::normal"
+    },
+    "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::puddle_mask": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::evaluate_surface_weather"
+      ],
+      "imports": [],
+      "name": "WeatheredSurface::puddle_mask"
+    },
+    "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::roughness": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_dust_and_grime",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_snow_layer",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_surface_weather_to_material",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::evaluate_surface_weather"
+      ],
+      "imports": [],
+      "name": "WeatheredSurface::roughness"
+    },
+    "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::snow_coverage": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_snow_layer",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_surface_weather_to_material",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::evaluate_surface_weather"
+      ],
+      "imports": [],
+      "name": "WeatheredSurface::snow_coverage"
+    },
+    "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::wetness": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::evaluate_surface_weather"
+      ],
+      "imports": [],
+      "name": "WeatheredSurface::wetness"
+    },
+    "crates/simbiguity-render/src/surface_weather/layer.rs::apply_dust_and_grime": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/layer.rs::evaluate_surface_weather"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::albedo",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::metallic",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::roughness"
+      ],
+      "name": "apply_dust_and_grime",
+      "namedMethods": [
+        "max"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/layer.rs::apply_node_surface_weather": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather.rs::__file_root__",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_surface_weather_to_material"
+      ],
+      "name": "apply_node_surface_weather",
+      "namedMethods": [
+        "bounds",
+        "centre",
+        "is_active",
+        "min",
+        "transformed"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/layer.rs::apply_snow_layer": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/layer.rs::evaluate_surface_weather"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::albedo",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::clearcoat",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::ior",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::metallic",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::roughness",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::snow_coverage"
+      ],
+      "name": "apply_snow_layer",
+      "namedMethods": [
+        "iter_mut",
+        "min",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/layer.rs::apply_surface_weather_to_material": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/render/shade.rs::shade_live_hit",
+        "crates/simbiguity-render/src/surface_weather.rs::__file_root__",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_node_surface_weather"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::albedo",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::clearcoat",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::clearcoat_roughness",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::ior",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::metallic",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::normal",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::roughness",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::snow_coverage",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::evaluate_surface_weather"
+      ],
+      "name": "apply_surface_weather_to_material",
+      "namedMethods": [
+        "from",
+        "is_active",
+        "map"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/layer.rs::evaluate_surface_weather": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/layer.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather.rs::__file_root__",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_surface_weather_to_material"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::MIN_ROUGHNESS",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::albedo",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::clearcoat",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::clearcoat_roughness",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::ior",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::metallic",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::normal",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::puddle_mask",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::roughness",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::snow_coverage",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::WeatheredSurface::wetness",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_dust_and_grime",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_snow_layer"
+      ],
+      "name": "evaluate_surface_weather",
+      "namedMethods": [
+        "active_rain_strength",
+        "effective_wetness",
+        "from",
+        "is_active",
+        "map",
+        "max",
+        "min",
+        "normalize",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/render/surface_weather_tests.rs::puddle_mirror_vs_reference",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/first_snow.rs::first_snow_scene",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/night_puddle.rs::night_puddle_scene",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/rain_window.rs::rain_window_scene",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/street.rs::place_street_corridor",
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Material::emissive",
+        "crates/simbiguity-render/src/scene.rs::Material::glow",
+        "crates/simbiguity-render/src/scene.rs::Material::lit",
+        "crates/simbiguity-render/src/scene.rs::Material::pbr",
+        "crates/simbiguity-render/src/scene.rs::Material::unlit",
+        "crates/simbiguity-render/src/scene.rs::Material::weather",
+        "crates/simbiguity-render/src/scene.rs::Material::with_weather",
+        "crates/simbiguity-render/src/surface_weather.rs::__file_root__",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::default",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::for_catalog",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::outdoor",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::wet_glass",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::with_dust_retention",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::with_full_puddle_sheet",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::with_glass_rain",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::with_puddle_capacity",
+        "crates/simbiguity-render/src/surface_weather/material.rs::NONE"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f32",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::default",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::dust_retention",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::exposure",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::for_catalog",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::full_puddle_sheet",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::glass_rain",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::is_active",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::outdoor",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::porosity",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::puddle_capacity",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::wet_glass",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::with_dust_retention",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::with_full_puddle_sheet",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::with_glass_rain",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::with_puddle_capacity",
+        "crates/simbiguity-render/src/surface_weather/material.rs::NONE",
+        "crates/simbiguity-render/src/surface_weather/material.rs::catalog_porosity"
+      ],
+      "name": "MaterialWeather"
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::default": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather",
+        "crates/simbiguity-render/src/surface_weather/material.rs::NONE"
+      ],
+      "name": "MaterialWeather::default"
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::dust_retention": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::for_catalog",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::is_active",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::outdoor",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::wet_glass",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::with_dust_retention",
+        "crates/simbiguity-render/src/surface_weather/material.rs::NONE"
+      ],
+      "imports": [],
+      "name": "MaterialWeather::dust_retention"
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::exposure": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::for_catalog",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::is_active",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::outdoor",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::wet_glass",
+        "crates/simbiguity-render/src/surface_weather/material.rs::NONE"
+      ],
+      "imports": [],
+      "name": "MaterialWeather::exposure"
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::for_catalog": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f32",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::dust_retention",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::exposure",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::full_puddle_sheet",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::glass_rain",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::porosity",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::puddle_capacity",
+        "crates/simbiguity-render/src/surface_weather/material.rs::catalog_porosity"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialWeather::for_catalog"
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::full_puddle_sheet": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::for_catalog",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::outdoor",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::wet_glass",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::with_full_puddle_sheet",
+        "crates/simbiguity-render/src/surface_weather/material.rs::NONE"
+      ],
+      "imports": [],
+      "name": "MaterialWeather::full_puddle_sheet"
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::glass_rain": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::for_catalog",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::is_active",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::outdoor",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::wet_glass",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::with_glass_rain",
+        "crates/simbiguity-render/src/surface_weather/material.rs::NONE"
+      ],
+      "imports": [],
+      "name": "MaterialWeather::glass_rain"
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::is_active": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::dust_retention",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::exposure",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::glass_rain"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialWeather::is_active"
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::outdoor": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f32",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::dust_retention",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::exposure",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::full_puddle_sheet",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::glass_rain",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::porosity",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::puddle_capacity"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialWeather::outdoor"
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::porosity": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::for_catalog",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::outdoor",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::wet_glass",
+        "crates/simbiguity-render/src/surface_weather/material.rs::NONE",
+        "crates/simbiguity-render/src/surface_weather/material.rs::catalog_porosity"
+      ],
+      "imports": [],
+      "name": "MaterialWeather::porosity"
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::puddle_capacity": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::for_catalog",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::outdoor",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::wet_glass",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::with_puddle_capacity",
+        "crates/simbiguity-render/src/surface_weather/material.rs::NONE"
+      ],
+      "imports": [],
+      "name": "MaterialWeather::puddle_capacity"
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::wet_glass": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f32",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::dust_retention",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::exposure",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::full_puddle_sheet",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::glass_rain",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::porosity",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::puddle_capacity"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialWeather::wet_glass"
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::with_dust_retention": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f32",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::dust_retention"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialWeather::with_dust_retention"
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::with_full_puddle_sheet": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::full_puddle_sheet"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialWeather::with_full_puddle_sheet"
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::with_glass_rain": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f32",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::glass_rain"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialWeather::with_glass_rain"
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::with_puddle_capacity": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f32",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::puddle_capacity"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialWeather::with_puddle_capacity"
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::NONE": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::default"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::dust_retention",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::exposure",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::full_puddle_sheet",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::glass_rain",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::porosity",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::puddle_capacity"
+      ],
+      "name": "NONE"
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs::catalog_porosity": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather.rs::__file_root__",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::for_catalog"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/catalog.rs::find",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather::porosity"
+      ],
+      "name": "catalog_porosity"
+    },
+    "crates/simbiguity-render/src/surface_weather/puddle.rs::fract": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/puddle.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/glass.rs::glass_rain_normal",
+        "crates/simbiguity-render/src/surface_weather/puddle.rs::hash12",
+        "crates/simbiguity-render/src/surface_weather/puddle.rs::puddle_ripple_normal"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::floor"
+      ],
+      "name": "fract"
+    },
+    "crates/simbiguity-render/src/surface_weather/puddle.rs::hash12": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/puddle.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/glass.rs::glass_rain_normal",
+        "crates/simbiguity-render/src/surface_weather/puddle.rs::puddle_ripple_normal",
+        "crates/simbiguity-render/src/surface_weather/puddle.rs::value_noise2"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/surface_weather/puddle.rs::fract"
+      ],
+      "name": "hash12"
+    },
+    "crates/simbiguity-render/src/surface_weather/puddle.rs::puddle_coverage": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/puddle.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/surface_weather/puddle.rs::smoothstep"
+      ],
+      "name": "puddle_coverage",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/puddle.rs::puddle_hollow_height": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/puddle.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/render/shade.rs::shade_live_hit",
+        "crates/simbiguity-render/src/surface_weather.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-render/src/surface_weather/puddle.rs::value_noise2"
+      ],
+      "name": "puddle_hollow_height"
+    },
+    "crates/simbiguity-render/src/surface_weather/puddle.rs::puddle_ripple_normal": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/puddle.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/surface_weather/puddle.rs::fract",
+        "crates/simbiguity-render/src/surface_weather/puddle.rs::hash12"
+      ],
+      "name": "puddle_ripple_normal",
+      "namedMethods": [
+        "from",
+        "new",
+        "normalize",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/puddle.rs::smoothstep": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/puddle.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather.rs::__file_root__",
+        "crates/simbiguity-render/src/surface_weather/glass.rs::glass_rain_normal",
+        "crates/simbiguity-render/src/surface_weather/puddle.rs::puddle_coverage"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "name": "smoothstep"
+    },
+    "crates/simbiguity-render/src/surface_weather/puddle.rs::value_noise2": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/puddle.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/puddle.rs::puddle_hollow_height"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-render/src/surface_weather/puddle.rs::hash12"
+      ],
+      "name": "value_noise2"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::NONE": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::default"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::dust",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::lens_rain",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::puddle_level",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::rain_rate_mm_h",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::snow_accumulation",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::snow_albedo",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::snow_glint",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::soak",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::time_s",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::time_since_rain_s",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::wind_xz"
+      ],
+      "name": "NONE"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/render/surface_weather_tests.rs::puddle_mirror_vs_reference",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/first_snow.rs::first_snow_scene",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/night_puddle.rs::night_puddle_scene",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/rain_window.rs::rain_window_scene",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/street.rs::simulate_street_weather",
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Scene::default",
+        "crates/simbiguity-render/src/scene.rs::Scene::mesh_lightmap_uvs",
+        "crates/simbiguity-render/src/scene.rs::Scene::surface_weather",
+        "crates/simbiguity-render/src/surface_weather.rs::__file_root__",
+        "crates/simbiguity-render/src/surface_weather/state.rs::NONE",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::default",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::from_simulations",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::with_dust",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::with_lens_rain",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::with_puddle_level"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-render/src/rain.rs::wetness",
+        "crates/simbiguity-render/src/surface_weather/state.rs::NONE",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::active_rain_strength",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::default",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::dust",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::effective_wetness",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::from_simulations",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::glass_rain_uniform",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::has_lens_rain",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::is_active",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::lens_rain",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::lens_rain_uniform",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::material_uniforms",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::puddle_level",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::rain_rate_mm_h",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::snow_accumulation",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::snow_albedo",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::snow_glint",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::soak",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::time_s",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::time_since_rain_s",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::wind_xz",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::with_dust",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::with_lens_rain",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::with_puddle_level",
+        "crates/simbiguity-render/src/surface_weather/state.rs::finite_nonneg",
+        "crates/simbiguity-render/src/surface_weather/state.rs::finite_unit"
+      ],
+      "name": "SurfaceWeather",
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::active_rain_strength": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::glass_rain_uniform",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::material_uniforms"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::rain_rate_mm_h"
+      ],
+      "inherentMethod": true,
+      "name": "SurfaceWeather::active_rain_strength",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::default": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::NONE",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather"
+      ],
+      "name": "SurfaceWeather::default"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::dust": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::NONE",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::from_simulations",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::is_active",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::material_uniforms",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::with_dust"
+      ],
+      "imports": [],
+      "name": "SurfaceWeather::dust"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::effective_wetness": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::material_uniforms"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-render/src/rain.rs::wetness",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::rain_rate_mm_h",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::soak",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::time_since_rain_s"
+      ],
+      "inherentMethod": true,
+      "name": "SurfaceWeather::effective_wetness",
+      "namedMethods": [
+        "from",
+        "max"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::from_simulations": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-render/src/rain.rs::wetness",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::dust",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::lens_rain",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::puddle_level",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::rain_rate_mm_h",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::snow_accumulation",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::snow_albedo",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::snow_glint",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::soak",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::time_s",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::time_since_rain_s",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::wind_xz",
+        "crates/simbiguity-render/src/surface_weather/state.rs::finite_nonneg",
+        "crates/simbiguity-render/src/surface_weather/state.rs::finite_unit"
+      ],
+      "inherentMethod": true,
+      "name": "SurfaceWeather::from_simulations",
+      "namedMethods": [
+        "is_finite",
+        "max"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::glass_rain_uniform": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::active_rain_strength",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::soak",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::time_s",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::wind_xz"
+      ],
+      "inherentMethod": true,
+      "name": "SurfaceWeather::glass_rain_uniform",
+      "namedMethods": [
+        "active_rain_strength",
+        "from",
+        "max"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::has_lens_rain": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::lens_rain"
+      ],
+      "inherentMethod": true,
+      "name": "SurfaceWeather::has_lens_rain"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::is_active": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::material_uniforms"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::dust",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::lens_rain",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::puddle_level",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::rain_rate_mm_h",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::snow_accumulation",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::soak"
+      ],
+      "inherentMethod": true,
+      "name": "SurfaceWeather::is_active"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::lens_rain": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::NONE",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::from_simulations",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::has_lens_rain",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::is_active",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::lens_rain_uniform",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::with_lens_rain"
+      ],
+      "imports": [],
+      "name": "SurfaceWeather::lens_rain"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::lens_rain_uniform": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::lens_rain",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::time_s",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::wind_xz"
+      ],
+      "inherentMethod": true,
+      "name": "SurfaceWeather::lens_rain_uniform"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::material_uniforms": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::active_rain_strength",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::dust",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::effective_wetness",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::is_active",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::puddle_level",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::snow_accumulation",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::snow_albedo",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::snow_glint",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::time_s",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::wind_xz"
+      ],
+      "inherentMethod": true,
+      "name": "SurfaceWeather::material_uniforms",
+      "namedMethods": [
+        "active_rain_strength",
+        "effective_wetness",
+        "from",
+        "is_active"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::puddle_level": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::NONE",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::from_simulations",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::is_active",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::material_uniforms",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::with_puddle_level"
+      ],
+      "imports": [],
+      "name": "SurfaceWeather::puddle_level"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::rain_rate_mm_h": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::NONE",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::active_rain_strength",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::effective_wetness",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::from_simulations",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::is_active"
+      ],
+      "imports": [],
+      "name": "SurfaceWeather::rain_rate_mm_h"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::snow_accumulation": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::NONE",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::from_simulations",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::is_active",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::material_uniforms"
+      ],
+      "imports": [],
+      "name": "SurfaceWeather::snow_accumulation"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::snow_albedo": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::NONE",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::from_simulations",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::material_uniforms"
+      ],
+      "imports": [],
+      "name": "SurfaceWeather::snow_albedo"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::snow_glint": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::NONE",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::from_simulations",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::material_uniforms"
+      ],
+      "imports": [],
+      "name": "SurfaceWeather::snow_glint"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::soak": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::NONE",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::effective_wetness",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::from_simulations",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::glass_rain_uniform",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::is_active"
+      ],
+      "imports": [],
+      "name": "SurfaceWeather::soak"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::time_s": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::NONE",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::from_simulations",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::glass_rain_uniform",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::lens_rain_uniform",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::material_uniforms"
+      ],
+      "imports": [],
+      "name": "SurfaceWeather::time_s"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::time_since_rain_s": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::NONE",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::effective_wetness",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::from_simulations"
+      ],
+      "imports": [],
+      "name": "SurfaceWeather::time_since_rain_s"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::wind_xz": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::NONE",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::from_simulations",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::glass_rain_uniform",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::lens_rain_uniform",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::material_uniforms"
+      ],
+      "imports": [],
+      "name": "SurfaceWeather::wind_xz"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::with_dust": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::dust",
+        "crates/simbiguity-render/src/surface_weather/state.rs::finite_unit"
+      ],
+      "inherentMethod": true,
+      "name": "SurfaceWeather::with_dust"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::with_lens_rain": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::lens_rain",
+        "crates/simbiguity-render/src/surface_weather/state.rs::finite_unit"
+      ],
+      "inherentMethod": true,
+      "name": "SurfaceWeather::with_lens_rain"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::with_puddle_level": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::puddle_level",
+        "crates/simbiguity-render/src/surface_weather/state.rs::finite_unit"
+      ],
+      "inherentMethod": true,
+      "name": "SurfaceWeather::with_puddle_level"
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::finite_nonneg": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::from_simulations"
+      ],
+      "imports": [],
+      "name": "finite_nonneg",
+      "namedMethods": [
+        "is_finite",
+        "max"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs::finite_unit": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::from_simulations",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::with_dust",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::with_lens_rain",
+        "crates/simbiguity-render/src/surface_weather/state.rs::SurfaceWeather::with_puddle_level"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "name": "finite_unit",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/tests.rs::encoder_emits_zero_weather_commands_when_dry_and_emits_when_active": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera",
+        "crates/simbiguity-render/src/commands.rs::Command",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/commands.rs::Uniform",
+        "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/frame.rs::encode_frame",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "encoder_emits_zero_weather_commands_when_dry_and_emits_when_active",
+      "namedMethods": [
+        "add_mesh",
+        "add_node",
+        "any",
+        "cuboid",
+        "decode",
+        "default",
+        "expect",
+        "from_simulations",
+        "iter",
+        "new",
+        "outdoor",
+        "pbr",
+        "translation",
+        "wet_glass",
+        "with_lens_rain",
+        "with_puddle_capacity",
+        "with_transmission",
+        "with_weather",
+        "words"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/tests.rs::evaluate_apply_material_and_node_weather": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "evaluate_apply_material_and_node_weather",
+      "namedMethods": [
+        "abs",
+        "cuboid",
+        "for_catalog",
+        "from",
+        "from_simulations",
+        "ior",
+        "metallic",
+        "new",
+        "outdoor",
+        "pbr",
+        "roughness",
+        "scale",
+        "snow",
+        "with_dust",
+        "with_dust_retention",
+        "with_full_puddle_sheet",
+        "with_puddle_capacity",
+        "with_weather"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/tests.rs::glass_rain_normal_produces_drops_and_trails_only_when_active": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "glass_rain_normal_produces_drops_and_trails_only_when_active",
+      "namedMethods": [
+        "abs",
+        "contains",
+        "from",
+        "length",
+        "max"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/tests.rs::luma": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/tests.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather/tests.rs::snow_settles_on_up_facing_only",
+        "crates/simbiguity-render/src/surface_weather/tests.rs::wet_surface_darkens_by_porosity"
+      ],
+      "imports": [],
+      "name": "luma"
+    },
+    "crates/simbiguity-render/src/surface_weather/tests.rs::puddle_helpers_and_ripple_normals": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "puddle_helpers_and_ripple_normals",
+      "namedMethods": [
+        "abs",
+        "contains",
+        "from",
+        "length",
+        "y"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/tests.rs::snow_settles_on_up_facing_only": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/surface_weather/tests.rs::luma"
+      ],
+      "name": "snow_settles_on_up_facing_only",
+      "namedMethods": [
+        "albedo",
+        "cos",
+        "for_catalog",
+        "from_simulations",
+        "new",
+        "sin",
+        "snow_coverage",
+        "to_radians"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/tests.rs::wet_surface_darkens_by_porosity": {
+      "filePath": "crates/simbiguity-render/src/surface_weather/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/surface_weather/tests.rs::luma"
+      ],
+      "name": "wet_surface_darkens_by_porosity",
+      "namedMethods": [
+        "abs",
+        "from"
+      ]
+    }
+  },
+  "files": {
+    "crates/simbiguity-render/src/surface_weather/glass.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/surface_weather.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather.rs",
+        "crates/simbiguity-render/src/surface_weather.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/surface_weather/puddle.rs",
+        "crates/simbiguity-render/src/surface_weather/puddle.rs",
+        "crates/simbiguity-render/src/surface_weather/puddle.rs"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/layer.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/surface_weather.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-reference/src/render/shade.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/surface_weather.rs",
+        "crates/simbiguity-render/src/surface_weather.rs",
+        "crates/simbiguity-render/src/surface_weather.rs",
+        "crates/simbiguity-render/src/surface_weather.rs",
+        "crates/simbiguity-render/src/surface_weather.rs",
+        "crates/simbiguity-render/src/trace/scene.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/scene.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/material.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/surface_weather.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-reference/src/render/surface_weather_tests.rs",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/first_snow.rs",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/night_puddle.rs",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/rain_window.rs",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/street.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/surface_weather.rs",
+        "crates/simbiguity-render/src/surface_weather.rs",
+        "crates/simbiguity-render/src/surface_weather.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/puddle.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/surface_weather.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-reference/src/render/shade.rs",
+        "crates/simbiguity-render/src/surface_weather.rs",
+        "crates/simbiguity-render/src/surface_weather.rs",
+        "crates/simbiguity-render/src/surface_weather.rs",
+        "crates/simbiguity-render/src/surface_weather.rs",
+        "crates/simbiguity-render/src/surface_weather.rs",
+        "crates/simbiguity-render/src/surface_weather/glass.rs",
+        "crates/simbiguity-render/src/surface_weather/glass.rs",
+        "crates/simbiguity-render/src/surface_weather/glass.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/state.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/surface_weather.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-reference/src/render/surface_weather_tests.rs",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/first_snow.rs",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/night_puddle.rs",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/rain_window.rs",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/street.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/surface_weather.rs",
+        "crates/simbiguity-render/src/surface_weather.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-render/src/rain.rs"
+      ]
+    },
+    "crates/simbiguity-render/src/surface_weather/tests.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/surface_weather.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render/src/surface_weather.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs"
+      ],
+      "namedMethods": [
+        "abs",
+        "active_rain_strength",
+        "dust",
+        "effective_wetness",
+        "from_simulations",
+        "glass_rain_uniform",
+        "has_lens_rain",
+        "is_active",
+        "lens_rain_uniform",
+        "material_uniforms",
+        "outdoor",
+        "puddle_level",
+        "snow_albedo",
+        "time_since_rain_s",
+        "wet_glass",
+        "with_dust",
+        "with_dust_retention",
+        "with_full_puddle_sheet",
+        "with_glass_rain",
+        "with_lens_rain",
+        "with_puddle_capacity",
+        "with_puddle_level"
+      ]
+    }
+  }
+}

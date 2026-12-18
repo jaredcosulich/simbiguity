@@ -332,6 +332,39 @@ fn lit_at(uv: vec2<f32>) -> vec3<f32> {
        + textureSampleLevel(t_src4, s_linear_clamp, uv, 0.0).rgb * ao;
 }
 
+fn ssr_hash12(p: vec2<f32>) -> f32 {
+  var p3 = fract(vec3<f32>(p.x, p.y, p.x) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+fn ssr_puddle_ripple_normal(xz: vec2<f32>, timeS: f32, rainStr: f32) -> vec3<f32> {
+  if (rainStr <= 0.0) { return vec3<f32>(0.0, 1.0, 0.0); }
+  let g = xz * 2.4;
+  let ig = floor(g);
+  var dh = vec2<f32>(0.0);
+  for (var dz: i32 = -1; dz <= 1; dz++) {
+    for (var dx: i32 = -1; dx <= 1; dx++) {
+      let cell = ig + vec2<f32>(f32(dx), f32(dz));
+      let h1 = ssr_hash12(cell + vec2<f32>(13.7, 7.3));
+      let h2 = ssr_hash12(cell + vec2<f32>(29.1, 41.9));
+      let h3 = ssr_hash12(cell + vec2<f32>(53.3, 19.7));
+      let center = cell + vec2<f32>(0.2 + 0.6 * h1, 0.2 + 0.6 * h2);
+      let off = g - center;
+      let dist = length(off);
+      let age = fract(timeS * (0.75 + 0.55 * h3) + h3);
+      let radius = age * 0.55;
+      let delta = dist - radius;
+      let env = exp(-delta * delta * 95.0) * (1.0 - age) * (1.0 - age);
+      let waveGrad = (42.0 * cos(delta * 42.0) - 190.0 * delta * sin(delta * 42.0)) * env * 0.0045 * rainStr;
+      if (dist > 1e-4) {
+        dh += waveGrad * (off / dist);
+      }
+    }
+  }
+  return normalize(vec3<f32>(-dh.x, 1.0, -dh.y));
+}
+
 @fragment
 fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   let uv = pos.xy * u.u_pass.zw;
@@ -366,8 +399,14 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   }
   let v = normalize(u.u_eye.xyz - p);
   let rough = surface.a;
-  let nv = clamp(dot(n, v), 0.0, 1.0);
-  let r = reflect(-v, n);
+  var nRefl = n;
+  if (u.u_weatherAnim.x > 0.0 && rough < 0.045 && n.y > 0.90) {
+    let rippleW = (1.0 - smoothstep(0.02, 0.045, rough)) * smoothstep(0.90, 0.98, n.y);
+    let ripN = ssr_puddle_ripple_normal(p.xz, u.u_weatherAnim.y, u.u_weatherAnim.x);
+    nRefl = normalize(mix(n, ripN, rippleW));
+  }
+  let nv = clamp(dot(nRefl, v), 0.0, 1.0);
+  let r = reflect(-v, nRefl);
 
   let useSkyIbl = u.u_skySh6.w > 0.5 && u.u_skyIblParams.x > 0.5 && (u.u_skyIblParams.w > 0.5 || !probe_covers(p));
   var distantEnv: vec3<f32>;

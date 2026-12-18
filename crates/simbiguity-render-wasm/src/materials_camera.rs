@@ -4,9 +4,11 @@ use simbiguity_math::Vec3;
 use simbiguity_render::OrbitCamera;
 
 use crate::materials_scene::{
-    PRESET_AREA_LIGHTS, PRESET_BACKLIT, PRESET_BOTTLE, PRESET_CANDLE, PRESET_FROSTED, PRESET_GLASS,
-    PRESET_MARBLE, PRESET_METALS, PRESET_MILK, PRESET_PRISM, PRESET_SKY_BRASS, PRESET_TARNISH,
-    PRESET_TEMPER, PRESET_THINFILM, PRESET_UNDERWATER, PRESET_WET_STREET,
+    PRESET_AREA_LIGHTS, PRESET_BACKLIT, PRESET_BOTTLE, PRESET_CANDLE, PRESET_FIRST_SNOW,
+    PRESET_FROSTED, PRESET_GLASS, PRESET_MARBLE, PRESET_METALS, PRESET_MILK, PRESET_NIGHT_PUDDLE,
+    PRESET_PRISM, PRESET_RAIN_WINDOW, PRESET_SKY_BRASS, PRESET_STREET_AFTER, PRESET_STREET_BEFORE,
+    PRESET_STREET_DURING, PRESET_TARNISH, PRESET_TEMPER, PRESET_THINFILM, PRESET_UNDERWATER,
+    PRESET_WET_STREET,
 };
 
 fn orbit_cam(
@@ -47,6 +49,12 @@ pub(crate) fn camera_for_preset(preset: u32) -> OrbitCamera {
         PRESET_SKY_BRASS => orbit_cam([0.0, 0.36, 0.0], -14.0, 10.0, 1.95, 0.9, 6.0),
         PRESET_AREA_LIGHTS => orbit_cam([0.0, 0.50, 0.0], 0.0, 14.0, 2.75, 1.2, 6.5),
         PRESET_WET_STREET => orbit_cam([0.0, 0.88, -2.0], 6.0, 5.0, 4.5, 1.4, 9.0),
+        PRESET_STREET_BEFORE | PRESET_STREET_DURING | PRESET_STREET_AFTER => {
+            orbit_cam([0.0, 0.85, -2.0], 5.0, 7.0, 4.6, 1.4, 9.0)
+        }
+        PRESET_NIGHT_PUDDLE => orbit_cam([0.0, 0.62, -2.5], -3.0, 5.2, 4.95, 1.4, 9.0),
+        PRESET_FIRST_SNOW => orbit_cam([0.25, 1.50, -0.75], -16.0, 14.0, 7.0, 2.0, 14.0),
+        PRESET_RAIN_WINDOW => orbit_cam([0.0, 1.25, 0.20], 4.0, 2.0, 1.78, 0.8, 4.5),
         _ => orbit_cam([0.0, 0.35, 0.0], 0.0, 18.0, 3.2, 1.5, 8.0),
     }
 }

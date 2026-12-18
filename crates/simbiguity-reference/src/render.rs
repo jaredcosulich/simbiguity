@@ -6,6 +6,8 @@ mod cache;
 mod ibl_tests;
 mod indirect;
 mod shade;
+#[cfg(test)]
+mod surface_weather_tests;
 
 use alloc::vec;
 use alloc::vec::Vec;

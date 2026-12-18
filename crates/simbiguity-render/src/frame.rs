@@ -39,6 +39,7 @@ use crate::tonemap::{
 };
 
 pub(crate) mod gi;
+mod weather;
 
 /// Per-frame culling and LOD counts recorded by [`encode_frame`] across all
 /// [`crate::InstanceSet`]s in the scene.
@@ -340,6 +341,7 @@ fn encode_inner(
         has_light_lut,
         has_triplanar: false,
         has_surface_detail: false,
+        has_surface_weather: false,
     };
     let is_opaque_inst = |i: &crate::scene::Instances| {
         !i.offsets.is_empty()
@@ -370,6 +372,8 @@ fn encode_inner(
         .chain(buf.glass.iter())
         .chain(buf.transmissive.iter())
         .any(|&i| scene.nodes[i].material.has_surface_detail());
+    let has_surface_weather =
+        weather::scene_has_surface_weather(scene, &buf.opaque, &buf.glass, &buf.transmissive);
     // Light in the air and aerial perspective need real units, so only the
     // physical camera draws them; clear air with no atmosphere draws nothing.
     let active_atmos = (scene.post.tone == Tone::Filmic)
@@ -408,6 +412,7 @@ fn encode_inner(
     enc.has_snow = has_snow;
     enc.has_triplanar = has_triplanar;
     enc.has_surface_detail = has_surface_detail;
+    enc.has_surface_weather = has_surface_weather;
     if let Some(p) = &hdr {
         enc.encode_cloud_shadow_pass(p, eye);
     }
@@ -736,17 +741,36 @@ fn encode_inner(
                 crate::vision::pixels_per_degree(f64::from(h), camera.fov_y),
             );
             let taa_with_depth = taa.map(|t| t.with_depth_proj(depth_proj));
-            p.finish_camera(
-                &scene.post,
-                taa_with_depth.as_ref(),
-                bloom,
-                source,
-                seen,
-                camera_lens,
-                camera_grade,
-                build_velocity,
-                enc.out,
-            )
+            #[cfg(feature = "surface-weather")]
+            {
+                let lens_rain = scene.surface_weather.lens_rain_uniform();
+                p.finish_camera_with_weather(
+                    &scene.post,
+                    taa_with_depth.as_ref(),
+                    bloom,
+                    source,
+                    seen,
+                    camera_lens,
+                    camera_grade,
+                    lens_rain,
+                    build_velocity,
+                    enc.out,
+                )
+            }
+            #[cfg(not(feature = "surface-weather"))]
+            {
+                p.finish_camera(
+                    &scene.post,
+                    taa_with_depth.as_ref(),
+                    bloom,
+                    source,
+                    seen,
+                    camera_lens,
+                    camera_grade,
+                    build_velocity,
+                    enc.out,
+                )
+            }
         }
         None => enc.out.push(&Command::SetDepth {
             test: true,
@@ -836,6 +860,8 @@ struct Encoder<'a> {
     /// The frame has at least one visible PBR node using packed surface maps,
     /// detail maps, stochastic anti-tiling, or macro variation.
     has_surface_detail: bool,
+    /// The frame has active scene surface weather and at least one weathered node.
+    has_surface_weather: bool,
 }
 
 impl Encoder<'_> {
@@ -1409,6 +1435,7 @@ impl Encoder<'_> {
                     ],
                 ));
             }
+            weather::push_pbr_surface_weather(self.scene, self.has_surface_weather, m, o);
             #[cfg(feature = "baked-light")]
             if let Some(b) = &self.scene.baked_light {
                 let use_lm = n.baked_lightmap && !self.scene.mesh_lightmap_uvs(mesh).is_empty();
@@ -1533,6 +1560,7 @@ impl Encoder<'_> {
                 ],
             ));
         }
+        weather::push_pbr_surface_weather(self.scene, self.has_surface_weather, m, o);
         o.push(&Command::BindTextures(t.words()));
         if let Some(map) = m.film_thickness_map {
             o.push(&Command::BindHeightMap(map.0));
@@ -1826,6 +1854,7 @@ impl Encoder<'_> {
                 m.dispersion,
             ],
         ));
+        weather::push_glass_rain(self.scene, self.has_surface_weather, m, o);
         o.push(&Command::BindMesh(mesh.0));
         o.push(&Command::DrawIndexed { count, first: 0 });
     }

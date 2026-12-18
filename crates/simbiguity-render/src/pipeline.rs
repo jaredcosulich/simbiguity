@@ -1008,6 +1008,65 @@ impl HdrPipeline {
         has_velocity: bool,
         out: &mut CommandBuffer,
     ) {
+        self.finish_camera_inner(
+            post,
+            taa,
+            bloom,
+            source,
+            vision,
+            camera_lens,
+            camera_grade,
+            None,
+            has_velocity,
+            out,
+        );
+    }
+
+    /// [`Self::finish_camera`] with optional camera-lens rain uniform
+    /// (`u_glassRain`) emitted only when `lens_rain[0] > 0`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn finish_camera_with_weather(
+        &self,
+        post: &Post,
+        taa: Option<&TaaFrame>,
+        bloom: bool,
+        source: u32,
+        vision: [f32; 4],
+        camera_lens: [f32; 4],
+        camera_grade: [f32; 4],
+        lens_rain: [f32; 4],
+        has_velocity: bool,
+        out: &mut CommandBuffer,
+    ) {
+        self.finish_camera_inner(
+            post,
+            taa,
+            bloom,
+            source,
+            vision,
+            camera_lens,
+            camera_grade,
+            (lens_rain[0] > 0.0).then_some(lens_rain),
+            has_velocity,
+            out,
+        );
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    #[inline(always)]
+    fn finish_camera_inner(
+        &self,
+        post: &Post,
+        taa: Option<&TaaFrame>,
+        bloom: bool,
+        source: u32,
+        vision: [f32; 4],
+        camera_lens: [f32; 4],
+        camera_grade: [f32; 4],
+        lens_rain: Option<[f32; 4]>,
+        has_velocity: bool,
+        out: &mut CommandBuffer,
+    ) {
         out.push(&Command::SetDepth {
             test: false,
             write: false,
@@ -1066,6 +1125,9 @@ impl HdrPipeline {
             [0.0, 0.0, 0.0, taa_sharpen]
         };
         out.push(&Command::SetUniformVec4(Uniform::CameraGrade, grade));
+        if let Some(lr) = lens_rain {
+            out.push(&Command::SetUniformVec4(Uniform::GlassRain, lr));
+        }
         out.push(&Command::FullscreenPass(Program::Tonemap));
 
         out.push(&Command::SetDepth {
@@ -1987,5 +2049,50 @@ mod tests {
         ) {
             panic!("{msg}");
         }
+    }
+
+    /// Verifies `finish_camera_with_weather` omits `Uniform::GlassRain` when
+    /// lens rain is zero and emits it with the supplied vector when active.
+    #[test]
+    fn finish_camera_with_weather_emits_lens_rain_only_when_active() {
+        let pipe = HdrPipeline::new(640, 400);
+        let post = Post::filmic();
+
+        let mut dry = CommandBuffer::new();
+        pipe.finish_camera_with_weather(
+            &post,
+            None,
+            false,
+            SCENE_TARGET,
+            [0.0; 4],
+            [0.0; 4],
+            [0.0; 4],
+            [0.0; 4],
+            false,
+            &mut dry,
+        );
+        let dry_cmds = CommandBuffer::decode(dry.words()).expect("dry pipeline decodes");
+        assert!(!dry_cmds
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::GlassRain, _))));
+
+        let rain = [0.45, 2.25, 0.15, 1.0];
+        let mut wet = CommandBuffer::new();
+        pipe.finish_camera_with_weather(
+            &post,
+            None,
+            false,
+            SCENE_TARGET,
+            [0.0; 4],
+            [0.0; 4],
+            [0.0; 4],
+            rain,
+            false,
+            &mut wet,
+        );
+        let wet_cmds = CommandBuffer::decode(wet.words()).expect("wet pipeline decodes");
+        assert!(wet_cmds
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::GlassRain, v) if *v == rain)));
     }
 }

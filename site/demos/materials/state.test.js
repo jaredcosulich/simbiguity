@@ -106,6 +106,12 @@ describe("photoStateFromHash", () => {
       "skybrass",
       "arealights",
       "wetstreet",
+      "streetbefore",
+      "streetduring",
+      "streetafter",
+      "nightpuddle",
+      "firstsnow",
+      "rainwindow",
     ]);
     assert.equal(DEFAULT_MAX_SPP, 32);
   });
@@ -210,7 +216,22 @@ describe("scenePresetId", () => {
     assert.equal(scenePresetId("skybrass"), 20);
     assert.equal(scenePresetId("arealights"), 21);
     assert.equal(scenePresetId("wetstreet"), 22);
+    assert.equal(scenePresetId("streetbefore"), 23);
+    assert.equal(scenePresetId("streetduring"), 24);
+    assert.equal(scenePresetId("streetafter"), 25);
+    assert.equal(scenePresetId("nightpuddle"), 26);
+    assert.equal(scenePresetId("firstsnow"), 27);
+    assert.equal(scenePresetId("rainwindow"), 28);
     assert.equal(scenePresetId("unknown"), 0);
+  });
+
+  // Surface weather presets parse and round-trip cleanly through the URL hash.
+  it("round-trips surface weather scene hashes", () => {
+    const base = { distance: 1, lights: 1, ninth: false };
+    for (const scene of ["streetbefore", "streetduring", "streetafter", "nightpuddle", "firstsnow", "rainwindow"]) {
+      assert.equal(photoStateFromHash(`#scene=${scene}`).scene, scene);
+      assert.equal(hashWithPhoto(base, { photo: false, split: 0.5, spp: null, scene }), `#scene=${scene}`);
+    }
   });
 
   // Outdoor sky brass, area lights, and wet street presets parse and round-trip through the URL hash.

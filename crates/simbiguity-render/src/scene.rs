@@ -22,6 +22,8 @@ use crate::probes::{oct_decode, oct_encode, Probes};
 use crate::reflection_probes::ReflectionProbes;
 use crate::screen_gi::ScreenGi;
 use crate::shadow::Shadow;
+#[cfg(feature = "surface-weather")]
+use crate::surface_weather::{MaterialWeather, SurfaceWeather};
 
 /// A mesh registered with a [`Scene`]. Backends upload meshes once, by id.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -151,6 +153,11 @@ pub struct Material {
     /// When `mask_mode > 0.5`, coverage is multiplied per texel by the
     /// Rust-uploaded mask in `metal_rough.r`. Default `[0.0; 4]` (off).
     pub snow: [f32; 4],
+    /// Per-material participation in the scene's unified surface weather layer
+    /// ([`crate::surface_weather`]: porosity-dependent wetness, puddles, snow,
+    /// dust/grime, and rain streaks on glass). Off by default.
+    #[cfg(feature = "surface-weather")]
+    pub weather: MaterialWeather,
 }
 
 /// Measured subsurface scattering parameters for translucent dielectrics
@@ -410,6 +417,8 @@ impl Material {
             thickness: 0.0,
             transmission_diffuse: 0.0,
             snow: [0.0; 4],
+            #[cfg(feature = "surface-weather")]
+            weather: MaterialWeather::NONE,
         }
     }
 
@@ -446,6 +455,8 @@ impl Material {
             thickness: 0.0,
             transmission_diffuse: 0.0,
             snow: [0.0; 4],
+            #[cfg(feature = "surface-weather")]
+            weather: MaterialWeather::NONE,
         }
     }
 
@@ -482,6 +493,8 @@ impl Material {
             thickness: 0.0,
             transmission_diffuse: 0.0,
             snow: [0.0; 4],
+            #[cfg(feature = "surface-weather")]
+            weather: MaterialWeather::NONE,
         }
     }
 
@@ -522,11 +535,14 @@ impl Material {
             thickness: 0.0,
             transmission_diffuse: 0.0,
             snow: [0.0; 4],
+            #[cfg(feature = "surface-weather")]
+            weather: MaterialWeather::NONE,
         }
     }
 
     /// The same material with a dielectric clearcoat of `strength` and
     /// perceptual `roughness` (both clamped to `0..=1`).
+    #[inline(never)]
     pub fn with_clearcoat(mut self, strength: f32, roughness: f32) -> Material {
         self.clearcoat = strength.clamp(0.0, 1.0);
         self.clearcoat_roughness = roughness.clamp(0.0, 1.0);
@@ -535,6 +551,7 @@ impl Material {
 
     /// The same material with microfibre sheen `color` and perceptual
     /// `roughness` (clamped to `0..=1`).
+    #[inline(never)]
     pub fn with_sheen(mut self, color: [f32; 3], roughness: f32) -> Material {
         self.sheen_color = color.map(|c| c.clamp(0.0, 1.0));
         self.sheen_roughness = roughness.clamp(0.0, 1.0);
@@ -543,6 +560,7 @@ impl Material {
 
     /// The same material with directional specular `anisotropy` (`-1..=1`)
     /// rotated by `rotation` radians in the tangent plane.
+    #[inline(never)]
     pub fn with_anisotropy(mut self, anisotropy: f32, rotation: f32) -> Material {
         self.anisotropy = anisotropy.clamp(-1.0, 1.0);
         self.anisotropy_rotation = rotation;
@@ -678,6 +696,20 @@ impl Material {
         self.shading == Shading::Pbr && self.snow[0] > 0.0
     }
 
+    /// Attaches per-material surface weather participation (`MaterialWeather`).
+    #[cfg(feature = "surface-weather")]
+    pub const fn with_weather(mut self, weather: MaterialWeather) -> Material {
+        self.weather = weather;
+        self
+    }
+
+    /// `true` when this material participates in the scene's surface-weather
+    /// layer or glass rain droplets.
+    #[cfg(feature = "surface-weather")]
+    pub fn has_weather(&self) -> bool {
+        self.shading == Shading::Pbr && self.weather.is_active()
+    }
+
     /// `true` when this material uses world-space triplanar mapping or a
     /// non-zero UV offset (`Uniform::Triplanar`).
     pub fn has_triplanar(&self) -> bool {
@@ -728,12 +760,14 @@ impl Material {
     }
 
     /// The same material with its perceptual roughness replaced (clamped to `0..=1`).
+    #[inline(never)]
     pub fn with_roughness(mut self, roughness: f32) -> Material {
         self.roughness = roughness.clamp(0.0, 1.0);
         self
     }
 
     /// The same material with its metalness replaced (clamped to `0..=1`).
+    #[inline(never)]
     pub fn with_metallic(mut self, metallic: f32) -> Material {
         self.metallic = metallic.clamp(0.0, 1.0);
         self
@@ -741,6 +775,7 @@ impl Material {
 
     /// The same material with its base colour multiplied channel-wise by
     /// `tint` (useful for dyed fabric, painted plaster or tinted glass).
+    #[inline(never)]
     pub fn with_tint(mut self, tint: [f32; 3]) -> Material {
         self.color = [
             (self.color[0] * tint[0]).clamp(0.0, 1.0),
@@ -752,6 +787,7 @@ impl Material {
 
     /// The same material with world-space triplanar projection enabled at
     /// `repeats_per_metre` texture repeats per metre.
+    #[inline(never)]
     pub fn with_triplanar(mut self, repeats_per_metre: f32) -> Material {
         self.maps.triplanar = true;
         self.maps.triplanar_scale = if repeats_per_metre.is_finite() && repeats_per_metre > 0.0 {
@@ -781,18 +817,21 @@ impl Material {
     }
 
     /// The same material with self-illumination `emissive`.
+    #[inline(never)]
     pub const fn with_emissive(mut self, emissive: f32) -> Material {
         self.emissive = emissive;
         self
     }
 
     /// The same material with optical transmission factor `transmission` (`0..=1`).
+    #[inline(never)]
     pub fn with_transmission(mut self, transmission: f32) -> Material {
         self.transmission = transmission.clamp(0.0, 1.0);
         self
     }
 
     /// The same material with index of refraction `ior` (clamped to `≥ 1.0`).
+    #[inline(never)]
     pub fn with_ior(mut self, ior: f32) -> Material {
         self.ior = if ior.is_finite() { ior.max(1.0) } else { 1.5 };
         self
@@ -800,6 +839,7 @@ impl Material {
 
     /// The same material with volumetric Beer–Lambert attenuation `color`
     /// measured at `distance` metres.
+    #[inline(never)]
     pub fn with_attenuation(mut self, color: [f32; 3], distance: f32) -> Material {
         self.attenuation_color = color.map(|c| c.clamp(0.0, 1.0));
         self.attenuation_distance = if distance.is_finite() && distance > 0.0 {
@@ -811,6 +851,7 @@ impl Material {
     }
 
     /// The same material with Cauchy dispersion coefficient `dispersion` (`µm²`).
+    #[inline(never)]
     pub fn with_dispersion(mut self, dispersion: f32) -> Material {
         self.dispersion = if dispersion.is_finite() {
             dispersion.max(0.0)
@@ -837,6 +878,7 @@ impl Material {
 
     /// The same material with subsurface scattering diffusion mean free path
     /// `mfp` (metres per RGB channel) and `scale` multiplier.
+    #[inline(never)]
     pub fn with_subsurface(mut self, mfp: [f32; 3], scale: f32) -> Material {
         self.subsurface.mfp = mfp.map(|m| if m.is_finite() { m.max(0.0) } else { 0.0 });
         self.subsurface.scale = if scale.is_finite() {
@@ -851,6 +893,7 @@ impl Material {
     /// diffusion mean free path `mfp` (m), reduced single-scattering albedo
     /// `single_scatter_albedo` (`0..=1`), Henyey–Greenstein asymmetry `g`,
     /// and `scale`.
+    #[inline(never)]
     pub fn with_subsurface_params(
         mut self,
         mfp: [f32; 3],
@@ -2059,6 +2102,10 @@ pub struct Scene {
     /// Progressive texture upgrade descriptors (scanned CC0 sets and 1024px
     /// off-main-thread procedural bakes) registered by [`crate::MaterialCache`].
     pub texture_bindings: Vec<crate::catalog_material::TextureBinding>,
+    /// Scene-wide surface weather layer forcing (wetness, puddles, up-facing
+    /// snow, dust/grime, and rain on glass/lens) driven by simulation outputs.
+    #[cfg(feature = "surface-weather")]
+    pub surface_weather: SurfaceWeather,
 }
 
 impl Default for Scene {
@@ -2100,6 +2147,8 @@ impl Default for Scene {
             mesh_lightmap_uvs: Vec::new(),
             baked_light: None,
             texture_bindings: Vec::new(),
+            #[cfg(feature = "surface-weather")]
+            surface_weather: SurfaceWeather::NONE,
         }
     }
 }
@@ -2230,6 +2279,7 @@ impl Scene {
     }
 
     /// Places `mesh` with `transform` and `material`; visible, not pickable.
+    #[inline(never)]
     pub fn add_node(&mut self, mesh: MeshId, transform: Mat4, material: Material) -> NodeId {
         self.nodes.push(Node {
             mesh,

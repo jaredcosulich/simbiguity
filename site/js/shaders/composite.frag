@@ -20,6 +20,7 @@ uniform vec4 u_pass;           // x: bloom fraction; y: 1 = filmic; zw: 1 / scre
 uniform vec4 u_vision;         // x: 1 / exposure (0 = no night vision); y: pixels per degree
 uniform vec4 u_cameraLens;     // x: sensor_w/f (0=off); y: sensor_h/f; z: optical_k; w: ca_strength
 uniform vec4 u_cameraGrade;    // x: lut_strength; y: grain_amp; z: frame_index; w: rcas_sharpen
+uniform vec4 u_glassRain;      // x: camera-lens rain strength, y: time_s, z: wind_slant, w: scale
 
 out vec4 o_color;
 
@@ -164,9 +165,74 @@ vec3 rcas_sharpen(vec2 uv, float strength) {
   return clamp(sharp, mn, mx);
 }
 
+// Out-of-focus camera-lens raindrops (soft refractive bokeh drops on the front
+// lens element, subtle enough to preserve frame legibility).
+float lens_hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+vec4 lens_rain_drops(vec2 uv, float aspect, float timeS, float strength, float slant) {
+  vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
+  float edgeBias = smoothstep(0.18, 0.62, length(p));
+  vec2 offset = vec2(0.0);
+  float mask = 0.0;
+  float rim = 0.0;
+  for (int layer = 0; layer < 2; layer++) {
+    float scale = layer == 0 ? 5.5 : 10.5;
+    float speed = layer == 0 ? 0.045 : 0.025;
+    float fl = float(layer);
+    vec2 g = vec2(p.x + slant * p.y * 0.25, p.y) * scale;
+    vec2 col = vec2(floor(g.x), 0.0);
+    float hCol = lens_hash12(vec2(col.x + fl * 19.3, 4.7 + fl * 13.1));
+    g.y += timeS * speed * (0.6 + 0.8 * hCol) + hCol * 9.0;
+    vec2 cell = floor(g);
+    float h = lens_hash12(cell + vec2(37.1 * fl + 11.3, 17.9));
+    float thresh = strength * (0.22 + 0.52 * edgeBias);
+    if (h > thresh) continue;
+    vec2 center = vec2(
+      0.24 + 0.52 * lens_hash12(cell + vec2(3.1, 29.7)),
+      0.24 + 0.52 * lens_hash12(cell + vec2(41.3, 7.1))
+    );
+    vec2 d = fract(g) - center;
+    float r = 0.16 + 0.14 * fract(h * 11.7);
+    float dist = length(d);
+    if (dist < r) {
+      float m = smoothstep(r, r * 0.12, dist);
+      // Soft directional specular crescent on the upper-left curve of the lens drop.
+      float rimBand = smoothstep(r * 0.58, r * 0.86, dist) * (1.0 - smoothstep(r * 0.86, r, dist));
+      float crescent = max(dot(normalize(d + vec2(1e-5)), vec2(-0.45, 0.89)), 0.0);
+      offset += (d / r) * m * (layer == 0 ? 0.022 : 0.012);
+      mask = max(mask, m * (layer == 0 ? 0.85 : 0.60));
+      rim = max(rim, rimBand * (0.18 + 0.82 * crescent));
+    }
+  }
+  return vec4(offset, mask, rim);
+}
+
 void main() {
   vec2 uv = gl_FragCoord.xy * u_pass.zw;
+  float lensDropMask = 0.0;
+  float lensDropRim = 0.0;
+  if (u_glassRain.x > 0.0 && u_pass.y > 0.5) {
+    float aspect = u_pass.w / max(u_pass.z, 1e-6);
+    vec4 ld = lens_rain_drops(uv, aspect, u_glassRain.y, clamp(u_glassRain.x, 0.0, 1.0), u_glassRain.z);
+    uv = clamp(uv + ld.xy, vec2(0.002), vec2(0.998));
+    lensDropMask = ld.z;
+    lensDropRim = ld.w;
+  }
   vec3 scene = u_cameraGrade.w > 0.0 ? rcas_sharpen(uv, u_cameraGrade.w) : texture(u_src0, uv).rgb;
+  if (lensDropMask > 0.001) {
+    vec2 bOff = u_pass.zw * (3.0 + 4.0 * lensDropMask);
+    vec3 bokeh = (
+      texture(u_src0, clamp(uv + vec2(bOff.x, bOff.y), vec2(0.002), vec2(0.998))).rgb +
+      texture(u_src0, clamp(uv + vec2(-bOff.x, bOff.y), vec2(0.002), vec2(0.998))).rgb +
+      texture(u_src0, clamp(uv + vec2(bOff.x, -bOff.y), vec2(0.002), vec2(0.998))).rgb +
+      texture(u_src0, clamp(uv + vec2(-bOff.x, -bOff.y), vec2(0.002), vec2(0.998))).rgb
+    ) * 0.25;
+    scene = mix(scene, bokeh * 1.04, lensDropMask * 0.72) + vec3(0.018, 0.022, 0.028) * lensDropRim * clamp(u_glassRain.x, 0.0, 1.0);
+  }
   if (u_cameraLens.w > 0.0 && u_pass.y > 0.5) {
     // Subtle radial lateral chromatic aberration toward the frame corners.
     vec2 centered = uv - 0.5;

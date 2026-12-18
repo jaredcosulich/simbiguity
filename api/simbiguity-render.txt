@@ -553,7 +553,11 @@ commands.rs: Uniform :: ReflProbeMax0 = 112
 commands.rs: Uniform :: ReflProbeMax1 = 113
 commands.rs: Uniform :: ReflProbeMax2 = 114
 commands.rs: Uniform :: ReflProbeMax3 = 115
-commands.rs: impl Uniform :: pub const COUNT: u32 = 116
+commands.rs: Uniform :: WeatherSurface = 116
+commands.rs: Uniform :: WeatherSnow = 117
+commands.rs: Uniform :: WeatherAnim = 118
+commands.rs: Uniform :: GlassRain = 119
+commands.rs: impl Uniform :: pub const COUNT: u32 = 120
 commands.rs: impl Uniform :: pub const REFL_PROBE_POS: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MIN: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MAX: [Uniform; 4] = [
@@ -833,6 +837,7 @@ lib.rs: pub mod shadow
 lib.rs: pub mod shadow_pass
 lib.rs: pub mod spectral
 lib.rs: pub mod subsurface
+lib.rs: pub mod surface_weather
 lib.rs: pub mod taa
 lib.rs: pub mod tonemap
 lib.rs: pub mod trace
@@ -866,6 +871,7 @@ lib.rs: pub use scene::{Daylight, GrassLayer, Impostor, InstanceSet, InstanceTra
 lib.rs: pub use screen_gi::ScreenGi
 lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
 lib.rs: pub use shadow_pass::{ShadowAllocation, ShadowBudget}
+lib.rs: pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface}
 lib.rs: pub use taa::{RenderScaleConfig, RenderScaleGovernor}
 lib.rs: pub use tonemap::GradingPreset
 lib.rs: pub use trace::{Bsdf, LiveGpuScene, PhotoRenderer, SphereLight, TraceScene}
@@ -1251,6 +1257,7 @@ pipeline.rs: impl HdrPipeline :: pub fn motion_blur_passes(&self, source: u32, s
 pipeline.rs: impl HdrPipeline :: pub fn dof_passes(&self, source: u32, dof_uniform: [f32; 4], out: &mut CommandBuffer) -> u32
 pipeline.rs: impl HdrPipeline :: pub fn finish_seen(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn finish_camera(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], camera_lens: [f32; 4], camera_grade: [f32; 4], has_velocity: bool, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn finish_camera_with_weather(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], camera_lens: [f32; 4], camera_grade: [f32; 4], lens_rain: [f32; 4], has_velocity: bool, out: &mut CommandBuffer)
 portals.rs: pub struct CellId(pub usize)
 portals.rs: pub const MAX_PORTAL_DEPTH: usize = 32
 portals.rs: pub const DOORWAY_REACH: f64 = 0.3
@@ -1544,6 +1551,7 @@ scene.rs: struct Material :: pub subsurface: Subsurface
 scene.rs: struct Material :: pub thickness: f32
 scene.rs: struct Material :: pub transmission_diffuse: f32
 scene.rs: struct Material :: pub snow: [f32; 4]
+scene.rs: struct Material :: pub weather: MaterialWeather
 scene.rs: pub struct Subsurface
 scene.rs: struct Subsurface :: pub mfp: [f32; 3]
 scene.rs: struct Subsurface :: pub scale: f32
@@ -1594,6 +1602,8 @@ scene.rs: impl Material :: pub fn emissive(color: [f32; 3], roughness: f32, stre
 scene.rs: impl Material :: pub fn debug_pbr(color: [f32; 3], roughness: f32, metallic: f32) -> Material
 scene.rs: impl Material :: pub fn textured(maps: Maps, roughness: f32, metallic: f32) -> Material
 scene.rs: impl Material :: pub fn has_snow(&self) -> bool
+scene.rs: impl Material :: pub const fn with_weather(mut self, weather: MaterialWeather) -> Material
+scene.rs: impl Material :: pub fn has_weather(&self) -> bool
 scene.rs: impl Material :: pub fn has_triplanar(&self) -> bool
 scene.rs: impl Material :: pub fn has_surface_detail(&self) -> bool
 scene.rs: impl Material :: pub fn with_surface_detail(mut self, packed_surface: bool, detail_scale: f32, detail_strength: f32, macro_variation: f32, stochastic: u8) -> Material
@@ -1738,6 +1748,7 @@ scene.rs: struct Scene :: pub reflection_probes: Option<ReflectionProbes>
 scene.rs: struct Scene :: pub mesh_lightmap_uvs: Vec<Vec<f32>>
 scene.rs: struct Scene :: pub baked_light: Option<crate::bake::BakedLight>
 scene.rs: struct Scene :: pub texture_bindings: Vec<crate::catalog_material::TextureBinding>
+scene.rs: struct Scene :: pub surface_weather: SurfaceWeather
 scene.rs: pub struct Daylight
 scene.rs: struct Daylight :: pub sun_toward: Vec3
 scene.rs: struct Daylight :: pub sun_lux: f64
@@ -1913,6 +1924,82 @@ subsurface.rs: pub fn hg_sample_cos_theta(g: f64, u: f64) -> f64
 subsurface.rs: pub fn hg_sample(g: f64, dir: Vec3, rng: &mut Rng) -> Vec3
 subsurface.rs: pub fn burley_separable_kernel(x: f64, d: f64) -> f64
 subsurface.rs: pub fn thin_transmittance(thickness: f64, d: [f64; 3]) -> [f64; 3]
+surface_weather/glass.rs: pub fn glass_rain_normal(glass_xy_m: [f64; 2], time_s: f64, intensity: f64, wind_slant: f64) -> (Vec3, f64, f64)
+surface_weather/layer.rs: pub struct WeatheredSurface
+surface_weather/layer.rs: struct WeatheredSurface :: pub albedo: [f64; 3]
+surface_weather/layer.rs: struct WeatheredSurface :: pub roughness: f64
+surface_weather/layer.rs: struct WeatheredSurface :: pub metallic: f64
+surface_weather/layer.rs: struct WeatheredSurface :: pub ior: f64
+surface_weather/layer.rs: struct WeatheredSurface :: pub clearcoat: f64
+surface_weather/layer.rs: struct WeatheredSurface :: pub clearcoat_roughness: f64
+surface_weather/layer.rs: struct WeatheredSurface :: pub normal: Vec3
+surface_weather/layer.rs: struct WeatheredSurface :: pub snow_coverage: f64
+surface_weather/layer.rs: struct WeatheredSurface :: pub puddle_mask: f64
+surface_weather/layer.rs: struct WeatheredSurface :: pub wetness: f64
+surface_weather/layer.rs: pub fn evaluate_surface_weather(base_albedo: [f64; 3], base_roughness: f64, base_metallic: f64, base_ior: f64, base_clearcoat: f64, base_clearcoat_roughness: f64, geom_normal: Vec3, shading_normal: Vec3, world_pos: Vec3, height: f64, ao: f64, weather: &SurfaceWeather, mat: &MaterialWeather) -> WeatheredSurface
+surface_weather/layer.rs: pub fn apply_surface_weather_to_material(mut mat: Material, weather: &SurfaceWeather, normal: Vec3, world_pos: Vec3, height: f64, ao: f64) -> Material
+surface_weather/material.rs: pub struct MaterialWeather
+surface_weather/material.rs: struct MaterialWeather :: pub porosity: f32
+surface_weather/material.rs: struct MaterialWeather :: pub exposure: f32
+surface_weather/material.rs: struct MaterialWeather :: pub puddle_capacity: f32
+surface_weather/material.rs: struct MaterialWeather :: pub dust_retention: f32
+surface_weather/material.rs: struct MaterialWeather :: pub glass_rain: f32
+surface_weather/material.rs: struct MaterialWeather :: pub full_puddle_sheet: bool
+surface_weather/material.rs: impl MaterialWeather :: pub const NONE: MaterialWeather = MaterialWeather
+surface_weather/material.rs: impl MaterialWeather :: pub fn outdoor(porosity: f32) -> MaterialWeather
+surface_weather/material.rs: impl MaterialWeather :: pub fn for_catalog(material_id: &str, exposure: f32) -> MaterialWeather
+surface_weather/material.rs: impl MaterialWeather :: pub fn wet_glass(exposure: f32) -> MaterialWeather
+surface_weather/material.rs: impl MaterialWeather :: pub fn with_puddle_capacity(mut self, capacity: f32) -> MaterialWeather
+surface_weather/material.rs: impl MaterialWeather :: pub fn with_dust_retention(mut self, retention: f32) -> MaterialWeather
+surface_weather/material.rs: impl MaterialWeather :: pub fn with_glass_rain(mut self, strength: f32) -> MaterialWeather
+surface_weather/material.rs: impl MaterialWeather :: pub const fn with_full_puddle_sheet(mut self, full: bool) -> MaterialWeather
+surface_weather/material.rs: impl MaterialWeather :: pub fn is_active(&self) -> bool
+surface_weather/material.rs: pub fn catalog_porosity(material_id: &str) -> f64
+surface_weather/puddle.rs: pub fn smoothstep(edge0: f64, edge1: f64, x: f64) -> f64
+surface_weather/puddle.rs: pub fn puddle_hollow_height(world_xz: [f64; 2]) -> f64
+surface_weather/puddle.rs: pub fn puddle_coverage(normal: Vec3, puddle_level: f64, height: f64, full_sheet: bool) -> f64
+surface_weather/puddle.rs: pub fn puddle_ripple_normal(world_xz: [f64; 2], time_s: f64, rain_strength: f64) -> Vec3
+surface_weather/state.rs: pub struct SurfaceWeather
+surface_weather/state.rs: struct SurfaceWeather :: pub rain_rate_mm_h: f64
+surface_weather/state.rs: struct SurfaceWeather :: pub time_since_rain_s: f64
+surface_weather/state.rs: struct SurfaceWeather :: pub soak: f64
+surface_weather/state.rs: struct SurfaceWeather :: pub puddle_level: f64
+surface_weather/state.rs: struct SurfaceWeather :: pub snow_accumulation: f64
+surface_weather/state.rs: struct SurfaceWeather :: pub snow_albedo: f64
+surface_weather/state.rs: struct SurfaceWeather :: pub snow_glint: f64
+surface_weather/state.rs: struct SurfaceWeather :: pub dust: f64
+surface_weather/state.rs: struct SurfaceWeather :: pub wind_xz: [f64; 2]
+surface_weather/state.rs: struct SurfaceWeather :: pub time_s: f64
+surface_weather/state.rs: struct SurfaceWeather :: pub lens_rain: f64
+surface_weather/state.rs: impl SurfaceWeather :: pub const NONE: SurfaceWeather = SurfaceWeather
+surface_weather/state.rs: impl SurfaceWeather :: pub fn from_simulations(rain_rate_mm_h: f64, time_since_rain_s: f64, moisture_soak: f64, snow_depth_m: f64, snow_albedo: f64, dust: f64, wind_xz: [f64; 2], time_s: f64) -> SurfaceWeather
+surface_weather/state.rs: impl SurfaceWeather :: pub fn with_lens_rain(mut self, strength: f64) -> SurfaceWeather
+surface_weather/state.rs: impl SurfaceWeather :: pub fn with_puddle_level(mut self, level: f64) -> SurfaceWeather
+surface_weather/state.rs: impl SurfaceWeather :: pub fn with_dust(mut self, dust: f64) -> SurfaceWeather
+surface_weather/state.rs: impl SurfaceWeather :: pub fn is_active(&self) -> bool
+surface_weather/state.rs: impl SurfaceWeather :: pub fn has_lens_rain(&self) -> bool
+surface_weather/state.rs: impl SurfaceWeather :: pub fn active_rain_strength(&self) -> f64
+surface_weather/state.rs: impl SurfaceWeather :: pub fn effective_wetness(&self, mat: &MaterialWeather) -> f64
+surface_weather/state.rs: impl SurfaceWeather :: pub fn material_uniforms(&self, mat: &MaterialWeather, has_height_map: bool, packed_surface: bool) -> ([f32; 4], [f32; 4], [f32; 4])
+surface_weather/state.rs: impl SurfaceWeather :: pub fn glass_rain_uniform(&self, mat: &MaterialWeather) -> [f32; 4]
+surface_weather/state.rs: impl SurfaceWeather :: pub fn lens_rain_uniform(&self) -> [f32; 4]
+surface_weather.rs: pub use glass::glass_rain_normal
+surface_weather.rs: pub use layer::{apply_surface_weather_to_material, evaluate_surface_weather, WeatheredSurface}
+surface_weather.rs: pub use material::{catalog_porosity, MaterialWeather}
+surface_weather.rs: pub use puddle::{puddle_coverage, puddle_hollow_height, puddle_ripple_normal, smoothstep}
+surface_weather.rs: pub use state::SurfaceWeather
+surface_weather.rs: pub const WATER_IOR: f64 = 1.333
+surface_weather.rs: pub const WATER_F0: f64 = 0.020_373_187_8
+surface_weather.rs: pub const SNOW_CRITICAL_SLOPE_COS: f64 = 0.642_787_609_686_539_4
+surface_weather.rs: pub const SNOW_FLAT_SLOPE_COS: f64 = 0.819_152_044_288_991_8
+surface_weather.rs: pub const PUDDLE_MIN_UP: f64 = 0.82
+surface_weather.rs: pub const PUDDLE_FULL_UP: f64 = 0.96
+surface_weather.rs: pub const PUDDLE_ROUGHNESS: f64 = 0.015
+surface_weather.rs: pub const FILM_DRY_TAU_S: f64 = 1_200.0
+surface_weather.rs: pub const PORE_DRY_TAU_S: f64 = 5_400.0
+surface_weather.rs: pub const PUDDLE_DRY_TAU_S: f64 = 5_400.0
+surface_weather.rs: pub fn wet_albedo(dry: [f64; 3], wetness: f64, porosity: f64, metallic: f64) -> [f64; 3]
+surface_weather.rs: pub fn snow_slope_retention(normal: Vec3) -> f64
 taa/governor.rs: pub struct RenderScaleConfig
 taa/governor.rs: struct RenderScaleConfig :: pub budget_ms: f64
 taa/governor.rs: struct RenderScaleConfig :: pub min_scale: f64

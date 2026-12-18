@@ -43,6 +43,7 @@ import {
   wgpuCompressedFormat,
 } from "./wgpu-resources.js";
 import { buildGroup1BindGroup, recordWgpuDraw } from "./wgpu-bindgroups.js";
+import { SLOT_LAYOUT, writeUniformVec4 } from "./wgpu-uniforms.js";
 import {
   computeWgpuViewport,
   countFrameRequirements,
@@ -438,6 +439,26 @@ describe("WebGPUExecutor command replay", () => {
     assert.ok(exec.cloudDetail && exec.cloudDetail.view);
     const bg = buildGroup1BindGroup(exec, 18);
     assert.ok(bg);
+    exec.destroy();
+  });
+
+  // Verifies resetWgpuFrameState zeroes weather uniform slots 116 through 119 so dry frames never inherit stale weather state.
+  it("zeroes weather uniform slots 116 through 119 on frame reset", async () => {
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    for (let ws = 116; ws <= 119; ws++) {
+      writeUniformVec4(exec.uniformBank[0], ws, [1, 2, 3, 4]);
+    }
+    resetWgpuFrameState(exec);
+    for (let ws = 116; ws <= 119; ws++) {
+      const off = SLOT_LAYOUT[ws].floatOffset;
+      assert.deepEqual(Array.from(exec.uniformBank[0].subarray(off, off + 4)), [0, 0, 0, 0]);
+    }
     exec.destroy();
   });
 });

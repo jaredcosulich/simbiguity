@@ -292,6 +292,7 @@ impl Encoder<'_> {
         self.use_program(Program::Ssr);
         self.out
             .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+        self.push_ssr_weather_anim();
         p.gi_passes(self.out)
     }
 }

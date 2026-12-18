@@ -126,12 +126,75 @@ fn rcas_sharpen(uv: vec2<f32>, strength: f32) -> vec3<f32> {
   return clamp(sharp, mn, mx);
 }
 
+fn lens_hash12(p: vec2<f32>) -> f32 {
+  var p3 = fract(vec3<f32>(p.x, p.y, p.x) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+fn lens_rain_drops(uv: vec2<f32>, aspect: f32, timeS: f32, strength: f32, slant: f32) -> vec4<f32> {
+  // WebGPU pos.y runs top-to-bottom, so flip y to match WebGL's bottom-up UV.
+  let p = vec2<f32>((uv.x - 0.5) * aspect, 0.5 - uv.y);
+  let edgeBias = smoothstep(0.18, 0.62, length(p));
+  var offset = vec2<f32>(0.0);
+  var mask = 0.0;
+  var rim = 0.0;
+  for (var layer: i32 = 0; layer < 2; layer++) {
+    let scale = select(10.5, 5.5, layer == 0);
+    let speed = select(0.025, 0.045, layer == 0);
+    let fl = f32(layer);
+    var g = vec2<f32>(p.x + slant * p.y * 0.25, p.y) * scale;
+    let colX = floor(g.x);
+    let hCol = lens_hash12(vec2<f32>(colX + fl * 19.3, 4.7 + fl * 13.1));
+    g.y += timeS * speed * (0.6 + 0.8 * hCol) + hCol * 9.0;
+    let cell = floor(g);
+    let h = lens_hash12(cell + vec2<f32>(37.1 * fl + 11.3, 17.9));
+    let thresh = strength * (0.22 + 0.52 * edgeBias);
+    if (h > thresh) { continue; }
+    let center = vec2<f32>(
+      0.24 + 0.52 * lens_hash12(cell + vec2<f32>(3.1, 29.7)),
+      0.24 + 0.52 * lens_hash12(cell + vec2<f32>(41.3, 7.1)),
+    );
+    let d = fract(g) - center;
+    let r = 0.16 + 0.14 * fract(h * 11.7);
+    let dist = length(d);
+    if (dist < r) {
+      let m = smoothstep(r, r * 0.12, dist);
+      let rimBand = smoothstep(r * 0.58, r * 0.86, dist) * (1.0 - smoothstep(r * 0.86, r, dist));
+      let crescent = max(dot(normalize(d + vec2<f32>(1e-5)), vec2<f32>(-0.45, 0.89)), 0.0);
+      offset += (d / r) * m * select(0.012, 0.022, layer == 0);
+      mask = max(mask, m * select(0.60, 0.85, layer == 0));
+      rim = max(rim, rimBand * (0.18 + 0.82 * crescent));
+    }
+  }
+  return vec4<f32>(offset, mask, rim);
+}
+
 @fragment
 fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
-  let uv = pos.xy * u.u_pass.zw;
+  var uv = pos.xy * u.u_pass.zw;
+  var lensDropMask = 0.0;
+  var lensDropRim = 0.0;
+  if (u.u_glassRain.x > 0.0 && u.u_pass.y > 0.5) {
+    let aspect = u.u_pass.w / max(u.u_pass.z, 1e-6);
+    let ld = lens_rain_drops(uv, aspect, u.u_glassRain.y, clamp(u.u_glassRain.x, 0.0, 1.0), u.u_glassRain.z);
+    uv = clamp(uv + vec2<f32>(ld.x, -ld.y), vec2<f32>(0.002), vec2<f32>(0.998));
+    lensDropMask = ld.z;
+    lensDropRim = ld.w;
+  }
   var scene = textureSampleLevel(t_src0, s_linear_clamp, uv, 0.0).rgb;
   if (u.u_cameraGrade.w > 0.0) {
     scene = rcas_sharpen(uv, u.u_cameraGrade.w);
+  }
+  if (lensDropMask > 0.001) {
+    let bOff = u.u_pass.zw * (3.0 + 4.0 * lensDropMask);
+    let bokeh = (
+      textureSampleLevel(t_src0, s_linear_clamp, clamp(uv + vec2<f32>(bOff.x, bOff.y), vec2<f32>(0.002), vec2<f32>(0.998)), 0.0).rgb +
+      textureSampleLevel(t_src0, s_linear_clamp, clamp(uv + vec2<f32>(-bOff.x, bOff.y), vec2<f32>(0.002), vec2<f32>(0.998)), 0.0).rgb +
+      textureSampleLevel(t_src0, s_linear_clamp, clamp(uv + vec2<f32>(bOff.x, -bOff.y), vec2<f32>(0.002), vec2<f32>(0.998)), 0.0).rgb +
+      textureSampleLevel(t_src0, s_linear_clamp, clamp(uv + vec2<f32>(-bOff.x, -bOff.y), vec2<f32>(0.002), vec2<f32>(0.998)), 0.0).rgb
+    ) * 0.25;
+    scene = mix(scene, bokeh * 1.04, lensDropMask * 0.72) + vec3<f32>(0.018, 0.022, 0.028) * lensDropRim * clamp(u.u_glassRain.x, 0.0, 1.0);
   }
   if (u.u_cameraLens.w > 0.0 && u.u_pass.y > 0.5) {
     let centered = uv - 0.5;

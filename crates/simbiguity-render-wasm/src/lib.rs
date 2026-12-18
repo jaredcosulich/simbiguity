@@ -71,6 +71,7 @@ pub mod sss_scenes;
 pub mod status;
 pub mod sun;
 pub mod sun_scene;
+pub mod surface_weather_scenes;
 pub mod weather;
 pub mod weather_scene;
 mod weather_sky;

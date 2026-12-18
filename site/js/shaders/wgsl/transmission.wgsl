@@ -111,15 +111,104 @@ fn refracted_uv(v_world: vec3<f32>, n: vec3<f32>, v: vec3<f32>, ei: f32, et: f32
   return RefractRes(ndc_to_wgpu_uv(clip.xy / clip.w), false);
 }
 
+struct GlassRainRes {
+  nSlope: vec2<f32>,
+  dropMask: f32,
+  trailMask: f32,
+};
+
+fn gr_hash12(p: vec2<f32>) -> f32 {
+  var p3 = fract(vec3<f32>(p.x, p.y, p.x) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+fn gr_eval_rain(xy: vec2<f32>, timeS: f32, inten: f32, slant: f32) -> GlassRainRes {
+  var nSlope = vec2<f32>(0.0);
+  var dropMask = 0.0;
+  var trailMask = 0.0;
+  let sx = xy.x + clamp(slant, -0.65, 0.65) * xy.y;
+  let sy = xy.y;
+  for (var layer: i32 = 0; layer < 2; layer++) {
+    let cols = select(13.0, 7.5, layer == 0);
+    let rows = select(3.6, 2.2, layer == 0);
+    let speed = select(0.28, 0.42, layer == 0);
+    let amp = select(0.72, 1.0, layer == 0);
+    let fl = f32(layer);
+    let gx = sx * cols;
+    let gy = sy * rows;
+    let col = floor(gx);
+    let hCol = gr_hash12(vec2<f32>(col + fl * 31.7, 3.1 + fl * 11.3));
+    let tShift = timeS * speed * (0.75 + 0.6 * hCol) + hCol * 17.0;
+    let gyT = gy + tShift;
+    let row = floor(gyT);
+    let hCell = gr_hash12(vec2<f32>(col + 17.3, row + 5.9 + fl * 23.0));
+    if (hCell > inten) { continue; }
+    let fx = fract(gx) - 0.5;
+    let fy = fract(gyT) - 0.5;
+    let dropX = (hCell - 0.5) * 0.45 + 0.14 * sin(gy * 6.2831853 + hCol * 19.0);
+    let dropY = -0.28 + 0.48 * fract(hCell * 7.31);
+    let dx = fx - dropX;
+    let dy = (fy - dropY) * (rows / cols) * 1.45;
+    let dHead = length(vec2<f32>(dx, dy));
+    let headR = 0.20 * amp;
+    if (dHead < headR) {
+      let m = smoothstep(headR, headR * 0.18, dHead);
+      nSlope += vec2<f32>(dx, dy) / headR * 0.42 * m;
+      dropMask = max(dropMask, m);
+    }
+    if (fy > dropY) {
+      let trailFade = smoothstep(0.50, dropY, fy);
+      let trailW = 0.068 * amp * (0.40 + 0.60 * trailFade);
+      let tm = smoothstep(trailW, trailW * 0.25, abs(dx)) * trailFade;
+      trailMask = max(trailMask, tm);
+      if (tm > 0.0) {
+        nSlope.x += (dx / max(trailW, 1e-4)) * 0.09 * tm;
+      }
+    }
+  }
+  let b = vec2<f32>(sx, sy) * 32.0;
+  let bi = floor(b);
+  let bh = gr_hash12(bi + vec2<f32>(71.1, 19.3));
+  if (bh < inten * 0.88) {
+    let bf = fract(b) - vec2<f32>(0.25 + 0.5 * gr_hash12(bi + vec2<f32>(3.7, 9.1)), 0.25 + 0.5 * gr_hash12(bi + vec2<f32>(11.9, 2.3)));
+    let bd = length(bf);
+    let br = 0.15 + 0.13 * bh;
+    let bm = smoothstep(br, br * 0.20, bd) * (1.0 - 0.85 * trailMask);
+    if (bm > 0.0) {
+      nSlope += (bf / br) * 0.28 * bm;
+      dropMask = max(dropMask, bm * 0.78);
+    }
+  }
+  return GlassRainRes(nSlope, dropMask, trailMask);
+}
+
 @fragment
 fn fs_main(in: FsIn) -> FragOut {
   let entering = in.front_facing;
   var n = normalize(in.v_normal);
   if (!entering) { n = -n; }
   let v = normalize(u.u_eye.xyz - in.v_world);
-  let nv = clamp(dot(n, v), 0.0, 1.0);
 
-  let rawRough = clamp(u.u_surface.x, 0.0, 1.0);
+  var rawRough = clamp(u.u_surface.x, 0.0, 1.0);
+  let glassRainInten = clamp(u.u_glassRain.x, 0.0, 1.0);
+  var dropMask = 0.0;
+  var trailMask = 0.0;
+  if (glassRainInten > 0.0) {
+    let worldUp = select(vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(0.0, 1.0, 0.0), abs(n.y) < 0.98);
+    let gRight = normalize(cross(worldUp, n));
+    let gUp = normalize(cross(n, gRight));
+    let scale = max(u.u_glassRain.w, 0.25);
+    let glassXY = vec2<f32>(dot(in.v_world, gRight), dot(in.v_world, gUp)) * scale;
+    let gr = gr_eval_rain(glassXY, u.u_glassRain.y, glassRainInten, u.u_glassRain.z);
+    dropMask = gr.dropMask;
+    trailMask = gr.trailMask;
+    n = normalize(n + gRight * gr.nSlope.x + gUp * gr.nSlope.y);
+    let cleared = max(dropMask, trailMask);
+    let mistRough = mix(rawRough, max(rawRough, 0.20), glassRainInten * 0.82);
+    rawRough = mix(mistRough, 0.015, cleared);
+  }
+  let nv = clamp(dot(n, v), 0.0, 1.0);
   let r = clamp(rawRough, MIN_ROUGHNESS, 1.0);
   let a = r * r;
   let transmission = clamp(u.u_surface.z, 0.0, 1.0);
@@ -135,7 +224,7 @@ fn fs_main(in: FsIn) -> FragOut {
   let backDist = textureSampleLevel(t_src3, s_linear_clamp, screenUv, 0.0).r;
   let thickness = select(frontDist, select(0.0, backDist - frontDist, backDist > frontDist), entering);
 
-  let refrDist = select(0.9, max(thickness, 0.08), entering);
+  let refrDist = select(0.9, max(thickness, 0.035), entering) + dropMask * 0.13 + trailMask * 0.028;
   var bgLinear: vec3<f32>;
   var anyTir = false;
   if (dispersion > 0.0001) {
@@ -209,7 +298,12 @@ fn fs_main(in: FsIn) -> FragOut {
   }
 
   let transmitted = bgLinear * transmittance * u.u_color.rgb * (1.0 - F);
-  let reflected = specNits * expVal + envRefl * F;
+  var reflected = specNits * expVal + envRefl * F;
+  if (glassRainInten > 0.0) {
+    let dropEdge = clamp(dropMask * (1.0 - nv) * 2.8, 0.0, 1.0);
+    let trailEdge = clamp(trailMask * (1.0 - nv) * 1.4, 0.0, 1.0);
+    reflected += (bgLinear * 0.28 + envRefl * 1.6 + vec3<f32>(0.08, 0.10, 0.13)) * (dropEdge * 0.65 + trailEdge * 0.22);
+  }
   let glow = u.u_color.rgb * u_emissive();
   let opaqueDiffuse = (1.0 - F) * u.u_color.rgb * (ambVal / PI * expVal);
   let light = mix(opaqueDiffuse + reflected, transmitted + reflected, transmission) + glow;

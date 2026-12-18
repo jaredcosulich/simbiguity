@@ -27,6 +27,7 @@ uniform float u_linearOut;
 uniform vec4 u_pass;        // zw: 1 / viewport size
 uniform vec4 u_lights[32];
 uniform int u_lightCount;
+uniform vec4 u_glassRain;     // x intensity, y time_s, z wind_slant, w scale
 
 uniform sampler2D u_src0;   // full-res opaque scene colour
 uniform sampler2D u_src1;   // half-res blurred opaque colour
@@ -129,14 +130,99 @@ vec2 refracted_uv(vec3 n, vec3 v, float ei, float et, float dist, vec2 fallbackU
   return clip.xy / clip.w * 0.5 + 0.5;
 }
 
+// Rain droplets and gravity-aligned sliding streaks on glass panes
+// (mirrors crates/simbiguity-render/src/surface_weather.rs `glass_rain_normal`).
+float gr_hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+void gr_eval_rain(vec2 xy, float timeS, float inten, float slant, out vec2 nSlope, out float dropMask, out float trailMask) {
+  nSlope = vec2(0.0);
+  dropMask = 0.0;
+  trailMask = 0.0;
+  float sx = xy.x + clamp(slant, -0.65, 0.65) * xy.y;
+  float sy = xy.y;
+  for (int layer = 0; layer < 2; layer++) {
+    float cols = layer == 0 ? 7.5 : 13.0;
+    float rows = layer == 0 ? 2.2 : 3.6;
+    float speed = layer == 0 ? 0.42 : 0.28;
+    float amp = layer == 0 ? 1.0 : 0.72;
+    float fl = float(layer);
+    float gx = sx * cols;
+    float gy = sy * rows;
+    float col = floor(gx);
+    float hCol = gr_hash12(vec2(col + fl * 31.7, 3.1 + fl * 11.3));
+    float tShift = timeS * speed * (0.75 + 0.6 * hCol) + hCol * 17.0;
+    float gyT = gy + tShift;
+    float row = floor(gyT);
+    float hCell = gr_hash12(vec2(col + 17.3, row + 5.9 + fl * 23.0));
+    if (hCell > inten) continue;
+    float fx = fract(gx) - 0.5;
+    float fy = fract(gyT) - 0.5;
+    float dropX = (hCell - 0.5) * 0.45 + 0.14 * sin(gy * 6.2831853 + hCol * 19.0);
+    float dropY = -0.28 + 0.48 * fract(hCell * 7.31);
+    float dx = fx - dropX;
+    float dy = (fy - dropY) * (rows / cols) * 1.45;
+    float dHead = length(vec2(dx, dy));
+    float headR = 0.20 * amp;
+    if (dHead < headR) {
+      float m = smoothstep(headR, headR * 0.18, dHead);
+      nSlope += vec2(dx, dy) / headR * 0.42 * m;
+      dropMask = max(dropMask, m);
+    }
+    if (fy > dropY) {
+      float trailFade = smoothstep(0.50, dropY, fy);
+      float trailW = 0.068 * amp * (0.40 + 0.60 * trailFade);
+      float tm = smoothstep(trailW, trailW * 0.25, abs(dx)) * trailFade;
+      trailMask = max(trailMask, tm);
+      if (tm > 0.0) {
+        nSlope.x += (dx / max(trailW, 1e-4)) * 0.09 * tm;
+      }
+    }
+  }
+  // Fine beaded static micro-droplets outside the wiped trails.
+  vec2 b = vec2(sx, sy) * 32.0;
+  vec2 bi = floor(b);
+  float bh = gr_hash12(bi + vec2(71.1, 19.3));
+  if (bh < inten * 0.88) {
+    vec2 bf = fract(b) - vec2(0.25 + 0.5 * gr_hash12(bi + vec2(3.7, 9.1)), 0.25 + 0.5 * gr_hash12(bi + vec2(11.9, 2.3)));
+    float bd = length(bf);
+    float br = 0.15 + 0.13 * bh;
+    float bm = smoothstep(br, br * 0.20, bd) * (1.0 - 0.85 * trailMask);
+    if (bm > 0.0) {
+      nSlope += (bf / br) * 0.28 * bm;
+      dropMask = max(dropMask, bm * 0.78);
+    }
+  }
+}
+
 void main() {
   bool entering = gl_FrontFacing;
   vec3 n = normalize(v_normal);
   if (!entering) n = -n;
   vec3 v = normalize(u_eye.xyz - v_world);
-  float nv = clamp(dot(n, v), 0.0, 1.0);
 
   float rawRough = clamp(u_surface.x, 0.0, 1.0);
+  float glassRainInten = clamp(u_glassRain.x, 0.0, 1.0);
+  float dropMask = 0.0;
+  float trailMask = 0.0;
+  if (glassRainInten > 0.0) {
+    // Project world-up onto the glass pane so rain streaks always follow gravity.
+    vec3 worldUp = abs(n.y) < 0.98 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
+    vec3 gRight = normalize(cross(worldUp, n));
+    vec3 gUp = normalize(cross(n, gRight));
+    float scale = max(u_glassRain.w, 0.25);
+    vec2 glassXY = vec2(dot(v_world, gRight), dot(v_world, gUp)) * scale;
+    vec2 nSlope;
+    gr_eval_rain(glassXY, u_glassRain.y, glassRainInten, u_glassRain.z, nSlope, dropMask, trailMask);
+    n = normalize(n + gRight * nSlope.x + gUp * nSlope.y);
+    float cleared = max(dropMask, trailMask);
+    float mistRough = mix(rawRough, max(rawRough, 0.20), glassRainInten * 0.82);
+    rawRough = mix(mistRough, 0.015, cleared);
+  }
+  float nv = clamp(dot(n, v), 0.0, 1.0);
   float r = clamp(rawRough, MIN_ROUGHNESS, 1.0);
   float a = r * r;
   float transmission = clamp(u_surface.z, 0.0, 1.0);
@@ -154,7 +240,7 @@ void main() {
     ? (backDist > frontDist ? (backDist - frontDist) : 0.0)
     : frontDist;
 
-  float refrDist = entering ? max(thickness, 0.08) : 0.9;
+  float refrDist = (entering ? max(thickness, 0.035) : 0.9) + dropMask * 0.13 + trailMask * 0.028;
   vec3 bgLinear;
   bool anyTir = false;
   if (dispersion > 0.0001) {
@@ -230,6 +316,12 @@ void main() {
 
   vec3 transmitted = bgLinear * transmittance * u_color.rgb * (1.0 - F);
   vec3 reflected = specNits * u_exposure + envRefl * F;
+  if (glassRainInten > 0.0) {
+    // Crisp glistening bead specular + subtle cleared-trail meniscus contrast.
+    float dropEdge = clamp(dropMask * (1.0 - nv) * 2.8, 0.0, 1.0);
+    float trailEdge = clamp(trailMask * (1.0 - nv) * 1.4, 0.0, 1.0);
+    reflected += (bgLinear * 0.28 + envRefl * 1.6 + vec3(0.08, 0.10, 0.13)) * (dropEdge * 0.65 + trailEdge * 0.22);
+  }
   vec3 glow = u_color.rgb * u_emissive;
 
   // Blend cleanly with opaque diffuse if transmission < 1.

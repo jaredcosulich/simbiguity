@@ -78,6 +78,7 @@ struct SurfaceSample {
   mr: vec4<f32>,
   rawN: vec3<f32>,
   normalLen: f32,
+  height: f32,
 };
 
 const PLANKS_PER_TILE: f32 = 13.0;
@@ -804,7 +805,7 @@ fn specular_aa_roughness(roughness: f32, variance: f32) -> f32 {
 
 fn brdf_split(
   n: vec3<f32>, t: vec3<f32>, b: vec3<f32>, v: vec3<f32>, l: vec3<f32>, color: vec3<f32>,
-  r: f32, a: f32, coatRough: f32, sheenRough: f32, metallic: f32, ior: f32,
+  r: f32, a: f32, coatStr: f32, coatRough: f32, sheenRough: f32, metallic: f32, ior: f32,
   transmission: f32, ms: vec3<f32>, filmV: f32,
 ) -> SplitLobes {
   var out = SplitLobes(vec3<f32>(0.0), vec3<f32>(0.0));
@@ -843,8 +844,8 @@ fn brdf_split(
     out.spec = out.spec * atten + sheen * sv;
   }
 
-  if (u.u_coat.x > 0.0) {
-    let cc = clearcoat_lobe(nv, nl, nh, vh, u.u_coat.x, coatRough);
+  if (coatStr > 0.0) {
+    let cc = clearcoat_lobe(nv, nl, nh, vh, coatStr, coatRough);
     out.diff *= (1.0 - cc.y);
     out.spec = out.spec * (1.0 - cc.y) + vec3<f32>(cc.x);
   }
@@ -961,7 +962,9 @@ fn sd_value_noise3(p: vec3<f32>) -> f32 {
 
 fn sample_raw_tap(uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, packed: bool) -> SurfaceSample {
   var s: SurfaceSample;
-  s.alb = textureSampleGrad(t_albedo, s_linear_repeat, uv, ddx, ddy).rgb;
+  let albTap = textureSampleGrad(t_albedo, s_linear_repeat, uv, ddx, ddy);
+  s.alb = albTap.rgb;
+  s.height = select(1.0, albTap.a, packed);
   if (packed) {
     let surf = textureSampleGrad(t_metalRough, s_linear_repeat, uv, ddx, ddy);
     let nx = (surf.r * 255.0 - 128.0) / 127.0;
@@ -1031,7 +1034,7 @@ fn sample_iso_stochastic(uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, packed: 
   var w = w4 * w4;
   w /= max(w.x + w.y + w.z, 1e-6);
 
-  var outS = SurfaceSample(vec3<f32>(0.0), vec4<f32>(0.0), vec3<f32>(0.0), 0.0);
+  var outS = SurfaceSample(vec3<f32>(0.0), vec4<f32>(0.0), vec3<f32>(0.0), 0.0, 0.0);
   var wSum = 0.0;
   if (w.x > 0.02) {
     let r1 = i32(floor(sd_hash12(v1 + vec2<f32>(17.3, 4.1)) * 4.0)) & 3;
@@ -1040,6 +1043,7 @@ fn sample_iso_stochastic(uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, packed: 
     outS.mr += t1.mr * w.x;
     outS.rawN += t1.rawN * w.x;
     outS.normalLen += t1.normalLen * w.x;
+    outS.height += t1.height * w.x;
     wSum += w.x;
   }
   if (w.y > 0.02) {
@@ -1049,6 +1053,7 @@ fn sample_iso_stochastic(uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, packed: 
     outS.mr += t2.mr * w.y;
     outS.rawN += t2.rawN * w.y;
     outS.normalLen += t2.normalLen * w.y;
+    outS.height += t2.height * w.y;
     wSum += w.y;
   }
   if (w.z > 0.02) {
@@ -1058,6 +1063,7 @@ fn sample_iso_stochastic(uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, packed: 
     outS.mr += t3.mr * w.z;
     outS.rawN += t3.rawN * w.z;
     outS.normalLen += t3.normalLen * w.z;
+    outS.height += t3.height * w.z;
     wSum += w.z;
   }
   let invW = 1.0 / max(wSum, 1e-6);
@@ -1065,6 +1071,7 @@ fn sample_iso_stochastic(uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, packed: 
   outS.mr *= invW;
   outS.rawN *= invW;
   outS.normalLen *= invW;
+  outS.height *= invW;
   return outS;
 }
 
@@ -1101,6 +1108,7 @@ fn sample_plank_stochastic(uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>, packed
     s0.mr = mix(s0.mr, s1.mr, blend);
     s0.rawN = mix(s0.rawN, s1.rawN, blend);
     s0.normalLen = mix(s0.normalLen, s1.normalLen, blend);
+    s0.height = mix(s0.height, s1.height, blend);
   }
   return s0;
 }
@@ -1136,6 +1144,67 @@ fn sample_surface_plane(
     }
   }
   return s;
+}
+
+const SW_SNOW_CRIT_COS: f32 = 0.64278761;
+const SW_SNOW_FLAT_COS: f32 = 0.81915204;
+
+fn sw_value_noise2(p: vec2<f32>) -> f32 {
+  let i = floor(p);
+  let f = fract(p);
+  let uu = f * f * (3.0 - 2.0 * f);
+  let a = sd_hash12(i);
+  let b = sd_hash12(i + vec2<f32>(1.0, 0.0));
+  let c = sd_hash12(i + vec2<f32>(0.0, 1.0));
+  let d = sd_hash12(i + vec2<f32>(1.0, 1.0));
+  return mix(mix(a, b, uu.x), mix(c, d, uu.x), uu.y);
+}
+
+fn sw_puddle_hollow_height(xz: vec2<f32>) -> f32 {
+  let n1 = sw_value_noise2(xz * 0.55 + vec2<f32>(3.1, 1.7));
+  let n2 = sw_value_noise2(xz * 1.45 + vec2<f32>(9.4, 5.2));
+  return clamp(n1 * 0.68 + n2 * 0.32, 0.0, 1.0);
+}
+
+fn sw_puddle_ripple_normal(xz: vec2<f32>, timeS: f32, rainStr: f32) -> vec3<f32> {
+  if (rainStr <= 0.0) { return vec3<f32>(0.0, 1.0, 0.0); }
+  let g = xz * 2.4;
+  let ig = floor(g);
+  var dh = vec2<f32>(0.0);
+  for (var dz: i32 = -1; dz <= 1; dz++) {
+    for (var dx: i32 = -1; dx <= 1; dx++) {
+      let cell = ig + vec2<f32>(f32(dx), f32(dz));
+      let h1 = sd_hash12(cell + vec2<f32>(13.7, 7.3));
+      let h2 = sd_hash12(cell + vec2<f32>(29.1, 41.9));
+      let h3 = sd_hash12(cell + vec2<f32>(53.3, 19.7));
+      let center = cell + vec2<f32>(0.2 + 0.6 * h1, 0.2 + 0.6 * h2);
+      let off = g - center;
+      let dist = length(off);
+      let age = fract(timeS * (0.75 + 0.55 * h3) + h3);
+      let radius = age * 0.55;
+      let delta = dist - radius;
+      let env = exp(-delta * delta * 95.0) * (1.0 - age) * (1.0 - age);
+      let waveGrad = (42.0 * cos(delta * 42.0) - 190.0 * delta * sin(delta * 42.0)) * env * 0.0045 * rainStr;
+      if (dist > 1e-4) {
+        dh += waveGrad * (off / dist);
+      }
+    }
+  }
+  return normalize(vec3<f32>(-dh.x, 1.0, -dh.y));
+}
+
+fn sw_wet_albedo(dry: vec3<f32>, wet: f32, porosity: f32, metallic: f32) -> vec3<f32> {
+  let wp = clamp(wet, 0.0, 1.0) * clamp(porosity, 0.0, 1.0) * (1.0 - clamp(metallic, 0.0, 1.0));
+  if (wp <= 0.0) { return dry; }
+  let scale = 1.0 - 0.65 * wp;
+  let sat = mix(vec3<f32>(1.0), clamp(dry * 0.4 + 0.6, vec3<f32>(0.0), vec3<f32>(1.0)), 0.35 * wp);
+  return clamp(dry * scale * sat, vec3<f32>(0.0), vec3<f32>(1.0));
+}
+
+fn sw_snow_slope_retention(nGeom: vec3<f32>) -> f32 {
+  if (nGeom.y <= SW_SNOW_CRIT_COS) { return 0.0; }
+  if (nGeom.y >= SW_SNOW_FLAT_COS) { return 1.0; }
+  return clamp((nGeom.y - SW_SNOW_CRIT_COS) / (SW_SNOW_FLAT_COS - SW_SNOW_CRIT_COS), 0.0, 1.0);
 }
 
 // Single-texel fetch from 2D shadow array slot s (converts GL bottom-left row to WebGPU top-left).
@@ -1379,9 +1448,11 @@ fn fs_main(in: FsIn) -> FragOut {
   var texAlb = vec3<f32>(0.0);
   var mr = vec4<f32>(0.0);
   var normalLen = 1.0;
+  var surfHeight = 1.0;
 
   if (u.u_triplanar.w > 0.5) {
     let tw = triplanar_weights(n);
+    surfHeight = 0.0;
     var triN = vec3<f32>(0.0);
     let strength = clamp(u.u_uvScale.z, 0.0, 1.0);
     var triLen = 0.0;
@@ -1389,6 +1460,7 @@ fn fs_main(in: FsIn) -> FragOut {
       let sx = sample_surface_plane(uvX, ddx_x, ddy_x, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
       texAlb += sx.alb * tw.x;
       mr += sx.mr * tw.x;
+      surfHeight += sx.height * tw.x;
       triLen += mix(1.0, clamp(sx.normalLen, 0.0, 1.0), strength) * tw.x;
       let nx = vec3<f32>(sx.rawN.xy * u.u_uvScale.z, sx.rawN.z);
       triN += normalize(vec3<f32>(n.x, n.y + nx.y, n.z + nx.x)) * tw.x;
@@ -1397,6 +1469,7 @@ fn fs_main(in: FsIn) -> FragOut {
       let sy = sample_surface_plane(uvY, ddx_y, ddy_y, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
       texAlb += sy.alb * tw.y;
       mr += sy.mr * tw.y;
+      surfHeight += sy.height * tw.y;
       triLen += mix(1.0, clamp(sy.normalLen, 0.0, 1.0), strength) * tw.y;
       let ny = vec3<f32>(sy.rawN.xy * u.u_uvScale.z, sy.rawN.z);
       triN += normalize(vec3<f32>(n.x + ny.x, n.y, n.z + ny.y)) * tw.y;
@@ -1405,6 +1478,7 @@ fn fs_main(in: FsIn) -> FragOut {
       let sz = sample_surface_plane(uvZ, ddx_z, ddy_z, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
       texAlb += sz.alb * tw.z;
       mr += sz.mr * tw.z;
+      surfHeight += sz.height * tw.z;
       triLen += mix(1.0, clamp(sz.normalLen, 0.0, 1.0), strength) * tw.z;
       let nz = vec3<f32>(sz.rawN.xy * u.u_uvScale.z, sz.rawN.z);
       triN += normalize(vec3<f32>(n.x + nz.x, n.y + nz.y, n.z)) * tw.z;
@@ -1423,6 +1497,7 @@ fn fs_main(in: FsIn) -> FragOut {
     normalLen = mn.len;
     texAlb = sp.alb;
     mr = sp.mr;
+    surfHeight = sp.height;
   }
 
   let aaVar = specular_aa_variance(normalLen, dpdx(n), dpdy(n));
@@ -1462,26 +1537,117 @@ fn fs_main(in: FsIn) -> FragOut {
   }
   var r = specular_aa_roughness(baseRough, aaVar);
   var a = r * r;
-  let coatRough = specular_aa_roughness(u.u_coat.y, aaVar);
+  var coatStr = clamp(u.u_coat.x, 0.0, 1.0);
+  var coatRough = specular_aa_roughness(u.u_coat.y, aaVar);
   let sheenRough = specular_aa_roughness(u.u_sheen.w, aaVar);
   var metallic = clamp(u.u_surface.y * mr.b, 0.0, 1.0);
   var transmission = clamp(u.u_surface.z, 0.0, 1.0);
   var ior = select(1.5, u.u_surface.w, u.u_surface.w > 0.0);
 
   var snowCov = 0.0;
+  var snowGlintStr = u.u_snow.z;
+  let swActive = u.u_weatherSurface.x + u.u_weatherSurface.z + u.u_weatherSurface.w + u.u_weatherSnow.x;
+  if (swActive > 0.0) {
+    let waFlags = i32(u.u_weatherAnim.w + 0.5);
+    let hasHMap = (waFlags & 1) != 0;
+    let hasPackedH = (waFlags & 2) != 0;
+    let fullPuddle = (waFlags & 4) != 0;
+    var wet = clamp(u.u_weatherSurface.x, 0.0, 1.0);
+    let porosity = clamp(u.u_weatherSurface.y, 0.0, 1.0);
+    let puddleLvl = clamp(u.u_weatherSurface.z, 0.0, 1.0);
+    let dustLvl = clamp(u.u_weatherSurface.w, 0.0, 1.0);
+    let swExp = clamp(u.u_weatherSnow.w, 0.0, 1.0);
+
+    if (dustLvl > 0.0) {
+      let crevice = clamp(1.0 - ao, 0.0, 1.0);
+      let wash = 1.0 - 0.85 * wet * swExp;
+      let ledge = clamp(nGeom.y, 0.0, 1.0) * 0.55;
+      let dustMask = clamp(dustLvl * (ledge * wash + crevice * 0.75), 0.0, 0.72);
+      let grimeMask = clamp(dustLvl * crevice * 0.85, 0.0, 0.65);
+      color = mix(color, vec3<f32>(0.36, 0.33, 0.28), dustMask);
+      color = mix(color, vec3<f32>(0.10, 0.095, 0.085), grimeMask);
+      let dg = max(dustMask, grimeMask);
+      r = mix(r, 0.94, dg);
+      metallic *= (1.0 - dg);
+    }
+
+    let macroH = sw_puddle_hollow_height(in.v_world.xz);
+    var hollowH = macroH;
+    if (hasHMap) {
+      let hm = textureSampleLevel(t_heightMap, s_linear_repeat, baseUv, 0.0).r;
+      hollowH = mix(macroH, hm, 0.55);
+    } else if (hasPackedH) {
+      hollowH = mix(macroH, surfHeight, 0.55);
+    }
+    let upMask = smoothstep(0.82, 0.96, nGeom.y);
+    var puddleMask = 0.0;
+    if (puddleLvl > 0.0 && upMask > 0.0) {
+      if (fullPuddle || puddleLvl >= 0.999) {
+        puddleMask = upMask * puddleLvl;
+      } else {
+        let depth = puddleLvl - hollowH;
+        puddleMask = upMask * smoothstep(-0.04, 0.08, depth);
+        let rim = upMask * smoothstep(-0.16, 0.02, depth);
+        wet = max(wet, rim);
+      }
+    }
+    wet = max(wet, puddleMask);
+
+    if (wet > 0.0) {
+      color = sw_wet_albedo(color, wet, porosity, metallic);
+      r = mix(r, min(r, 0.10), wet * 0.85);
+      let filmCoat = 0.55 * wet * (1.0 - metallic) * (1.0 - puddleMask);
+      if (filmCoat > coatStr) {
+        coatStr = filmCoat;
+        coatRough = min(coatRough, 0.08);
+      }
+    }
+
+    if (puddleMask > 0.0) {
+      color *= (1.0 - 0.32 * puddleMask);
+      r = mix(r, 0.015, puddleMask);
+      metallic *= (1.0 - puddleMask);
+      ior = mix(ior, 1.333, puddleMask);
+      coatStr *= (1.0 - puddleMask);
+      let rippleN = sw_puddle_ripple_normal(in.v_world.xz, u.u_weatherAnim.y, u.u_weatherAnim.x * swExp);
+      n = normalize(mix(n, rippleN, puddleMask));
+    }
+    a = r * r;
+
+    if (u.u_weatherSnow.x > 0.0) {
+      let snowUp = sw_snow_slope_retention(nGeom);
+      let wSnowCov = clamp(u.u_weatherSnow.x * snowUp, 0.0, 1.0);
+      if (wSnowCov > 0.0) {
+        let sAlb = clamp(u.u_weatherSnow.y, 0.50, 0.95);
+        let snowColor = vec3<f32>(sAlb * 0.96, sAlb * 0.99, min(sAlb * 1.03, 0.97));
+        let snowRough = mix(0.68, 0.84, clamp((sAlb - 0.50) / 0.35, 0.0, 1.0));
+        color = mix(color, snowColor, wSnowCov);
+        r = mix(r, snowRough, wSnowCov);
+        a = r * r;
+        metallic *= (1.0 - wSnowCov);
+        transmission *= (1.0 - wSnowCov);
+        ior = mix(ior, 1.309, wSnowCov);
+        coatStr *= (1.0 - wSnowCov);
+        snowCov = max(snowCov, wSnowCov);
+        snowGlintStr = max(snowGlintStr, u.u_weatherSnow.z);
+      }
+    }
+  }
+
   if (u.u_snow.x > 0.0) {
     let mask = select(1.0, mr.r, u.u_snow.w > 0.5);
-    snowCov = clamp(u.u_snow.x * mask, 0.0, 1.0);
-    if (snowCov > 0.0) {
+    let legSnow = clamp(u.u_snow.x * mask, 0.0, 1.0);
+    if (legSnow > 0.0) {
       let sAlb = clamp(u.u_snow.y, 0.45, 0.95);
       let snowColor = vec3<f32>(sAlb * 0.96, sAlb * 0.99, min(sAlb * 1.03, 0.97));
       let snowRough = mix(0.68, 0.84, clamp((sAlb - 0.50) / 0.35, 0.0, 1.0));
-      color = mix(color, snowColor, snowCov);
-      r = mix(r, snowRough, snowCov);
+      color = mix(color, snowColor, legSnow);
+      r = mix(r, snowRough, legSnow);
       a = r * r;
-      metallic = mix(metallic, 0.0, snowCov);
-      transmission = mix(transmission, 0.0, snowCov);
-      ior = mix(ior, 1.309, snowCov);
+      metallic = mix(metallic, 0.0, legSnow);
+      transmission = mix(transmission, 0.0, legSnow);
+      ior = mix(ior, 1.309, legSnow);
+      snowCov = max(snowCov, legSnow);
     }
   }
 
@@ -1533,8 +1699,8 @@ fn fs_main(in: FsIn) -> FragOut {
       baseSpec = env_brdf(f0, r, nv);
     }
     diffF = baseSpec;
-    if (u.u_coat.x > 0.0) {
-      let c = clamp(u.u_coat.x, 0.0, 1.0);
+    if (coatStr > 0.0) {
+      let c = clamp(coatStr, 0.0, 1.0);
       let coatSpec = env_brdf(vec3<f32>(DIELECTRIC_F0), coatRough, nv).x * c;
       coatFc = schlick_f(vec3<f32>(DIELECTRIC_F0), nv).x * c;
       spec = clamp(baseSpec * (1.0 - coatFc) + vec3<f32>(coatSpec), vec3<f32>(0.0), vec3<f32>(1.0));
@@ -1561,8 +1727,8 @@ fn fs_main(in: FsIn) -> FragOut {
     diffuseIndirect = diffuseIndirect * atten + sheenColor * eS * irradiance / PI;
     spec *= atten;
   }
-  if (!baked && !probed && !useSkyIbl && !hasLiveRefl && !rtGi && u.u_coat.x > 0.0) {
-    coatFc = schlick_f(vec3<f32>(DIELECTRIC_F0), nv).x * clamp(u.u_coat.x, 0.0, 1.0);
+  if (!baked && !probed && !useSkyIbl && !hasLiveRefl && !rtGi && coatStr > 0.0) {
+    coatFc = schlick_f(vec3<f32>(DIELECTRIC_F0), nv).x * clamp(coatStr, 0.0, 1.0);
     spec = spec * (1.0 - coatFc) + vec3<f32>(coatFc);
   }
   if (coatFc > 0.0) {
@@ -1711,7 +1877,7 @@ fn fs_main(in: FsIn) -> FragOut {
       eSpec = eDiff;
     }
 
-    let lobes = brdf_split(n, t, b, v, l, color, r, aEff, coatRough, sheenRough, metallic, ior, transmission, ms, filmV);
+    let lobes = brdf_split(n, t, b, v, l, color, r, aEff, coatStr, coatRough, sheenRough, metallic, ior, transmission, ms, filmV);
     var dLobe = lobes.diff;
     let sLobe = lobes.spec;
     if (lightKind == 4) {
@@ -1737,7 +1903,7 @@ fn fs_main(in: FsIn) -> FragOut {
       let nlRaw = dot(n, l);
       let wrap = max(clamp((nlRaw + 0.35) / 1.35, 0.0, 1.0) - max(nlRaw, 0.0), 0.0);
       nits += vec3<f32>(0.14, 0.22, 0.32) * color * snowCov * wrap * eBack * shadowVis * tint / PI;
-      let glint = snow_glint(in.v_world, n, v, l, snowCov * u.u_snow.z);
+      let glint = snow_glint(in.v_world, n, v, l, snowCov * snowGlintStr);
       if (glint > 0.0) {
         nits += vec3<f32>(1.0, 1.02, 1.08) * glint * 18.0 * eSpec * tint;
       }

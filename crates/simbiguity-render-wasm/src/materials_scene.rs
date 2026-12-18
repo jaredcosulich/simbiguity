@@ -32,6 +32,11 @@ pub use crate::sss_scenes::{
     backlit_skin_scene, candle_scene, marble_bust_scene, milk_vs_water_scene, PRESET_BACKLIT,
     PRESET_CANDLE, PRESET_MARBLE, PRESET_MILK,
 };
+pub use crate::surface_weather_scenes::{
+    first_snow_scene, night_puddle_scene, rain_window_scene, street_rain_scene, StreetRainPhase,
+    PRESET_FIRST_SNOW, PRESET_NIGHT_PUDDLE, PRESET_RAIN_WINDOW, PRESET_STREET_AFTER,
+    PRESET_STREET_BEFORE, PRESET_STREET_DURING,
+};
 
 /// Preset `0`: the standard materials scene (oak, brass, plaster, bulbs).
 pub const PRESET_MATERIALS: u32 = 0;
@@ -165,6 +170,7 @@ pub fn ring_colour(i: u32) -> [f32; 3] {
 /// Glossy metal sphere next to a small bright lamp: the case that relies on
 /// multiple importance sampling (MIS) between light sampling and GGX VNDF
 /// sampling for fast, noise-free convergence.
+#[inline(never)]
 pub fn mis_scene() -> Scene {
     let mut s = Scene::new();
     s.ev100 = 5.0;
@@ -268,6 +274,12 @@ pub fn photo_preset_scene_with_glass(
         PRESET_SKY_BRASS => sky_brass_scene(),
         PRESET_AREA_LIGHTS => area_lights_scene(),
         PRESET_WET_STREET => wet_street_scene(),
+        PRESET_STREET_BEFORE => street_rain_scene(StreetRainPhase::Before),
+        PRESET_STREET_DURING => street_rain_scene(StreetRainPhase::During),
+        PRESET_STREET_AFTER => street_rain_scene(StreetRainPhase::AfterOneHour),
+        PRESET_NIGHT_PUDDLE => night_puddle_scene(),
+        PRESET_FIRST_SNOW => first_snow_scene(),
+        PRESET_RAIN_WINDOW => rain_window_scene(),
         _ => materials_scene(distance, lights),
     }
 }
@@ -296,6 +308,7 @@ fn studio_room(ev100: f64, ambient_lux: f64) -> Scene {
 
 /// Raw oak (left) vs varnished oak (right) under the same 1100 lm tungsten lamp:
 /// clearcoat adds a crisp dielectric specular layer over the matte wood base.
+#[inline(never)]
 pub fn clearcoat_scene() -> Scene {
     let mut s = studio_room(EV100, AMBIENT_LUX);
     let ball = s.add_mesh(Mesh::sphere(0.32, 32, 48));
@@ -330,6 +343,7 @@ pub fn clearcoat_scene() -> Scene {
 
 /// Velvet (left) and satin (right) cushions lit at grazing angles to highlight
 /// the Charlie / Neubelt microfibre sheen rim.
+#[inline(never)]
 pub fn sheen_scene() -> Scene {
     let mut s = Scene::new();
     s.ev100 = 4.2;
@@ -394,6 +408,7 @@ pub fn sheen_scene() -> Scene {
 /// Brushed-steel kettle (left, horizontal lathe brushing) next to a rotated
 /// brushed-steel cylinder (right, 90° rotated anisotropy) showing perpendicular
 /// stretched specular streaks.
+#[inline(never)]
 pub fn aniso_scene() -> Scene {
     let mut s = studio_room(4.5, 16.0);
     s.enable_energy_lut();
@@ -471,6 +486,7 @@ pub fn aniso_scene() -> Scene {
 /// Two identical rough gold spheres (`roughness = 0.95`, `metallic = 1.0`):
 /// single-scattering GGX on the left (too dark) vs Kulla–Conty multiple-scattering
 /// energy compensation on the right (keeps its brightness and saturation).
+#[inline(never)]
 pub fn multiscatter_scene() -> Scene {
     let mut s = studio_room(4.6, 10.0);
     s.enable_energy_lut();

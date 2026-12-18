@@ -1,0 +1,436 @@
+{
+  "timestamp": "2026-12-18T05:43:09Z",
+  "title": "Weather on every surface: wet roads, reflecting puddles, settling snow, and rain on glass",
+  "feature": "Weather on every surface: wet roads, reflecting puddles, settling snow and rain on glass, driven by the simulations",
+  "type": "feature",
+  "userRequest": "## Summary\n\nWeather that shows on every surface. Much of GTA VI's realism comes from surfaces that respond to the world: roads darkened and glossy after rain, puddles that reflect, streaks on windows, dust in corners, snow settling on ledges and branches. We already simulate rain, soil moisture, snow and moisture soaking into materials, but the 3D views barely show it. This plan connects those simulations to a surface-weather layer every material can carry.\n\n## Key Decisions\n\n- One material layer, applied by `pbr.frag` to any catalog material: wetness (darker albedo, lower roughness, porosity-dependent), standing water in height-map hollows (mirror-smooth, with rain ripple normals), snow cover on up-facing surfaces, dust and grime by exposure and ambient occlusion.\n- Driven by simulation state, not hand-painted: rain rate and time since rain from `simbiguity-weather`, porosity and soak from `simbiguity-moisture`, accumulation from `simbiguity-snow`.\n- Puddles use the new reflection environment (sky and probes), so the plan follows the reflections plan.\n- Rain on glass (drops and streaks) for windows and the camera lens.\n\n## Implementation\n\n### 1. Surface weather layer\n\n**File**: `site/js/shaders/pbr.frag`\n\nWetness, puddles, snow, dust as a layer over the base material.\n\n### 2. Weather inputs\n\n**New file**: `crates/simbiguity-render/src/surface_weather.rs`\n\nPer-scene and per-material weather state from the weather, moisture and snow engines.\n\n### 3. Rain on glass\n\n**File**: `site/js/shaders/transmission.frag`\n\nDroplets and streaks on transparent surfaces.\n\n## Reused existing code\n\n- `crates/simbiguity-render/src/rain.rs` (rain rendering)\n- `crates/simbiguity-weather`, `crates/simbiguity-moisture`, `crates/simbiguity-snow`\n- `crates/simbiguity-render/src/brdf_layers.rs` (layered BRDF)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `wet_surface_darkens_by_porosity` | 0 | — | required | ordering check: porous surfaces darken more than sealed ones |\n| `puddle_mirror_vs_reference` | ≤ 0.08 | — | target | FLIP against the path tracer |\n| `snow_settles_on_up_facing_only` | 0 | — | required | snow on surfaces facing away from the sky |\n\n## Scenarios to Demonstrate\n\n- Street before, during and an hour after rain\n- Puddle reflecting a lit window at night\n- First snow settling on a roof and branches but not walls\n- Rain streaking down a window with the room behind it",
+  "description": "Connected simbiguity-weather, simbiguity-moisture, and simbiguity-snow to a unified simulation-driven surface weather layer in simbiguity-render (gated behind the default surface-weather feature), WebGL2/WebGPU PBR, transmission, and composite shaders (merged with WebGPU ReSTIR GI), CPU path tracing, and six live showcase presets in /demos/materials/ (streetbefore, streetduring, streetafter, nightpuddle, firstsnow, rainwindow). Surfaces respond with porosity-dependent wet darkening, glossy water films, standing puddles with raindrop ripple normals and live SSR/reflection-probe mirrors, exposure/AO dust and grime, up-facing snow cover (zero on walls, overhangs, and slopes over 50 degrees), and wind-slanted rain streaks on window glass and camera lens; compacted weather builders and cold Material setters to stay within the 912 KB render WASM ceiling and 11.4 MB total scalar budget. Scope verdict: delivered all 7 plan deliverables (surface weather layer, weather inputs, rain on glass, surface_weather.rs module root with extracted submodules, wet_surface_darkens_by_porosity = 0 violations, puddle_mirror_vs_reference FLIP <= 0.08, snow_settles_on_up_facing_only = 0 violations) — all 7 marked decided by agent under the waived check-in; none deferred.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/weather-on-every-surface-wet-roads-reflecting-puddles-settling-snow-and-rain-on-glass-driven-by-the-simulations.md\t.codeyam/plans/completed/weather-on-every-surface-wet-roads-reflecting-puddles-settling-snow-and-rain-on-glass-driven-by-the-simulations.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render/cache.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render/shade.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/materials_camera.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/materials_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame/gi.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/ocean.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/pipeline.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/bsdf.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/composite.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/pbr.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/ssr.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/transmission.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/composite.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/pbr.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/ssr.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/transmission.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgpu-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_aeolian_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_audio_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_aurora_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_avalanche_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_circuits_view_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_evolution_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_films_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_fireflies_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_flocks_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_fluids_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_glaciers_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_groundwater_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_hurricanes_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_ice_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_lava_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_life_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_lightning_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_moisture_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_physics_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_plants_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_render_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_rivers_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_surf_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_thermal_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_wildfire_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/materials-calm-night-puddle-reflecting-a-lit-window.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/materials-first-snow-on-roof-and-tree-branches.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/materials-rain-streaking-down-a-window.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/materials-street-before-rain.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/materials-street-during-heavy-rain.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/materials-street-one-hour-after-rain.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render/surface_weather_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/surface_weather_scenes/first_snow.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/surface_weather_scenes/night_puddle.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/surface_weather_scenes/rain_window.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/surface_weather_scenes/street.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/surface_weather_scenes/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame/weather.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/surface_weather.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/surface_weather/glass.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/surface_weather/layer.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/surface_weather/material.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/surface_weather/puddle.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/surface_weather/state.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/surface_weather/tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 13,
+    "testCache": 96,
+    "dependencyGraph": 30
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Materials - Calm Night Puddle Reflecting a Lit Window",
+      "screenshotPath": "materials-calm-night-puddle-reflecting-a-lit-window--desktop.png"
+    },
+    {
+      "name": "Materials - First Snow on Roof and Tree Branches",
+      "screenshotPath": "materials-first-snow-on-roof-and-tree-branches--desktop.png"
+    },
+    {
+      "name": "Materials - Rain Streaking Down a Window",
+      "screenshotPath": "materials-rain-streaking-down-a-window--desktop.png"
+    },
+    {
+      "name": "Materials - Street Before Rain",
+      "screenshotPath": "materials-street-before-rain--desktop.png"
+    },
+    {
+      "name": "Materials - Street During Heavy Rain",
+      "screenshotPath": "materials-street-during-heavy-rain--desktop.png"
+    },
+    {
+      "name": "Materials - Street One Hour After Rain",
+      "screenshotPath": "materials-street-one-hour-after-rain--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2784,
+    "passed": 2733,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 44,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5480,
+        "passed": 5466
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

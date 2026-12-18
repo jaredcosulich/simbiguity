@@ -114,6 +114,12 @@ export function resetWgpuFrameState(exec) {
     width: Math.max(1, exec.canvas.width | 0),
     height: Math.max(1, exec.canvas.height | 0),
   };
+  const zero4 = [0, 0, 0, 0];
+  for (const progState of exec.uniformBank) {
+    for (let ws = 116; ws <= 119; ws++) {
+      writeUniformVec4(progState, ws, zero4);
+    }
+  }
 }
 
 function activeTargetSpec(exec, frame) {

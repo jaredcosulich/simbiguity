@@ -62,6 +62,12 @@ export const PHOTO_SCENES = Object.freeze([
   "skybrass",
   "arealights",
   "wetstreet",
+  "streetbefore",
+  "streetduring",
+  "streetafter",
+  "nightpuddle",
+  "firstsnow",
+  "rainwindow",
 ]);
 
 /** Catalog metals with measured complex refractive indices, in Rust `METALS` order. */

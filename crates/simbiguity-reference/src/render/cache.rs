@@ -157,7 +157,7 @@ pub fn scene_cache_hash(
             h = h.wrapping_mul(0x0000_0100_0000_01b3);
         }
     };
-    mix(b"realism-ref-v9");
+    mix(b"realism-ref-v10");
     mix(&width.to_le_bytes());
     mix(&height.to_le_bytes());
     mix(&samples.to_le_bytes());
@@ -187,6 +187,7 @@ pub fn scene_cache_hash(
         }
         mix(&node.material.roughness.to_bits().to_le_bytes());
         mix(&node.material.metallic.to_bits().to_le_bytes());
+        mix(&node.material.ior.to_bits().to_le_bytes());
         mix(&node.material.emissive.to_bits().to_le_bytes());
         mix(&node
             .material
@@ -203,6 +204,21 @@ pub fn scene_cache_hash(
         mix(&[u8::from(node.material.maps.packed_surface)]);
     }
     hash_outdoor_scene(&mut mix, scene);
+    if scene.surface_weather.is_active() {
+        let sw = &scene.surface_weather;
+        for v in [
+            sw.rain_rate_mm_h,
+            sw.time_since_rain_s,
+            sw.soak,
+            sw.puddle_level,
+            sw.snow_accumulation,
+            sw.snow_albedo,
+            sw.dust,
+            sw.time_s,
+        ] {
+            mix(&v.to_bits().to_le_bytes());
+        }
+    }
     mix(&(scene.textures.len() as u64).to_le_bytes());
     mix(&(scene.meshes.len() as u64).to_le_bytes());
     for m in &scene.meshes {

@@ -128,6 +128,8 @@ export function getOrCompileProgram(exec, programsSpec, id) {
   return entry;
 }
 
+const ZERO_VEC4 = new Float32Array(4);
+
 /** Replays one decoded command `c` against `exec` and its WebGL2 context. */
 export function dispatchCommand(exec, passPrograms, c) {
   const gl = exec.gl;
@@ -139,6 +141,10 @@ export function dispatchCommand(exec, passPrograms, c) {
       exec.current = exec.getProgram(c.id);
       exec.currentId = c.id;
       gl.useProgram(exec.current.prog);
+      for (let ws = 116; ws <= 119; ws++) {
+        const wLoc = exec.current.loc[ws];
+        if (wLoc) gl.uniform4fv(wLoc, ZERO_VEC4);
+      }
       if (c.id === 7 && exec.gradingLut) bindGradingLutAtlas(gl, exec.gradingLut);
       if (c.id === 21 && exec.terrain) bindTerrainAtlas(gl, exec.terrain);
       if (c.id === 24 && exec.grassBend) bindGrassBendAtlas(gl, exec.grassBend);

@@ -26,6 +26,10 @@ uniform vec4 u_sheen;       // rgb sheen_color, w sheen_roughness
 uniform vec4 u_film;        // x has_fresnel_lut, y film_thickness_nm, z film_max_thickness_nm, w film_variation_nm (<0: sample u_heightMap.r)
 uniform vec4 u_subsurface;  // xyz Burley d (m), w thickness/enable (0=off, <0=back-face depth, >0=constant m)
 uniform vec4 u_snow;        // x coverage (0=off), y snow_albedo, z glint_strength, w mask_from_mr_r
+// Unified surface weather layer (crates/simbiguity-render/src/surface_weather.rs):
+uniform vec4 u_weatherSurface; // x wetness, y porosity, z puddle_level, w dust
+uniform vec4 u_weatherSnow;    // x snow_coverage (up-facing only), y snow_albedo, z snow_glint, w exposure
+uniform vec4 u_weatherAnim;    // x rain_strength (ripples), y time_s, z wind_slant, w flags (bit0=heightMap, bit1=packedH, bit2=fullPuddle)
 uniform vec4 u_eye;
 uniform float u_emissive;
 uniform float u_exposure;   // nits -> pixel value
@@ -970,7 +974,7 @@ float specular_aa_roughness(float roughness, float var) {
 // surface specular highlights crisp (Jimenez et al. 2015).
 void brdf_split(
   vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a,
-  float coatRough, float sheenRough,
+  float coatStr, float coatRough, float sheenRough,
   float metallic, float ior, float transmission, vec3 ms, float filmV,
   out vec3 outDiff, out vec3 outSpec
 ) {
@@ -1011,8 +1015,8 @@ void brdf_split(
     outSpec = outSpec * atten + sheen * sv;
   }
 
-  if (u_coat.x > 0.0) {
-    vec2 cc = clearcoat_lobe(nv, nl, nh, vh, u_coat.x, coatRough);
+  if (coatStr > 0.0) {
+    vec2 cc = clearcoat_lobe(nv, nl, nh, vh, coatStr, coatRough);
     outDiff *= (1.0 - cc.y);
     outSpec = outSpec * (1.0 - cc.y) + vec3(cc.x);
   }
@@ -1022,7 +1026,7 @@ void brdf_split(
 vec3 brdf(vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a, float coatRough, float sheenRough, float metallic, float ior, float transmission, vec3 ms, float filmV) {
   vec3 diff;
   vec3 spec;
-  brdf_split(n, t, b, v, l, color, r, a, coatRough, sheenRough, metallic, ior, transmission, ms, filmV, diff, spec);
+  brdf_split(n, t, b, v, l, color, r, a, u_coat.x, coatRough, sheenRough, metallic, ior, transmission, ms, filmV, diff, spec);
   return diff + spec;
 }
 
@@ -1120,6 +1124,7 @@ struct SurfaceSample {
   vec4 mr;
   vec3 rawN;
   float normalLen;
+  float height;
 };
 
 vec2 sd_hash22(vec2 p) {
@@ -1161,7 +1166,9 @@ float sd_value_noise3(vec3 p) {
 
 SurfaceSample sample_raw_tap(vec2 uv, vec2 ddx, vec2 ddy, bool packed) {
   SurfaceSample s;
-  s.alb = textureGrad(u_albedoMap, uv, ddx, ddy).rgb;
+  vec4 albTap = textureGrad(u_albedoMap, uv, ddx, ddy);
+  s.alb = albTap.rgb;
+  s.height = packed ? albTap.a : 1.0;
   if (packed) {
     vec4 surf = textureGrad(u_metalRoughMap, uv, ddx, ddy);
     float nx = (surf.r * 255.0 - 128.0) / 127.0;
@@ -1236,6 +1243,7 @@ SurfaceSample sample_iso_stochastic(vec2 uv, vec2 ddx, vec2 ddy, bool packed) {
   outS.mr = vec4(0.0);
   outS.rawN = vec3(0.0);
   outS.normalLen = 0.0;
+  outS.height = 0.0;
   float wSum = 0.0;
   if (w.x > 0.02) {
     int r1 = int(floor(sd_hash12(v1 + vec2(17.3, 4.1)) * 4.0)) & 3;
@@ -1244,6 +1252,7 @@ SurfaceSample sample_iso_stochastic(vec2 uv, vec2 ddx, vec2 ddy, bool packed) {
     outS.mr += t1.mr * w.x;
     outS.rawN += t1.rawN * w.x;
     outS.normalLen += t1.normalLen * w.x;
+    outS.height += t1.height * w.x;
     wSum += w.x;
   }
   if (w.y > 0.02) {
@@ -1253,6 +1262,7 @@ SurfaceSample sample_iso_stochastic(vec2 uv, vec2 ddx, vec2 ddy, bool packed) {
     outS.mr += t2.mr * w.y;
     outS.rawN += t2.rawN * w.y;
     outS.normalLen += t2.normalLen * w.y;
+    outS.height += t2.height * w.y;
     wSum += w.y;
   }
   if (w.z > 0.02) {
@@ -1262,6 +1272,7 @@ SurfaceSample sample_iso_stochastic(vec2 uv, vec2 ddx, vec2 ddy, bool packed) {
     outS.mr += t3.mr * w.z;
     outS.rawN += t3.rawN * w.z;
     outS.normalLen += t3.normalLen * w.z;
+    outS.height += t3.height * w.z;
     wSum += w.z;
   }
   float invW = 1.0 / max(wSum, 1e-6);
@@ -1269,6 +1280,7 @@ SurfaceSample sample_iso_stochastic(vec2 uv, vec2 ddx, vec2 ddy, bool packed) {
   outS.mr *= invW;
   outS.rawN *= invW;
   outS.normalLen *= invW;
+  outS.height *= invW;
   return outS;
 }
 
@@ -1305,6 +1317,7 @@ SurfaceSample sample_plank_stochastic(vec2 uv, vec2 ddx, vec2 ddy, bool packed) 
     s0.mr = mix(s0.mr, s1.mr, blend);
     s0.rawN = mix(s0.rawN, s1.rawN, blend);
     s0.normalLen = mix(s0.normalLen, s1.normalLen, blend);
+    s0.height = mix(s0.height, s1.height, blend);
   }
   return s0;
 }
@@ -1340,6 +1353,68 @@ SurfaceSample sample_surface_plane(
     }
   }
   return s;
+}
+
+// --- Unified surface weather helpers (surface_weather.rs) ---
+const float SW_SNOW_CRIT_COS = 0.64278761; // cos(50 deg)
+const float SW_SNOW_FLAT_COS = 0.81915204; // cos(35 deg)
+
+float sw_value_noise2(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = sd_hash12(i);
+  float b = sd_hash12(i + vec2(1.0, 0.0));
+  float c = sd_hash12(i + vec2(0.0, 1.0));
+  float d = sd_hash12(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float sw_puddle_hollow_height(vec2 xz) {
+  float n1 = sw_value_noise2(xz * 0.55 + vec2(3.1, 1.7));
+  float n2 = sw_value_noise2(xz * 1.45 + vec2(9.4, 5.2));
+  return clamp(n1 * 0.68 + n2 * 0.32, 0.0, 1.0);
+}
+
+vec3 sw_puddle_ripple_normal(vec2 xz, float timeS, float rainStr) {
+  if (rainStr <= 0.0) return vec3(0.0, 1.0, 0.0);
+  vec2 g = xz * 2.4;
+  vec2 ig = floor(g);
+  vec2 dh = vec2(0.0);
+  for (int dz = -1; dz <= 1; dz++) {
+    for (int dx = -1; dx <= 1; dx++) {
+      vec2 cell = ig + vec2(float(dx), float(dz));
+      float h1 = sd_hash12(cell + vec2(13.7, 7.3));
+      float h2 = sd_hash12(cell + vec2(29.1, 41.9));
+      float h3 = sd_hash12(cell + vec2(53.3, 19.7));
+      vec2 center = cell + vec2(0.2 + 0.6 * h1, 0.2 + 0.6 * h2);
+      vec2 off = g - center;
+      float dist = length(off);
+      float age = fract(timeS * (0.75 + 0.55 * h3) + h3);
+      float radius = age * 0.55;
+      float delta = dist - radius;
+      float env = exp(-delta * delta * 95.0) * (1.0 - age) * (1.0 - age);
+      float waveGrad = (42.0 * cos(delta * 42.0) - 190.0 * delta * sin(delta * 42.0)) * env * 0.0045 * rainStr;
+      if (dist > 1e-4) {
+        dh += waveGrad * (off / dist);
+      }
+    }
+  }
+  return normalize(vec3(-dh.x, 1.0, -dh.y));
+}
+
+vec3 sw_wet_albedo(vec3 dry, float wet, float porosity, float metallic) {
+  float wp = clamp(wet, 0.0, 1.0) * clamp(porosity, 0.0, 1.0) * (1.0 - clamp(metallic, 0.0, 1.0));
+  if (wp <= 0.0) return dry;
+  float scale = 1.0 - 0.65 * wp;
+  vec3 sat = mix(vec3(1.0), clamp(dry * 0.4 + 0.6, 0.0, 1.0), 0.35 * wp);
+  return clamp(dry * scale * sat, 0.0, 1.0);
+}
+
+float sw_snow_slope_retention(vec3 nGeom) {
+  if (nGeom.y <= SW_SNOW_CRIT_COS) return 0.0;
+  if (nGeom.y >= SW_SNOW_FLAT_COS) return 1.0;
+  return clamp((nGeom.y - SW_SNOW_CRIT_COS) / (SW_SNOW_FLAT_COS - SW_SNOW_CRIT_COS), 0.0, 1.0);
 }
 
 // Exact single-texel fetch from 2D shadow array slot s (R32F, NEAREST).
@@ -1581,10 +1656,12 @@ void main() {
   vec3 texAlb;
   vec4 mr;
   float normalLen = 1.0;
+  float surfHeight = 1.0;
   if (u_triplanar.w > 0.5) {
     vec3 tw = triplanar_weights(n);
     texAlb = vec3(0.0);
     mr = vec4(0.0);
+    surfHeight = 0.0;
     vec3 triN = vec3(0.0);
     float strength = clamp(u_uvScale.z, 0.0, 1.0);
     float triLen = 0.0;
@@ -1592,6 +1669,7 @@ void main() {
       SurfaceSample sx = sample_surface_plane(uvX, ddx_x, ddy_x, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
       texAlb += sx.alb * tw.x;
       mr += sx.mr * tw.x;
+      surfHeight += sx.height * tw.x;
       triLen += mix(1.0, clamp(sx.normalLen, 0.0, 1.0), strength) * tw.x;
       vec3 nx = vec3(sx.rawN.xy * u_uvScale.z, sx.rawN.z);
       triN += normalize(vec3(n.x, n.y + nx.y, n.z + nx.x)) * tw.x;
@@ -1600,6 +1678,7 @@ void main() {
       SurfaceSample sy = sample_surface_plane(uvY, ddx_y, ddy_y, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
       texAlb += sy.alb * tw.y;
       mr += sy.mr * tw.y;
+      surfHeight += sy.height * tw.y;
       triLen += mix(1.0, clamp(sy.normalLen, 0.0, 1.0), strength) * tw.y;
       vec3 ny = vec3(sy.rawN.xy * u_uvScale.z, sy.rawN.z);
       triN += normalize(vec3(n.x + ny.x, n.y, n.z + ny.y)) * tw.y;
@@ -1608,6 +1687,7 @@ void main() {
       SurfaceSample sz = sample_surface_plane(uvZ, ddx_z, ddy_z, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
       texAlb += sz.alb * tw.z;
       mr += sz.mr * tw.z;
+      surfHeight += sz.height * tw.z;
       triLen += mix(1.0, clamp(sz.normalLen, 0.0, 1.0), strength) * tw.z;
       vec3 nz = vec3(sz.rawN.xy * u_uvScale.z, sz.rawN.z);
       triN += normalize(vec3(n.x + nz.x, n.y + nz.y, n.z)) * tw.z;
@@ -1624,6 +1704,7 @@ void main() {
     n = apply_tangent_normal(n, sp.rawN, sp.normalLen, normalLen);
     texAlb = sp.alb;
     mr = sp.mr;
+    surfHeight = sp.height;
   }
   // Specular anti-aliasing (Toksvig + Tokuyoshi & Kaplanyan 2019) applied to
   // GGX, clearcoat and sheen lobes; zero on flat constant normals.
@@ -1664,28 +1745,127 @@ void main() {
   }
   float r = specular_aa_roughness(baseRough, aaVar);
   float a = r * r;
+  float coatStr = clamp(u_coat.x, 0.0, 1.0);
   float coatRough = specular_aa_roughness(u_coat.y, aaVar);
   float sheenRough = specular_aa_roughness(u_sheen.w, aaVar);
   float metallic = clamp(u_surface.y * mr.b, 0.0, 1.0);
   float transmission = clamp(u_surface.z, 0.0, 1.0);
   float ior = u_surface.w > 0.0 ? u_surface.w : 1.5;
 
+  // Unified surface weather layer (surface_weather.rs): dust/grime by exposure
+  // & AO, porosity-dependent wetness, standing puddles in height-map hollows
+  // with rain ripple normals, and snow settling strictly on upward slopes.
+  float snowCov = 0.0;
+  float snowGlintStr = u_snow.z;
+  float swActive = u_weatherSurface.x + u_weatherSurface.z + u_weatherSurface.w + u_weatherSnow.x;
+  if (swActive > 0.0) {
+    int waFlags = int(u_weatherAnim.w + 0.5);
+    bool hasHMap = (waFlags & 1) != 0;
+    bool hasPackedH = (waFlags & 2) != 0;
+    bool fullPuddle = (waFlags & 4) != 0;
+    float wet = clamp(u_weatherSurface.x, 0.0, 1.0);
+    float porosity = clamp(u_weatherSurface.y, 0.0, 1.0);
+    float puddleLvl = clamp(u_weatherSurface.z, 0.0, 1.0);
+    float dustLvl = clamp(u_weatherSurface.w, 0.0, 1.0);
+    float swExp = clamp(u_weatherSnow.w, 0.0, 1.0);
+
+    // 1. Dust and crevice grime by exposure and ambient occlusion.
+    if (dustLvl > 0.0) {
+      float crevice = clamp(1.0 - ao, 0.0, 1.0);
+      float wash = 1.0 - 0.85 * wet * swExp;
+      float ledge = clamp(nGeom.y, 0.0, 1.0) * 0.55;
+      float dustMask = clamp(dustLvl * (ledge * wash + crevice * 0.75), 0.0, 0.72);
+      float grimeMask = clamp(dustLvl * crevice * 0.85, 0.0, 0.65);
+      color = mix(color, vec3(0.36, 0.33, 0.28), dustMask);
+      color = mix(color, vec3(0.10, 0.095, 0.085), grimeMask);
+      float dg = max(dustMask, grimeMask);
+      r = mix(r, 0.94, dg);
+      metallic *= (1.0 - dg);
+    }
+
+    // 2. Standing water puddles in height-map hollows (upward faces only).
+    float macroH = sw_puddle_hollow_height(v_world.xz);
+    float hollowH = macroH;
+    if (hasHMap) {
+      float hm = textureLod(u_heightMap, baseUv, 0.0).r;
+      hollowH = mix(macroH, hm, 0.55);
+    } else if (hasPackedH) {
+      hollowH = mix(macroH, surfHeight, 0.55);
+    }
+    float upMask = smoothstep(0.82, 0.96, nGeom.y);
+    float puddleMask = 0.0;
+    if (puddleLvl > 0.0 && upMask > 0.0) {
+      if (fullPuddle || puddleLvl >= 0.999) {
+        puddleMask = upMask * puddleLvl;
+      } else {
+        float depth = puddleLvl - hollowH;
+        puddleMask = upMask * smoothstep(-0.04, 0.08, depth);
+        float rim = upMask * smoothstep(-0.16, 0.02, depth);
+        wet = max(wet, rim);
+      }
+    }
+    wet = max(wet, puddleMask);
+
+    // 3. Porosity-dependent wetness darkening + thin dielectric water sheen.
+    if (wet > 0.0) {
+      color = sw_wet_albedo(color, wet, porosity, metallic);
+      r = mix(r, min(r, 0.10), wet * 0.85);
+      float filmCoat = 0.55 * wet * (1.0 - metallic) * (1.0 - puddleMask);
+      if (filmCoat > coatStr) {
+        coatStr = filmCoat;
+        coatRough = min(coatRough, 0.08);
+      }
+    }
+
+    // 4. Mirror-smooth standing puddle water + expanding rain ripple normals.
+    if (puddleMask > 0.0) {
+      color *= (1.0 - 0.32 * puddleMask);
+      r = mix(r, 0.015, puddleMask);
+      metallic *= (1.0 - puddleMask);
+      ior = mix(ior, 1.333, puddleMask);
+      coatStr *= (1.0 - puddleMask);
+      vec3 rippleN = sw_puddle_ripple_normal(v_world.xz, u_weatherAnim.y, u_weatherAnim.x * swExp);
+      n = normalize(mix(n, rippleN, puddleMask));
+    }
+    a = r * r;
+
+    // 5. Snow cover strictly on upward-facing surfaces (never walls/overhangs).
+    if (u_weatherSnow.x > 0.0) {
+      float snowUp = sw_snow_slope_retention(nGeom);
+      float wSnowCov = clamp(u_weatherSnow.x * snowUp, 0.0, 1.0);
+      if (wSnowCov > 0.0) {
+        float sAlb = clamp(u_weatherSnow.y, 0.50, 0.95);
+        vec3 snowColor = vec3(sAlb * 0.96, sAlb * 0.99, min(sAlb * 1.03, 0.97));
+        float snowRough = mix(0.68, 0.84, clamp((sAlb - 0.50) / 0.35, 0.0, 1.0));
+        color = mix(color, snowColor, wSnowCov);
+        r = mix(r, snowRough, wSnowCov);
+        a = r * r;
+        metallic *= (1.0 - wSnowCov);
+        transmission *= (1.0 - wSnowCov);
+        ior = mix(ior, 1.309, wSnowCov);
+        coatStr *= (1.0 - wSnowCov);
+        snowCov = max(snowCov, wSnowCov);
+        snowGlintStr = max(snowGlintStr, u_weatherSnow.z);
+      }
+    }
+  }
+
   // Coverage-blended snow layer (masks uploaded from Rust in u_metalRoughMap.r
   // when u_snow.w > 0.5, or uniform coverage u_snow.x otherwise).
-  float snowCov = 0.0;
   if (u_snow.x > 0.0) {
     float mask = u_snow.w > 0.5 ? mr.r : 1.0;
-    snowCov = clamp(u_snow.x * mask, 0.0, 1.0);
-    if (snowCov > 0.0) {
+    float legSnow = clamp(u_snow.x * mask, 0.0, 1.0);
+    if (legSnow > 0.0) {
       float sAlb = clamp(u_snow.y, 0.45, 0.95);
       vec3 snowColor = vec3(sAlb * 0.96, sAlb * 0.99, min(sAlb * 1.03, 0.97));
       float snowRough = mix(0.68, 0.84, clamp((sAlb - 0.50) / 0.35, 0.0, 1.0));
-      color = mix(color, snowColor, snowCov);
-      r = mix(r, snowRough, snowCov);
+      color = mix(color, snowColor, legSnow);
+      r = mix(r, snowRough, legSnow);
       a = r * r;
-      metallic = mix(metallic, 0.0, snowCov);
-      transmission = mix(transmission, 0.0, snowCov);
-      ior = mix(ior, 1.309, snowCov);
+      metallic = mix(metallic, 0.0, legSnow);
+      transmission = mix(transmission, 0.0, legSnow);
+      ior = mix(ior, 1.309, legSnow);
+      snowCov = max(snowCov, legSnow);
     }
   }
 
@@ -1727,8 +1907,8 @@ void main() {
       baseSpec = env_brdf(f0, r, nv);
     }
     diffF = baseSpec;
-    if (u_coat.x > 0.0) {
-      float c = clamp(u_coat.x, 0.0, 1.0);
+    if (coatStr > 0.0) {
+      float c = clamp(coatStr, 0.0, 1.0);
       float coatSpec = env_brdf(vec3(DIELECTRIC_F0), coatRough, nv).x * c;
       coatFc = schlick_f(vec3(DIELECTRIC_F0), nv).x * c;
       spec = clamp(baseSpec * (1.0 - coatFc) + vec3(coatSpec), 0.0, 1.0);
@@ -1753,8 +1933,8 @@ void main() {
     diffuseIndirect = diffuseIndirect * atten + sheenColor * eS * irradiance / PI;
     spec *= atten;
   }
-  if (!baked && !probed && !useSkyIbl && !hasLiveRefl && u_coat.x > 0.0) {
-    coatFc = schlick_f(vec3(DIELECTRIC_F0), nv).x * clamp(u_coat.x, 0.0, 1.0);
+  if (!baked && !probed && !useSkyIbl && !hasLiveRefl && coatStr > 0.0) {
+    coatFc = schlick_f(vec3(DIELECTRIC_F0), nv).x * clamp(coatStr, 0.0, 1.0);
     spec = spec * (1.0 - coatFc) + vec3(coatFc);
   }
   if (coatFc > 0.0) {
@@ -1909,7 +2089,7 @@ void main() {
 
     vec3 dLobe;
     vec3 sLobe;
-    brdf_split(n, t, b, v, l, color, r, aEff, coatRough, sheenRough, metallic, ior, transmission, ms, filmV, dLobe, sLobe);
+    brdf_split(n, t, b, v, l, color, r, aEff, coatStr, coatRough, sheenRough, metallic, ior, transmission, ms, filmV, dLobe, sLobe);
     if (lightKind == 4) {
       dLobe = (1.0 - fv) * color * (1.0 - metallic) * (1.0 - transmission) * (1.0 - clamp(u_transmissionDiffuse, 0.0, 1.0)) / PI;
     }
@@ -1934,7 +2114,7 @@ void main() {
       float nlRaw = dot(n, l);
       float wrap = max(clamp((nlRaw + 0.35) / 1.35, 0.0, 1.0) - max(nlRaw, 0.0), 0.0);
       nits += vec3(0.14, 0.22, 0.32) * color * snowCov * wrap * eBack * shadowVis * tint / PI;
-      float glint = snow_glint(v_world, n, v, l, snowCov * u_snow.z);
+      float glint = snow_glint(v_world, n, v, l, snowCov * snowGlintStr);
       if (glint > 0.0) {
         nits += vec3(1.0, 1.02, 1.08) * glint * 18.0 * eSpec * tint;
       }

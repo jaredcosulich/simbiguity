@@ -70,8 +70,42 @@ uniform vec4 u_reflProbeMax0;
 uniform vec4 u_reflProbeMax1;
 uniform vec4 u_reflProbeMax2;
 uniform vec4 u_reflProbeMax3;
+uniform vec4 u_weatherAnim; // x rain_strength, y time_s (for puddle ripple reflections)
 
 out vec4 o_color;
+
+float ssr_hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+vec3 ssr_puddle_ripple_normal(vec2 xz, float timeS, float rainStr) {
+  if (rainStr <= 0.0) return vec3(0.0, 1.0, 0.0);
+  vec2 g = xz * 2.4;
+  vec2 ig = floor(g);
+  vec2 dh = vec2(0.0);
+  for (int dz = -1; dz <= 1; dz++) {
+    for (int dx = -1; dx <= 1; dx++) {
+      vec2 cell = ig + vec2(float(dx), float(dz));
+      float h1 = ssr_hash12(cell + vec2(13.7, 7.3));
+      float h2 = ssr_hash12(cell + vec2(29.1, 41.9));
+      float h3 = ssr_hash12(cell + vec2(53.3, 19.7));
+      vec2 center = cell + vec2(0.2 + 0.6 * h1, 0.2 + 0.6 * h2);
+      vec2 off = g - center;
+      float dist = length(off);
+      float age = fract(timeS * (0.75 + 0.55 * h3) + h3);
+      float radius = age * 0.55;
+      float delta = dist - radius;
+      float env = exp(-delta * delta * 95.0) * (1.0 - age) * (1.0 - age);
+      float waveGrad = (42.0 * cos(delta * 42.0) - 190.0 * delta * sin(delta * 42.0)) * env * 0.0045 * rainStr;
+      if (dist > 1e-4) {
+        dh += waveGrad * (off / dist);
+      }
+    }
+  }
+  return normalize(vec3(-dh.x, 1.0, -dh.y));
+}
 
 vec3 world_at(vec2 uv) {
   float depth = textureLod(u_src2, uv, 0.0).r;
@@ -406,8 +440,14 @@ void main() {
   }
   vec3 v = normalize(u_eye.xyz - p);
   float rough = surface.a;
-  float nv = clamp(dot(n, v), 0.0, 1.0);
-  vec3 r = reflect(-v, n);
+  vec3 nRefl = n;
+  if (u_weatherAnim.x > 0.0 && rough < 0.045 && n.y > 0.90) {
+    float rippleW = (1.0 - smoothstep(0.02, 0.045, rough)) * smoothstep(0.90, 0.98, n.y);
+    vec3 ripN = ssr_puddle_ripple_normal(p.xz, u_weatherAnim.y, u_weatherAnim.x);
+    nRefl = normalize(mix(n, ripN, rippleW));
+  }
+  float nv = clamp(dot(nRefl, v), 0.0, 1.0);
+  vec3 r = reflect(-v, nRefl);
 
   // Three-tier specular environment stand-in:
   //   1. SSR (screen-space ray march with roughness- and view-facing-aware fade)

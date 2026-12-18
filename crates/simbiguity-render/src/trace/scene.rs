@@ -141,6 +141,13 @@ impl TraceScene {
                 continue;
             };
             let mat = crate::scene::resolve_textured_material(node.material, &tex_means);
+            #[cfg(feature = "surface-weather")]
+            let mat = crate::surface_weather::apply_node_surface_weather(
+                mat,
+                mesh,
+                &node.transform,
+                &scene.surface_weather,
+            );
             let mat_idx = materials.len();
             let emission = match mat.shading {
                 Shading::Unlit => mat.color.map(|c| f64::from(c) / exp),

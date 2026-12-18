@@ -39282,6 +39282,131 @@
       },
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-circuits-view-wasm/src/sandbox_tests.rs:92"
+    },
+    {
+      "id": "plan-1-b7e9-surface-weather-layer",
+      "text": "1. Surface weather layer",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T05:37:33.834748278+00:00",
+      "resolvedInFeature": "Weather on every surface: wet roads, reflecting puddles, settling snow and rain on glass, driven by the simulations",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/shaders/pbr.frag:1755)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "weather-on-every-surface-wet-roads-reflecting-puddles-settling-snow-and-rain-on-glass-driven-by-the-simulations"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/shaders/pbr.frag:1755",
+      "reviewReason": "pbr.frag adds the weather layer: dust and grime from AO, wetness that depends on porosity, puddles in height-map hollows with water IOR and ripple normals, and snow that only settles on up-facing slopes. The WGSL shader and the CPU path mirror it."
+    },
+    {
+      "id": "plan-2-b7e9-weather-inputs",
+      "text": "2. Weather inputs",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T05:37:33.834748278+00:00",
+      "resolvedInFeature": "Weather on every surface: wet roads, reflecting puddles, settling snow and rain on glass, driven by the simulations",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/surface_weather/state.rs:79)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "weather-on-every-surface-wet-roads-reflecting-puddles-settling-snow-and-rain-on-glass-driven-by-the-simulations"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/surface_weather/state.rs:79",
+      "reviewReason": "SurfaceWeather::from_simulations, per-material MaterialWeather and catalog porosity exist. The scenes take their input from WeatherSim, the moisture evaporation flux and snow accumulate_element (street.rs:49, first_snow.rs:26)."
+    },
+    {
+      "id": "plan-3-b7e9-rain-on-glass",
+      "text": "3. Rain on glass",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T05:37:33.834748278+00:00",
+      "resolvedInFeature": "Weather on every surface: wet roads, reflecting puddles, settling snow and rain on glass, driven by the simulations",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/shaders/transmission.frag:141)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "weather-on-every-surface-wet-roads-reflecting-puddles-settling-snow-and-rain-on-glass-driven-by-the-simulations"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/shaders/transmission.frag:141",
+      "reviewReason": "gr_eval_rain draws drops, streaks that run with gravity and beads on transmissive glass. Lens drops are added in composite.frag, and the encoder sets u_glassRain in frame/weather.rs:93."
+    },
+    {
+      "id": "plan-file-b7e9-crates-simbiguity-render-src",
+      "text": "New file `crates/simbiguity-render/src/surface_weather.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T05:37:33.834748278+00:00",
+      "resolvedInFeature": "Weather on every surface: wet roads, reflecting puddles, settling snow and rain on glass, driven by the simulations",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/surface_weather.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "weather-on-every-surface-wet-roads-reflecting-puddles-settling-snow-and-rain-on-glass-driven-by-the-simulations"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/surface_weather.rs:1",
+      "reviewReason": "New module with submodules glass, layer, material, puddle and state."
+    },
+    {
+      "id": "plan-value-b7e9-wet-surface-darkens-by-porosity",
+      "text": "Test `wet_surface_darkens_by_porosity` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T05:37:33.834748278+00:00",
+      "resolvedInFeature": "Weather on every surface: wet roads, reflecting puddles, settling snow and rain on glass, driven by the simulations",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/surface_weather/tests.rs:28)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "weather-on-every-surface-wet-roads-reflecting-puddles-settling-snow-and-rain-on-glass-driven-by-the-simulations",
+        "test": "wet_surface_darkens_by_porosity"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/surface_weather/tests.rs:28",
+      "reviewReason": "The test counts porous-vs-sealed ordering violations and asserts violations == 0."
+    },
+    {
+      "id": "plan-value-b7e9-puddle-mirror-vs-reference",
+      "text": "Test `puddle_mirror_vs_reference` pins ≤ 0.08",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T05:37:33.834748278+00:00",
+      "resolvedInFeature": "Weather on every surface: wet roads, reflecting puddles, settling snow and rain on glass, driven by the simulations",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/render/surface_weather_tests.rs:165)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "weather-on-every-surface-wet-roads-reflecting-puddles-settling-snow-and-rain-on-glass-driven-by-the-simulations",
+        "test": "puddle_mirror_vs_reference"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/render/surface_weather_tests.rs:165",
+      "reviewReason": "The test asserts mean FLIP between the live render and the path tracer is <= 0.08 for the calm puddle, which matches the plan's target."
+    },
+    {
+      "id": "plan-value-b7e9-snow-settles-on-up-facing-only",
+      "text": "Test `snow_settles_on_up_facing_only` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T05:37:33.834748278+00:00",
+      "resolvedInFeature": "Weather on every surface: wet roads, reflecting puddles, settling snow and rain on glass, driven by the simulations",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/surface_weather/tests.rs:95)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "weather-on-every-surface-wet-roads-reflecting-puddles-settling-snow-and-rain-on-glass-driven-by-the-simulations",
+        "test": "snow_settles_on_up_facing_only"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/surface_weather/tests.rs:95",
+      "reviewReason": "The test asserts 0 violations, meaning no snow on walls, overhangs or slopes steeper than 50°."
     }
   ]
 }

@@ -503,11 +503,25 @@ pub enum Uniform {
     ReflProbeMax2 = 114,
     /// `vec4 u_reflProbeMax3`: `[max_x, max_y, max_z, 0.0]` for live probe 3.
     ReflProbeMax3 = 115,
+    /// `vec4 u_weatherSurface`: `[wetness, porosity, puddle_level, dust]` for
+    /// the unified PBR surface-weather layer (`surface_weather.rs`).
+    WeatherSurface = 116,
+    /// `vec4 u_weatherSnow`: `[snow_coverage, snow_albedo, snow_glint, exposure]`
+    /// applied strictly to upward-facing slopes (`n·up > cos(50°)`).
+    WeatherSnow = 117,
+    /// `vec4 u_weatherAnim`: `[rain_strength, time_s, wind_slant, flags]` where
+    /// `flags` bit 0 = height map bound, bit 1 = packed height in `albedo.a`,
+    /// bit 2 = full puddle sheet override.
+    WeatherAnim = 118,
+    /// `vec4 u_glassRain`: `[intensity, time_s, wind_slant, scale]` for rain
+    /// droplets and streaks on transmissive glass (`transmission.frag`) and
+    /// camera-lens drops (`composite.frag`).
+    GlassRain = 119,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 116;
+    pub const COUNT: u32 = 120;
 
     /// The four live reflection-probe centre + blend uniform slots.
     pub const REFL_PROBE_POS: [Uniform; 4] = [
@@ -1490,14 +1504,18 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_reflProbeMax3`, 115).
+    /// new. Uniform::COUNT is one past the last slot (`u_glassRain`, 119).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::ReflProbeMax3 as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::GlassRain as u32 + 1);
+        assert_eq!(
+            Uniform::WeatherSurface as u32,
+            Uniform::ReflProbeMax3 as u32 + 1
+        );
         assert_eq!(
             Uniform::SurfaceDetail as u32,
             Uniform::CloudCoverage as u32 + 1

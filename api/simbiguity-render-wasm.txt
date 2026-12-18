@@ -501,6 +501,7 @@ lib.rs: pub mod sss_scenes
 lib.rs: pub mod status
 lib.rs: pub mod sun
 lib.rs: pub mod sun_scene
+lib.rs: pub mod surface_weather_scenes
 lib.rs: pub mod weather
 lib.rs: pub mod weather_scene
 lib.rs: pub use flagship::{render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit}
@@ -584,6 +585,7 @@ materials_scene.rs: pub use crate::glass_scenes::{bottle_scene, frosted_window_s
 materials_scene.rs: pub use crate::lighting_scenes::{area_lights_scene, sky_brass_scene, wet_street_scene, PRESET_AREA_LIGHTS, PRESET_SKY_BRASS, PRESET_WET_STREET}
 materials_scene.rs: pub use crate::metal_scenes::{brass_tarnish_scene, metal_temper_scene, metals_scene, thin_film_scene, DEFAULT_FILM_THICKNESS_NM, DEFAULT_METAL_INDEX, PRESET_METALS, PRESET_TARNISH, PRESET_TEMPER, PRESET_THINFILM, TEMPER_MAX_THICKNESS_NM}
 materials_scene.rs: pub use crate::sss_scenes::{backlit_skin_scene, candle_scene, marble_bust_scene, milk_vs_water_scene, PRESET_BACKLIT, PRESET_CANDLE, PRESET_MARBLE, PRESET_MILK}
+materials_scene.rs: pub use crate::surface_weather_scenes::{first_snow_scene, night_puddle_scene, rain_window_scene, street_rain_scene, StreetRainPhase, PRESET_FIRST_SNOW, PRESET_NIGHT_PUDDLE, PRESET_RAIN_WINDOW, PRESET_STREET_AFTER, PRESET_STREET_BEFORE, PRESET_STREET_DURING}
 materials_scene.rs: pub const PRESET_MATERIALS: u32 = 0
 materials_scene.rs: pub const PRESET_MIS: u32 = 1
 materials_scene.rs: pub const PRESET_SKY: u32 = 2
@@ -904,6 +906,26 @@ sun_scene.rs: pub fn glow_nits(glow_lux: f64) -> f64
 sun_scene.rs: pub fn sun_room() -> (Scene, Option<NodeId>)
 sun_scene.rs: pub fn apply(scene: &mut Scene, sky_node: Option<NodeId>, sky: &SunSky)
 sun_scene.rs: pub fn sun_scene(settings: SunSettings) -> Result<(Scene, Option<NodeId>, SunSky), SkyError>
+surface_weather_scenes/first_snow.rs: pub fn simulate_first_snow() -> (f64, f64)
+surface_weather_scenes/first_snow.rs: pub fn first_snow_scene() -> Scene
+surface_weather_scenes/mod.rs: pub use first_snow::{first_snow_scene, simulate_first_snow}
+surface_weather_scenes/mod.rs: pub use night_puddle::night_puddle_scene
+surface_weather_scenes/mod.rs: pub use rain_window::rain_window_scene
+surface_weather_scenes/mod.rs: pub use street::{simulate_street_weather, street_rain_scene, StreetRainPhase}
+surface_weather_scenes/mod.rs: pub const PRESET_STREET_BEFORE: u32 = 23
+surface_weather_scenes/mod.rs: pub const PRESET_STREET_DURING: u32 = 24
+surface_weather_scenes/mod.rs: pub const PRESET_STREET_AFTER: u32 = 25
+surface_weather_scenes/mod.rs: pub const PRESET_NIGHT_PUDDLE: u32 = 26
+surface_weather_scenes/mod.rs: pub const PRESET_FIRST_SNOW: u32 = 27
+surface_weather_scenes/mod.rs: pub const PRESET_RAIN_WINDOW: u32 = 28
+surface_weather_scenes/night_puddle.rs: pub fn night_puddle_scene() -> Scene
+surface_weather_scenes/rain_window.rs: pub fn rain_window_scene() -> Scene
+surface_weather_scenes/street.rs: pub enum StreetRainPhase
+surface_weather_scenes/street.rs: StreetRainPhase :: Before
+surface_weather_scenes/street.rs: StreetRainPhase :: During
+surface_weather_scenes/street.rs: StreetRainPhase :: AfterOneHour
+surface_weather_scenes/street.rs: pub fn simulate_street_weather(phase: StreetRainPhase) -> SurfaceWeather
+surface_weather_scenes/street.rs: pub fn street_rain_scene(phase: StreetRainPhase) -> Scene
 weather.rs: pub use crate::weather_sky::{build_weather_sky_ibl, cloud_layer_from_weather, cloud_type_for_weather, outdoor_ev100, CLEAR_SKY_THRESHOLD}
 weather.rs: pub const WX_READOUT_COUNT: usize = 17
 weather.rs: pub const WX_CLOUD_INFO_COUNT: usize = 5

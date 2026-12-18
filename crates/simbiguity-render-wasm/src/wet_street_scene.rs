@@ -2,166 +2,80 @@
 //! reflecting a 256×256 clouded sunlit sky and flanking brick/ochre buildings
 //! with glowing shop windows via live box-parallax reflection probes + SSR.
 
-use simbiguity_math::float::sin_cos;
 use simbiguity_math::{Mat4, Vec3};
-use simbiguity_render::clouds::{CloudLayer, CloudNoiseVolume};
-use simbiguity_render::probes::GiScene;
 use simbiguity_render::{
-    catalog_material, Finish, LightSource, Look, Material, Mesh, MeshId, ReflectionProbeSpec,
-    ReflectionProbes, Scene, Shadow, SkyIbl,
+    catalog_material, Finish, LightSource, Look, Material, Mesh, MeshId, Scene, Shadow, SkyIbl,
 };
-use simbiguity_sky::{sunlight, PreethamSky};
-
-use crate::lighting_scenes::eval_preetham_radiance;
 
 /// Preset `22`: wet street & puddle reflecting a 256×256 clouded sky and
 /// flanking buildings with glowing windows via live reflection probes + SSR.
 pub const PRESET_WET_STREET: u32 = 22;
 
-fn place(p: Vec3, sz: Vec3) -> Mat4 {
-    Mat4::translation(p) * Mat4::scale(sz)
-}
-
 fn place_wet_street_architecture(s: &mut Scene, slab: MeshId) {
-    let wet_road = catalog_material("slate", Finish::Polished, 0.0, 21)
-        .with_roughness(0.16)
-        .with_clearcoat(0.85, 0.06);
-    let puddle = catalog_material("slate", Finish::Polished, 0.0, 28)
-        .with_tint([0.12, 0.16, 0.21])
-        .with_roughness(0.02)
-        .with_ior(1.333)
-        .with_clearcoat(1.0, 0.015);
-    let kerb = catalog_material("limestone", Finish::Raw, 0.0, 22).with_roughness(0.55);
-    let brick = catalog_material("brick", Finish::Raw, 0.0, 23).with_roughness(0.82);
-    let ochre = catalog_material("lime-plaster", Finish::Raw, 0.0, 24)
-        .with_tint([0.92, 0.74, 0.48])
-        .with_roughness(0.84);
-    let slate_roof = catalog_material("slate", Finish::Raw, 0.0, 25).with_roughness(0.75);
-    let warm_shop = Material::emissive([1.0, 0.68, 0.30], 0.15, 2_600.0);
-    let cool_shop = Material::emissive([0.58, 0.80, 1.0], 0.15, 2_100.0);
-
-    // Rain-slick asphalt street + raised sidewalks + central mirror puddle.
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, -0.05, -1.5), Vec3::new(6.0, 0.10, 14.0)),
-        wet_road,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, 0.002, -1.2), Vec3::new(3.2, 0.004, 6.4)),
-        puddle,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(-2.45, 0.06, -1.5), Vec3::new(1.5, 0.12, 14.0)),
-        kerb,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(2.45, 0.06, -1.5), Vec3::new(1.5, 0.12, 14.0)),
-        kerb,
-    );
-
-    // Left red-brick townhouse + glowing warm shop windows.
-    s.add_node(
-        slab,
-        place(Vec3::new(-3.2, 2.2, -1.8), Vec3::new(1.2, 4.4, 11.5)),
-        brick,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(-3.2, 4.5, -1.8), Vec3::new(1.4, 0.25, 11.8)),
-        slate_roof,
-    );
-    for z in [-4.4, -1.8, 0.8] {
-        s.add_node(
-            slab,
-            place(Vec3::new(-2.58, 1.15, z), Vec3::new(0.06, 1.45, 1.55)),
-            warm_shop,
-        );
-        s.add_node(
-            slab,
-            place(Vec3::new(-2.58, 3.15, z), Vec3::new(0.06, 1.05, 0.95)),
-            warm_shop,
-        );
-    }
-
-    // Right warm-ochre plaster building + glowing amber & cool-blue upper windows.
-    s.add_node(
-        slab,
-        place(Vec3::new(3.2, 2.1, -1.8), Vec3::new(1.2, 4.2, 11.5)),
-        ochre,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(3.2, 4.3, -1.8), Vec3::new(1.4, 0.25, 11.8)),
-        slate_roof,
-    );
-    for z in [-4.4, -1.8, 0.8] {
-        s.add_node(
-            slab,
-            place(Vec3::new(2.58, 1.15, z), Vec3::new(0.06, 1.45, 1.55)),
-            warm_shop,
-        );
-        s.add_node(
-            slab,
-            place(Vec3::new(2.58, 3.05, z), Vec3::new(0.06, 1.05, 0.95)),
-            cool_shop,
-        );
-    }
-
-    // Flanking street-end corner buildings opening onto the sunlit afternoon sky.
-    s.add_node(
-        slab,
-        place(Vec3::new(-2.45, 1.55, -7.4), Vec3::new(2.3, 3.1, 0.9)),
-        brick,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(2.45, 1.45, -7.4), Vec3::new(2.3, 2.9, 0.9)),
-        ochre,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(-2.45, 1.05, -6.92), Vec3::new(1.25, 1.25, 0.06)),
-        warm_shop,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(2.45, 1.05, -6.92), Vec3::new(1.25, 1.25, 0.06)),
-        warm_shop,
-    );
+    let mats = [
+        catalog_material("slate", Finish::Polished, 0.0, 21)
+            .with_roughness(0.16)
+            .with_clearcoat(0.85, 0.06),
+        catalog_material("slate", Finish::Polished, 0.0, 28)
+            .with_tint([0.12, 0.16, 0.21])
+            .with_roughness(0.02)
+            .with_ior(1.333)
+            .with_clearcoat(1.0, 0.015),
+        catalog_material("limestone", Finish::Raw, 0.0, 22).with_roughness(0.55),
+        catalog_material("brick", Finish::Raw, 0.0, 23).with_roughness(0.82),
+        catalog_material("lime-plaster", Finish::Raw, 0.0, 24)
+            .with_tint([0.92, 0.74, 0.48])
+            .with_roughness(0.84),
+        catalog_material("slate", Finish::Raw, 0.0, 25).with_roughness(0.75),
+        Material::emissive([1.0, 0.68, 0.30], 0.15, 2_600.0),
+        Material::emissive([0.58, 0.80, 1.0], 0.15, 2_100.0),
+    ];
+    // 0 wet_road, 1 puddle, 2 kerb, 3 brick, 4 ochre, 5 slate_roof, 6 warm_shop, 7 cool_shop.
+    const BOXES: &[([f32; 3], [f32; 3], u8)] = &[
+        ([0.0, -0.05, -1.5], [6.0, 0.10, 14.0], 0),
+        ([0.0, 0.002, -1.2], [3.2, 0.004, 6.4], 1),
+        ([-2.45, 0.06, -1.5], [1.5, 0.12, 14.0], 2),
+        ([2.45, 0.06, -1.5], [1.5, 0.12, 14.0], 2),
+        ([-3.2, 2.2, -1.8], [1.2, 4.4, 11.5], 3),
+        ([-3.2, 4.5, -1.8], [1.4, 0.25, 11.8], 5),
+        ([-2.58, 1.15, -4.4], [0.06, 1.45, 1.55], 6),
+        ([-2.58, 3.15, -4.4], [0.06, 1.05, 0.95], 6),
+        ([-2.58, 1.15, -1.8], [0.06, 1.45, 1.55], 6),
+        ([-2.58, 3.15, -1.8], [0.06, 1.05, 0.95], 6),
+        ([-2.58, 1.15, 0.8], [0.06, 1.45, 1.55], 6),
+        ([-2.58, 3.15, 0.8], [0.06, 1.05, 0.95], 6),
+        ([3.2, 2.1, -1.8], [1.2, 4.2, 11.5], 4),
+        ([3.2, 4.3, -1.8], [1.4, 0.25, 11.8], 5),
+        ([2.58, 1.15, -4.4], [0.06, 1.45, 1.55], 6),
+        ([2.58, 3.05, -4.4], [0.06, 1.05, 0.95], 7),
+        ([2.58, 1.15, -1.8], [0.06, 1.45, 1.55], 6),
+        ([2.58, 3.05, -1.8], [0.06, 1.05, 0.95], 7),
+        ([2.58, 1.15, 0.8], [0.06, 1.45, 1.55], 6),
+        ([2.58, 3.05, 0.8], [0.06, 1.05, 0.95], 7),
+        ([-2.45, 1.55, -7.4], [2.3, 3.1, 0.9], 3),
+        ([2.45, 1.45, -7.4], [2.3, 2.9, 0.9], 4),
+        ([-2.45, 1.05, -6.92], [1.25, 1.25, 0.06], 6),
+        ([2.45, 1.05, -6.92], [1.25, 1.25, 0.06], 6),
+    ];
+    crate::surface_weather_scenes::add_boxes(s, slab, &mats, BOXES);
 }
 
 fn build_wet_street_sky_ibl() -> (SkyIbl, Vec3, f64, [f32; 3]) {
-    let (el_deg, az_deg, turbidity): (f64, f64, f64) = (26.0, 205.0, 2.5);
-    let (se, ce) = sin_cos(el_deg.to_radians());
-    let (sa, ca) = sin_cos(az_deg.to_radians());
-    let sun_dir = Vec3::new(ce * sa, se, ce * ca)
-        .normalize()
-        .unwrap_or(Vec3::Y);
-    let (sun_lux, sun_color) = match sunlight(el_deg, turbidity) {
-        Ok(b) => (
-            b.lux,
-            [b.color[0] as f32, b.color[1] as f32, b.color[2] as f32],
-        ),
-        Err(_) => (58_000.0, [1.0, 0.90, 0.76]),
-    };
-    let sky = PreethamSky::new(el_deg, az_deg, turbidity).ok();
-    let mut cloud_layer = CloudLayer::cumulus(950.0, 0.54);
-    cloud_layer.sun_direction = sun_dir;
-    cloud_layer.sun_lux = sun_lux;
-    cloud_layer.sun_color = sun_color;
-    cloud_layer.sky_nits = 3_400.0;
-    let cloud_vol = CloudNoiseVolume::generate(0x57E7_C10D, 16);
-    let ibl = SkyIbl::from_sky_and_clouds(
-        24,
-        |d| eval_preetham_radiance(sky.as_ref(), sun_dir, d, [0.22, 0.24, 0.28]),
-        Some((&cloud_layer, &cloud_vol)),
+    crate::surface_weather_scenes::MatSpec::build_clouded_sky(
+        26.0,
+        205.0,
+        2.5,
+        950.0,
+        0.54,
+        1.0,
+        1.0,
+        3_400.0,
+        0.0,
+        [1.0, 0.90, 0.76],
+        [0.22, 0.24, 0.28],
+        0x57E7_C10D,
         2022,
     )
-    .with_outdoor(true);
-    (ibl, sun_dir, sun_lux, sun_color)
 }
 
 /// Rain-soaked street and mirror puddle reflecting a 256×256 clouded sunlit
@@ -197,16 +111,13 @@ pub fn wet_street_scene() -> Scene {
     // Live box-parallax reflection probe along the street corridor so the
     // puddle and kerb metals reflect the flanking brick/ochre facades, glowing
     // shop windows, and 256² clouded sky even when buildings are off-screen.
-    let spec = ReflectionProbeSpec {
-        position: Vec3::new(0.0, 1.15, -1.4),
-        box_min: Vec3::new(-2.6, 0.0, -7.0),
-        box_max: Vec3::new(2.6, 4.6, 3.8),
-        blend_distance: 1.2,
-    };
-    let mut rp = ReflectionProbes::from_specs(&[spec]);
-    let gi = GiScene::from_scene(&s);
-    rp.capture_all_gi(&gi, &s);
-    s.reflection_probes = Some(rp);
+    crate::surface_weather_scenes::capture_street_probe(
+        &mut s,
+        [0.0, 1.15, -1.4],
+        [-2.6, 0.0, -7.0],
+        [2.6, 4.6, 3.8],
+        1.2,
+    );
 
     let chrome = catalog_material("chromium", Finish::Polished, 0.0, 26)
         .with_roughness(0.03)

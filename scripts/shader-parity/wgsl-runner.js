@@ -129,10 +129,14 @@ export async function verifyAllWgslPipelinesInBrowser(repoRoot) {
 
       const shaderErrors = [];
       const names = [...new Set(WGSL_PROGRAMS.flat())];
-      for (const name of names) {
-        const mod = getOrCompileModule(device, exec.modules, exec.sources, name);
-        const info = await mod.getCompilationInfo();
-        for (const msg of info.messages) {
+      const compiled = names.map((name) => ({
+        name,
+        mod: getOrCompileModule(device, exec.modules, exec.sources, name),
+      }));
+      const infos = await Promise.all(compiled.map(({ mod }) => mod.getCompilationInfo()));
+      for (let i = 0; i < compiled.length; i++) {
+        const { name } = compiled[i];
+        for (const msg of infos[i].messages) {
           if (msg.type === "error") {
             shaderErrors.push(`${name}:${msg.lineNum}:${msg.linePos} ${msg.message}`);
           }
@@ -177,7 +181,7 @@ export async function verifyAllWgslPipelinesInBrowser(repoRoot) {
       };
     },
     {},
-    { repoRoot, routes, timeoutMs: 120_000 },
+    { repoRoot, routes, timeoutMs: 240_000 },
   );
 }
 

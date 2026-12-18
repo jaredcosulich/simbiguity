@@ -10,7 +10,7 @@ use simbiguity_render::{
     catalog_material, Finish, LightSource, Look, Material, Mesh, MeshId, Scene,
 };
 
-use crate::surface_weather_scenes::add_placed;
+use crate::surface_weather_scenes::{add_block, add_placed};
 
 /// Preset `3`: glass of water on a striped tablecloth under a spotlight
 /// (live sliders control IOR, roughness and tint; photo mode shows the caustic).
@@ -41,8 +41,8 @@ const WARM_SPOT: [f32; 3] = [1.0, 0.96, 0.88];
 /// Adds alternating striped tablecloth planks on the table (`y = 0`) and on a
 /// rising backdrop (`z = back_z`) so refraction bends high-contrast stripes in
 /// both live WebGL2 and the reference path tracer.
+#[inline(never)]
 fn add_striped_tablecloth(s: &mut Scene, slab: MeshId, back_z: f64, accent: [f32; 3]) {
-    let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
     let stripe_w = 0.12;
     let count = 29i32;
     let half = count / 2;
@@ -56,16 +56,18 @@ fn add_striped_tablecloth(s: &mut Scene, slab: MeshId, back_z: f64, accent: [f32
         let mat = catalog_material("linen", Finish::Raw, 0.0, 0)
             .with_tint(col)
             .with_roughness(0.85);
-        // Table top strip.
-        s.add_node(
+        add_block(
+            s,
             slab,
-            place(Vec3::new(x, -0.01, 0.25), Vec3::new(stripe_w, 0.02, 2.6)),
+            Vec3::new(x, -0.01, 0.25),
+            Vec3::new(stripe_w, 0.02, 2.6),
             mat,
         );
-        // Striped back backdrop behind the glass so vertical stripes bend visibly.
-        s.add_node(
+        add_block(
+            s,
             slab,
-            place(Vec3::new(x, 0.70, back_z), Vec3::new(stripe_w, 1.50, 0.03)),
+            Vec3::new(x, 0.70, back_z),
+            Vec3::new(stripe_w, 1.50, 0.03),
             mat,
         );
     }
@@ -419,7 +421,6 @@ pub fn underwater_scene() -> Scene {
     s.clear = [0.42, 0.72, 0.96, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let bulb = s.add_mesh(Mesh::sphere(0.18, 12, 16));
-    let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
 
     // Sunlit tiled pool floor below the camera (y = -1.45), visible in TIR.
     let tile_a = catalog_material("porcelain", Finish::Raw, 0.0, 0)
@@ -435,12 +436,11 @@ pub fn underwater_scene() -> Scene {
             } else {
                 tile_b
             };
-            s.add_node(
+            add_block(
+                &mut s,
                 slab,
-                place(
-                    Vec3::new(f64::from(ix) * 0.55, -1.45, f64::from(iz) * 0.55),
-                    Vec3::new(0.53, 0.04, 0.53),
-                ),
+                Vec3::new(f64::from(ix) * 0.55, -1.45, f64::from(iz) * 0.55),
+                Vec3::new(0.53, 0.04, 0.53),
                 m,
             );
         }
@@ -451,21 +451,22 @@ pub fn underwater_scene() -> Scene {
         .with_tint([1.2, 0.95, 0.75])
         .with_roughness(0.75);
     for ix in -3..=3 {
-        s.add_node(
+        add_block(
+            &mut s,
             slab,
-            place(
-                Vec3::new(f64::from(ix) * 0.42, 0.95, -0.3),
-                Vec3::new(0.12, 0.08, 3.2),
-            ),
+            Vec3::new(f64::from(ix) * 0.42, 0.95, -0.3),
+            Vec3::new(0.12, 0.08, 3.2),
             beam_mat,
         );
     }
 
     // Bright overhead sky dome panel above the beams so Snell's window glows bright blue.
     let sky_panel = Material::unlit([0.55, 0.82, 1.0]);
-    s.add_node(
+    add_block(
+        &mut s,
         slab,
-        place(Vec3::new(0.0, 2.2, -0.3), Vec3::new(10.0, 0.05, 10.0)),
+        Vec3::new(0.0, 2.2, -0.3),
+        Vec3::new(10.0, 0.05, 10.0),
         sky_panel,
     );
 
@@ -477,9 +478,11 @@ pub fn underwater_scene() -> Scene {
         .with_transmission(1.0)
         .with_ior(1.333)
         .with_attenuation([0.65, 0.93, 0.96], 1.0);
-    s.add_node(
+    add_block(
+        &mut s,
         slab,
-        place(Vec3::new(0.0, -0.71, 0.0), Vec3::new(5.2, 1.42, 5.2)),
+        Vec3::new(0.0, -0.71, 0.0),
+        Vec3::new(5.2, 1.42, 5.2),
         water,
     );
 

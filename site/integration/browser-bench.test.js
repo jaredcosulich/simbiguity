@@ -38,7 +38,7 @@ import {
   summarizeSamples,
 } from "../../scripts/browser-bench/stats.js";
 import { runBrowserBench } from "../../scripts/browser-bench-runner.js";
-import { acquireHeavyBrowserLock } from "../../scripts/webgpu-prototype/webgpu-harness.js";
+import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -200,54 +200,54 @@ describe("browser-bench stats", () => {
 
   // Acceptance invariant: measures 3 real headless-Chromium runs of a deterministic demo and verifies p50 spread stays within 10 percent while rejecting noisy spreads or invalid runs.
   it("browser_bench_repeatability", async () => {
-    const releaseLock = await acquireHeavyBrowserLock({ exclusive: true, maxWaitMs: 90_000 });
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "browser-bench-repeat-"));
     try {
-      const runOnce = async (tag) => {
-        const outPath = path.join(dir, `${tag}.json`);
-        const rows = await runBrowserBench(
-          [
-            "--demo", "caustics",
-            "--frames", "12",
-            "--rounds", "5",
-            "--variants", "scalar",
-            "--concurrency", "1",
-            "--no-gate",
-            "--out", outPath,
-          ],
-          REPO_ROOT,
-        );
-        assert.equal(rows.length, 1);
-        return rows[0];
-      };
+      await withChromiumLock("exclusive", async () => {
+        const runOnce = async (tag) => {
+          const outPath = path.join(dir, `${tag}.json`);
+          const rows = await runBrowserBench(
+            [
+              "--demo", "caustics",
+              "--frames", "12",
+              "--rounds", "5",
+              "--variants", "scalar",
+              "--concurrency", "1",
+              "--no-gate",
+              "--out", outPath,
+            ],
+            REPO_ROOT,
+          );
+          assert.equal(rows.length, 1);
+          return rows[0];
+        };
 
-      // Warm Chromium and WASM page cache once before taking 3 timed runs.
-      await runOnce("warmup");
+        // Warm Chromium and WASM page cache once before taking 3 timed runs.
+        await runOnce("warmup");
 
-      // Retry up to 3 attempts to tolerate transient CPU contention when
-      // `node --test` executes sibling test suites in parallel.
-      let passed = false;
-      let lastReport = "";
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        const frameP50Runs = [];
-        const ratioRuns = [];
-        for (let runIdx = 0; runIdx < 3; runIdx++) {
-          const row = await runOnce(`attempt-${attempt}-run-${runIdx}`);
-          frameP50Runs.push(row.frameP50);
-          ratioRuns.push(row.ratio);
+        // Retry up to 3 attempts to tolerate transient CPU contention when
+        // `node --test` executes sibling test suites in parallel.
+        let passed = false;
+        let lastReport = "";
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          const frameP50Runs = [];
+          const ratioRuns = [];
+          for (let runIdx = 0; runIdx < 3; runIdx++) {
+            const row = await runOnce(`attempt-${attempt}-run-${runIdx}`);
+            frameP50Runs.push(row.frameP50);
+            ratioRuns.push(row.ratio);
+          }
+          const frameSpread = computeRepeatabilitySpreadPct(frameP50Runs);
+          const ratioSpread = computeRepeatabilitySpreadPct(ratioRuns);
+          lastReport = `attempt ${attempt}: frameP50 spread ${frameSpread.toFixed(2)}% over [${frameP50Runs.join(", ")}], ratio spread ${ratioSpread.toFixed(2)}% over [${ratioRuns.join(", ")}]`;
+          if (frameSpread <= 10 && ratioSpread <= 10) {
+            passed = true;
+            break;
+          }
         }
-        const frameSpread = computeRepeatabilitySpreadPct(frameP50Runs);
-        const ratioSpread = computeRepeatabilitySpreadPct(ratioRuns);
-        lastReport = `attempt ${attempt}: frameP50 spread ${frameSpread.toFixed(2)}% over [${frameP50Runs.join(", ")}], ratio spread ${ratioSpread.toFixed(2)}% over [${ratioRuns.join(", ")}]`;
-        if (frameSpread <= 10 && ratioSpread <= 10) {
-          passed = true;
-          break;
-        }
-      }
-      assert.ok(passed, `expected real Chromium 3-run spread <= 10% (${lastReport})`);
+        assert.ok(passed, `expected real Chromium 3-run spread <= 10% (${lastReport})`);
+      });
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
-      releaseLock();
     }
 
     const noisy = computeRepeatabilitySpreadPct([4.0, 4.1, 5.2]);

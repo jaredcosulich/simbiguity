@@ -19,6 +19,7 @@ use simbiguity_render::{
 };
 
 use crate::camera_scene::{bulb_nits, SUN, TUNGSTEN};
+use crate::surface_weather_scenes::{add_block as block, add_boxes};
 
 /// Which room.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,10 +75,6 @@ pub fn seat_penumbra(radius: f64) -> f64 {
     penumbra_width(radius, BULB_AT.y, BULB_AT.y - SEAT_TOP, false)
 }
 
-fn block(s: &mut Scene, slab: MeshId, centre: Vec3, size: Vec3, m: Material) {
-    s.add_node(slab, Mat4::translation(centre) * Mat4::scale(size), m);
-}
-
 /// Room `room` with its light at size index `size` (into [`SIZES`]).
 pub fn shadows_scene(room: Room, size: usize) -> Scene {
     let (bulb_r, sun_r) = SIZES[size.min(SIZES.len() - 1)];
@@ -90,27 +87,12 @@ pub fn shadows_scene(room: Room, size: usize) -> Scene {
         Room::Bulb => {
             s.ev100 = 3.0;
             s.ambient_lux = 2.0;
-            block(
-                &mut s,
-                slab,
-                Vec3::new(0.0, -0.02, 0.0),
-                Vec3::new(12.0, 0.04, 12.0),
-                oak,
-            );
-            block(
-                &mut s,
-                slab,
-                Vec3::new(0.0, 1.5, -1.6),
-                Vec3::new(12.0, 3.0, 0.08),
-                plaster,
-            );
-            block(
-                &mut s,
-                slab,
-                Vec3::new(-2.4, 1.5, 2.4),
-                Vec3::new(0.08, 3.0, 8.0),
-                plaster,
-            );
+            const BULB_WALLS: &[([f32; 3], [f32; 3], u8)] = &[
+                ([0.0, -0.02, 0.0], [12.0, 0.04, 12.0], 0),
+                ([0.0, 1.5, -1.6], [12.0, 3.0, 0.08], 1),
+                ([-2.4, 1.5, 2.4], [0.08, 3.0, 8.0], 1),
+            ];
+            add_boxes(&mut s, slab, &[oak, plaster], BULB_WALLS);
             chair(&mut s, slab);
             hang_bulb(&mut s, BULB_AT, bulb_r, BULB_LUMENS);
             s.shadows.push(Shadow {
@@ -135,29 +117,15 @@ pub fn shadows_scene(room: Room, size: usize) -> Scene {
         Room::Lattice => {
             s.ev100 = 3.5;
             s.ambient_lux = 1.0;
-            let (w, h) = (5.0, 3.0);
-            block(
-                &mut s,
-                slab,
-                Vec3::new(0.0, -0.02, 0.0),
-                Vec3::new(w, 0.04, w),
-                oak,
-            );
-            block(
-                &mut s,
-                slab,
-                Vec3::new(0.0, h + 0.02, 0.0),
-                Vec3::new(w, 0.04, w),
-                plaster,
-            );
-            for (c, sz) in [
-                (Vec3::new(0.0, h / 2.0, -w / 2.0), Vec3::new(w, h, 0.08)),
-                (Vec3::new(0.0, h / 2.0, w / 2.0), Vec3::new(w, h, 0.08)),
-                (Vec3::new(-w / 2.0, h / 2.0, 0.0), Vec3::new(0.08, h, w)),
-                (Vec3::new(w / 2.0, h / 2.0, 0.0), Vec3::new(0.08, h, w)),
-            ] {
-                block(&mut s, slab, c, sz, plaster);
-            }
+            const LATTICE_WALLS: &[([f32; 3], [f32; 3], u8)] = &[
+                ([0.0, -0.02, 0.0], [5.0, 0.04, 5.0], 0),
+                ([0.0, 3.02, 0.0], [5.0, 0.04, 5.0], 1),
+                ([0.0, 1.5, -2.5], [5.0, 3.0, 0.08], 1),
+                ([0.0, 1.5, 2.5], [5.0, 3.0, 0.08], 1),
+                ([-2.5, 1.5, 0.0], [0.08, 3.0, 5.0], 1),
+                ([2.5, 1.5, 0.0], [0.08, 3.0, 5.0], 1),
+            ];
+            add_boxes(&mut s, slab, &[oak, plaster], LATTICE_WALLS);
             lattice(&mut s, slab, LATTICE_AT, 0.7);
             hang_bulb(&mut s, LATTICE_AT, bulb_r.min(0.06), LATTICE_LUMENS);
             s.shadows.push(Shadow {
@@ -173,42 +141,18 @@ pub fn shadows_scene(room: Room, size: usize) -> Scene {
 /// A plain wooden chair at the origin: seat, four legs and a back.
 fn chair(s: &mut Scene, slab: MeshId) {
     let wood = catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.5);
-    let t = 0.04;
-    block(
-        s,
-        slab,
-        Vec3::new(0.0, SEAT_TOP - t / 2.0, 0.0),
-        Vec3::new(0.46, t, 0.46),
-        wood,
-    );
-    for (x, z) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
-        let h = SEAT_TOP - t;
-        block(
-            s,
-            slab,
-            Vec3::new(x * 0.2, h / 2.0, z * 0.2),
-            Vec3::new(t, h, t),
-            wood,
-        );
-    }
-    for x in [-0.2, 0.2] {
-        block(
-            s,
-            slab,
-            Vec3::new(x, SEAT_TOP + 0.25, -0.2),
-            Vec3::new(t, 0.5, t),
-            wood,
-        );
-    }
-    for y in [0.2, 0.42] {
-        block(
-            s,
-            slab,
-            Vec3::new(0.0, SEAT_TOP + y, -0.2),
-            Vec3::new(0.44, 0.05, 0.025),
-            wood,
-        );
-    }
+    const CHAIR: &[([f32; 3], [f32; 3], u8)] = &[
+        ([0.0, 0.45, 0.0], [0.46, 0.04, 0.46], 0),
+        ([-0.2, 0.215, -0.2], [0.04, 0.43, 0.04], 0),
+        ([0.2, 0.215, -0.2], [0.04, 0.43, 0.04], 0),
+        ([-0.2, 0.215, 0.2], [0.04, 0.43, 0.04], 0),
+        ([0.2, 0.215, 0.2], [0.04, 0.43, 0.04], 0),
+        ([-0.2, 0.72, -0.2], [0.04, 0.5, 0.04], 0),
+        ([0.2, 0.72, -0.2], [0.04, 0.5, 0.04], 0),
+        ([0.0, 0.67, -0.2], [0.44, 0.05, 0.025], 0),
+        ([0.0, 0.89, -0.2], [0.44, 0.05, 0.025], 0),
+    ];
+    add_boxes(s, slab, &[wood], CHAIR);
 }
 
 /// A glowing bulb of radius `radius` at `at` on a cord from above, and the
@@ -264,82 +208,31 @@ fn lattice(s: &mut Scene, slab: MeshId, at: Vec3, side: f64) {
 
 /// The window room: floor, ceiling, back and left walls, and the right
 /// wall (`x = 2`) with a window divided into nine panes by glazing bars.
+#[inline(never)]
 pub(crate) fn window_room(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
-    let (r, h, wall) = (2.0, 2.6, 0.1);
-    block(
-        s,
-        slab,
-        Vec3::new(0.0, -0.02, 0.0),
-        Vec3::new(2.0 * r, 0.04, 2.0 * r),
-        oak,
-    );
-    block(
-        s,
-        slab,
-        Vec3::new(0.0, h + 0.02, 0.0),
-        Vec3::new(2.0 * r + 0.4, 0.04, 2.0 * r + 0.4),
-        plaster,
-    );
-    block(
-        s,
-        slab,
-        Vec3::new(0.0, h / 2.0, -r),
-        Vec3::new(2.0 * r, h, wall),
-        plaster,
-    );
-    block(
-        s,
-        slab,
-        Vec3::new(-r, h / 2.0, 0.0),
-        Vec3::new(wall, h, 2.0 * r),
-        plaster,
-    );
-    // The window wall, built around the opening.
-    let (y0, y1, z0, z1) = (0.8, 2.0, -0.7, 0.7);
-    let x = r;
-    let w = |s: &mut Scene, ya: f64, yb: f64, za: f64, zb: f64| {
-        let c = Vec3::new(x, (ya + yb) / 2.0, (za + zb) / 2.0);
-        block(s, slab, c, Vec3::new(wall, yb - ya, zb - za), plaster);
-    };
-    w(s, 0.0, y0, -r - 0.2, r + 0.2);
-    w(s, y1, h + 0.04, -r - 0.2, r + 0.2);
-    w(s, y0, y1, -r - 0.2, z0);
-    w(s, y0, y1, z1, r + 0.2);
-    // Glazing bars: two upright, two across.
     let frame = catalog_material("porcelain", Finish::Raw, 0.0, 0).with_roughness(0.5);
-    let bar = 0.05;
-    for k in [1.0, 2.0] {
-        let z = z0 + (z1 - z0) * k / 3.0;
-        block(
-            s,
-            slab,
-            Vec3::new(x, (y0 + y1) / 2.0, z),
-            Vec3::new(0.06, y1 - y0, bar),
-            frame,
-        );
-        let y = y0 + (y1 - y0) * k / 3.0;
-        block(
-            s,
-            slab,
-            Vec3::new(x, y, 0.0),
-            Vec3::new(0.06, bar, z1 - z0),
-            frame,
-        );
-    }
-    // The sky beyond: it glows, so it casts no shadow and the sun shines
-    // straight through it.
     let sky = Material::emissive(
         crate::camera_scene::SKY,
         1.0,
         crate::camera_scene::SKY_NITS as f32,
     );
-    block(
-        s,
-        slab,
-        Vec3::new(x + 1.5, 1.4, 0.0),
-        Vec3::new(0.02, 3.0, 4.0),
-        sky,
-    );
+    // 0 oak, 1 plaster, 2 frame, 3 sky
+    const WIN_ROOM: &[([f32; 3], [f32; 3], u8)] = &[
+        ([0.0, -0.02, 0.0], [4.0, 0.04, 4.0], 0),
+        ([0.0, 2.62, 0.0], [4.4, 0.04, 4.4], 1),
+        ([0.0, 1.3, -2.0], [4.0, 2.6, 0.1], 1),
+        ([-2.0, 1.3, 0.0], [0.1, 2.6, 4.0], 1),
+        ([2.0, 0.4, 0.0], [0.1, 0.8, 4.4], 1),
+        ([2.0, 2.32, 0.0], [0.1, 0.64, 4.4], 1),
+        ([2.0, 1.4, -1.45], [0.1, 1.2, 1.5], 1),
+        ([2.0, 1.4, 1.45], [0.1, 1.2, 1.5], 1),
+        ([2.0, 1.4, -0.7 + 1.4 / 3.0], [0.06, 1.2, 0.05], 2),
+        ([2.0, 1.2, 0.0], [0.06, 0.05, 1.4], 2),
+        ([2.0, 1.4, -0.7 + 2.8 / 3.0], [0.06, 1.2, 0.05], 2),
+        ([2.0, 1.6, 0.0], [0.06, 0.05, 1.4], 2),
+        ([3.5, 1.4, 0.0], [0.02, 3.0, 4.0], 3),
+    ];
+    add_boxes(s, slab, &[oak, plaster, frame, sky], WIN_ROOM);
 }
 
 #[cfg(test)]

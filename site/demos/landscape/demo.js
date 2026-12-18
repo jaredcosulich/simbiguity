@@ -2,6 +2,7 @@ import { boot } from "../../js/boot.js";
 import { loadTerrain } from "../../js/engines/terrain.js";
 import { isSoftwareExecutor } from "../../js/renderer-select.js";
 import { loadRender } from "../../js/engines/render.js";
+import { fetchScannedModels } from "../../js/scanned-models.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawOrExplainPaced } from "../camera/unsupported.js";
@@ -21,6 +22,19 @@ async function main() {
 
   let cachedRenderCtor = null;
   let cachedTerrainApi = null;
+  let cachedRockModels = null;
+  const loadRockModels = async () => {
+    if (!cachedRockModels) {
+      cachedRockModels = await fetchScannedModels(
+        [
+          [0, "boulder_01.sbmesh"],
+          [1, "boulder_02.sbmesh"],
+        ],
+        new URL("../../models/", import.meta.url),
+      );
+    }
+    return cachedRockModels;
+  };
   const loadRenderApi = async () => {
     if (!cachedRenderCtor) {
       const mod = await loadRender(
@@ -43,7 +57,7 @@ async function main() {
   if (initialErosion.preset) {
     await loadTerrainApi();
   } else {
-    await loadRenderApi();
+    await Promise.all([loadRenderApi(), loadRockModels()]);
   }
 
   const exec = await WebGL2Executor.create(gl, initialState.noFloat ? { floatTargets: false } : {});
@@ -61,6 +75,7 @@ async function main() {
     exec,
     loadRenderApi,
     loadTerrainApi,
+    loadRockModels,
     drawFrame: drawOrExplainPaced,
     measureCanvas,
   });

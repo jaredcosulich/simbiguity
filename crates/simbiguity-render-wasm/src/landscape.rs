@@ -6,20 +6,23 @@
 use std::cell::RefCell;
 use std::vec::Vec;
 
+use simbiguity_geometry::TriMesh;
 use simbiguity_math::Vec3;
 use simbiguity_physics::{CharacterController, CharacterInput, CharacterSettings, MeshCollider};
 use simbiguity_render::{
     encode_frame, CommandBuffer, FirstPersonCamera, FlatHeightfield, FrameBuf, Heightfield,
-    ProceduralTerrain, Scene,
+    MaterialCache, Model, ProceduralTerrain, Scene,
 };
 
 use crate::landscape_fields::{LandscapeSimFields, SimulatedHeightfield, DEFAULT_RAIN_WETNESS};
 use crate::landscape_presets::{
     build_landscape_sky_ibl, fly_speed_for_mode, pack_landscape_readouts, preset_camera_pose,
+    FLY_ALTITUDE_M,
 };
 use crate::landscape_scene::{
-    build_landscape_scene_with_fields, build_local_collider, compute_sky_lighting, scatter_rocks,
-    ActiveHeightfield, LandscapeViewMode, SkyLighting, WorldKind, ROCK_INSTANCE_COUNT,
+    build_landscape_scene_with_fields, build_local_colliders_with_rocks, compute_sky_lighting,
+    install_scanned_rock, scatter_rocks_species, ActiveHeightfield, LandscapeViewMode, SkyLighting,
+    WorldKind, ROCK_INSTANCE_COUNT,
 };
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
@@ -31,10 +34,12 @@ const OUTDOOR_WALK_SPEED: f64 = 12.0;
 
 struct LandscapeView {
     scene: Scene,
+    materials: MaterialCache,
+    rock_colliders: [Option<TriMesh>; 2],
     heightfield: ActiveHeightfield,
     fields: LandscapeSimFields,
     rain_wetness: f64,
-    collider: Option<MeshCollider>,
+    colliders: Vec<MeshCollider>,
     collider_center: (f64, f64),
     character: CharacterController,
     camera: FirstPersonCamera,
@@ -74,7 +79,9 @@ impl LandscapeView {
             fields: &fields,
         };
         let ground_y = sim_hf.height_at(0.0, 0.0);
-        let collider = build_local_collider(&sim_hf, 0.0, 0.0);
+        let rock_colliders = [None, None];
+        let colliders =
+            build_local_colliders_with_rocks(&sim_hf, 0.0, 0.0, &scene, &rock_colliders);
         let settings = CharacterSettings {
             walk_speed: OUTDOOR_WALK_SPEED,
             ..CharacterSettings::default()
@@ -99,10 +106,12 @@ impl LandscapeView {
 
         let mut view = LandscapeView {
             scene,
+            materials: MaterialCache::new(256),
+            rock_colliders,
             heightfield,
             fields,
             rain_wetness,
-            collider,
+            colliders,
             collider_center: (0.0, 0.0),
             character,
             camera,
@@ -128,6 +137,53 @@ impl LandscapeView {
         }
     }
 
+    fn load_rock(&mut self, slot: usize, bytes: &[u8]) -> Result<(), std::string::String> {
+        if slot >= 2 {
+            return Err(std::string::String::from("rock slot must be 0 or 1"));
+        }
+        let model = Model::decode(bytes).map_err(|e| e.message())?;
+        let collider = install_scanned_rock(&mut self.scene, &mut self.materials, slot, &model);
+        self.rock_colliders[slot] = collider;
+        let sim_hf = SimulatedHeightfield {
+            base: &self.heightfield,
+            fields: &self.fields,
+        };
+        self.colliders = build_local_colliders_with_rocks(
+            &sim_hf,
+            self.character.position.x,
+            self.character.position.z,
+            &self.scene,
+            &self.rock_colliders,
+        );
+        self.collider_center = (self.character.position.x, self.character.position.z);
+        Ok(())
+    }
+
+    fn set_pose(&mut self, x: f64, z: f64, yaw_deg: f64, pitch_deg: f64) {
+        if !(x.is_finite() && z.is_finite() && yaw_deg.is_finite() && pitch_deg.is_finite()) {
+            return;
+        }
+        let cx = x.clamp(-1900.0, 1900.0);
+        let cz = z.clamp(-1900.0, 1900.0);
+        let sim_hf = SimulatedHeightfield {
+            base: &self.heightfield,
+            fields: &self.fields,
+        };
+        let gy = sim_hf.height_at(cx, cz);
+        self.character.position = Vec3::new(cx, gy + 0.02, cz);
+        self.character.velocity = Vec3::ZERO;
+        self.colliders =
+            build_local_colliders_with_rocks(&sim_hf, cx, cz, &self.scene, &self.rock_colliders);
+        self.collider_center = (cx, cz);
+        self.camera.yaw = yaw_deg.to_radians();
+        self.camera.pitch = pitch_deg.clamp(-80.0, 80.0).to_radians();
+        self.camera.position = match self.view_mode {
+            LandscapeViewMode::Walk | LandscapeViewMode::Path => self.character.eye(),
+            _ => Vec3::new(cx, gy + FLY_ALTITUDE_M, cz),
+        };
+        self.sync_terrain_and_origin();
+    }
+
     fn apply_camera_for_mode(&mut self, keep_walk_pos: bool) {
         let walk_xz = (self.character.position.x, self.character.position.z);
         let pose = preset_camera_pose(self.view_mode, &self.sim_hf(), walk_xz, keep_walk_pos);
@@ -135,7 +191,17 @@ impl LandscapeView {
             self.character.position = pos;
             self.character.velocity = Vec3::ZERO;
             if pose.rebuild_collider {
-                self.collider = build_local_collider(&self.sim_hf(), pos.x, pos.z);
+                let sim_hf = SimulatedHeightfield {
+                    base: &self.heightfield,
+                    fields: &self.fields,
+                };
+                self.colliders = build_local_colliders_with_rocks(
+                    &sim_hf,
+                    pos.x,
+                    pos.z,
+                    &self.scene,
+                    &self.rock_colliders,
+                );
                 self.collider_center = (pos.x, pos.z);
             }
         }
@@ -201,12 +267,24 @@ impl LandscapeView {
             WorldKind::Empty => ActiveHeightfield::Empty(FlatHeightfield::default()),
         };
         self.fields = LandscapeSimFields::build(&self.heightfield, self.rain_wetness);
-        let transforms = match kind {
-            WorldKind::Hills => scatter_rocks(&self.sim_hf(), ROCK_INSTANCE_COUNT, 2026),
-            WorldKind::Empty => Vec::new(),
+        let sim_hf = SimulatedHeightfield {
+            base: &self.heightfield,
+            fields: &self.fields,
         };
-        if let Some(set) = self.scene.instance_sets.first_mut() {
-            set.transforms = transforms;
+        let half = ROCK_INSTANCE_COUNT / 2;
+        for (slot, set) in self.scene.instance_sets.iter_mut().enumerate() {
+            set.transforms = match kind {
+                WorldKind::Hills => {
+                    let count = if slot == 0 {
+                        half
+                    } else {
+                        ROCK_INSTANCE_COUNT - half
+                    };
+                    let seed = if slot == 0 { 2026 } else { 4052 };
+                    scatter_rocks_species(&sim_hf, count, seed, slot)
+                }
+                WorldKind::Empty => Vec::new(),
+            };
         }
         if let Some(t) = self.scene.terrain.as_mut() {
             t.clipmap.invalidate();
@@ -226,7 +304,12 @@ impl LandscapeView {
         let gy = self.sim_hf().height_at(0.0, 0.0);
         self.character.position = Vec3::new(0.0, gy + 0.02, 0.0);
         self.character.velocity = Vec3::ZERO;
-        self.collider = build_local_collider(&self.sim_hf(), 0.0, 0.0);
+        let sim_hf = SimulatedHeightfield {
+            base: &self.heightfield,
+            fields: &self.fields,
+        };
+        self.colliders =
+            build_local_colliders_with_rocks(&sim_hf, 0.0, 0.0, &self.scene, &self.rock_colliders);
         self.collider_center = (0.0, 0.0);
         self.apply_camera_for_mode(false);
     }
@@ -246,17 +329,22 @@ impl LandscapeView {
                 let dx = self.character.position.x - cx;
                 let dz = self.character.position.z - cz;
                 if dx * dx + dz * dz > 16.0 {
-                    let sim_hf = self.sim_hf();
-                    self.collider = build_local_collider(
+                    let sim_hf = SimulatedHeightfield {
+                        base: &self.heightfield,
+                        fields: &self.fields,
+                    };
+                    self.colliders = build_local_colliders_with_rocks(
                         &sim_hf,
                         self.character.position.x,
                         self.character.position.z,
+                        &self.scene,
+                        &self.rock_colliders,
                     );
                     self.collider_center = (self.character.position.x, self.character.position.z);
                 }
                 let input = CharacterInput::from_yaw(forward, strafe, self.camera.yaw);
-                if let Some(col) = self.collider.as_ref() {
-                    let _ = self.character.step(&input, core::slice::from_ref(col), dt);
+                if !self.colliders.is_empty() {
+                    let _ = self.character.step(&input, &self.colliders, dt);
                 }
                 // Keep walker gently clamped above terrain in case of teleport/large step.
                 let min_y = self
@@ -354,12 +442,83 @@ fn with_view_dyn(handle: u32, f: &mut dyn FnMut(&mut LandscapeView)) {
     });
 }
 
-fn with_view<T>(handle: u32, mut f: impl FnMut(&mut LandscapeView) -> T) -> Option<T> {
+#[inline(never)]
+fn with_view_i32_0(handle: u32, f: fn(&mut LandscapeView) -> i32) -> i32 {
+    let mut out = None;
+    with_view_dyn(handle, &mut |v| out = Some(f(v)));
+    out.unwrap_or_else(bad_handle)
+}
+
+#[inline(never)]
+fn with_view_i32_u32(handle: u32, a: u32, f: fn(&mut LandscapeView, u32) -> i32) -> i32 {
+    let mut out = None;
+    with_view_dyn(handle, &mut |v| out = Some(f(v, a)));
+    out.unwrap_or_else(bad_handle)
+}
+
+#[inline(never)]
+fn with_view_i32_u32_2(
+    handle: u32,
+    a: u32,
+    b: u32,
+    f: fn(&mut LandscapeView, u32, u32) -> i32,
+) -> i32 {
+    let mut out = None;
+    with_view_dyn(handle, &mut |v| out = Some(f(v, a, b)));
+    out.unwrap_or_else(bad_handle)
+}
+
+#[inline(never)]
+fn with_view_i32_f64(handle: u32, a: f64, f: fn(&mut LandscapeView, f64) -> i32) -> i32 {
+    let mut out = None;
+    with_view_dyn(handle, &mut |v| out = Some(f(v, a)));
+    out.unwrap_or_else(bad_handle)
+}
+
+#[inline(never)]
+fn with_view_i32_f64_2(
+    handle: u32,
+    a: f64,
+    b: f64,
+    f: fn(&mut LandscapeView, f64, f64) -> i32,
+) -> i32 {
+    let mut out = None;
+    with_view_dyn(handle, &mut |v| out = Some(f(v, a, b)));
+    out.unwrap_or_else(bad_handle)
+}
+
+#[inline(never)]
+fn with_view_ptr_0(handle: u32, f: fn(&mut LandscapeView) -> *const ()) -> *const () {
+    let mut out = core::ptr::null();
+    with_view_dyn(handle, &mut |v| out = f(v));
+    out
+}
+
+#[inline(never)]
+fn landscape_mesh_stat(handle: u32, id: u32, kind: u32) -> i32 {
     let mut out = None;
     with_view_dyn(handle, &mut |v| {
-        out = Some(f(v));
+        out = Some(crate::status::scene_mesh_stat(&v.scene, id, kind));
+    });
+    out.unwrap_or_else(bad_handle)
+}
+
+#[inline(never)]
+fn landscape_mesh_ptr(handle: u32, id: u32, kind: u32) -> *const () {
+    let mut out = core::ptr::null();
+    with_view_dyn(handle, &mut |v| {
+        out = crate::status::scene_mesh_ptr(&v.scene, id, kind);
     });
     out
+}
+
+#[inline(never)]
+fn landscape_tex_stat(handle: u32, id: u32, kind: u32) -> i32 {
+    let mut out = None;
+    with_view_dyn(handle, &mut |v| {
+        out = Some(crate::status::scene_tex_stat(&v.scene, id, kind));
+    });
+    out.unwrap_or_else(bad_handle)
 }
 
 /// Creates a new landscape view and returns its handle (`≥ 1`).
@@ -385,6 +544,7 @@ pub extern "C" fn render_landscape_new(
     })
 }
 
+#[inline(never)]
 fn bad_handle() -> i32 {
     fail(
         ERR_HANDLE,
@@ -392,6 +552,7 @@ fn bad_handle() -> i32 {
     )
 }
 
+#[inline(never)]
 fn bad_index(msg: &str) -> i32 {
     fail(ERR_INDEX, std::string::String::from(msg))
 }
@@ -417,274 +578,231 @@ pub extern "C" fn render_landscape_free(handle: u32) -> i32 {
 /// Sets time of day (`hour` in `0..24`) and atmospheric `turbidity` (`1.7..=10`).
 #[no_mangle]
 pub extern "C" fn render_landscape_set_sky(handle: u32, hour: f64, turbidity: f64) -> i32 {
-    match with_view(handle, |v| v.set_sky(hour, turbidity)) {
-        Some(()) => OK,
-        None => bad_handle(),
-    }
+    with_view_i32_f64_2(handle, hour, turbidity, |v, h, t| {
+        v.set_sky(h, t);
+        OK
+    })
 }
 
 /// Sets post-rain soil wetness (`0` = dry, `1` = saturated valley floor after rain),
 /// rerunning the porous soil moisture simulation and refreshing the clipmap splat atlas.
 #[no_mangle]
 pub extern "C" fn render_landscape_set_rain(handle: u32, wetness: f64) -> i32 {
-    match with_view(handle, |v| v.set_rain(wetness)) {
-        Some(()) => OK,
-        None => bad_handle(),
-    }
+    with_view_i32_f64(handle, wetness, |v, w| {
+        v.set_rain(w);
+        OK
+    })
 }
 
 /// Switches camera mode (`0` = Walk, `1` = Fly, `2` = Path, `3` = Cliff,
 /// `4` = WetValley, `5` = Fly2km).
 #[no_mangle]
 pub extern "C" fn render_landscape_set_view(handle: u32, view_mode: u32) -> i32 {
-    match with_view(handle, |v| {
-        v.set_view_mode(LandscapeViewMode::from_u32(view_mode))
-    }) {
-        Some(()) => OK,
-        None => bad_handle(),
-    }
+    with_view_i32_u32(handle, view_mode, |v, m| {
+        v.set_view_mode(LandscapeViewMode::from_u32(m));
+        OK
+    })
 }
 
 /// Switches world preset (`0` = 4 km hills + 10k rocks, `1` = empty flat world).
 #[no_mangle]
 pub extern "C" fn render_landscape_set_world(handle: u32, world_kind: u32) -> i32 {
-    match with_view(handle, |v| {
-        v.set_world_kind(WorldKind::from_u32(world_kind))
-    }) {
-        Some(()) => OK,
-        None => bad_handle(),
-    }
+    with_view_i32_u32(handle, world_kind, |v, k| {
+        v.set_world_kind(WorldKind::from_u32(k));
+        OK
+    })
 }
 
 /// Toggles the clipmap debug rings colour overlay (`0` = off, nonzero = on).
 #[no_mangle]
 pub extern "C" fn render_landscape_set_debug_rings(handle: u32, on: u32) -> i32 {
-    match with_view(handle, |v| v.set_debug_rings(on != 0)) {
-        Some(()) => OK,
-        None => bad_handle(),
-    }
+    with_view_i32_u32(handle, on, |v, on| {
+        v.set_debug_rings(on != 0);
+        OK
+    })
 }
 
 /// Turns the camera by `(d_yaw, d_pitch)` radians.
 #[no_mangle]
 pub extern "C" fn render_landscape_look(handle: u32, d_yaw: f64, d_pitch: f64) -> i32 {
-    match with_view(handle, |v| v.look(d_yaw, d_pitch)) {
-        Some(()) => OK,
-        None => bad_handle(),
-    }
+    with_view_i32_f64_2(handle, d_yaw, d_pitch, |v, dy, dp| {
+        v.look(dy, dp);
+        OK
+    })
 }
 
 /// Advances walking/flying motion by `dt` seconds with `(forward, strafe)` in `-1..=1`.
 #[no_mangle]
 pub extern "C" fn render_landscape_step(handle: u32, forward: f64, strafe: f64, dt: f64) -> i32 {
-    match with_view(handle, |v| v.step_move(forward, strafe, dt)) {
-        Some(()) => OK,
-        None => bad_handle(),
+    let mut out = None;
+    with_view_dyn(handle, &mut |v| {
+        v.step_move(forward, strafe, dt);
+        out = Some(OK);
+    });
+    out.unwrap_or_else(bad_handle)
+}
+
+/// Replaces rock species `slot` (`0` = granite `boulder_01`, `1` = slate
+/// `boulder_02`) with a decoded CC0 `.sbmesh` model (`ptr`, `len` bytes from
+/// `render_mem_alloc`), upgrading its 3-level QEM LOD chain, catalog stone
+/// material, octahedral impostor atlas and lowest-LOD physics collider.
+#[no_mangle]
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+pub extern "C" fn render_landscape_load_rock(
+    handle: u32,
+    slot: u32,
+    ptr: *const u8,
+    len: u32,
+) -> i32 {
+    if ptr.is_null() || len == 0 || len > (16 << 20) {
+        return bad_index("invalid .sbmesh buffer");
     }
+    let bytes = unsafe { core::slice::from_raw_parts(ptr, len as usize) };
+    let mut out = None;
+    with_view_dyn(handle, &mut |v| {
+        out = Some(match v.load_rock(slot as usize, bytes) {
+            Ok(()) => OK,
+            Err(msg) => fail(ERR_INDEX, msg),
+        });
+    });
+    out.unwrap_or_else(bad_handle)
+}
+
+/// Positions the landscape camera at `(x, z)` metres facing `(yaw_deg, pitch_deg)`.
+#[no_mangle]
+pub extern "C" fn render_landscape_set_pose(
+    handle: u32,
+    x: f64,
+    z: f64,
+    yaw_deg: f64,
+    pitch_deg: f64,
+) -> i32 {
+    let mut out = None;
+    with_view_dyn(handle, &mut |v| {
+        v.set_pose(x, z, yaw_deg, pitch_deg);
+        out = Some(OK);
+    });
+    out.unwrap_or_else(bad_handle)
 }
 
 /// Resets the walker/flyer back to the starting hilltop overlook.
 #[no_mangle]
 pub extern "C" fn render_landscape_reset(handle: u32) -> i32 {
-    match with_view(handle, |v| v.reset_position()) {
-        Some(()) => OK,
-        None => bad_handle(),
-    }
+    with_view_i32_0(handle, |v| {
+        v.reset_position();
+        OK
+    })
 }
 
 /// Encodes one frame into the view's command buffer and returns its word count.
 #[no_mangle]
 pub extern "C" fn render_landscape_encode(handle: u32, width: u32, height: u32) -> i32 {
-    match with_view(handle, |v| v.encode(width, height) as i32) {
-        Some(n) => n,
-        None => bad_handle(),
-    }
+    with_view_i32_u32_2(handle, width, height, |v, w, h| v.encode(w, h) as i32)
 }
 
 /// Pointer to the encoded command buffer's `u32` words.
 #[no_mangle]
 pub extern "C" fn render_landscape_commands_ptr(handle: u32) -> *const u32 {
-    with_view(handle, |v| v.cmds.words().as_ptr()).unwrap_or(core::ptr::null())
+    with_view_ptr_0(handle, |v| v.cmds.words().as_ptr().cast()).cast()
 }
 
 /// Number of meshes registered in this landscape scene.
 #[no_mangle]
 pub extern "C" fn render_landscape_mesh_count(handle: u32) -> i32 {
-    match with_view(handle, |v| v.scene.meshes.len() as i32) {
-        Some(n) => n,
-        None => bad_handle(),
-    }
+    with_view_i32_0(handle, |v| v.scene.meshes.len() as i32)
 }
 
 /// Float count of mesh `id`'s vertex buffer.
 #[no_mangle]
 pub extern "C" fn render_landscape_mesh_vertices_len(handle: u32, id: u32) -> i32 {
-    match with_view(handle, |v| {
-        v.scene
-            .meshes
-            .get(id as usize)
-            .map(|m| m.vertices.len() as i32)
-    }) {
-        Some(Some(n)) => n,
-        Some(None) => bad_index("mesh index out of range"),
-        None => bad_handle(),
-    }
+    landscape_mesh_stat(handle, id, 0)
 }
 
 /// Pointer to mesh `id`'s interleaved position+normal floats.
 #[no_mangle]
 pub extern "C" fn render_landscape_mesh_vertices_ptr(handle: u32, id: u32) -> *const f32 {
-    with_view(handle, |v| {
-        v.scene
-            .meshes
-            .get(id as usize)
-            .map_or(core::ptr::null(), |m| m.vertices.as_ptr())
-    })
-    .unwrap_or(core::ptr::null())
+    landscape_mesh_ptr(handle, id, 0).cast()
 }
 
 /// Float count of mesh `id`'s surface buffer (UV + tangent), or 0.
 #[no_mangle]
 pub extern "C" fn render_landscape_mesh_surface_len(handle: u32, id: u32) -> i32 {
-    match with_view(handle, |v| {
-        v.scene
-            .meshes
-            .get(id as usize)
-            .map(|m| m.surface.len() as i32)
-    }) {
-        Some(Some(n)) => n,
-        Some(None) => bad_index("mesh index out of range"),
-        None => bad_handle(),
-    }
+    landscape_mesh_stat(handle, id, 1)
 }
 
 /// Pointer to mesh `id`'s surface buffer.
 #[no_mangle]
 pub extern "C" fn render_landscape_mesh_surface_ptr(handle: u32, id: u32) -> *const f32 {
-    with_view(handle, |v| {
-        v.scene
-            .meshes
-            .get(id as usize)
-            .map_or(core::ptr::null(), |m| m.surface.as_ptr())
-    })
-    .unwrap_or(core::ptr::null())
+    landscape_mesh_ptr(handle, id, 1).cast()
 }
 
 /// Index count of mesh `id`.
 #[no_mangle]
 pub extern "C" fn render_landscape_mesh_indices_len(handle: u32, id: u32) -> i32 {
-    match with_view(handle, |v| {
-        v.scene
-            .meshes
-            .get(id as usize)
-            .map(|m| m.indices.len() as i32)
-    }) {
-        Some(Some(n)) => n,
-        Some(None) => bad_index("mesh index out of range"),
-        None => bad_handle(),
-    }
+    landscape_mesh_stat(handle, id, 2)
 }
 
 /// Pointer to mesh `id`'s `u32` triangle indices.
 #[no_mangle]
 pub extern "C" fn render_landscape_mesh_indices_ptr(handle: u32, id: u32) -> *const u32 {
-    with_view(handle, |v| {
-        v.scene
-            .meshes
-            .get(id as usize)
-            .map_or(core::ptr::null(), |m| m.indices.as_ptr())
-    })
-    .unwrap_or(core::ptr::null())
+    landscape_mesh_ptr(handle, id, 2).cast()
 }
 
 /// Number of textures registered in this landscape scene (impostor atlas).
 #[no_mangle]
 pub extern "C" fn render_landscape_texture_count(handle: u32) -> i32 {
-    match with_view(handle, |v| v.scene.textures.len() as i32) {
-        Some(n) => n,
-        None => bad_handle(),
-    }
+    with_view_i32_0(handle, |v| v.scene.textures.len() as i32)
 }
 
 /// Width in texels of texture `id`.
 #[no_mangle]
 pub extern "C" fn render_landscape_texture_width(handle: u32, id: u32) -> i32 {
-    match with_view(handle, |v| {
-        v.scene.textures.get(id as usize).map(|t| t.width as i32)
-    }) {
-        Some(Some(n)) => n,
-        Some(None) => bad_index("texture index out of range"),
-        None => bad_handle(),
-    }
+    landscape_tex_stat(handle, id, 0)
 }
 
 /// Height in texels of texture `id`.
 #[no_mangle]
 pub extern "C" fn render_landscape_texture_height(handle: u32, id: u32) -> i32 {
-    match with_view(handle, |v| {
-        v.scene.textures.get(id as usize).map(|t| t.height as i32)
-    }) {
-        Some(Some(n)) => n,
-        Some(None) => bad_index("texture index out of range"),
-        None => bad_handle(),
-    }
+    landscape_tex_stat(handle, id, 1)
 }
 
 /// Whether texture `id` is sRGB (`1`) or linear (`0`).
 #[no_mangle]
 pub extern "C" fn render_landscape_texture_srgb(handle: u32, id: u32) -> i32 {
-    match with_view(handle, |v| {
-        v.scene.textures.get(id as usize).map(|t| i32::from(t.srgb))
-    }) {
-        Some(Some(n)) => n,
-        Some(None) => bad_index("texture index out of range"),
-        None => bad_handle(),
-    }
+    landscape_tex_stat(handle, id, 2)
 }
 
 /// Byte count of texture `id`'s RGBA8 pixel buffer.
 #[no_mangle]
 pub extern "C" fn render_landscape_texture_pixels_len(handle: u32, id: u32) -> i32 {
-    match with_view(handle, |v| {
-        v.scene
-            .textures
-            .get(id as usize)
-            .map(|t| t.pixels.len() as i32)
-    }) {
-        Some(Some(n)) => n,
-        Some(None) => bad_index("texture index out of range"),
-        None => bad_handle(),
-    }
+    landscape_tex_stat(handle, id, 3)
 }
 
 /// Pointer to texture `id`'s RGBA8 pixels.
 #[no_mangle]
 pub extern "C" fn render_landscape_texture_pixels_ptr(handle: u32, id: u32) -> *const u8 {
-    with_view(handle, |v| {
-        v.scene
-            .textures
-            .get(id as usize)
-            .map_or(core::ptr::null(), |t| t.pixels.as_ptr())
-    })
-    .unwrap_or(core::ptr::null())
+    let mut out = core::ptr::null();
+    with_view_dyn(handle, &mut |v| {
+        if let Some(t) = v.scene.textures.get(id as usize) {
+            out = t.pixels.as_ptr();
+        }
+    });
+    out
 }
 
 /// Refreshes and returns the number of landscape readouts.
 #[no_mangle]
 pub extern "C" fn render_landscape_readouts(handle: u32) -> i32 {
-    match with_view(handle, |v| {
+    with_view_i32_0(handle, |v| {
         v.update_readouts();
         v.readouts.len() as i32
-    }) {
-        Some(n) => n,
-        None => bad_handle(),
-    }
+    })
 }
 
 /// Pointer to the landscape readouts `f64` array.
 #[no_mangle]
 pub extern "C" fn render_landscape_readouts_ptr(handle: u32) -> *const f64 {
-    with_view(handle, |v| v.readouts.as_ptr()).unwrap_or(core::ptr::null())
+    with_view_ptr_0(handle, |v| v.readouts.as_ptr().cast()).cast()
 }
 
 #[cfg(test)]
@@ -711,7 +829,7 @@ mod tests {
         assert_eq!(render_landscape_mesh_surface_len(h, 999), ERR_INDEX);
 
         let tc = render_landscape_texture_count(h);
-        assert_eq!(tc, 4);
+        assert_eq!(tc, 5);
         assert!(render_landscape_texture_width(h, 0) > 0);
         assert!(render_landscape_texture_height(h, 0) > 0);
         assert_eq!(render_landscape_texture_srgb(h, 0), 1);
@@ -751,8 +869,42 @@ mod tests {
             assert_eq!(render_landscape_step(h, 1.0, 0.5, 0.05), OK);
         }
         assert_eq!(render_landscape_set_world(h, 1), OK);
+        assert_eq!(render_landscape_set_pose(h, 1.5, -10.0, 15.0, -5.0), OK);
         assert_eq!(render_landscape_reset(h), OK);
         assert!(render_landscape_encode(h, 320, 200) > 2);
+
+        // Load a scanned rock .sbmesh into slot 0 and reject bad slot/buffer.
+        let hi = crate::landscape_scene::rock_mesh(true);
+        let lo = crate::landscape_scene::rock_mesh(false);
+        let sbmesh = simbiguity_render::Model {
+            parts: std::vec![simbiguity_render::Part {
+                mesh: hi,
+                material: simbiguity_render::PartMaterial::default(),
+            }],
+            lods: std::vec![simbiguity_render::ModelLod {
+                below_pixels: 30.0,
+                error_m: 0.02,
+                parts: std::vec![simbiguity_render::Part {
+                    mesh: lo.clone(),
+                    material: simbiguity_render::PartMaterial::default(),
+                }],
+            }],
+            collider: Some(lo.to_trimesh()),
+            catalog_materials: std::vec![std::string::String::from("granite")],
+        }
+        .encode();
+        assert_eq!(
+            render_landscape_load_rock(h, 0, sbmesh.as_ptr(), sbmesh.len() as u32),
+            OK
+        );
+        assert_eq!(
+            render_landscape_load_rock(h, 99, sbmesh.as_ptr(), sbmesh.len() as u32),
+            ERR_INDEX
+        );
+        assert_eq!(
+            render_landscape_load_rock(h, 0, core::ptr::null(), 0),
+            ERR_INDEX
+        );
 
         // Free and verify invalid handle returns ERR_HANDLE.
         assert_eq!(render_landscape_free(h), OK);

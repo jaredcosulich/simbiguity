@@ -1,0 +1,107 @@
+// session.js — House view construction, state application, canvas sizing, and
+// paced draw loop extracted from `demo.js` so `demo.js` stays a thin entry point.
+
+import { canvasSize } from "../circuit-3d/pointer.js";
+import { BOB_METRES, pushSample } from "./state.js";
+
+/** Yields one macrotask so browser painting stays responsive between setup steps. */
+export const yieldTask = () => new Promise((r) => setTimeout(r, 0));
+
+/** Scanned CC0 household/furniture `.sbmesh` assets installed into house rooms. */
+export const HOUSE_SCANNED_MODEL_IDS = Object.freeze([
+  "ceramic_vase",
+  "brass_vase",
+  "alarm_clock",
+  "brass_lantern",
+  "scanned_chair",
+]);
+
+/**
+ * Constructs a seeded `House` view, installs fetched CC0 scanned `.sbmesh`
+ * assets, and uploads its meshes and procedural textures to `exec`.
+ */
+export async function buildHouseView(House, seed, scannedModels, exec, yieldFn = yieldTask) {
+  const view = new House(seed);
+  await yieldFn();
+  for (const [id, bytes] of scannedModels) {
+    view.loadScannedModel(id, bytes);
+  }
+  await yieldFn();
+  for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
+  await yieldFn();
+  for (const t of view.textures()) exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+  await yieldFn();
+  return view;
+}
+
+/** Applies page state (pose, doors, map mode, head-bob, autofocus, detail maps) to `view`. */
+export function applyHouseState(view, state, detailEnabled) {
+  view.setPose(state.at.x, state.at.z, state.at.yaw, state.at.pitch);
+  for (let i = 0; i < view.doorCount(); i++) view.setDoor(i, !state.closed.includes(i));
+  view.setView(state.map ? "map" : "walk");
+  view.setHeadBob(state.bob ? BOB_METRES : 0);
+  view.setAutofocus(true, state.af ? 1.8 : 8.0);
+  view.setSurfaceDetail(detailEnabled);
+}
+
+/** Resizes `canvas` backing buffer to match CSS layout × DPR × render scale. */
+export function sizeHouseCanvas(canvas, pacerScale, devicePixelRatio = 1) {
+  const dpr = devicePixelRatio * pacerScale;
+  const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  return [w, h];
+}
+
+/**
+ * Creates a non-reentrant paced draw scheduler that queues one trailing redraw
+ * whenever a draw is requested mid-frame.
+ */
+export function createHouseDrawLoop({
+  canvas,
+  exec,
+  pacer,
+  getView,
+  onAfterDraw,
+  getDevicePixelRatio = () => window.devicePixelRatio,
+  now = () => performance.now(),
+}) {
+  let frameMs = [];
+  let drawing = false;
+  let redrawQueued = false;
+
+  async function draw(intervalMs = null) {
+    if (drawing) {
+      redrawQueued = true;
+      return;
+    }
+    drawing = true;
+    try {
+      const [w, h] = sizeHouseCanvas(canvas, pacer.scale, getDevicePixelRatio());
+      const t0 = now();
+      const words = getView().frame(w, h);
+      frameMs = pushSample(frameMs, now() - t0);
+      await exec.executePaced(words);
+      if (intervalMs !== null) {
+        pacer.frame(now() - t0, intervalMs, exec.lastGpuMs());
+      }
+      onAfterDraw(frameMs);
+    } finally {
+      drawing = false;
+      if (redrawQueued) {
+        redrawQueued = false;
+        void draw();
+      }
+    }
+  }
+
+  return {
+    draw,
+    getFrameMs: () => frameMs,
+    resetFrameMs: () => {
+      frameMs = [];
+    },
+  };
+}

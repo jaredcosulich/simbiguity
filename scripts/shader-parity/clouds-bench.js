@@ -184,7 +184,7 @@ export async function runCloudsParityAndCostInBrowser({
     const wgpuRes = await runInWebGPUBrowser(
       renderCloudsOnBackendInPage,
       { origin: srv.origin, backend: "webgpu", width, height, benchWidth, benchHeight },
-      { repoRoot, timeoutMs: 180_000 },
+      { repoRoot, timeoutMs: 240_000 },
     );
     if (!wgpuRes.available) return { available: false, reason: wgpuRes.reason };
     if (!wgpuRes.value?.ok) {
@@ -194,7 +194,7 @@ export async function runCloudsParityAndCostInBrowser({
     const glRes = await runInWebGPUBrowser(
       renderCloudsOnBackendInPage,
       { origin: srv.origin, backend: "webgl2", width, height, benchWidth: 0, benchHeight: 0 },
-      { repoRoot, timeoutMs: 120_000 },
+      { repoRoot, timeoutMs: 180_000 },
     );
     if (!glRes.available || !glRes.value?.ok) {
       throw new Error(`WebGL2 clouds render failed: ${glRes.value?.error || glRes.reason}`);

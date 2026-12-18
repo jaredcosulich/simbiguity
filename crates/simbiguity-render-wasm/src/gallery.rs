@@ -182,8 +182,27 @@ thread_local! {
     static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
 }
 
-fn with(h: u32, mut f: impl FnMut(&mut GalleryView, &mut [f64; GAL_READOUT_COUNT]) -> i32) -> i32 {
-    with_dyn(h, &mut f)
+#[inline(never)]
+fn with_fn(h: u32, f: fn(&mut GalleryView, &mut [f64; GAL_READOUT_COUNT]) -> i32) -> i32 {
+    with_dyn(h, &mut |v, r| f(v, r))
+}
+
+#[inline(never)]
+fn with_f64_fn(h: u32, a: f64, f: fn(&mut GalleryView, f64) -> i32) -> i32 {
+    with_dyn(h, &mut |v, _| f(v, a))
+}
+
+#[inline(never)]
+fn with_ptr_fn(
+    h: u32,
+    f: fn(&mut GalleryView, &mut [f64; GAL_READOUT_COUNT]) -> *const (),
+) -> *const () {
+    let mut ptr = core::ptr::null();
+    with_dyn(h, &mut |v, r| {
+        ptr = f(v, r);
+        OK
+    });
+    ptr
 }
 
 #[inline(never)]
@@ -262,7 +281,7 @@ pub extern "C" fn render_gallery_free(h: u32) -> i32 {
 /// Moves the bulb to where it is `t` seconds into its loop.
 #[no_mangle]
 pub extern "C" fn render_gallery_set_time(h: u32, t: f64) -> i32 {
-    with(h, |v, _| {
+    with_f64_fn(h, t, |v, t| {
         v.gallery.set_time(t);
         OK
     })
@@ -271,24 +290,19 @@ pub extern "C" fn render_gallery_set_time(h: u32, t: f64) -> i32 {
 /// Encodes the current frame; returns its length in words.
 #[no_mangle]
 pub extern "C" fn render_gallery_encode(h: u32, width: u32, height: u32) -> i32 {
-    with(h, |v, _| v.encode(width, height).len() as i32)
+    with_dyn(h, &mut |v, _| v.encode(width, height).len() as i32)
 }
 
 /// Address of the frame [`render_gallery_encode`] wrote.
 #[no_mangle]
 pub extern "C" fn render_gallery_commands_ptr(h: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with(h, |v, _| {
-        ptr = v.out.words().as_ptr();
-        OK
-    });
-    ptr
+    with_ptr_fn(h, |v, _| v.out.words().as_ptr().cast()).cast()
 }
 
 /// Orbits the camera by degrees.
 #[no_mangle]
 pub extern "C" fn render_gallery_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         v.camera
             .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
         OK
@@ -298,8 +312,8 @@ pub extern "C" fn render_gallery_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64)
 /// Multiplies the camera distance by `factor` (clamped).
 #[no_mangle]
 pub extern "C" fn render_gallery_zoom(h: u32, factor: f64) -> i32 {
-    with(h, |v, _| {
-        v.camera.zoom(factor);
+    with_f64_fn(h, factor, |v, f| {
+        v.camera.zoom(f);
         OK
     })
 }
@@ -307,7 +321,7 @@ pub extern "C" fn render_gallery_zoom(h: u32, factor: f64) -> i32 {
 /// Fills the readouts buffer; returns [`GAL_READOUT_COUNT`].
 #[no_mangle]
 pub extern "C" fn render_gallery_readouts(h: u32) -> i32 {
-    with(h, |v, r| {
+    with_fn(h, |v, r| {
         *r = v.readouts();
         GAL_READOUT_COUNT as i32
     })
@@ -316,69 +330,37 @@ pub extern "C" fn render_gallery_readouts(h: u32) -> i32 {
 /// Address of the readouts [`render_gallery_readouts`] filled.
 #[no_mangle]
 pub extern "C" fn render_gallery_readouts_ptr(h: u32) -> *const f64 {
+    with_ptr_fn(h, |_, r| r.as_ptr().cast()).cast()
+}
+
+#[inline(never)]
+fn gallery_mesh_len(h: u32, i: u32, kind: u32) -> i32 {
+    with_dyn(h, &mut |v, _| {
+        crate::status::scene_mesh_stat(&v.gallery.scene, i, kind)
+    })
+}
+
+#[inline(never)]
+fn gallery_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
     let mut ptr = core::ptr::null();
-    with(h, |_, r| {
-        ptr = r.as_ptr();
+    with_dyn(h, &mut |v, _| {
+        ptr = crate::status::scene_mesh_ptr(&v.gallery.scene, i, kind);
         OK
     });
     ptr
 }
 
 #[inline(never)]
-fn gallery_mesh_len(h: u32, i: u32, kind: u32) -> i32 {
-    with_dyn(
-        h,
-        &mut |v, _| match v.gallery.scene.meshes.get(i as usize) {
-            Some(m) => match kind {
-                0 => m.vertices.len() as i32,
-                1 => m.surface.len() as i32,
-                _ => m.indices.len() as i32,
-            },
-            None => crate::status::fail_index("mesh", i),
-        },
-    )
-}
-
-#[inline(never)]
-fn gallery_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(
-        h,
-        &mut |v, _| match v.gallery.scene.meshes.get(i as usize) {
-            Some(m) => {
-                ptr = match kind {
-                    0 => m.vertices.as_ptr().cast(),
-                    1 => m.surface.as_ptr().cast(),
-                    _ => m.indices.as_ptr().cast(),
-                };
-                OK
-            }
-            None => crate::status::fail_index("mesh", i),
-        },
-    );
-    ptr
-}
-
-#[inline(never)]
 fn gallery_tex_stat(h: u32, i: u32, kind: u32) -> i32 {
-    with_dyn(
-        h,
-        &mut |v, _| match v.gallery.scene.textures.get(i as usize) {
-            Some(t) => match kind {
-                0 => t.width as i32,
-                1 => t.height as i32,
-                2 => i32::from(t.srgb),
-                _ => t.pixels.len() as i32,
-            },
-            None => crate::status::fail_index("texture", i),
-        },
-    )
+    with_dyn(h, &mut |v, _| {
+        crate::status::scene_tex_stat(&v.gallery.scene, i, kind)
+    })
 }
 
 /// Number of meshes in the scene.
 #[no_mangle]
 pub extern "C" fn render_gallery_mesh_count(h: u32) -> i32 {
-    with(h, |v, _| v.gallery.scene.meshes.len() as i32)
+    with_fn(h, |v, _| v.gallery.scene.meshes.len() as i32)
 }
 
 /// Address of mesh `i`'s interleaved position + normal floats.
@@ -420,7 +402,7 @@ pub extern "C" fn render_gallery_mesh_indices_len(h: u32, i: u32) -> i32 {
 /// Number of textures in the scene.
 #[no_mangle]
 pub extern "C" fn render_gallery_texture_count(h: u32) -> i32 {
-    with(h, |v, _| v.gallery.scene.textures.len() as i32)
+    with_fn(h, |v, _| v.gallery.scene.textures.len() as i32)
 }
 
 /// Width of texture `i`, texels.
@@ -445,16 +427,10 @@ pub extern "C" fn render_gallery_texture_srgb(h: u32, i: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn render_gallery_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
     let mut ptr = core::ptr::null();
-    with_dyn(
-        h,
-        &mut |v, _| match v.gallery.scene.textures.get(i as usize) {
-            Some(t) => {
-                ptr = t.pixels.as_ptr();
-                OK
-            }
-            None => crate::status::fail_index("texture", i),
-        },
-    );
+    with_dyn(h, &mut |v, _| {
+        ptr = crate::status::scene_tex_ptr(&v.gallery.scene, i);
+        OK
+    });
     ptr
 }
 
@@ -654,7 +630,7 @@ mod tests {
 
     fn with_camera(h: u32) -> OrbitCamera {
         let mut cam = OrbitCamera::default();
-        with(h, |v, _| {
+        with_dyn(h, &mut |v, _| {
             cam = v.camera;
             OK
         });

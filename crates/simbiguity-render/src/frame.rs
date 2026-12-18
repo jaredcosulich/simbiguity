@@ -1298,10 +1298,23 @@ impl Encoder<'_> {
         ))
     }
 
+    /// Screen-size LOD selection (with dithered cross-fade pair) for node `id`.
+    fn lod_choice(&self, id: NodeId) -> crate::cull::LodChoice {
+        let n = &self.scene.nodes[id.0];
+        if n.lod.is_empty() {
+            return crate::cull::LodChoice::single(0);
+        }
+        n.lod_choice(
+            screen_pixels(&self.scene.world_bounds(id), self.eye, self.lod_scale),
+            crate::cull::DEFAULT_LOD_FADE_BAND,
+        )
+    }
+
     #[inline(never)]
     fn draw(&mut self, id: NodeId) {
-        let mesh = self.lod_mesh(id);
+        let choice = self.lod_choice(id);
         let n = &self.scene.nodes[id.0];
+        let mesh = n.lod_mesh_at(choice.primary);
         self.use_program(program_of(n.material.shading));
         let m = &n.material;
         let count = self.scene.meshes[mesh.0 as usize].indices.len() as u32;
@@ -1392,6 +1405,23 @@ impl Encoder<'_> {
         }
         if m.double_sided {
             o.push_op1(25, Cull::Off as u32);
+        }
+        if m.shading == Shading::Pbr {
+            if let Some(sec_idx) = choice.secondary {
+                let sec_mesh = n.lod_mesh_at(sec_idx);
+                let sec_count = self.scene.meshes[sec_mesh.0 as usize].indices.len() as u32;
+                o.push_vec4(Uniform::LodFade, [choice.fade, 0.0, 0.0, 0.0]);
+                o.push_op1(7, mesh.0);
+                o.push_op2(8, count, 0);
+                o.push_vec4(Uniform::LodFade, [-choice.fade, 0.0, 0.0, 0.0]);
+                o.push_op1(7, sec_mesh.0);
+                o.push_op2(8, sec_count, 0);
+                o.push_vec4(Uniform::LodFade, [0.0; 4]);
+                if m.double_sided {
+                    o.push_op1(25, Cull::Back as u32);
+                }
+                return;
+            }
         }
         o.push_op1(7, mesh.0);
         o.push_op2(8, count, 0);
@@ -1617,8 +1647,7 @@ impl Encoder<'_> {
 
         let origin = self.origin;
         let lod_scale = self.lod_scale;
-        let has_impostor = set.impostor.is_some();
-        let imp_below = set.impostor.map_or(0.0, |i| i.below_pixels);
+        let impostor_level = num_buckets;
 
         for t in &set.transforms {
             let r = r_base * t.scale.max(0.0);
@@ -1637,14 +1666,28 @@ impl Encoder<'_> {
             } else {
                 r / d * lod_scale
             };
-            let packed = t.pack(origin);
-            if has_impostor && px < imp_below {
+            let choice = set.lod_choice(px, crate::cull::DEFAULT_LOD_FADE_BAND);
+            let mut packed = t.pack(origin);
+            if choice.primary >= impostor_level {
+                packed[11] = 1.0;
                 buf.impostor_instances.push(packed);
                 buf.last_instance_stats.impostors += 1;
             } else {
-                let lod = set.lod_index_for(px);
-                buf.inst_buckets[lod].push(packed);
-                if lod == 0 {
+                if let Some(sec) = choice.secondary {
+                    packed[11] = choice.fade;
+                    buf.inst_buckets[choice.primary].push(packed);
+                    let mut sec_packed = packed;
+                    sec_packed[11] = -choice.fade;
+                    if sec >= impostor_level {
+                        buf.impostor_instances.push(sec_packed);
+                    } else {
+                        buf.inst_buckets[sec].push(sec_packed);
+                    }
+                } else {
+                    packed[11] = 1.0;
+                    buf.inst_buckets[choice.primary].push(packed);
+                }
+                if choice.primary == 0 {
                     buf.last_instance_stats.lod0 += 1;
                 } else {
                     buf.last_instance_stats.lod_coarse += 1;
@@ -1855,7 +1898,9 @@ fn has_outdoor_triplanar(_scene: &Scene) -> bool {
 }
 
 /// Returns `true` when outdoor terrain, instanced sets, grass, or ocean use
-/// surface-detail, packed surface maps, stochastic anti-tiling, or layered terrain splatting (`Uniform::SurfaceDetail`).
+/// surface-detail, packed surface maps, stochastic anti-tiling, or layered
+/// terrain splatting (`Uniform::SurfaceDetail`; always `false` when `outdoor`
+/// is disabled).
 #[cfg(feature = "outdoor")]
 fn has_outdoor_surface_detail(scene: &Scene) -> bool {
     scene

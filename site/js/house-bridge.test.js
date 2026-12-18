@@ -1,7 +1,23 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { HOUSE_READOUT_COUNT, houseClass, houseReadoutsFromArray, loadHouse } from "./house-bridge.js";
+import {
+  HOUSE_READOUT_COUNT,
+  HOUSE_SCANNED_MODELS,
+  houseClass,
+  houseReadoutsFromArray,
+  loadHouse,
+} from "./house-bridge.js";
+import {
+  createHouseHandle,
+  loadHouseScannedModel,
+  readHouseCommands,
+  readHouseMeshes,
+  readHousePose,
+  readHouseReadouts,
+  readHouseTextureBindings,
+  readHouseTextures,
+} from "./house-bridge-io.js";
 import { SimbiguityError } from "./simbiguity.js";
 
 describe("loadHouse", () => {
@@ -196,5 +212,51 @@ describe("houseClass", () => {
     assert.deepEqual([...full], [87, 71, 80, 84]);
     assert.deepEqual([...refit], [87, 71, 80, 84]);
     assert.notEqual(full.buffer, w.memory.buffer);
+  });
+
+  // Supports seeded construction, scanned .sbmesh upload with alloc/free, and direct IO helper calls.
+  it("forwards seeded construction scanned model uploads and IO helpers", () => {
+    const { w } = fakeExports();
+    const log = [];
+    let uploadedBytes = null;
+    w.house_new_with_seed = (seed) => {
+      log.push(["newSeed", seed]);
+      return 9;
+    };
+    w.house_mem_alloc = (len) => {
+      log.push(["alloc", len]);
+      return 1600;
+    };
+    w.house_mem_free = (ptr, len) => {
+      log.push(["freeMem", ptr, len]);
+    };
+    w.house_load_scanned_model = (handle, code, ptr, len) => {
+      uploadedBytes = [...new Uint8Array(w.memory.buffer, ptr, len)];
+      log.push(["loadScanned", handle, code, len]);
+      return 3;
+    };
+
+    const House = houseClass(w, check);
+    const h = new House(202);
+    assert.equal(h.handle, 9);
+    assert.equal(h.loadScannedModel("ceramic_vase", new Uint8Array([83, 66, 77, 83])), 3);
+    assert.equal(h.loadScannedModel("unknown_kind", new Uint8Array([1, 2])), 0);
+    assert.equal(h.loadScannedModel("brass_vase", new Uint8Array(0)), 0);
+    assert.deepEqual(uploadedBytes, [83, 66, 77, 83]);
+    assert.deepEqual(log, [
+      ["newSeed", 202],
+      ["alloc", 4],
+      ["loadScanned", 9, HOUSE_SCANNED_MODELS.ceramic_vase, 4],
+      ["freeMem", 1600, 4],
+    ]);
+
+    assert.equal(createHouseHandle(w, 303), 9);
+    assert.equal(loadHouseScannedModel(w, check, 9, HOUSE_SCANNED_MODELS.alarm_clock, new Uint8Array([1, 2])), 3);
+    assert.equal(readHouseMeshes(w, check, 9).length, 1);
+    assert.deepEqual(readHouseTextures(w, check, 9), []);
+    assert.deepEqual(readHouseTextureBindings(w, check, 9), []);
+    assert.deepEqual([...readHouseCommands(w, check, 9, 320, 200)], [7, 8]);
+    assert.deepEqual(readHousePose(w, check, 9), { x: 3, z: 10, yaw: 40, pitch: 200 });
+    assert.equal(readHouseReadouts(w, check, 9, houseReadoutsFromArray).roomsDrawn, 3);
   });
 });

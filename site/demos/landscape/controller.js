@@ -11,7 +11,7 @@ import { syncControls } from "./controls.js";
 import { createSerializedDrawer } from "./draw-queue.js";
 import { KEY_TURN_RAD_PER_SEC } from "./input.js";
 import { readoutText, writeReadouts } from "./readouts.js";
-import { stateFromHash } from "./state.js";
+import { poseFromHash, stateFromHash } from "./state.js";
 import { streamTerrainScannedAtlas } from "../../js/terrain-atlas-stream.js";
 
 /** Yields one macrotask so browser rendering stays responsive during setup. */
@@ -53,6 +53,17 @@ async function ensureBaseView(ctx) {
   if (!ctx.baseView) {
     if (!ctx.LandscapeCtor) ctx.LandscapeCtor = await ctx.loadRenderApi();
     ctx.baseView = new ctx.LandscapeCtor(ctx.state);
+    if (typeof ctx.loadRockModels === "function" && typeof ctx.baseView.loadRock === "function") {
+      const rocks = await ctx.loadRockModels();
+      for (const [slot, bytes] of rocks) {
+        if (bytes && bytes.byteLength > 0) ctx.baseView.loadRock(slot, bytes);
+      }
+      ctx.uploadedOwner = null;
+    }
+    const pose = poseFromHash(ctx.getHash());
+    if (pose && typeof ctx.baseView.setPose === "function") {
+      ctx.baseView.setPose(pose.x, pose.z, pose.yaw, pose.pitch);
+    }
     await ctx.yieldFn();
   }
   return ctx.baseView;
@@ -127,6 +138,10 @@ function applyState(ctx) {
     ctx.baseView.setView(ctx.state.view);
     ctx.baseView.setWorld(ctx.state.world);
     ctx.baseView.setDebugRings(ctx.state.rings);
+    const pose = poseFromHash(ctx.getHash());
+    if (pose && typeof ctx.baseView.setPose === "function") {
+      ctx.baseView.setPose(pose.x, pose.z, pose.yaw, pose.pitch);
+    }
   }
 }
 
@@ -251,6 +266,7 @@ export function createLandscapeController({
   exec,
   loadRenderApi,
   loadTerrainApi,
+  loadRockModels = null,
   drawFrame,
   measureCanvas,
   getHash = () => location.hash,
@@ -268,6 +284,7 @@ export function createLandscapeController({
     exec,
     loadRenderApi,
     loadTerrainApi,
+    loadRockModels,
     drawFrame,
     measureCanvas,
     getHash,

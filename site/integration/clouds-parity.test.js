@@ -40,7 +40,7 @@ describe("isSoftwareAdapterInfo", () => {
 
 describe("Volumetric clouds WebGPU parity and pass cost", () => {
   // Verifies WebGPU clouds.wgsl, cloud_apply.wgsl, and cloud_shadow.wgsl match WebGL2 within FLIP <= 0.02 on full and checkerboard frames.
-  it("matches WebGL2 volumetric clouds within 0.02 FLIP on full and temporal frames", { timeout: 240_000 }, async (t) => {
+  it("matches WebGL2 volumetric clouds within 0.02 FLIP on full and temporal frames", { timeout: 480_000 }, async (t) => {
     const res = await getSharedCloudsRun();
     if (!res.available) {
       t.skip(`Headless WebGPU browser unavailable: ${res.reason}`);
@@ -57,7 +57,7 @@ describe("Volumetric clouds WebGPU parity and pass cost", () => {
   });
 
   // Advisory check measuring steady-state 1080p half-resolution checkerboard cloud pass cost against the 3 ms hardware reference budget.
-  it("clouds_pass_cost", { timeout: 240_000 }, async (t) => {
+  it("clouds_pass_cost", { timeout: 480_000 }, async (t) => {
     const res = await getSharedCloudsRun();
     if (!res.available) {
       t.skip(`Headless WebGPU browser unavailable: ${res.reason}`);

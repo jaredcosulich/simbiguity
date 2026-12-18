@@ -4,6 +4,7 @@
 import {
   createFlagshipHandle,
   loadFlagshipBake,
+  loadFlagshipScannedModel,
   readFlagshipCommands,
   readFlagshipMeshes,
   readFlagshipPhotoPixels,
@@ -14,6 +15,15 @@ import {
   readFlagshipTraceScene,
   readFlagshipTraceSceneRefit,
 } from "./flagship-bridge-io.js";
+
+/** Scanned CC0 household model kind codes accepted by `render_flagship_load_model`. */
+export const FLAGSHIP_SCANNED_MODELS = Object.freeze({
+  ceramic_vase: 0,
+  brass_vase: 1,
+  alarm_clock: 2,
+  brass_lantern: 3,
+  scanned_chair: 4,
+});
 
 /** `f64`s in the readouts buffer (FLAGSHIP_READOUT_COUNT in flagship.rs). */
 export const FLAGSHIP_READOUT_COUNT = 13;
@@ -130,6 +140,13 @@ export function flagshipClass(w, check) {
     /** Loads a `.sbbake` byte array into this flagship view and packs lightmap UVs. */
     loadBake(bytes) {
       loadFlagshipBake(w, check, this.handle, bytes);
+    }
+
+    /** Installs a CC0 `.sbmesh` model into matching dressed slots of this flagship room. */
+    loadModel(kind, bytes) {
+      const code = typeof kind === "number" ? kind : FLAGSHIP_SCANNED_MODELS[kind];
+      if (code === undefined) return 0;
+      return loadFlagshipScannedModel(w, check, this.handle, code, bytes);
     }
 
     setBakeEnabled(enabled) {

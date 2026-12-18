@@ -26,18 +26,15 @@ pub fn pendant(drop_length: f64, lit: bool, seed: u64) -> Result<Prop, PropError
     let shade_centre_y = -drop_length + shade_h * 0.5;
 
     let mut brass = TriMesh::default();
-    // Turned ceiling rose sitting flush against y = 0.
-    brass.append(&TriMesh::lathe(
-        &[
-            [0.0, -0.040],
-            [0.018, -0.040],
-            [0.024, -0.025],
-            [0.062, -0.016],
-            [0.068, 0.0],
-            [0.0, 0.0],
-        ],
-        16,
-    ));
+    const ROSE_PROFILE: &[[f64; 2]] = &[
+        [0.0, -0.040],
+        [0.018, -0.040],
+        [0.024, -0.025],
+        [0.062, -0.016],
+        [0.068, 0.0],
+        [0.0, 0.0],
+    ];
+    brass.append(&TriMesh::lathe(ROSE_PROFILE, 16));
     // Slender brass suspension rod touching the ceiling rose and lamp gallery.
     let rod_len = (drop_length - shade_h * 0.45).max(0.05);
     brass.append(
@@ -49,18 +46,16 @@ pub fn pendant(drop_length: f64, lit: bool, seed: u64) -> Result<Prop, PropError
     );
     // Lamp gallery collar + spider arms connecting rod to shade rim.
     let gallery_y = shade_centre_y + shade_h * 0.24;
+    const GALLERY_PROFILE: &[[f64; 2]] = &[
+        [0.0, -0.028],
+        [0.028, -0.028],
+        [0.032, 0.0],
+        [0.020, 0.028],
+        [0.0, 0.028],
+    ];
     brass.append(
-        &TriMesh::lathe(
-            &[
-                [0.0, -0.028],
-                [0.028, -0.028],
-                [0.032, 0.0],
-                [0.020, 0.028],
-                [0.0, 0.028],
-            ],
-            14,
-        )
-        .transformed(&Transform::from_position(Vec3::new(0.0, gallery_y, 0.0))),
+        &TriMesh::lathe(GALLERY_PROFILE, 14)
+            .transformed(&Transform::from_position(Vec3::new(0.0, gallery_y, 0.0))),
     );
     for k in 0..3 {
         let ang = core::f64::consts::TAU * (k as f64) / 3.0;
@@ -180,38 +175,44 @@ pub fn desk_lamp_with(spec: DeskLampSpec, seed: u64) -> Prop {
     let imp = Imperfection::from_seed(seed, 0.05, 0.008, 0.0);
 
     // Turned brass base + stem + finial up to y = 0.465.
-    let brass = TriMesh::lathe(
-        &[
-            [0.0, 0.0],
-            [0.088, 0.0],
-            [0.088, 0.012],
-            [0.072, 0.026],
-            [0.044, 0.046],
-            [0.022, 0.068],
-            [0.014, 0.095],
-            [0.012, 0.240],
-            [0.024, 0.260],
-            [0.016, 0.285],
-            [0.012, 0.445],
-            [0.018, 0.455],
-            [0.0, 0.468],
-        ],
-        18,
-    );
+    const LAMP_BRASS_PROFILE: &[[f64; 2]] = &[
+        [0.0, 0.0],
+        [0.088, 0.0],
+        [0.088, 0.012],
+        [0.072, 0.026],
+        [0.044, 0.046],
+        [0.022, 0.068],
+        [0.014, 0.095],
+        [0.012, 0.240],
+        [0.024, 0.260],
+        [0.016, 0.285],
+        [0.012, 0.445],
+        [0.018, 0.455],
+        [0.0, 0.468],
+    ];
+    let brass = TriMesh::lathe(LAMP_BRASS_PROFILE, 18);
 
+    const LINEN_SHADE_PROFILE: &[[f64; 2]] = &[
+        [0.125, 0.265],
+        [0.132, 0.265],
+        [0.086, 0.440],
+        [0.080, 0.440],
+        [0.125, 0.265],
+    ];
+    const GLASS_SHADE_PROFILE: &[[f64; 2]] = &[
+        [0.132, 0.268],
+        [0.140, 0.272],
+        [0.128, 0.340],
+        [0.092, 0.415],
+        [0.044, 0.438],
+        [0.038, 0.436],
+        [0.085, 0.410],
+        [0.120, 0.338],
+        [0.132, 0.268],
+    ];
     let (shade, shade_mat, shade_finish, shade_tint, shade_emissive) = match spec.shade {
         DeskLampShade::Linen => (
-            // Lathed thick linen shade around y = 0.26..0.44 (byte-identical to original desk_lamp).
-            TriMesh::lathe(
-                &[
-                    [0.125, 0.265],
-                    [0.132, 0.265],
-                    [0.086, 0.440],
-                    [0.080, 0.440],
-                    [0.125, 0.265],
-                ],
-                22,
-            ),
+            TriMesh::lathe(LINEN_SHADE_PROFILE, 22),
             "linen",
             Finish::Raw,
             if lit {
@@ -222,21 +223,7 @@ pub fn desk_lamp_with(spec: DeskLampSpec, seed: u64) -> Prop {
             if lit { 4.2 } else { 0.0 },
         ),
         DeskLampShade::GreenCasedGlass => (
-            // Period flared emerald cased-glass reading shade with rolled lower rim.
-            TriMesh::lathe(
-                &[
-                    [0.132, 0.268],
-                    [0.140, 0.272],
-                    [0.128, 0.340],
-                    [0.092, 0.415],
-                    [0.044, 0.438],
-                    [0.038, 0.436],
-                    [0.085, 0.410],
-                    [0.120, 0.338],
-                    [0.132, 0.268],
-                ],
-                22,
-            ),
+            TriMesh::lathe(GLASS_SHADE_PROFILE, 22),
             "glass",
             Finish::Polished,
             if lit {

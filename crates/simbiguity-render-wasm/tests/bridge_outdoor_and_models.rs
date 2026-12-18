@@ -89,12 +89,10 @@ fn gallery_and_models_exports() {
     assert_eq!(render_gallery_texture_pixels_len(g, 0), ERR_HANDLE);
 
     // --- Models (21 exports) ---
-    let model = Model {
-        parts: vec![Part {
-            mesh: Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)),
-            material: PartMaterial::default(),
-        }],
-    };
+    let model = Model::new(vec![Part {
+        mesh: Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)),
+        material: PartMaterial::default(),
+    }]);
     let bytes = model.encode();
     assert_eq!(render_model_new(core::ptr::null(), 8), 0);
     assert!(!last_error().is_empty());

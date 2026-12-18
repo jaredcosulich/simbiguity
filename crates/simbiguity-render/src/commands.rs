@@ -520,11 +520,16 @@ pub enum Uniform {
     GlassRain = 119,
     /// `vec4 u_foliage`: `[alpha_cutoff (>0 discards), translucency_glow, double_sided (>0.5), reserved]`.
     Foliage = 120,
+    /// `vec4 u_lodFade`: `[fade, 0, 0, 0]` for 4×4 Bayer ordered-dither LOD
+    /// cross-fade on non-instanced nodes (`0` = off, `> 0` = finer LOD fading
+    /// out keeping `bayer < fade`, `< 0` = coarser LOD fading in keeping
+    /// `bayer >= -fade`).
+    LodFade = 121,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 121;
+    pub const COUNT: u32 = 122;
 
     /// The four live reflection-probe centre + blend uniform slots.
     pub const REFL_PROBE_POS: [Uniform; 4] = [
@@ -1610,14 +1615,15 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_foliage`, 120).
+    /// new. Uniform::COUNT is one past the last slot (`u_lodFade`, 121).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::Foliage as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::LodFade as u32 + 1);
+        assert_eq!(Uniform::LodFade as u32, Uniform::Foliage as u32 + 1);
         assert_eq!(Uniform::Foliage as u32, Uniform::GlassRain as u32 + 1);
         assert_eq!(
             Uniform::WeatherSurface as u32,

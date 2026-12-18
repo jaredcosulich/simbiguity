@@ -10,6 +10,7 @@ import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
 import { relRms } from "../../scripts/gpu-sim-parity/browser-checks.js";
 import { buildGpuSimRoutes, runGpuSimParityInBrowser } from "../../scripts/gpu-sim-parity/runner.js";
 import { startSiteServer } from "../../scripts/shader-parity/wgsl-runner.js";
@@ -153,45 +154,50 @@ describe("GPU compute simulation parity against Rust CPU references", () => {
 
 describe("Live demo CPU fallback when WebGPU is missing", () => {
   // Loads the sea demo with navigator.gpu removed and confirms clean CPU WASM fallback with zero errors.
-  it("falls back cleanly to CPU engine on sea demo when WebGPU is unavailable", { timeout: 90_000 }, async (t) => {
+  it("falls back cleanly to CPU engine on sea demo when WebGPU is unavailable", { timeout: 180_000 }, async (t) => {
     const pw = await loadPlaywright(REPO_ROOT);
     if (!pw) {
       t.skip("Playwright unavailable");
       return;
     }
     const srv = await startSiteServer(path.join(REPO_ROOT, "site"));
-    const browser = await pw.chromium.launch({
-      headless: true,
-      args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-    });
     try {
-      const ctx = await browser.newContext({ viewport: { width: 1024, height: 700 } });
-      await ctx.addInitScript(() => {
-        Object.defineProperty(navigator, "gpu", { value: undefined, configurable: true });
-        globalThis.__simPageErrors = [];
-        globalThis.addEventListener("error", (ev) => {
-          globalThis.__simPageErrors.push(ev.message || String(ev.error));
+      await withChromiumLock("shared", async () => {
+        const browser = await pw.chromium.launch({
+          headless: true,
+          args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
         });
-        globalThis.addEventListener("unhandledrejection", (ev) => {
-          globalThis.__simPageErrors.push(String(ev.reason));
-        });
+        try {
+          const ctx = await browser.newContext({ viewport: { width: 1024, height: 700 } });
+          await ctx.addInitScript(() => {
+            Object.defineProperty(navigator, "gpu", { value: undefined, configurable: true });
+            globalThis.__simPageErrors = [];
+            globalThis.addEventListener("error", (ev) => {
+              globalThis.__simPageErrors.push(ev.message || String(ev.error));
+            });
+            globalThis.addEventListener("unhandledrejection", (ev) => {
+              globalThis.__simPageErrors.push(String(ev.reason));
+            });
+          });
+          const page = await ctx.newPage();
+          await page.goto(`${srv.origin}/demos/sea/?webgpu=0#preset=gale&t=6.0`, { waitUntil: "domcontentloaded" });
+          await page.waitForFunction(() => document.body.dataset.ready === "true", { timeout: 45_000 });
+          const info = await page.evaluate(() => ({
+            backend: document.body.dataset.simBackend,
+            label: document.getElementById("r-sim-path")?.textContent?.trim() ?? "",
+            canvasW: document.getElementById("view")?.width ?? 0,
+            canvasH: document.getElementById("view")?.height ?? 0,
+            pageErrors: globalThis.__simPageErrors ?? [],
+          }));
+          assert.deepEqual(info.pageErrors, []);
+          assert.equal(info.backend, "cpu");
+          assert.match(info.label, /CPU engine/i);
+          assert.ok(info.canvasW > 0 && info.canvasH > 0);
+        } finally {
+          await browser.close();
+        }
       });
-      const page = await ctx.newPage();
-      await page.goto(`${srv.origin}/demos/sea/?webgpu=0#preset=gale&t=6.0`, { waitUntil: "domcontentloaded" });
-      await page.waitForFunction(() => document.body.dataset.ready === "true", { timeout: 45_000 });
-      const info = await page.evaluate(() => ({
-        backend: document.body.dataset.simBackend,
-        label: document.getElementById("r-sim-path")?.textContent?.trim() ?? "",
-        canvasW: document.getElementById("view")?.width ?? 0,
-        canvasH: document.getElementById("view")?.height ?? 0,
-        pageErrors: globalThis.__simPageErrors ?? [],
-      }));
-      assert.deepEqual(info.pageErrors, []);
-      assert.equal(info.backend, "cpu");
-      assert.match(info.label, /CPU engine/i);
-      assert.ok(info.canvasW > 0 && info.canvasH > 0);
     } finally {
-      await browser.close();
       await srv.close();
     }
   });

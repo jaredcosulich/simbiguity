@@ -18,7 +18,7 @@
 
 use alloc::vec::Vec;
 
-use simbiguity_math::Vec3;
+use simbiguity_math::{float, Vec3};
 
 use crate::aabb::Aabb;
 use crate::ray::Ray;
@@ -306,7 +306,12 @@ impl Bvh {
                 }
                 let a = (lo - o) * id;
                 let c = (hi - o) * id;
-                let (lo_t, hi_t) = if a < c { (a, c) } else { (c, a) };
+                let (mut lo_t, mut hi_t) = if a < c { (a, c) } else { (c, a) };
+                // Widen slab bounds by a tiny relative margin so reciprocal-multiply
+                // rounding never falsely rejects flat triangles or prunes coplanar
+                // ties differently between SAH (native) and median-split (wasm32) trees.
+                lo_t -= float::abs(lo_t) * 1e-12 + 1e-12;
+                hi_t += float::abs(hi_t) * 1e-12 + 1e-12;
                 if lo_t > t_near {
                     t_near = lo_t;
                 }
@@ -820,5 +825,46 @@ mod tests {
         let mut empty = Bvh::build(&[]);
         assert!(empty.refit(&[]));
         assert!(!empty.refit(&boxes[..1]));
+    }
+
+    /// Coplanar zero-thickness floor/table triangles across many leaves must
+    /// match brute-force ray casting regardless of BVH split order or slab
+    /// reciprocal rounding.
+    #[test]
+    fn coplanar_flat_triangles_match_brute_force() {
+        let mut mesh = TriMesh::default();
+        for ix in 0..8 {
+            for iz in 0..8 {
+                let x = f64::from(ix) * 0.4;
+                let z = f64::from(iz) * 0.4;
+                for _layer in 0..2 {
+                    let base = mesh.positions.len() as u32;
+                    mesh.positions.push(Vec3::new(x, 0.74, z));
+                    mesh.positions.push(Vec3::new(x + 0.4, 0.74, z));
+                    mesh.positions.push(Vec3::new(x + 0.4, 0.74, z + 0.4));
+                    mesh.positions.push(Vec3::new(x, 0.74, z + 0.4));
+                    mesh.normals.extend([Vec3::Y; 4]);
+                    mesh.indices
+                        .extend([base, base + 1, base + 2, base, base + 2, base + 3]);
+                }
+            }
+        }
+        let bvh = MeshBvh::new(&mesh);
+        let mut rng = XorShift(0xC091_A2A7_1234_5678);
+        for _ in 0..2_000 {
+            let origin = Vec3::new(
+                rng.in_range(-0.5, 3.7),
+                rng.in_range(0.8, 2.5),
+                rng.in_range(-0.5, 3.7),
+            );
+            let target = Vec3::new(rng.in_range(0.0, 3.2), 0.74, rng.in_range(0.0, 3.2));
+            let Some(dir) = (target - origin).normalize() else {
+                continue;
+            };
+            let ray = Ray::new(origin, dir);
+            let fast = bvh.ray_cast(&mesh, &ray).map(|h| (h.triangle, h.distance));
+            let slow = ray_cast_brute_force(&mesh, &ray);
+            assert_eq!(fast, slow, "mismatch for ray {ray:?}");
+        }
     }
 }

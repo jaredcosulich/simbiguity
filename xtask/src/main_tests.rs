@@ -117,10 +117,9 @@ fn sample_then_import_writes_model_and_log() {
 /// a missing input file are errors that name the problem.
 #[test]
 fn import_and_sample_commands_report_bad_input() {
-    assert_eq!(
-        import_mesh_cmd(&["only-one".to_string()]).unwrap_err(),
-        "usage: import-mesh <in.glb> <out.sbmesh>"
-    );
+    assert!(import_mesh_cmd(&["only-one".to_string()])
+        .unwrap_err()
+        .starts_with("usage: import-mesh <in.glb|in.gltf> <out.sbmesh>"));
     assert_eq!(
         sample_glb_cmd(&[]).unwrap_err(),
         "usage: sample-glb <cube|chair|skinned> <out.glb>"
@@ -164,4 +163,37 @@ fn run_subcommand_maps_ok_and_err_to_exit_codes() {
         run_subcommand("demo", Err("boom".to_string())),
         ExitCode::FAILURE
     );
+}
+
+/// `import-mesh` with `--lods`, `--collider`, `--catalog-material`, and
+/// `--manifest` writes the `.sbmesh`, `.import.txt` log, and manifest entry.
+#[test]
+fn import_mesh_cli_with_lods_collider_and_manifest() {
+    let dir = scratch("import-lods");
+    let glb = dir.join("chair.glb").to_string_lossy().into_owned();
+    let out = dir.join("chair.sbmesh").to_string_lossy().into_owned();
+    let manifest = dir.join("manifest.json").to_string_lossy().into_owned();
+    sample_glb_cmd(&["chair".to_string(), glb.clone()]).unwrap();
+    import_mesh_cmd(&[
+        glb,
+        out.clone(),
+        "--lods".into(),
+        "--collider".into(),
+        "--catalog-material".into(),
+        "oak".into(),
+        "--floor-center".into(),
+        "--manifest".into(),
+        manifest.clone(),
+    ])
+    .unwrap();
+
+    let model = simbiguity_render::Model::decode(&fs::read(&out).unwrap()).unwrap();
+    assert!(model.collider.is_some());
+    assert_eq!(
+        model.catalog_materials.first().map(String::as_str),
+        Some("oak")
+    );
+    let mtext = fs::read_to_string(&manifest).unwrap();
+    assert!(mtext.contains("\"id\": \"chair\""));
+    let _ = fs::remove_dir_all(&dir);
 }

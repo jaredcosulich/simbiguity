@@ -4,14 +4,15 @@
 use std::vec::Vec;
 
 use simbiguity_geometry::Transform;
-use simbiguity_math::{Quat, Vec3};
+use simbiguity_math::Vec3;
 use simbiguity_physics::MeshCollider;
 use simbiguity_props::dimensions::CHEST_HEIGHT;
 use simbiguity_props::room::RoomSpec;
 use simbiguity_props::{clutter, furniture, room, Imperfection};
 use simbiguity_render::{IesProfile, LightSource, Look, MaterialCache, Mesh, Scene};
 
-use super::layout::{place_prop, PresetFixtures};
+use super::fixtures::PresetFixtures;
+use super::layout::{place_prop, place_prop_at};
 use super::lighting::PresetLightingCache;
 use super::{FlagshipPreset, FlagshipRoom, FlagshipViewMode};
 
@@ -24,49 +25,69 @@ fn place_open_props_showcase(
     let mut count = 0usize;
     if let Ok(chest) = furniture::chest_of_drawers(seed + 102) {
         let open = chest.to_prop_with_offsets(&[0.0, 0.0, 0.21, 0.08]);
-        let tf = Transform {
-            position: Vec3::new(-0.36, 0.0, -0.35),
-            rotation: Quat::from_axis_angle(Vec3::Y, 0.28),
-            ..Transform::IDENTITY
-        };
-        place_prop(scene, cache, colliders, &open, &tf, true, true);
+        place_prop_at(
+            scene,
+            cache,
+            colliders,
+            &open,
+            [-0.36, 0.0, -0.35],
+            0.28,
+            true,
+            true,
+        );
         count += 1;
     }
     if let Ok(wb) = clutter::writing_box(seed + 105) {
         let open = wb.to_prop_open(1.38);
-        let tf = Transform {
-            position: Vec3::new(-0.28, CHEST_HEIGHT, -0.32),
-            rotation: Quat::from_axis_angle(Vec3::Y, 0.22),
-            ..Transform::IDENTITY
-        };
-        place_prop(scene, cache, colliders, &open, &tf, false, false);
+        place_prop_at(
+            scene,
+            cache,
+            colliders,
+            &open,
+            [-0.28, CHEST_HEIGHT, -0.32],
+            0.22,
+            false,
+            false,
+        );
         count += 1;
     }
     if let Ok(cs) = clutter::candlestick(seed + 104) {
-        let tf = Transform::from_position(Vec3::new(-0.66, CHEST_HEIGHT, -0.44));
-        place_prop(
+        place_prop_at(
             scene,
             cache,
             colliders,
             &cs.to_prop_lit(),
-            &tf,
+            [-0.66, CHEST_HEIGHT, -0.44],
+            0.0,
             false,
             false,
         );
         count += 1;
     }
     if let Ok(pw) = clutter::pocket_watch(seed + 106) {
-        let tf = Transform::from_position(Vec3::new(-0.02, CHEST_HEIGHT, -0.22));
-        place_prop(scene, cache, colliders, &pw.to_prop(), &tf, false, false);
+        place_prop_at(
+            scene,
+            cache,
+            colliders,
+            &pw.to_prop(),
+            [-0.02, CHEST_HEIGHT, -0.22],
+            0.0,
+            false,
+            false,
+        );
         count += 1;
     }
     if let Ok(fp) = room::fireplace(seed + 103) {
-        let tf = Transform {
-            position: Vec3::new(0.76, 0.0, -0.58),
-            rotation: Quat::from_axis_angle(Vec3::Y, -0.32),
-            ..Transform::IDENTITY
-        };
-        place_prop(scene, cache, colliders, &fp.to_prop(), &tf, true, true);
+        place_prop_at(
+            scene,
+            cache,
+            colliders,
+            &fp.to_prop(),
+            [0.76, 0.0, -0.58],
+            -0.32,
+            true,
+            true,
+        );
         count += 1;
     }
     count
@@ -87,26 +108,26 @@ fn place_studio_seeds_showcase(
             _ => -0.16,
         };
         if let Ok(es) = furniture::easel(s) {
-            let tf = Transform {
-                position: Vec3::new(x, 0.0, -0.55),
-                rotation: Quat::from_axis_angle(Vec3::Y, yaw),
-                ..Transform::IDENTITY
-            };
-            place_prop(scene, cache, colliders, &es, &tf, true, true);
+            place_prop_at(
+                scene,
+                cache,
+                colliders,
+                &es,
+                [x, 0.0, -0.55],
+                yaw,
+                true,
+                true,
+            );
             count += 1;
         }
         if let Ok(wb) = clutter::writing_box(s) {
-            let tf = Transform {
-                position: Vec3::new(x, 0.0, 0.35),
-                rotation: Quat::from_axis_angle(Vec3::Y, yaw),
-                ..Transform::IDENTITY
-            };
-            place_prop(
+            place_prop_at(
                 scene,
                 cache,
                 colliders,
                 &wb.to_prop_open(0.95),
-                &tf,
+                [x, 0.0, 0.35],
+                yaw,
                 false,
                 false,
             );
@@ -132,12 +153,16 @@ fn place_chair_seeds_showcase(
             1 => 0.14,
             _ => -0.22,
         };
-        let tf = Transform {
-            position: Vec3::new(x + imp.offset_xz[0], 0.0, -0.15 + imp.offset_xz[1]),
-            rotation: Quat::from_axis_angle(Vec3::Y, base_yaw + imp.yaw),
-            ..Transform::IDENTITY
-        };
-        place_prop(scene, cache, colliders, &ch, &tf, true, true);
+        place_prop_at(
+            scene,
+            cache,
+            colliders,
+            &ch,
+            [x + imp.offset_xz[0], 0.0, -0.15 + imp.offset_xz[1]],
+            base_yaw + imp.yaw,
+            true,
+            true,
+        );
         count += 1;
     }
     count
@@ -234,6 +259,8 @@ pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom {
         parked_baked: None,
         uvs_packed_res: None,
         refl_dirty_faces: 0,
+        materials: cache,
+        scanned_slots: Vec::new(),
     }
 }
 

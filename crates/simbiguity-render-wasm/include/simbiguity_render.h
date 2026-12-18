@@ -167,6 +167,14 @@ int32_t render_flagship_encode(uint32_t handle, uint32_t width, uint32_t height)
 /* Frees a flagship view handle. */
 int32_t render_flagship_free(uint32_t handle);
 
+/*
+ * Installs a CC0 `.sbmesh` asset (`ptr`, `len` bytes from `render_mem_alloc`)
+ * for asset kind (`0` = `ceramic_vase`, `1` = `brass_vase`, `2` = `alarm_clock`,
+ * `3` = `brass_lantern`, `4` = `scanned_chair`) into matching dressed slots of
+ * the flagship room. Returns upgraded placement count or a negative error code.
+ */
+int32_t render_flagship_load_model(uint32_t handle, uint32_t kind, const uint8_t* ptr, uint32_t len);
+
 /* Turns the camera by `(d_yaw, d_pitch)` radians. */
 int32_t render_flagship_look(uint32_t handle, double d_yaw, double d_pitch);
 
@@ -425,6 +433,14 @@ int32_t render_landscape_encode(uint32_t handle, uint32_t width, uint32_t height
 /* Releases a landscape view. */
 int32_t render_landscape_free(uint32_t handle);
 
+/*
+ * Replaces rock species `slot` (`0` = granite `boulder_01`, `1` = slate
+ * `boulder_02`) with a decoded CC0 `.sbmesh` model (`ptr`, `len` bytes from
+ * `render_mem_alloc`), upgrading its 3-level QEM LOD chain, catalog stone
+ * material, octahedral impostor atlas and lowest-LOD physics collider.
+ */
+int32_t render_landscape_load_rock(uint32_t handle, uint32_t slot, const uint8_t* ptr, uint32_t len);
+
 /* Turns the camera by `(d_yaw, d_pitch)` radians. */
 int32_t render_landscape_look(uint32_t handle, double d_yaw, double d_pitch);
 
@@ -463,6 +479,9 @@ int32_t render_landscape_reset(uint32_t handle);
 
 /* Toggles the clipmap debug rings colour overlay (`0` = off, nonzero = on). */
 int32_t render_landscape_set_debug_rings(uint32_t handle, uint32_t on);
+
+/* Positions the landscape camera at `(x, z)` metres facing `(yaw_deg, pitch_deg)`. */
+int32_t render_landscape_set_pose(uint32_t handle, double x, double z, double yaw_deg, double pitch_deg);
 
 /*
  * Sets post-rain soil wetness (`0` = dry, `1` = saturated valley floor after rain),

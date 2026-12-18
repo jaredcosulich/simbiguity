@@ -71,7 +71,7 @@ describe("FLIP perceptual error metric", () => {
 
 describe("WebGPU Dawn shader and pipeline validation", () => {
   // Compiles all 34 WGSL shaders and builds all 30 GPURenderPipelines in headless Chromium Dawn with zero errors.
-  it("compiles all 34 WGSL shaders and validates all 30 pipelines in Dawn", { timeout: 120_000 }, async (t) => {
+  it("compiles all 34 WGSL shaders and validates all 30 pipelines in Dawn", { timeout: 300_000 }, async (t) => {
     const res = await verifyAllWgslPipelinesInBrowser(REPO_ROOT);
     if (!res.available) {
       t.skip(`Headless WebGPU browser unavailable: ${res.reason}`);
@@ -88,7 +88,7 @@ describe("WebGPU Dawn shader and pipeline validation", () => {
 
 describe("WGSL P0 shader parity against Rust ground truth", () => {
   // Verifies pbr.wgsl shadow filtering matches Rust shadow_filter.rs within 1e-3 across soft, hard, and all-dark maps.
-  it("matches Rust shadow_filter reference grids within 1e-3 in Dawn", { timeout: 120_000 }, async (t) => {
+  it("matches Rust shadow_filter reference grids within 1e-3 in Dawn", { timeout: 300_000 }, async (t) => {
     const res = await runWgslShadowParityInBrowser({ repoRoot: REPO_ROOT });
     if (!res.available) {
       t.skip(`Headless WebGPU browser unavailable: ${res.reason}`);

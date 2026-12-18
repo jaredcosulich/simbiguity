@@ -117,10 +117,11 @@ fn lamp_glass(color: [f32; 3]) -> Material {
     Material::unlit(color).with_emissive(1.0)
 }
 
+use crate::surface_weather_scenes::{add_slab_one, add_slabs};
+
 impl Builder {
     fn slab(&mut self, min: Vec3, max: Vec3, material: Material) -> NodeId {
-        let t = Mat4::translation((min + max) * 0.5) * Mat4::scale(max - min);
-        self.s.add_node(self.cube, t, material)
+        add_slab_one(&mut self.s, self.cube, min, max, material)
     }
 }
 
@@ -224,120 +225,71 @@ pub fn foyer() -> Foyer {
         .with_clearcoat(0.0, 0.0);
     let brass = catalog_material("brass", Finish::Raw, 0.0, 0).with_roughness(0.25);
 
-    let (x0, x1) = (FOYER.min.x, FOYER.max.x);
-    let (z0, z1) = (FOYER.min.z, FOYER.max.z);
+    const X0: f32 = FOYER.min.x as f32;
+    const X1: f32 = FOYER.max.x as f32;
+    const Z0: f32 = FOYER.min.z as f32;
+    const Z1: f32 = FOYER.max.z as f32;
+    const H: f32 = FOYER.max.y as f32;
+    const W: f32 = WALL as f32;
+    const DX0: f32 = DOOR.0 as f32;
+    const DX1: f32 = DOOR.1 as f32;
+    const DH: f32 = DOOR.2 as f32;
+    const WZ0: f32 = WINDOW.0 as f32;
+    const WZ1: f32 = WINDOW.1 as f32;
+    const SILL: f32 = WINDOW.2 as f32;
+    const HEAD: f32 = WINDOW.3 as f32;
+    const HX0: f32 = HALL.0 as f32;
+    const HX1: f32 = HALL.1 as f32;
+    const HZ: f32 = HALL.2 as f32;
+    const HH: f32 = 3.0;
+    const SK: f32 = 0.14;
+    // Mats: 0 floor, 1 plaster, 2 wallpaper, 3 skirting, 4 hall_paint, 5 oak, 6 brass
+    const SLABS: &[([f32; 3], [f32; 3], u8)] = &[
+        // Floor and ceiling.
+        ([X0, -0.1, Z0], [X1, 0.0, Z1], 0),
+        ([X0, H, Z0], [X1, H + 0.1, Z1], 1),
+        // South and west walls.
+        ([X0 - W, 0.0, Z1], [X1 + W, H, Z1 + W], 2),
+        ([X0 - W, 0.0, Z0 - W], [X0, H, Z1], 2),
+        // North wall around the doorway.
+        ([X0 - W, 0.0, Z0 - W], [DX0, H, Z0], 2),
+        ([DX1, 0.0, Z0 - W], [X1 + W, H, Z0], 2),
+        ([DX0, DH, Z0 - W], [DX1, H, Z0], 2),
+        // East wall around the window.
+        ([X1, 0.0, Z0 - W], [X1 + W, H, WZ0], 2),
+        ([X1, 0.0, WZ1], [X1 + W, H, Z1], 2),
+        ([X1, 0.0, WZ0], [X1 + W, SILL, WZ1], 2),
+        ([X1, HEAD, WZ0], [X1 + W, H, WZ1], 2),
+        // Skirting boards.
+        ([X0, 0.0, Z1 - 0.02], [X1, SK, Z1], 3),
+        ([X0, 0.0, Z0], [X0 + 0.02, SK, Z1], 3),
+        // Hall floor, ceiling, walls, end, and ceiling gap filler.
+        ([HX0, -0.1, HZ], [HX1, 0.0, Z0 - W], 0),
+        ([HX0, HH, HZ], [HX1, HH + 0.1, Z0 - W], 1),
+        ([HX0 - W, 0.0, HZ], [HX0, HH, Z0 - W], 4),
+        ([HX1, 0.0, HZ], [HX1 + W, HH, Z0 - W], 4),
+        ([HX0 - W, 0.0, HZ - W], [HX1 + W, HH, HZ], 4),
+        ([HX0, HH, Z0 - W], [HX1, H, Z0], 2),
+        // Console table, legs, bench, umbrella stand.
+        ([0.05, 0.82, -3.6], [0.5, 0.86, -2.2], 5),
+        ([0.1, 0.0, -3.52], [0.14, 0.82, -3.48], 5),
+        ([0.42, 0.0, -3.52], [0.46, 0.82, -3.48], 5),
+        ([0.1, 0.0, -2.3], [0.14, 0.82, -2.26], 5),
+        ([0.42, 0.0, -2.3], [0.46, 0.82, -2.26], 5),
+        ([5.4, 0.0, -3.7], [5.9, 0.45, -2.3], 5),
+        ([1.7, 0.0, -5.75], [1.95, 0.6, -5.5], 6),
+    ];
+    add_slabs(
+        &mut b.s,
+        b.cube,
+        &[floor, plaster, wallpaper, skirting, hall_paint, oak, brass],
+        SLABS,
+    );
     let h = FOYER.max.y;
-    let w = WALL;
-
-    // Floor and ceiling.
-    b.slab(Vec3::new(x0, -0.1, z0), Vec3::new(x1, 0.0, z1), floor);
-    b.slab(Vec3::new(x0, h, z0), Vec3::new(x1, h + 0.1, z1), plaster);
-
-    // South and west walls, whole.
-    b.slab(
-        Vec3::new(x0 - w, 0.0, z1),
-        Vec3::new(x1 + w, h, z1 + w),
-        wallpaper,
-    );
-    b.slab(
-        Vec3::new(x0 - w, 0.0, z0 - w),
-        Vec3::new(x0, h, z1),
-        wallpaper,
-    );
-    // North wall, around the doorway.
-    let (dx0, dx1, dh) = DOOR;
-    b.slab(
-        Vec3::new(x0 - w, 0.0, z0 - w),
-        Vec3::new(dx0, h, z0),
-        wallpaper,
-    );
-    b.slab(
-        Vec3::new(dx1, 0.0, z0 - w),
-        Vec3::new(x1 + w, h, z0),
-        wallpaper,
-    );
-    b.slab(Vec3::new(dx0, dh, z0 - w), Vec3::new(dx1, h, z0), wallpaper);
-    // East wall, around the window.
-    let (wz0, wz1, sill, head) = WINDOW;
-    b.slab(
-        Vec3::new(x1, 0.0, z0 - w),
-        Vec3::new(x1 + w, h, wz0),
-        wallpaper,
-    );
-    b.slab(Vec3::new(x1, 0.0, wz1), Vec3::new(x1 + w, h, z1), wallpaper);
-    b.slab(
-        Vec3::new(x1, 0.0, wz0),
-        Vec3::new(x1 + w, sill, wz1),
-        wallpaper,
-    );
-    b.slab(
-        Vec3::new(x1, head, wz0),
-        Vec3::new(x1 + w, h, wz1),
-        wallpaper,
-    );
-    // Skirting boards along the solid walls.
-    let sk = 0.14;
-    b.slab(
-        Vec3::new(x0, 0.0, z1 - 0.02),
-        Vec3::new(x1, sk, z1),
-        skirting,
-    );
-    b.slab(
-        Vec3::new(x0, 0.0, z0),
-        Vec3::new(x0 + 0.02, sk, z1),
-        skirting,
-    );
-
-    // The hall: floor, ceiling, walls and its end.
-    let (hx0, hx1, hz) = HALL;
-    let hh = 3.0;
-    b.slab(Vec3::new(hx0, -0.1, hz), Vec3::new(hx1, 0.0, z0 - w), floor);
-    b.slab(
-        Vec3::new(hx0, hh, hz),
-        Vec3::new(hx1, hh + 0.1, z0 - w),
-        plaster,
-    );
-    b.slab(
-        Vec3::new(hx0 - w, 0.0, hz),
-        Vec3::new(hx0, hh, z0 - w),
-        hall_paint,
-    );
-    b.slab(
-        Vec3::new(hx1, 0.0, hz),
-        Vec3::new(hx1 + w, hh, z0 - w),
-        hall_paint,
-    );
-    b.slab(
-        Vec3::new(hx0 - w, 0.0, hz - w),
-        Vec3::new(hx1 + w, hh, hz),
-        hall_paint,
-    );
-    // Close the gap between the hall's ceiling and the Foyer's.
-    b.slab(Vec3::new(hx0, hh, z0 - w), Vec3::new(hx1, h, z0), wallpaper);
-
-    // A console table against the west wall with brass balls on it, and a
-    // bench under the window.
-    let t0 = Vec3::new(0.0, 0.0, -3.6);
-    b.slab(
-        t0 + Vec3::new(0.05, 0.82, 0.0),
-        t0 + Vec3::new(0.5, 0.86, 1.4),
-        oak,
-    );
-    for (dx, dz) in [(0.1, 0.08), (0.42, 0.08), (0.1, 1.3), (0.42, 1.3)] {
-        let p = t0 + Vec3::new(dx, 0.0, dz);
-        b.slab(p, p + Vec3::new(0.04, 0.82, 0.04), oak);
-    }
     for dz in [0.35, 0.7, 1.05] {
-        let p = t0 + Vec3::new(0.28, 0.95, dz);
+        let p = Vec3::new(0.28, 0.95, -3.6 + dz);
         b.s.add_node(ball, Mat4::translation(p), brass);
     }
-    b.slab(Vec3::new(5.4, 0.0, -3.7), Vec3::new(5.9, 0.45, -2.3), oak);
-    // A brass umbrella stand by the doorway.
-    b.slab(
-        Vec3::new(1.7, 0.0, -5.75),
-        Vec3::new(1.95, 0.6, -5.5),
-        brass,
-    );
 
     // The chandelier: a rod from the ceiling, a brass cross of arms, a
     // candle bulb at each of six points around it. The light hangs just

@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { CHOICES, DEFAULTS, clampHour, clampRain, clampTurbidity, hashFromState, stateFromHash } from "./state.js";
+import { CHOICES, DEFAULTS, clampHour, clampRain, clampTurbidity, hashFromState, poseFromHash, stateFromHash } from "./state.js";
 
 describe("clampHour", () => {
   // Keeps valid daytime solar hours unchanged.
@@ -125,5 +125,18 @@ describe("hashFromState", () => {
     const hash = hashFromState(s);
     assert.equal(hash, "#hour=17.75&turbidity=4.5&rain=0.95&view=cliff&world=empty&rings=1&nofloat=1");
     assert.deepEqual(stateFromHash(hash), s);
+  });
+});
+
+describe("poseFromHash", () => {
+  // Parses close and far range presets and explicit coordinate poses from the URL hash.
+  it("parses close far and explicit at poses and returns null otherwise", () => {
+    assert.equal(poseFromHash(""), null);
+    assert.equal(poseFromHash("#hour=12"), null);
+    assert.deepEqual(poseFromHash("#range=close"), { x: -0.2, z: -3.2, yaw: 6, pitch: -11 });
+    assert.deepEqual(poseFromHash("#range=far"), { x: 0.0, z: 18.0, yaw: 0, pitch: -4 });
+    assert.deepEqual(poseFromHash("#at=3.5,-10,25,-8"), { x: 3.5, z: -10, yaw: 25, pitch: -8 });
+    assert.deepEqual(poseFromHash("#at=1,2"), { x: 1, z: 2, yaw: 0, pitch: -6 });
+    assert.equal(poseFromHash("#at=bad,2"), null);
   });
 });

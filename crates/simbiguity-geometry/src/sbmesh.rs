@@ -49,9 +49,10 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use simbiguity_math::Vec3;
-
 use crate::trimesh::TriMesh;
+
+mod codec;
+pub use codec::{part_body_bytes, part_flags};
 
 /// The first four bytes of every `.sbmesh` file.
 pub const MAGIC: [u8; 4] = *b"SBMS";
@@ -72,6 +73,18 @@ pub const FLAG_U16: u32 = 2;
 /// for optical transmission (`transmission`, `ior`, `attenuation_color[0..3]`,
 /// `attenuation_distance`).
 pub const FLAG_TRANSMISSION: u32 = 8;
+
+/// Header flag bit (word 3): a multi-level LOD chain follows the LOD 0 parts.
+pub const HEADER_FLAG_LODS: u32 = 1;
+
+/// Header flag bit (word 3): a lowest-LOD physics collider mesh follows the LOD section.
+pub const HEADER_FLAG_COLLIDER: u32 = 2;
+
+/// Header flag bit (word 3): per-part catalog material ids follow the collider section.
+pub const HEADER_FLAG_CATALOG_MATERIALS: u32 = 4;
+
+const HEADER_FLAGS_KNOWN: u32 =
+    HEADER_FLAG_LODS | HEADER_FLAG_COLLIDER | HEADER_FLAG_CATALOG_MATERIALS;
 
 /// `f32`s in a stored material.
 pub const MATERIAL_FLOATS: usize = 7;
@@ -201,11 +214,30 @@ pub struct Part {
     pub factors: PbrFactors,
 }
 
-/// An imported model: every part of one `.sbmesh` file.
+/// One coarser level-of-detail representation of a [`Model`].
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ModelLod {
+    /// Projected screen height (pixels) below which this LOD level activates.
+    pub below_pixels: f32,
+    /// Measured maximum geometric error relative to LOD 0, metres.
+    pub error_m: f32,
+    /// Simplified parts matching LOD 0's part order.
+    pub parts: Vec<Part>,
+}
+
+/// An imported model: every part of one `.sbmesh` file, plus optional
+/// automatic LOD chains, a lowest-LOD physics collider, and catalog material
+/// tags linking parts to `simbiguity-materials` / scanned CC0 sets.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Model {
-    /// The parts, in file order.
+    /// The LOD 0 parts, in file order.
     pub parts: Vec<Part>,
+    /// Coarser level-of-detail representations (finest coarse first, coarsest last).
+    pub lods: Vec<ModelLod>,
+    /// Optional simplified physics collider mesh (derived from the lowest LOD).
+    pub collider: Option<TriMesh>,
+    /// Optional catalog material id per part (parallel to `parts`; empty string means none).
+    pub catalog_materials: Vec<String>,
 }
 
 /// Why bytes could not be read as an `.sbmesh` model.
@@ -246,45 +278,118 @@ pub enum SbmeshError {
         /// The part's vertex count.
         vertices: u32,
     },
+    /// Header word 3 sets flag bits this version does not define.
+    BadHeaderFlags(u32),
     /// Bytes left over after the last part.
     TrailingBytes(usize),
 }
 
+fn push_u64_dec(out: &mut String, mut n: u64) {
+    let mut buf = [0u8; 20];
+    let mut i = buf.len();
+    loop {
+        i -= 1;
+        buf[i] = b'0' + (n % 10) as u8;
+        n /= 10;
+        if n == 0 {
+            break;
+        }
+    }
+    for &b in &buf[i..] {
+        out.push(b as char);
+    }
+}
+
+fn push_hex_byte(out: &mut String, b: u8) {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    out.push(HEX[(b >> 4) as usize] as char);
+    out.push(HEX[(b & 0xf) as usize] as char);
+}
+
+fn push_hex_u32(out: &mut String, mut v: u32) {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    out.push_str("0x");
+    if v == 0 {
+        out.push('0');
+        return;
+    }
+    let mut buf = [0u8; 8];
+    let mut i = buf.len();
+    while v != 0 {
+        i -= 1;
+        buf[i] = HEX[(v & 0xf) as usize];
+        v >>= 4;
+    }
+    for &b in &buf[i..] {
+        out.push(b as char);
+    }
+}
+
 impl SbmeshError {
     /// A sentence a learner can read on the demo page.
+    #[inline(never)]
     pub fn message(&self) -> String {
-        use alloc::format;
+        let mut s = String::new();
         match *self {
             SbmeshError::MissingHeader => {
-                String::from("the file is shorter than the 16-byte .sbmesh header")
+                s.push_str("the file is shorter than the 16-byte .sbmesh header");
             }
-            SbmeshError::BadMagic(m) => format!(
-                "not an .sbmesh file: it starts with bytes {:02x} {:02x} {:02x} {:02x}, not \"SBMS\"",
-                m[0], m[1], m[2], m[3]
-            ),
+            SbmeshError::BadMagic(m) => {
+                s.push_str("not an .sbmesh file: it starts with bytes ");
+                for (i, &b) in m.iter().enumerate() {
+                    if i > 0 {
+                        s.push(' ');
+                    }
+                    push_hex_byte(&mut s, b);
+                }
+                s.push_str(", not \"SBMS\"");
+            }
             SbmeshError::UnsupportedVersion(v) => {
-                format!(
-                    ".sbmesh version {v} is not supported (this reader knows version {VERSION})"
-                )
+                s.push_str(".sbmesh version ");
+                push_u64_dec(&mut s, u64::from(v));
+                s.push_str(" is not supported (this reader knows version ");
+                push_u64_dec(&mut s, u64::from(VERSION));
+                s.push(')');
             }
             SbmeshError::Truncated { part } => {
-                format!("the file ends early, inside part {part}")
+                s.push_str("the file ends early, inside part ");
+                push_u64_dec(&mut s, part as u64);
             }
             SbmeshError::BadFlags { part, flags } => {
-                format!("part {part} has unknown flags {flags:#x}")
+                s.push_str("part ");
+                push_u64_dec(&mut s, part as u64);
+                s.push_str(" has unknown flags ");
+                push_hex_u32(&mut s, flags);
             }
             SbmeshError::NotTriangles { part, indices } => {
-                format!("part {part} has {indices} indices, which is not whole triangles")
+                s.push_str("part ");
+                push_u64_dec(&mut s, part as u64);
+                s.push_str(" has ");
+                push_u64_dec(&mut s, u64::from(indices));
+                s.push_str(" indices, which is not whole triangles");
             }
             SbmeshError::IndexOutOfRange {
                 part,
                 index,
                 vertices,
-            } => format!("part {part} refers to vertex {index} but has only {vertices}"),
+            } => {
+                s.push_str("part ");
+                push_u64_dec(&mut s, part as u64);
+                s.push_str(" refers to vertex ");
+                push_u64_dec(&mut s, u64::from(index));
+                s.push_str(" but has only ");
+                push_u64_dec(&mut s, u64::from(vertices));
+            }
+            SbmeshError::BadHeaderFlags(flags) => {
+                s.push_str("file header has unknown flags ");
+                push_hex_u32(&mut s, flags);
+            }
             SbmeshError::TrailingBytes(n) => {
-                format!("{n} unexpected bytes after the last part")
+                push_u64_dec(&mut s, n as u64);
+                s.push_str(" unexpected bytes after the last part");
             }
         }
+        s
     }
 }
 
@@ -298,293 +403,69 @@ impl core::fmt::Display for SbmeshError {
 impl std::error::Error for SbmeshError {}
 
 impl Model {
+    /// Builds a plain model with only LOD 0 `parts` (no extra LOD chain,
+    /// collider, or catalog material tags).
+    pub fn new(parts: Vec<Part>) -> Model {
+        Model {
+            parts,
+            ..Model::default()
+        }
+    }
+
+    /// The catalog material id recorded for `part_index`, if non-empty.
+    pub fn catalog_material(&self, part_index: usize) -> Option<&str> {
+        self.catalog_materials
+            .get(part_index)
+            .map(String::as_str)
+            .filter(|s| !s.is_empty())
+    }
+
     /// Every part joined into one mesh, part `k`'s triangles in material
     /// slot `k`: what a physics collider or a room's acoustics wants.
     pub fn merged(&self) -> TriMesh {
-        let mut out = TriMesh::default();
-        for (k, part) in self.parts.iter().enumerate() {
-            let start = out.materials.len();
-            out.append(&part.mesh);
-            out.materials[start..].fill(k as u16);
+        merged_parts(&self.parts)
+    }
+
+    /// Returns the physics collider mesh: the stored lowest-LOD collider if
+    /// present, else the merged coarsest LOD, else the merged LOD 0 mesh.
+    pub fn collider_mesh(&self) -> TriMesh {
+        if let Some(c) = &self.collider {
+            return c.clone();
         }
-        out
+        if let Some(last) = self.lods.last() {
+            return merged_parts(&last.parts);
+        }
+        self.merged()
     }
 
     /// Writes the model in the version-1 layout described above. A part
     /// without a UV and tangent for every vertex is written without them.
     pub fn encode(&self) -> Vec<u8> {
-        let mut out = Vec::new();
-        out.extend_from_slice(&MAGIC);
-        put_u32(&mut out, VERSION);
-        put_u32(&mut out, self.parts.len() as u32);
-        put_u32(&mut out, 0);
-        for part in &self.parts {
-            encode_part(&mut out, part);
-        }
-        out
+        codec::encode_model(self)
     }
 
     /// Reads a model written by [`Model::encode`] (or by any tool following
     /// the layout above).
     pub fn decode(bytes: &[u8]) -> Result<Model, SbmeshError> {
-        if bytes.len() < HEADER_BYTES {
-            return Err(SbmeshError::MissingHeader);
-        }
-        let mut r = Reader { bytes, at: 0 };
-        let count = read_header(&mut r)?;
-        let mut parts = Vec::new();
-        for part in 0..count {
-            parts.push(read_part(&mut r, part)?);
-        }
-        let left = bytes.len() - r.at;
-        if left != 0 {
-            return Err(SbmeshError::TrailingBytes(left));
-        }
-        Ok(Model { parts })
+        codec::decode_model(bytes)
     }
 }
 
-/// The flags word for a part: [`FLAG_SURFACE`] when every vertex has a UV
-/// and tangent, [`FLAG_U16`] when every index fits in 16 bits.
-pub fn part_flags(mesh: &TriMesh) -> u32 {
-    let surface = if mesh.has_surface() { FLAG_SURFACE } else { 0 };
-    let small = if mesh.vertex_count() <= 1 << 16 {
-        FLAG_U16
-    } else {
-        0
-    };
-    surface | small
-}
-
-/// Appends one part (counts, flags, material, vertices, surface, indices).
-fn encode_part(out: &mut Vec<u8>, part: &Part) {
-    let m = &part.mesh;
-    let tx = if part.factors.has_transmission() {
-        FLAG_TRANSMISSION
-    } else {
-        0
-    };
-    let flags = part_flags(m) | tx;
-    put_u32(out, m.vertex_count() as u32);
-    put_u32(out, m.indices.len() as u32);
-    put_u32(out, flags);
-    for f in part.factors.floats() {
-        put_f32(out, f);
+fn merged_parts(parts: &[Part]) -> TriMesh {
+    let mut out = TriMesh::default();
+    for (k, part) in parts.iter().enumerate() {
+        let start = out.materials.len();
+        out.append(&part.mesh);
+        out.materials[start..].fill(k as u16);
     }
-    if tx != 0 {
-        for f in part.factors.transmission_floats() {
-            put_f32(out, f);
-        }
-    }
-    for (p, n) in m.positions.iter().zip(&m.normals) {
-        for v in [p.x, p.y, p.z, n.x, n.y, n.z] {
-            put_f32(out, v as f32);
-        }
-    }
-    if flags & FLAG_SURFACE != 0 {
-        for (uv, t) in m.uvs.iter().zip(&m.tangents) {
-            for v in [uv[0], uv[1], t[0], t[1], t[2], t[3]] {
-                put_f32(out, v as f32);
-            }
-        }
-    }
-    put_indices(out, &m.indices, flags & FLAG_U16 != 0);
-}
-
-/// Appends `indices` as `u16` (`small`, padded to a multiple of four
-/// bytes) or `u32`.
-fn put_indices(out: &mut Vec<u8>, indices: &[u32], small: bool) {
-    if small {
-        for &i in indices {
-            out.extend_from_slice(&(i as u16).to_le_bytes());
-        }
-        if indices.len() % 2 == 1 {
-            out.extend_from_slice(&[0, 0]);
-        }
-    } else {
-        for &i in indices {
-            put_u32(out, i);
-        }
-    }
-}
-
-/// Checks the 16-byte header (magic, version, reserved word) and returns
-/// the part count.
-fn read_header(r: &mut Reader<'_>) -> Result<usize, SbmeshError> {
-    let magic = r.take::<4>().ok_or(SbmeshError::MissingHeader)?;
-    if magic != MAGIC {
-        return Err(SbmeshError::BadMagic(magic));
-    }
-    let version = r.u32().ok_or(SbmeshError::MissingHeader)?;
-    if version != VERSION {
-        return Err(SbmeshError::UnsupportedVersion(version));
-    }
-    let count = r.u32().ok_or(SbmeshError::MissingHeader)? as usize;
-    r.u32().ok_or(SbmeshError::MissingHeader)?;
-    Ok(count)
-}
-
-/// Bytes a part's body takes after its 40-byte preamble (counts, flags,
-/// material): `n` vertices, `k` indices, laid out as `flags` says. `None`
-/// when the size overflows, which only a corrupt count can cause.
-pub fn part_body_bytes(n: usize, k: usize, flags: u32) -> Option<usize> {
-    let floats = n.checked_mul(VERTEX_FLOATS)?;
-    let surface_floats = if flags & FLAG_SURFACE != 0 {
-        n.checked_mul(SURFACE_FLOATS)?
-    } else {
-        0
-    };
-    let index_bytes = if flags & FLAG_U16 != 0 {
-        k.checked_mul(2)? + (k % 2) * 2
-    } else {
-        k.checked_mul(4)?
-    };
-    floats
-        .checked_add(surface_floats)?
-        .checked_mul(4)?
-        .checked_add(index_bytes)
-}
-
-fn read_part(r: &mut Reader<'_>, part: usize) -> Result<Part, SbmeshError> {
-    let short = SbmeshError::Truncated { part };
-    let vertices = r.u32().ok_or(short)?;
-    let indices = r.u32().ok_or(short)?;
-    let flags = r.u32().ok_or(short)?;
-    if flags & !(FLAG_SURFACE | FLAG_U16 | FLAG_TRANSMISSION) != 0 {
-        return Err(SbmeshError::BadFlags { part, flags });
-    }
-    if indices % 3 != 0 {
-        return Err(SbmeshError::NotTriangles { part, indices });
-    }
-    let mut mat = [0.0f32; MATERIAL_FLOATS];
-    for f in &mut mat {
-        *f = r.f32().ok_or(short)?;
-    }
-    let mut factors = PbrFactors::from_floats(mat);
-    if flags & FLAG_TRANSMISSION != 0 {
-        let mut tx = [0.0f32; TRANSMISSION_FLOATS];
-        for f in &mut tx {
-            *f = r.f32().ok_or(short)?;
-        }
-        factors = factors.with_transmission_floats(tx);
-    }
-    let (n, k) = (vertices as usize, indices as usize);
-    // Check the whole part fits before allocating, so a corrupt count can
-    // never ask for gigabytes.
-    let need = part_body_bytes(n, k, flags).ok_or(short)?;
-    if r.left() < need {
-        return Err(short);
-    }
-
-    let mut mesh = TriMesh {
-        materials: alloc::vec![0; k / 3],
-        ..TriMesh::default()
-    };
-    read_vertices(r, n, &mut mesh).ok_or(short)?;
-    if flags & FLAG_SURFACE != 0 {
-        read_surface(r, n, &mut mesh).ok_or(short)?;
-    }
-    mesh.indices = read_indices(r, k, flags & FLAG_U16 != 0).ok_or(short)?;
-    if let Some(&index) = mesh.indices.iter().find(|&&i| i >= vertices) {
-        return Err(SbmeshError::IndexOutOfRange {
-            part,
-            index,
-            vertices,
-        });
-    }
-    Ok(Part { mesh, factors })
-}
-
-/// Reads `n` stored vertices (position, normal) into `mesh`.
-fn read_vertices(r: &mut Reader<'_>, n: usize, mesh: &mut TriMesh) -> Option<()> {
-    mesh.positions.reserve(n);
-    mesh.normals.reserve(n);
-    for _ in 0..n {
-        let v = r.f64s::<VERTEX_FLOATS>()?;
-        mesh.positions.push(Vec3::new(v[0], v[1], v[2]));
-        mesh.normals.push(Vec3::new(v[3], v[4], v[5]));
-    }
-    Some(())
-}
-
-/// Reads `n` stored surface entries (UV, tangent) into `mesh`.
-fn read_surface(r: &mut Reader<'_>, n: usize, mesh: &mut TriMesh) -> Option<()> {
-    mesh.uvs.reserve(n);
-    mesh.tangents.reserve(n);
-    for _ in 0..n {
-        let s = r.f64s::<SURFACE_FLOATS>()?;
-        mesh.uvs.push([s[0], s[1]]);
-        mesh.tangents.push([s[2], s[3], s[4], s[5]]);
-    }
-    Some(())
-}
-
-/// Reads `k` indices stored as `u16` (`small`, skipping the padding after
-/// an odd count) or `u32`.
-fn read_indices(r: &mut Reader<'_>, k: usize, small: bool) -> Option<Vec<u32>> {
-    let mut out = Vec::with_capacity(k);
-    for _ in 0..k {
-        out.push(if small { u32::from(r.u16()?) } else { r.u32()? });
-    }
-    if small && k % 2 == 1 {
-        r.u16()?;
-    }
-    Some(out)
-}
-
-fn put_u32(out: &mut Vec<u8>, v: u32) {
-    out.extend_from_slice(&v.to_le_bytes());
-}
-
-fn put_f32(out: &mut Vec<u8>, v: f32) {
-    out.extend_from_slice(&v.to_le_bytes());
-}
-
-/// A cursor over little-endian bytes; every read is `None` past the end.
-struct Reader<'a> {
-    bytes: &'a [u8],
-    at: usize,
-}
-
-impl Reader<'_> {
-    fn left(&self) -> usize {
-        self.bytes.len() - self.at
-    }
-
-    fn take<const N: usize>(&mut self) -> Option<[u8; N]> {
-        let s = self.bytes.get(self.at..self.at + N)?;
-        let mut a = [0u8; N];
-        a.copy_from_slice(s);
-        self.at += N;
-        Some(a)
-    }
-
-    fn u16(&mut self) -> Option<u16> {
-        self.take::<2>().map(u16::from_le_bytes)
-    }
-
-    fn u32(&mut self) -> Option<u32> {
-        self.take::<4>().map(u32::from_le_bytes)
-    }
-
-    fn f32(&mut self) -> Option<f32> {
-        self.take::<4>().map(f32::from_le_bytes)
-    }
-
-    /// `N` stored `f32`s, each widened exactly to `f64`.
-    fn f64s<const N: usize>(&mut self) -> Option<[f64; N]> {
-        let mut out = [0.0f64; N];
-        for f in &mut out {
-            *f = f64::from(self.f32()?);
-        }
-        Some(out)
-    }
+    out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use alloc::vec;
+    use simbiguity_math::Vec3;
 
     /// A part whose numbers are all exact in `f32`, so a round trip must
     /// give back exactly the same mesh.
@@ -606,9 +487,7 @@ mod tests {
     /// UVs and tangents, when every number fits in `f32` exactly.
     #[test]
     fn sbmesh_round_trips_a_trimesh() {
-        let model = Model {
-            parts: vec![exact_part(), exact_part()],
-        };
+        let model = Model::new(vec![exact_part(), exact_part()]);
         let back = Model::decode(&model.encode()).unwrap();
         assert_eq!(back, model);
         assert!(back.parts[0].mesh.has_surface());
@@ -651,9 +530,7 @@ mod tests {
     /// wooden seat from the brass legs.
     #[test]
     fn merged_puts_each_part_in_its_own_slot() {
-        let model = Model {
-            parts: vec![exact_part(), exact_part(), exact_part()],
-        };
+        let model = Model::new(vec![exact_part(), exact_part(), exact_part()]);
         let m = model.merged();
         assert_eq!(m.triangle_count(), 36);
         assert_eq!(&m.materials[..12], &[0; 12]);
@@ -680,7 +557,7 @@ mod tests {
     fn out_of_range_index_is_named() {
         let mut part = exact_part();
         part.mesh.indices[5] = 99;
-        let bytes = Model { parts: vec![part] }.encode();
+        let bytes = Model::new(vec![part]).encode();
         assert_eq!(
             Model::decode(&bytes),
             Err(SbmeshError::IndexOutOfRange {
@@ -697,11 +574,7 @@ mod tests {
     fn transmission_factors_round_trip_with_flag() {
         let mut part = exact_part();
         assert!(!part.factors.has_transmission());
-        let opaque_len = Model {
-            parts: vec![part.clone()],
-        }
-        .encode()
-        .len();
+        let opaque_len = Model::new(vec![part.clone()]).encode().len();
         part.factors = part
             .factors
             .with_transmission_floats([1.0, 1.52, 0.2, 0.75, 0.2, 0.08]);
@@ -710,10 +583,48 @@ mod tests {
             part.factors.transmission_floats(),
             [1.0, 1.52, 0.2, 0.75, 0.2, 0.08]
         );
-        let model = Model { parts: vec![part] };
+        let model = Model::new(vec![part]);
         let bytes = model.encode();
         assert_eq!(bytes.len(), opaque_len + TRANSMISSION_FLOATS * 4);
         let decoded = Model::decode(&bytes).expect("decode transmissive part");
         assert_eq!(decoded, model);
+    }
+
+    /// `.sbmesh` v1 models round-trip LOD chains, lowest-LOD physics colliders,
+    /// and per-part catalog material tags, while unknown header flag bits are refused.
+    #[test]
+    fn sbmesh_v1_round_trips_lods_collider_and_catalog_materials() {
+        let base = exact_part();
+        let coarse = Part {
+            mesh: TriMesh::cuboid(Vec3::new(1.0, 1.0, 1.0)),
+            factors: base.factors,
+        };
+        let collider = TriMesh::cuboid(Vec3::new(2.0, 1.0, 4.0));
+        let model = Model {
+            parts: vec![base.clone()],
+            lods: vec![ModelLod {
+                below_pixels: 96.0,
+                error_m: 0.0125,
+                parts: vec![coarse],
+            }],
+            collider: Some(collider.clone()),
+            catalog_materials: vec![String::from("granite")],
+        };
+        let bytes = model.encode();
+        let decoded = Model::decode(&bytes).expect("decode v1 model");
+        assert_eq!(decoded, model);
+        assert_eq!(decoded.catalog_material(0), Some("granite"));
+        assert_eq!(decoded.catalog_material(1), None);
+        assert_eq!(
+            decoded.collider_mesh().triangle_count(),
+            collider.triangle_count()
+        );
+
+        let mut bad = bytes.clone();
+        bad[12] |= 0x80;
+        assert!(matches!(
+            Model::decode(&bad),
+            Err(SbmeshError::BadHeaderFlags(_))
+        ));
     }
 }

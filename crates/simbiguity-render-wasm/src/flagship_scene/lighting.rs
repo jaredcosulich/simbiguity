@@ -14,7 +14,7 @@ use simbiguity_render::{
 
 use crate::sun_scene::{sun_sky, SunSettings, SunSky};
 
-use super::layout::PresetFixtures;
+use super::fixtures::PresetFixtures;
 use super::FlagshipPreset;
 
 /// Pre-computed sky colours, Golden Hour IBL, and per-preset irradiance +
@@ -125,6 +125,7 @@ pub(super) fn preset_sky(preset: FlagshipPreset) -> Option<SunSky> {
 ///
 /// When `scene.probes` is already populated (for example swapped in from
 /// [`PresetLightingCache`]), `Look::apply_to_scene` keeps it as-is in O(1).
+#[inline(never)]
 pub(super) fn apply_preset_lighting(
     scene: &mut Scene,
     preset: FlagshipPreset,
@@ -137,12 +138,7 @@ pub(super) fn apply_preset_lighting(
     scene.shadows.clear();
     scene.post.vision = false;
 
-    match preset {
-        FlagshipPreset::Noon => apply_noon(scene, noon_colors),
-        FlagshipPreset::GoldenHour => apply_golden_hour(scene, golden_sky_ibl),
-        FlagshipPreset::Lamplight => apply_lamplight(scene, shade_ies),
-        FlagshipPreset::Moonlight => apply_moonlight(scene),
-    }
+    apply_preset_core(scene, preset, shade_ies, noon_colors, golden_sky_ibl);
 
     let look = if bake_probes {
         Look::realistic()
@@ -342,18 +338,29 @@ fn gi_box_index_for_node(scene: &Scene, target: NodeId) -> Option<usize> {
     None
 }
 
+#[inline(never)]
+fn apply_preset_core(
+    scene: &mut Scene,
+    preset: FlagshipPreset,
+    shade_ies: IesId,
+    noon_colors: ([f32; 3], [f32; 3]),
+    golden_sky_ibl: Option<&SkyIbl>,
+) {
+    match preset {
+        FlagshipPreset::Noon => apply_noon(scene, noon_colors),
+        FlagshipPreset::GoldenHour => apply_golden_hour(scene, golden_sky_ibl),
+        FlagshipPreset::Lamplight => apply_lamplight(scene, shade_ies),
+        FlagshipPreset::Moonlight => apply_moonlight(scene),
+    }
+}
+
 fn preset_lights_and_ambient(
     preset: FlagshipPreset,
     shade_ies: IesId,
     noon_colors: ([f32; 3], [f32; 3]),
 ) -> (Vec<LightSource>, f64) {
     let mut tmp = Scene::new();
-    match preset {
-        FlagshipPreset::Noon => apply_noon(&mut tmp, noon_colors),
-        FlagshipPreset::GoldenHour => apply_golden_hour(&mut tmp, None),
-        FlagshipPreset::Lamplight => apply_lamplight(&mut tmp, shade_ies),
-        FlagshipPreset::Moonlight => apply_moonlight(&mut tmp),
-    }
+    apply_preset_core(&mut tmp, preset, shade_ies, noon_colors, None);
     (tmp.lights, tmp.ambient_lux)
 }
 

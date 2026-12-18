@@ -39906,6 +39906,226 @@
       "reviewReason": "p99 is measured and printed but never asserted against 16.7 ms; the test only checks that p99 is finite and above 0. timing-inventory.toml marks it 'PrintOnly … advisory p99 pacing diagnostic', and the plan names a reference machine this host isn't, so not asserting is reasonable.",
       "reviewReasonJudgment": "justified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-3947-importer-upgrades",
+      "text": "1. Importer upgrades",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T12:25:28.768783214+00:00",
+      "resolvedInFeature": "Worlds full of real objects: scanned CC0 models with automatic levels of detail, furnished rooms and real rocks",
+      "planSlug": null,
+      "note": "Complete importer upgrade is delivered across xtask/src/import_mesh.rs and its helper modules (import_mesh_cli.rs, import_mesh_materials.rs, import_mesh_lod.rs, import_cc0_manifest.rs, import_cc0_models.rs) plus site/models/manifest.json; the chunked reviewer only saw Part 1 of the diff.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "worlds-full-of-real-objects-scanned-cc0-models-with-automatic-levels-of-detail-furnished-rooms-and-real-rocks"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "xtask/src/import_mesh.rs:171",
+      "reviewReason": "Part 1 adds QEM simplification, LOD/collider .sbmesh codec, UV/tangent extraction, and import_mesh.rs orchestration/tests, but import_mesh_materials.rs, import_mesh_lod.rs, import_mesh_cli.rs, import_cc0_manifest.rs, import_cc0_models.rs, and site/models/manifest.json are not in this part (no set-aside reason given).",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "import_mesh::tests::scanned_pipeline_generates_lod_chain_collider_and_catalog_materials"
+        },
+        {
+          "kind": "test",
+          "value": "import_mesh::tests::infer_catalog_material_maps_names_hints_and_pbr_factors"
+        },
+        {
+          "kind": "test",
+          "value": "import_cc0_manifest::tests::manifest_render_and_upsert_round_trip"
+        },
+        {
+          "kind": "test",
+          "value": "import_cc0_manifest::tests::shipped_cc0_models_pass_manifest_audit"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/import_mesh.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/import_mesh_cli.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/import_mesh_materials.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/import_mesh_lod.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/import_cc0_manifest.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/import_cc0_models.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/models/manifest.json"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-3947-lod-selection",
+      "text": "2. LOD selection",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T11:26:32.041975503+00:00",
+      "resolvedInFeature": "Worlds full of real objects: scanned CC0 models with automatic levels of detail, furnished rooms and real rocks",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/cull.rs:282)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "worlds-full-of-real-objects-scanned-cc0-models-with-automatic-levels-of-detail-furnished-rooms-and-real-rocks"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/cull.rs:282"
+    },
+    {
+      "id": "plan-3-3947-clutter-placement",
+      "text": "3. Clutter placement",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T11:26:32.041975503+00:00",
+      "resolvedInFeature": "Worlds full of real objects: scanned CC0 models with automatic levels of detail, furnished rooms and real rocks",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-props/src/dress.rs:78)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "worlds-full-of-real-objects-scanned-cc0-models-with-automatic-levels-of-detail-furnished-rooms-and-real-rocks"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-props/src/dress.rs:78"
+    },
+    {
+      "id": "plan-4-3947-content",
+      "text": "4. Content",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T12:48:38.674381560+00:00",
+      "resolvedInFeature": "Worlds full of real objects: scanned CC0 models with automatic levels of detail, furnished rooms and real rocks",
+      "planSlug": null,
+      "note": "Complete content delivery is present in this diff across crates/simbiguity-house-wasm/src/furnishing/{rooms,scanned}.rs, crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs, crates/simbiguity-render-wasm/src/landscape_rocks.rs, and the 7 scanned CC0 .sbmesh assets in site/models/ (alarm_clock, boulder_01, boulder_02, brass_lantern, brass_vase, ceramic_vase, scanned_chair); the chunked reviewer only saw Part 1 of the diff.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "worlds-full-of-real-objects-scanned-cc0-models-with-automatic-levels-of-detail-furnished-rooms-and-real-rocks"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-house-wasm/src/furnishing/rooms.rs:165",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "import_mesh::tests::clutter_placement_is_deterministic"
+        },
+        {
+          "kind": "test",
+          "value": "house::tests::bridge_seeded_house_and_scanned_model_upload"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-house-wasm/src/furnishing/rooms.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-house-wasm/src/furnishing/scanned.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/landscape_rocks.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/models/boulder_01.sbmesh"
+        },
+        {
+          "kind": "file",
+          "value": "site/models/boulder_02.sbmesh"
+        },
+        {
+          "kind": "file",
+          "value": "site/models/scanned_chair.sbmesh"
+        },
+        {
+          "kind": "scenario",
+          "value": "house-furnished-and-dressed-parlour"
+        },
+        {
+          "kind": "scenario",
+          "value": "house-deterministic-seeded-room-seed-202"
+        },
+        {
+          "kind": "scenario",
+          "value": "landscape-scanned-rocks-close-range"
+        },
+        {
+          "kind": "scenario",
+          "value": "landscape-scanned-rocks-far-range"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-3947-lod-chain-error-bound",
+      "text": "Test `lod_chain_error_bound` pins ≤ 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T11:26:32.041975503+00:00",
+      "resolvedInFeature": "Worlds full of real objects: scanned CC0 models with automatic levels of detail, furnished rooms and real rocks",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-geometry/src/simplify_tests.rs:92)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "worlds-full-of-real-objects-scanned-cc0-models-with-automatic-levels-of-detail-furnished-rooms-and-real-rocks",
+        "test": "lod_chain_error_bound"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/import_cc0_manifest.rs:326"
+    },
+    {
+      "id": "plan-value-3947-house-frame-p99-with-clutter",
+      "text": "Test `house_frame_p99_with_clutter` pins ≤ 16.7",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T11:26:32.041975503+00:00",
+      "resolvedInFeature": "Worlds full of real objects: scanned CC0 models with automatic levels of detail, furnished rooms and real rocks",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-house-wasm/src/house.rs:1104)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "worlds-full-of-real-objects-scanned-cc0-models-with-automatic-levels-of-detail-furnished-rooms-and-real-rocks",
+        "test": "house_frame_p99_with_clutter"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-house-wasm/src/house.rs:1104"
+    },
+    {
+      "id": "plan-value-3947-clutter-placement-is",
+      "text": "Test `clutter_placement_is_deterministic` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-18T11:26:32.041975503+00:00",
+      "resolvedInFeature": "Worlds full of real objects: scanned CC0 models with automatic levels of detail, furnished rooms and real rocks",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/import_mesh_tests.rs:472)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "worlds-full-of-real-objects-scanned-cc0-models-with-automatic-levels-of-detail-furnished-rooms-and-real-rocks",
+        "test": "clutter_placement_is_deterministic"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/import_mesh_tests.rs:472"
     }
   ]
 }

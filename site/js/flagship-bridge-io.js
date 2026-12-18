@@ -119,6 +119,22 @@ export function loadFlagshipBake(w, check, h, bytes) {
   }
 }
 
+/** Uploads a CC0 `.sbmesh` byte buffer into WASM memory and installs it into `h`. */
+export function loadFlagshipScannedModel(w, check, h, kindCode, bytes) {
+  if (!w.render_flagship_load_model || !w.render_mem_alloc || !w.render_mem_free) {
+    return 0;
+  }
+  const len = bytes.byteLength;
+  if (len <= 0) return 0;
+  const ptr = w.render_mem_alloc(len);
+  try {
+    new Uint8Array(w.memory.buffer, ptr, len).set(bytes);
+    return check(w.render_flagship_load_model(h, kindCode, ptr, len));
+  } finally {
+    w.render_mem_free(ptr, len);
+  }
+}
+
 /** Encodes one flagship frame and copies its command words out of WASM memory. */
 export function readFlagshipCommands(w, check, h, width, height) {
   const len = check(w.render_flagship_encode(h, width, height));

@@ -157,7 +157,7 @@ describe("production WebGPU compute Photo Mode acceptance checks", () => {
       const diffBytes = Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0 ? 0 : 1;
       assert.equal(diffBytes, 0, "two packTraceScene runs must be byte-for-byte identical");
       const hdr = parseSceneBinHeader(a);
-      assert.equal(hdr.triCount, 56338);
+      assert.equal(hdr.triCount, 62530);
       assert.ok(
         hdr.bvhNodeCount >= 32767 && hdr.bvhNodeCount <= hdr.triCount,
         `unexpected BVH node count: ${hdr.bvhNodeCount}`,

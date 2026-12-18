@@ -9,14 +9,15 @@
 //! [`LightSource::Projector`] at the hole. Rendering stays a consumer of
 //! the optics, never the other way round.
 
-use simbiguity_math::{float, Mat4, Vec3};
+use simbiguity_math::{float, Vec3};
 use simbiguity_optics::{CameraObscura, ObscuraImage, GREEN};
 use simbiguity_render::{
-    catalog_material, Finish, LightSource, Look, LookFlags, Material, Mesh, MeshId, OrbitCamera,
-    Scene, TextureId,
+    catalog_material, Finish, LightSource, Look, LookFlags, Material, Mesh, OrbitCamera, Scene,
+    TextureId,
 };
 
 use crate::obscura_garden::{picture, HALF_HEIGHT, HALF_WIDTH};
+use crate::surface_weather_scenes::{add_block as block, add_boxes};
 
 /// The garden's light, from bright sun to moonlight.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -122,10 +123,6 @@ pub fn clamp_or(v: f64, lo: f64, hi: f64, fallback: f64) -> f64 {
     }
 }
 
-fn block(s: &mut Scene, slab: MeshId, centre: Vec3, size: Vec3, m: Material) {
-    s.add_node(slab, Mat4::translation(centre) * Mat4::scale(size), m);
-}
-
 /// The room with its hole `hole` metres across and the screen `screen`
 /// metres from it, under `sky`, seen by eyes that have just walked in
 /// (fixed exposure) or that have `adjusted` to the picture. The garden
@@ -150,38 +147,15 @@ pub fn obscura_scene(hole: f64, screen: f64, sky: Sky, adjusted: bool) -> Scene 
     let floor = catalog_material("walnut", Finish::Raw, 0.0, 0).with_roughness(0.7);
     let white = Material::debug_pbr([SCREEN_ALBEDO; 3], 0.95, 0.0);
     let (w, h) = ROOM;
-    let depth = SCREEN_MAX + 0.5;
-    // Floor, ceiling, side walls and the front wall with the hole.
-    block(
-        &mut s,
-        slab,
-        Vec3::new(0.0, -0.02, -depth / 2.0),
-        Vec3::new(w, 0.04, depth),
-        floor,
-    );
-    block(
-        &mut s,
-        slab,
-        Vec3::new(0.0, h + 0.02, -depth / 2.0),
-        Vec3::new(w, 0.04, depth),
-        dark,
-    );
-    for x in [-w / 2.0 - 0.02, w / 2.0 + 0.02] {
-        block(
-            &mut s,
-            slab,
-            Vec3::new(x, h / 2.0, -depth / 2.0),
-            Vec3::new(0.04, h, depth),
-            dark,
-        );
-    }
-    block(
-        &mut s,
-        slab,
-        Vec3::new(0.0, h / 2.0, 0.04),
-        Vec3::new(w, h, 0.08),
-        dark,
-    );
+    // w = 4.0, h = 2.6, depth = 4.5
+    const OBSCURA_WALLS: &[([f32; 3], [f32; 3], u8)] = &[
+        ([0.0, -0.02, -2.25], [4.0, 0.04, 4.5], 0),
+        ([0.0, 2.62, -2.25], [4.0, 0.04, 4.5], 1),
+        ([-2.02, 1.3, -2.25], [0.04, 2.6, 4.5], 1),
+        ([2.02, 1.3, -2.25], [0.04, 2.6, 4.5], 1),
+        ([0.0, 1.3, 0.04], [4.0, 2.6, 0.08], 1),
+    ];
+    add_boxes(&mut s, slab, &[floor, dark], OBSCURA_WALLS);
     // The screen: a white board filling the room, slid to `screen`.
     block(
         &mut s,

@@ -298,11 +298,12 @@ impl Probes {
         }
 
         let grid = if regular {
-            // Target 2 probes per room along horizontal axes and 3 along
-            // unsubdivided vertical axes (floor/mid/ceiling) within a
-            // 128-probe multi-room atlas budget (still <= 256×128 px).
-            let mut per = [2usize, if rooms[1] > 1 { 2 } else { 3 }, 2];
-            while (rooms[0] * per[0]) * (rooms[1] * per[1]) * (rooms[2] * per[2]) > 128 {
+            // Target 3 probes per room along each axis within a 270-probe
+            // multi-room atlas budget (still <= 360×48 px, ~17K texels) so
+            // corner walls and under-lamp centres resolve indoor bounce
+            // gradients cleanly without bleeding across dividing walls.
+            let mut per = [3usize, if rooms[1] > 1 { 2 } else { 3 }, 3];
+            while (rooms[0] * per[0]) * (rooms[1] * per[1]) * (rooms[2] * per[2]) > 270 {
                 let mut best: Option<(usize, f64)> = None;
                 for a in 0..3 {
                     if per[a] > 1 && rooms[a] * (per[a] - 1) >= 2 {
@@ -338,10 +339,10 @@ impl Probes {
         let step = grid.spacing;
         let max_step = step.x.max(step.y).max(step.z);
         let diag = size.length();
-        // 64 rays × 4 rotations = 256 directions per probe; 8 warm-up updates
+        // 48 rays × 4 rotations = 192 directions per probe; 8 warm-up updates
         // (two full rotation cycles; updates 4..7 reuse the ray cache for
         // multi-bounce convergence) keep startup responsive in WebAssembly.
-        let rays = 64;
+        let rays = 48;
         let settings = ProbeSettings {
             rays_per_probe: rays,
             rays_per_frame: rays * grid.len(),

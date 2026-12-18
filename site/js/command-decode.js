@@ -87,6 +87,7 @@ export const UNIFORMS = Object.freeze([
   "u_weatherAnim",
   "u_glassRain",
   "u_foliage",
+  "u_lodFade",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */

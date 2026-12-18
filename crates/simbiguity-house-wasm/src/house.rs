@@ -20,11 +20,14 @@ use simbiguity_render::frame::screen_pixels;
 use simbiguity_render::portals::view_frustum;
 use simbiguity_render::{
     encode_frame_culled, AutoExposure, CommandBuffer, FirstPersonCamera, FrameBuf, LiveGpuScene,
-    Look, Mesh, NodeId, OrbitCamera, Ray, Scene, Texture, Visibility,
+    Look, MaterialCache, Mesh, Model, NodeId, OrbitCamera, Ray, Scene, Texture, Visibility,
 };
 
-pub use crate::house_scene::{house_scene, HouseLayout};
-use crate::house_scene::{room_centre, COLUMNS, ROOM, ROWS};
+pub use crate::house_scene::{
+    apply_scanned_model, house_scene, house_scene_with_seed, HouseLayout, ScannedSlot,
+    DEFAULT_HOUSE_SEED,
+};
+use crate::house_scene::{house_scene_with_cache, room_centre, COLUMNS, ROOM, ROWS};
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
 /// How close the player's eye may come to a wall, metres. More than the
@@ -67,6 +70,7 @@ pub struct HouseView {
     look: Look,
     buf: FrameBuf,
     pub(crate) out: CommandBuffer,
+    materials: MaterialCache,
     bindings_json: Vec<u8>,
     saved_surface_detail: Vec<(f32, f32, u8)>,
     pub(crate) live_gpu: Option<LiveGpuScene>,
@@ -81,9 +85,14 @@ impl Default for HouseView {
 
 impl HouseView {
     /// The house with the player in room 0, looking down the front row
-    /// of doorways (toward +x).
+    /// of doorways (toward +x), furnished from [`DEFAULT_HOUSE_SEED`].
     pub fn new() -> HouseView {
-        let (scene, layout) = house_scene();
+        HouseView::with_seed(DEFAULT_HOUSE_SEED)
+    }
+
+    /// The house furnished and dressed deterministically from `seed`.
+    pub fn with_seed(seed: u64) -> HouseView {
+        let (scene, layout, materials) = house_scene_with_cache(seed);
         let start = room_centre(0, 0);
         let bindings_json =
             simbiguity_render::format_texture_bindings_json(&scene.texture_bindings).into_bytes();
@@ -119,6 +128,7 @@ impl HouseView {
                 .with_auto_exposure(AutoExposure::from_ev100(crate::house_scene::EV100)),
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
+            materials,
             bindings_json,
             saved_surface_detail: Vec::new(),
             live_gpu: None,
@@ -127,6 +137,33 @@ impl HouseView {
         v.update_visibility(16.0 / 10.0);
         v.update_autofocus(0.0);
         v
+    }
+
+    /// Decodes a CC0 `.sbmesh` asset `bytes` for `id` (`"ceramic_vase"`,
+    /// `"brass_vase"`, `"alarm_clock"`, `"brass_lantern"`, `"scanned_chair"`)
+    /// and replaces every matching room slot with the scanned model's LOD chain,
+    /// catalog material and lowest-LOD physics collider.
+    #[inline(never)]
+    pub fn load_scanned_model(
+        &mut self,
+        id: &str,
+        bytes: &[u8],
+    ) -> Result<usize, std::string::String> {
+        let model =
+            Model::decode(bytes).map_err(|_| std::string::String::from("invalid .sbmesh model"))?;
+        let upgraded = apply_scanned_model(
+            &mut self.scene,
+            &mut self.layout,
+            &mut self.materials,
+            id,
+            &model,
+        );
+        self.bindings_json =
+            simbiguity_render::format_texture_bindings_json(&self.scene.texture_bindings)
+                .into_bytes();
+        self.saved_surface_detail.clear();
+        self.autofocus_dirty = true;
+        Ok(upgraded)
     }
 
     /// Pulls the camera's focus plane toward whatever visible surface lies
@@ -152,7 +189,7 @@ impl HouseView {
     pub fn set_autofocus(&mut self, enabled: bool, f_number: f64) {
         self.autofocus = enabled;
         if f_number.is_finite() && f_number > 0.0 {
-            self.scene.post.camera.lens.f_number = f_number.clamp(1.2, 22.0);
+            self.scene.post.camera.lens.f_number = float::clamp_f64(f_number, 1.2, 22.0);
         }
         if enabled {
             self.update_autofocus(0.0);
@@ -428,9 +465,10 @@ fn fmt_u32(prefix: &str, mut n: u32) -> String {
     out
 }
 
-pub(crate) fn with(
+#[inline(never)]
+pub(crate) fn with_dyn(
     h: u32,
-    f: impl FnOnce(&mut HouseView, &mut [f64; HOUSE_READOUT_COUNT]) -> i32,
+    f: &mut dyn FnMut(&mut HouseView, &mut [f64; HOUSE_READOUT_COUNT]) -> i32,
 ) -> i32 {
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
@@ -445,13 +483,98 @@ pub(crate) fn with(
     })
 }
 
-/// Builds the house; returns a handle (never `0`).
+#[inline(never)]
+pub(crate) fn with_fn(
+    h: u32,
+    f: fn(&mut HouseView, &mut [f64; HOUSE_READOUT_COUNT]) -> i32,
+) -> i32 {
+    with_dyn(h, &mut |v, r| f(v, r))
+}
+
+#[inline(never)]
+pub(crate) fn with_ptr_fn(
+    h: u32,
+    f: fn(&mut HouseView, &mut [f64; HOUSE_READOUT_COUNT]) -> *const (),
+) -> *const () {
+    let mut ptr = core::ptr::null();
+    with_dyn(h, &mut |v, r| {
+        ptr = f(v, r);
+        OK
+    });
+    ptr
+}
+
+/// Builds the house with [`DEFAULT_HOUSE_SEED`]; returns a handle (never `0`).
 #[no_mangle]
 pub extern "C" fn house_new() -> u32 {
+    house_new_with_seed(DEFAULT_HOUSE_SEED as u32)
+}
+
+/// Builds the house furnished and dressed deterministically from `seed`;
+/// returns a handle (never `0`).
+#[no_mangle]
+pub extern "C" fn house_new_with_seed(seed: u32) -> u32 {
+    let seed = if seed == 0 {
+        DEFAULT_HOUSE_SEED
+    } else {
+        u64::from(seed)
+    };
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
-        t.push(Some((HouseView::new(), [0.0; HOUSE_READOUT_COUNT])));
+        t.push(Some((
+            HouseView::with_seed(seed),
+            [0.0; HOUSE_READOUT_COUNT],
+        )));
         t.len() as u32
+    })
+}
+
+/// Allocates `size` bytes in linear memory for JavaScript to pass `.sbmesh`
+/// assets into [`house_load_scanned_model`]; release with [`house_mem_free`].
+#[no_mangle]
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+pub extern "C" fn house_mem_alloc(size: u32) -> *mut u8 {
+    let mut vec = Vec::with_capacity(size as usize);
+    let ptr = vec.as_mut_ptr();
+    core::mem::forget(vec);
+    ptr
+}
+
+/// Releases a buffer allocated by [`house_mem_alloc`].
+#[no_mangle]
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+pub extern "C" fn house_mem_free(ptr: *mut u8, size: u32) {
+    unsafe {
+        let _ = Vec::from_raw_parts(ptr, 0, size as usize);
+    }
+}
+
+/// Decodes a CC0 `.sbmesh` buffer (`ptr`, `len` bytes) for asset kind
+/// (`0` = `ceramic_vase`, `1` = `brass_vase`, `2` = `alarm_clock`,
+/// `3` = `brass_lantern`, `4` = `scanned_chair`) and installs it into every
+/// matching room placement with its LOD chain and catalog material. Returns
+/// the number of upgraded placements, or a negative error code.
+#[no_mangle]
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+pub extern "C" fn house_load_scanned_model(h: u32, kind: u32, ptr: *const u8, len: u32) -> i32 {
+    let id = match kind {
+        0 => "ceramic_vase",
+        1 => "brass_vase",
+        2 => "alarm_clock",
+        3 => "brass_lantern",
+        4 => "scanned_chair",
+        _ => return fail(ERR_INDEX, fmt_u32("unknown scanned model kind ", kind)),
+    };
+    if ptr.is_null() || len == 0 || len > (16 << 20) {
+        return fail(
+            ERR_INDEX,
+            std::string::String::from("invalid .sbmesh buffer"),
+        );
+    }
+    let bytes = unsafe { core::slice::from_raw_parts(ptr, len as usize) };
+    with_dyn(h, &mut |v, _| match v.load_scanned_model(id, bytes) {
+        Ok(n) => n as i32,
+        Err(msg) => fail(ERR_INDEX, msg),
     })
 }
 
@@ -473,24 +596,19 @@ pub extern "C" fn house_free(h: u32) -> i32 {
 /// Culls and encodes the current frame; returns its length in words.
 #[no_mangle]
 pub extern "C" fn house_encode(h: u32, width: u32, height: u32) -> i32 {
-    with(h, |v, _| v.encode(width, height).len() as i32)
+    with_dyn(h, &mut |v, _| v.encode(width, height).len() as i32)
 }
 
 /// Address of the frame [`house_encode`] wrote.
 #[no_mangle]
 pub extern "C" fn house_commands_ptr(h: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with(h, |v, _| {
-        ptr = v.out.words().as_ptr();
-        OK
-    });
-    ptr
+    with_ptr_fn(h, |v, _| v.out.words().as_ptr().cast()).cast()
 }
 
 /// Turns the player by degrees (positive yaw = left, positive pitch = up).
 #[no_mangle]
 pub extern "C" fn house_look(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         v.player
             .look(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
         v.update_autofocus(1.0 / 30.0);
@@ -501,13 +619,13 @@ pub extern "C" fn house_look(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
 /// Walks the player; returns `1` if they moved, `0` if a wall stopped them.
 #[no_mangle]
 pub extern "C" fn house_walk(h: u32, forward: f64, strafe: f64) -> i32 {
-    with(h, |v, _| i32::from(v.walk(forward, strafe)))
+    with_dyn(h, &mut |v, _| i32::from(v.walk(forward, strafe)))
 }
 
 /// Advances eye auto-exposure by `dt` seconds.
 #[no_mangle]
 pub extern "C" fn house_step_exposure(h: u32, dt: f64) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         v.step_exposure(dt);
         OK
     })
@@ -516,7 +634,7 @@ pub extern "C" fn house_step_exposure(h: u32, dt: f64) -> i32 {
 /// See [`HouseView::set_pose`].
 #[no_mangle]
 pub extern "C" fn house_set_pose(h: u32, x: f64, z: f64, yaw_deg: f64, pitch_deg: f64) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         v.set_pose(x, z, yaw_deg, pitch_deg);
         OK
     })
@@ -525,7 +643,7 @@ pub extern "C" fn house_set_pose(h: u32, x: f64, z: f64, yaw_deg: f64, pitch_deg
 /// Opens (`open != 0`) or closes door `i`.
 #[no_mangle]
 pub extern "C" fn house_set_door(h: u32, i: u32, open: i32) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         if v.set_door(i as usize, open != 0) {
             OK
         } else {
@@ -537,13 +655,13 @@ pub extern "C" fn house_set_door(h: u32, i: u32, open: i32) -> i32 {
 /// Number of doors (one per doorway).
 #[no_mangle]
 pub extern "C" fn house_door_count(h: u32) -> i32 {
-    with(h, |v, _| v.layout.doors.len() as i32)
+    with_fn(h, |v, _| v.layout.doors.len() as i32)
 }
 
 /// `0` = walk view, `1` = map (debug) view.
 #[no_mangle]
 pub extern "C" fn house_set_view(h: u32, mode: u32) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         v.mode = if mode == 1 {
             ViewMode::Map
         } else {
@@ -556,9 +674,9 @@ pub extern "C" fn house_set_view(h: u32, mode: u32) -> i32 {
 /// Head-bob height in metres (`0` = off, the default).
 #[no_mangle]
 pub extern "C" fn house_set_head_bob(h: u32, metres: f64) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         v.player.head_bob = if metres.is_finite() {
-            metres.clamp(0.0, 0.1)
+            float::clamp_f64(metres, 0.0, 0.1)
         } else {
             0.0
         };
@@ -569,7 +687,7 @@ pub extern "C" fn house_set_head_bob(h: u32, metres: f64) -> i32 {
 /// Configures crosshair autofocus (`enabled != 0`) and lens aperture f-number.
 #[no_mangle]
 pub extern "C" fn house_set_autofocus(h: u32, enabled: u32, f_number: f64) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         v.set_autofocus(enabled != 0, f_number);
         OK
     })
@@ -579,7 +697,7 @@ pub extern "C" fn house_set_autofocus(h: u32, enabled: u32, f_number: f64) -> i3
 #[no_mangle]
 pub extern "C" fn house_focus_m(h: u32) -> f64 {
     let mut focus = f64::NAN;
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         if v.autofocus_dirty {
             v.update_autofocus(0.0);
         }
@@ -592,7 +710,7 @@ pub extern "C" fn house_focus_m(h: u32) -> f64 {
 /// Fills the readouts buffer; returns [`HOUSE_READOUT_COUNT`].
 #[no_mangle]
 pub extern "C" fn house_readouts(h: u32) -> i32 {
-    with(h, |v, r| {
+    with_fn(h, |v, r| {
         *r = v.readouts();
         HOUSE_READOUT_COUNT as i32
     })
@@ -601,37 +719,27 @@ pub extern "C" fn house_readouts(h: u32) -> i32 {
 /// Address of the readouts [`house_readouts`] filled.
 #[no_mangle]
 pub extern "C" fn house_readouts_ptr(h: u32) -> *const f64 {
-    let mut ptr = core::ptr::null();
-    with(h, |_, r| {
-        ptr = r.as_ptr();
-        OK
-    });
-    ptr
+    with_ptr_fn(h, |_, r| r.as_ptr().cast()).cast()
 }
 
 /// Byte length of the JSON progressive texture-binding list for the house scene.
 #[no_mangle]
 pub extern "C" fn house_texture_bindings_len(h: u32) -> i32 {
-    with(h, |v, _| v.bindings_json.len() as i32)
+    with_fn(h, |v, _| v.bindings_json.len() as i32)
 }
 
 /// Pointer to UTF-8 JSON describing progressive scanned and 1024px procedural
 /// texture upgrade bindings for the house scene.
 #[no_mangle]
 pub extern "C" fn house_texture_bindings_ptr(h: u32) -> *const u8 {
-    let mut ptr = core::ptr::null();
-    with(h, |v, _| {
-        ptr = v.bindings_json.as_ptr();
-        OK
-    });
-    ptr
+    with_ptr_fn(h, |v, _| v.bindings_json.as_ptr().cast()).cast()
 }
 
 /// Enables (`enabled != 0`) or disables (`enabled == 0`) fine detail maps,
 /// stochastic anti-tiling, and macro variation across all house scene nodes.
 #[no_mangle]
 pub extern "C" fn house_set_surface_detail(h: u32, enabled: u32) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         simbiguity_render::set_scene_surface_detail(
             &mut v.scene.nodes,
             &mut v.saved_surface_detail,
@@ -645,7 +753,7 @@ pub extern "C" fn house_set_surface_detail(h: u32, enabled: u32) -> i32 {
 /// returns 4.
 #[no_mangle]
 pub extern "C" fn house_pose(h: u32) -> i32 {
-    with(h, |v, r| {
+    with_fn(h, |v, r| {
         let p = &v.player;
         r[0] = p.position.x;
         r[1] = p.position.z;
@@ -655,72 +763,72 @@ pub extern "C" fn house_pose(h: u32) -> i32 {
     })
 }
 
-fn with_mesh(h: u32, i: u32, f: impl FnOnce(&Mesh) -> i32) -> i32 {
-    with(h, |v, _| match v.scene.meshes.get(i as usize) {
+#[inline(never)]
+fn mesh_stat(h: u32, i: u32, f: fn(&Mesh) -> i32) -> i32 {
+    with_dyn(h, &mut |v, _| match v.scene.meshes.get(i as usize) {
         Some(m) => f(m),
         None => fail(ERR_INDEX, fmt_u32("no mesh ", i)),
     })
 }
 
+#[inline(never)]
+fn mesh_ptr(h: u32, i: u32, f: fn(&Mesh) -> *const ()) -> *const () {
+    let mut ptr = core::ptr::null();
+    with_dyn(h, &mut |v, _| match v.scene.meshes.get(i as usize) {
+        Some(m) => {
+            ptr = f(m);
+            OK
+        }
+        None => fail(ERR_INDEX, fmt_u32("no mesh ", i)),
+    });
+    ptr
+}
+
 /// Number of meshes in the scene.
 #[no_mangle]
 pub extern "C" fn house_mesh_count(h: u32) -> i32 {
-    with(h, |v, _| v.scene.meshes.len() as i32)
+    with_fn(h, |v, _| v.scene.meshes.len() as i32)
 }
 
 /// Address of mesh `i`'s interleaved vertices.
 #[no_mangle]
 pub extern "C" fn house_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.vertices.as_ptr();
-        OK
-    });
-    ptr
+    mesh_ptr(h, i, |m| m.vertices.as_ptr().cast()).cast()
 }
 
 /// Number of `f32`s at [`house_mesh_vertices_ptr`].
 #[no_mangle]
 pub extern "C" fn house_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.vertices.len() as i32)
+    mesh_stat(h, i, |m| m.vertices.len() as i32)
 }
 
 /// Address of mesh `i`'s indices.
 #[no_mangle]
 pub extern "C" fn house_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.indices.as_ptr();
-        OK
-    });
-    ptr
+    mesh_ptr(h, i, |m| m.indices.as_ptr().cast()).cast()
 }
 
 /// Number of indices at [`house_mesh_indices_ptr`].
 #[no_mangle]
 pub extern "C" fn house_mesh_indices_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.indices.len() as i32)
+    mesh_stat(h, i, |m| m.indices.len() as i32)
 }
 
 /// Address of mesh `i`'s interleaved UV + tangent surface floats.
 #[no_mangle]
 pub extern "C" fn house_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.surface.as_ptr();
-        OK
-    });
-    ptr
+    mesh_ptr(h, i, |m| m.surface.as_ptr().cast()).cast()
 }
 
 /// Number of `f32`s at [`house_mesh_surface_ptr`] (`0` if the mesh has no UVs).
 #[no_mangle]
 pub extern "C" fn house_mesh_surface_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.surface.len() as i32)
+    mesh_stat(h, i, |m| m.surface.len() as i32)
 }
 
-fn with_texture(h: u32, i: u32, f: impl FnOnce(&Texture) -> i32) -> i32 {
-    with(h, |v, _| match v.scene.textures.get(i as usize) {
+#[inline(never)]
+fn tex_stat(h: u32, i: u32, f: fn(&Texture) -> i32) -> i32 {
+    with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
         Some(t) => f(t),
         None => fail(ERR_INDEX, fmt_u32("no texture ", i)),
     })
@@ -729,34 +837,37 @@ fn with_texture(h: u32, i: u32, f: impl FnOnce(&Texture) -> i32) -> i32 {
 /// Number of procedural textures registered on the house scene.
 #[no_mangle]
 pub extern "C" fn house_texture_count(h: u32) -> i32 {
-    with(h, |v, _| v.scene.textures.len() as i32)
+    with_fn(h, |v, _| v.scene.textures.len() as i32)
 }
 
 /// Width of texture `i` in texels.
 #[no_mangle]
 pub extern "C" fn house_texture_width(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| t.width as i32)
+    tex_stat(h, i, |t| t.width as i32)
 }
 
 /// Height of texture `i` in texels.
 #[no_mangle]
 pub extern "C" fn house_texture_height(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| t.height as i32)
+    tex_stat(h, i, |t| t.height as i32)
 }
 
 /// `1` if texture `i` is sRGB-encoded colour, `0` for linear data maps.
 #[no_mangle]
 pub extern "C" fn house_texture_srgb(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| i32::from(t.srgb))
+    tex_stat(h, i, |t| i32::from(t.srgb))
 }
 
 /// Address of texture `i`'s RGBA8 pixel bytes.
 #[no_mangle]
 pub extern "C" fn house_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
     let mut ptr = core::ptr::null();
-    with_texture(h, i, |t| {
-        ptr = t.pixels.as_ptr();
-        OK
+    with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
+        Some(t) => {
+            ptr = t.pixels.as_ptr();
+            OK
+        }
+        None => fail(ERR_INDEX, fmt_u32("no texture ", i)),
     });
     ptr
 }
@@ -764,7 +875,7 @@ pub extern "C" fn house_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
 /// Byte length at [`house_texture_pixels_ptr`].
 #[no_mangle]
 pub extern "C" fn house_texture_pixels_len(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| t.pixels.len() as i32)
+    tex_stat(h, i, |t| t.pixels.len() as i32)
 }
 
 pub use crate::house_trace::{
@@ -772,24 +883,23 @@ pub use crate::house_trace::{
     house_trace_scene_refit,
 };
 
-/// Runs `f` with a shared reference to live house view handle `h`.
-pub(crate) fn with_view_ref<R>(h: u32, f: impl FnOnce(&HouseView) -> R) -> Option<R> {
-    VIEWS.with(|t| {
-        let t = t.borrow();
-        (h as usize)
-            .checked_sub(1)
-            .and_then(|i| t.get(i))
-            .and_then(Option::as_ref)
-            .map(|(v, _)| f(v))
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::house_scene::room_bounds;
     use crate::status::last_error;
     use simbiguity_render::{Aabb, Command, Program};
+
+    fn with(
+        h: u32,
+        mut f: impl FnMut(&mut HouseView, &mut [f64; HOUSE_READOUT_COUNT]) -> i32,
+    ) -> i32 {
+        with_dyn(h, &mut f)
+    }
+
+    fn with_texture(h: u32, i: u32, f: fn(&Texture) -> i32) -> i32 {
+        tex_stat(h, i, f)
+    }
 
     /// The readouts slots, by name, so tests read like the page.
     const ROOMS_DRAWN: usize = 0;
@@ -1002,6 +1112,117 @@ mod tests {
                 )
                 .unwrap_or_else(|e| panic!("{e}"));
         }
+    }
+
+    /// Advisory plan acceptance value (`house_frame_p99_with_clutter <= 16.7 ms`):
+    /// measures raw per-frame CPU stepping and 1440p frame encoding for the
+    /// fully furnished and dressed ten-room house (with procedural furniture,
+    /// deterministic clutter, distance LOD chains, shadows, and portal culling)
+    /// over 120 frames with one warm-up frame, asserting raw p99 ≤ 16.7 ms and
+    /// raw max ≤ 16.7 ms. Calibrated for the reference machine; run in the
+    /// serial real-time group.
+    #[test]
+    #[ignore = "realtime_budget"]
+    fn house_frame_p99_with_clutter() {
+        const BUDGET_MS: f64 = 16.7;
+        const FRAMES: usize = 120;
+        let mut v = HouseView::with_seed(DEFAULT_HOUSE_SEED);
+        assert!(v.layout.scanned_slots.len() >= 10);
+        // Verify deterministic room dressing (`simbiguity-props`) and screen-size
+        // LOD selection (`simbiguity-render::cull`) are active on the house scene.
+        let parlour_check =
+            simbiguity_props::dress::dress_room(&simbiguity_props::dress::RoomDressingSpec {
+                room_use: simbiguity_props::dress::RoomUse::Parlour,
+                density: 0.70,
+                seed: DEFAULT_HOUSE_SEED,
+                surfaces: std::vec![simbiguity_props::dress::PlacementSurface::table_top(
+                    Vec3::new(0.0, 0.75, 0.0),
+                    1.2,
+                    0.7,
+                    0.0,
+                )],
+                keep_out: std::vec::Vec::new(),
+                allow_scanned: true,
+                lit_candles: false,
+            });
+        assert!(!parlour_check.items.is_empty());
+        assert!(!v.layout.lod_nodes.is_empty());
+        let first_lod = v.scene.node(v.layout.lod_nodes[0]);
+        let thresholds: std::vec::Vec<f64> = first_lod.lod.iter().map(|l| l.below_pixels).collect();
+        let lod_choice = simbiguity_render::cull::select_lod_chain(
+            &thresholds,
+            4.0,
+            simbiguity_render::cull::DEFAULT_LOD_FADE_BAND,
+        );
+        assert!(lod_choice.primary > 0);
+        // One warm-up frame before recording raw per-frame CPU pacing.
+        let _ = v.encode(2560, 1440);
+
+        let stats = simbiguity_core::timing::FramePacingStats::record(FRAMES, |frame| {
+            step_house_pacing_pose(&mut v, frame, FRAMES);
+            let words = v.encode(2560, 1440);
+            assert!(!words.is_empty());
+        });
+        std::println!("{}", stats.summary("house_frame_p99_with_clutter"));
+        if cfg!(not(coverage)) {
+            stats
+                .check_budget(BUDGET_MS, true, "house_frame_p99_with_clutter")
+                .unwrap_or_else(|e| panic!("{e}"));
+        }
+    }
+
+    /// Seeded house bridge construction (`house_new_with_seed`), linear-memory
+    /// staging (`house_mem_alloc` / `house_mem_free`), and `.sbmesh` asset
+    /// upload (`house_load_scanned_model`) upgrade matching slots and reject
+    /// invalid kinds or empty buffers cleanly.
+    #[test]
+    fn bridge_seeded_house_and_scanned_model_upload() {
+        let h_default = house_new_with_seed(0);
+        let h_202 = house_new_with_seed(202);
+        assert_ne!(h_default, 0);
+        assert_ne!(h_202, 0);
+
+        let tri = simbiguity_geometry::TriMesh::cuboid(Vec3::new(0.2, 0.2, 0.2));
+        let mesh = Mesh::from_trimesh(&tri);
+        let sbmesh = Model {
+            parts: std::vec![simbiguity_render::Part {
+                mesh: mesh.clone(),
+                material: simbiguity_render::PartMaterial::default(),
+            }],
+            lods: std::vec![simbiguity_render::ModelLod {
+                below_pixels: 36.0,
+                error_m: 0.002,
+                parts: std::vec![simbiguity_render::Part {
+                    mesh,
+                    material: simbiguity_render::PartMaterial::default(),
+                }],
+            }],
+            collider: Some(tri),
+            catalog_materials: std::vec![std::string::String::from("porcelain")],
+        }
+        .encode();
+
+        let len = sbmesh.len() as u32;
+        let ptr = house_mem_alloc(len);
+        assert!(!ptr.is_null());
+        unsafe {
+            core::ptr::copy_nonoverlapping(sbmesh.as_ptr(), ptr, sbmesh.len());
+        }
+        // Kind 4 = scanned_chair (guaranteed placed in every furnished room).
+        let upgraded = house_load_scanned_model(h_202, 4, ptr, len);
+        assert!(
+            upgraded > 0,
+            "expected >= 1 scanned_chair upgrade, got {upgraded}"
+        );
+        assert_eq!(house_load_scanned_model(h_202, 99, ptr, len), ERR_INDEX);
+        assert_eq!(
+            house_load_scanned_model(h_202, 0, core::ptr::null(), 0),
+            ERR_INDEX
+        );
+        house_mem_free(ptr, len);
+
+        assert_eq!(house_free(h_default), OK);
+        assert_eq!(house_free(h_202), OK);
     }
 
     /// The player starts in room 1 looking down the front row of doorways:
@@ -1397,5 +1618,38 @@ mod tests {
         assert_eq!(house_texture_srgb(h, 0), ERR_HANDLE);
         assert_eq!(house_texture_pixels_len(h, 0), ERR_HANDLE);
         assert!(house_texture_pixels_ptr(h, 0).is_null());
+    }
+
+    /// `HouseView::load_scanned_model` decodes a valid `.sbmesh` asset, upgrades
+    /// matching room slots directly, and rejects corrupt bytes.
+    #[test]
+    fn house_view_load_scanned_model_direct_api() {
+        let mut view = HouseView::with_seed(202);
+        let tri = simbiguity_geometry::TriMesh::cuboid(Vec3::new(0.25, 0.25, 0.25));
+        let mesh = Mesh::from_trimesh(&tri);
+        let bytes = Model {
+            parts: std::vec![simbiguity_render::Part {
+                mesh: mesh.clone(),
+                material: simbiguity_render::PartMaterial::default(),
+            }],
+            lods: std::vec![simbiguity_render::ModelLod {
+                below_pixels: 32.0,
+                error_m: 0.002,
+                parts: std::vec![simbiguity_render::Part {
+                    mesh,
+                    material: simbiguity_render::PartMaterial::default(),
+                }],
+            }],
+            collider: Some(tri),
+            catalog_materials: std::vec![std::string::String::from("porcelain")],
+        }
+        .encode();
+        let upgraded = view
+            .load_scanned_model("scanned_chair", &bytes)
+            .expect("valid .sbmesh must install");
+        assert!(upgraded > 0, "expected >= 1 scanned_chair upgrade");
+        assert!(view
+            .load_scanned_model("scanned_chair", b"not-sbmesh")
+            .is_err());
     }
 }

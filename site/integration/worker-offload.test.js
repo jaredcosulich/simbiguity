@@ -230,7 +230,7 @@ describe("worker simulation offload acceptance invariants", () => {
 
   // Acceptance target: Forest demo runs off the main thread in headless Chromium with main-thread rAF frame p99 <= 16.7 ms while stepping years and matches main-thread fingerprint bit-for-bit.
   it("forest_main_thread_frame_p99", async () => {
-    const releaseLock = await acquireHeavyBrowserLock();
+    const releaseLock = await acquireHeavyBrowserLock({ exclusive: true });
     const server = await startStaticServer(SITE_DIR);
     let browser = null;
     try {
@@ -260,13 +260,13 @@ describe("worker simulation offload acceptance invariants", () => {
       await playPage.goto(`${origin}/demos/forest/?embed#preset=succession&year=120&play=1`, {
         waitUntil: "domcontentloaded",
       });
-      await playPage.waitForFunction(() => document.body.dataset.ready === "true", null, { timeout: 25000 });
+      await playPage.waitForFunction(() => document.body.dataset.ready === "true", null, { timeout: 60000 });
 
       const startYear = await playPage.evaluate(() => window.__forestDebug?.year ?? 0);
       await playPage.waitForFunction(
         (y0) => (window.__forestDebug?.year ?? 0) >= y0 + 4,
         startYear,
-        { timeout: 20000 },
+        { timeout: 60000 },
       );
 
       // Drive continuous orbit inputs on main thread while worker steps centuries.
@@ -300,7 +300,7 @@ describe("worker simulation offload acceptance invariants", () => {
         const p = await context.newPage();
         try {
           await p.goto(url, { waitUntil: "domcontentloaded" });
-          await p.waitForFunction(() => document.body.dataset.ready === "true", null, { timeout: 25000 });
+          await p.waitForFunction(() => document.body.dataset.ready === "true", null, { timeout: 60000 });
           return await p.evaluate(() => ({
             simThread: document.body.dataset.simThread,
             fingerprint: document.body.dataset.fingerprint,

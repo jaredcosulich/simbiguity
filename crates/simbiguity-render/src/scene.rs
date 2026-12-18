@@ -1043,6 +1043,29 @@ impl Node {
             .find(|l| pixels < l.below_pixels)
             .map_or(self.mesh, |l| l.mesh)
     }
+
+    /// The mesh for LOD level index `level` (`0` = full mesh, `k + 1` = `lod[k]`).
+    pub fn lod_mesh_at(&self, level: usize) -> MeshId {
+        if level == 0 {
+            self.mesh
+        } else {
+            self.lod.get(level - 1).map_or(self.mesh, |l| l.mesh)
+        }
+    }
+
+    /// Selects the active LOD level (and optional dithered cross-fade partner)
+    /// for a node projected to `pixels` tall on screen.
+    pub fn lod_choice(&self, pixels: f64, fade_band: f64) -> crate::cull::LodChoice {
+        if self.lod.is_empty() {
+            return crate::cull::LodChoice::single(0);
+        }
+        let mut thresholds = [0.0_f64; 8];
+        let count = self.lod.len().min(thresholds.len());
+        for (dst, src) in thresholds.iter_mut().zip(self.lod.iter()).take(count) {
+            *dst = src.below_pixels;
+        }
+        crate::cull::select_lod_chain(&thresholds[..count], pixels, fade_band)
+    }
 }
 
 /// Many copies of one small mesh at different positions, drawn in a single
@@ -1442,6 +1465,23 @@ impl InstanceSet {
         self.impostor
             .as_ref()
             .is_some_and(|imp| pixels < imp.below_pixels)
+    }
+
+    /// Selects the active LOD level (including the optional [`Self::impostor`]
+    /// as the final level `1 + lods.len()`) and optional dithered cross-fade
+    /// partner for an instance projected to `pixels` tall on screen.
+    pub fn lod_choice(&self, pixels: f64, fade_band: f64) -> crate::cull::LodChoice {
+        let mut thresholds = [0.0_f64; 9];
+        let mut count = 0usize;
+        for lod in self.lods.iter().take(8) {
+            thresholds[count] = lod.below_pixels;
+            count += 1;
+        }
+        if let Some(imp) = self.impostor {
+            thresholds[count] = imp.below_pixels;
+            count += 1;
+        }
+        crate::cull::select_lod_chain(&thresholds[..count], pixels, fade_band)
     }
 }
 
@@ -2981,6 +3021,35 @@ mod tests {
         assert_eq!(set.lod_index_for(20.0), 1);
         assert!(!set.uses_impostor(20.0));
         assert!(set.uses_impostor(4.0));
+
+        let set_far = set.lod_choice(4.0, 0.15);
+        assert_eq!(set_far.primary, 2);
+        let set_near = set.lod_choice(60.0, 0.15);
+        assert_eq!(set_near.primary, 0);
+        assert_eq!(set_near.secondary, None);
+
+        let mut s = Scene::new();
+        let nid = s.add_node(MeshId(0), Mat4::IDENTITY, mat);
+        s.node_mut(nid).lod = alloc::vec![
+            LodLevel {
+                mesh: MeshId(1),
+                below_pixels: 40.0,
+            },
+            LodLevel {
+                mesh: MeshId(2),
+                below_pixels: 12.0,
+            },
+        ];
+        let node = &s.nodes[nid.0];
+        assert_eq!(node.lod_mesh_at(0), MeshId(0));
+        assert_eq!(node.lod_mesh_at(1), MeshId(1));
+        assert_eq!(node.lod_mesh_at(2), MeshId(2));
+        assert_eq!(node.lod_mesh_at(9), MeshId(0));
+        assert_eq!(node.lod_choice(80.0, 0.15).primary, 0);
+        assert_eq!(node.lod_choice(20.0, 0.15).primary, 1);
+        assert_eq!(node.lod_choice(5.0, 0.15).primary, 2);
+        let fade = node.lod_choice(40.0, 0.20);
+        assert_eq!(fade.secondary, Some(1));
     }
 
     /// Area lights derive physical shadow-penumbra sizes from their emitter

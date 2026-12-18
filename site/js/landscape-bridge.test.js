@@ -159,4 +159,38 @@ describe("landscapeClass", () => {
     ]);
     assert.throws(() => view.free(), /status -1/);
   });
+
+  // Forwards camera setPose and uploads scanned rock .sbmesh bytes with linear-memory alloc/free.
+  it("forwards setPose and loadRock with linear memory allocation", () => {
+    const { w, calls } = fakeExports();
+    let copied = null;
+    w.render_landscape_set_pose = (...a) => {
+      calls.push(["setPose", ...a]);
+      return 0;
+    };
+    w.render_mem_alloc = (len) => {
+      calls.push(["alloc", len]);
+      return 1024;
+    };
+    w.render_mem_free = (ptr, len) => {
+      calls.push(["freeMem", ptr, len]);
+    };
+    w.render_landscape_load_rock = (h, slot, ptr, len) => {
+      copied = [...new Uint8Array(w.memory.buffer, ptr, len)];
+      calls.push(["loadRock", h, slot, len]);
+      return 0;
+    };
+
+    const view = new (landscapeClass(w, check))();
+    view.setPose(-0.2, -3.2, 6, -11);
+    view.loadRock(0, new Uint8Array([83, 66, 77, 83]));
+    view.loadRock(1, new Uint8Array(0));
+    assert.deepEqual(copied, [83, 66, 77, 83]);
+    assert.deepEqual(calls.slice(1), [
+      ["setPose", 5, -0.2, -3.2, 6, -11],
+      ["alloc", 4],
+      ["loadRock", 5, 0, 4],
+      ["freeMem", 1024, 4],
+    ]);
+  });
 });

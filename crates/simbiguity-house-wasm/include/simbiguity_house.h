@@ -63,8 +63,26 @@ uint32_t house_last_error_len(void);
 /* Address of the last error message (UTF-8). */
 const uint8_t* house_last_error_ptr(void);
 
+/*
+ * Decodes a CC0 `.sbmesh` buffer (`ptr`, `len` bytes) for asset kind
+ * (`0` = `ceramic_vase`, `1` = `brass_vase`, `2` = `alarm_clock`,
+ * `3` = `brass_lantern`, `4` = `scanned_chair`) and installs it into every
+ * matching room placement with its LOD chain and catalog material. Returns
+ * the number of upgraded placements, or a negative error code.
+ */
+int32_t house_load_scanned_model(uint32_t h, uint32_t kind, const uint8_t* ptr, uint32_t len);
+
 /* Turns the player by degrees (positive yaw = left, positive pitch = up). */
 int32_t house_look(uint32_t h, double d_yaw_deg, double d_pitch_deg);
+
+/*
+ * Allocates `size` bytes in linear memory for JavaScript to pass `.sbmesh`
+ * assets into [`house_load_scanned_model`]; release with [`house_mem_free`].
+ */
+uint8_t* house_mem_alloc(uint32_t size);
+
+/* Releases a buffer allocated by [`house_mem_alloc`]. */
+void house_mem_free(uint8_t* ptr, uint32_t size);
 
 /* Number of meshes in the scene. */
 int32_t house_mesh_count(uint32_t h);
@@ -87,8 +105,14 @@ int32_t house_mesh_vertices_len(uint32_t h, uint32_t i);
 /* Address of mesh `i`'s interleaved vertices. */
 const float* house_mesh_vertices_ptr(uint32_t h, uint32_t i);
 
-/* Builds the house; returns a handle (never `0`). */
+/* Builds the house with [`DEFAULT_HOUSE_SEED`]; returns a handle (never `0`). */
 uint32_t house_new(void);
+
+/*
+ * Builds the house furnished and dressed deterministically from `seed`;
+ * returns a handle (never `0`).
+ */
+uint32_t house_new_with_seed(uint32_t seed);
 
 /*
  * The player's pose `[x, z, yaw°, pitch°]` into the readouts buffer;

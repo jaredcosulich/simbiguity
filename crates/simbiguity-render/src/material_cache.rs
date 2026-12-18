@@ -1,6 +1,6 @@
 //! Per-scene procedural and scanned PBR material texture cache (`MaterialCache`).
 
-use alloc::collections::BTreeMap;
+use alloc::vec::Vec;
 
 use simbiguity_materials::{find as find_material, Finish, MaterialError};
 use simbiguity_texture::TextureError;
@@ -26,6 +26,8 @@ pub struct CachedMaps {
     pub scanned: Option<ScannedSet>,
 }
 
+type CacheKey = (TextureRecipe, Option<&'static str>, u64, u32);
+
 /// Per-scene cache of procedural and scanned PBR textures keyed by
 /// `(recipe, scanned_id, seed, size)`.
 ///
@@ -34,7 +36,7 @@ pub struct CachedMaps {
 /// crate its own deterministic UV offset and subtle tonal variation.
 #[derive(Debug, Clone)]
 pub struct MaterialCache {
-    entries: BTreeMap<(TextureRecipe, Option<&'static str>, u64, u32), CachedMaps>,
+    entries: Vec<(CacheKey, CachedMaps)>,
     base_seed: u64,
     size: u32,
     initial_size: Option<u32>,
@@ -53,7 +55,7 @@ impl MaterialCache {
     /// Creates an empty cache that bakes textures at `size × size` texels.
     pub fn new(size: u32) -> Self {
         Self {
-            entries: BTreeMap::new(),
+            entries: Vec::new(),
             base_seed: 1,
             size: size.max(8),
             initial_size: None,
@@ -71,7 +73,7 @@ impl MaterialCache {
     /// baking via [`Scene::texture_bindings`].
     pub fn progressive() -> Self {
         Self {
-            entries: BTreeMap::new(),
+            entries: Vec::new(),
             base_seed: 1,
             size: DEFAULT_TEXTURE_SIZE,
             initial_size: Some(PREVIEW_TEXTURE_SIZE),
@@ -151,8 +153,8 @@ impl MaterialCache {
     ) -> Result<CachedMaps, TextureError> {
         let scan_id = scanned.map(|s| s.id);
         let key = (recipe, scan_id, seed, size);
-        if let Some(&cached) = self.entries.get(&key) {
-            return Ok(cached);
+        if let Some((_, cached)) = self.entries.iter().find(|(k, _)| *k == key) {
+            return Ok(*cached);
         }
         let bake_size = self.initial_size.map_or(size, |init| init.min(size));
         let baked = recipe.bake(seed, bake_size)?;
@@ -224,7 +226,7 @@ impl MaterialCache {
             tile_metres,
             scanned,
         };
-        self.entries.insert(key, cached);
+        self.entries.push((key, cached));
         self.generations += 1;
         Ok(cached)
     }

@@ -64,3 +64,35 @@ export function hashFromState(state) {
   const str = params.toString();
   return str ? `#${str}` : "";
 }
+
+/**
+ * Optional camera pose override read from `#range=close|far` or
+ * `#at=x,z,yawDeg,pitchDeg` so close-range and far-range rock vistas are
+ * deep-linkable and capturable.
+ * @param {string} hash
+ * @returns {{ x: number, z: number, yaw: number, pitch: number } | null}
+ */
+export function poseFromHash(hash) {
+  const raw = (hash || "").replace(/^#/, "");
+  if (!raw) return null;
+  const params = new URLSearchParams(raw);
+  if (params.has("at")) {
+    const parts = params.get("at").split(",").map(Number);
+    if (parts.length >= 2 && parts.every(Number.isFinite)) {
+      return {
+        x: parts[0],
+        z: parts[1],
+        yaw: parts[2] ?? 0,
+        pitch: parts[3] ?? -6,
+      };
+    }
+  }
+  const range = params.get("range");
+  if (range === "close") {
+    return { x: -0.2, z: -3.2, yaw: 6, pitch: -11 };
+  }
+  if (range === "far") {
+    return { x: 0.0, z: 18.0, yaw: 0, pitch: -4 };
+  }
+  return null;
+}

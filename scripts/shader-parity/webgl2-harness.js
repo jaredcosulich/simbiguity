@@ -342,23 +342,25 @@ export async function evaluateWithCdp(
   if (!chromePath || !fs.existsSync(chromePath)) {
     throw new Error(`Chrome/Chromium binary not found at ${chromePath}`);
   }
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "simbiguity-cdp-"));
-  const child = spawn(chromePath, buildCdpChromeArgs(chromePath, userDataDir), {
-    stdio: ["ignore", "ignore", "pipe"],
-    detached: true,
-  });
+  return withChromiumLock("shared", async () => {
+    const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "simbiguity-cdp-"));
+    const child = spawn(chromePath, buildCdpChromeArgs(chromePath, userDataDir), {
+      stdio: ["ignore", "ignore", "pipe"],
+      detached: true,
+    });
 
-  try {
-    const port = await waitForDevToolsPort(child, timeoutMs);
-    const pageWsUrl = await resolvePageWebSocketUrl(port, timeoutMs);
-    const prelude = buildHelperPrelude(helpers);
-    const call = `(${pageFn.toString()})(${JSON.stringify(arg)})`;
-    const expression = prelude ? `(() => {\n${prelude}\nreturn ${call};\n})()` : call;
-    return await sendCdpEvaluate(pageWsUrl, expression, timeoutMs);
-  } finally {
-    await terminateChildProcess(child);
-    removeProfileDir(userDataDir);
-  }
+    try {
+      const port = await waitForDevToolsPort(child, timeoutMs);
+      const pageWsUrl = await resolvePageWebSocketUrl(port, timeoutMs);
+      const prelude = buildHelperPrelude(helpers);
+      const call = `(${pageFn.toString()})(${JSON.stringify(arg)})`;
+      const expression = prelude ? `(() => {\n${prelude}\nreturn ${call};\n})()` : call;
+      return await sendCdpEvaluate(pageWsUrl, expression, timeoutMs);
+    } finally {
+      await terminateChildProcess(child);
+      removeProfileDir(userDataDir);
+    }
+  });
 }
 
 /**

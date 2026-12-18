@@ -1,6 +1,7 @@
 import { boot } from "../../js/boot.js";
 import { loadRender } from "../../js/engines/render.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
+import { fetchScannedModels } from "../../js/scanned-models.js";
 import { createSurfaceController, surfaceOptionsChanged } from "../../js/surface-controller.js";
 import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
 import { settleDemoRtGi, syncDemoRtGi } from "../../js/wgpu-gi-demo.js";
@@ -35,6 +36,14 @@ import { cameraPoseFromHash, hashFromState, renderScaleFromHash, stateFromHash }
 
 const yieldTask = () => new Promise((r) => setTimeout(r, 0));
 
+const FLAGSHIP_MODEL_IDS = ["ceramic_vase", "brass_vase", "alarm_clock", "brass_lantern"];
+
+function installFlagshipModels(view, state, scannedModels) {
+  if (state.mode !== "room") return;
+  for (const [id, bytes] of scannedModels) {
+    view.loadModel(id, bytes);
+  }
+}
 function createCanvasResizer(canvas, exec) {
   return () => {
     const [w, h] = canvasSize(
@@ -165,6 +174,7 @@ function createFlagshipRebuilder({
   doc,
   exec,
   Flagship,
+  scannedModels,
   getState,
   setState,
   getView,
@@ -198,6 +208,7 @@ function createFlagshipRebuilder({
       surfaces.cancel();
       view.free();
       view = new Flagship(state);
+      installFlagshipModels(view, state, scannedModels);
       view.setSurfaceDetail(surfaces.isDetailEnabled());
       setView(view);
     }
@@ -227,14 +238,16 @@ async function main() {
     (state.preset === "noon" || state.preset === "lamplight");
   if (wantInitialBake) void fetchBakeBytes(state.preset, import.meta.url);
 
-  const mod = await loadRender(
-    new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url),
-  );
+  const [mod, exec, scannedModels] = await Promise.all([
+    loadRender(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url)),
+    pickExecutor(canvas, {}),
+    fetchScannedModels(FLAGSHIP_MODEL_IDS, new URL("../../models/", import.meta.url)),
+  ]);
   const Flagship = mod.Flagship;
-  const exec = await pickExecutor(canvas, {});
   await yieldTask();
 
   let view = new Flagship(state);
+  installFlagshipModels(view, state, scannedModels);
   const lockedScale = renderScaleFromHash(location.hash, location.search);
   if (lockedScale !== null) view.setRenderScale(lockedScale);
   await yieldTask();
@@ -305,6 +318,7 @@ async function main() {
     doc: document,
     exec,
     Flagship,
+    scannedModels,
     getState: () => state,
     setState: (next) => { state = next; },
     getView: () => view,

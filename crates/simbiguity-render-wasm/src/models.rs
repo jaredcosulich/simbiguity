@@ -16,9 +16,10 @@ use std::vec::Vec;
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
     encode_frame, CommandBuffer, Finish, FrameBuf, LightSource, Look, Material, MaterialCache,
-    Mesh, Model, OrbitCamera, PartMaterial, Scene, Texture,
+    Mesh, Model, OrbitCamera, Scene,
 };
 
+use crate::models_material::upload_model_parts;
 use crate::status::{fail, OK};
 
 /// Error code for bytes that are not a valid `.sbmesh`.
@@ -40,34 +41,6 @@ pub const EV100: f64 = 4.0;
 
 /// Warm tungsten light.
 const TUNGSTEN: [f32; 3] = [1.0, 0.8, 0.58];
-
-/// Picks a catalog material id matching an imported part's PBR factors so
-/// UV-less models receive realistic procedural textures via triplanar mapping.
-fn infer_catalog_id(p: &PartMaterial) -> &'static str {
-    if p.metallic >= 0.5 {
-        if p.color[0] > p.color[2] * 1.25 {
-            "brass"
-        } else {
-            "brushed-steel"
-        }
-    } else if p.color[0] > 0.68 && p.color[1] > 0.65 && p.color[2] > 0.60 {
-        if p.roughness < 0.5 {
-            "marble"
-        } else {
-            "lime-plaster"
-        }
-    } else if p.color[0] > p.color[2] * 1.35 && p.color[1] >= p.color[2] {
-        if p.color[0] < 0.25 {
-            "walnut"
-        } else if p.color[0] > 0.52 {
-            "pine"
-        } else {
-            "oak"
-        }
-    } else {
-        "linen"
-    }
-}
 
 /// One imported model in a room, and its frame buffers.
 #[derive(Debug, Clone)]
@@ -126,29 +99,7 @@ impl ModelView {
                 * Mat4::scale(Vec3::new(0.04, reach * 3.0, reach * 8.0)),
             plaster,
         );
-        for (part_idx, part) in model.parts.iter().enumerate() {
-            let id = s.add_mesh(part.mesh.clone());
-            let mat = if !part.mesh.has_surface() && part.material.transmission <= 0.0 {
-                // Imported mesh without UVs: project a matching catalog material
-                // in world space via triplanar mapping so grain runs cleanly.
-                let cat_id = infer_catalog_id(&part.material);
-                let finish = if part.material.roughness < 0.35 {
-                    Finish::Polished
-                } else {
-                    Finish::Raw
-                };
-                materials
-                    .material_triplanar(&mut s, cat_id, finish, 0.0, part_idx as u64 + 10)
-                    .map(|m| {
-                        m.with_alpha(part.material.alpha)
-                            .with_emissive(part.material.emissive)
-                    })
-                    .unwrap_or_else(|_| part.material.to_material())
-            } else {
-                part.material.to_material()
-            };
-            s.add_node(id, place, mat);
-        }
+        upload_model_parts(&mut s, &mut materials, &model, place);
         let bulb_at = Vec3::new(0.3 * reach, size.y + 1.5 * reach.max(0.5), 0.4 * reach);
         s.lights.push(LightSource::Point {
             position: bulb_at,
@@ -223,8 +174,22 @@ thread_local! {
     static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
 }
 
-fn with(h: u32, mut f: impl FnMut(&mut ModelView, &mut [f64; MDL_READOUT_COUNT]) -> i32) -> i32 {
-    with_dyn(h, &mut f)
+#[inline(never)]
+fn with_fn(h: u32, f: fn(&mut ModelView, &mut [f64; MDL_READOUT_COUNT]) -> i32) -> i32 {
+    with_dyn(h, &mut |v, r| f(v, r))
+}
+
+#[inline(never)]
+fn with_ptr_fn(
+    h: u32,
+    f: fn(&mut ModelView, &mut [f64; MDL_READOUT_COUNT]) -> *const (),
+) -> *const () {
+    let mut ptr = core::ptr::null();
+    with_dyn(h, &mut |v, r| {
+        ptr = f(v, r);
+        OK
+    });
+    ptr
 }
 
 #[inline(never)]
@@ -299,24 +264,19 @@ pub extern "C" fn render_model_free(h: u32) -> i32 {
 /// Encodes the current frame; returns its length in words.
 #[no_mangle]
 pub extern "C" fn render_model_encode(h: u32, width: u32, height: u32) -> i32 {
-    with(h, |v, _| v.encode(width, height).len() as i32)
+    with_dyn(h, &mut |v, _| v.encode(width, height).len() as i32)
 }
 
 /// Address of the frame [`render_model_encode`] wrote.
 #[no_mangle]
 pub extern "C" fn render_model_commands_ptr(h: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with(h, |v, _| {
-        ptr = v.out.words().as_ptr();
-        OK
-    });
-    ptr
+    with_ptr_fn(h, |v, _| v.out.words().as_ptr().cast()).cast()
 }
 
 /// Orbits the camera by degrees.
 #[no_mangle]
 pub extern "C" fn render_model_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         v.camera
             .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
         OK
@@ -326,7 +286,7 @@ pub extern "C" fn render_model_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -
 /// Multiplies the camera distance by `factor` (clamped).
 #[no_mangle]
 pub extern "C" fn render_model_zoom(h: u32, factor: f64) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         v.camera.zoom(factor);
         OK
     })
@@ -335,7 +295,7 @@ pub extern "C" fn render_model_zoom(h: u32, factor: f64) -> i32 {
 /// Fills the readouts buffer; returns [`MDL_READOUT_COUNT`].
 #[no_mangle]
 pub extern "C" fn render_model_readouts(h: u32) -> i32 {
-    with(h, |v, r| {
+    with_fn(h, |v, r| {
         *r = v.readouts();
         MDL_READOUT_COUNT as i32
     })
@@ -344,125 +304,105 @@ pub extern "C" fn render_model_readouts(h: u32) -> i32 {
 /// Address of the readouts [`render_model_readouts`] filled.
 #[no_mangle]
 pub extern "C" fn render_model_readouts_ptr(h: u32) -> *const f64 {
+    with_ptr_fn(h, |_, r| r.as_ptr().cast()).cast()
+}
+
+#[inline(never)]
+fn model_mesh_stat(h: u32, i: u32, kind: u32) -> i32 {
+    with_dyn(h, &mut |v, _| {
+        crate::status::scene_mesh_stat(&v.scene, i, kind)
+    })
+}
+
+#[inline(never)]
+fn model_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
     let mut ptr = core::ptr::null();
-    with(h, |_, r| {
-        ptr = r.as_ptr();
+    with_dyn(h, &mut |v, _| {
+        ptr = crate::status::scene_mesh_ptr(&v.scene, i, kind);
         OK
     });
     ptr
 }
 
-fn with_mesh(h: u32, i: u32, mut f: impl FnMut(&Mesh) -> i32) -> i32 {
-    with_mesh_dyn(h, i, &mut f)
-}
-
 #[inline(never)]
-fn with_mesh_dyn(h: u32, i: u32, f: &mut dyn FnMut(&Mesh) -> i32) -> i32 {
-    with_dyn(h, &mut |v, _| match v.scene.meshes.get(i as usize) {
-        Some(m) => f(m),
-        None => crate::status::fail_index("mesh", i),
+fn model_tex_stat(h: u32, i: u32, kind: u32) -> i32 {
+    with_dyn(h, &mut |v, _| {
+        crate::status::scene_tex_stat(&v.scene, i, kind)
     })
 }
 
 /// Number of meshes in the scene (room, model parts, bulb).
 #[no_mangle]
 pub extern "C" fn render_model_mesh_count(h: u32) -> i32 {
-    with(h, |v, _| v.scene.meshes.len() as i32)
+    with_fn(h, |v, _| v.scene.meshes.len() as i32)
 }
 
 /// Address of mesh `i`'s interleaved vertices.
 #[no_mangle]
 pub extern "C" fn render_model_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.vertices.as_ptr();
-        OK
-    });
-    ptr
+    model_mesh_ptr(h, i, 0).cast()
 }
 
 /// Number of `f32`s at [`render_model_mesh_vertices_ptr`].
 #[no_mangle]
 pub extern "C" fn render_model_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.vertices.len() as i32)
+    model_mesh_stat(h, i, 0)
 }
 
 /// Address of mesh `i`'s indices.
 #[no_mangle]
 pub extern "C" fn render_model_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.indices.as_ptr();
-        OK
-    });
-    ptr
+    model_mesh_ptr(h, i, 2).cast()
 }
 
 /// Number of indices at [`render_model_mesh_indices_ptr`].
 #[no_mangle]
 pub extern "C" fn render_model_mesh_indices_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.indices.len() as i32)
+    model_mesh_stat(h, i, 2)
 }
 
 /// Address of mesh `i`'s interleaved UV + tangent surface floats.
 #[no_mangle]
 pub extern "C" fn render_model_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.surface.as_ptr();
-        OK
-    });
-    ptr
+    model_mesh_ptr(h, i, 1).cast()
 }
 
 /// Number of `f32`s at [`render_model_mesh_surface_ptr`] (`0` when the mesh has no UVs).
 #[no_mangle]
 pub extern "C" fn render_model_mesh_surface_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.surface.len() as i32)
-}
-
-fn with_texture(h: u32, i: u32, mut f: impl FnMut(&Texture) -> i32) -> i32 {
-    with_texture_dyn(h, i, &mut f)
-}
-
-#[inline(never)]
-fn with_texture_dyn(h: u32, i: u32, f: &mut dyn FnMut(&Texture) -> i32) -> i32 {
-    with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
-        Some(t) => f(t),
-        None => crate::status::fail_index("texture", i),
-    })
+    model_mesh_stat(h, i, 1)
 }
 
 /// Number of procedural textures registered on the model scene.
 #[no_mangle]
 pub extern "C" fn render_model_texture_count(h: u32) -> i32 {
-    with(h, |v, _| v.scene.textures.len() as i32)
+    with_fn(h, |v, _| v.scene.textures.len() as i32)
 }
 
 /// Width of texture `i` in texels.
 #[no_mangle]
 pub extern "C" fn render_model_texture_width(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| t.width as i32)
+    model_tex_stat(h, i, 0)
 }
 
 /// Height of texture `i` in texels.
 #[no_mangle]
 pub extern "C" fn render_model_texture_height(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| t.height as i32)
+    model_tex_stat(h, i, 1)
 }
 
 /// `1` if texture `i` is sRGB-encoded colour, `0` for linear data maps.
 #[no_mangle]
 pub extern "C" fn render_model_texture_srgb(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| i32::from(t.srgb))
+    model_tex_stat(h, i, 2)
 }
 
 /// Address of texture `i`'s RGBA8 pixel bytes.
 #[no_mangle]
 pub extern "C" fn render_model_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
     let mut ptr = core::ptr::null();
-    with_texture(h, i, |t| {
-        ptr = t.pixels.as_ptr();
+    with_dyn(h, &mut |v, _| {
+        ptr = crate::status::scene_tex_ptr(&v.scene, i);
         OK
     });
     ptr
@@ -471,7 +411,7 @@ pub extern "C" fn render_model_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
 /// Byte length at [`render_model_texture_pixels_ptr`].
 #[no_mangle]
 pub extern "C" fn render_model_texture_pixels_len(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| t.pixels.len() as i32)
+    model_tex_stat(h, i, 3)
 }
 
 #[cfg(test)]
@@ -489,12 +429,10 @@ mod tests {
 
     /// A 2 × 1 × 0.5 m box model, encoded.
     fn box_bytes() -> Vec<u8> {
-        Model {
-            parts: std::vec![Part {
-                mesh: Mesh::cuboid(Vec3::new(2.0, 1.0, 0.5)),
-                material: PartMaterial::default(),
-            }],
-        }
+        Model::new(std::vec![Part {
+            mesh: Mesh::cuboid(Vec3::new(2.0, 1.0, 0.5)),
+            material: PartMaterial::default(),
+        }])
         .encode()
     }
 
@@ -579,12 +517,10 @@ mod tests {
             v[0] += 10.0;
             v[1] += 5.0;
         }
-        let v = ModelView::new(Model {
-            parts: std::vec![Part {
-                mesh,
-                material: PartMaterial::default(),
-            }],
-        });
+        let v = ModelView::new(Model::new(std::vec![Part {
+            mesh,
+            material: PartMaterial::default(),
+        }]));
         // Nodes 0–2 are the floor and two walls; node 3 is the model. The
         // box spans x 9.5..10.5, y 4.5..5.5: its low corner lands at
         // (−0.5, 0, −0.5), half a metre either side of the origin.
@@ -657,12 +593,15 @@ mod tests {
             assert_eq!(plen, w * ht * 4);
             assert!(!render_model_texture_pixels_ptr(h, i).is_null());
         }
-        assert_eq!(
-            with_texture(h, 0, |t| t.width as i32),
-            render_model_texture_width(h, 0)
-        );
+        let with_tex_width = |h: u32, i: u32| {
+            with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
+                Some(t) => t.width as i32,
+                None => ERR_INDEX,
+            })
+        };
+        assert_eq!(with_tex_width(h, 0), render_model_texture_width(h, 0));
         let oob_t = tc as u32;
-        assert_eq!(with_texture(h, oob_t, |t| t.width as i32), ERR_INDEX);
+        assert_eq!(with_tex_width(h, oob_t), ERR_INDEX);
         assert_eq!(render_model_texture_width(h, oob_t), ERR_INDEX);
         assert_eq!(render_model_texture_height(h, oob_t), ERR_INDEX);
         assert_eq!(render_model_texture_srgb(h, oob_t), ERR_INDEX);
@@ -673,11 +612,43 @@ mod tests {
         assert_eq!(render_model_mesh_surface_len(h, 0), ERR_HANDLE);
         assert!(render_model_mesh_surface_ptr(h, 0).is_null());
         assert_eq!(render_model_texture_count(h), ERR_HANDLE);
-        assert_eq!(with_texture(h, 0, |t| t.width as i32), ERR_HANDLE);
+        assert_eq!(with_tex_width(h, 0), ERR_HANDLE);
         assert_eq!(render_model_texture_width(h, 0), ERR_HANDLE);
         assert_eq!(render_model_texture_height(h, 0), ERR_HANDLE);
         assert_eq!(render_model_texture_srgb(h, 0), ERR_HANDLE);
         assert_eq!(render_model_texture_pixels_len(h, 0), ERR_HANDLE);
         assert!(render_model_texture_pixels_ptr(h, 0).is_null());
+    }
+
+    /// `ModelView::new` wires `.sbmesh` embedded LOD chains and explicit
+    /// catalog material bindings onto the uploaded scene nodes.
+    #[test]
+    fn model_view_attaches_embedded_lods_and_catalog_materials() {
+        let hi = Mesh::sphere(0.25, 10, 14);
+        let lo = Mesh::cuboid(Vec3::new(0.5, 0.5, 0.5));
+        let model = Model {
+            parts: std::vec![Part {
+                mesh: hi,
+                material: PartMaterial {
+                    roughness: 0.25,
+                    ..PartMaterial::default()
+                },
+            }],
+            lods: std::vec![simbiguity_render::ModelLod {
+                below_pixels: 55.0,
+                error_m: 0.004,
+                parts: std::vec![Part {
+                    mesh: lo,
+                    material: PartMaterial::default(),
+                }],
+            }],
+            collider: None,
+            catalog_materials: std::vec![std::string::String::from("oak")],
+        };
+        let view = ModelView::new(model);
+        let node = &view.scene.nodes[3];
+        assert_eq!(node.lod.len(), 1);
+        assert!((node.lod[0].below_pixels - 55.0).abs() < 1e-6);
+        assert!(node.material.maps.albedo.is_some());
     }
 }

@@ -237,6 +237,161 @@ pub fn polygon_normal(polygon: &[Vec3]) -> Option<Vec3> {
     n.normalize()
 }
 
+/// Default fractional cross-fade band width around each screen-size LOD switch
+/// threshold (`0.20` = ±10% around `below_pixels`).
+pub const DEFAULT_LOD_FADE_BAND: f64 = 0.20;
+
+/// Result of screen-size LOD selection for a mesh with a chain of levels.
+///
+/// Outside any transition band, `secondary` is `None` and `fade` is `1.0`, so
+/// only `primary` is drawn with zero overdraw. Inside a transition band around
+/// a switch threshold, `primary` (finer level) fades out with keep fraction
+/// `fade ∈ (0, 1)` while `secondary` (coarser level) fades in with the exact
+/// complementary 4×4 Bayer screen-door pattern (`1 − fade`), avoiding visual
+/// popping.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LodChoice {
+    /// Active level index (`0` = base LOD 0 mesh, `k + 1` = `lods[k]`).
+    pub primary: usize,
+    /// Optional neighbouring coarser level drawn with complementary dither
+    /// during a cross-fade transition.
+    pub secondary: Option<usize>,
+    /// Keep fraction in `(0.0, 1.0]` for `primary` (`1.0` when not fading).
+    pub fade: f32,
+}
+
+impl LodChoice {
+    /// Single active LOD level with no cross-fade.
+    pub const fn single(level: usize) -> LodChoice {
+        LodChoice {
+            primary: level,
+            secondary: None,
+            fade: 1.0,
+        }
+    }
+}
+
+/// Selects a screen-size LOD (and optional dithered cross-fade partner) from
+/// descending `below_pixels` `thresholds` given projected object height
+/// `pixels` and fractional transition band `fade_band` (clamped to `0..=0.5`).
+///
+/// `thresholds[k]` is the pixel height below which level `k + 1` replaces
+/// level `k`. Around each threshold `t`, the transition band spans
+/// `[t * (1 − 0.5·band), t * (1 + 0.5·band)]` (clamped so adjacent bands never
+/// overlap).
+pub fn select_lod_chain(thresholds: &[f64], pixels: f64, fade_band: f64) -> LodChoice {
+    if thresholds.is_empty() || !pixels.is_finite() {
+        return LodChoice::single(0);
+    }
+    let band = fade_band.clamp(0.0, 0.5);
+    let half = 0.5 * band;
+
+    if half > 0.0 {
+        for (k, &t) in thresholds.iter().enumerate() {
+            if !(t.is_finite() && t > 0.0) {
+                continue;
+            }
+            let mut hi = t * (1.0 + half);
+            let mut lo = t * (1.0 - half);
+            if k > 0 {
+                let prev = thresholds[k - 1];
+                if prev.is_finite() && prev > t {
+                    hi = hi.min(0.5 * (prev + t));
+                }
+            }
+            if k + 1 < thresholds.len() {
+                let next = thresholds[k + 1];
+                if next.is_finite() && next < t {
+                    lo = lo.max(0.5 * (t + next));
+                }
+            }
+            if pixels < hi && pixels > lo && hi > lo {
+                let frac = ((pixels - lo) / (hi - lo)).clamp(0.02, 0.98) as f32;
+                return LodChoice {
+                    primary: k,
+                    secondary: Some(k + 1),
+                    fade: frac,
+                };
+            }
+        }
+    }
+
+    for (k, &t) in thresholds.iter().enumerate().rev() {
+        if pixels < t {
+            return LodChoice::single(k + 1);
+        }
+    }
+    LodChoice::single(0)
+}
+
+/// Projected bounding-sphere height (diameter) in screen pixels for an object
+/// of bounding radius `radius_m` at camera distance `distance_m`.
+pub fn projected_height_pixels(
+    radius_m: f64,
+    distance_m: f64,
+    viewport_height_px: f64,
+    fov_y_rad: f64,
+) -> f64 {
+    if distance_m <= radius_m {
+        return f64::INFINITY;
+    }
+    let half_tan = simbiguity_math::float::tan(fov_y_rad * 0.5).max(1e-9);
+    (radius_m / distance_m) * (viewport_height_px / half_tan)
+}
+
+/// Projected screen-space geometric error in pixels for a world-space surface
+/// deviation `error_m` at camera distance `distance_m`.
+pub fn projected_error_pixels(
+    error_m: f64,
+    distance_m: f64,
+    viewport_height_px: f64,
+    fov_y_rad: f64,
+) -> f64 {
+    if !(error_m.is_finite() && error_m > 0.0 && distance_m.is_finite() && distance_m > 0.0) {
+        return 0.0;
+    }
+    let half_tan = simbiguity_math::float::tan(fov_y_rad * 0.5).max(1e-9);
+    (error_m / (2.0 * distance_m * half_tan)) * viewport_height_px
+}
+
+/// Computes the `below_pixels` switch threshold for a LOD mesh with bounding
+/// radius `radius_m` and measured geometric deviation `error_m`, guaranteeing
+/// screen-space error `<= max_error_px` even at the start of a cross-fade band.
+pub fn switch_pixels_for_error(
+    radius_m: f64,
+    error_m: f64,
+    max_error_px: f64,
+    fade_band: f64,
+) -> f64 {
+    simbiguity_geometry::switch_pixels_for_error(radius_m, error_m, max_error_px, fade_band)
+}
+
+/// 4×4 Bayer ordered-dither threshold in `(0, 1)` for screen pixel `(x, y)`.
+/// Matches the GPU `bayer4x4` function in `pbr.frag`, `pbr.wgsl`, `impostor.frag`
+/// and `impostor.wgsl`.
+pub fn bayer_4x4(x: u32, y: u32) -> f32 {
+    const TABLE: [u8; 16] = [
+        0, 8, 2, 10, //
+        12, 4, 14, 6, //
+        3, 11, 1, 9, //
+        15, 7, 13, 5,
+    ];
+    let idx = (((y & 3) << 2) | (x & 3)) as usize;
+    (f32::from(TABLE[idx]) + 0.5) / 16.0
+}
+
+/// `true` when screen pixel `(x, y)` is kept by the fading-out finer LOD at
+/// fraction `fade ∈ (0, 1)`.
+pub fn bayer_passes_fine(x: u32, y: u32, fade: f32) -> bool {
+    bayer_4x4(x, y) < fade
+}
+
+/// `true` when screen pixel `(x, y)` is kept by the fading-in coarser LOD at
+/// fraction `fade ∈ (0, 1)`. Exact complement of [`bayer_passes_fine`].
+pub fn bayer_passes_coarse(x: u32, y: u32, fade: f32) -> bool {
+    bayer_4x4(x, y) >= fade
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -382,5 +537,82 @@ mod tests {
         let line = [Vec3::ZERO, Vec3::X, Vec3::X * 2.0];
         assert!(polygon_normal(&line).is_none());
         assert_eq!(centroid(&[]), Vec3::ZERO);
+    }
+
+    /// `select_lod_chain` picks LOD 0 close up, smoothly cross-fades inside
+    /// the ±10% band around each threshold, and selects coarser levels far away.
+    #[test]
+    fn select_lod_chain_picks_levels_and_crossfades_without_overlap() {
+        let thresholds = [120.0, 40.0];
+        assert_eq!(
+            select_lod_chain(&thresholds, 200.0, DEFAULT_LOD_FADE_BAND),
+            LodChoice::single(0)
+        );
+        let fade01 = select_lod_chain(&thresholds, 120.0, DEFAULT_LOD_FADE_BAND);
+        assert_eq!(fade01.primary, 0);
+        assert_eq!(fade01.secondary, Some(1));
+        assert!((fade01.fade - 0.5).abs() < 1e-3);
+
+        assert_eq!(
+            select_lod_chain(&thresholds, 80.0, DEFAULT_LOD_FADE_BAND),
+            LodChoice::single(1)
+        );
+        let fade12 = select_lod_chain(&thresholds, 40.0, DEFAULT_LOD_FADE_BAND);
+        assert_eq!(fade12.primary, 1);
+        assert_eq!(fade12.secondary, Some(2));
+        assert!((fade12.fade - 0.5).abs() < 1e-3);
+
+        assert_eq!(
+            select_lod_chain(&thresholds, 20.0, DEFAULT_LOD_FADE_BAND),
+            LodChoice::single(2)
+        );
+        assert_eq!(
+            select_lod_chain(&[], 50.0, DEFAULT_LOD_FADE_BAND),
+            LodChoice::single(0)
+        );
+    }
+
+    /// Screen-space projection helpers and `switch_pixels_for_error` keep the
+    /// projected geometric error at the switch distance <= 1.0 px.
+    #[test]
+    fn projected_lod_error_stays_subpixel_at_switch_distance() {
+        let radius = 0.5;
+        let error_m = 0.004;
+        let fov = 60.0_f64.to_radians();
+        let vp_h = 800.0;
+        let below_px = switch_pixels_for_error(radius, error_m, 1.0, DEFAULT_LOD_FADE_BAND);
+        let half_tan = simbiguity_math::float::tan(fov * 0.5);
+        // Distance where projected bounding-sphere height reaches the top of
+        // the cross-fade band (`below_px * 1.10`).
+        let top_px = below_px * (1.0 + 0.5 * DEFAULT_LOD_FADE_BAND);
+        let dist = (radius * vp_h) / (top_px * half_tan);
+        let h_px = projected_height_pixels(radius, dist, vp_h, fov);
+        assert!((h_px - top_px).abs() < 1e-6);
+        let err_px = projected_error_pixels(error_m, dist, vp_h, fov);
+        assert!(err_px <= 1.0, "expected <= 1.0 px error, got {err_px}");
+    }
+
+    /// The 4×4 Bayer ordered-dither predicates partition every pixel cleanly
+    /// between fading-out fine LOD and fading-in coarse LOD (zero holes, zero
+    /// double-draw) and cover all 16 distinct thresholds in `(0, 1)`.
+    #[test]
+    fn bayer_4x4_crossfade_predicates_form_exact_complement() {
+        let mut seen = [false; 16];
+        for y in 0..4u32 {
+            for x in 0..4u32 {
+                let v = bayer_4x4(x, y);
+                assert!(v > 0.0 && v < 1.0);
+                let bucket = ((v * 16.0).floor() as usize).min(15);
+                seen[bucket] = true;
+                for &fade in &[0.1_f32, 0.25, 0.5, 0.75, 0.9] {
+                    assert_ne!(
+                        bayer_passes_fine(x, y, fade),
+                        bayer_passes_coarse(x, y, fade),
+                        "pixel ({x},{y}) at fade={fade} must pass exactly one LOD"
+                    );
+                }
+            }
+        }
+        assert!(seen.iter().all(|&s| s));
     }
 }

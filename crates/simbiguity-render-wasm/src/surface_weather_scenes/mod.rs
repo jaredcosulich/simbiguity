@@ -28,7 +28,7 @@ use simbiguity_core::{Seconds, Simulation};
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::probes::GiScene;
 use simbiguity_render::{
-    catalog_material, Finish, Material, MaterialWeather, MeshId, ReflectionProbeSpec,
+    catalog_material, Finish, Material, MaterialWeather, MeshId, NodeId, ReflectionProbeSpec,
     ReflectionProbes, Scene, SkyIbl,
 };
 use simbiguity_weather::{Climate, Keyframe, WeatherSim};
@@ -52,6 +52,44 @@ pub const PRESET_FIRST_SNOW: u32 = 27;
 pub const PRESET_RAIN_WINDOW: u32 = 28;
 
 #[inline(never)]
+pub(crate) fn add_block(
+    s: &mut Scene,
+    slab: MeshId,
+    centre: Vec3,
+    size: Vec3,
+    mat: Material,
+) -> NodeId {
+    s.add_node(slab, Mat4::translation(centre) * Mat4::scale(size), mat)
+}
+
+#[inline(never)]
+pub(crate) fn add_slab_one(
+    s: &mut Scene,
+    cube: MeshId,
+    min: Vec3,
+    max: Vec3,
+    mat: Material,
+) -> NodeId {
+    add_block(s, cube, (min + max) * 0.5, max - min, mat)
+}
+
+#[inline(never)]
+pub(crate) fn add_slabs(
+    s: &mut Scene,
+    cube: MeshId,
+    mats: &[Material],
+    slabs: &[([f32; 3], [f32; 3], u8)],
+) {
+    for &(lo, hi, m) in slabs {
+        if let Some(&mat) = mats.get(m as usize) {
+            let min = Vec3::new(f64::from(lo[0]), f64::from(lo[1]), f64::from(lo[2]));
+            let max = Vec3::new(f64::from(hi[0]), f64::from(hi[1]), f64::from(hi[2]));
+            add_slab_one(s, cube, min, max, mat);
+        }
+    }
+}
+
+#[inline(never)]
 pub(crate) fn add_boxes(
     s: &mut Scene,
     slab: MeshId,
@@ -59,15 +97,14 @@ pub(crate) fn add_boxes(
     boxes: &[([f32; 3], [f32; 3], u8)],
 ) {
     for &(p, sz, m) in boxes {
-        if let Some(mat) = mats.get(m as usize) {
-            let xform =
-                Mat4::translation(Vec3::new(f64::from(p[0]), f64::from(p[1]), f64::from(p[2])))
-                    * Mat4::scale(Vec3::new(
-                        f64::from(sz[0]),
-                        f64::from(sz[1]),
-                        f64::from(sz[2]),
-                    ));
-            s.add_node(slab, xform, *mat);
+        if let Some(&mat) = mats.get(m as usize) {
+            add_block(
+                s,
+                slab,
+                Vec3::new(f64::from(p[0]), f64::from(p[1]), f64::from(p[2])),
+                Vec3::new(f64::from(sz[0]), f64::from(sz[1]), f64::from(sz[2])),
+                mat,
+            );
         }
     }
 }

@@ -109,6 +109,37 @@ export function landscapeClass(w, check) {
     step(forward, strafe, dt) { check(w.render_landscape_step(this.handle, forward, strafe, dt)); }
     reset() { check(w.render_landscape_reset(this.handle)); }
 
+    /** Positions the landscape camera at `(x, z)` metres facing `(yawDeg, pitchDeg)`. */
+    setPose(x, z, yawDeg, pitchDeg) {
+      if (typeof w.render_landscape_set_pose === "function") {
+        check(w.render_landscape_set_pose(this.handle, x, z, yawDeg, pitchDeg));
+      }
+    }
+
+    /**
+     * Installs a CC0 `.sbmesh` scanned rock into species `slot` (`0` = granite
+     * `boulder_01`, `1` = slate `boulder_02`) with its LOD chain, catalog stone
+     * material, re-baked octahedral impostor and lowest-LOD collider.
+     */
+    loadRock(slot, bytes) {
+      if (
+        typeof w.render_landscape_load_rock !== "function" ||
+        typeof w.render_mem_alloc !== "function" ||
+        typeof w.render_mem_free !== "function"
+      ) {
+        return;
+      }
+      const len = bytes.byteLength;
+      if (len <= 0) return;
+      const ptr = w.render_mem_alloc(len);
+      try {
+        new Uint8Array(w.memory.buffer, ptr, len).set(bytes);
+        check(w.render_landscape_load_rock(this.handle, slot, ptr, len));
+      } finally {
+        w.render_mem_free(ptr, len);
+      }
+    }
+
     frame(width, height) {
       const len = check(w.render_landscape_encode(this.handle, width, height));
       return new Uint32Array(w.memory.buffer, w.render_landscape_commands_ptr(this.handle), len).slice();

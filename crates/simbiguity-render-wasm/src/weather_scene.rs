@@ -356,27 +356,23 @@ impl WeatherRoom {
         let (mut scene, sky_node) = sun_room();
         let slab = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
         let stone = catalog_material("sandstone", Finish::Raw, 0.0, 1).with_roughness(0.85);
-        let outdoor = |s: &mut Scene, c: Vec3, size: Vec3| {
-            let id = s.add_node(slab, Mat4::translation(c) * Mat4::scale(size), stone);
-            s.mark_outdoor(id);
-        };
         // The sill outside the window, the paving below it and a low
         // garden wall, all out in the rain.
-        outdoor(
-            &mut scene,
-            Vec3::new(2.2, 0.77, 0.0),
-            Vec3::new(0.3, 0.06, 1.6),
-        );
-        outdoor(
-            &mut scene,
-            Vec3::new(2.75, -0.03, 0.0),
-            Vec3::new(1.4, 0.06, 4.0),
-        );
-        outdoor(
-            &mut scene,
-            Vec3::new(3.2, 0.45, 0.0),
-            Vec3::new(0.25, 0.9, 4.0),
-        );
+        const OUTDOOR: &[([f32; 3], [f32; 3])] = &[
+            ([2.2, 0.77, 0.0], [0.3, 0.06, 1.6]),
+            ([2.75, -0.03, 0.0], [1.4, 0.06, 4.0]),
+            ([3.2, 0.45, 0.0], [0.25, 0.9, 4.0]),
+        ];
+        for &(c, sz) in OUTDOOR {
+            let id = crate::surface_weather_scenes::add_block(
+                &mut scene,
+                slab,
+                Vec3::new(f64::from(c[0]), f64::from(c[1]), f64::from(c[2])),
+                Vec3::new(f64::from(sz[0]), f64::from(sz[1]), f64::from(sz[2])),
+                stone,
+            );
+            scene.mark_outdoor(id);
+        }
 
         let cloth = curtain()?;
         let n = cloth.positions.len() as u32;

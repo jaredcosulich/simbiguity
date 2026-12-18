@@ -23,6 +23,7 @@ use simbiguity_texture::weathering::Environment;
 use simbiguity_texture::{MaterialMaps, Preset, TextureError};
 
 use crate::aging_scene::{build_aging_scene, build_parallax_scene, AgingConfig, AgingFocus};
+use crate::surface_weather_scenes::add_boxes;
 
 /// The bulb's flux, lumens (a 60 W tungsten bulb).
 pub const BULB_LUMENS: f64 = 800.0;
@@ -198,7 +199,6 @@ pub fn gallery_scene(mode: Mode, seed: u64, size: u32) -> Result<GalleryScene, T
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let ball = s.add_mesh(Mesh::sphere(BALL, 48, 64));
     let bulb_mesh = s.add_mesh(Mesh::sphere(0.03, 12, 16));
-    let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
     let mut baked = Vec::new();
     match mode {
         Mode::Gallery => {
@@ -206,20 +206,20 @@ pub fn gallery_scene(mode: Mode, seed: u64, size: u32) -> Result<GalleryScene, T
             let damask = bake(&mut s, Preset::Damask, seed, size)?;
             let plaster = bake(&mut s, Preset::Plaster, seed, size)?;
             // Floor 4 × 4 m, back wall (damask) 4 × 2.6 m, left wall (plaster).
-            s.add_node(
+            const CORNER: &[([f32; 3], [f32; 3], u8)] = &[
+                ([0.0, -0.025, 0.0], [4.0, 0.05, 4.0], 0),
+                ([0.0, 1.3, -2.0], [4.0, 2.6, 0.05], 1),
+                ([-2.0, 1.3, 0.0], [0.05, 2.6, 4.0], 2),
+            ];
+            add_boxes(
+                &mut s,
                 slab,
-                place(Vec3::new(0.0, -0.025, 0.0), Vec3::new(4.0, 0.05, 4.0)),
-                textured(&floor, 4.0, 4.0),
-            );
-            s.add_node(
-                slab,
-                place(Vec3::new(0.0, 1.3, -2.0), Vec3::new(4.0, 2.6, 0.05)),
-                textured(&damask, 4.0, 2.6),
-            );
-            s.add_node(
-                slab,
-                place(Vec3::new(-2.0, 1.3, 0.0), Vec3::new(0.05, 2.6, 4.0)),
-                textured(&plaster, 4.0, 2.6),
+                &[
+                    textured(&floor, 4.0, 4.0),
+                    textured(&damask, 4.0, 2.6),
+                    textured(&plaster, 4.0, 2.6),
+                ],
+                CORNER,
             );
             baked.extend([floor, damask, plaster]);
             let balls = [

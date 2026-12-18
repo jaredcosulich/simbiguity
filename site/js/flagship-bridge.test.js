@@ -5,12 +5,14 @@ import {
   FLAGSHIP_MODES,
   FLAGSHIP_PRESETS,
   FLAGSHIP_READOUT_COUNT,
+  FLAGSHIP_SCANNED_MODELS,
   flagshipClass,
   flagshipReadoutsFromArray,
 } from "./flagship-bridge.js";
 import {
   createFlagshipHandle,
   loadFlagshipBake,
+  loadFlagshipScannedModel,
   readFlagshipCommands,
   readFlagshipMeshes,
   readFlagshipPhotoPixels,
@@ -359,5 +361,42 @@ describe("flagshipClass", () => {
     );
     assert.deepEqual([...readFlagshipTraceCamera(exports, (n) => n, 5, 64, 40)], [0.5, 1.5, 2.5, 3.5]);
     assert.deepEqual([...readFlagshipPhotoPixels(exports, (n) => n, 5)], [10, 20, 30, 255]);
+  });
+
+  // Uploads scanned CC0 .sbmesh assets into matching flagship slots with alloc and free.
+  it("uploads scanned models via loadModel and loadFlagshipScannedModel", () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    const log = [];
+    let copied = null;
+    const exports = {
+      memory,
+      render_flagship_new: () => 12,
+      render_mem_alloc: (len) => {
+        log.push(["alloc", len]);
+        return 512;
+      },
+      render_mem_free: (ptr, len) => {
+        log.push(["free", ptr, len]);
+      },
+      render_flagship_load_model: (h, code, ptr, len) => {
+        copied = [...new Uint8Array(memory.buffer, ptr, len)];
+        log.push(["loadModel", h, code, len]);
+        return 2;
+      },
+    };
+    const Flagship = flagshipClass(exports, (n) => n);
+    const v = new Flagship();
+    assert.equal(v.loadModel("brass_vase", new Uint8Array([83, 66, 77, 83])), 2);
+    assert.equal(v.loadModel("unknown", new Uint8Array([1])), 0);
+    assert.equal(loadFlagshipScannedModel(exports, (n) => n, 12, FLAGSHIP_SCANNED_MODELS.alarm_clock, new Uint8Array([9, 8])), 2);
+    assert.deepEqual(copied, [9, 8]);
+    assert.deepEqual(log, [
+      ["alloc", 4],
+      ["loadModel", 12, FLAGSHIP_SCANNED_MODELS.brass_vase, 4],
+      ["free", 512, 4],
+      ["alloc", 2],
+      ["loadModel", 12, FLAGSHIP_SCANNED_MODELS.alarm_clock, 2],
+      ["free", 512, 2],
+    ]);
   });
 });

@@ -46,7 +46,12 @@ mod glb_write;
 mod gltf;
 mod gpu_sim_parity;
 mod gpu_sim_parity_fixtures;
+mod import_cc0_manifest;
+mod import_cc0_models;
 mod import_mesh;
+mod import_mesh_cli;
+mod import_mesh_lod;
+mod import_mesh_materials;
 mod import_prim;
 mod libtest_output;
 mod new_engine;
@@ -168,6 +173,10 @@ fn main() -> ExitCode {
             realism_breakdown::breakdown_cmd(&repo_root(), &args[1..]),
         ),
         Some("import-mesh") => run_subcommand("import-mesh", import_mesh_cmd(&args[1..])),
+        Some("import-cc0-models") => run_subcommand(
+            "import-cc0-models",
+            import_cc0_models::run(&repo_root(), &args[1..]),
+        ),
         Some("sample-glb") => run_subcommand("sample-glb", sample_glb_cmd(&args[1..])),
         Some("public-api") => run_subcommand("public-api", public_api::write_all(&repo_root())),
         Some("exports") => run_subcommand("exports", bridge_exports::write_all(&repo_root())),
@@ -234,40 +243,11 @@ fn run_subcommand(name: &str, result: Result<(), String>) -> ExitCode {
     }
 }
 
-/// `import-mesh <in.glb> <out.sbmesh>`: converts, prints what the model
-/// holds and every warning, and writes the `.sbmesh`.
+/// `import-mesh <in.glb|in.gltf> <out.sbmesh> [options]`: converts, prints
+/// what the model holds (including LOD chain, collider and catalog material
+/// mappings) and writes the `.sbmesh` (+ optional manifest entry).
 fn import_mesh_cmd(args: &[String]) -> Result<(), String> {
-    let [input, output] = args else {
-        return Err("usage: import-mesh <in.glb> <out.sbmesh>".into());
-    };
-    let bytes = fs::read(input).map_err(|e| format!("reading {input}: {e}"))?;
-    let imported = import_mesh::import_glb(&bytes).map_err(|e| format!("{input}: {e}"))?;
-    let out = imported.model.encode();
-    fs::write(output, &out).map_err(|e| format!("writing {output}: {e}"))?;
-    let m = &imported.model;
-    let mut log: Vec<String> = imported
-        .warnings
-        .iter()
-        .map(|w| format!("warning: {w}"))
-        .collect();
-    let source = Path::new(input)
-        .file_name()
-        .map_or(input.clone(), |n| n.to_string_lossy().into_owned());
-    log.push(format!(
-        "{} part(s), {} vertices, {} triangles, {} bytes from {source} ({} bytes)",
-        m.parts.len(),
-        m.vertex_count(),
-        m.triangle_count(),
-        out.len(),
-        bytes.len()
-    ));
-    for line in &log {
-        eprintln!("import-mesh: {line}");
-    }
-    // The log travels with the model, so a page can show what was dropped.
-    let log_path = format!("{}.import.txt", output.trim_end_matches(".sbmesh"));
-    fs::write(&log_path, log.join("\n") + "\n").map_err(|e| format!("writing {log_path}: {e}"))?;
-    Ok(())
+    import_mesh_cli::run_import_mesh_cmd(args)
 }
 
 /// `sample-glb <cube|chair|skinned> <out.glb>`: writes a sample model.

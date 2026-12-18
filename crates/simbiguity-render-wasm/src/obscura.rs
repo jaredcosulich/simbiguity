@@ -8,7 +8,7 @@
 use std::cell::RefCell;
 use std::vec::Vec;
 
-use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, Mesh, OrbitCamera, Scene, Texture};
+use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, OrbitCamera, Scene};
 
 use crate::obscura_scene::{
     clamp_or, obscura_camera, obscura_scene, optics, Sky, HOLE_MAX, HOLE_MIN, SCREEN_ALBEDO,
@@ -98,11 +98,22 @@ thread_local! {
     static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
 }
 
-fn with(
+#[inline(never)]
+fn with_fn(h: u32, f: fn(&mut ObscuraView, &mut [f64; OBSCURA_READOUT_COUNT]) -> i32) -> i32 {
+    with_dyn(h, &mut |v, r| f(v, r))
+}
+
+#[inline(never)]
+fn with_ptr_fn(
     h: u32,
-    mut f: impl FnMut(&mut ObscuraView, &mut [f64; OBSCURA_READOUT_COUNT]) -> i32,
-) -> i32 {
-    with_dyn(h, &mut f)
+    f: fn(&mut ObscuraView, &mut [f64; OBSCURA_READOUT_COUNT]) -> *const (),
+) -> *const () {
+    let mut ptr = core::ptr::null();
+    with_dyn(h, &mut |v, r| {
+        ptr = f(v, r);
+        OK
+    });
+    ptr
 }
 
 #[inline(never)]
@@ -160,24 +171,19 @@ pub extern "C" fn render_obscura_free(h: u32) -> i32 {
 /// Encodes view `h` at `width × height`; returns the word count.
 #[no_mangle]
 pub extern "C" fn render_obscura_encode(h: u32, width: u32, height: u32) -> i32 {
-    with(h, |v, _| v.encode(width, height).len() as i32)
+    with_dyn(h, &mut |v, _| v.encode(width, height).len() as i32)
 }
 
 /// Where view `h`'s last frame's words start.
 #[no_mangle]
 pub extern "C" fn render_obscura_commands_ptr(h: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with(h, |v, _| {
-        ptr = v.out.words().as_ptr();
-        OK
-    });
-    ptr
+    with_ptr_fn(h, |v, _| v.out.words().as_ptr().cast()).cast()
 }
 
 /// Orbits view `h`'s camera by degrees.
 #[no_mangle]
 pub extern "C" fn render_obscura_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         v.camera
             .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
         OK
@@ -187,7 +193,7 @@ pub extern "C" fn render_obscura_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64)
 /// Zooms view `h`'s camera by `factor`.
 #[no_mangle]
 pub extern "C" fn render_obscura_zoom(h: u32, factor: f64) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         v.camera.zoom(factor);
         OK
     })
@@ -196,7 +202,7 @@ pub extern "C" fn render_obscura_zoom(h: u32, factor: f64) -> i32 {
 /// Fills view `h`'s readouts ([`ObscuraView::readouts`]); returns how many.
 #[no_mangle]
 pub extern "C" fn render_obscura_readouts(h: u32) -> i32 {
-    with(h, |v, r| {
+    with_fn(h, |v, r| {
         *r = v.readouts();
         OBSCURA_READOUT_COUNT as i32
     })
@@ -205,108 +211,93 @@ pub extern "C" fn render_obscura_readouts(h: u32) -> i32 {
 /// Where view `h`'s readouts are.
 #[no_mangle]
 pub extern "C" fn render_obscura_readouts_ptr(h: u32) -> *const f64 {
+    with_ptr_fn(h, |_, r| r.as_ptr().cast()).cast()
+}
+
+#[inline(never)]
+fn obscura_mesh_stat(h: u32, i: u32, kind: u32) -> i32 {
+    with_dyn(h, &mut |v, _| {
+        crate::status::scene_mesh_stat(&v.scene, i, kind)
+    })
+}
+
+#[inline(never)]
+fn obscura_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
     let mut ptr = core::ptr::null();
-    with(h, |_, r| {
-        ptr = r.as_ptr();
+    with_dyn(h, &mut |v, _| {
+        ptr = crate::status::scene_mesh_ptr(&v.scene, i, kind);
         OK
     });
     ptr
 }
 
-fn with_mesh(h: u32, i: u32, mut f: impl FnMut(&Mesh) -> i32) -> i32 {
-    with_mesh_dyn(h, i, &mut f)
-}
-
 #[inline(never)]
-fn with_mesh_dyn(h: u32, i: u32, f: &mut dyn FnMut(&Mesh) -> i32) -> i32 {
-    with_dyn(h, &mut |v, _| match v.scene.meshes.get(i as usize) {
-        Some(m) => f(m),
-        None => crate::status::fail_index("mesh", i),
+fn obscura_tex_stat(h: u32, i: u32, kind: u32) -> i32 {
+    with_dyn(h, &mut |v, _| {
+        crate::status::scene_tex_stat(&v.scene, i, kind)
     })
 }
 
 /// How many meshes view `h`'s scene has.
 #[no_mangle]
 pub extern "C" fn render_obscura_mesh_count(h: u32) -> i32 {
-    with(h, |v, _| v.scene.meshes.len() as i32)
+    with_fn(h, |v, _| v.scene.meshes.len() as i32)
 }
 
 /// Where mesh `i`'s vertex floats start.
 #[no_mangle]
 pub extern "C" fn render_obscura_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.vertices.as_ptr();
-        OK
-    });
-    ptr
+    obscura_mesh_ptr(h, i, 0).cast()
 }
 
 /// How many vertex floats mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_obscura_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.vertices.len() as i32)
+    obscura_mesh_stat(h, i, 0)
 }
 
 /// Where mesh `i`'s indices start.
 #[no_mangle]
 pub extern "C" fn render_obscura_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.indices.as_ptr();
-        OK
-    });
-    ptr
+    obscura_mesh_ptr(h, i, 2).cast()
 }
 
 /// How many indices mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_obscura_mesh_indices_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.indices.len() as i32)
-}
-
-fn with_texture(h: u32, i: u32, mut f: impl FnMut(&Texture) -> i32) -> i32 {
-    with_texture_dyn(h, i, &mut f)
-}
-
-#[inline(never)]
-fn with_texture_dyn(h: u32, i: u32, f: &mut dyn FnMut(&Texture) -> i32) -> i32 {
-    with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
-        Some(t) => f(t),
-        None => crate::status::fail_index("texture", i),
-    })
+    obscura_mesh_stat(h, i, 2)
 }
 
 /// How many textures view `h`'s scene has (one: the garden picture).
 #[no_mangle]
 pub extern "C" fn render_obscura_texture_count(h: u32) -> i32 {
-    with(h, |v, _| v.scene.textures.len() as i32)
+    with_fn(h, |v, _| v.scene.textures.len() as i32)
 }
 
 /// Texture `i`'s width, texels.
 #[no_mangle]
 pub extern "C" fn render_obscura_texture_width(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| t.width as i32)
+    obscura_tex_stat(h, i, 0)
 }
 
 /// Texture `i`'s height, texels.
 #[no_mangle]
 pub extern "C" fn render_obscura_texture_height(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| t.height as i32)
+    obscura_tex_stat(h, i, 1)
 }
 
 /// 1 if texture `i` is sRGB-encoded colour, 0 for data.
 #[no_mangle]
 pub extern "C" fn render_obscura_texture_srgb(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| i32::from(t.srgb))
+    obscura_tex_stat(h, i, 2)
 }
 
 /// Where texture `i`'s RGBA8 bytes start.
 #[no_mangle]
 pub extern "C" fn render_obscura_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
     let mut ptr = core::ptr::null();
-    with_texture(h, i, |t| {
-        ptr = t.pixels.as_ptr();
+    with_dyn(h, &mut |v, _| {
+        ptr = crate::status::scene_tex_ptr(&v.scene, i);
         OK
     });
     ptr
@@ -315,7 +306,7 @@ pub extern "C" fn render_obscura_texture_pixels_ptr(h: u32, i: u32) -> *const u8
 /// How many bytes texture `i` has.
 #[no_mangle]
 pub extern "C" fn render_obscura_texture_pixels_len(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| t.pixels.len() as i32)
+    obscura_tex_stat(h, i, 3)
 }
 
 #[cfg(test)]
@@ -421,7 +412,7 @@ mod tests {
             assert_eq!(nv % stride, 0, "mesh {i}");
             assert_eq!(ni % 3, 0, "mesh {i}");
             assert!(idx.iter().all(|&k| (k as usize) < nv / stride), "mesh {i}");
-            with(h, |v, _| {
+            with_dyn(h, &mut |v, _| {
                 let m = &v.scene.meshes[i as usize];
                 assert_eq!(verts, m.vertices.as_slice(), "mesh {i}");
                 assert_eq!(idx, m.indices.as_slice(), "mesh {i}");
@@ -455,7 +446,7 @@ mod tests {
         // length export just reported.
         let pixels =
             unsafe { core::slice::from_raw_parts(render_obscura_texture_pixels_ptr(h, 0), n) };
-        with(h, |v, _| {
+        with_dyn(h, &mut |v, _| {
             assert_eq!(pixels, v.scene.textures[0].pixels.as_slice());
             OK
         });

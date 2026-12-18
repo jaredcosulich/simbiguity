@@ -514,10 +514,30 @@ vec3 srgb(vec3 c) {
   return mix(lo, hi, greaterThan(x, vec3(0.0031308)));
 }
 
+float bayer4x4(vec2 coord) {
+  int x = int(coord.x) & 3;
+  int y = int(coord.y) & 3;
+  const float tbl[16] = float[16](
+     0.0,  8.0,  2.0, 10.0,
+    12.0,  4.0, 14.0,  6.0,
+     3.0, 11.0,  1.0,  9.0,
+    15.0,  7.0, 13.0,  5.0
+  );
+  return (tbl[(y << 2) | x] + 0.5) / 16.0;
+}
+
 void main() {
   vec4 tex = texture(u_albedoMap, v_uv);
   float cutoff = u_foliage.x > 0.0 ? u_foliage.x : 0.45;
   if (tex.a < cutoff) discard;
+  if (v_tint.a < 0.999) {
+    float thr = bayer4x4(gl_FragCoord.xy);
+    if (v_tint.a > 0.0) {
+      if (thr >= v_tint.a) discard;
+    } else if (v_tint.a < 0.0) {
+      if (thr < -v_tint.a) discard;
+    }
+  }
 
   bool hasNormalDepth = u_impostor.z > 0.5;
   vec3 worldPos = v_world;

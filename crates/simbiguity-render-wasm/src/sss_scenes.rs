@@ -17,6 +17,7 @@
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_render::{catalog_material, Finish, LightSource, Look, Material, Mesh, Scene};
 
+use crate::metal_scenes::add_point_lamps;
 use crate::surface_weather_scenes::add_placed;
 
 /// Preset `16`: Marble bust under a spotlight (diffuse chalky vs measured SSS).
@@ -394,84 +395,50 @@ pub fn milk_vs_water_scene() -> Scene {
     let liquid = s.add_mesh(Mesh::cylinder(0.130, 0.275, 48));
     let rim_marker = s.add_mesh(Mesh::cuboid(Vec3::new(0.03, 0.44, 0.03)));
 
-    // Striped back reference rod behind each glass so water's refraction stands
-    // out starkly against milk's opaque creamy glow.
+    // Striped back reference rods, liquid cylinders, and clear glass tumblers.
     let stripe_a = catalog_material("porcelain", Finish::Raw, 0.0, 0)
         .with_tint([1.0, 0.28, 0.19])
         .with_roughness(0.55);
     let stripe_b = catalog_material("porcelain", Finish::Raw, 0.0, 0)
         .with_tint([0.19, 0.56, 0.96])
         .with_roughness(0.55);
-    for (x, mat) in [
-        (-0.34, stripe_a),
-        (-0.22, stripe_b),
-        (0.22, stripe_a),
-        (0.34, stripe_b),
-    ] {
-        s.add_node(
-            rim_marker,
-            Mat4::translation(Vec3::new(x, 0.22, -0.34)),
-            mat,
-        );
-    }
-
-    // Glass tumbler material (clear crown glass, IOR 1.52)
     let tumbler_glass = catalog_material("glass", Finish::Raw, 0.0, 0)
         .with_roughness(0.02)
         .with_transmission(1.0)
         .with_ior(1.52)
         .with_attenuation([0.94, 0.99, 0.96], 0.20);
-
-    // Clear water inside the left glass (IOR 1.333, Pope & Fry absorption)
     let water = catalog_material("water", Finish::Raw, 0.0, 0)
         .with_roughness(0.02)
         .with_transmission(1.0)
         .with_ior(1.333)
         .with_attenuation([0.65, 0.93, 0.96], 1.0);
-
-    // Whole milk inside the right glass (measured Jensen 2001 SSS)
     let milk = milk_sss().with_thickness(0.028);
 
-    // Left: glass of water
-    let lx = -0.28;
-    s.add_node(liquid, Mat4::translation(Vec3::new(lx, 0.155, 0.0)), water);
-    s.add_node(
-        glass_shell,
-        Mat4::translation(Vec3::new(lx, 0.17, 0.0)),
-        tumbler_glass,
+    const NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([-0.34, 0.22, -0.34], [1.0, 1.0, 1.0], 0, 0),
+        ([-0.22, 0.22, -0.34], [1.0, 1.0, 1.0], 0, 1),
+        ([0.22, 0.22, -0.34], [1.0, 1.0, 1.0], 0, 0),
+        ([0.34, 0.22, -0.34], [1.0, 1.0, 1.0], 0, 1),
+        ([-0.28, 0.155, 0.0], [1.0, 1.0, 1.0], 1, 3),
+        ([-0.28, 0.17, 0.0], [1.0, 1.0, 1.0], 2, 2),
+        ([0.28, 0.155, 0.0], [1.0, 1.0, 1.0], 1, 4),
+        ([0.28, 0.17, 0.0], [1.0, 1.0, 1.0], 2, 2),
+    ];
+    add_placed(
+        &mut s,
+        &[rim_marker, liquid, glass_shell],
+        &[stripe_a, stripe_b, tumbler_glass, water, milk],
+        Vec3::ZERO,
+        NODES,
     );
 
-    // Right: glass of whole milk (milk is opaque SSS, tumbler is clear glass around it)
-    let rx = 0.28;
-    s.add_node(liquid, Mat4::translation(Vec3::new(rx, 0.155, 0.0)), milk);
-    s.add_node(
-        glass_shell,
-        Mat4::translation(Vec3::new(rx, 0.17, 0.0)),
-        tumbler_glass,
-    );
-
-    // Warm key + back-rim lighting so the milk glows cream-gold on its sides
-    // while the water refracts the striped rods behind it cleanly.
-    let lamps = [
-        (Vec3::new(0.85, 1.15, 0.95), 2200.0, [1.0, 0.95, 0.86]),
-        (Vec3::new(-0.95, 0.75, -0.75), 1800.0, [1.0, 0.88, 0.72]),
-        (Vec3::new(0.95, 0.65, -0.70), 1500.0, [0.92, 0.96, 1.0]),
+    const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[
+        ([0.85, 1.15, 0.95], 2200.0, [1.0, 0.95, 0.86]),
+        ([-0.95, 0.75, -0.75], 1800.0, [1.0, 0.88, 0.72]),
+        ([0.95, 0.65, -0.70], 1500.0, [0.92, 0.96, 1.0]),
     ];
     let bulb = s.add_mesh(Mesh::sphere(0.03, 12, 16));
-    for (pos, lumens, color) in lamps {
-        s.lights.push(LightSource::Point {
-            position: pos,
-            lumens,
-            range: f64::INFINITY,
-            color,
-        });
-        s.add_node(
-            bulb,
-            Mat4::translation(pos),
-            Material::unlit(color).with_emissive(1.0),
-        );
-    }
-    Look::realistic().apply_to_scene(&mut s);
+    add_point_lamps(&mut s, bulb, LAMPS);
     s
 }
 

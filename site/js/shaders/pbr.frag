@@ -106,6 +106,8 @@ uniform vec4 u_surfaceDetail;
 uniform vec4 u_terrainRing;
 uniform vec4 u_terrainAtlas;
 uniform vec4 u_terrainHeight;
+// x = LOD dither cross-fade (0 = off, >0 fine fading out keeping bayer < x, <0 coarse fading in keeping bayer >= -x)
+uniform vec4 u_lodFade;
 // Shadows (crates/simbiguity-render/src/shadow.rs). A light whose packed
 // word [3].z is s + 1 reads shadow slot s: layer s of the shared flat
 // shadow-map array (u_shadowMaps, through u_shadowMat[s]) for the sun and
@@ -1815,6 +1817,18 @@ float shadow_factor(int s, vec3 x, vec3 n, vec3 l, vec3 lp) {
   return vis;
 }
 
+float bayer4x4(vec2 coord) {
+  int x = int(coord.x) & 3;
+  int y = int(coord.y) & 3;
+  const float tbl[16] = float[16](
+     0.0,  8.0,  2.0, 10.0,
+    12.0,  4.0, 14.0,  6.0,
+     3.0, 11.0,  1.0,  9.0,
+    15.0,  7.0, 13.0,  5.0
+  );
+  return (tbl[(y << 2) | x] + 0.5) / 16.0;
+}
+
 void main() {
   // Precompute UV & triplanar derivatives in uniform control flow for textureGrad.
   vec2 baseUv = v_uv * u_uvScale.xy + u_triplanar.xy;
@@ -2109,6 +2123,16 @@ void main() {
   // Specular anti-aliasing (Toksvig + Tokuyoshi & Kaplanyan 2019) applied to
   // GGX, clearcoat and sheen lobes; zero on flat constant normals.
   float aaVar = specular_aa_variance(normalLen, dFdx(n), dFdy(n));
+  // 4x4 Bayer ordered-dither LOD cross-fade (placed after derivative ops).
+  float lodFade = (v_tint.a < 0.999) ? v_tint.a : u_lodFade.x;
+  if (lodFade != 0.0 && lodFade < 0.999) {
+    float thr = bayer4x4(gl_FragCoord.xy);
+    if (lodFade > 0.0) {
+      if (thr >= lodFade) discard;
+    } else {
+      if (thr < -lodFade) discard;
+    }
+  }
   // Orthonormal tangent frame for directional anisotropy (rotated by u_coat.w).
   vec3 t = v_tangent.xyz - n * dot(n, v_tangent.xyz);
   if (dot(t, t) < 1e-12) {

@@ -102,10 +102,10 @@ describe("decodeCommands projector", () => {
 describe("UNIFORMS indirect light slots", () => {
   // The irradiance probes, surface, cloud, terrain, atmosphere, transmission,
   // grass, snow, ocean, sky IBL, lighting LUT, contact-shadow, camera, triplanar,
-  // shadow-cascade, baked-lighting, reflection-probe, surface-weather and foliage
+  // shadow-cascade, baked-lighting, reflection-probe, surface-weather, foliage and lod-fade
   // slots follow in the exact order Rust numbers them in commands.rs.
-  it("lists the indirect surface camera shadow cascade baked reflection probe weather and foliage slots at 32 to 120", () => {
-    assert.equal(UNIFORMS.length, 121);
+  it("lists the indirect surface camera shadow cascade baked reflection probe weather foliage and lod fade slots at 32 to 121", () => {
+    assert.equal(UNIFORMS.length, 122);
     assert.deepEqual(UNIFORMS.slice(32), [
       "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
       "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
@@ -130,7 +130,7 @@ describe("UNIFORMS indirect light slots", () => {
       "u_reflProbePos0", "u_reflProbePos1", "u_reflProbePos2", "u_reflProbePos3",
       "u_reflProbeMin0", "u_reflProbeMin1", "u_reflProbeMin2", "u_reflProbeMin3",
       "u_reflProbeMax0", "u_reflProbeMax1", "u_reflProbeMax2", "u_reflProbeMax3",
-      "u_weatherSurface", "u_weatherSnow", "u_weatherAnim", "u_glassRain", "u_foliage",
+      "u_weatherSurface", "u_weatherSnow", "u_weatherAnim", "u_glassRain", "u_foliage", "u_lodFade",
     ]);
   });
 

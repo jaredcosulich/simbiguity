@@ -584,51 +584,51 @@ pub fn writing_box(seed: u64) -> Result<WritingBox, PropError> {
     ];
     let cartouche_w = 0.068 + sym(&mut rng) * 0.008;
 
-    let w = WRITING_BOX_WIDTH;
-    let d = WRITING_BOX_DEPTH;
-    let h = WRITING_BOX_HEIGHT;
-    let split_y = 0.104;
-    let lid_h = h - split_y;
-    let wall = 0.015;
-    let floor_t = 0.014;
-    let inner_w = w - 2.0 * wall;
-    let inner_d = d - 2.0 * wall;
-    let wall_h = split_y - floor_t;
-    let wall_yc = floor_t + wall_h * 0.5;
+    const W: f64 = WRITING_BOX_WIDTH;
+    const D: f64 = WRITING_BOX_DEPTH;
+    const H: f64 = WRITING_BOX_HEIGHT;
+    const SPLIT_Y: f64 = 0.104;
+    const LID_H: f64 = H - SPLIT_Y;
+    const WALL: f64 = 0.015;
+    const FLOOR_T: f64 = 0.014;
+    const INNER_W: f64 = W - 2.0 * WALL;
+    const INNER_D: f64 = D - 2.0 * WALL;
+    const WALL_H: f64 = SPLIT_Y - FLOOR_T;
+    const WALL_YC: f64 = FLOOR_T + WALL_H * 0.5;
+    const LID_TOP_T: f64 = 0.016;
+    const SKIRT_H: f64 = LID_H - LID_TOP_T;
+    const SKIRT_YC: f64 = SPLIT_Y + SKIRT_H * 0.5;
+    let (w, d, h, split_y, floor_t, inner_w, inner_d) =
+        (W, D, H, SPLIT_Y, FLOOR_T, INNER_W, INNER_D);
 
     // Lower walnut case (hollow 5-sided box with pen-tray divider).
     let mut body_wood = TriMesh::default();
-    append_bevel_boxes(
-        &mut body_wood,
-        &[
-            ([0.0, floor_t * 0.5, 0.0], [w, floor_t, d]),
-            ([-(w * 0.5 - wall * 0.5), wall_yc, 0.0], [wall, wall_h, d]),
-            ([w * 0.5 - wall * 0.5, wall_yc, 0.0], [wall, wall_h, d]),
-            (
-                [0.0, wall_yc, d * 0.5 - wall * 0.5],
-                [inner_w + 0.004, wall_h, wall],
-            ),
-            (
-                [0.0, wall_yc, -(d * 0.5 - wall * 0.5)],
-                [inner_w + 0.004, wall_h, wall],
-            ),
-            // Interior divider wall creating the rear inkwell & pen compartment.
-            (
-                [0.0, floor_t + wall_h * 0.42, -(inner_d * 0.5 - 0.048)],
-                [inner_w, wall_h * 0.84, 0.008],
-            ),
-            (
-                [
-                    inner_w * 0.5 - 0.048,
-                    floor_t + wall_h * 0.42,
-                    -(inner_d * 0.5 - 0.024),
-                ],
-                [0.008, wall_h * 0.84, 0.044],
-            ),
-        ],
-        0.002,
-        2,
-    );
+    const BODY_BOXES: &[([f64; 3], [f64; 3])] = &[
+        ([0.0, FLOOR_T * 0.5, 0.0], [W, FLOOR_T, D]),
+        ([-(W * 0.5 - WALL * 0.5), WALL_YC, 0.0], [WALL, WALL_H, D]),
+        ([W * 0.5 - WALL * 0.5, WALL_YC, 0.0], [WALL, WALL_H, D]),
+        (
+            [0.0, WALL_YC, D * 0.5 - WALL * 0.5],
+            [INNER_W + 0.004, WALL_H, WALL],
+        ),
+        (
+            [0.0, WALL_YC, -(D * 0.5 - WALL * 0.5)],
+            [INNER_W + 0.004, WALL_H, WALL],
+        ),
+        (
+            [0.0, FLOOR_T + WALL_H * 0.42, -(INNER_D * 0.5 - 0.048)],
+            [INNER_W, WALL_H * 0.84, 0.008],
+        ),
+        (
+            [
+                INNER_W * 0.5 - 0.048,
+                FLOOR_T + WALL_H * 0.42,
+                -(INNER_D * 0.5 - 0.024),
+            ],
+            [0.008, WALL_H * 0.84, 0.044],
+        ),
+    ];
+    append_bevel_boxes(&mut body_wood, BODY_BOXES, 0.002, 2);
 
     // Green baize writing surface inside the main compartment.
     let baize = bevel_box(
@@ -650,33 +650,29 @@ pub fn writing_box(seed: u64) -> Result<WritingBox, PropError> {
         &Transform::from_position(ink_pos + Vec3::new(0.0, 0.041, 0.0)),
     );
     // Front keyhole escutcheon, brass corner straps, and two rear hinge barrels.
-    append_bevel_boxes(
-        &mut body_brass,
-        &[
-            (
-                [0.0, split_y - 0.024, d * 0.5 - 0.001],
-                [0.026, 0.034, 0.004],
-            ),
-            (
-                [-(w * 0.5 - 0.012), 0.014, d * 0.5 - 0.001],
-                [0.026, 0.024, 0.004],
-            ),
-            (
-                [w * 0.5 - 0.012, 0.014, d * 0.5 - 0.001],
-                [0.026, 0.024, 0.004],
-            ),
-            (
-                [-(w * 0.5 - 0.012), 0.014, -(d * 0.5 - 0.001)],
-                [0.026, 0.024, 0.004],
-            ),
-            (
-                [w * 0.5 - 0.012, 0.014, -(d * 0.5 - 0.001)],
-                [0.026, 0.024, 0.004],
-            ),
-        ],
-        0.001,
-        1,
-    );
+    const BODY_BRASS_BOXES: &[([f64; 3], [f64; 3])] = &[
+        (
+            [0.0, SPLIT_Y - 0.024, D * 0.5 - 0.001],
+            [0.026, 0.034, 0.004],
+        ),
+        (
+            [-(W * 0.5 - 0.012), 0.014, D * 0.5 - 0.001],
+            [0.026, 0.024, 0.004],
+        ),
+        (
+            [W * 0.5 - 0.012, 0.014, D * 0.5 - 0.001],
+            [0.026, 0.024, 0.004],
+        ),
+        (
+            [-(W * 0.5 - 0.012), 0.014, -(D * 0.5 - 0.001)],
+            [0.026, 0.024, 0.004],
+        ),
+        (
+            [W * 0.5 - 0.012, 0.014, -(D * 0.5 - 0.001)],
+            [0.026, 0.024, 0.004],
+        ),
+    ];
+    append_bevel_boxes(&mut body_brass, BODY_BRASS_BOXES, 0.001, 1);
     for hx in [-w * 0.30, w * 0.30] {
         body_brass.append(
             &TriMesh::cylinder(0.0035, 0.036, 8).transformed(&Transform {
@@ -708,75 +704,73 @@ pub fn writing_box(seed: u64) -> Result<WritingBox, PropError> {
         imp.wear_seed.wrapping_add(3),
     ));
     // Separate convex colliders for bottom and four walls leaving interior open.
-    body.push_collider(ConvexPart::from_min_max(
-        Vec3::new(-w * 0.5, 0.0, -d * 0.5),
-        Vec3::new(w * 0.5, floor_t, d * 0.5),
-    ));
-    body.push_collider(ConvexPart::from_min_max(
-        Vec3::new(-w * 0.5, floor_t, -d * 0.5),
-        Vec3::new(-w * 0.5 + wall, split_y, d * 0.5),
-    ));
-    body.push_collider(ConvexPart::from_min_max(
-        Vec3::new(w * 0.5 - wall, floor_t, -d * 0.5),
-        Vec3::new(w * 0.5, split_y, d * 0.5),
-    ));
-    body.push_collider(ConvexPart::from_min_max(
-        Vec3::new(-inner_w * 0.5, floor_t, d * 0.5 - wall),
-        Vec3::new(inner_w * 0.5, split_y, d * 0.5),
-    ));
-    body.push_collider(ConvexPart::from_min_max(
-        Vec3::new(-inner_w * 0.5, floor_t, -d * 0.5),
-        Vec3::new(inner_w * 0.5, split_y, -d * 0.5 + wall),
-    ));
+    const BODY_COLLS: &[([f64; 3], [f64; 3])] = &[
+        ([-W * 0.5, 0.0, -D * 0.5], [W * 0.5, FLOOR_T, D * 0.5]),
+        (
+            [-W * 0.5, FLOOR_T, -D * 0.5],
+            [-W * 0.5 + WALL, SPLIT_Y, D * 0.5],
+        ),
+        (
+            [W * 0.5 - WALL, FLOOR_T, -D * 0.5],
+            [W * 0.5, SPLIT_Y, D * 0.5],
+        ),
+        (
+            [-INNER_W * 0.5, FLOOR_T, D * 0.5 - WALL],
+            [INNER_W * 0.5, SPLIT_Y, D * 0.5],
+        ),
+        (
+            [-INNER_W * 0.5, FLOOR_T, -D * 0.5],
+            [INNER_W * 0.5, SPLIT_Y, -D * 0.5 + WALL],
+        ),
+    ];
+    for &(lo, hi) in BODY_COLLS {
+        body.push_collider(ConvexPart::from_min_max(
+            Vec3::new(lo[0], lo[1], lo[2]),
+            Vec3::new(hi[0], hi[1], hi[2]),
+        ));
+    }
 
     // Hinged walnut lid (hollow skirt + bevelled top + brass corner plates + nameplate cartouche).
-    let lid_top_t = 0.016;
-    let skirt_h = lid_h - lid_top_t;
-    let skirt_yc = split_y + skirt_h * 0.5;
     let mut lid_wood = TriMesh::default();
-    append_bevel_boxes(
-        &mut lid_wood,
-        &[
-            ([0.0, h - lid_top_t * 0.5, 0.0], [w, lid_top_t, d]),
-            ([-(w * 0.5 - wall * 0.5), skirt_yc, 0.0], [wall, skirt_h, d]),
-            ([w * 0.5 - wall * 0.5, skirt_yc, 0.0], [wall, skirt_h, d]),
-            (
-                [0.0, skirt_yc, d * 0.5 - wall * 0.5],
-                [inner_w + 0.004, skirt_h, wall],
-            ),
-            (
-                [0.0, skirt_yc, -(d * 0.5 - wall * 0.5)],
-                [inner_w + 0.004, skirt_h, wall],
-            ),
-        ],
-        0.0025,
-        2,
-    );
-    let mut lid_brass = TriMesh::default();
-    append_bevel_boxes(
-        &mut lid_brass,
-        &[
-            ([0.0, h - 0.001, 0.0], [cartouche_w, 0.004, 0.024]),
-            (
-                [-(w * 0.5 - 0.015), h - 0.001, d * 0.5 - 0.015],
-                [0.028, 0.004, 0.028],
-            ),
-            (
-                [w * 0.5 - 0.015, h - 0.001, d * 0.5 - 0.015],
-                [0.028, 0.004, 0.028],
-            ),
-            (
-                [-(w * 0.5 - 0.015), h - 0.001, -(d * 0.5 - 0.015)],
-                [0.028, 0.004, 0.028],
-            ),
-            (
-                [w * 0.5 - 0.015, h - 0.001, -(d * 0.5 - 0.015)],
-                [0.028, 0.004, 0.028],
-            ),
-        ],
+    const LID_BOXES: &[([f64; 3], [f64; 3])] = &[
+        ([0.0, H - LID_TOP_T * 0.5, 0.0], [W, LID_TOP_T, D]),
+        ([-(W * 0.5 - WALL * 0.5), SKIRT_YC, 0.0], [WALL, SKIRT_H, D]),
+        ([W * 0.5 - WALL * 0.5, SKIRT_YC, 0.0], [WALL, SKIRT_H, D]),
+        (
+            [0.0, SKIRT_YC, D * 0.5 - WALL * 0.5],
+            [INNER_W + 0.004, SKIRT_H, WALL],
+        ),
+        (
+            [0.0, SKIRT_YC, -(D * 0.5 - WALL * 0.5)],
+            [INNER_W + 0.004, SKIRT_H, WALL],
+        ),
+    ];
+    append_bevel_boxes(&mut lid_wood, LID_BOXES, 0.0025, 2);
+    let mut lid_brass = bevel_box(
+        Vec3::new(0.0, h - 0.001, 0.0),
+        Vec3::new(cartouche_w, 0.004, 0.024),
         0.001,
         1,
     );
+    const LID_CORNERS: &[([f64; 3], [f64; 3])] = &[
+        (
+            [-(W * 0.5 - 0.015), H - 0.001, D * 0.5 - 0.015],
+            [0.028, 0.004, 0.028],
+        ),
+        (
+            [W * 0.5 - 0.015, H - 0.001, D * 0.5 - 0.015],
+            [0.028, 0.004, 0.028],
+        ),
+        (
+            [-(W * 0.5 - 0.015), H - 0.001, -(D * 0.5 - 0.015)],
+            [0.028, 0.004, 0.028],
+        ),
+        (
+            [W * 0.5 - 0.015, H - 0.001, -(D * 0.5 - 0.015)],
+            [0.028, 0.004, 0.028],
+        ),
+    ];
+    append_bevel_boxes(&mut lid_brass, LID_CORNERS, 0.001, 1);
 
     let mut lid_prop = Prop::new();
     lid_prop.push_part(
@@ -867,26 +861,27 @@ pub fn pocket_watch(seed: u64) -> Result<PocketWatch, PropError> {
     let crown_swell = 1.0 + (rng.next_f64() - 0.5) * 0.08;
     let case_mat = if seed % 2 == 0 { "brass" } else { "silver" };
 
-    let r = POCKET_WATCH_DIAMETER * 0.5 - 0.0002; // 0.0248 m -> 0.0496 m diameter
-    let t = POCKET_WATCH_THICKNESS; // 0.015 m
-    let dial_y = 0.0102;
+    const R: f64 = POCKET_WATCH_DIAMETER * 0.5 - 0.0002;
+    const DIAL_Y: f64 = 0.0102;
+    const BOW_Z: f64 = -(R - 0.0026);
+    let r = R;
+    let t = POCKET_WATCH_THICKNESS;
+    let dial_y = DIAL_Y;
     let hands_pivot = Vec3::new(0.0, 0.0113, 0.0);
 
     // 1. Turned open-face case with curved back, bezel rim, winding pendant crown & bow.
-    let mut case_mesh = TriMesh::lathe(
-        &[
-            [0.0, 0.0],
-            [r * 0.72, 0.0],
-            [r * 0.94, 0.0022],
-            [r, 0.0062],
-            [r * 0.98, 0.0106],
-            [r * 0.92, 0.0126],
-            [r * 0.86, 0.0126],
-            [r * 0.85, dial_y],
-            [0.0, dial_y],
-        ],
-        24,
-    );
+    const CASE_PROFILE: &[[f64; 2]] = &[
+        [0.0, 0.0],
+        [R * 0.72, 0.0],
+        [R * 0.94, 0.0022],
+        [R, 0.0062],
+        [R * 0.98, 0.0106],
+        [R * 0.92, 0.0126],
+        [R * 0.86, 0.0126],
+        [R * 0.85, DIAL_Y],
+        [0.0, DIAL_Y],
+    ];
+    let mut case_mesh = TriMesh::lathe(CASE_PROFILE, 24);
     // Compact winding crown at 12 o'clock (-Z), kept within ±2% of 0.050 m overall Z.
     let crown = TriMesh::lathe(
         &[
@@ -907,23 +902,22 @@ pub fn pocket_watch(seed: u64) -> Result<PocketWatch, PropError> {
     case_mesh.append(&crown);
 
     // Swept bow ring resting neatly around the winding crown.
-    let bow_prof = [
+    const BOW_PROF: &[[f64; 2]] = &[
         [-0.0008, -0.0008],
         [0.0008, -0.0008],
         [0.0008, 0.0008],
         [-0.0008, 0.0008],
     ];
-    let bow_z = -(r - 0.0026);
-    let bow_path = [
-        Vec3::new(-0.0028, 0.0068, bow_z),
-        Vec3::new(-0.0066, 0.0068, bow_z + 0.0022),
-        Vec3::new(-0.0050, 0.0068, bow_z - 0.0014),
-        Vec3::new(0.0, 0.0068, bow_z - 0.0018),
-        Vec3::new(0.0050, 0.0068, bow_z - 0.0014),
-        Vec3::new(0.0066, 0.0068, bow_z + 0.0022),
-        Vec3::new(0.0028, 0.0068, bow_z),
+    const BOW_PATH: &[Vec3] = &[
+        Vec3::new(-0.0028, 0.0068, BOW_Z),
+        Vec3::new(-0.0066, 0.0068, BOW_Z + 0.0022),
+        Vec3::new(-0.0050, 0.0068, BOW_Z - 0.0014),
+        Vec3::new(0.0, 0.0068, BOW_Z - 0.0018),
+        Vec3::new(0.0050, 0.0068, BOW_Z - 0.0014),
+        Vec3::new(0.0066, 0.0068, BOW_Z + 0.0022),
+        Vec3::new(0.0028, 0.0068, BOW_Z),
     ];
-    case_mesh.append(&TriMesh::sweep(&bow_prof, &bow_path));
+    case_mesh.append(&TriMesh::sweep(BOW_PROF, BOW_PATH));
 
     let mut case = Prop::new();
     case.push_part(PropPart::new(

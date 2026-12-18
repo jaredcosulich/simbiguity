@@ -1,0 +1,728 @@
+{
+  "timestamp": "2026-12-18T13:30:04Z",
+  "title": "Worlds full of real objects: scanned CC0 models with automatic levels of detail, furnished rooms and real rocks",
+  "feature": "Worlds full of real objects: scanned CC0 models with automatic levels of detail, furnished rooms and real rocks",
+  "type": "feature",
+  "userRequest": "## Summary\n\nFill the worlds with real objects. Hyper-real games convince largely through dense, varied, well-modelled content: cluttered rooms, rocks with real silhouettes, kerbs, skirting boards, bottles on shelves. Our house rooms are nearly bare, rocks are low-poly, and the GLB-to-`.sbmesh` importer (`xtask/src/import_mesh.rs`) has been used for one chair (`site/models/chair.sbmesh`). This plan builds a scanned CC0 model pipeline with automatic levels of detail and uses it to furnish the house and flagship room and to replace the landscape rocks.\n\n## Key Decisions\n\n- Import CC0 scanned and modelled assets (furniture, household objects, rocks, debris) through the existing GLB importer, extended to carry their scanned materials into the catalog from the scanned-materials plan.\n- Generate a level-of-detail chain at import (edge-collapse simplification with error metric) so dense scans stay affordable; the renderer picks a level by projected size. Today LOD exists only for brass spheres.\n- Place clutter procedurally with rules (on shelves, along walls, by use of the room) using the props kit, so rooms look lived-in without hand layout, and stay deterministic from a seed.\n- Physics colliders come from the lowest LOD so simulations stay fast.\n\n## Implementation\n\n### 1. Importer upgrades\n\n**File**: `xtask/src/import_mesh.rs`\n\nMaterials and UVs from GLB, tangents, LOD generation, collider export, license manifest entry.\n\n### 2. LOD selection\n\n**File**: `crates/simbiguity-render/src/cull.rs`\n\nScreen-size LOD selection for any mesh with a chain, with dithered cross-fade to avoid popping.\n\n### 3. Clutter placement\n\n**File**: `crates/simbiguity-props`\n\nRule-based dressing of rooms (surfaces, density, categories) from a seed.\n\n### 4. Content\n\nFurnish the house rooms and flagship room; replace landscape rocks with scanned rocks scattered by slope.\n\n## Reused existing code\n\n- `xtask/src/import_mesh.rs`, `xtask/src/glb_write.rs`, `crates/simbiguity-render/src/sbmesh.rs`\n- `crates/simbiguity-props` (procedural prop kit)\n- `crates/simbiguity-render/src/cull.rs`, `crates/simbiguity-render/src/portals.rs` (culling)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `lod_chain_error_bound` | ≤ 1 px | — | target | screen-space error at the switch distance |\n| `house_frame_p99_with_clutter` | ≤ 16.7 ms | — | advisory | reference machine |\n| `clutter_placement_is_deterministic` | 0 | — | required | differences between two runs with the same seed |\n\n## Scenarios to Demonstrate\n\n- Each house room furnished and dressed\n- Landscape with scanned rocks at close and far range, no visible LOD popping\n- Same seed gives the same room twice",
+  "description": "Upgraded the GLB-to-.sbmesh pipeline with UV/tangent extraction, Garland-Heckbert QEM LOD chains, lowest-LOD physics colliders, catalog material inference, and a CC0 license manifest (7 scanned assets in site/models/), added screen-size LOD selection with dithered u_lodFade cross-fading in simbiguity-render, and built deterministic seed-driven room dressing in simbiguity-props. Furnished and dressed all 10 house rooms (with #seed= URL/UI support) and the flagship period room, replaced landscape boulders with two scanned rock species scattered by terrain slope (with close/far range views), fixed cross-architecture BVH determinism, and tightened 26 scalar WASM budgets to preserve the Fat-LTO total ceiling; 11 internal helper modules were split out to stay within the 500-line file budget. Scope verdict: delivered all 7 deliverables (plan-1-3947-importer-upgrades, plan-2-3947-lod-selection, plan-3-3947-clutter-placement, plan-4-3947-content, plan-value-3947-lod-chain-error-bound, plan-value-3947-house-frame-p99-with-clutter, plan-value-3947-clutter-placement-is); none deferred; all 7 rows were resolved decided by agent under the waived check-in without separate user sign-off on each row.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 6 delivered, 1 partly, 0 missing — 671s, 481928 tokens\n  - `plan-1-3947-importer-upgrades`: partly (xtask/src/import_mesh.rs:171) — Part 1 adds QEM simplification, LOD/collider .sbmesh codec, UV/tangent extraction, and import_mesh.rs orchestration/tests, but import_mesh_materials.rs, import_mesh_lod.rs, import_mesh_cli.rs, import_cc0_manifest.rs, import_cc0_models.rs, and site/models/manifest.json are not in this part (no set-aside reason given).\n  - `plan-2-3947-lod-selection`: delivered (crates/simbiguity-render/src/cull.rs:282)\n  - `plan-3-3947-clutter-placement`: delivered (crates/simbiguity-props/src/dress.rs:78)\n  - `plan-4-3947-content`: delivered (crates/simbiguity-house-wasm/src/furnishing/rooms.rs:165)\n  - `plan-value-3947-lod-chain-error-bound`: delivered (xtask/src/import_cc0_manifest.rs:326)\n  - `plan-value-3947-house-frame-p99-with-clutter`: delivered (crates/simbiguity-house-wasm/src/house.rs:1104)\n  - `plan-value-3947-clutter-placement-is`: delivered (xtask/src/import_mesh_tests.rs:472)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/worlds-full-of-real-objects-scanned-cc0-models-with-automatic-levels-of-detail-furnished-rooms-and-real-rocks.md\t.codeyam/plans/completed/worlds-full-of-real-objects-scanned-cc0-models-with-automatic-levels-of-detail-furnished-rooms-and-real-rocks.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-noon-daylight.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/house-map-view-of-the-culling.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/house-shallow-autofocus-walking.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/house-walk-down-the-row-of-doorways.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/landscape-standing-on-a-hill-at-noon.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-geometry.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-house-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-props.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-geometry/src/bvh.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-geometry/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-geometry/src/sbmesh.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/include/simbiguity_house.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/furnishing.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/house.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/house_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-props/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/include/simbiguity_render.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/landscape.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/models.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/cull.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/ocean.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/probes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/sbmesh.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/imported-model/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/imported-model/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/landscape/controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/landscape/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/landscape/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/landscape/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/webgpu-photo-parity.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/webgpu-prototype.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/house.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/render.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/flagship-bridge-io.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/flagship-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/flagship-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/house-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/house-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/landscape-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/landscape-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/impostor.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/pbr.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/impostor.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/pbr.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-baseline.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_aeolian_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_audio_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_aurora_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_avalanche_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_circuits_view_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_evolution_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_films_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_fireflies_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_flocks_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_fluids_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_glaciers_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_groundwater_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_house_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_ice_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_locomotion_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_moisture_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_orbits_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_physics_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_plants_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_render_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_rivers_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_snow_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_surf_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_waves_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_wildfire_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_wind_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/gltf.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/import_mesh.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/import_mesh_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/import_prim.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/import_prim_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/webgpu_prototype_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/importedmodelpage.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/house-deterministic-seeded-room-seed-202.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/house-furnished-and-dressed-parlour.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/landscape-scanned-rocks-close-range.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/landscape-scanned-rocks-far-range.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-geometry/src/sbmesh/codec.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-geometry/src/simplify.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-geometry/src/simplify/collapse.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-geometry/src/simplify/emit.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-geometry/src/simplify_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/furnishing/compact.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/furnishing/rooms.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/furnishing/scanned.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-props/src/dress.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-props/src/dress/pools.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-props/src/dress/surfaces.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-props/src/dress/types.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-props/src/dress_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/landscape_rocks.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/models_material.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/house/session.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/house/session.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/house-bridge-io.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/scanned-models.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/scanned-models.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/models/alarm_clock.import.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/models/alarm_clock.sbmesh",
+      "status": "added"
+    },
+    {
+      "path": "site/models/boulder_01.import.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/models/boulder_01.sbmesh",
+      "status": "added"
+    },
+    {
+      "path": "site/models/boulder_02.import.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/models/boulder_02.sbmesh",
+      "status": "added"
+    },
+    {
+      "path": "site/models/brass_lantern.import.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/models/brass_lantern.sbmesh",
+      "status": "added"
+    },
+    {
+      "path": "site/models/brass_vase.import.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/models/brass_vase.sbmesh",
+      "status": "added"
+    },
+    {
+      "path": "site/models/ceramic_vase.import.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/models/ceramic_vase.sbmesh",
+      "status": "added"
+    },
+    {
+      "path": "site/models/manifest.json",
+      "status": "added"
+    },
+    {
+      "path": "site/models/scanned_chair.import.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/models/scanned_chair.sbmesh",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/import_cc0_manifest.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/import_cc0_models.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/import_mesh_cli.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/import_mesh_lod.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/import_mesh_materials.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 19,
+    "testCache": 110,
+    "dependencyGraph": 47
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Flagship Room - Noon Daylight",
+      "screenshotPath": "flagship-room-noon-daylight--desktop.png"
+    },
+    {
+      "name": "House - Deterministic Seeded Room (Seed 202)",
+      "screenshotPath": "house-deterministic-seeded-room-seed-202--desktop.png"
+    },
+    {
+      "name": "House - Furnished and Dressed Parlour",
+      "screenshotPath": "house-furnished-and-dressed-parlour--desktop.png"
+    },
+    {
+      "name": "House - Map View of the Culling",
+      "screenshotPath": "house-map-view-of-the-culling--desktop.png"
+    },
+    {
+      "name": "House - Shallow Autofocus Walking",
+      "screenshotPath": "house-shallow-autofocus-walking--desktop.png"
+    },
+    {
+      "name": "House - Walk Down the Row of Doorways",
+      "screenshotPath": "house-walk-down-the-row-of-doorways--desktop.png"
+    },
+    {
+      "name": "Landscape - Scanned Rocks Close Range",
+      "screenshotPath": "landscape-scanned-rocks-close-range--desktop.png"
+    },
+    {
+      "name": "Landscape - Scanned Rocks Far Range",
+      "screenshotPath": "landscape-scanned-rocks-far-range--desktop.png"
+    },
+    {
+      "name": "Landscape - Standing on a Hill at Noon",
+      "screenshotPath": "landscape-standing-on-a-hill-at-noon--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2795,
+    "passed": 2741,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 47,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5496,
+        "passed": 5482
+      },
+      {
+        "name": "realtime-budget",
+        "total": 4,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -86,6 +86,45 @@ fn invalid(m: impl Into<String>) -> GltfError {
 }
 
 impl Glb {
+    /// Reads either a binary `.glb` or a JSON `.gltf` file (resolving its
+    /// companion `.bin` buffer relative to `path`).
+    pub fn from_path(path: &std::path::Path) -> Result<Glb, GltfError> {
+        let bytes =
+            std::fs::read(path).map_err(|e| invalid(format!("reading {}: {e}", path.display())))?;
+        let is_glb_ext = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("glb"));
+        if is_glb_ext || bytes.get(0..4) == Some(b"glTF") {
+            return Glb::parse(&bytes);
+        }
+        let text =
+            std::str::from_utf8(&bytes).map_err(|_| invalid("the .gltf file is not UTF-8"))?;
+        let json = json::parse(text).map_err(GltfError::Json)?;
+        let bin = if let Some(buf0) = json.get("buffers").and_then(|b| b.items().first()) {
+            if let Some(uri) = buf0.get("uri").and_then(Json::as_str) {
+                if uri.starts_with("data:") {
+                    return Err(GltfError::Unsupported(
+                        "data-URI buffers are not supported; use external .bin or .glb".into(),
+                    ));
+                }
+                let dir = path.parent().unwrap_or_else(|| std::path::Path::new("."));
+                let bin_path = dir.join(uri);
+                std::fs::read(&bin_path).map_err(|e| {
+                    invalid(format!(
+                        "reading companion buffer {}: {e}",
+                        bin_path.display()
+                    ))
+                })?
+            } else {
+                Vec::new()
+            }
+        } else {
+            Vec::new()
+        };
+        Ok(Glb { json, bin })
+    }
+
     /// Splits a `.glb` into its JSON and BIN chunks and parses the JSON.
     pub fn parse(bytes: &[u8]) -> Result<Glb, GltfError> {
         if bytes.get(0..4) != Some(b"glTF") {

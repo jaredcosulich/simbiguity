@@ -356,8 +356,8 @@ fn meta_json_mean_srgb_and_preset_validation() {
     let json = format_meta_json("flagship-room", "noon", 64, 40, frame, &trace, &stats);
     assert!(json.contains("\"demo\": \"flagship-room\""));
     assert!(json.contains("\"preset\": \"noon\""));
-    assert!(json.contains("\"triCount\": 56338"));
-    assert!(json.contains("\"fresnelLutCount\": 30"));
+    assert!(json.contains("\"triCount\": 62530"));
+    assert!(json.contains("\"fresnelLutCount\": 42"));
 }
 
 /// Verifies `pack_trace_scene` carries outdoor `InstanceSet` alpha-test cutoffs

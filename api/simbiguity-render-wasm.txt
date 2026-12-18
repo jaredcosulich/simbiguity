@@ -162,6 +162,7 @@ flagship.rs: impl FlagshipView :: pub fn new(preset: FlagshipPreset, mode: Flags
 flagship.rs: impl FlagshipView :: pub fn new_for_bake(preset: FlagshipPreset, mode: FlagshipViewMode, seed: u64) -> FlagshipView
 flagship.rs: impl FlagshipView :: pub fn set_preset(&mut self, preset: FlagshipPreset)
 flagship.rs: impl FlagshipView :: pub fn set_mode(&mut self, mode: FlagshipViewMode)
+flagship.rs: impl FlagshipView :: pub fn load_scanned_model(&mut self, id: &str, bytes: &[u8]) -> Result<usize, std::string::String>
 flagship.rs: impl FlagshipView :: pub fn set_seed(&mut self, seed: u64)
 flagship.rs: impl FlagshipView :: pub fn look_delta(&mut self, d_yaw: f64, d_pitch: f64)
 flagship.rs: impl FlagshipView :: pub fn step(&mut self, forward: f64, strafe: f64, dt: f64)
@@ -201,6 +202,7 @@ flagship.rs: pub extern "C" fn render_flagship_texture_pixels_ptr(handle: u32, i
 flagship.rs: pub extern "C" fn render_flagship_texture_bindings_len(handle: u32) -> i32
 flagship.rs: pub extern "C" fn render_flagship_texture_bindings_ptr(handle: u32) -> *const u8
 flagship.rs: pub extern "C" fn render_flagship_set_surface_detail(handle: u32, enabled: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_load_model(handle: u32, kind: u32, ptr: *const u8, len: u32) -> i32
 flagship.rs: pub extern "C" fn render_flagship_readouts(handle: u32) -> i32
 flagship.rs: pub extern "C" fn render_flagship_readouts_ptr(handle: u32) -> *const f64
 flagship_scene/bake.rs: impl FlagshipRoom :: pub fn load_baked_light(&mut self, bytes: &[u8]) -> Result<(), BakeError>
@@ -241,6 +243,7 @@ flagship_scene/mod.rs: struct FlagshipRoom :: pub sky_node: Option<NodeId>
 flagship_scene/mod.rs: struct FlagshipRoom :: pub time_s: f64
 flagship_scene/mod.rs: pub fn build_flagship_room(preset: FlagshipPreset, seed: u64) -> FlagshipRoom
 flagship_scene/mod.rs: pub fn build_flagship_room_for_bake(preset: FlagshipPreset, seed: u64) -> FlagshipRoom
+flagship_scene/mod.rs: impl FlagshipRoom :: pub fn load_scanned_model(&mut self, id: &str, bytes: &[u8]) -> Result<usize, std::string::String>
 flagship_scene/mod.rs: impl FlagshipRoom :: pub fn apply_preset(&mut self, preset: FlagshipPreset)
 flagship_scene/mod.rs: impl FlagshipRoom :: pub fn step_cloth(&mut self, dt: f64)
 flagship_scene/mod.rs: impl FlagshipRoom :: pub fn step_reflection_probe(&mut self) -> bool
@@ -423,6 +426,8 @@ landscape.rs: pub extern "C" fn render_landscape_set_world(handle: u32, world_ki
 landscape.rs: pub extern "C" fn render_landscape_set_debug_rings(handle: u32, on: u32) -> i32
 landscape.rs: pub extern "C" fn render_landscape_look(handle: u32, d_yaw: f64, d_pitch: f64) -> i32
 landscape.rs: pub extern "C" fn render_landscape_step(handle: u32, forward: f64, strafe: f64, dt: f64) -> i32
+landscape.rs: pub extern "C" fn render_landscape_load_rock(handle: u32, slot: u32, ptr: *const u8, len: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_set_pose(handle: u32, x: f64, z: f64, yaw_deg: f64, pitch_deg: f64) -> i32
 landscape.rs: pub extern "C" fn render_landscape_reset(handle: u32) -> i32
 landscape.rs: pub extern "C" fn render_landscape_encode(handle: u32, width: u32, height: u32) -> i32
 landscape.rs: pub extern "C" fn render_landscape_commands_ptr(handle: u32) -> *const u32
@@ -460,7 +465,16 @@ landscape_presets.rs: LandscapeViewMode :: Cliff = 3
 landscape_presets.rs: LandscapeViewMode :: WetValley = 4
 landscape_presets.rs: LandscapeViewMode :: Fly2km = 5
 landscape_presets.rs: impl LandscapeViewMode :: pub fn from_u32(v: u32) -> LandscapeViewMode
+landscape_rocks.rs: pub fn rock_mesh(detailed: bool) -> Mesh
+landscape_rocks.rs: pub fn terrain_normal_and_slope(hf: &impl Heightfield, x: f64, z: f64) -> (Vec3, f64)
+landscape_rocks.rs: pub fn slope_rock_weight(tan_slope: f64) -> f64
+landscape_rocks.rs: pub fn scatter_rocks(hf: &impl Heightfield, count: usize, seed: u64) -> Vec<InstanceTransform>
+landscape_rocks.rs: pub fn scatter_rocks_species(hf: &impl Heightfield, count: usize, seed: u64, species: usize) -> Vec<InstanceTransform>
+landscape_rocks.rs: pub fn install_scanned_rock(scene: &mut Scene, materials: &mut MaterialCache, slot: usize, model: &Model) -> Option<TriMesh>
+landscape_rocks.rs: pub fn build_local_colliders_with_rocks(hf: &impl Heightfield, cx: f64, cz: f64, scene: &Scene, rock_colliders: &[Option<TriMesh>]) -> Vec<MeshCollider>
+landscape_rocks.rs: pub fn build_local_collider(hf: &impl Heightfield, cx: f64, cz: f64) -> Option<MeshCollider>
 landscape_scene.rs: pub use crate::landscape_presets::LandscapeViewMode
+landscape_scene.rs: pub use crate::landscape_rocks::{build_local_collider, build_local_colliders_with_rocks, install_scanned_rock, rock_mesh, scatter_rocks, scatter_rocks_species, slope_rock_weight, terrain_normal_and_slope}
 landscape_scene.rs: pub const ROCK_INSTANCE_COUNT: usize = 10_000
 landscape_scene.rs: pub const WORLD_HALF_EXTENT_M: f64 = 2_000.0
 landscape_scene.rs: pub const COLLIDER_PATCH_HALF_M: f64 = 14.0
@@ -472,9 +486,6 @@ landscape_scene.rs: impl WorldKind :: pub fn from_u32(v: u32) -> WorldKind
 landscape_scene.rs: pub enum ActiveHeightfield
 landscape_scene.rs: ActiveHeightfield :: Hills(ProceduralTerrain)
 landscape_scene.rs: ActiveHeightfield :: Empty(FlatHeightfield)
-landscape_scene.rs: pub fn rock_mesh(detailed: bool) -> Mesh
-landscape_scene.rs: pub fn scatter_rocks(hf: &impl Heightfield, count: usize, seed: u64) -> Vec<InstanceTransform>
-landscape_scene.rs: pub fn build_local_collider(hf: &impl Heightfield, cx: f64, cz: f64) -> Option<MeshCollider>
 landscape_scene.rs: pub struct SkyLighting
 landscape_scene.rs: struct SkyLighting :: pub daylight: Daylight
 landscape_scene.rs: struct SkyLighting :: pub atmosphere: Atmosphere

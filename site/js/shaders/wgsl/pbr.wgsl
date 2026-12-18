@@ -1591,6 +1591,19 @@ fn shadow_factor(s: i32, x: vec3<f32>, n: vec3<f32>, l: vec3<f32>, lp_in: vec3<f
   return vis;
 }
 
+const BAYER_4X4 = array<f32, 16>(
+   0.0,  8.0,  2.0, 10.0,
+  12.0,  4.0, 14.0,  6.0,
+   3.0, 11.0,  1.0,  9.0,
+  15.0,  7.0, 13.0,  5.0,
+);
+
+fn bayer4x4(coord: vec2<f32>) -> f32 {
+  let x = u32(max(coord.x, 0.0)) & 3u;
+  let y = u32(max(coord.y, 0.0)) & 3u;
+  return (BAYER_4X4[(y << 2u) | x] + 0.5) / 16.0;
+}
+
 @fragment
 fn fs_main(in: FsIn) -> FragOut {
   // Precompute UV & triplanar derivatives in uniform control flow for textureSampleGrad.
@@ -1879,6 +1892,16 @@ fn fs_main(in: FsIn) -> FragOut {
   if (u.u_foliage.x > 0.0 && texAlpha < u.u_foliage.x) { discard; }
 
   let aaVar = specular_aa_variance(normalLen, dpdx(n), dpdy(n));
+  // 4x4 Bayer ordered-dither LOD cross-fade (placed after derivative ops).
+  let lodFade = select(u.u_lodFade.x, in.v_tint.a, in.v_tint.a < 0.999);
+  if (lodFade != 0.0 && lodFade < 0.999) {
+    let thr = bayer4x4(gl_frag_coord(in.pos));
+    if (lodFade > 0.0) {
+      if (thr >= lodFade) { discard; }
+    } else {
+      if (thr < -lodFade) { discard; }
+    }
+  }
 
   var t = in.v_tangent.xyz - n * dot(n, in.v_tangent.xyz);
   if (dot(t, t) < 1e-12) {

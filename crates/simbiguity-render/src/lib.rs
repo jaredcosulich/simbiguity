@@ -183,7 +183,11 @@ pub use clouds::{
 pub use commands::{
     Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE,
 };
-pub use cull::{Frustum, Plane};
+pub use cull::{
+    bayer_4x4, bayer_passes_coarse, bayer_passes_fine, projected_error_pixels,
+    projected_height_pixels, select_lod_chain, switch_pixels_for_error, Frustum, LodChoice, Plane,
+    DEFAULT_LOD_FADE_BAND,
+};
 pub use decode::DecodeError;
 pub use eye::{AutoExposure, Eye, LuminanceHistogram};
 pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats};
@@ -212,7 +216,7 @@ pub use reflection_probes::{
     ReflectionProbes, MAX_REFL_PROBES, REFL_PROBE_FACE_SIZE, REFL_PROBE_MIP_COUNT,
     REFL_PROBE_TOP_INNER,
 };
-pub use sbmesh::{Model, Part, PartMaterial, SbmeshError};
+pub use sbmesh::{Model, ModelLod, Part, PartMaterial, SbmeshError};
 pub use scene::{
     Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightShape,
     LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface,

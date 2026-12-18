@@ -2,39 +2,41 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  doorButtonLabel, FEATURE_DOOR, focusReadoutText, frameTimeText, hashFromState, moveFor, pushSample, readoutTexts, START,
+  DEFAULT_SEED, doorButtonLabel, FEATURE_DOOR, focusReadoutText, frameTimeText, hashFromState, moveFor, pushSample, readoutTexts, START,
   stateFromHash, toggleDoor, WALK_SPEED,
 } from "./state.js";
 
 describe("stateFromHash", () => {
-  // An empty hash is the default view: room 1, looking down the row, every door open, walk view, no head-bob, no shallow AF.
+  // An empty hash is the default view: room 1, looking down the row, every door open, walk view, no head-bob, no shallow AF, default seed.
   it("defaults to the start of the walk", () => {
-    assert.deepEqual(stateFromHash(""), { at: { ...START }, map: false, closed: [], bob: false, af: false });
+    assert.deepEqual(stateFromHash(""), { at: { ...START }, map: false, closed: [], bob: false, af: false, seed: DEFAULT_SEED });
   });
 
   // Every option the page offers can be read back from a shared link.
-  it("reads position, map, closed doors, head-bob and autofocus", () => {
-    assert.deepEqual(stateFromHash("#at=9,-2,-90,10&map&closed=5,1&bob&af"), {
+  it("reads position, map, closed doors, head-bob, autofocus and room seed", () => {
+    assert.deepEqual(stateFromHash("#at=9,-2,-90,10&map&closed=5,1&bob&af&seed=202"), {
       at: { x: 9, z: -2, yaw: -90, pitch: 10 },
       map: true,
       closed: [1, 5],
       bob: true,
       af: true,
+      seed: 202,
     });
   });
 
   // Nonsense falls back instead of breaking the view: bad numbers become the defaults, pitch is held within 85 degrees, impossible doors are dropped and repeats removed.
   it("falls back on bad values", () => {
-    const s = stateFromHash("#at=abc,-2,x,400&closed=-1,2,2,x,99");
+    const s = stateFromHash("#at=abc,-2,x,400&closed=-1,2,2,x,99&seed=0");
     assert.deepEqual(s.at, { x: START.x, z: -2, yaw: START.yaw, pitch: 85 });
     assert.deepEqual(s.closed, [2]);
+    assert.equal(s.seed, DEFAULT_SEED);
   });
 });
 
 describe("hashFromState", () => {
   // Defaults are left out, so the plain page URL has no hash at all.
   it("omits defaults", () => {
-    assert.equal(hashFromState({ at: { ...START }, map: false, closed: [], bob: false }), "");
+    assert.equal(hashFromState({ at: { ...START }, map: false, closed: [], bob: false, seed: DEFAULT_SEED }), "");
   });
 
   // Positions are rounded to centimetres so links stay short.
@@ -44,7 +46,7 @@ describe("hashFromState", () => {
 
   // Writing a state and reading it back gives the same state, so links round-trip.
   it("round-trips through stateFromHash", () => {
-    const s = { at: { x: 6.5, z: -6, yaw: 45, pitch: -10 }, map: true, closed: [0, 1], bob: true, af: true };
+    const s = { at: { x: 6.5, z: -6, yaw: 45, pitch: -10 }, map: true, closed: [0, 1], bob: true, af: true, seed: 303 };
     assert.deepEqual(stateFromHash(hashFromState(s)), s);
   });
 });

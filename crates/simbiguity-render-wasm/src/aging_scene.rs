@@ -33,7 +33,7 @@ use simbiguity_texture::weathering::{
 use simbiguity_texture::{metal, wood, Noise, Preset, TextureError};
 
 use crate::gallery_scene::{Baked, AMBIENT_LUX, BULB_LUMENS, EV100, TUNGSTEN};
-use crate::surface_weather_scenes::add_placed;
+use crate::surface_weather_scenes::{add_boxes, add_placed};
 
 /// Which hero subject the aging view frames.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -482,7 +482,6 @@ fn build_aging_room_props(
     prop_size: u32,
     arm_curv: f64,
 ) -> Result<(), TextureError> {
-    let place = |p: Vec3, sz: Vec3| Mat4::translation(p) * Mat4::scale(sz);
     let (frame_maps, frame_c, frame_cr, hash_oak) = bake_weathered_oak(
         s,
         &wood::Species::OAK,
@@ -595,19 +594,14 @@ fn build_aging_room_props(
     let iron_floor = Material::textured(iron_floor_maps, 1.0, 1.0);
     let iron_rim = Material::textured(iron_rim_maps, 1.0, 1.0);
 
-    // Side table holding the lamp and cast-iron skillet next to the chair.
-    s.add_node(
-        slab,
-        place(Vec3::new(0.45, 0.28, -0.10), Vec3::new(0.95, 0.04, 0.56)),
-        frame_mat,
-    );
-    for &(tx, tz) in &[(0.02, -0.34), (0.88, -0.34), (0.02, 0.14), (0.88, 0.14)] {
-        s.add_node(
-            slab,
-            place(Vec3::new(tx, 0.14, tz), Vec3::new(0.045, 0.28, 0.045)),
-            frame_mat,
-        );
-    }
+    const SIDE_TABLE: &[([f32; 3], [f32; 3], u8)] = &[
+        ([0.45, 0.28, -0.10], [0.95, 0.04, 0.56], 0),
+        ([0.02, 0.14, -0.34], [0.045, 0.28, 0.045], 0),
+        ([0.88, 0.14, -0.34], [0.045, 0.28, 0.045], 0),
+        ([0.02, 0.14, 0.14], [0.045, 0.28, 0.045], 0),
+        ([0.88, 0.14, 0.14], [0.045, 0.28, 0.045], 0),
+    ];
+    add_boxes(s, slab, &[frame_mat], SIDE_TABLE);
 
     add_chair(
         s,
@@ -637,27 +631,18 @@ fn build_aging_room_props(
         iron_rim,
     );
 
-    baked.push(Baked {
-        preset: Preset::Oak,
-        seed,
-        maps: frame_maps,
-        tile_metres: 0.5,
-        albedo_hash: hash_oak,
-    });
-    baked.push(Baked {
-        preset: Preset::Brass,
-        seed,
-        maps: brass_h_maps,
-        tile_metres: 0.25,
-        albedo_hash: hash_brass,
-    });
-    baked.push(Baked {
-        preset: Preset::Rust,
-        seed,
-        maps: iron_floor_maps,
-        tile_metres: 0.25,
-        albedo_hash: hash_iron,
-    });
+    let mut push_baked = |preset, maps, tile_metres, albedo_hash| {
+        baked.push(Baked {
+            preset,
+            seed,
+            maps,
+            tile_metres,
+            albedo_hash,
+        });
+    };
+    push_baked(Preset::Oak, frame_maps, 0.5, hash_oak);
+    push_baked(Preset::Brass, brass_h_maps, 0.25, hash_brass);
+    push_baked(Preset::Rust, iron_floor_maps, 0.25, hash_iron);
     Ok(())
 }
 
@@ -1008,26 +993,15 @@ pub fn build_parallax_scene(
     )
     .with_clearcoat(0.25, 0.14);
 
-    // Two large horizontal stone slabs viewed at a grazing oblique angle so
-    // the parallax occlusion mapping clearly recesses every mortar joint.
-    s.add_node(
-        slab,
-        Mat4::translation(Vec3::new(-0.46, 0.0, 0.0)) * Mat4::scale(Vec3::new(0.84, 0.05, 0.84)),
-        marble_mat,
-    );
-    s.add_node(
-        slab,
-        Mat4::translation(Vec3::new(0.46, 0.0, 0.0)) * Mat4::scale(Vec3::new(0.84, 0.05, 0.84)),
-        granite_mat,
-    );
-    // Dark plinth under both slabs.
-    s.add_node(
-        slab,
-        Mat4::translation(Vec3::new(0.0, -0.05, 0.0)) * Mat4::scale(Vec3::new(2.6, 0.05, 1.8)),
-        catalog_material("slate", Finish::Raw, 0.0, 0)
-            .with_tint([0.35, 0.35, 0.40])
-            .with_roughness(0.9),
-    );
+    let plinth = catalog_material("slate", Finish::Raw, 0.0, 0)
+        .with_tint([0.35, 0.35, 0.40])
+        .with_roughness(0.9);
+    const SLABS: &[([f32; 3], [f32; 3], u8)] = &[
+        ([-0.46, 0.0, 0.0], [0.84, 0.05, 0.84], 0),
+        ([0.46, 0.0, 0.0], [0.84, 0.05, 0.84], 1),
+        ([0.0, -0.05, 0.0], [2.6, 0.05, 1.8], 2),
+    ];
+    add_boxes(&mut s, slab, &[marble_mat, granite_mat, plinth], SLABS);
 
     let mut baked = Vec::new();
     baked.push(marble);

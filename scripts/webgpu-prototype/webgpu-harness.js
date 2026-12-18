@@ -21,7 +21,7 @@ import {
   removeProfileDir,
   terminateChildProcess,
 } from "../shader-parity/webgl2-harness.js";
-import { withChromiumLock } from "../browser-bench/chromium-lock.js";
+import { acquireChromiumLock, withChromiumLock } from "../browser-bench/chromium-lock.js";
 
 /** Chromium flags enabling headless WebGPU (Dawn + Vulkan SwiftShader + ANGLE compositor). */
 export const WEBGPU_HEADLESS_ARGS = Object.freeze([
@@ -235,87 +235,37 @@ async function waitForPageOrigin(wsUrl, originUrl, timeoutMs) {
 
 /** Evaluates `pageFn(arg)` on `originUrl` via direct Chrome DevTools Protocol (CDP). */
 export async function evaluateWebGpuWithCdp(chromePath, originUrl, pageFn, arg, timeoutMs) {
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "simbiguity-wgpu-"));
-  const child = spawn(
-    chromePath,
-    buildWebGpuCdpChromeArgs(chromePath, userDataDir, originUrl),
-    { stdio: ["ignore", "ignore", "pipe"], detached: true },
-  );
-  try {
-    const port = await waitForDevToolsPort(child, timeoutMs);
-    const wsUrl = await resolvePageWs(port, timeoutMs, originUrl);
-    await waitForPageOrigin(wsUrl, originUrl, timeoutMs);
-    const expr = `(${pageFn.toString()})(${JSON.stringify(arg)})`;
-    const res = await sendCdp(
-      wsUrl,
-      "Runtime.evaluate",
-      { expression: expr, returnByValue: true, awaitPromise: true },
-      timeoutMs,
+  return withChromiumLock("shared", async () => {
+    const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "simbiguity-wgpu-"));
+    const child = spawn(
+      chromePath,
+      buildWebGpuCdpChromeArgs(chromePath, userDataDir, originUrl),
+      { stdio: ["ignore", "ignore", "pipe"], detached: true },
     );
-    return res?.result?.value;
-  } finally {
-    await terminateChildProcess(child);
-    removeProfileDir(userDataDir);
-  }
+    try {
+      const port = await waitForDevToolsPort(child, timeoutMs);
+      const wsUrl = await resolvePageWs(port, timeoutMs, originUrl);
+      await waitForPageOrigin(wsUrl, originUrl, timeoutMs);
+      const expr = `(${pageFn.toString()})(${JSON.stringify(arg)})`;
+      const res = await sendCdp(
+        wsUrl,
+        "Runtime.evaluate",
+        { expression: expr, returnByValue: true, awaitPromise: true },
+        timeoutMs,
+      );
+      return res?.result?.value;
+    } finally {
+      await terminateChildProcess(child);
+      removeProfileDir(userDataDir);
+    }
+  });
 }
 
-const HEAVY_EXCL_LOCK = path.join(os.tmpdir(), "simbiguity-heavy-chromium.excl.lock");
-const HEAVY_SHARED_DIR = path.join(os.tmpdir(), "simbiguity-heavy-chromium.shared");
-
-export async function acquireHeavyBrowserLock({ exclusive = false, maxWaitMs = 90_000, staleMs = 180_000 } = {}) {
-  const deadline = Date.now() + maxWaitMs;
-  if (exclusive) {
-    let ownsExcl = false;
-    while (!ownsExcl && Date.now() < deadline) {
-      try {
-        fs.mkdirSync(HEAVY_EXCL_LOCK);
-        ownsExcl = true;
-      } catch {
-        try {
-          if (Date.now() - fs.statSync(HEAVY_EXCL_LOCK).mtimeMs > staleMs) fs.rmdirSync(HEAVY_EXCL_LOCK);
-        } catch { /* cleared */ }
-        await new Promise((r) => setTimeout(r, 150));
-      }
-    }
-    while (Date.now() < deadline) {
-      let live = 0;
-      try {
-        const now = Date.now();
-        for (const name of fs.readdirSync(HEAVY_SHARED_DIR)) {
-          const p = path.join(HEAVY_SHARED_DIR, name);
-          try {
-            if (now - fs.statSync(p).mtimeMs > staleMs) fs.unlinkSync(p);
-            else live += 1;
-          } catch { /* removed */ }
-        }
-      } catch { /* dir absent */ }
-      if (live === 0) break;
-      await new Promise((r) => setTimeout(r, 150));
-    }
-    return () => {
-      if (ownsExcl) {
-        try { fs.rmdirSync(HEAVY_EXCL_LOCK); } catch { /* ignore */ }
-      }
-    };
-  }
-  while (Date.now() < deadline) {
-    try {
-      const stat = fs.statSync(HEAVY_EXCL_LOCK);
-      if (Date.now() - stat.mtimeMs > staleMs) {
-        try { fs.rmdirSync(HEAVY_EXCL_LOCK); } catch { /* ignore */ }
-        break;
-      }
-      await new Promise((r) => setTimeout(r, 150));
-    } catch {
-      break;
-    }
-  }
-  fs.mkdirSync(HEAVY_SHARED_DIR, { recursive: true });
-  const token = path.join(HEAVY_SHARED_DIR, `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
-  try { fs.writeFileSync(token, ""); } catch { /* ignore */ }
-  return () => {
-    try { fs.unlinkSync(token); } catch { /* ignore */ }
-  };
+export async function acquireHeavyBrowserLock({ exclusive = false, maxWaitMs = 900_000, staleMs = 900_000 } = {}) {
+  return acquireChromiumLock(exclusive ? "exclusive" : "shared", {
+    timeoutMs: Math.max(maxWaitMs, 900_000),
+    staleMs: Math.max(staleMs, 900_000),
+  });
 }
 
 /**
@@ -352,9 +302,7 @@ export async function runInWebGPUBrowser(
     if (!chromePath) {
       return { available: false, reason: "Neither Playwright nor Chrome/Chromium found" };
     }
-    const value = await withChromiumLock("shared", () =>
-      evaluateWebGpuWithCdp(chromePath, srv.origin, pageFn, arg, timeoutMs),
-    );
+    const value = await evaluateWebGpuWithCdp(chromePath, srv.origin, pageFn, arg, timeoutMs);
     return { available: true, backend: "cdp", value };
   } finally {
     await srv.close();

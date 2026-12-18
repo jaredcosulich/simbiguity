@@ -6,13 +6,17 @@ use simbiguity_materials::Finish;
 use simbiguity_math::{Quat, Vec3};
 
 use crate::dimensions::{CHAIR_BACK_HEIGHT, CHAIR_SEAT_DEPTH, CHAIR_SEAT_HEIGHT, CHAIR_SEAT_WIDTH};
-use crate::{bevel_box, check_positive, ConvexPart, Imperfection, Prop, PropError, PropPart};
+use crate::{
+    append_bevel_box, append_bevel_boxes, bevel_box, check_positive, ConvexPart, Imperfection,
+    Prop, PropError, PropPart,
+};
 
 use super::turned_leg_mesh;
 
 /// A period wooden chair resting on `y = 0` with seat top at exact
 /// [`CHAIR_SEAT_HEIGHT`] (0.45 m), turned legs, bevelled seat, linen pad,
 /// slightly raked backrest with slats and deterministic per-seed variation.
+#[inline(never)]
 pub fn chair(seed: u64) -> Prop {
     let mut rng = Rng::with_stream(seed, 53);
     let sym = |r: &mut Rng| r.next_f64() * 2.0 - 1.0;
@@ -32,12 +36,13 @@ pub fn chair(seed: u64) -> Prop {
     let leg_h = seat_top - seat_thick * 0.4;
 
     let mut wood = TriMesh::default();
-    wood.append(&bevel_box(
+    append_bevel_box(
+        &mut wood,
         Vec3::new(0.0, seat_top - seat_thick * 0.5, 0.0),
         Vec3::new(seat_w, seat_thick, seat_d),
         0.005,
         3,
-    ));
+    );
 
     let lx = seat_w * 0.5 - 0.042;
     let lz = seat_d * 0.5 - 0.042;
@@ -54,24 +59,12 @@ pub fn chair(seed: u64) -> Prop {
     }
 
     let stretch_y = leg_h * 0.34;
-    wood.append(&bevel_box(
-        Vec3::new(-lx, stretch_y, 0.0),
-        Vec3::new(0.020, 0.022, lz * 2.0 + leg_splay),
-        0.003,
-        2,
-    ));
-    wood.append(&bevel_box(
-        Vec3::new(lx, stretch_y, 0.0),
-        Vec3::new(0.020, 0.022, lz * 2.0 + leg_splay),
-        0.003,
-        2,
-    ));
-    wood.append(&bevel_box(
-        Vec3::new(0.0, stretch_y + 0.02, 0.0),
-        Vec3::new(lx * 2.0, 0.020, 0.020),
-        0.003,
-        2,
-    ));
+    let stretchers = [
+        ([-lx, stretch_y, 0.0], [0.020, 0.022, lz * 2.0 + leg_splay]),
+        ([lx, stretch_y, 0.0], [0.020, 0.022, lz * 2.0 + leg_splay]),
+        ([0.0, stretch_y + 0.02, 0.0], [lx * 2.0, 0.020, 0.020]),
+    ];
+    append_bevel_boxes(&mut wood, &stretchers, 0.003, 2);
 
     let back_len = back_h - seat_top + 0.02;
     let back_rot = Quat::from_axis_angle(Vec3::X, -rake_rad);
@@ -116,37 +109,32 @@ pub fn chair(seed: u64) -> Prop {
     prop
 }
 
+#[inline(never)]
 fn chair_backrest(seat_w: f64, lx: f64, back_len: f64) -> TriMesh {
     let mut back_mesh = TriMesh::default();
-    for sx in [-lx, lx] {
-        back_mesh.append(&bevel_box(
-            Vec3::new(sx, back_len * 0.5, 0.0),
-            Vec3::new(0.032, back_len, 0.030),
-            0.004,
-            2,
-        ));
-    }
-    back_mesh.append(&bevel_box(
+    let uprights = [
+        ([-lx, back_len * 0.5, 0.0], [0.032, back_len, 0.030]),
+        ([lx, back_len * 0.5, 0.0], [0.032, back_len, 0.030]),
+        ([0.0, 0.11, 0.0], [lx * 2.0, 0.032, 0.022]),
+    ];
+    append_bevel_boxes(&mut back_mesh, &uprights, 0.004, 2);
+    append_bevel_box(
+        &mut back_mesh,
         Vec3::new(0.0, back_len - 0.038, 0.0),
         Vec3::new(seat_w - 0.02, 0.068, 0.026),
         0.005,
         2,
-    ));
-    back_mesh.append(&bevel_box(
-        Vec3::new(0.0, 0.11, 0.0),
-        Vec3::new(lx * 2.0, 0.032, 0.022),
-        0.004,
-        2,
-    ));
+    );
     let splat_h = (back_len - 0.15).max(0.12);
     let splat_y = 0.11 + splat_h * 0.5;
     for frac in [-0.48, 0.0, 0.48] {
-        back_mesh.append(&bevel_box(
+        append_bevel_box(
+            &mut back_mesh,
             Vec3::new(lx * frac, splat_y, 0.0),
             Vec3::new(0.038, splat_h, 0.014),
             0.003,
             2,
-        ));
+        );
     }
     back_mesh
 }

@@ -3,15 +3,15 @@
 
 use simbiguity_render::LiveGpuScene;
 
-use crate::house::with;
-use crate::status::{fail, ERR_INDEX, OK};
+use crate::house::{with_fn, with_ptr_fn};
+use crate::status::{fail, ERR_INDEX};
 
 /// Packs the walkable house's full triangle [`simbiguity_render::TraceScene`]
 /// into a deterministic `WGPT` buffer for WebGPU ray-traced GI and returns its
 /// byte length at [`house_trace_scene_pack_ptr`].
 #[no_mangle]
 pub extern "C" fn house_trace_scene_pack(h: u32) -> i32 {
-    with(h, |v, _| {
+    with_fn(h, |v, _| {
         v.set_map_extras(false);
         let live = LiveGpuScene::from_scene(&v.scene);
         v.trace_pack = live.pack_full();
@@ -25,7 +25,7 @@ pub extern "C" fn house_trace_scene_pack(h: u32) -> i32 {
 /// byte length at [`house_trace_scene_pack_ptr`].
 #[no_mangle]
 pub extern "C" fn house_trace_scene_refit(h: u32) -> i32 {
-    with(h, |v, _| {
+    with_fn(h, |v, _| {
         v.set_map_extras(false);
         if let Some(live) = v.live_gpu.as_mut() {
             v.trace_pack = live.sync_scene(&v.scene);
@@ -42,20 +42,20 @@ pub extern "C" fn house_trace_scene_refit(h: u32) -> i32 {
 /// [`house_trace_scene_pack`] or [`house_trace_scene_refit`], or null if unset.
 #[no_mangle]
 pub extern "C" fn house_trace_scene_pack_ptr(h: u32) -> *const u8 {
-    let mut ptr = core::ptr::null();
-    with(h, |v, _| {
+    with_ptr_fn(h, |v, _| {
         if !v.trace_pack.is_empty() {
-            ptr = v.trace_pack.as_ptr();
+            v.trace_pack.as_ptr().cast()
+        } else {
+            core::ptr::null()
         }
-        OK
-    });
-    ptr
+    })
+    .cast()
 }
 
 /// Byte length at [`house_trace_scene_pack_ptr`], or [`ERR_INDEX`] if not packed.
 #[no_mangle]
 pub extern "C" fn house_trace_scene_pack_len(h: u32) -> i32 {
-    with(h, |v, _| {
+    with_fn(h, |v, _| {
         if v.trace_pack.is_empty() {
             fail(
                 ERR_INDEX,
@@ -73,7 +73,7 @@ mod tests {
 
     use super::*;
     use crate::house::{house_free, house_new, house_set_door};
-    use crate::status::ERR_HANDLE;
+    use crate::status::{ERR_HANDLE, OK};
 
     fn read_u32(buf: &[u8], off: usize) -> u32 {
         u32::from_le_bytes(buf[off..off + 4].try_into().unwrap())

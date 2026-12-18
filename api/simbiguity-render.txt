@@ -564,7 +564,8 @@ commands.rs: Uniform :: WeatherSnow = 117
 commands.rs: Uniform :: WeatherAnim = 118
 commands.rs: Uniform :: GlassRain = 119
 commands.rs: Uniform :: Foliage = 120
-commands.rs: impl Uniform :: pub const COUNT: u32 = 121
+commands.rs: Uniform :: LodFade = 121
+commands.rs: impl Uniform :: pub const COUNT: u32 = 122
 commands.rs: impl Uniform :: pub const REFL_PROBE_POS: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MIN: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MAX: [Uniform; 4] = [
@@ -670,6 +671,19 @@ cull.rs: impl Frustum :: pub fn contains_point(&self, p: Vec3) -> bool
 cull.rs: impl Frustum :: pub fn clip_polygon(&self, polygon: &[Vec3]) -> Vec<Vec3>
 cull.rs: pub fn centroid(polygon: &[Vec3]) -> Vec3
 cull.rs: pub fn polygon_normal(polygon: &[Vec3]) -> Option<Vec3>
+cull.rs: pub const DEFAULT_LOD_FADE_BAND: f64 = 0.20
+cull.rs: pub struct LodChoice
+cull.rs: struct LodChoice :: pub primary: usize
+cull.rs: struct LodChoice :: pub secondary: Option<usize>
+cull.rs: struct LodChoice :: pub fade: f32
+cull.rs: impl LodChoice :: pub const fn single(level: usize) -> LodChoice
+cull.rs: pub fn select_lod_chain(thresholds: &[f64], pixels: f64, fade_band: f64) -> LodChoice
+cull.rs: pub fn projected_height_pixels(radius_m: f64, distance_m: f64, viewport_height_px: f64, fov_y_rad: f64) -> f64
+cull.rs: pub fn projected_error_pixels(error_m: f64, distance_m: f64, viewport_height_px: f64, fov_y_rad: f64) -> f64
+cull.rs: pub fn switch_pixels_for_error(radius_m: f64, error_m: f64, max_error_px: f64, fade_band: f64) -> f64
+cull.rs: pub fn bayer_4x4(x: u32, y: u32) -> f32
+cull.rs: pub fn bayer_passes_fine(x: u32, y: u32, fade: f32) -> bool
+cull.rs: pub fn bayer_passes_coarse(x: u32, y: u32, fade: f32) -> bool
 decode.rs: pub enum DecodeError
 decode.rs: DecodeError :: MissingHeader
 decode.rs: DecodeError :: BadMagic(u32)
@@ -894,7 +908,7 @@ lib.rs: pub use catalog_material::{bevel_radius_for, catalog_material, catalog_s
 lib.rs: pub use clipmap::{Clipmap, ClipmapConfig, ClipmapLevel, DemHeightfield, FlatHeightfield, FnHeightfield, Heightfield, ProceduralTerrain, RingIndexSlices, Terrain}
 lib.rs: pub use clouds::{CloudDetailVolume, CloudFrame, CloudHistory, CloudLayer, CloudNoiseVolume, CloudType}
 lib.rs: pub use commands::{Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE}
-lib.rs: pub use cull::{Frustum, Plane}
+lib.rs: pub use cull::{bayer_4x4, bayer_passes_coarse, bayer_passes_fine, projected_error_pixels, projected_height_pixels, select_lod_chain, switch_pixels_for_error, Frustum, LodChoice, Plane, DEFAULT_LOD_FADE_BAND}
 lib.rs: pub use decode::DecodeError
 lib.rs: pub use eye::{AutoExposure, Eye, LuminanceHistogram}
 lib.rs: pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats}
@@ -913,7 +927,7 @@ lib.rs: pub use pipeline::{CameraPost, HdrPipeline, Post, Tone}
 lib.rs: pub use portals::{Cell, CellId, Level, Portal, Visibility}
 lib.rs: pub use probes::{GiBox, GiGeometryMode, GiScene, GpuProbeGridParams, ProbeGrid, ProbeSettings, Probes}
 lib.rs: pub use reflection_probes::{box_influence_weight, LiveReflectionProbe, ReflectionProbeSpec, ReflectionProbeUniforms, ReflectionProbes, MAX_REFL_PROBES, REFL_PROBE_FACE_SIZE, REFL_PROBE_MIP_COUNT, REFL_PROBE_TOP_INNER}
-lib.rs: pub use sbmesh::{Model, Part, PartMaterial, SbmeshError}
+lib.rs: pub use sbmesh::{Model, ModelLod, Part, PartMaterial, SbmeshError}
 lib.rs: pub use scene::{Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightShape, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE}
 lib.rs: pub use screen_gi::ScreenGi
 lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
@@ -1547,7 +1561,7 @@ reflection_probes/mod.rs: struct ReflectionProbeUniforms :: pub params: [f32; 4]
 reflection_probes/mod.rs: struct ReflectionProbeUniforms :: pub pos: [[f32; 4]; 4]
 reflection_probes/mod.rs: struct ReflectionProbeUniforms :: pub box_min: [[f32; 4]; 4]
 reflection_probes/mod.rs: struct ReflectionProbeUniforms :: pub box_max: [[f32; 4]; 4]
-sbmesh.rs: pub use simbiguity_geometry::sbmesh::{SbmeshError, FLAG_SURFACE, FLAG_TRANSMISSION, FLAG_U16, HEADER_BYTES, MAGIC, MATERIAL_FLOATS, TRANSMISSION_FLOATS, VERSION}
+sbmesh.rs: pub use simbiguity_geometry::sbmesh::{SbmeshError, FLAG_SURFACE, FLAG_TRANSMISSION, FLAG_U16, HEADER_BYTES, HEADER_FLAG_CATALOG_MATERIALS, HEADER_FLAG_COLLIDER, HEADER_FLAG_LODS, MAGIC, MATERIAL_FLOATS, TRANSMISSION_FLOATS, VERSION}
 sbmesh.rs: pub fn ies_profile_from_gltf_tag(tag: &str) -> Option<IesProfile>
 sbmesh.rs: pub struct PartMaterial
 sbmesh.rs: struct PartMaterial :: pub color: [f32; 3]
@@ -1564,8 +1578,19 @@ sbmesh.rs: impl PartMaterial :: pub fn to_factors(&self) -> format::PbrFactors
 sbmesh.rs: pub struct Part
 sbmesh.rs: struct Part :: pub mesh: Mesh
 sbmesh.rs: struct Part :: pub material: PartMaterial
+sbmesh.rs: pub struct ModelLod
+sbmesh.rs: struct ModelLod :: pub below_pixels: f32
+sbmesh.rs: struct ModelLod :: pub error_m: f32
+sbmesh.rs: struct ModelLod :: pub parts: Vec<Part>
 sbmesh.rs: pub struct Model
 sbmesh.rs: struct Model :: pub parts: Vec<Part>
+sbmesh.rs: struct Model :: pub lods: Vec<ModelLod>
+sbmesh.rs: struct Model :: pub collider: Option<TriMesh>
+sbmesh.rs: struct Model :: pub catalog_materials: Vec<String>
+sbmesh.rs: impl Model :: pub fn new(parts: Vec<Part>) -> Model
+sbmesh.rs: impl Model :: pub fn catalog_material(&self, part_index: usize) -> Option<&str>
+sbmesh.rs: impl Model :: pub fn lod_count(&self) -> usize
+sbmesh.rs: impl Model :: pub fn collider_mesh(&self) -> TriMesh
 sbmesh.rs: impl Model :: pub fn triangle_count(&self) -> usize
 sbmesh.rs: impl Model :: pub fn vertex_count(&self) -> usize
 sbmesh.rs: impl Model :: pub fn bounds(&self) -> Aabb
@@ -1741,6 +1766,8 @@ scene.rs: pub struct LodLevel
 scene.rs: struct LodLevel :: pub mesh: MeshId
 scene.rs: struct LodLevel :: pub below_pixels: f64
 scene.rs: impl Node :: pub fn mesh_for(&self, pixels: f64) -> MeshId
+scene.rs: impl Node :: pub fn lod_mesh_at(&self, level: usize) -> MeshId
+scene.rs: impl Node :: pub fn lod_choice(&self, pixels: f64, fade_band: f64) -> crate::cull::LodChoice
 scene.rs: pub struct Instances
 scene.rs: struct Instances :: pub mesh: MeshId
 scene.rs: struct Instances :: pub material: Material
@@ -1776,6 +1803,7 @@ scene.rs: struct InstanceSet :: pub impostor: Option<Impostor>
 scene.rs: struct InstanceSet :: pub casts_shadow: bool
 scene.rs: impl InstanceSet :: pub fn lod_index_for(&self, pixels: f64) -> usize
 scene.rs: impl InstanceSet :: pub fn uses_impostor(&self, pixels: f64) -> bool
+scene.rs: impl InstanceSet :: pub fn lod_choice(&self, pixels: f64, fade_band: f64) -> crate::cull::LodChoice
 scene.rs: pub struct GrassLayer
 scene.rs: struct GrassLayer :: pub mesh: MeshId
 scene.rs: struct GrassLayer :: pub material: Material
@@ -2150,9 +2178,11 @@ taa/sampling.rs: pub fn disocclusion_factor(expected_prev_z: f32, prev_z_2x2: [f
 taa/sampling.rs: pub fn dilate_closest_depth(depths: &[f32], width: usize, height: usize, cx: usize, cy: usize) -> (usize, usize, f32)
 taa/sampling.rs: pub fn karis_luma_blend(history: [f32; 3], current: [f32; 3], blend: f32) -> [f32; 3]
 taa/sampling.rs: pub fn rcas_sharpen(image: &[[f32; 3]], width: usize, height: usize, strength: f32) -> alloc::vec::Vec<[f32; 3]>
+taa/velocity.rs: pub fn node_screen_velocity(world: [f64; 3], view_proj: &Mat4, reproject: &Mat4, jitter: [f32; 2], render_size: [u32; 2], velocity_scale: f32) -> [f32; 2]
 taa.rs: pub use governor::{RenderScaleConfig, RenderScaleGovernor}
 taa.rs: pub use resolve::{resolve_frame, TaaResolveInputs, TaaResolveOutput, TaaResolveParams}
 taa.rs: pub use sampling::{clip_aabb_ycocg, dilate_closest_depth, disocclusion_factor, karis_luma_blend, linearize_depth, rcas_sharpen, rgb_to_ycocg, sample_bilinear_rgb, sample_catmull_rom, ycocg_to_rgb}
+taa.rs: pub use velocity::node_screen_velocity
 taa.rs: pub const DEFAULT_BUDGET_MS: f64 = 1000.0 / 60.0
 taa.rs: pub const DEFAULT_MIN_SCALE: f64 = 0.5
 taa.rs: pub const DEFAULT_CALM_FRAMES: u32 = 30

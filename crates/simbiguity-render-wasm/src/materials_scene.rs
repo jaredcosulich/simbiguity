@@ -321,19 +321,7 @@ pub fn clearcoat_scene() -> Scene {
         Mat4::translation(Vec3::new(0.58, 0.32, 0.0)),
         varnished_oak,
     );
-    let lamp = Vec3::new(0.0, 1.25, 0.65);
-    s.lights.push(LightSource::Point {
-        position: lamp,
-        lumens: 1100.0,
-        range: f64::INFINITY,
-        color: TUNGSTEN,
-    });
-    s.add_node(
-        bulb,
-        Mat4::translation(lamp),
-        Material::unlit(TUNGSTEN).with_emissive(1.0),
-    );
-    Look::realistic().apply_to_scene(&mut s);
+    crate::metal_scenes::add_point_lamps(&mut s, bulb, &[([0.0, 1.25, 0.65], 1100.0, TUNGSTEN)]);
     s
 }
 
@@ -370,25 +358,12 @@ pub fn sheen_scene() -> Scene {
         NODES,
     );
     // Low grazing rim lights on either side + soft front fill.
-    let lamps = [
-        (Vec3::new(-1.35, 0.62, -0.25), 950.0, [1.0, 0.92, 0.82]),
-        (Vec3::new(1.35, 0.62, -0.25), 950.0, [0.85, 0.92, 1.0]),
-        (Vec3::new(0.0, 1.05, 1.25), 400.0, TUNGSTEN),
+    const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[
+        ([-1.35, 0.62, -0.25], 950.0, [1.0, 0.92, 0.82]),
+        ([1.35, 0.62, -0.25], 950.0, [0.85, 0.92, 1.0]),
+        ([0.0, 1.05, 1.25], 400.0, TUNGSTEN),
     ];
-    for (pos, lumens, color) in lamps {
-        s.lights.push(LightSource::Point {
-            position: pos,
-            lumens,
-            range: f64::INFINITY,
-            color,
-        });
-        s.add_node(
-            bulb,
-            Mat4::translation(pos),
-            Material::unlit(color).with_emissive(1.0),
-        );
-    }
-    Look::realistic().apply_to_scene(&mut s);
+    crate::metal_scenes::add_point_lamps(&mut s, bulb, LAMPS);
     s
 }
 
@@ -450,19 +425,11 @@ pub fn aniso_scene() -> Scene {
         PARTS,
     );
 
-    let lamp = Vec3::new(0.05, 1.15, 0.95);
-    s.lights.push(LightSource::Point {
-        position: lamp,
-        lumens: 1500.0,
-        range: f64::INFINITY,
-        color: [1.0, 0.96, 0.90],
-    });
-    s.add_node(
+    crate::metal_scenes::add_point_lamps(
+        &mut s,
         bulb,
-        Mat4::translation(lamp),
-        Material::unlit([1.0, 0.96, 0.90]).with_emissive(1.0),
+        &[([0.05, 1.15, 0.95], 1500.0, [1.0, 0.96, 0.90])],
     );
-    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
@@ -481,25 +448,12 @@ pub fn multiscatter_scene() -> Scene {
     let multi = single.with_multiscatter(true);
     s.add_node(ball, Mat4::translation(Vec3::new(-0.56, 0.34, 0.0)), single);
     s.add_node(ball, Mat4::translation(Vec3::new(0.56, 0.34, 0.0)), multi);
-    let lamps = [
-        (Vec3::new(0.0, 1.35, 0.85), 2200.0, [1.0, 0.96, 0.90]),
-        (Vec3::new(-1.2, 0.85, 0.9), 700.0, [0.92, 0.95, 1.0]),
-        (Vec3::new(1.2, 0.85, 0.9), 700.0, [1.0, 0.90, 0.78]),
+    const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[
+        ([0.0, 1.35, 0.85], 2200.0, [1.0, 0.96, 0.90]),
+        ([-1.2, 0.85, 0.9], 700.0, [0.92, 0.95, 1.0]),
+        ([1.2, 0.85, 0.9], 700.0, [1.0, 0.90, 0.78]),
     ];
-    for (pos, lumens, color) in lamps {
-        s.lights.push(LightSource::Point {
-            position: pos,
-            lumens,
-            range: f64::INFINITY,
-            color,
-        });
-        s.add_node(
-            bulb,
-            Mat4::translation(pos),
-            Material::unlit(color).with_emissive(1.0),
-        );
-    }
-    Look::realistic().apply_to_scene(&mut s);
+    crate::metal_scenes::add_point_lamps(&mut s, bulb, LAMPS);
     s
 }
 

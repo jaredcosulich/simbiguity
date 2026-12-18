@@ -251,43 +251,25 @@ fn with_texture(h: u32, i: u32, mut f: impl FnMut(&Texture) -> i32) -> i32 {
 
 #[inline(never)]
 fn materials_mesh_stat(h: u32, i: u32, kind: u32) -> i32 {
-    with_dyn(h, &mut |v, _| match v.scene.meshes.get(i as usize) {
-        Some(m) => match kind {
-            0 => m.vertices.len() as i32,
-            1 => m.surface.len() as i32,
-            _ => m.indices.len() as i32,
-        },
-        None => crate::status::fail_index("mesh", i),
+    with_dyn(h, &mut |v, _| {
+        crate::status::scene_mesh_stat(&v.scene, i, kind)
     })
 }
 
 #[inline(never)]
 fn materials_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
     let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, _| match v.scene.meshes.get(i as usize) {
-        Some(m) => {
-            ptr = match kind {
-                0 => m.vertices.as_ptr().cast(),
-                1 => m.surface.as_ptr().cast(),
-                _ => m.indices.as_ptr().cast(),
-            };
-            OK
-        }
-        None => crate::status::fail_index("mesh", i),
+    with_dyn(h, &mut |v, _| {
+        ptr = crate::status::scene_mesh_ptr(&v.scene, i, kind);
+        OK
     });
     ptr
 }
 
 #[inline(never)]
 fn materials_tex_stat(h: u32, i: u32, kind: u32) -> i32 {
-    with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
-        Some(t) => match kind {
-            0 => t.width as i32,
-            1 => t.height as i32,
-            2 => i32::from(t.srgb),
-            _ => t.pixels.len() as i32,
-        },
-        None => crate::status::fail_index("texture", i),
+    with_dyn(h, &mut |v, _| {
+        crate::status::scene_tex_stat(&v.scene, i, kind)
     })
 }
 

@@ -11,6 +11,8 @@
 //! built from three distinct seeds side-by-side.
 
 mod bake;
+mod dressing;
+mod fixtures;
 mod layout;
 mod lighting;
 mod reflections;
@@ -22,13 +24,12 @@ use simbiguity_math::Vec3;
 use simbiguity_physics::{Cloth, MeshCollider};
 use simbiguity_render::{
     BakedLight, IesId, IesProfile, LightSource, Look, LookFlags, MaterialCache, Mesh, MeshId,
-    NodeId, Scene,
+    Model, NodeId, Scene,
 };
 
-use layout::{
-    place_curtain_and_rail, place_fixtures_and_clutter, place_furniture_and_books,
-    place_room_architecture, PresetFixtures,
-};
+use dressing::{install_flagship_scanned_model, place_dressed_clutter, FlagshipScannedSlot};
+use fixtures::{place_fixtures_and_clutter, PresetFixtures};
+use layout::{place_curtain_and_rail, place_furniture_and_books, place_room_architecture};
 use lighting::{apply_preset_lighting, configure_lighting_and_cache, PresetLightingCache};
 
 pub use reflections::build_flagship_reflections;
@@ -151,6 +152,8 @@ pub struct FlagshipRoom {
     parked_baked: Option<BakedLight>,
     uvs_packed_res: Option<(u32, u32)>,
     pub(crate) refl_dirty_faces: u8,
+    materials: MaterialCache,
+    scanned_slots: Vec<FlagshipScannedSlot>,
 }
 
 /// Builds the full furnished flagship period room for `preset` and `seed`.
@@ -187,6 +190,9 @@ fn build_flagship_room_inner(
     let (fixture_props, preset_fixtures) =
         place_fixtures_and_clutter(&mut scene, &mut cache, &mut colliders, preset, seed);
     prop_count += fixture_props;
+    let (dressed_props, scanned_slots) =
+        place_dressed_clutter(&mut scene, &mut cache, &mut colliders, seed);
+    prop_count += dressed_props;
     let (cloth, cloth_mesh) = place_curtain_and_rail(&mut scene, &mut cache, seed);
 
     let triangle_count = scene.meshes.iter().map(Mesh::triangle_count).sum();
@@ -212,6 +218,8 @@ fn build_flagship_room_inner(
         parked_baked: None,
         uvs_packed_res: None,
         refl_dirty_faces: 0,
+        materials: cache,
+        scanned_slots,
     };
     room.write_cloth();
     room.lighting_cache = configure_lighting_and_cache(
@@ -226,6 +234,27 @@ fn build_flagship_room_inner(
 }
 
 impl FlagshipRoom {
+    /// Installs a decoded CC0 `.sbmesh` [`Model`] into every matching dressed
+    /// room slot, attaching its embedded QEM LOD chain, catalog material and
+    /// lowest-LOD physics collider. Returns the number of upgraded placements.
+    pub fn load_scanned_model(
+        &mut self,
+        id: &str,
+        bytes: &[u8],
+    ) -> Result<usize, std::string::String> {
+        let model = Model::decode(bytes).map_err(|e| e.message())?;
+        let upgraded = install_flagship_scanned_model(
+            &mut self.scene,
+            &mut self.materials,
+            &mut self.colliders,
+            &mut self.scanned_slots,
+            id,
+            &model,
+        );
+        self.triangle_count = self.scene.meshes.iter().map(Mesh::triangle_count).sum();
+        Ok(upgraded)
+    }
+
     /// Switches lighting presets in-place for [`FlagshipViewMode::Room`] or
     /// [`FlagshipViewMode::Reflections`] without rebuilding meshes, procedural
     /// textures, colliders, or GI probes.
@@ -321,8 +350,9 @@ impl FlagshipRoom {
 mod tests {
     use super::*;
 
-    /// Every lighting preset builds a furnished room with 28 props, shadows on
-    /// every light, probes baked, and distinct lighting/vision configuration.
+    /// Every lighting preset builds a furnished & dressed room with >= 28 props
+    /// (28 core architectural/furniture props plus deterministic dressed clutter),
+    /// shadows on every light, probes baked, and distinct lighting/vision configuration.
     #[test]
     fn all_four_presets_build_furnished_room_with_expected_lighting() {
         let noon = build_flagship_room(FlagshipPreset::Noon, DEFAULT_SEED);
@@ -331,7 +361,7 @@ mod tests {
         let moon = build_flagship_room(FlagshipPreset::Moonlight, DEFAULT_SEED);
 
         for r in [&noon, &golden, &lamp, &moon] {
-            assert_eq!(r.prop_count, 28);
+            assert_eq!(r.prop_count, 35);
             assert!(r.triangle_count > 20_000);
             assert!(r.cloth.is_some());
             assert!(!r.colliders.is_empty());
@@ -445,5 +475,38 @@ mod tests {
                 assert_eq!(room.scene.nodes[flame_id.0].visible, target.lamps_on());
             }
         }
+    }
+
+    /// `FlagshipRoom::load_scanned_model` installs a decoded `.sbmesh` asset
+    /// into matching room slots, updates triangle count, and rejects corrupt data.
+    #[test]
+    fn flagship_room_load_scanned_model_direct_api() {
+        let mut room = build_flagship_room(FlagshipPreset::Noon, DEFAULT_SEED);
+        let mesh = Mesh::cuboid(Vec3::new(0.14, 0.24, 0.14));
+        let bytes = Model {
+            parts: std::vec![simbiguity_render::Part {
+                mesh: mesh.clone(),
+                material: simbiguity_render::PartMaterial::default(),
+            }],
+            lods: std::vec![simbiguity_render::ModelLod {
+                below_pixels: 32.0,
+                error_m: 0.002,
+                parts: std::vec![simbiguity_render::Part {
+                    mesh,
+                    material: simbiguity_render::PartMaterial::default(),
+                }],
+            }],
+            collider: None,
+            catalog_materials: std::vec![std::string::String::from("porcelain")],
+        }
+        .encode();
+        let mut upgraded = 0usize;
+        for id in ["ceramic_vase", "brass_vase", "alarm_clock", "brass_lantern"] {
+            upgraded += room
+                .load_scanned_model(id, &bytes)
+                .expect("valid .sbmesh must install into FlagshipRoom");
+        }
+        assert!(upgraded > 0, "expected >= 1 upgraded slot");
+        assert!(room.load_scanned_model("ceramic_vase", b"invalid").is_err());
     }
 }

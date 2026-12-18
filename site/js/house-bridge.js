@@ -6,6 +6,16 @@
 //   const { House } = await loadHouse("./pkg/simbiguity_house_wasm.wasm");
 
 import { SimbiguityError } from "./simbiguity.js";
+import {
+  createHouseHandle,
+  loadHouseScannedModel,
+  readHouseCommands,
+  readHouseMeshes,
+  readHousePose,
+  readHouseReadouts,
+  readHouseTextureBindings,
+  readHouseTextures,
+} from "./house-bridge-io.js";
 
 /**
  * Fetches and instantiates the house bridge.
@@ -56,6 +66,15 @@ export function houseReadoutsFromArray(r) {
   };
 }
 
+/** Scanned CC0 household/furniture model kind codes accepted by `house_load_scanned_model`. */
+export const HOUSE_SCANNED_MODELS = Object.freeze({
+  ceramic_vase: 0,
+  brass_vase: 1,
+  alarm_clock: 2,
+  brass_lantern: 3,
+  scanned_chair: 4,
+});
+
 /**
  * The `House` class over instantiated bridge exports `w`; `check` turns a
  * negative status into a thrown error with the bridge's message.
@@ -64,67 +83,37 @@ export function houseReadoutsFromArray(r) {
  */
 export function houseClass(w, check) {
   return class House {
-    constructor() { this.handle = w.house_new(); }
+    constructor(seed = null) {
+      this.handle = createHouseHandle(w, seed);
+    }
+
+    /**
+     * Installs a decoded CC0 `.sbmesh` asset (`"ceramic_vase"`, `"brass_vase"`,
+     * `"alarm_clock"`, `"brass_lantern"`, or `"scanned_chair"`) into every
+     * matching room slot with its LOD chain and catalog material.
+     * @param {string | number} kind
+     * @param {Uint8Array} bytes
+     * @returns {number} number of upgraded room placements
+     */
+    loadScannedModel(kind, bytes) {
+      const code = typeof kind === "number" ? kind : HOUSE_SCANNED_MODELS[kind];
+      if (code === undefined) return 0;
+      return loadHouseScannedModel(w, check, this.handle, code, bytes);
+    }
 
     /** Every mesh, copied out of linear memory for upload. */
     meshes() {
-      const h = this.handle;
-      const out = [];
-      const count = check(w.house_mesh_count(h));
-      for (let i = 0; i < count; i++) {
-        const vlen = check(w.house_mesh_vertices_len(h, i));
-        const ilen = check(w.house_mesh_indices_len(h, i));
-        const slen = typeof w.house_mesh_surface_len === "function"
-          ? check(w.house_mesh_surface_len(h, i))
-          : 0;
-        out.push({
-          id: i,
-          vertices: new Float32Array(w.memory.buffer, w.house_mesh_vertices_ptr(h, i), vlen).slice(),
-          indices: new Uint32Array(w.memory.buffer, w.house_mesh_indices_ptr(h, i), ilen).slice(),
-          surface: slen > 0
-            ? new Float32Array(w.memory.buffer, w.house_mesh_surface_ptr(h, i), slen).slice()
-            : null,
-        });
-      }
-      return out;
+      return readHouseMeshes(w, check, this.handle);
     }
 
     /** Every procedural texture registered on the house scene, copied out for upload. */
     textures() {
-      const h = this.handle;
-      if (typeof w.house_texture_count !== "function") return [];
-      const out = [];
-      const count = check(w.house_texture_count(h));
-      for (let i = 0; i < count; i++) {
-        const width = check(w.house_texture_width(h, i));
-        const height = check(w.house_texture_height(h, i));
-        const srgb = check(w.house_texture_srgb(h, i)) !== 0;
-        const plen = check(w.house_texture_pixels_len(h, i));
-        out.push({
-          id: i,
-          width,
-          height,
-          srgb,
-          pixels: new Uint8Array(w.memory.buffer, w.house_texture_pixels_ptr(h, i), plen).slice(),
-        });
-      }
-      return out;
+      return readHouseTextures(w, check, this.handle);
     }
 
     /** Progressive scanned CC0 and 1024px procedural texture upgrade descriptors. */
     textureBindings() {
-      const h = this.handle;
-      if (
-        typeof w.house_texture_bindings_len !== "function" ||
-        typeof w.house_texture_bindings_ptr !== "function"
-      ) {
-        return [];
-      }
-      const len = check(w.house_texture_bindings_len(h));
-      if (len <= 0) return [];
-      const ptr = w.house_texture_bindings_ptr(h);
-      const text = new TextDecoder().decode(new Uint8Array(w.memory.buffer, ptr, len));
-      return JSON.parse(text);
+      return readHouseTextureBindings(w, check, this.handle);
     }
 
     /** Toggles detail maps, stochastic anti-tiling and macro variation across the house scene. */
@@ -136,8 +125,7 @@ export function houseClass(w, check) {
 
     /** Culls and encodes one frame; returns its command words. */
     frame(width, height) {
-      const len = check(w.house_encode(this.handle, width, height));
-      return new Uint32Array(w.memory.buffer, w.house_commands_ptr(this.handle), len).slice();
+      return readHouseCommands(w, check, this.handle, width, height);
     }
 
     /** Turns the player: positive yaw turns left, positive pitch looks up. */
@@ -157,9 +145,7 @@ export function houseClass(w, check) {
 
     /** `{ x, z, yaw, pitch }`, degrees. */
     pose() {
-      check(w.house_pose(this.handle));
-      const r = new Float64Array(w.memory.buffer, w.house_readouts_ptr(this.handle), 4);
-      return { x: r[0], z: r[1], yaw: r[2], pitch: r[3] };
+      return readHousePose(w, check, this.handle);
     }
 
     setDoor(i, open) { check(w.house_set_door(this.handle, i, open ? 1 : 0)); }
@@ -173,8 +159,7 @@ export function houseClass(w, check) {
     focusM() { return w.house_focus_m ? w.house_focus_m(this.handle) : NaN; }
 
     readouts() {
-      const len = check(w.house_readouts(this.handle));
-      return houseReadoutsFromArray(new Float64Array(w.memory.buffer, w.house_readouts_ptr(this.handle), len));
+      return readHouseReadouts(w, check, this.handle, houseReadoutsFromArray);
     }
 
     /** Packs the house's triangle BVH and lights into a deterministic `WGPT` `Uint8Array`. */

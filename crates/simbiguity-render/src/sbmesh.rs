@@ -7,13 +7,16 @@
 //! for drawing: each part becomes a GPU [`Mesh`] and its material factors
 //! a renderer [`Material`].
 
+use alloc::string::String;
 use alloc::vec::Vec;
 
 use simbiguity_geometry::sbmesh as format;
 pub use simbiguity_geometry::sbmesh::{
-    SbmeshError, FLAG_SURFACE, FLAG_TRANSMISSION, FLAG_U16, HEADER_BYTES, MAGIC, MATERIAL_FLOATS,
+    SbmeshError, FLAG_SURFACE, FLAG_TRANSMISSION, FLAG_U16, HEADER_BYTES,
+    HEADER_FLAG_CATALOG_MATERIALS, HEADER_FLAG_COLLIDER, HEADER_FLAG_LODS, MAGIC, MATERIAL_FLOATS,
     TRANSMISSION_FLOATS, VERSION,
 };
+use simbiguity_geometry::TriMesh;
 
 use crate::mesh::Mesh;
 use crate::photometry::{profile_for_gltf_tag, IesProfile};
@@ -122,14 +125,80 @@ pub struct Part {
     pub material: PartMaterial,
 }
 
-/// An imported model: every part of one `.sbmesh` file.
+/// One coarser level-of-detail representation of a drawable [`Model`].
 #[derive(Debug, Clone, PartialEq, Default)]
-pub struct Model {
-    /// The parts, in file order.
+pub struct ModelLod {
+    /// Projected screen height (pixels) below which this LOD level activates.
+    pub below_pixels: f32,
+    /// Measured maximum geometric error relative to LOD 0, metres.
+    pub error_m: f32,
+    /// Simplified drawable parts matching LOD 0's part order.
     pub parts: Vec<Part>,
 }
 
+/// An imported model: every part of one `.sbmesh` file, plus optional LOD
+/// chains, a lowest-LOD physics collider, and catalog material tags.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Model {
+    /// The LOD 0 parts, in file order.
+    pub parts: Vec<Part>,
+    /// Coarser level-of-detail representations (finest coarse first, coarsest last).
+    pub lods: Vec<ModelLod>,
+    /// Optional simplified physics collider mesh (derived from the lowest LOD).
+    pub collider: Option<TriMesh>,
+    /// Optional catalog material id per part (parallel to `parts`).
+    pub catalog_materials: Vec<String>,
+}
+
 impl Model {
+    /// Builds a drawable model with only LOD 0 `parts`.
+    pub fn new(parts: Vec<Part>) -> Model {
+        Model {
+            parts,
+            ..Model::default()
+        }
+    }
+
+    /// The catalog material id recorded for `part_index`, if non-empty.
+    pub fn catalog_material(&self, part_index: usize) -> Option<&str> {
+        self.catalog_materials
+            .get(part_index)
+            .map(String::as_str)
+            .filter(|s| !s.is_empty())
+    }
+
+    /// Total LOD levels carried by this model (`1` for LOD 0 only, or `1 + lods.len()`).
+    pub fn lod_count(&self) -> usize {
+        if self.parts.is_empty() {
+            0
+        } else {
+            1 + self.lods.len()
+        }
+    }
+
+    /// Returns the physics collider mesh (stored lowest-LOD collider if
+    /// present, else the merged coarsest LOD, else merged LOD 0).
+    #[inline(never)]
+    pub fn collider_mesh(&self) -> TriMesh {
+        if let Some(c) = &self.collider {
+            return c.clone();
+        }
+        let src: &[Part] = self
+            .lods
+            .last()
+            .filter(|l| !l.parts.is_empty())
+            .map_or(&self.parts, |l| &l.parts);
+        let mut merged = TriMesh::default();
+        for p in src {
+            let tri = p.mesh.to_trimesh();
+            let base = merged.positions.len() as u32;
+            merged.positions.extend_from_slice(&tri.positions);
+            merged.normals.extend_from_slice(&tri.normals);
+            merged.indices.extend(tri.indices.iter().map(|&i| base + i));
+        }
+        merged
+    }
+
     /// Total triangles across every part.
     pub fn triangle_count(&self) -> usize {
         self.parts.iter().map(|p| p.mesh.triangle_count()).sum()
@@ -159,29 +228,57 @@ impl Model {
     /// The same model as the shared file format holds it: each part's mesh
     /// as a `TriMesh` (`f32` widened exactly to `f64`).
     pub fn to_format(&self) -> format::Model {
-        format::Model {
-            parts: self
-                .parts
-                .iter()
+        let convert_parts = |ps: &[Part]| -> Vec<format::Part> {
+            ps.iter()
                 .map(|p| format::Part {
                     mesh: p.mesh.to_trimesh(),
                     factors: p.material.to_factors(),
                 })
+                .collect()
+        };
+        format::Model {
+            parts: convert_parts(&self.parts),
+            lods: self
+                .lods
+                .iter()
+                .map(|l| format::ModelLod {
+                    below_pixels: l.below_pixels,
+                    error_m: l.error_m,
+                    parts: convert_parts(&l.parts),
+                })
                 .collect(),
+            collider: self.collider.clone(),
+            catalog_materials: self.catalog_materials.clone(),
         }
     }
 
     /// The drawable model for a decoded file.
+    #[inline(never)]
     pub fn from_format(model: &format::Model) -> Model {
-        Model {
-            parts: model
-                .parts
-                .iter()
-                .map(|p| Part {
+        #[inline(never)]
+        fn convert_parts(ps: &[format::Part]) -> Vec<Part> {
+            let mut out = Vec::with_capacity(ps.len());
+            for p in ps {
+                out.push(Part {
                     mesh: Mesh::from_trimesh(&p.mesh),
                     material: PartMaterial::from(p.factors),
-                })
-                .collect(),
+                });
+            }
+            out
+        }
+        let mut lods = Vec::with_capacity(model.lods.len());
+        for l in &model.lods {
+            lods.push(ModelLod {
+                below_pixels: l.below_pixels,
+                error_m: l.error_m,
+                parts: convert_parts(&l.parts),
+            });
+        }
+        Model {
+            parts: convert_parts(&model.parts),
+            lods,
+            collider: model.collider.clone(),
+            catalog_materials: model.catalog_materials.clone(),
         }
     }
 
@@ -220,34 +317,30 @@ mod tests {
 
     /// A brass part (a cube with UVs) and a white triangle.
     fn two_parts() -> Model {
-        Model {
-            parts: vec![
-                Part {
-                    mesh: Mesh::cuboid(Vec3::new(1.0, 2.0, 0.5)),
-                    material: PartMaterial {
-                        color: [0.9, 0.6, 0.2],
-                        alpha: 1.0,
-                        roughness: 0.3,
-                        metallic: 1.0,
-                        emissive: 0.0,
-                        ..PartMaterial::default()
-                    },
+        Model::new(vec![
+            Part {
+                mesh: Mesh::cuboid(Vec3::new(1.0, 2.0, 0.5)),
+                material: PartMaterial {
+                    color: [0.9, 0.6, 0.2],
+                    alpha: 1.0,
+                    roughness: 0.3,
+                    metallic: 1.0,
+                    emissive: 0.0,
+                    ..PartMaterial::default()
                 },
-                Part {
-                    mesh: triangle(),
-                    material: PartMaterial::default(),
-                },
-            ],
-        }
+            },
+            Part {
+                mesh: triangle(),
+                material: PartMaterial::default(),
+            },
+        ])
     }
 
     fn one_triangle_file() -> Vec<u8> {
-        Model {
-            parts: vec![Part {
-                mesh: triangle(),
-                material: PartMaterial::default(),
-            }],
-        }
+        Model::new(vec![Part {
+            mesh: triangle(),
+            material: PartMaterial::default(),
+        }])
         .encode()
     }
 
@@ -291,12 +384,10 @@ mod tests {
                 .extend_from_slice(&[i as f32, 0.0, 0.0, 0.0, 0.0, 1.0]);
         }
         mesh.indices = vec![0, 1, (n - 1) as u32];
-        let model = Model {
-            parts: vec![Part {
-                mesh,
-                material: PartMaterial::default(),
-            }],
-        };
+        let model = Model::new(vec![Part {
+            mesh,
+            material: PartMaterial::default(),
+        }]);
         let bytes = model.encode();
         let flags = u32::from_le_bytes([bytes[24], bytes[25], bytes[26], bytes[27]]);
         assert_eq!(flags & FLAG_U16, 0);
@@ -490,12 +581,10 @@ mod tests {
             attenuation_color: [0.2, 0.75, 0.2],
             attenuation_distance: 0.08,
         };
-        let model = Model {
-            parts: vec![Part {
-                mesh: triangle(),
-                material: glass,
-            }],
-        };
+        let model = Model::new(vec![Part {
+            mesh: triangle(),
+            material: glass,
+        }]);
         let bytes = model.encode();
         let decoded = Model::decode(&bytes).expect("decode transmissive sbmesh");
         assert_eq!(decoded, model);
@@ -512,5 +601,20 @@ mod tests {
         assert!(ies_profile_from_gltf_tag("drum-shade").is_some());
         assert!(ies_profile_from_gltf_tag("downlight").is_some());
         assert!(ies_profile_from_gltf_tag("unknown-fixture").is_none());
+    }
+
+    /// `Model::lod_count` reports `0` for an empty model, `1` for base-only
+    /// geometry, and `1 + lods.len()` when embedded LODs are present.
+    #[test]
+    fn model_lod_count_tracks_base_and_embedded_lods() {
+        assert_eq!(Model::new(vec![]).lod_count(), 0);
+        let mut model = two_parts();
+        assert_eq!(model.lod_count(), 1);
+        model.lods.push(ModelLod {
+            below_pixels: 40.0,
+            error_m: 0.01,
+            parts: model.parts.clone(),
+        });
+        assert_eq!(model.lod_count(), 2);
     }
 }

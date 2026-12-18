@@ -101,14 +101,10 @@ pub fn pose_fan(scene: &mut Scene, rig: &CameraRig, angle: f64) {
     }
 }
 
-/// The window opening in the left wall: centre `(y, z)` and size, metres.
-const WINDOW_Y: f64 = 1.45;
+/// The window's z-centre and room dimensions, metres.
 const WINDOW_Z: f64 = -0.5;
-const WINDOW_W: f64 = 1.2;
-const WINDOW_H: f64 = 1.3;
 const ROOM: f64 = 2.0;
 const HEIGHT: f64 = 2.6;
-const WALL: f64 = 0.08;
 
 /// The luminance of a sphere of `radius` metres giving off `lumens` evenly:
 /// its intensity `Φ / 4π` candela spread over the disc it shows, `π r²`.
@@ -131,64 +127,29 @@ pub fn camera_scene(ev100: f64, daylight: bool, bloom: bool) -> Scene {
     scene
 }
 
-fn add_block(
-    s: &mut Scene,
-    slab: simbiguity_render::MeshId,
-    centre: Vec3,
-    size: Vec3,
-    m: Material,
-) {
-    s.add_node(slab, Mat4::translation(centre) * Mat4::scale(size), m);
-}
+use crate::surface_weather_scenes::{add_block, add_boxes};
 
 fn add_room_shell(s: &mut Scene, slab: simbiguity_render::MeshId, daylight: bool) {
+    let oak = catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.55);
     let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
-    // Floor, back wall, and the left wall built around the window opening.
-    add_block(
-        s,
-        slab,
-        Vec3::new(0.0, -0.02, 0.0),
-        Vec3::new(2.0 * ROOM, 0.04, 2.0 * ROOM),
-        catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.55),
-    );
-    add_block(
-        s,
-        slab,
-        Vec3::new(0.0, HEIGHT / 2.0, -ROOM),
-        Vec3::new(2.0 * ROOM, HEIGHT, WALL),
-        plaster,
-    );
-    let (bottom, top) = (WINDOW_Y - WINDOW_H / 2.0, WINDOW_Y + WINDOW_H / 2.0);
-    let (back, front) = (WINDOW_Z - WINDOW_W / 2.0, WINDOW_Z + WINDOW_W / 2.0);
-    let x = -ROOM;
-    let wall = |s: &mut Scene, y0: f64, y1: f64, z0: f64, z1: f64| {
-        let centre = Vec3::new(x, (y0 + y1) / 2.0, (z0 + z1) / 2.0);
-        add_block(s, slab, centre, Vec3::new(WALL, y1 - y0, z1 - z0), plaster);
-    };
-    wall(s, 0.0, bottom, -ROOM, ROOM);
-    wall(s, top, HEIGHT, -ROOM, ROOM);
-    wall(s, bottom, top, -ROOM, back);
-    wall(s, bottom, top, front, ROOM);
-    add_block(
-        s,
-        slab,
-        Vec3::new(0.0, HEIGHT + 0.02, 0.0),
-        Vec3::new(2.0 * ROOM, 0.04, 2.0 * ROOM),
-        plaster,
-    );
-    // Window pane glowing with sky or night luminance.
     let pane = Material::emissive(
         if daylight { SKY } else { [0.02, 0.025, 0.04] },
         1.0,
         (if daylight { SKY_NITS } else { NIGHT_NITS }) as f32,
     );
-    add_block(
-        s,
-        slab,
-        Vec3::new(x - WALL / 4.0, WINDOW_Y, WINDOW_Z),
-        Vec3::new(WALL / 2.0, WINDOW_H, WINDOW_W),
-        pane,
-    );
+    // ROOM = 2.0, HEIGHT = 2.6, WALL = 0.08, WINDOW_Y = 1.45, WINDOW_Z = -0.5, W = 1.2, H = 1.3
+    // bottom = 0.8, top = 2.1, back = -1.1, front = 0.1
+    const SHELL: &[([f32; 3], [f32; 3], u8)] = &[
+        ([0.0, -0.02, 0.0], [4.0, 0.04, 4.0], 0),
+        ([0.0, 1.3, -2.0], [4.0, 2.6, 0.08], 1),
+        ([-2.0, 0.4, 0.0], [0.08, 0.8, 4.0], 1),
+        ([-2.0, 2.35, 0.0], [0.08, 0.5, 4.0], 1),
+        ([-2.0, 1.45, -1.55], [0.08, 1.3, 0.9], 1),
+        ([-2.0, 1.45, 1.05], [0.08, 1.3, 1.9], 1),
+        ([0.0, 2.62, 0.0], [4.0, 0.04, 4.0], 1),
+        ([-2.02, 1.45, -0.5], [0.04, 1.3, 1.2], 2),
+    ];
+    add_boxes(s, slab, &[oak, plaster, pane], SHELL);
 }
 
 fn add_depth_props(

@@ -90,6 +90,94 @@ dimensions.rs: pub const WRITING_BOX_DEPTH: f64 = 0.25
 dimensions.rs: pub const WRITING_BOX_HEIGHT: f64 = 0.15
 dimensions.rs: pub const POCKET_WATCH_DIAMETER: f64 = 0.05
 dimensions.rs: pub const POCKET_WATCH_THICKNESS: f64 = 0.015
+dress/types.rs: pub enum RoomUse
+dress/types.rs: RoomUse :: Study
+dress/types.rs: RoomUse :: Dining
+dress/types.rs: RoomUse :: Parlour
+dress/types.rs: RoomUse :: Bedroom
+dress/types.rs: RoomUse :: Library
+dress/types.rs: RoomUse :: Studio
+dress/types.rs: RoomUse :: Hallway
+dress/types.rs: impl RoomUse :: pub const fn from_index(index: usize) -> RoomUse
+dress/types.rs: impl RoomUse :: pub const fn label(self) -> &'static str
+dress/types.rs: impl RoomUse :: pub const fn preferred_categories(self) -> CategoryMask
+dress/types.rs: pub enum ClutterCategory
+dress/types.rs: ClutterCategory :: Books
+dress/types.rs: ClutterCategory :: Tableware
+dress/types.rs: ClutterCategory :: Lighting
+dress/types.rs: ClutterCategory :: Art
+dress/types.rs: ClutterCategory :: Keepsakes
+dress/types.rs: ClutterCategory :: Textiles
+dress/types.rs: pub struct CategoryMask(pub u8)
+dress/types.rs: impl CategoryMask :: pub const NONE: CategoryMask = CategoryMask(0)
+dress/types.rs: impl CategoryMask :: pub const BOOKS: CategoryMask = CategoryMask(1 <<0)
+dress/types.rs: impl CategoryMask :: pub const TABLEWARE: CategoryMask = CategoryMask(1 <<1)
+dress/types.rs: impl CategoryMask :: pub const LIGHTING: CategoryMask = CategoryMask(1 <<2)
+dress/types.rs: impl CategoryMask :: pub const ART: CategoryMask = CategoryMask(1 <<3)
+dress/types.rs: impl CategoryMask :: pub const KEEPSAKES: CategoryMask = CategoryMask(1 <<4)
+dress/types.rs: impl CategoryMask :: pub const TEXTILES: CategoryMask = CategoryMask(1 <<5)
+dress/types.rs: impl CategoryMask :: pub const ALL: CategoryMask = CategoryMask(0b0011_1111)
+dress/types.rs: impl CategoryMask :: pub const TABLE_DEFAULTS: CategoryMask =
+dress/types.rs: impl CategoryMask :: pub const SHELF_DEFAULTS: CategoryMask =
+dress/types.rs: impl CategoryMask :: pub const MANTEL_DEFAULTS: CategoryMask =
+dress/types.rs: impl CategoryMask :: pub const WALL_DEFAULTS: CategoryMask = Self::ART
+dress/types.rs: impl CategoryMask :: pub const FLOOR_DEFAULTS: CategoryMask = Self::TEXTILES
+dress/types.rs: impl CategoryMask :: pub const fn union(self, other: CategoryMask) -> CategoryMask
+dress/types.rs: impl CategoryMask :: pub const fn intersect(self, other: CategoryMask) -> CategoryMask
+dress/types.rs: impl CategoryMask :: pub const fn contains(self, cat: ClutterCategory) -> bool
+dress/types.rs: pub enum SurfaceKind
+dress/types.rs: SurfaceKind :: TableTop
+dress/types.rs: SurfaceKind :: ShelfTier
+dress/types.rs: SurfaceKind :: Mantel
+dress/types.rs: SurfaceKind :: WallSegment
+dress/types.rs: SurfaceKind :: FloorZone
+dress/types.rs: pub struct PlacementSurface
+dress/types.rs: struct PlacementSurface :: pub kind: SurfaceKind
+dress/types.rs: struct PlacementSurface :: pub centre: Vec3
+dress/types.rs: struct PlacementSurface :: pub size: [f64; 2]
+dress/types.rs: struct PlacementSurface :: pub yaw: f64
+dress/types.rs: struct PlacementSurface :: pub categories: CategoryMask
+dress/types.rs: impl PlacementSurface :: pub const fn table_top(centre: Vec3, width: f64, depth: f64, yaw: f64) -> PlacementSurface
+dress/types.rs: impl PlacementSurface :: pub const fn shelf_tier(centre: Vec3, width: f64, depth: f64, yaw: f64) -> PlacementSurface
+dress/types.rs: impl PlacementSurface :: pub const fn mantel(centre: Vec3, width: f64, depth: f64, yaw: f64) -> PlacementSurface
+dress/types.rs: impl PlacementSurface :: pub const fn wall_segment(centre: Vec3, width: f64, height: f64, yaw: f64) -> PlacementSurface
+dress/types.rs: impl PlacementSurface :: pub const fn floor_zone(centre: Vec3, width: f64, depth: f64, yaw: f64) -> PlacementSurface
+dress/types.rs: pub enum PlacedItemKind
+dress/types.rs: PlacedItemKind :: BookRow
+dress/types.rs: PlacedItemKind :: BookStack
+dress/types.rs: PlacedItemKind :: Cup
+dress/types.rs: PlacedItemKind :: Bottle
+dress/types.rs: PlacedItemKind :: Candlestick
+dress/types.rs: PlacedItemKind :: WritingBox
+dress/types.rs: PlacedItemKind :: PocketWatch
+dress/types.rs: PlacedItemKind :: PictureFrame
+dress/types.rs: PlacedItemKind :: Rug
+dress/types.rs: PlacedItemKind :: ScannedAsset
+dress/types.rs: impl PlacedItemKind :: pub const fn approx_size(self) -> [f64; 3]
+dress/types.rs: impl PlacedItemKind :: pub const fn category(self) -> ClutterCategory
+dress/types.rs: pub struct PlacedClutter
+dress/types.rs: struct PlacedClutter :: pub kind: PlacedItemKind
+dress/types.rs: struct PlacedClutter :: pub category: ClutterCategory
+dress/types.rs: struct PlacedClutter :: pub surface_index: usize
+dress/types.rs: struct PlacedClutter :: pub transform: Transform
+dress/types.rs: struct PlacedClutter :: pub footprint: Aabb
+dress/types.rs: struct PlacedClutter :: pub seed: u64
+dress/types.rs: pub struct RoomDressingSpec
+dress/types.rs: struct RoomDressingSpec :: pub room_use: RoomUse
+dress/types.rs: struct RoomDressingSpec :: pub density: f64
+dress/types.rs: struct RoomDressingSpec :: pub seed: u64
+dress/types.rs: struct RoomDressingSpec :: pub surfaces: Vec<PlacementSurface>
+dress/types.rs: struct RoomDressingSpec :: pub keep_out: Vec<Aabb>
+dress/types.rs: struct RoomDressingSpec :: pub allow_scanned: bool
+dress/types.rs: struct RoomDressingSpec :: pub lit_candles: bool
+dress/types.rs: pub struct RoomDressing
+dress/types.rs: struct RoomDressing :: pub room_use: RoomUse
+dress/types.rs: struct RoomDressing :: pub seed: u64
+dress/types.rs: struct RoomDressing :: pub items: Vec<PlacedClutter>
+dress.rs: pub use types::{CategoryMask, ClutterCategory, PlacedClutter, PlacedItemKind, PlacementSurface, RoomDressing, RoomDressingSpec, RoomUse, SurfaceKind}
+dress.rs: impl RoomDressing :: pub fn build_procedural_prop(item: &PlacedClutter) -> Option<Prop>
+dress.rs: impl RoomDressing :: pub fn build_all_procedural_props(&self) -> Vec<(usize, Prop)>
+dress.rs: pub fn dress_room(spec: &RoomDressingSpec) -> RoomDressing
 fixtures.rs: pub fn pendant(drop_length: f64, lit: bool, seed: u64) -> Result<Prop, PropError>
 fixtures.rs: pub enum DeskLampShade
 fixtures.rs: DeskLampShade :: Linen
@@ -124,6 +212,7 @@ furniture/seating.rs: pub fn chair(seed: u64) -> Prop
 furniture/seating.rs: pub fn sofa_frame(width: f64, depth: f64, seed: u64) -> Result<Prop, PropError>
 lib.rs: pub mod clutter
 lib.rs: pub mod dimensions
+lib.rs: pub mod dress
 lib.rs: pub mod fixtures
 lib.rs: pub mod furniture
 lib.rs: pub mod mouldings

@@ -14,11 +14,10 @@
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::vision::{mesopic, photopic_luminance, scotopic_luminance};
-use simbiguity_render::{
-    catalog_material, Finish, LightSource, Look, Material, Mesh, MeshId, Scene,
-};
+use simbiguity_render::{catalog_material, Finish, LightSource, Look, Material, Mesh, Scene};
 
 use crate::camera_scene::{bulb_nits, TUNGSTEN};
+use crate::surface_weather_scenes::{add_block as block, add_boxes};
 
 /// Which view of the room.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -124,10 +123,6 @@ pub fn average_luminance(lux: f64, lamp: bool) -> f64 {
     mesopic(photopic_luminance(rgb), scotopic_luminance(rgb)).luminance
 }
 
-fn block(s: &mut Scene, slab: MeshId, centre: Vec3, size: Vec3, m: Material) {
-    s.add_node(slab, Mat4::translation(centre) * Mat4::scale(size), m);
-}
-
 /// The room with `lux` of moonlight and the lamp on or off, its night
 /// vision on or off, exposed at `ev100`.
 pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
@@ -140,47 +135,35 @@ pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
     let oak = catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.55);
-    let (r, h) = (2.2, 2.6);
-    block(
-        &mut s,
-        slab,
-        Vec3::new(0.0, -0.02, 0.0),
-        Vec3::new(2.0 * r, 0.04, 2.0 * r),
-        oak,
-    );
-    block(
-        &mut s,
-        slab,
-        Vec3::new(0.0, h / 2.0, -2.0),
-        Vec3::new(2.0 * r, h, 0.08),
-        plaster,
-    );
-    block(
-        &mut s,
-        slab,
-        Vec3::new(-r, h / 2.0, 0.0),
-        Vec3::new(0.08, h, 2.0 * r),
-        plaster,
-    );
-    block(
-        &mut s,
-        slab,
-        Vec3::new(r, h / 2.0, 0.0),
-        Vec3::new(0.08, h, 2.0 * r),
-        plaster,
-    );
-
-    // The chart: a dark board and 6 × 4 patches.
     let board = catalog_material("slate", Finish::Raw, 0.0, 0)
         .with_tint([0.2, 0.2, 0.2])
         .with_roughness(0.8);
-    block(
+    let red = catalog_material("velvet", Finish::Raw, 0.0, 1)
+        .with_tint(CHART[RED_PATCH])
+        .with_roughness(0.7);
+    let blue = catalog_material("wool-carpet", Finish::Raw, 0.0, 2)
+        .with_tint(CHART[12])
+        .with_roughness(0.95);
+    let pot = catalog_material("brick", Finish::Raw, 0.0, 0).with_roughness(0.6);
+    // 0 oak, 1 plaster, 2 board, 3 red, 4 blue, 5 pot
+    const ROOM_BOXES: &[([f32; 3], [f32; 3], u8)] = &[
+        ([0.0, -0.02, 0.0], [4.4, 0.04, 4.4], 0),
+        ([0.0, 1.3, -2.0], [4.4, 2.6, 0.08], 1),
+        ([-2.2, 1.3, 0.0], [0.08, 2.6, 4.4], 1),
+        ([2.2, 1.3, 0.0], [0.08, 2.6, 4.4], 1),
+        ([0.0, 1.35, -1.95], [1.12, 0.76, 0.02], 2),
+        ([1.3, 0.25, -1.0], [0.8, 0.5, 0.8], 3),
+        ([1.3, 0.7, -1.33], [0.8, 0.5, 0.14], 3),
+        ([0.0, 0.005, -0.4], [1.6, 0.01, 1.1], 4),
+        ([-1.5, 0.2, -1.4], [0.35, 0.4, 0.35], 5),
+    ];
+    add_boxes(
         &mut s,
         slab,
-        Vec3::new(0.0, 1.35, -1.95),
-        Vec3::new(1.12, 0.76, 0.02),
-        board,
+        &[oak, plaster, board, red, blue, pot],
+        ROOM_BOXES,
     );
+
     let patch = 0.16;
     for (i, c) in CHART.iter().enumerate() {
         let (col, row) = ((i % 6) as f64, (i / 6) as f64);
@@ -196,42 +179,6 @@ pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
         );
     }
 
-    // A red armchair, a blue rug and a green plant in a pot.
-    let red = catalog_material("velvet", Finish::Raw, 0.0, 1)
-        .with_tint(CHART[RED_PATCH])
-        .with_roughness(0.7);
-    block(
-        &mut s,
-        slab,
-        Vec3::new(1.3, 0.25, -1.0),
-        Vec3::new(0.8, 0.5, 0.8),
-        red,
-    );
-    block(
-        &mut s,
-        slab,
-        Vec3::new(1.3, 0.7, -1.33),
-        Vec3::new(0.8, 0.5, 0.14),
-        red,
-    );
-    let blue = catalog_material("wool-carpet", Finish::Raw, 0.0, 2)
-        .with_tint(CHART[12])
-        .with_roughness(0.95);
-    block(
-        &mut s,
-        slab,
-        Vec3::new(0.0, 0.005, -0.4),
-        Vec3::new(1.6, 0.01, 1.1),
-        blue,
-    );
-    let pot = catalog_material("brick", Finish::Raw, 0.0, 0).with_roughness(0.6);
-    block(
-        &mut s,
-        slab,
-        Vec3::new(-1.5, 0.2, -1.4),
-        Vec3::new(0.35, 0.4, 0.35),
-        pot,
-    );
     let leaf = catalog_material("linen", Finish::Raw, 0.0, 3)
         .with_tint(CHART[13])
         .with_roughness(0.6);

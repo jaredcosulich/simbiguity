@@ -99,6 +99,7 @@ export function createFlagshipHandlers({
   rebuild,
   syncBaked,
   uploadAssets,
+  onSceneRefit,
   syncUi,
   draw,
   drawSync,
@@ -143,6 +144,7 @@ export function createFlagshipHandlers({
       const next = { ...getState(), lamp };
       pushHash(next);
       applyLightMixing(getView(), next);
+      void onSceneRefit?.();
       syncUi();
       drawSync();
     },
@@ -150,6 +152,7 @@ export function createFlagshipHandlers({
       const next = { ...getState(), carry };
       pushHash(next);
       applyLightMixing(getView(), next);
+      void onSceneRefit?.();
       syncUi();
       drawSync();
     },

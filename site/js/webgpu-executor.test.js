@@ -306,6 +306,20 @@ describe("WebGPUExecutor command replay", () => {
       exec.state,
     );
     assert.ok(pipe);
+    const shadowPipe = getOrCreatePipeline(
+      exec,
+      8,
+      { colorFormat: "r32float", colorCount: 1, hasDepth: true },
+      { ...exec.state, cullMode: 0, boundTarget: { array: true } },
+    );
+    assert.equal(shadowPipe.desc.primitive.cullMode, "none");
+    const thickPipe = getOrCreatePipeline(
+      exec,
+      8,
+      { colorFormat: "r16float", colorCount: 1, hasDepth: true },
+      { ...exec.state, cullMode: 1, boundTarget: { array: false, cube: false } },
+    );
+    assert.equal(thickPipe.desc.primitive.cullMode, "front");
     assert.ok(buildGroup1BindGroup(exec, 4));
     assert.equal(buildGroup1BindGroup(exec, 0), null);
 
@@ -322,6 +336,17 @@ describe("WebGPUExecutor command replay", () => {
       timestampWritten: false,
     };
     dispatchWgpuCommand(exec, frame, { op: "program", id: 7 });
+    exec.giEngine = { probeSeeded: true };
+    const probeTexels = new Float32Array(16).fill(1.0);
+    dispatchWgpuCommand(exec, frame, { op: "probes", width: 2, height: 2, texels: probeTexels });
+    assert.equal(exec.giEngine.probeSeeded, false);
+    exec.giEngine.probeSeeded = true;
+    dispatchWgpuCommand(exec, frame, { op: "probes", width: 2, height: 2, texels: probeTexels });
+    assert.equal(exec.giEngine.probeSeeded, true);
+    const changedProbes = new Float32Array(16).fill(2.0);
+    dispatchWgpuCommand(exec, frame, { op: "probes", width: 2, height: 2, texels: changedProbes });
+    assert.equal(exec.giEngine.probeSeeded, false);
+    exec.giEngine = null;
     recordWgpuDraw(
       exec,
       frame,

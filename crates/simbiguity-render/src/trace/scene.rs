@@ -8,7 +8,7 @@
 use alloc::vec::Vec;
 
 use simbiguity_geometry::{Aabb, Bvh, Ray};
-use simbiguity_math::{Mat4, Vec3};
+use simbiguity_math::Vec3;
 
 use crate::brdf::{exposure, multiscatter_lut, PI};
 use crate::pathtrace::basis;
@@ -21,6 +21,7 @@ use crate::trace::outdoor::{
     alpha_mask_passes, append_alpha_tested_triangles, append_outdoor_geometry, detect_alpha_cutoff,
     TraceBuilder,
 };
+pub(super) use crate::trace::refit::append_node_triangles;
 use crate::trace::sphere_light::collect_scene_lights;
 pub use crate::trace::sphere_light::SphereLight;
 
@@ -76,10 +77,10 @@ pub struct TraceScene {
     /// World-space triangles.
     pub triangles: Vec<TraceTriangle>,
     /// Per-triangle vertex tangents and bitangent signs (`empty` if none).
-    tangents: Vec<([Vec3; 3], f64)>,
+    pub(super) tangents: Vec<([Vec3; 3], f64)>,
     /// Per-triangle packed barycentric alpha mask (`0` = opaque).
-    alpha_masks: Vec<u32>,
-    bvh: Bvh,
+    pub(super) alpha_masks: Vec<u32>,
+    pub(super) bvh: Bvh,
     /// Surface materials indexed by [`TraceTriangle::material`].
     pub materials: Vec<TraceMaterial>,
     /// Per-material shadow-casting flag (mirrors `shadow_pass::casts_shadow`:
@@ -451,57 +452,26 @@ impl TraceScene {
     pub fn pack_gpu_scene(&self) -> Vec<u8> {
         crate::trace::gpu_pack::pack_trace_scene_only(self)
     }
-}
 
-/// Transforms `mesh`'s triangles into world space and appends them to
-/// `triangles` and `boxes`.
-pub(super) fn append_node_triangles(
-    mesh: &crate::mesh::Mesh,
-    transform: &Mat4,
-    material: usize,
-    triangles: &mut Vec<TraceTriangle>,
-    tangents: &mut Vec<([Vec3; 3], f64)>,
-    boxes: &mut Vec<Aabb>,
-) {
-    let normal_mat = transform
-        .inverse()
-        .map(|inv| inv.transpose())
-        .unwrap_or(*transform);
-    let has_surf = mesh.has_surface();
-    for tri in mesh.indices.chunks_exact(3) {
-        let [i0, i1, i2] = [tri[0] as usize, tri[1] as usize, tri[2] as usize];
-        let p0 = transform.transform_point(mesh.position(i0));
-        let p1 = transform.transform_point(mesh.position(i1));
-        let p2 = transform.transform_point(mesh.position(i2));
-        let face = (p1 - p0).cross(p2 - p0);
-        let Some(face_normal) = face.normalize() else {
-            continue;
-        };
-        let xform_n = |idx: usize| {
-            normal_mat
-                .transform_vector(mesh.normal(idx))
-                .normalize()
-                .unwrap_or(face_normal)
-        };
-        let n0 = xform_n(i0);
-        let n1 = xform_n(i1);
-        let n2 = xform_n(i2);
-        triangles.push(TraceTriangle {
-            p: [p0, p1, p2],
-            n: [n0, n1, n2],
-            face_normal,
-            material,
-        });
-        if has_surf {
-            let (t0, w0) = mesh.tangent(i0);
-            let (t1, _) = mesh.tangent(i1);
-            let (t2, _) = mesh.tangent(i2);
-            let xt = |v: Vec3| transform.transform_vector(v).normalize().unwrap_or(Vec3::X);
-            tangents.push(([xt(t0), xt(t1), xt(t2)], w0));
+    /// Updates world-space lights, spherical area lights, IES profiles, sky
+    /// radiance, and camera exposure from `scene` without touching geometry
+    /// or BVH topology.
+    #[inline(never)]
+    pub fn update_lights_from_scene(&mut self, scene: &Scene) {
+        let (lights, area_lights, _promoted) = collect_scene_lights(scene);
+        self.lights = lights;
+        self.area_lights = area_lights;
+        self.ies_profiles = scene.ies_profiles.clone();
+        self.ies_avg_cd = scene
+            .ies_profiles
+            .iter()
+            .map(|p| p.total_lumens() / (4.0 * PI))
+            .collect();
+        self.sky = if scene.ambient_lux > 0.0 {
+            [scene.ambient_lux / PI; 3]
         } else {
-            let (t, _) = basis(face_normal);
-            tangents.push(([t, t, t], 1.0));
-        }
-        boxes.push(Aabb::around([p0, p1, p2]));
+            [0.0; 3]
+        };
+        self.ev100 = scene.ev100;
     }
 }

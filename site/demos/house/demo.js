@@ -3,6 +3,7 @@ import { pickExecutor } from "../../js/engines/bridge.js";
 import { loadHouse } from "../../js/engines/house.js";
 import { createSurfaceController, surfaceOptionsChanged } from "../../js/surface-controller.js";
 import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
+import { settleDemoRtGi, syncDemoRtGi } from "../../js/wgpu-gi-demo.js";
 import { FramePacer } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindHouseControls, bindWalkLookInput, createExposureLoop, syncHouseUi } from "./controls.js";
@@ -107,9 +108,13 @@ async function main() {
 
   async function go(next) {
     remember();
+    const prevClosed = state.closed;
     state = { ...state, ...next };
     writeHash();
     apply();
+    if (next.closed !== undefined && next.closed !== prevClosed) {
+      await syncDemoRtGi(exec, view, "refit");
+    }
     await draw();
     kickExposureLoop();
   }
@@ -130,8 +135,11 @@ async function main() {
     },
   });
 
+  globalThis.__simbiguityStepFrame = () => draw();
   apply();
+  await syncDemoRtGi(exec, view, "full");
   await draw();
+  await settleDemoRtGi(exec, draw, { alreadyRendered: true });
   kickExposureLoop();
   document.body.dataset.ready = "true";
   surfaces.start();

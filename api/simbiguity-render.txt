@@ -859,7 +859,7 @@ lib.rs: pub use photometry::{IesError, IesId, IesProfile}
 lib.rs: pub use pick::{Aabb, Hit, Ray}
 lib.rs: pub use pipeline::{CameraPost, HdrPipeline, Post, Tone}
 lib.rs: pub use portals::{Cell, CellId, Level, Portal, Visibility}
-lib.rs: pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes}
+lib.rs: pub use probes::{GiBox, GiGeometryMode, GiScene, GpuProbeGridParams, ProbeGrid, ProbeSettings, Probes}
 lib.rs: pub use reflection_probes::{box_influence_weight, LiveReflectionProbe, ReflectionProbeSpec, ReflectionProbeUniforms, ReflectionProbes, MAX_REFL_PROBES, REFL_PROBE_FACE_SIZE, REFL_PROBE_MIP_COUNT, REFL_PROBE_TOP_INNER}
 lib.rs: pub use sbmesh::{Model, Part, PartMaterial, SbmeshError}
 lib.rs: pub use scene::{Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightShape, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE}
@@ -868,7 +868,7 @@ lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
 lib.rs: pub use shadow_pass::{ShadowAllocation, ShadowBudget}
 lib.rs: pub use taa::{RenderScaleConfig, RenderScaleGovernor}
 lib.rs: pub use tonemap::GradingPreset
-lib.rs: pub use trace::{Bsdf, PhotoRenderer, SphereLight, TraceScene}
+lib.rs: pub use trace::{Bsdf, LiveGpuScene, PhotoRenderer, SphereLight, TraceScene}
 look.rs: pub const DEFAULT_LIGHT_SIZE: f64 = 0.03
 look.rs: pub struct LookFlags
 look.rs: struct LookFlags :: pub shadows: bool
@@ -1319,6 +1319,20 @@ probes/gi_scene.rs: impl GiScene :: pub fn clear(&self, from: Vec3, dir: Vec3, d
 probes/gi_scene.rs: impl GiScene :: pub fn direct(&self, point: Vec3, normal: Vec3) -> [f64; 3]
 probes/gi_scene.rs: impl GiScene :: pub fn unit_direct(&self, point: Vec3, normal: Vec3, light: &LightSource) -> f64
 probes/gi_scene.rs: pub fn unit_light(light: &LightSource) -> (LightSource, f64, [f32; 3])
+probes/gpu_probes.rs: pub enum GiGeometryMode
+probes/gpu_probes.rs: GiGeometryMode :: Boxes
+probes/gpu_probes.rs: GiGeometryMode :: Triangles
+probes/gpu_probes.rs: pub struct GpuProbeGridParams
+probes/gpu_probes.rs: struct GpuProbeGridParams :: pub origin_bias: [f32; 4]
+probes/gpu_probes.rs: struct GpuProbeGridParams :: pub spacing_cols: [f32; 4]
+probes/gpu_probes.rs: struct GpuProbeGridParams :: pub counts_active: [f32; 4]
+probes/gpu_probes.rs: struct GpuProbeGridParams :: pub config: [f32; 4]
+probes/gpu_probes.rs: impl GpuProbeGridParams :: pub fn from_probes(probes: &Probes, frame_index: u32) -> Self
+probes/gpu_probes.rs: impl GpuProbeGridParams :: pub fn as_f32_array(&self) -> [f32; 16]
+probes/gpu_probes.rs: impl GiScene :: pub fn from_scene_with_mode(scene: &Scene, mode: GiGeometryMode) -> GiScene
+probes/gpu_probes.rs: impl GiScene :: pub fn from_scene_boxes(scene: &Scene) -> GiScene
+probes/gpu_probes.rs: impl GiScene :: pub fn uses_triangles(&self) -> bool
+probes/gpu_probes.rs: impl GiScene :: pub fn triangle_count(&self) -> usize
 probes/grid.rs: pub struct ProbeGrid
 probes/grid.rs: struct ProbeGrid :: pub origin: Vec3
 probes/grid.rs: struct ProbeGrid :: pub spacing: Vec3
@@ -1356,6 +1370,7 @@ probes/octahedral.rs: pub fn texel_direction(i: usize, j: usize) -> Vec3
 probes/octahedral.rs: pub fn fibonacci_direction(k: usize, n: usize) -> Vec3
 probes.rs: pub use blend::DEPTH_SHARPNESS
 probes.rs: pub use gi_scene::{unit_light, GiBox, GiScene, SurfaceHit, EPSILON}
+probes.rs: pub use gpu_probes::{GiGeometryMode, GpuProbeGridParams}
 probes.rs: pub use grid::{ProbeGrid, ProbeSettings}
 probes.rs: pub use lookup::Lookup
 probes.rs: pub use octahedral::{fibonacci_direction, oct_decode, oct_encode, texel_direction, INNER, TILE}
@@ -2065,6 +2080,7 @@ trace/bsdf.rs: impl Bsdf :: pub fn pdf_in_frame(&self, n: Vec3, t: Vec3, b: Vec3
 trace/bsdf.rs: impl Bsdf :: pub fn sample(&self, n: Vec3, v: Vec3, rng: &mut Rng) -> Option<BsdfSample>
 trace/bsdf.rs: impl Bsdf :: pub fn sample_in_frame(&self, n: Vec3, t: Vec3, b: Vec3, v: Vec3, lut: Option<&Texture>, rng: &mut Rng) -> Option<BsdfSample>
 trace/gpu_pack.rs: pub const WGPT_MAGIC: u32 = 0x5747_5054
+trace/gpu_pack.rs: pub const WGPT_REFIT_MAGIC: u32 = 0x5747_5246
 trace/gpu_pack.rs: pub const WGPT_VERSION: u32 = 1
 trace/gpu_pack.rs: pub const WGPT_HEADER_BYTES: usize = 80
 trace/gpu_pack.rs: pub const FRESNEL_LUT_SAMPLES: usize = 64
@@ -2072,6 +2088,8 @@ trace/gpu_pack.rs: pub const IES_SAMPLES: usize = 192
 trace/gpu_pack.rs: pub const GPU_CAMERA_UNIFORM_FLOATS: usize = 28
 trace/gpu_pack.rs: pub fn pack_trace_scene_only(trace: &TraceScene) -> Vec<u8>
 trace/gpu_pack.rs: pub fn pack_trace_scene(_scene: &Scene, trace: &TraceScene) -> Vec<u8>
+trace/gpu_pack.rs: pub fn pack_trace_scene_refit(trace: &TraceScene) -> Vec<u8>
+trace/gpu_pack.rs: pub use crate::trace::live_gpu::LiveGpuScene
 trace/gpu_pack.rs: pub fn pack_camera_uniform_f32(eye: Vec3, view_projection: Mat4, sky: [f64; 3], ev100: f64) -> [f32; GPU_CAMERA_UNIFORM_FLOATS]
 trace/gpu_pack.rs: pub fn pack_scene_camera_f32(scene: &Scene, eye: Vec3, view_projection: Mat4) -> [f32; GPU_CAMERA_UNIFORM_FLOATS]
 trace/integrator.rs: pub fn wavelength_rgb(u: f64) -> (f64, [f64; 3])
@@ -2083,15 +2101,24 @@ trace/integrator.rs: DirectStrategy :: LightSamplingOnly
 trace/integrator.rs: pub fn trace_radiance(scene: &TraceScene, ray: Ray, max_bounces: usize, rng: &mut Rng) -> [f64; 3]
 trace/integrator.rs: pub fn trace_radiance_stratified(scene: &TraceScene, ray: Ray, max_bounces: usize, wave_u: f64, rng: &mut Rng) -> [f64; 3]
 trace/integrator.rs: pub fn trace_radiance_with(scene: &TraceScene, ray: Ray, max_bounces: usize, strategy: DirectStrategy, rng: &mut Rng) -> [f64; 3]
+trace/live_gpu.rs: pub struct LiveGpuScene
+trace/live_gpu.rs: impl LiveGpuScene :: pub fn from_scene(scene: &Scene) -> Self
+trace/live_gpu.rs: impl LiveGpuScene :: pub fn pack_full(&self) -> Vec<u8>
+trace/live_gpu.rs: impl LiveGpuScene :: pub fn sync_scene(&mut self, scene: &Scene) -> Vec<u8>
+trace/live_gpu.rs: impl LiveGpuScene :: pub fn trace(&self) -> &TraceScene
+trace/live_gpu.rs: impl LiveGpuScene :: pub fn refit_count(&self) -> u64
+trace/live_gpu.rs: impl LiveGpuScene :: pub fn rebuild_count(&self) -> u64
 trace/mod.rs: pub mod bsdf
 trace/mod.rs: pub mod gpu_pack
 trace/mod.rs: pub mod integrator
+trace/mod.rs: pub mod live_gpu
 trace/mod.rs: pub mod photo
 trace/mod.rs: pub mod scene
 trace/mod.rs: pub mod sphere_light
 trace/mod.rs: pub use bsdf::{ggx_vndf_aniso_pdf, ggx_vndf_pdf, sample_dielectric, sample_ggx_vndf, sample_ggx_vndf_aniso, smith_g1, smith_g1_aniso, Bsdf, BsdfSample}
-trace/mod.rs: pub use gpu_pack::{pack_camera_uniform_f32, pack_scene_camera_f32, pack_trace_scene, pack_trace_scene_only, FRESNEL_LUT_SAMPLES, GPU_CAMERA_UNIFORM_FLOATS, IES_SAMPLES, WGPT_HEADER_BYTES, WGPT_MAGIC, WGPT_VERSION}
+trace/mod.rs: pub use gpu_pack::{pack_camera_uniform_f32, pack_scene_camera_f32, pack_trace_scene, pack_trace_scene_only, pack_trace_scene_refit, FRESNEL_LUT_SAMPLES, GPU_CAMERA_UNIFORM_FLOATS, IES_SAMPLES, WGPT_HEADER_BYTES, WGPT_MAGIC, WGPT_REFIT_MAGIC, WGPT_VERSION}
 trace/mod.rs: pub use integrator::{balance_heuristic, power_heuristic, trace_radiance, trace_radiance_with, wavelength_rgb, DirectStrategy}
+trace/mod.rs: pub use live_gpu::LiveGpuScene
 trace/mod.rs: pub use photo::{pixel_seed, PhotoRenderer, PHOTO_MAX_BOUNCES, PHOTO_TILE_SIZE}
 trace/mod.rs: pub use scene::{SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle}
 trace/outdoor.rs: pub const FOLIAGE_ALPHA_CUTOFF: f32 = 0.45
@@ -2116,6 +2143,7 @@ trace/photo.rs: impl PhotoRenderer :: pub fn step_tiles(&mut self, max_tiles: us
 trace/photo.rs: impl PhotoRenderer :: pub fn step_until(&mut self, mut has_budget: impl FnMut() -> bool) -> usize
 trace/photo.rs: pub fn pixel_seed(pixel_index: usize, pass: u32) -> u64
 trace/photo.rs: pub fn pixel_seed_with(pixel_index: usize, pass: u32, seed: u64) -> u64
+trace/refit.rs: impl TraceScene :: pub fn refit_from_scene(&mut self, scene: &Scene) -> bool
 trace/scene.rs: pub use crate::trace::sphere_light::SphereLight
 trace/scene.rs: pub struct TraceTriangle
 trace/scene.rs: struct TraceTriangle :: pub p: [Vec3; 3]
@@ -2156,6 +2184,7 @@ trace/scene.rs: impl TraceScene :: pub fn alpha_cutoffs(&self) -> &[f32]
 trace/scene.rs: impl TraceScene :: pub fn alpha_masks(&self) -> &[u32]
 trace/scene.rs: impl TraceScene :: pub fn tangents(&self) -> &[([Vec3; 3], f64)]
 trace/scene.rs: impl TraceScene :: pub fn pack_gpu_scene(&self) -> Vec<u8>
+trace/scene.rs: impl TraceScene :: pub fn update_lights_from_scene(&mut self, scene: &Scene)
 trace/sphere_light.rs: pub struct SphereLight
 trace/sphere_light.rs: struct SphereLight :: pub center: Vec3
 trace/sphere_light.rs: struct SphereLight :: pub radius: f64

@@ -134,6 +134,7 @@ flagship/bake.rs: pub extern "C" fn render_flagship_set_light_scales(handle: u32
 flagship/bake.rs: pub extern "C" fn render_flagship_set_carried_box(handle: u32, t: f64) -> i32
 flagship/bake.rs: pub extern "C" fn render_flagship_set_ev100(handle: u32, ev100: f64) -> i32
 flagship/photo.rs: pub extern "C" fn render_flagship_trace_scene_pack(handle: u32) -> i32
+flagship/photo.rs: pub extern "C" fn render_flagship_trace_scene_refit(handle: u32) -> i32
 flagship/photo.rs: pub extern "C" fn render_flagship_trace_scene_pack_ptr(handle: u32) -> *const u8
 flagship/photo.rs: pub extern "C" fn render_flagship_trace_scene_pack_len(handle: u32) -> i32
 flagship/photo.rs: pub extern "C" fn render_flagship_trace_camera(handle: u32, width: u32, height: u32) -> i32
@@ -144,7 +145,7 @@ flagship/photo.rs: pub extern "C" fn render_flagship_photo_progress(handle: u32)
 flagship/photo.rs: pub extern "C" fn render_flagship_photo_pixels_len(handle: u32) -> i32
 flagship/photo.rs: pub extern "C" fn render_flagship_photo_pixels_ptr(handle: u32) -> *const u8
 flagship.rs: pub use bake::{render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len, render_flagship_mesh_lightmap_uv_ptr, render_flagship_set_bake_enabled, render_flagship_set_carried_box, render_flagship_set_ev100, render_flagship_set_light_scales}
-flagship.rs: pub use photo::{render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr}
+flagship.rs: pub use photo::{render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit}
 flagship.rs: pub const FLAGSHIP_READOUT_COUNT: usize = 13
 flagship.rs: pub const ROOM_START_FOOT: Vec3 = Vec3::new(-1.35, 0.0, 1.55)
 flagship.rs: pub const ROOM_START_YAW: f64 = -0.68
@@ -333,11 +334,7 @@ indirect.rs: pub const FLAG_PROBES: u32 = 1
 indirect.rs: pub const FLAG_AO: u32 = 2
 indirect.rs: pub const FLAG_REFLECTIONS: u32 = 4
 indirect.rs: pub const FLAG_ALL: u32 = FLAG_PROBES | FLAG_AO | FLAG_REFLECTIONS
-indirect.rs: pub enum Shot
-indirect.rs: Shot :: Foyer = 0
-indirect.rs: Shot :: Floor = 1
-indirect.rs: impl Shot :: pub fn from_index(i: u32) -> Option<Shot>
-indirect.rs: impl Shot :: pub fn camera(self) -> OrbitCamera
+indirect.rs: pub use crate::indirect_gi::Shot
 indirect.rs: pub struct IndirectView
 indirect.rs: struct IndirectView :: pub foyer: Foyer
 indirect.rs: struct IndirectView :: pub gi: GiScene
@@ -347,6 +344,7 @@ indirect.rs: struct IndirectView :: pub on: bool
 indirect.rs: struct IndirectView :: pub glow: f64
 indirect.rs: struct IndirectView :: pub flags: u32
 indirect.rs: struct IndirectView :: pub since_switch: f64
+indirect.rs: struct IndirectView :: pub lamp_offset_x: f64
 indirect.rs: impl IndirectView :: pub fn new(shot: Shot, flags: u32) -> IndirectView
 indirect.rs: impl IndirectView :: pub fn probes(&self) -> Option<&Probes>
 indirect.rs: impl IndirectView :: pub fn set_light(&mut self, on: bool)
@@ -371,6 +369,19 @@ indirect.rs: pub extern "C" fn render_indirect_mesh_vertices_ptr(h: u32, i: u32)
 indirect.rs: pub extern "C" fn render_indirect_mesh_vertices_len(h: u32, i: u32) -> i32
 indirect.rs: pub extern "C" fn render_indirect_mesh_indices_ptr(h: u32, i: u32) -> *const u32
 indirect.rs: pub extern "C" fn render_indirect_mesh_indices_len(h: u32, i: u32) -> i32
+indirect.rs: pub use crate::indirect_gi::{render_indirect_set_lamp_x, render_indirect_trace_scene_pack, render_indirect_trace_scene_pack_len, render_indirect_trace_scene_pack_ptr, render_indirect_trace_scene_refit}
+indirect_gi.rs: pub enum Shot
+indirect_gi.rs: Shot :: Foyer = 0
+indirect_gi.rs: Shot :: Floor = 1
+indirect_gi.rs: Shot :: Sofa = 2
+indirect_gi.rs: impl Shot :: pub fn from_index(i: u32) -> Option<Shot>
+indirect_gi.rs: impl Shot :: pub fn camera(self) -> OrbitCamera
+indirect_gi.rs: impl IndirectView :: pub fn set_lamp_offset_x(&mut self, offset_x: f64)
+indirect_gi.rs: pub extern "C" fn render_indirect_set_lamp_x(h: u32, offset_x: f64) -> i32
+indirect_gi.rs: pub extern "C" fn render_indirect_trace_scene_pack(h: u32) -> i32
+indirect_gi.rs: pub extern "C" fn render_indirect_trace_scene_refit(h: u32) -> i32
+indirect_gi.rs: pub extern "C" fn render_indirect_trace_scene_pack_ptr(h: u32) -> *const u8
+indirect_gi.rs: pub extern "C" fn render_indirect_trace_scene_pack_len(h: u32) -> i32
 indirect_scene.rs: pub const FOYER: Aabb = Aabb
 indirect_scene.rs: pub const WALL: f64 = 0.15
 indirect_scene.rs: pub const DOOR: (f64, f64, f64) = (2.4, 3.6, 2.4)
@@ -395,8 +406,13 @@ indirect_scene.rs: pub const BULB_DARK: [f32; 3] = [0.06, 0.05, 0.04]
 indirect_scene.rs: pub struct Foyer
 indirect_scene.rs: struct Foyer :: pub scene: Scene
 indirect_scene.rs: struct Foyer :: pub bulbs: Vec<NodeId>
+indirect_scene.rs: struct Foyer :: pub lamp_nodes: Vec<(NodeId, Mat4)>
+indirect_scene.rs: struct Foyer :: pub lamp_base: Vec3
+indirect_scene.rs: struct Foyer :: pub lamp_lumens: f64
 indirect_scene.rs: pub fn foyer_probes() -> Probes
 indirect_scene.rs: pub fn foyer() -> Foyer
+indirect_scene.rs: pub use crate::indirect_sofa::sofa_studio
+indirect_sofa.rs: pub fn sofa_studio() -> Foyer
 landscape.rs: pub const LANDSCAPE_READOUT_COUNT: usize = 16
 landscape.rs: pub extern "C" fn render_landscape_new(hour: f64, turbidity: f64, view_mode: u32, world_kind: u32, debug_rings: u32) -> u32
 landscape.rs: pub extern "C" fn render_landscape_free(handle: u32) -> i32
@@ -463,7 +479,9 @@ lib.rs: pub mod gallery
 lib.rs: pub mod gallery_scene
 lib.rs: pub mod glass_scenes
 lib.rs: pub mod indirect
+lib.rs: pub mod indirect_gi
 lib.rs: pub mod indirect_scene
+lib.rs: pub mod indirect_sofa
 lib.rs: pub mod landscape
 lib.rs: pub mod landscape_scene
 lib.rs: pub mod lighting_scenes
@@ -485,7 +503,7 @@ lib.rs: pub mod sun
 lib.rs: pub mod sun_scene
 lib.rs: pub mod weather
 lib.rs: pub mod weather_scene
-lib.rs: pub use flagship::{render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr}
+lib.rs: pub use flagship::{render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit}
 lib.rs: pub use materials::{render_materials_set_glass, render_materials_set_metal_film, render_materials_trace_camera, render_materials_trace_camera_ptr, render_materials_trace_scene_pack, render_materials_trace_scene_pack_len, render_materials_trace_scene_pack_ptr, render_photo_begin, render_photo_pixels_len, render_photo_pixels_ptr, render_photo_progress, render_photo_scene, render_photo_step}
 lib.rs: pub use status::{last_error, ERR_HANDLE, ERR_INDEX, OK}
 lib.rs: pub extern "C" fn render_mem_alloc(size: u32) -> *mut u8

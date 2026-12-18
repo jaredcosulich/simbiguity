@@ -2,12 +2,11 @@
 //! driving `scripts/realism/capture-demo.js`.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 use simbiguity_reference::{
-    detail_energy, flip, render_live, temporal_stability, FloatImage, RgbImage, REFERENCE_HEIGHT,
-    REFERENCE_SAMPLES, REFERENCE_WIDTH,
+    detail_energy, flip, render_live, temporal_stability, FloatImage, RgbImage,
 };
 use simbiguity_render::camera::Camera;
 use simbiguity_render::scene::Scene;
@@ -21,6 +20,11 @@ use crate::realism_checks::{
     untextured_area_fraction,
 };
 use crate::realism_demos::RealismScore;
+use crate::realism_gpu_args::{
+    parse_backend_from_stdout, parse_bool_field_from_stdout, parse_f64_field_from_stdout,
+    parse_u32_field_from_stdout,
+};
+pub use crate::realism_gpu_args::{parse_gpu_args, GpuCaptureOptions};
 use crate::realism_image::colorize_heatmap;
 use crate::realism_plausibility::evaluate_cg_plausibility;
 use crate::realism_render::render_reference_cached;
@@ -31,35 +35,7 @@ use crate::webgpu_prototype::{compute_camera_frame, format_meta_json};
 /// reference-model live renderer.
 pub const GPU_CPU_PARITY_ADVISORY_FLIP: f64 = 0.03;
 
-/// Configuration for headless browser GPU frame capture and WebGPU references.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GpuCaptureOptions {
-    pub width: u32,
-    pub height: u32,
-    pub samples: u32,
-    pub seed: u64,
-    pub settle_frames: u32,
-    pub stability_frames: u32,
-    pub demo: Option<String>,
-    pub out_dir: Option<PathBuf>,
-}
-
-impl Default for GpuCaptureOptions {
-    fn default() -> Self {
-        Self {
-            width: REFERENCE_WIDTH,
-            height: REFERENCE_HEIGHT,
-            samples: REFERENCE_SAMPLES,
-            seed: 0,
-            settle_frames: 12,
-            stability_frames: 8,
-            demo: None,
-            out_dir: None,
-        }
-    }
-}
-
-/// Captured headless browser WebGL2 frames for one demo.
+/// Captured headless browser GPU frames (WebGL2 or WebGPU ReSTIR GI) for one demo.
 #[derive(Debug, Clone)]
 pub struct GpuCaptureResult {
     pub slug: String,
@@ -70,6 +46,8 @@ pub struct GpuCaptureResult {
     pub still_frames: Vec<RgbImage>,
     pub temporal_stability: f64,
     pub backend: String,
+    pub rt_gi_active: bool,
+    pub gi_gpu_ms: Option<f64>,
 }
 
 /// Quantitative comparison of a captured GPU frame against reference and CPU models.
@@ -86,67 +64,6 @@ pub struct GpuScoreSummary {
     pub advisory_cpu_parity_ok: bool,
 }
 
-fn parse_pos_u32(val: Option<&String>, flag: &str) -> Result<u32, String> {
-    let n = val
-        .ok_or_else(|| format!("{flag} needs a positive integer"))?
-        .parse::<u32>()
-        .map_err(|_| format!("invalid {flag} value"))?;
-    if n == 0 {
-        return Err(format!("invalid {flag} value"));
-    }
-    Ok(n)
-}
-
-/// Parses GPU capture / full-resolution reference CLI flags.
-pub fn parse_gpu_args(args: &[String]) -> Result<GpuCaptureOptions, String> {
-    let mut opts = GpuCaptureOptions::default();
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--gpu" => {}
-            "--width" => {
-                i += 1;
-                opts.width = parse_pos_u32(args.get(i), "--width")?;
-            }
-            "--height" => {
-                i += 1;
-                opts.height = parse_pos_u32(args.get(i), "--height")?;
-            }
-            "--samples" => {
-                i += 1;
-                opts.samples = parse_pos_u32(args.get(i), "--samples")?;
-            }
-            "--seed" => {
-                i += 1;
-                opts.seed = args
-                    .get(i)
-                    .ok_or("--seed needs an integer")?
-                    .parse::<u64>()
-                    .map_err(|_| "invalid --seed value")?;
-            }
-            "--settle-frames" => {
-                i += 1;
-                opts.settle_frames = parse_pos_u32(args.get(i), "--settle-frames")?;
-            }
-            "--stability-frames" => {
-                i += 1;
-                opts.stability_frames = parse_pos_u32(args.get(i), "--stability-frames")?;
-            }
-            "--demo" => {
-                i += 1;
-                opts.demo = Some(args.get(i).ok_or("--demo needs a slug")?.clone());
-            }
-            "--out-dir" | "--images-dir" => {
-                i += 1;
-                opts.out_dir = Some(PathBuf::from(args.get(i).ok_or("--out-dir needs a path")?));
-            }
-            other => return Err(format!("unknown argument `{other}`")),
-        }
-        i += 1;
-    }
-    Ok(opts)
-}
-
 fn read_rgba_file(path: &Path, width: u32, height: u32) -> Result<RgbImage, String> {
     let bytes = fs::read(path).map_err(|e| format!("reading {}: {e}", path.display()))?;
     let expected = (width as usize) * (height as usize) * 4;
@@ -158,43 +75,6 @@ fn read_rgba_file(path: &Path, width: u32, height: u32) -> Result<RgbImage, Stri
         ));
     }
     Ok(RgbImage::from_rgba8(width, height, &bytes))
-}
-
-fn parse_u32_field_from_stdout(stdout: &str, key: &str, fallback: u32) -> u32 {
-    let needle = format!("\"{key}\"");
-    for line in stdout.lines().rev() {
-        if let Some(pos) = line.find(&needle) {
-            let rest = &line[pos + needle.len()..];
-            if let Some(colon) = rest.find(':') {
-                let digits: String = rest[colon + 1..]
-                    .trim_start()
-                    .chars()
-                    .take_while(char::is_ascii_digit)
-                    .collect();
-                if let Ok(v) = digits.parse::<u32>() {
-                    if v > 0 {
-                        return v;
-                    }
-                }
-            }
-        }
-    }
-    fallback
-}
-
-fn parse_backend_from_stdout(stdout: &str) -> String {
-    for line in stdout.lines().rev() {
-        if let Some(pos) = line.find("\"backend\"") {
-            let rest = &line[pos + 9..];
-            if let Some(start) = rest.find('"') {
-                let tail = &rest[start + 1..];
-                if let Some(end) = tail.find('"') {
-                    return tail[..end].to_string();
-                }
-            }
-        }
-    }
-    "headless-chromium".to_string()
 }
 
 /// Captures a flagship demo in headless Chromium via `scripts/realism/capture-demo.js`,
@@ -223,6 +103,8 @@ pub fn capture_demo_gpu(
             spec.slug,
             "--hash",
             spec.hash,
+            "--renderer",
+            &opts.renderer,
             "--width",
             &opts.width.to_string(),
             "--height",
@@ -284,6 +166,8 @@ pub fn capture_demo_gpu(
         still_frames,
         temporal_stability: stability_score,
         backend: parse_backend_from_stdout(&stdout),
+        rt_gi_active: parse_bool_field_from_stdout(&stdout, "rtGiActive"),
+        gi_gpu_ms: parse_f64_field_from_stdout(&stdout, "giGpuMs"),
     })
 }
 
@@ -484,8 +368,13 @@ pub fn run_gpu_cmd(root: &Path, opts: &GpuCaptureOptions) -> Result<Vec<GpuScore
             reference_samples: opts.samples,
             advisory_cpu_parity_ok: advisory_ok,
         };
+        let gi_note = match (gpu.rt_gi_active, gpu.gi_gpu_ms) {
+            (true, Some(ms)) => format!(" rt_gi=on({ms:.1}ms)"),
+            (true, None) => " rt_gi=on".to_string(),
+            (false, _) => String::new(),
+        };
         println!(
-            "{:<14} gpu_flip={:.4} detail={:.4} stability={:.5} ({} still) gpu_vs_cpu={:.4} hdr={} backend={} ({}x{}, {} spp, parity={})",
+            "{:<14} gpu_flip={:.4} detail={:.4} stability={:.5} ({} still) gpu_vs_cpu={:.4} hdr={} backend={}{} ({}x{}, {} spp, parity={})",
             gpu.slug,
             summary.gpu_vs_ref_flip,
             summary.detail_energy,
@@ -494,6 +383,7 @@ pub fn run_gpu_cmd(root: &Path, opts: &GpuCaptureOptions) -> Result<Vec<GpuScore
             summary.gpu_vs_cpu_flip,
             gpu.hdr_float.is_some(),
             gpu.backend,
+            gi_note,
             summary.reference_width,
             summary.reference_height,
             summary.reference_samples,

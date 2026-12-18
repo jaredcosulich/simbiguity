@@ -3,6 +3,7 @@ import { loadCircuit3D } from "../../js/simbiguity-render.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
 import { createSurfaceController, surfaceOptionsChanged } from "../../js/surface-controller.js";
 import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
+import { settleDemoRtGi, syncDemoRtGi } from "../../js/wgpu-gi-demo.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawOrExplain, drawOrExplainPaced } from "../camera/unsupported.js";
 import {
@@ -122,7 +123,8 @@ function wireFlagshipInteractions({
       rebuild,
       syncBaked,
       uploadAssets: () => uploadSceneMeshes(exec, getView()),
-      syncUi: () => syncButtons(doc, getState()),
+      onSceneRefit: () => syncDemoRtGi(exec, getView(), "refit"),
+      syncUi: () => syncButtons(doc, getState(), exec),
       draw,
       drawSync,
       loop,
@@ -160,7 +162,7 @@ function wireFlagshipInteractions({
   }).observe(canvas);
 }
 
-function createDrawQueue(canvas, exec, unsupported, getView, onFrameMs) {
+function createDrawQueue(canvas, exec, unsupported, getView, onFrameMs, onBeforeDraw = null) {
   const resizeCanvas = createCanvasResizer(canvas, exec);
   let drawing = false;
   let redrawQueued = false;
@@ -171,6 +173,7 @@ function createDrawQueue(canvas, exec, unsupported, getView, onFrameMs) {
     try {
       const [w, h] = resizeCanvas();
       const t0 = performance.now();
+      if (onBeforeDraw) await onBeforeDraw();
       await drawOrExplainPaced(exec, getView().frame(w, h), unsupported);
       const ms = performance.now() - t0;
       onFrameMs(ms);
@@ -241,13 +244,15 @@ async function main() {
   await syncBaked();
   view.setSurfaceDetail(initialSurface.textures !== "legacy");
   uploadSceneAssets(exec, view);
+  await syncDemoRtGi(exec, view, "full");
   await yieldTask();
-  syncButtons(document, { ...state, textures: initialSurface.textures });
+  syncButtons(document, { ...state, textures: initialSurface.textures }, exec);
   initComparePanel(document, import.meta.url, state.compare, (compare) => {
     state = { ...state, compare };
   });
 
   let lastFrameMs = 0;
+  let loop = null;
   const keys = new Set();
   const { resizeCanvas, draw, scheduleDraw, drawSync } = createDrawQueue(
     canvas,
@@ -255,6 +260,11 @@ async function main() {
     unsupported,
     () => view,
     (ms) => { lastFrameMs = ms; },
+    async () => {
+      if (loop?.isBreezeActive() && exec.backend === "webgpu" && exec.isRtGiFrameActive?.()) {
+        await syncDemoRtGi(exec, view, "refit");
+      }
+    },
   );
 
   const surfaces = createSurfaceController({
@@ -264,12 +274,12 @@ async function main() {
     initialOptions: initialSurface,
     assetsBaseUrl: new URL("../../assets/materials/", import.meta.url),
     wasmUrl: new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url),
-    onSyncUi: (opts) => syncButtons(document, { ...state, textures: opts.textures }),
+    onSyncUi: (opts) => syncButtons(document, { ...state, textures: opts.textures }, exec),
     onRedraw: scheduleDraw,
     onImmediateRedraw: draw,
   });
 
-  const loop = createFlagshipLoop({
+  loop = createFlagshipLoop({
     getView: () => view,
     getState: () => state,
     getLastFrameMs: () => lastFrameMs,
@@ -309,9 +319,11 @@ async function main() {
     await syncBaked();
     if (presetOnly) uploadSceneMeshes(exec, view);
     else uploadSceneAssets(exec, view);
+    await syncDemoRtGi(exec, view, presetOnly ? "refit" : "full");
     await yieldTask();
-    syncButtons(document, { ...state, textures: surfaces.getOptions().textures });
+    syncButtons(document, { ...state, textures: surfaces.getOptions().textures }, exec);
     await draw();
+    await settleDemoRtGi(exec, draw, { skip: state.baked, softwareFrames: 4, hardwareFrames: 12 });
     if (!presetOnly) surfaces.start();
     loop.setAdapting(presetOnly && !state.lampOnly);
   }
@@ -339,7 +351,9 @@ async function main() {
     drawSync,
     replaceHash,
   });
+  globalThis.__simbiguityStepFrame = () => drawSync();
   drawSync();
+  await settleDemoRtGi(exec, draw, { skip: state.baked, alreadyRendered: true });
   warmUpscalerHistory(exec, view, canvas, lockedScale, () =>
     writeReadouts(document, view.readouts(), lastFrameMs),
   );

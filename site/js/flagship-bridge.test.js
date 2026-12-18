@@ -19,6 +19,7 @@ import {
   readFlagshipTextures,
   readFlagshipTraceCamera,
   readFlagshipTraceScene,
+  readFlagshipTraceSceneRefit,
 } from "./flagship-bridge-io.js";
 
 describe("flagshipReadoutsFromArray", () => {
@@ -330,6 +331,7 @@ describe("flagshipClass", () => {
       render_flagship_readouts: () => FLAGSHIP_READOUT_COUNT,
       render_flagship_readouts_ptr: () => 64,
       render_flagship_trace_scene_pack: () => 4,
+      render_flagship_trace_scene_refit: () => 4,
       render_flagship_trace_scene_pack_ptr: () => 256,
       render_flagship_trace_camera: () => 4,
       render_flagship_trace_camera_ptr: () => 320,
@@ -343,12 +345,18 @@ describe("flagshipClass", () => {
     assert.equal(v.readouts().renderScale, 0.67);
     assert.deepEqual([...v.frame(64, 40)], [7, 8, 9]);
     assert.deepEqual([...v.packTraceScene()], [87, 71, 80, 84]);
+    assert.deepEqual([...v.refitTraceScene()], [87, 71, 80, 84]);
     assert.deepEqual([...v.traceCamera(64, 40)], [0.5, 1.5, 2.5, 3.5]);
     assert.deepEqual([...v.photoPixels()], [10, 20, 30, 255]);
 
     assert.deepEqual([...readFlagshipCommands(exports, (n) => n, 5, 64, 40)], [7, 8, 9]);
     assert.equal(readFlagshipReadouts(exports, (n) => n, 5, flagshipReadoutsFromArray).renderScale, 0.67);
     assert.deepEqual([...readFlagshipTraceScene(exports, (n) => n, 5)], [87, 71, 80, 84]);
+    assert.deepEqual([...readFlagshipTraceSceneRefit(exports, (n) => n, 5)], [87, 71, 80, 84]);
+    assert.deepEqual(
+      [...readFlagshipTraceSceneRefit({ ...exports, render_flagship_trace_scene_refit: undefined }, (n) => n, 5)],
+      [87, 71, 80, 84],
+    );
     assert.deepEqual([...readFlagshipTraceCamera(exports, (n) => n, 5, 64, 40)], [0.5, 1.5, 2.5, 3.5]);
     assert.deepEqual([...readFlagshipPhotoPixels(exports, (n) => n, 5)], [10, 20, 30, 255]);
   });

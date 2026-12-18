@@ -1852,6 +1852,7 @@ fn realism_gpu_frame_matches_cpu_model() {
         stability_frames: 2,
         demo: Some("materials".into()),
         out_dir: Some(dir.clone()),
+        ..GpuCaptureOptions::default()
     };
     let gpu = capture_demo_gpu(root, &spec, &opts)
         .expect("real headless-Chromium GPU capture must succeed for materials");
@@ -1944,6 +1945,7 @@ fn gpu_report_and_floor_gate_populate_temporal_stability() {
         stability_frames: 2,
         demo: Some("materials".into()),
         out_dir: Some(cap_dir.clone()),
+        ..GpuCaptureOptions::default()
     };
 
     let reports = evaluate_for_report_with_gpu(root, Some(&img_dir), "realism/", 2, Some(&opts))

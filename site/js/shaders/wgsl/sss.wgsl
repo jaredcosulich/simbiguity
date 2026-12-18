@@ -2,6 +2,9 @@
 @group(1) @binding(0) var t_src0: texture_2d<f32>;
 @group(1) @binding(1) var t_src1: texture_2d<f32>;
 @group(1) @binding(3) var t_src3: texture_2d<f32>;
+@group(1) @binding(4) var t_src4: texture_2d<f32>;
+@group(1) @binding(10) var t_rtDiffuse: texture_2d<f32>;
+@group(1) @binding(11) var t_rtSpec: texture_2d<f32>;
 
 const TAPS: i32 = 12;
 const OFFSETS = array<f32, 12>(
@@ -32,7 +35,17 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   let center = textureSampleLevel(t_src0, s_linear_clamp, uv, 0.0);
   let combine = u.u_subsurface.y > 0.5;
   if (center.a < 0.5) {
-    return select(vec4<f32>(0.0), textureSampleLevel(t_src3, s_linear_clamp, uv, 0.0), combine);
+    if (!combine) { return vec4<f32>(0.0); }
+    let base = textureSampleLevel(t_src3, s_linear_clamp, uv, 0.0);
+    if (u.u_meta1.w > 1.5 && u.u_bakedParams.x <= 0.5) {
+      let diffFactor = textureSampleLevel(t_src1, s_linear_clamp, uv, 0.0).rgb;
+      let specFactor = textureSampleLevel(t_src4, s_linear_clamp, uv, 0.0).rgb;
+      let rtDiff = textureSampleLevel(t_rtDiffuse, s_linear_clamp, uv, 0.0).rgb;
+      let rtSpec = textureSampleLevel(t_rtSpec, s_linear_clamp, uv, 0.0).rgb;
+      let expVal = u_exposure();
+      return vec4<f32>(base.rgb + diffFactor * (rtDiff * expVal) + specFactor * (rtSpec * expVal), base.a);
+    }
+    return base;
   }
 
   let profile = textureSampleLevel(t_src1, s_linear_clamp, uv, 0.0);

@@ -53,3 +53,22 @@ export function hashFromState(state) {
   if (s.noFloat) p.push("nofloat");
   return p.length ? `#${p.join("&")}` : "";
 }
+
+/** Parses an optional `#lampX=<metres>` movable-lamp offset (`-1.5..1.5`, default `0`). */
+export function lampXFromHash(hash, search = "") {
+  const merged = new URLSearchParams((search || "").replace(/^\?/, ""));
+  for (const [k, v] of new URLSearchParams((hash || "").replace(/^#/, ""))) {
+    merged.set(k, v);
+  }
+  const raw = merged.get("lampX");
+  if (raw == null || raw === "") return 0;
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.max(-1.5, Math.min(1.5, n)) : 0;
+}
+
+/** Appends a non-zero `lampX` parameter onto an encoded hash string. */
+export function appendLampXToHash(hash, lampX) {
+  if (!Number.isFinite(lampX) || Math.abs(lampX) < 1e-3) return hash;
+  const part = `lampX=${lampX.toFixed(2)}`;
+  return hash ? `${hash}&${part}` : `#${part}`;
+}

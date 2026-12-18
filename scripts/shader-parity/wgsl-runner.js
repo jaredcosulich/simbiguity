@@ -86,6 +86,12 @@ export async function verifyAllWgslPipelinesInBrowser(repoRoot) {
     "wgpu-pipelines.js",
     "wgpu-bindgroups.js",
     "wgpu-dispatch.js",
+    "wgpu-readback.js",
+    "webgpu-photo-layout.js",
+    "wgpu-restir-gi-layout.js",
+    "wgpu-restir-gi-state.js",
+    "wgpu-restir-gi-passes.js",
+    "wgpu-restir-gi.js",
     "webgpu-executor.js",
   ]) {
     routes[`/js/${jsFile}`] = {

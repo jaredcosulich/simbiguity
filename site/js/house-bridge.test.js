@@ -180,4 +180,21 @@ describe("houseClass", () => {
     h.setSurfaceDetail(true);
     assert.deepEqual(detailCalls.slice(), [[4, 0], [4, 1]]);
   });
+
+  // Copies packed WGPT and WGRF trace scene bytes out of linear memory when exported, and returns null otherwise.
+  it("packs and refits house trace scene bytes", () => {
+    const { w } = fakeExports();
+    const h = new (houseClass(w, check))();
+    assert.equal(h.packTraceScene(), null);
+    assert.equal(h.refitTraceScene(), null);
+    new Uint8Array(w.memory.buffer, 1400, 4).set([87, 71, 80, 84]);
+    w.house_trace_scene_pack = () => 4;
+    w.house_trace_scene_refit = () => 4;
+    w.house_trace_scene_pack_ptr = () => 1400;
+    const full = h.packTraceScene();
+    const refit = h.refitTraceScene();
+    assert.deepEqual([...full], [87, 71, 80, 84]);
+    assert.deepEqual([...refit], [87, 71, 80, 84]);
+    assert.notEqual(full.buffer, w.memory.buffer);
+  });
 });

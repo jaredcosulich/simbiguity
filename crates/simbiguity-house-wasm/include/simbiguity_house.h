@@ -153,6 +153,29 @@ int32_t house_texture_srgb(uint32_t h, uint32_t i);
 /* Width of texture `i` in texels. */
 int32_t house_texture_width(uint32_t h, uint32_t i);
 
+/*
+ * Packs the walkable house's full triangle [`simbiguity_render::TraceScene`]
+ * into a deterministic `WGPT` buffer for WebGPU ray-traced GI and returns its
+ * byte length at [`house_trace_scene_pack_ptr`].
+ */
+int32_t house_trace_scene_pack(uint32_t h);
+
+/* Byte length at [`house_trace_scene_pack_ptr`], or [`ERR_INDEX`] if not packed. */
+int32_t house_trace_scene_pack_len(uint32_t h);
+
+/*
+ * Pointer to the packed `WGPT`/`WGRF` bytes produced by
+ * [`house_trace_scene_pack`] or [`house_trace_scene_refit`], or null if unset.
+ */
+const uint8_t* house_trace_scene_pack_ptr(uint32_t h);
+
+/*
+ * Refits the house's GPU BVH in-place (emitting a compact `WGRF` delta packet,
+ * or a full `WGPT` buffer if door visibility changed topology) and returns its
+ * byte length at [`house_trace_scene_pack_ptr`].
+ */
+int32_t house_trace_scene_refit(uint32_t h);
+
 /* Walks the player; returns `1` if they moved, `0` if a wall stopped them. */
 int32_t house_walk(uint32_t h, double forward, double strafe);
 

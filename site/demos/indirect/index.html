@@ -36,6 +36,9 @@
     .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
     .controls button { flex: 1; font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; min-width: 0; }
     .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .slider-row { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
+    .slider-row input[type="range"] { flex: 1; accent-color: CanvasText; }
+    .slider-row output { min-width: 3.8rem; text-align: right; font-variant-numeric: tabular-nums; font-size: 0.88rem; }
     .explain { margin-top: 1.25rem; max-width: 52rem; }
     .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
     .explain p { margin: 0.25rem 0; }
@@ -69,6 +72,7 @@
     </div>
     <div class="panel">
       <dl class="readouts">
+        <dt>GI engine</dt><dd id="r-gi">–</dd>
         <dt>Chandelier</dt><dd id="r-light">–</dd>
         <dt>Probes</dt><dd id="r-probes">–</dd>
         <dt>Bounce light, ceiling</dt><dd id="r-ceiling">–</dd>
@@ -87,6 +91,12 @@
         <div class="row">
           <button type="button" data-shot="foyer" aria-pressed="false">The ceiling</button>
           <button type="button" data-shot="floor" aria-pressed="false">The floor</button>
+          <button type="button" data-shot="sofa" aria-pressed="false">Red sofa &amp; lamp</button>
+        </div>
+        <h2>Move lamp</h2>
+        <div class="slider-row">
+          <input type="range" id="lamp-x" min="-1.5" max="1.5" step="0.05" value="0" aria-label="Lamp horizontal position in metres">
+          <output id="lamp-x-val" for="lamp-x">0.00 m</output>
         </div>
         <h2>Indirect light</h2>
         <div class="row">

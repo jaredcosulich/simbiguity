@@ -187,7 +187,9 @@ pub use photometry::{IesError, IesId, IesProfile};
 pub use pick::{Aabb, Hit, Ray};
 pub use pipeline::{CameraPost, HdrPipeline, Post, Tone};
 pub use portals::{Cell, CellId, Level, Portal, Visibility};
-pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes};
+pub use probes::{
+    GiBox, GiGeometryMode, GiScene, GpuProbeGridParams, ProbeGrid, ProbeSettings, Probes,
+};
 #[cfg(feature = "reflection-probes")]
 pub use reflection_probes::{
     box_influence_weight, LiveReflectionProbe, ReflectionProbeSpec, ReflectionProbeUniforms,
@@ -205,4 +207,4 @@ pub use shadow::{Shadow, MAX_SHADOWS};
 pub use shadow_pass::{ShadowAllocation, ShadowBudget};
 pub use taa::{RenderScaleConfig, RenderScaleGovernor};
 pub use tonemap::GradingPreset;
-pub use trace::{Bsdf, PhotoRenderer, SphereLight, TraceScene};
+pub use trace::{Bsdf, LiveGpuScene, PhotoRenderer, SphereLight, TraceScene};

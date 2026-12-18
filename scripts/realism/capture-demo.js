@@ -101,9 +101,10 @@ export function bytesToBase64(bytes) {
 }
 
 /** Builds the canonical demo URL on `origin` with optional query and `#hash`. */
-export function buildDemoCaptureUrl(origin, slug, hash = "") {
+export function buildDemoCaptureUrl(origin, slug, hash = "", renderer = "webgl2") {
   const cleanHash = hash && !hash.startsWith("#") ? `#${hash}` : (hash || "");
-  return `${origin}/demos/${slug}/?embed${cleanHash}`;
+  const query = renderer === "webgpu" ? "?embed&webgpu=1" : "?embed";
+  return `${origin}/demos/${slug}/${query}${cleanHash}`;
 }
 
 /** Browser-side frame waiter and pre-tonemap HDR + tonemapped RGBA8 + still-frame reader. */
@@ -118,7 +119,7 @@ export async function readDemoFramesInPage({ settleFrames = 8, stabilityFrames =
   };
   const nextRaf = () => new Promise((r) => requestAnimationFrame(() => r()));
 
-  const deadline = performance.now() + 25_000;
+  const deadline = performance.now() + 60_000;
   while (performance.now() < deadline) {
     if (
       document.body?.dataset?.ready === "true" &&
@@ -131,22 +132,31 @@ export async function readDemoFramesInPage({ settleFrames = 8, stabilityFrames =
   }
   const exec = globalThis.__simbiguityLastExecutor;
   if (!exec) {
-    return { ok: false, error: "WebGL2Executor did not initialize on page" };
+    return { ok: false, error: "Renderer executor did not initialize on page" };
   }
 
+  exec.enableReadback?.(true);
   if (typeof window !== "undefined" && typeof Event !== "undefined") {
     window.dispatchEvent(new Event("resize"));
   }
+  const stepFrame = typeof globalThis.__simbiguityStepFrame === "function"
+    ? globalThis.__simbiguityStepFrame
+    : null;
   for (let i = 0; i < settleFrames; i++) {
+    if (stepFrame) await stepFrame();
     await nextRaf();
   }
+  if (stepFrame && exec.backend === "webgpu") {
+    await stepFrame();
+  }
 
-  const hdr = exec.readPreTonemapHdr();
-  const tonemapped = exec.readCanvasRgba();
+  const hdr = await exec.readPreTonemapHdr();
+  const tonemapped = await exec.readCanvasRgba();
   const stillFrames = [toBase64(tonemapped.rgba)];
   for (let i = 1; i < stabilityFrames; i++) {
+    if (stepFrame) await stepFrame();
     await nextRaf();
-    const next = exec.readCanvasRgba();
+    const next = await exec.readCanvasRgba();
     stillFrames.push(toBase64(next.rgba));
   }
 
@@ -161,6 +171,10 @@ export async function readDemoFramesInPage({ settleFrames = 8, stabilityFrames =
 
   return {
     ok: true,
+    backend: exec.backend ?? "webgl2",
+    rtGiActive: Boolean(exec.isRtGiFrameActive?.()),
+    giGpuMs: exec.lastGiGpuMs?.() ?? null,
+    giStageMs: exec.lastGiStageMs?.() ?? null,
     width: tonemapped.width,
     height: tonemapped.height,
     tonemappedBase64: stillFrames[0],
@@ -173,20 +187,21 @@ export async function readDemoFramesInPage({ settleFrames = 8, stabilityFrames =
 }
 
 /**
- * Captures a flagship demo's live WebGL2 GPU output in headless Chromium:
- * pre-tonemap linear HDR (`SBF3`), tone-mapped RGBA8, and `stabilityFrames`
- * consecutive still frames after TAA settles.
+ * Captures a flagship demo's live GPU output (WebGL2 or WebGPU ReSTIR GI) in
+ * headless Chromium: pre-tonemap linear HDR (`SBF3`), tone-mapped RGBA8, and
+ * `stabilityFrames` consecutive still frames after TAA/GI settles.
  */
 export async function captureDemoGpuFrame({
   repoRoot = process.cwd(),
   slug,
   hash = "",
+  renderer = "webgl2",
   width = REFERENCE_WIDTH,
   height = REFERENCE_HEIGHT,
   settleFrames = 8,
   stabilityFrames = 3,
   outDir = null,
-  timeoutMs = 60_000,
+  timeoutMs = 120_000,
 }) {
   if (!slug) throw new Error("captureDemoGpuFrame requires a demo slug");
   const backend = resolveWebGL2Backend({ repoRoot });
@@ -195,14 +210,15 @@ export async function captureDemoGpuFrame({
   }
   return withChromiumLock("shared", async () => {
     const srv = await startSiteServer(path.join(repoRoot, "site"));
+    const launchArgs = renderer === "webgpu" ? [...WEBGPU_HEADLESS_ARGS] : [...SWIFTSHADER_ARGS];
     const browser = await backend.pw.chromium.launch({
       headless: true,
-      args: [...SWIFTSHADER_ARGS],
+      args: launchArgs,
     });
     try {
       const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
       page.setDefaultTimeout(timeoutMs);
-      await page.goto(buildDemoCaptureUrl(srv.origin, slug, hash), { waitUntil: "domcontentloaded" });
+      await page.goto(buildDemoCaptureUrl(srv.origin, slug, hash, renderer), { waitUntil: "domcontentloaded" });
       await page.addStyleTag({
         content: "html,body{margin:0!important;padding:0!important;overflow:hidden!important}#view{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;aspect-ratio:auto!important;border-radius:0!important}",
       });
@@ -236,6 +252,10 @@ export async function captureDemoGpuFrame({
       return {
         available: true,
         slug,
+        backend: res.backend,
+        rtGiActive: res.rtGiActive,
+        giGpuMs: res.giGpuMs,
+        giStageMs: res.giStageMs,
         width: res.width,
         height: res.height,
         hasHdr: res.hasHdr,
@@ -364,6 +384,7 @@ export function parseCaptureCliArgs(argv) {
     mode,
     slug: null,
     hash: "",
+    renderer: "webgl2",
     width: REFERENCE_WIDTH,
     height: REFERENCE_HEIGHT,
     samples: REFERENCE_SAMPLES,
@@ -380,6 +401,7 @@ export function parseCaptureCliArgs(argv) {
     const a = argv[i];
     if (a === "--slug") opts.slug = argv[++i];
     else if (a === "--hash") opts.hash = argv[++i];
+    else if (a === "--renderer") opts.renderer = argv[++i];
     else if (a === "--width") opts.width = Number(argv[++i]);
     else if (a === "--height") opts.height = Number(argv[++i]);
     else if (a === "--samples") opts.samples = Number(argv[++i]);

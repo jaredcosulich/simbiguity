@@ -48,7 +48,9 @@ pub mod gallery;
 pub mod gallery_scene;
 pub mod glass_scenes;
 pub mod indirect;
+pub mod indirect_gi;
 pub mod indirect_scene;
+pub mod indirect_sofa;
 pub mod landscape;
 pub mod landscape_scene;
 pub mod lighting_scenes;
@@ -80,7 +82,7 @@ pub use flagship::{
     render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step,
     render_flagship_trace_camera, render_flagship_trace_camera_ptr,
     render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len,
-    render_flagship_trace_scene_pack_ptr,
+    render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit,
 };
 pub use materials::{
     render_materials_set_glass, render_materials_set_metal_film, render_materials_trace_camera,

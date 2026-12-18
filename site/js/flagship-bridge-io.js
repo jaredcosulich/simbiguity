@@ -137,6 +137,15 @@ export function readFlagshipTraceScene(w, check, h) {
   return new Uint8Array(w.memory.buffer, w.render_flagship_trace_scene_pack_ptr(h), len).slice();
 }
 
+/** Copies a compact `WGRF` refit packet (or `WGPT` fallback) out of WASM linear memory. */
+export function readFlagshipTraceSceneRefit(w, check, h) {
+  if (typeof w.render_flagship_trace_scene_refit !== "function") {
+    return readFlagshipTraceScene(w, check, h);
+  }
+  const len = check(w.render_flagship_trace_scene_refit(h));
+  return new Uint8Array(w.memory.buffer, w.render_flagship_trace_scene_pack_ptr(h), len).slice();
+}
+
 /** Copies the 28-float WebGPU Photo Mode camera block out of WASM linear memory. */
 export function readFlagshipTraceCamera(w, check, h, width, height) {
   const len = check(w.render_flagship_trace_camera(h, width, height));

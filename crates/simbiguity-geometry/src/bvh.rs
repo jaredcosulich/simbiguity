@@ -235,6 +235,39 @@ impl Bvh {
         &self.order
     }
 
+    /// Recomputes every node's bounding box bottom-up from updated `boxes`
+    /// without changing tree topology (`O(N)` time, zero heap allocations).
+    ///
+    /// Returns `false` (leaving the tree unchanged) when `boxes.len()` does
+    /// not match [`Self::len`], signalling that a full [`Self::build`] is
+    /// required instead of an in-place refit.
+    pub fn refit(&mut self, boxes: &[Aabb]) -> bool {
+        if boxes.len() != self.order.len() {
+            return false;
+        }
+        if self.nodes.is_empty() {
+            return true;
+        }
+        // `split` pushes each parent before its children (`parent < left < right`),
+        // so walking nodes in reverse order always visits children before parents.
+        for i in (0..self.nodes.len()).rev() {
+            let node = self.nodes[i];
+            let bounds = if node.is_leaf() {
+                let start = node.start as usize;
+                let end = start + node.count as usize;
+                self.order[start..end]
+                    .iter()
+                    .fold(Aabb::EMPTY, |b, &item| b.union(boxes[item as usize]))
+            } else {
+                self.nodes[node.start as usize]
+                    .bounds
+                    .union(self.nodes[node.right as usize].bounds)
+            };
+            self.nodes[i].bounds = bounds;
+        }
+        true
+    }
+
     /// The nearest item along `ray`. `hit(i)` is asked only for items whose
     /// box the ray enters closer than the best hit so far, and returns the
     /// distance at which the ray really hits item `i` (or `None`). Equal
@@ -753,5 +786,39 @@ mod tests {
         }
         seen.sort_unstable();
         assert_eq!(seen, (0..12u32).collect::<Vec<_>>());
+    }
+
+    /// Refitting a BVH in-place updates node bounds bottom-up after items move so
+    /// ray queries and overlap queries match the moved boxes, while rejecting
+    /// mismatched item counts and accepting empty trees.
+    #[test]
+    fn bvh_refit_updates_bounds_and_rejects_mismatched_lengths() {
+        let mut boxes: Vec<Aabb> = (0..8)
+            .map(|i| Aabb::point(Vec3::new(f64::from(i) * 2.0, 0.0, 0.0)).expanded(0.4))
+            .collect();
+        let mut bvh = Bvh::build(&boxes);
+        assert!(!bvh.refit(&boxes[..3]));
+
+        // Shift box 0 far to +Y and box 7 to -Y.
+        boxes[0] = Aabb::point(Vec3::new(0.0, 12.0, 0.0)).expanded(0.5);
+        boxes[7] = Aabb::point(Vec3::new(14.0, -9.0, 0.0)).expanded(0.5);
+        assert!(bvh.refit(&boxes));
+        assert!(bvh.bounds().max.y >= 12.5);
+        assert!(bvh.bounds().min.y <= -9.5);
+
+        let ray_moved = Ray::new(Vec3::new(0.0, 12.0, 5.0), -Vec3::Z);
+        assert_eq!(
+            bvh.nearest(&ray_moved, |i| boxes[i].intersect(&ray_moved)),
+            Some((0, 4.5))
+        );
+        let ray_old = Ray::new(Vec3::new(0.0, 0.0, 5.0), -Vec3::Z);
+        assert_eq!(
+            bvh.nearest(&ray_old, |i| boxes[i].intersect(&ray_old)),
+            None
+        );
+
+        let mut empty = Bvh::build(&[]);
+        assert!(empty.refit(&[]));
+        assert!(!empty.refit(&boxes[..1]));
     }
 }

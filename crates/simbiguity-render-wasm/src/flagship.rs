@@ -20,7 +20,7 @@ pub use photo::{
     render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step,
     render_flagship_trace_camera, render_flagship_trace_camera_ptr,
     render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len,
-    render_flagship_trace_scene_pack_ptr,
+    render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit,
 };
 
 use std::cell::RefCell;
@@ -73,6 +73,7 @@ pub struct FlagshipView {
     readouts: [f64; FLAGSHIP_READOUT_COUNT],
     bindings_json: Vec<u8>,
     saved_surface_detail: Vec<(f32, f32, u8)>,
+    live_gpu: Option<simbiguity_render::LiveGpuScene>,
     trace_pack: Vec<u8>,
     trace_camera: [f32; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
     photo: Option<simbiguity_render::PhotoRenderer>,
@@ -148,6 +149,7 @@ impl FlagshipView {
             readouts: [0.0; FLAGSHIP_READOUT_COUNT],
             bindings_json,
             saved_surface_detail: Vec::new(),
+            live_gpu: None,
             trace_pack: Vec::new(),
             trace_camera: [0.0; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
             photo: None,

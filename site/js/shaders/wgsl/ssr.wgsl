@@ -8,6 +8,8 @@
 @group(1) @binding(6) var t_bakedAtlas: texture_2d_array<f32>;
 @group(1) @binding(7) var t_skyIbl: texture_2d<f32>;
 @group(1) @binding(9) var t_reflProbes: texture_2d<f32>;
+@group(1) @binding(10) var t_rtDiffuse: texture_2d<f32>;
+@group(1) @binding(11) var t_rtSpec: texture_2d<f32>;
 
 const PI: f32 = 3.14159265358979;
 const MARCH: i32 = 32;
@@ -347,6 +349,17 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   let fc = gl_frag_coord(pos);
   let jitter = fract(52.9829189 * fract(dot(fc, vec2<f32>(0.06711056, 0.00583715))));
   let contactVis = contact_shadow_factor(p, n, jitter);
+  let useBakedRefl = u.u_bakedParams.x > 0.5 && u.u_bakedParams.z > 0.5;
+  let expVal = u_exposure();
+  if (u.u_meta1.w > 1.5 && u.u_bakedParams.x <= 0.5) {
+    let t4 = textureSampleLevel(t_src4, s_linear_clamp, uv, 0.0);
+    let isUnlit = surface.a <= 0.0 && t4.a <= 0.0;
+    let directVis = select(contactVis, 1.0, isUnlit);
+    let rtDiff = textureSampleLevel(t_rtDiffuse, s_linear_clamp, uv, 0.0).rgb;
+    let rtSpec = textureSampleLevel(t_rtSpec, s_linear_clamp, uv, 0.0).rgb;
+    let rtColor = light.rgb * directVis + t4.rgb * (rtDiff * expVal) + surface.rgb * (rtSpec * expVal);
+    return vec4<f32>(rtColor, light.a);
+  }
   var color = light.rgb * contactVis + textureSampleLevel(t_src4, s_linear_clamp, uv, 0.0).rgb * ao;
   if (max(surface.r, max(surface.g, surface.b)) <= 0.0) {
     return vec4<f32>(color, light.a);
@@ -356,9 +369,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   let nv = clamp(dot(n, v), 0.0, 1.0);
   let r = reflect(-v, n);
 
-  let useBakedRefl = u.u_bakedParams.x > 0.5 && u.u_bakedParams.z > 0.5;
   let useSkyIbl = u.u_skySh6.w > 0.5 && u.u_skyIblParams.x > 0.5 && (u.u_skyIblParams.w > 0.5 || !probe_covers(p));
-  let expVal = u_exposure();
   var distantEnv: vec3<f32>;
   if (useSkyIbl) {
     distantEnv = sample_sky_ibl(r, rough) * expVal;

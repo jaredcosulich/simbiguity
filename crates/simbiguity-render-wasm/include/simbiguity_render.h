@@ -388,8 +388,30 @@ const double* render_indirect_readouts_ptr(uint32_t h);
 /* Sets the effect flags ([`FLAG_PROBES`] | [`FLAG_AO`] | [`FLAG_REFLECTIONS`]). */
 int32_t render_indirect_set_flags(uint32_t h, uint32_t flags);
 
+/* Slides the primary lamp horizontally by `offset_x` metres (`-2.0..=2.0`). */
+int32_t render_indirect_set_lamp_x(uint32_t h, double offset_x);
+
 /* Switches the chandelier on (`1`) or off (`0`). */
 int32_t render_indirect_set_light(uint32_t h, int32_t on);
+
+/*
+ * Packs the indirect-light room's [`simbiguity_render::TraceScene`] into a
+ * deterministic `WGPT` buffer for WebGPU ReSTIR GI and returns its byte length
+ * at [`render_indirect_trace_scene_pack_ptr`].
+ */
+int32_t render_indirect_trace_scene_pack(uint32_t h);
+
+/* Byte length at [`render_indirect_trace_scene_pack_ptr`], or [`crate::status::ERR_INDEX`]. */
+int32_t render_indirect_trace_scene_pack_len(uint32_t h);
+
+/* Pointer to the packed `WGPT`/`WGRF` bytes for WebGPU ReSTIR GI, or null if unset. */
+const uint8_t* render_indirect_trace_scene_pack_ptr(uint32_t h);
+
+/*
+ * Refits the indirect-light room's GPU BVH and lights in-place (`WGRF` delta
+ * or full `WGPT` on topology change) and returns its byte length.
+ */
+int32_t render_indirect_trace_scene_refit(uint32_t h);
 
 /* Zooms the camera. */
 int32_t render_indirect_zoom(uint32_t h, double factor);

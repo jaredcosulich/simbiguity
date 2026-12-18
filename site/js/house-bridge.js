@@ -177,6 +177,20 @@ export function houseClass(w, check) {
       return houseReadoutsFromArray(new Float64Array(w.memory.buffer, w.house_readouts_ptr(this.handle), len));
     }
 
+    /** Packs the house's triangle BVH and lights into a deterministic `WGPT` `Uint8Array`. */
+    packTraceScene() {
+      if (typeof w.house_trace_scene_pack !== "function") return null;
+      const len = check(w.house_trace_scene_pack(this.handle));
+      return new Uint8Array(w.memory.buffer, w.house_trace_scene_pack_ptr(this.handle), len).slice();
+    }
+
+    /** Refits the house's GPU BVH and lights in-place into a compact `WGRF` packet. */
+    refitTraceScene() {
+      if (typeof w.house_trace_scene_refit !== "function") return this.packTraceScene();
+      const len = check(w.house_trace_scene_refit(this.handle));
+      return new Uint8Array(w.memory.buffer, w.house_trace_scene_pack_ptr(this.handle), len).slice();
+    }
+
     free() { check(w.house_free(this.handle)); }
   };
 }

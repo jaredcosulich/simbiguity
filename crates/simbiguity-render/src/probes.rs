@@ -66,6 +66,7 @@ use crate::scene::{LightSource, NodeId, Scene, Shading};
 mod atlas;
 mod blend;
 mod gi_scene;
+mod gpu_probes;
 mod grid;
 mod lookup;
 mod octahedral;
@@ -76,6 +77,7 @@ use octahedral::{random_rotation, rotate};
 
 pub use blend::DEPTH_SHARPNESS;
 pub use gi_scene::{unit_light, GiBox, GiScene, SurfaceHit, EPSILON};
+pub use gpu_probes::{GiGeometryMode, GpuProbeGridParams};
 pub use grid::{ProbeGrid, ProbeSettings};
 pub use lookup::Lookup;
 pub use octahedral::{fibonacci_direction, oct_decode, oct_encode, texel_direction, INNER, TILE};

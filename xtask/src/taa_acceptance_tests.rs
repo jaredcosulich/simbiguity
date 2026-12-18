@@ -146,6 +146,7 @@ fn taa_still_camera_stability() {
         stability_frames: 4,
         demo: Some("flagship-room".into()),
         out_dir: Some(dir.clone()),
+        ..GpuCaptureOptions::default()
     };
     let gpu = capture_demo_gpu(root, &spec, &opts)
         .expect("headless-Chromium GPU capture must succeed for flagship-room");

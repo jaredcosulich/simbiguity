@@ -207,8 +207,8 @@ export function writeUniformLights(state, count, value) {
   state[META0_FLOAT_OFFSET] = count;
 }
 
-/** Stamps target dimensions and viewport metadata into a uniform snapshot slice. */
-export function stampUniformMeta(dst, dstFloatOffset, srcState, targetWidth, targetHeight, viewport) {
+/** Stamps target dimensions, viewport metadata, and RT GI mode flag (`2.0` = active) into a uniform slice. */
+export function stampUniformMeta(dst, dstFloatOffset, srcState, targetWidth, targetHeight, viewport, rtGiFlag = 1.0) {
   dst.set(srcState, dstFloatOffset);
   dst[dstFloatOffset + META0_FLOAT_OFFSET + 1] = targetWidth;
   dst[dstFloatOffset + META0_FLOAT_OFFSET + 2] = targetHeight;
@@ -216,5 +216,5 @@ export function stampUniformMeta(dst, dstFloatOffset, srcState, targetWidth, tar
   dst[dstFloatOffset + META1_FLOAT_OFFSET + 0] = viewport.x;
   dst[dstFloatOffset + META1_FLOAT_OFFSET + 1] = viewport.width;
   dst[dstFloatOffset + META1_FLOAT_OFFSET + 2] = viewport.height;
-  dst[dstFloatOffset + META1_FLOAT_OFFSET + 3] = 1.0;
+  dst[dstFloatOffset + META1_FLOAT_OFFSET + 3] = rtGiFlag;
 }

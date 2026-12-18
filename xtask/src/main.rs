@@ -65,6 +65,7 @@ mod realism_checks;
 mod realism_demos;
 mod realism_floors;
 mod realism_gpu;
+mod realism_gpu_args;
 mod realism_ground_truth;
 mod realism_ground_truth_validation;
 mod realism_image;

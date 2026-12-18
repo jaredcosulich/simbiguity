@@ -7,7 +7,7 @@ import { formatReadouts, WALK_KEYS } from "./state.js";
 export const LOOK_RAD_PER_PX = 0.005;
 
 /** Updates `aria-pressed` across preset, showcase mode and seed buttons. */
-export function syncButtons(doc, state) {
+export function syncButtons(doc, state, exec = null) {
   for (const btn of doc.querySelectorAll("button[data-preset]")) {
     btn.setAttribute("aria-pressed", String(btn.dataset.preset === state.preset));
   }
@@ -40,7 +40,11 @@ export function syncButtons(doc, state) {
   }
   const indReadout = doc.getElementById("r-indirect");
   if (indReadout) {
-    indReadout.textContent = state.baked ? "Baked lightmaps" : "Live probes";
+    indReadout.textContent = state.baked
+      ? "Baked lightmaps"
+      : exec?.isRtGiFrameActive?.()
+        ? "WebGPU ReSTIR GI"
+        : "Live probes";
   }
 }
 

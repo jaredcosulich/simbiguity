@@ -25,6 +25,8 @@ use crate::trace::scene::{TraceScene, TraceTriangle};
 
 /// Magic word for packed WebGPU path-tracer scenes (`"WGPT"`, little-endian).
 pub const WGPT_MAGIC: u32 = 0x5747_5054;
+/// Magic word for incremental WebGPU BVH + triangle + light refit packets (`"WGRF"`, little-endian).
+pub const WGPT_REFIT_MAGIC: u32 = 0x5747_5246;
 /// Binary format version for `WGPT` scene buffers.
 pub const WGPT_VERSION: u32 = 1;
 /// Header byte size (`20 × u32 = 80` bytes, 16-byte aligned).
@@ -283,6 +285,74 @@ pub fn pack_trace_scene_only(trace: &TraceScene) -> Vec<u8> {
 pub fn pack_trace_scene(_scene: &Scene, trace: &TraceScene) -> Vec<u8> {
     pack_trace_scene_only(trace)
 }
+
+/// Serializes only the dynamic BVH, leaf-ordered triangles, analytic lights,
+/// and sphere area lights of a refitted [`TraceScene`] into a compact
+/// 16-byte-aligned `WGRF` delta packet (`80`-byte header + 4 dynamic sections),
+/// avoiding re-packing and re-uploading static materials, Fresnel LUTs, `E_ss`,
+/// and IES tables on animated frames.
+#[inline(never)]
+pub fn pack_trace_scene_refit(trace: &TraceScene) -> Vec<u8> {
+    let bvh_nodes = trace.bvh().nodes();
+    let bvh_order = trace.bvh().order();
+    let casts_shadow = trace.casts_shadow();
+
+    let mut out = Vec::new();
+    push_zeros(&mut out, 20);
+
+    let bvh_off = out.len();
+    append_bvh_nodes(&mut out, bvh_nodes);
+
+    let tri_off = out.len();
+    append_triangles(
+        &mut out,
+        &trace.triangles,
+        trace.tangents(),
+        bvh_order,
+        casts_shadow,
+        trace.alpha_masks(),
+    );
+
+    let light_off = out.len();
+    append_lights(&mut out, &trace.lights);
+
+    let area_off = out.len();
+    append_area_lights(&mut out, trace);
+
+    let total_bytes = out.len();
+    let header: [u32; 20] = [
+        WGPT_REFIT_MAGIC,
+        WGPT_VERSION,
+        bvh_nodes.len() as u32,
+        bvh_order.len() as u32,
+        trace.materials.len() as u32,
+        trace.lights.len() as u32,
+        trace.area_lights.len() as u32,
+        0,
+        0,
+        trace.ies_profiles.len() as u32,
+        bvh_off as u32,
+        tri_off as u32,
+        0,
+        light_off as u32,
+        area_off as u32,
+        0,
+        0,
+        0,
+        total_bytes as u32,
+        0,
+    ];
+    for (i, word) in header.into_iter().enumerate() {
+        let bytes = word.to_le_bytes();
+        let off = i * 4;
+        if let Some(dst) = out.get_mut(off..off + 4) {
+            dst.copy_from_slice(&bytes);
+        }
+    }
+    out
+}
+
+pub use crate::trace::live_gpu::LiveGpuScene;
 
 /// Packs the 28 camera & environment `f32` scalars matching WGSL `Params`
 /// float words `12..40`: `eye.xyz`, `exposure_scale`, `fallback_dir.xyz`,
@@ -604,5 +674,29 @@ mod tests {
         let photo = crate::trace::PhotoRenderer::with_camera_frame(trace, cam.eye(), vp, 8, 8, 0);
         assert_eq!(photo.width(), 8);
         assert_eq!(photo.height(), 8);
+    }
+
+    /// Verifies pack_trace_scene_refit writes aligned WGRF delta headers and
+    /// refitted BVH nodes matching CPU ray intersections after moving geometry.
+    #[test]
+    fn pack_trace_scene_refit_is_compact_and_matches_moved_rays() {
+        let mut scene = sample_scene();
+        let mut trace = TraceScene::from_scene(&scene);
+        let full = pack_trace_scene_only(&trace);
+
+        // Shift brass sphere (node 1) from x=-0.6 to x=0.0, y=1.1.
+        scene.nodes[1].transform = Mat4::translation(Vec3::new(0.0, 1.1, 0.0));
+        assert!(trace.refit_from_scene(&scene));
+
+        let refit = pack_trace_scene_refit(&trace);
+        assert_eq!(read_u32(&refit, 0), WGPT_REFIT_MAGIC);
+        assert_eq!(read_u32(&refit, 4), WGPT_VERSION);
+        assert_eq!(read_u32(&refit, 72) as usize, refit.len());
+        assert!(refit.len() < full.len());
+
+        let ray = Ray::new(Vec3::new(0.0, 1.1, 2.0), -Vec3::Z);
+        let cpu = trace.intersect(&ray, 1e6).expect("CPU hit on moved sphere");
+        let gpu = traverse_packed_bvh_nearest(&refit, ray).expect("GPU WGRF hit on moved sphere");
+        assert!((cpu.distance as f32 - gpu.0).abs() < 1e-3);
     }
 }

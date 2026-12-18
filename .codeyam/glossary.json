@@ -2454,6 +2454,15 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Public facade driving GPU triangle-traced probes, ReSTIR GI diffuse bounce, glossy reflections, and SVGF denoising.",
+    "filePath": "site/js/wgpu-restir-gi.js",
+    "name": "WebGpuGiEngine",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Reusable WebGPU compute Photo Mode executor. Holds a compiled `pathtrace.wgsl` compute pipeline, uploaded `WGPT` scene storage buffers, progressive accumulation buffers, opportunistic `timestamp-query` telemetry, and clean `device.lost` recovery.",
     "filePath": "site/js/webgpu-photo.js",
     "name": "WebGpuPhotoExecutor",
@@ -2761,6 +2770,16 @@
       "chromium-lock"
     ],
     "testFile": "site/js/chromium-lock.test.js"
+  },
+  {
+    "description": "Requests a WebGPU adapter and device with optional timestamp-query support and classifies fallback adapters.",
+    "filePath": "site/js/wgpu-gi-verify-page.js",
+    "name": "acquireWebGpuDevice",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
   },
   {
     "description": "Resolves active color views, depth view, format, and dimensions for either the screen canvas or bound render target.",
@@ -3194,6 +3213,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Adds an axis-aligned cuboid node spanning min to max with the given PBR material to a scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
+    "name": "add_slab",
+    "tags": [
+      "webgpu-gi",
+      "indirect-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_sofa.rs"
   },
   {
     "description": "Builds the hub and four-blade spinning fan assembly used to demonstrate shutter-speed motion blur and returns its rig.",
@@ -3927,6 +3956,16 @@
     "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
   },
   {
+    "description": "Applies the AgX filmic shoulder-toe power curve to one inset-space linear channel.",
+    "filePath": "scripts/realism/restir-gi-verify.js",
+    "name": "agxCurve",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
     "description": "The Air class over the air_* bridge exports: rooms, meshes, frames, mote stepping, readouts, orbit and zoom.",
     "filePath": "site/js/air-bridge.js",
     "name": "airClass",
@@ -4049,6 +4088,15 @@
       "contact-sounds"
     ],
     "testFile": "crates/simbiguity-audio/src/modal.rs"
+  },
+  {
+    "description": "Rounds a byte row stride up to WebGPU's 256-byte buffer-to-texture copy alignment requirement.",
+    "filePath": "site/js/wgpu-readback.js",
+    "name": "align256",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-readback.test.js"
   },
   {
     "description": "Aligns a byte size upward to a 4-byte WebGPU buffer boundary with a 4-byte minimum.",
@@ -4396,6 +4444,16 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
+    "description": "Appends a formatted non-zero lampX offset parameter onto an indirect demo URL hash.",
+    "filePath": "site/demos/indirect/state.js",
+    "name": "appendLampXToHash",
+    "tags": [
+      "webgpu-gi",
+      "indirect-demo"
+    ],
+    "testFile": "site/demos/indirect/state.test.js"
+  },
+  {
     "description": "Flattens an alpha-tested foliage or impostor mesh into TraceScene triangles while rejecting fully transparent faces.",
     "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
     "name": "append_alpha_tested_triangles",
@@ -4565,15 +4623,14 @@
     "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
-    "description": "Transforms a scene node's mesh triangles and normals into world space and appends their AABBs for BVH construction.",
-    "filePath": "crates/simbiguity-render/src/trace/scene.rs",
+    "description": "Transforms a scene node's mesh triangles, normals, tangents, and AABBs into world space for BVH building and refitting.",
+    "filePath": "crates/simbiguity-render/src/trace/refit.rs",
     "name": "append_node_triangles",
     "tags": [
-      "3d-rendering",
-      "pbr-lighting",
-      "reference-renderer"
+      "webgpu-gi",
+      "trace"
     ],
-    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+    "testFile": "crates/simbiguity-render/src/trace/refit.rs"
   },
   {
     "description": "Tessellates a Scene OceanLayer heightfield and foam surface into TraceScene triangles.",
@@ -4750,6 +4807,15 @@
     "filePath": "site/demos/quakes/scene-controller.js",
     "name": "applyCameraPreset",
     "testFile": "site/demos/quakes/scene-controller.test.js"
+  },
+  {
+    "description": "Uploads all WGPT BVH, triangle, material, light, area-light, and LUT buffers and resets GI temporal history.",
+    "filePath": "site/js/wgpu-restir-gi-passes.js",
+    "name": "applyFullTracePacket",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
     "description": "Applies URL hash configuration to the 3D caustics pool basin, dispersion, orbit camera, and active surface preset.",
@@ -4944,6 +5010,15 @@
       "learn",
       "demo"
     ]
+  },
+  {
+    "description": "Applies a compact WGRF BVH, triangle, and light update in-place and triggers rapid light-change history adaptation.",
+    "filePath": "site/js/wgpu-restir-gi-passes.js",
+    "name": "applyRefitTracePacket",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
     "description": "Applies non-default competition, season, sun hour, and wind overrides onto a newly constructed GardenScene with deterministic wind warm-up.",
@@ -13962,6 +14037,36 @@
     "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
+    "description": "Places the crimson sofa, sunlit terracotta rug, walnut side table, and brass sphere into the sofa studio.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
+    "name": "build_sofa_furnishings",
+    "tags": [
+      "webgpu-gi",
+      "indirect-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_sofa.rs"
+  },
+  {
+    "description": "Builds the movable brass pendant lamp fixture nodes and glowing bulb for the sofa studio.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
+    "name": "build_sofa_pendant_lamp",
+    "tags": [
+      "webgpu-gi",
+      "indirect-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_sofa.rs"
+  },
+  {
+    "description": "Constructs the glossy walnut floor, matte white ceiling, plaster walls, and east sunlit window opening.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
+    "name": "build_sofa_room_shell",
+    "tags": [
+      "webgpu-gi",
+      "indirect-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_sofa.rs"
+  },
+  {
     "description": "Turns solved unknowns into node voltages, voltage across, currents including wires via KCL, powers and bulb brightness.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "build_solution",
@@ -15192,6 +15297,16 @@
       "capture"
     ],
     "testFile": "site/integration/realism-capture.test.js"
+  },
+  {
+    "description": "Encodes a Uint8Array in chunks into a base64 string for Playwright IPC transfer.",
+    "filePath": "site/js/wgpu-gi-verify-page.js",
+    "name": "bytesToBase64",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
   },
   {
     "description": "Maps a closed set of C-mappable Rust FFI scalar, pointer, c_char, and unit types to CType.",
@@ -21602,6 +21717,15 @@
     "testFile": "site/js/gl-setup.test.js"
   },
   {
+    "description": "Compiles a WGSL compute shader module and throws detailed line/column diagnostics on compilation errors.",
+    "filePath": "site/js/wgpu-restir-gi-layout.js",
+    "name": "compileValidatedModule",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Current through one component from the voltage across it, per stamp; an ideal battery's MNA unknown is negated to read out of plus.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "component_current",
@@ -21639,6 +21763,16 @@
     "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
+    "description": "Combines direct lighting with demodulated diffuse and specular ReSTIR GI buffers and tone-maps to sRGB RGBA.",
+    "filePath": "scripts/realism/restir-gi-verify.js",
+    "name": "compositeHdrRgba",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
     "description": "Composites procedural cumulus cloud transmittance and sunlit cloud radiance over base sky radiance along an upper-hemisphere direction.",
     "filePath": "crates/simbiguity-render/src/ibl_clouds.rs",
     "name": "composite_clouds_over_sky",
@@ -21668,6 +21802,15 @@
       "xtask"
     ],
     "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
+    "description": "Computes a deterministic 32-bit FNV-1a hash over a byte slice to detect light or probe changes.",
+    "filePath": "site/js/wgpu-restir-gi-layout.js",
+    "name": "computeBytesHash",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
     "description": "Computes backed WebGL2 canvas pixel dimensions clamped to `[320x240 .. DPR<=2]`.",
@@ -23744,6 +23887,24 @@
     "testFile": "site/smoke.test.js"
   },
   {
+    "description": "Allocates uniform buffers, samplers, optional timestamp query sets, and runtime state for WebGpuGiEngine.",
+    "filePath": "site/js/wgpu-restir-gi-state.js",
+    "name": "createGiEngineState",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Creates core WebGPU 1.0 bind-group layouts and compute pipelines for GPU probes, ReSTIR GI, and SVGF denoising.",
+    "filePath": "site/js/wgpu-restir-gi-layout.js",
+    "name": "createGiLayoutsAndPipelines",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Creates RGBA32F MRT framebuffer draw, fullscreen triangle, quad VAO, and Transform Feedback point readback helpers.",
     "filePath": "scripts/shader-parity/webgl2-page-utils.js",
     "name": "createGlDrawHelpers",
@@ -24130,6 +24291,15 @@
     "filePath": "site/demos/evolution/controller.js",
     "name": "createStepScheduler",
     "testFile": "site/demos/evolution/controller.test.js"
+  },
+  {
+    "description": "Allocates an rgba16float 2D texture usable as compute storage, sampled texture, and copy source/destination.",
+    "filePath": "site/js/wgpu-restir-gi-layout.js",
+    "name": "createStorageTex",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
     "description": "Creates the controller managing the active `SurfScene`, GPU uploads, live animation timer, click-to-drop-dye ray-picking, and DOM bindings.",
@@ -25608,6 +25778,16 @@
     "testFile": "site/js/engines/rhythms.test.js"
   },
   {
+    "description": "Decodes a base64-encoded little-endian Float32Array payload returned from the WebGPU browser harness.",
+    "filePath": "scripts/realism/restir-gi-verify.js",
+    "name": "decodeFloat32Base64",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
     "description": "Decodes and validates an SBF3 binary linear float HDR image header and RGB float payload.",
     "filePath": "site/js/webgpu-photo-reference.js",
     "name": "decodeFloatImage",
@@ -27016,6 +27196,24 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Destroys all GPU buffers, textures, probe atlases, and query sets owned by WebGpuGiEngine.",
+    "filePath": "site/js/wgpu-restir-gi-state.js",
+    "name": "destroyGiEngineState",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Destroys resolution-dependent ReSTIR reservoir buffers and SVGF history/a-trous textures.",
+    "filePath": "site/js/wgpu-restir-gi-state.js",
+    "name": "destroyGiTargets",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Releases an array of GPU buffers and an optional query set, ignoring double-destroy errors.",
     "filePath": "site/js/webgpu-photo.js",
     "name": "destroyGpuResources",
@@ -27382,6 +27580,24 @@
       "webgpu"
     ],
     "testFile": "site/js/gpu-sim.test.js"
+  },
+  {
+    "description": "Extracts live SSR frame uniforms and G-buffer views from WebGPUExecutor and dispatches WebGpuGiEngine.",
+    "filePath": "site/js/wgpu-restir-gi-layout.js",
+    "name": "dispatchExecutorRtGi",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Dispatches WebGpuGiEngine on SSS-enabled scenes before the SSS combine pass and wires surface reflections.",
+    "filePath": "site/js/wgpu-restir-gi-layout.js",
+    "name": "dispatchExecutorRtGiForSss",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
     "description": "Dispatches a single fireflies worker RPC command against the active FirefliesScene instance.",
@@ -30908,6 +31124,15 @@
     "testFile": "site/js/engines/optics.test.js"
   },
   {
+    "description": "Encodes SVGF temporal accumulation and four variance-guided edge-stopping a-trous wavelet passes.",
+    "filePath": "site/js/wgpu-restir-gi-passes.js",
+    "name": "encodeDenoisePasses",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Encodes an IEEE-754 double as eight little-endian WebAssembly f64.const bytes.",
     "filePath": "scripts/browser-bench/reference-wasm.js",
     "name": "encodeF64Le",
@@ -30925,6 +31150,15 @@
       "webgpu"
     ],
     "testFile": "site/js/webgpu-photo-reference.test.js"
+  },
+  {
+    "description": "Encodes a complete per-frame GI compute graph (GPU probes, ReSTIR GI, SVGF denoiser, and timestamp queries).",
+    "filePath": "site/js/wgpu-restir-gi-passes.js",
+    "name": "encodeGiFrame",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
     "description": "Encodes a JS hemisphere string ('left' or 'right') into the perception WASM ABI integer code.",
@@ -30945,6 +31179,24 @@
       "browser-api"
     ],
     "testFile": "site/demos/perception/decoders.test.js"
+  },
+  {
+    "description": "Seeds ping-pong GPU probe atlases once and dispatches triangle-traced irradiance probe updates.",
+    "filePath": "site/js/wgpu-restir-gi-passes.js",
+    "name": "encodeProbeTracePass",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Encodes ReSTIR GI initial candidate sampling, temporal reservoir reuse, and spatial pairwise-MIS reuse passes.",
+    "filePath": "site/js/wgpu-restir-gi-passes.js",
+    "name": "encodeRestirGiPasses",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
     "description": "Encodes a 64-bit integer as signed LEB128 bytes for WebAssembly i64.const immediates.",
@@ -31469,6 +31721,15 @@
     "testFile": "site/demos/landscape/controller.test.js"
   },
   {
+    "description": "Allocates or reuses an offscreen copy-source snapshot texture matching the WebGPU canvas dimensions.",
+    "filePath": "site/js/wgpu-readback.js",
+    "name": "ensureCanvasSnapTexture",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-readback.test.js"
+  },
+  {
     "description": "Lazily creates or resizes the WebGPUExecutor screen depth texture and view to match canvas dimensions.",
     "filePath": "site/js/webgpu-executor.js",
     "name": "ensureExecutorScreenDepth",
@@ -31487,6 +31748,15 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Ensures ping-pong reservoirs, G-buffers, and denoiser textures match the current GI dispatch resolution.",
+    "filePath": "site/js/wgpu-restir-gi-state.js",
+    "name": "ensureGiTargets",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Allocates or reuses the offscreen 2D canvas and ImageData buffer matching the wildfire grid dimensions.",
     "filePath": "site/demos/wildfire/render.js",
     "name": "ensureOffscreen",
@@ -31496,6 +31766,15 @@
       "render"
     ],
     "testFile": "site/demos/wildfire/render.test.js"
+  },
+  {
+    "description": "Ensures GPU ping-pong probe octahedral atlases match the active CPU probe atlas dimensions.",
+    "filePath": "site/js/wgpu-restir-gi-state.js",
+    "name": "ensureProbeTargets",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
     "description": "Switches between the base Landscape view and an eroded TerrainWorld preset, stepping initial hash years or storm time.",
@@ -33218,6 +33497,16 @@
     "testFile": "site/demos/sea/gpu-compute.test.js"
   },
   {
+    "description": "Extracts exact camera inverse view-projection, eye, exposure, and sky metadata from WebGPUExecutor's PBR uniform bank.",
+    "filePath": "site/js/wgpu-gi-verify-page.js",
+    "name": "extractPhotoMeta",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
     "description": "Extracts available coarse-to-fine mip entries up to a target dimension for all three channels of an .sbtex buffer.",
     "filePath": "site/js/sbtex-decode.js",
     "name": "extractTierMips",
@@ -33425,6 +33714,25 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/acoustics.rs"
+  },
+  {
+    "description": "Decodes an IEEE-754 half-precision float word from an rgba16float GPU readback buffer into float32.",
+    "filePath": "site/js/wgpu-gi-verify-page.js",
+    "name": "f16ToF32",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Decodes an IEEE-754 binary16 float word into a JavaScript IEEE-754 float32 number.",
+    "filePath": "site/js/wgpu-readback.js",
+    "name": "f16ToF32",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-readback.test.js"
   },
   {
     "description": "Converts an IEEE-754 binary16 bit pattern back to an f32 value in no_std.",
@@ -37457,6 +37765,16 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Serializes a Float32Array's backing byte range to base64 for returning GPU readbacks from Playwright.",
+    "filePath": "site/js/wgpu-gi-verify-page.js",
+    "name": "floatsToBase64",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
     "description": "Wraps a validated flocks WASM bridge into the high-level browser API object.",
     "filePath": "site/js/engines/flocks.js",
     "name": "flocksApi",
@@ -39046,6 +39364,15 @@
       "landing-page"
     ],
     "testFile": "site/js/home/gallery.test.js"
+  },
+  {
+    "description": "Formats a concise human-readable GI engine label with optional GPU timestamp milliseconds for demo HUDs.",
+    "filePath": "site/js/wgpu-gi-demo.js",
+    "name": "formatGiBackendLabel",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-gi-demo.test.js"
   },
   {
     "description": "Pure formatter turning glass slider state into clamped display strings for IOR, roughness, and percent absorption tint.",
@@ -44855,6 +45182,46 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "Packs the walkable house triangle TraceScene into a deterministic WGPT buffer for live WebGPU ReSTIR GI.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_trace.rs",
+    "name": "house_trace_scene_pack",
+    "tags": [
+      "webgpu-gi",
+      "house-wasm"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_trace.rs"
+  },
+  {
+    "description": "Returns the packed WGPT or WGRF byte length for the house view handle, or ERR_INDEX when unpacked.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_trace.rs",
+    "name": "house_trace_scene_pack_len",
+    "tags": [
+      "webgpu-gi",
+      "house-wasm"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_trace.rs"
+  },
+  {
+    "description": "Returns a pointer to the packed house WGPT or WGRF byte buffer in WASM linear memory.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_trace.rs",
+    "name": "house_trace_scene_pack_ptr",
+    "tags": [
+      "webgpu-gi",
+      "house-wasm"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_trace.rs"
+  },
+  {
+    "description": "Refits the house GPU BVH in-place into a compact WGRF delta packet or rebuilds WGPT on door topology changes.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_trace.rs",
+    "name": "house_trace_scene_refit",
+    "tags": [
+      "webgpu-gi",
+      "house-wasm"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_trace.rs"
+  },
+  {
     "description": "Bridge export: walks the player forward and sideways; 1 if they moved, 0 if a wall or closed door stopped them.",
     "filePath": "crates/simbiguity-house-wasm/src/house.rs",
     "name": "house_walk",
@@ -46980,6 +47347,15 @@
     "testFile": "crates/simbiguity-rhythms/src/fireflies/mod.rs"
   },
   {
+    "description": "Computes the inverse of a column-major 4x4 matrix, returning the identity matrix when singular.",
+    "filePath": "site/js/wgpu-restir-gi-layout.js",
+    "name": "invertMat4",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Inverts horizontal chop displacement `p = g + D(g)` via two fixed-point steps.",
     "filePath": "crates/simbiguity-waves/src/ocean_grid.rs",
     "name": "invert_chop",
@@ -48235,6 +48611,16 @@
     "testFile": "site/demos/chemistry/readouts.test.js"
   },
   {
+    "description": "Parses and clamps the movable lamp's horizontal metre offset from URL hash or query parameters.",
+    "filePath": "site/demos/indirect/state.js",
+    "name": "lampXFromHash",
+    "tags": [
+      "webgpu-gi",
+      "indirect-demo"
+    ],
+    "testFile": "site/demos/indirect/state.test.js"
+  },
+  {
     "description": "Ready-made scene: a 60 W bulb's wasted heat warming its glass and a linen lampshade by radiation and convection.",
     "filePath": "crates/simbiguity-thermal/src/scenes.rs",
     "name": "lamp_and_shade",
@@ -48251,6 +48637,16 @@
       "indirect-light"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/indirect_scene.rs"
+  },
+  {
+    "description": "Creates an unlit emissive bulb material that illuminates without casting self-occluding shadow-map artefacts.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
+    "name": "lamp_glass",
+    "tags": [
+      "webgpu-gi",
+      "indirect-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_sofa.rs"
   },
   {
     "description": "The lamp state as JSON: null without a lamp, else on or off.",
@@ -50984,6 +51380,26 @@
       "demo"
     ],
     "testFile": "site/demos/signals/charts.test.js"
+  },
+  {
+    "description": "Encodes a clamped linear-light float in 0..1 into an 8-bit sRGB channel byte.",
+    "filePath": "scripts/realism/restir-gi-verify.js",
+    "name": "linearToSrgbByte",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Encodes a linear-light float into an 8-bit sRGB channel byte when flattening sRGB textures to TraceScene means.",
+    "filePath": "site/js/wgpu-gi-verify-page.js",
+    "name": "linearToSrgbByte",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
   },
   {
     "description": "Encodes a linear intensity float into an 8-bit sRGB byte.",
@@ -57800,6 +58216,16 @@
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
+    "description": "Multiplies a column-major 4x4 matrix by a 4-component clip vector to reconstruct camera fallback rays.",
+    "filePath": "site/js/wgpu-gi-verify-page.js",
+    "name": "mulMat4Vec4",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
     "description": "Non-inlined 4x4 matrix multiplication helper keeping directional cascade planning compact in WASM builds.",
     "filePath": "crates/simbiguity-render/src/shadow_cascades.rs",
     "name": "mul_mat",
@@ -60578,6 +61004,16 @@
     "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
+    "description": "Serializes a refitted TraceScene's BVH, triangles, and lights into a compact 16-byte-aligned WGRF delta packet.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "pack_trace_scene_refit",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
     "description": "Serializes BVH leaf-ordered triangles into 112-byte WGSL records carrying edge vectors, vertex normals, face normal, material index, and shadow flags.",
     "filePath": "xtask/src/webgpu_pack.rs",
     "name": "pack_triangles",
@@ -61341,6 +61777,15 @@
     "testFile": "site/integration/browser-bench.test.js"
   },
   {
+    "description": "Validates and parses an 80-byte WGRF incremental BVH and light refit packet header.",
+    "filePath": "site/js/wgpu-restir-gi-layout.js",
+    "name": "parseRefitHeader",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Parses ?webgpu=0/1 and ?renderer=webgl2/webgpu URL query overrides into an explicit backend choice.",
     "filePath": "site/js/renderer-select.js",
     "name": "parseRendererOverride",
@@ -61477,14 +61922,14 @@
     "testFile": "xtask/src/release_tests.rs"
   },
   {
-    "description": "Extracts the reported capture backend identifier from the Node capture script JSON output.",
-    "filePath": "xtask/src/realism_gpu.rs",
+    "description": "Extracts the JSON backend identifier printed by scripts/realism/capture-demo.js.",
+    "filePath": "xtask/src/realism_gpu_args.rs",
     "name": "parse_backend_from_stdout",
     "tags": [
-      "realism-full-res",
-      "gpu"
+      "realism",
+      "xtask"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "xtask/src/realism_gpu_args.rs"
   },
   {
     "description": "Parses and validates a '<artifact> <bytes>' line from a release baseline file.",
@@ -61511,6 +61956,16 @@
       "readme"
     ],
     "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
+    "description": "Extracts a boolean JSON metadata field such as rtGiActive from capture-demo.js stdout.",
+    "filePath": "xtask/src/realism_gpu_args.rs",
+    "name": "parse_bool_field_from_stdout",
+    "tags": [
+      "realism",
+      "xtask"
+    ],
+    "testFile": "xtask/src/realism_gpu_args.rs"
   },
   {
     "description": "Parses the budget file content.",
@@ -61639,6 +62094,16 @@
     "testFile": "repo-rules/src/validation_store_tests.rs"
   },
   {
+    "description": "Extracts an optional finite floating-point JSON field such as giGpuMs from capture-demo.js stdout.",
+    "filePath": "xtask/src/realism_gpu_args.rs",
+    "name": "parse_f64_field_from_stdout",
+    "tags": [
+      "realism",
+      "xtask"
+    ],
+    "testFile": "xtask/src/realism_gpu_args.rs"
+  },
+  {
     "description": "Parses and validates a non-negative finite floating-point ceiling from a realism floor file.",
     "filePath": "xtask/src/realism_floors.rs",
     "name": "parse_f64_limit",
@@ -61760,14 +62225,14 @@
     "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
   },
   {
-    "description": "Parses CLI options for xtask realism --gpu runs including resolution, sample count, settle frames, and stability frames.",
-    "filePath": "xtask/src/realism_gpu.rs",
+    "description": "Parses headless GPU realism capture CLI flags including renderer webgl2/webgpu, resolution, and sample count.",
+    "filePath": "xtask/src/realism_gpu_args.rs",
     "name": "parse_gpu_args",
     "tags": [
-      "realism-full-res",
-      "gpu"
+      "realism",
+      "xtask"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "xtask/src/realism_gpu_args.rs"
   },
   {
     "description": "Extracts the set of declared C function prototype names from a generated header.",
@@ -62006,14 +62471,14 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
-    "description": "Parses a strictly positive u32 CLI flag argument and returns a descriptive error on invalid input.",
-    "filePath": "xtask/src/realism_gpu.rs",
+    "description": "Validates and parses a positive unsigned 32-bit integer CLI option value.",
+    "filePath": "xtask/src/realism_gpu_args.rs",
     "name": "parse_pos_u32",
     "tags": [
-      "realism-full-res",
-      "gpu"
+      "realism",
+      "xtask"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "xtask/src/realism_gpu_args.rs"
   },
   {
     "description": "Parses and validates a positive integer flag value for xtask browser-bench.",
@@ -62287,14 +62752,14 @@
     "testFile": "crates/simbiguity-core/src/determinism/golden.rs"
   },
   {
-    "description": "Extracts a numeric u32 field such as captured width or height from the Node capture script JSON output.",
-    "filePath": "xtask/src/realism_gpu.rs",
+    "description": "Extracts a positive integer JSON field such as width or height from capture-demo.js stdout.",
+    "filePath": "xtask/src/realism_gpu_args.rs",
     "name": "parse_u32_field_from_stdout",
     "tags": [
-      "realism-full-res",
-      "gpu"
+      "realism",
+      "xtask"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "xtask/src/realism_gpu_args.rs"
   },
   {
     "description": "Parses a quoted decimal u64 fingerprint string from a determinism.toml case field.",
@@ -71306,6 +71771,15 @@
     "testFile": "site/js/webgpu-photo-reference.test.js"
   },
   {
+    "description": "Returns a typed subarray view for a named uniform slot inside a program's uniform float bank.",
+    "filePath": "site/js/wgpu-restir-gi-layout.js",
+    "name": "readBankSlice",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Decodes the plants WASM bridge's last UTF-8 error message from linear memory.",
     "filePath": "site/js/forest-stand-bridge.js",
     "name": "readBridgeError",
@@ -71468,6 +71942,16 @@
     "testFile": "site/js/flagship-bridge.test.js"
   },
   {
+    "description": "Invokes the flagship WASM trace-scene refit export and copies the resulting WGRF or WGPT bytes out of linear memory.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "readFlagshipTraceSceneRefit",
+    "tags": [
+      "webgpu-gi",
+      "flagship-room"
+    ],
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
     "description": "Copies a GPU storage buffer to a staging buffer and reads back a Float32Array for parity verification tests.",
     "filePath": "site/js/gpu-sim-readback.js",
     "name": "readFloat32Buffer",
@@ -71498,6 +71982,15 @@
       "browser-api"
     ],
     "testFile": "site/js/plants-bridge.test.js"
+  },
+  {
+    "description": "Parses gi=probes and clamped giFrames URL overrides from query string and location hash.",
+    "filePath": "site/js/wgpu-gi-demo.js",
+    "name": "readGiOptsFromLocation",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-gi-demo.test.js"
   },
   {
     "description": "Reads solve diagnostic issues from WASM linear memory into JS kind, part, and message objects",
@@ -71681,6 +72174,16 @@
     "testFile": "site/js/plants-bridge.test.js"
   },
   {
+    "description": "Copies an rgba16float WebGPU texture to a mappable staging buffer and decodes it to Float32Array.",
+    "filePath": "site/js/wgpu-gi-verify-page.js",
+    "name": "readRgba16fTexture",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
     "description": "Copies an rgba32float GPU texture with 256-byte row alignment back into a tightly packed Float32Array.",
     "filePath": "site/js/gpu-sim-readback.js",
     "name": "readRgba32fTexture",
@@ -71773,6 +72276,24 @@
       "wasm-size"
     ],
     "testFile": "site/integration/wasm-size.test.js"
+  },
+  {
+    "description": "Reads back the tone-mapped WebGPU canvas snapshot as top-down RGBA8 bytes, swizzling BGRA formats.",
+    "filePath": "site/js/wgpu-readback.js",
+    "name": "readWgpuCanvasRgba",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-readback.test.js"
+  },
+  {
+    "description": "Reads back an rgba16float pre-tonemap HDR offscreen target as a top-down linear RGB Float32Array.",
+    "filePath": "site/js/wgpu-readback.js",
+    "name": "readWgpuPreTonemapHdr",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-readback.test.js"
   },
   {
     "description": "Loads demo manifests, reads README.md, and computes the expected regenerated README text.",
@@ -72339,6 +72860,15 @@
     ]
   },
   {
+    "description": "Rebuilds the Group 0 scene storage bind group after initial upload or buffer growth.",
+    "filePath": "site/js/wgpu-restir-gi-passes.js",
+    "name": "rebuildSceneBindGroup",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Creates, initializes, and subscribes to a worker-backed 3D paddock scene for the active animal panel.",
     "filePath": "site/demos/gaits/paddock-worker.js",
     "name": "rebuildWorkerPaddock",
@@ -72859,6 +73389,16 @@
       "fall"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Computes mean linear RGB, Rec.709 luminance, and red-to-blue ratio over a normalized sRGB image crop.",
+    "filePath": "scripts/realism/restir-gi-verify.js",
+    "name": "regionMeanRgb",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
   },
   {
     "description": "Registers procedural crown, trunk, bare-branch, and fallen-log meshes plus leaf textures and octahedral impostors on a Scene.",
@@ -73779,6 +74319,19 @@
     "filePath": "site/status/bench-section.js",
     "name": "renderHistoryCell",
     "testFile": "site/status/bench-section.test.js"
+  },
+  {
+    "description": "Resizes the indirect demo canvas, renders one WASM frame, and refreshes the live GI backend readout.",
+    "filePath": "site/demos/indirect/demo.js",
+    "name": "renderIndirectFrame",
+    "tags": [
+      "webgpu-gi",
+      "indirect-demo"
+    ],
+    "untestabilityReason": {
+      "justification": "DOM canvas sizing and live WebGL2/WebGPU frame submission helper exercised by the indirect demo scenarios.",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Helper for renderLabels",
@@ -75348,6 +75901,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
   },
   {
+    "description": "Refits the flagship period room GPU BVH and lights in-place into a compact WGRF packet for live WebGPU GI.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+    "name": "render_flagship_trace_scene_refit",
+    "tags": [
+      "webgpu-gi",
+      "flagship-room"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+  },
+  {
     "description": "Address of the frame gal_encode wrote, for JS to copy out of linear memory.",
     "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
     "name": "render_gallery_commands_ptr",
@@ -75710,6 +76273,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
   },
   {
+    "description": "Slides the indirect-light room's primary lamp fixture and point light horizontally along X.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+    "name": "render_indirect_set_lamp_x",
+    "tags": [
+      "webgpu-gi",
+      "indirect-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_gi.rs"
+  },
+  {
     "description": "Bridge export: switches the Foyer chandelier on or off; filaments and probes follow over the next steps.",
     "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
     "name": "render_indirect_set_light",
@@ -75717,6 +76290,46 @@
       "indirect-light"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
+  },
+  {
+    "description": "Packs the indirect-light room TraceScene into a deterministic WGPT buffer for live WebGPU ReSTIR GI.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+    "name": "render_indirect_trace_scene_pack",
+    "tags": [
+      "webgpu-gi",
+      "indirect-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_gi.rs"
+  },
+  {
+    "description": "Returns the byte length of the packed indirect-light WGPT or WGRF buffer, or ERR_INDEX when unset.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+    "name": "render_indirect_trace_scene_pack_len",
+    "tags": [
+      "webgpu-gi",
+      "indirect-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_gi.rs"
+  },
+  {
+    "description": "Returns a pointer to the indirect-light room's packed WGPT or WGRF trace scene bytes.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+    "name": "render_indirect_trace_scene_pack_ptr",
+    "tags": [
+      "webgpu-gi",
+      "indirect-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_gi.rs"
+  },
+  {
+    "description": "Refits the indirect-light room GPU BVH and movable lamp lights in-place into a compact WGRF packet.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+    "name": "render_indirect_trace_scene_refit",
+    "tags": [
+      "webgpu-gi",
+      "indirect-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_gi.rs"
   },
   {
     "description": "Bridge export: zooms the indirect demo camera by a factor.",
@@ -78252,6 +78865,15 @@
     "testFile": "site/js/gl-bindings.test.js"
   },
   {
+    "description": "Resets temporal reservoir, SVGF accumulation, and GPU probe frame counters after a full scene upload.",
+    "filePath": "site/js/wgpu-restir-gi-state.js",
+    "name": "resetGiHistory",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Resets per-frame render target, texture, shadow, and viewport bindings at frame start.",
     "filePath": "site/js/wgpu-dispatch.js",
     "name": "resetWgpuFrameState",
@@ -80705,6 +81327,46 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Renders the sofa studio's ceiling bounce, crimson wall bleed, lamp WGRF refits, and glossy floor reflections in-browser.",
+    "filePath": "site/js/wgpu-gi-verify-page.js",
+    "name": "runFourScenariosInBrowser",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Browser-side Playwright thunk that imports and invokes runFourScenariosInBrowser from the local site server.",
+    "filePath": "scripts/realism/restir-gi-verify.js",
+    "name": "runFourScenariosInPage",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Executes a batch of WebGPU ReSTIR GI vs pixel-center pathtrace.wgsl jobs inside one WebGPU device session.",
+    "filePath": "site/js/wgpu-gi-verify-page.js",
+    "name": "runGiBatchInBrowser",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Browser-side Playwright thunk that imports and invokes runGiBatchInBrowser from the local site server.",
+    "filePath": "scripts/realism/restir-gi-verify.js",
+    "name": "runGiBatchInPage",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
     "description": "Launches headless Chromium Dawn to compile all five compute WGSL shaders and execute the full CPU-vs-GPU parity suite.",
     "filePath": "scripts/gpu-sim-parity/runner.js",
     "name": "runGpuSimParityInBrowser",
@@ -80893,6 +81555,16 @@
       "shadows"
     ],
     "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Renders frame 1 and frame N live WebGPU ReSTIR GI plus full and direct-only pathtrace.wgsl references for one scene.",
+    "filePath": "site/js/wgpu-gi-verify-page.js",
+    "name": "runSingleGiJob",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
   },
   {
     "description": "Evaluates ssr.frag screen-space contact shadows, Lagarde specular occlusion, and SSR ray-march hits.",
@@ -82592,6 +83264,16 @@
     "testFile": "site/demos/fluids/format.test.js"
   },
   {
+    "description": "Decodes one WebGPU GI batch scene's buffers and scores frame-1, frame-N, and live-HDR FLIP against pathtrace.wgsl.",
+    "filePath": "scripts/realism/restir-gi-verify.js",
+    "name": "scoreBatchResult",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
     "description": "Renders baked, live-probe, and path-traced reference views for a preset and reports FLIP metrics.",
     "filePath": "xtask/src/bake.rs",
     "name": "score_and_write_compare",
@@ -83033,6 +83715,15 @@
     "testFile": "site/demos/landscape/controller.test.js"
   },
   {
+    "description": "Selects native GI resolution up to MAX_NATIVE_GI_PIXELS and scales proportionally for ultra-high-res canvases.",
+    "filePath": "site/js/wgpu-restir-gi-layout.js",
+    "name": "selectGiResolution",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Selects and resolves the rotating hero slides in canonical HERO_SLUGS order from demos/manifest.json.",
     "filePath": "site/js/home/featured.js",
     "name": "selectHeroSlides",
@@ -83291,6 +83982,15 @@
       "forest",
       "demo"
     ]
+  },
+  {
+    "description": "Enables or disables live WebGPU ray-traced GI on an executor and resets temporal history when re-enabled.",
+    "filePath": "site/js/wgpu-restir-gi.js",
+    "name": "setExecutorRtGiEnabled",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
     "description": "Uploads the PBR light uniform array and light count onto the currently bound shader program.",
@@ -83835,6 +84535,15 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Steps initial ReSTIR GI and SVGF convergence frames on WebGPU according to adapter kind and URL overrides.",
+    "filePath": "site/js/wgpu-gi-demo.js",
+    "name": "settleDemoRtGi",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-gi-demo.test.js"
   },
   {
     "description": "Steps `ocean` forward to `targetSeconds` in `SETTLE_STEP` chunks, yielding between batches.",
@@ -86517,6 +87226,16 @@
     "testFile": "crates/simbiguity-props/src/furniture/mod.rs"
   },
   {
+    "description": "Builds the sunlit white-plaster sofa studio demonstrating ceiling bounce, crimson wall bleed, glossy reflections, and a movable lamp.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
+    "name": "sofa_studio",
+    "tags": [
+      "webgpu-gi",
+      "indirect-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_sofa.rs"
+  },
+  {
     "description": "Wraps raw WASM exports into a `SoftBodies` handle class.",
     "filePath": "site/demos/softbodies/softbodies.js",
     "name": "softBodiesApi",
@@ -87726,6 +88445,16 @@
     "testFile": "crates/simbiguity-texture/src/image.rs"
   },
   {
+    "description": "Decodes an 8-bit sRGB texel byte into linear light for computing flat TraceScene-matching albedo means.",
+    "filePath": "site/js/wgpu-gi-verify-page.js",
+    "name": "srgbByteToLinear",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
     "description": "Decodes an sRGB channel scalar to linear light intensity.",
     "filePath": "scripts/shader-parity/flip-metric.js",
     "name": "srgbToLinear",
@@ -88019,6 +88748,15 @@
       "smoothness"
     ],
     "testFile": "site/js/frame-pacer.test.js"
+  },
+  {
+    "description": "Asynchronously maps resolved GPU timestamp queries into per-stage probe, ReSTIR, and denoiser milliseconds.",
+    "filePath": "site/js/wgpu-restir-gi-state.js",
+    "name": "startGiTimestampReadback",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
     "description": "Starts the requestAnimationFrame live-stepping locomotion loop",
@@ -91254,7 +91992,7 @@
       "solvers",
       "morphogenesis"
     ],
-    "testFile": "crates/simbiguity-morphogenesis/src/tridiag.rs"
+    "testFile": "crates/simbiguity-morphogenesis/src/stepper.rs"
   },
   {
     "description": "Runs one delta-form ADI sweep (azimuthal cyclic then axial Neumann) for a single species on a surface of revolution.",
@@ -91265,7 +92003,7 @@
       "solvers",
       "morphogenesis"
     ],
-    "testFile": "crates/simbiguity-morphogenesis/src/tridiag.rs"
+    "testFile": "crates/simbiguity-morphogenesis/src/stepper.rs"
   },
   {
     "description": "Computes the unit bisecting tangent along an open or closed sweep path.",
@@ -91834,6 +92572,15 @@
     ]
   },
   {
+    "description": "Uploads full WGPT or incremental WGRF trace scenes to a WebGPU executor while respecting probe-fallback flags.",
+    "filePath": "site/js/wgpu-gi-demo.js",
+    "name": "syncDemoRtGi",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-gi-demo.test.js"
+  },
+  {
     "description": "Syncs erosion preset buttons, years counter, and Erode button label.",
     "filePath": "site/demos/landscape/erosion.js",
     "name": "syncErosionControls",
@@ -91962,6 +92709,19 @@
       "demo"
     ],
     "testFile": "site/demos/signals/readouts.test.js"
+  },
+  {
+    "description": "Synchronizes the movable-lamp range slider value and formatted metre readout in the indirect demo toolbar.",
+    "filePath": "site/demos/indirect/demo.js",
+    "name": "syncLampSliderUi",
+    "tags": [
+      "webgpu-gi",
+      "indirect-demo"
+    ],
+    "untestabilityReason": {
+      "justification": "DOM range-input and output-label synchronization helper exercised by the indirect demo UI scenarios.",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Synchronizes speed slider, bumpy/slow-mo/follow checkboxes, and camera preset buttons for a 3D paddock panel.",
@@ -93913,6 +94673,16 @@
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
+    "description": "Applies the engine's exact AgX inset/curve/outset tone map and sRGB encoding to exposed linear RGB floats.",
+    "filePath": "scripts/realism/restir-gi-verify.js",
+    "name": "tonemapAgxLinearRgb",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
     "description": "Warns about skins, animations, cameras and texture images in the file, each with a count.",
     "filePath": "xtask/src/import_mesh.rs",
     "name": "top_level_warnings",
@@ -95657,6 +96427,15 @@
     "testFile": "site/demos/hurricanes/controller.test.js"
   },
   {
+    "description": "Lazily initializes WebGpuGiEngine on a WebGPUExecutor and uploads a full WGPT or incremental WGRF scene packet.",
+    "filePath": "site/js/wgpu-restir-gi.js",
+    "name": "uploadExecutorTraceScene",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Uploads an RGBA32F or RGBA16F linear-filtered clamp-to-edge 2D float atlas texture with fallback handling when linear float filtering is unavailable.",
     "filePath": "site/js/gl-bindings.js",
     "name": "uploadFloatAtlas",
@@ -95726,6 +96505,15 @@
       "landscape"
     ],
     "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
+    "description": "Uploads scene data into an existing GPU storage buffer in-place or reallocates it when byte size grows.",
+    "filePath": "site/js/wgpu-restir-gi-layout.js",
+    "name": "uploadOrGrowStorageBuffer",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
     "description": "Uploads the probe atlas as a bilinear half-float texture, reallocating only when its size changes.",
@@ -95918,6 +96706,16 @@
       "3d-rendering",
       "pbr-lighting"
     ]
+  },
+  {
+    "description": "Uploads a WASM view's meshes and textures to WebGPUExecutor, optionally flattening 2D textures to linear means.",
+    "filePath": "site/js/wgpu-gi-verify-page.js",
+    "name": "uploadViewAssets",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
   },
   {
     "description": "Uploads all textures from the current Materials WASM view to WebGL2Executor when a metal or preset changes.",
@@ -96656,6 +97454,26 @@
       "webgpu-renderer"
     ],
     "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
+    "description": "Runs all four physical ReSTIR GI scenarios plus WGRF lamp refit assertions in headless Chromium Dawn.",
+    "filePath": "scripts/realism/restir-gi-verify.js",
+    "name": "verifyFourGiScenarios",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Evaluates a batch of live WebGPU ReSTIR GI scenes against pathtrace.wgsl in a single headless Chromium session.",
+    "filePath": "scripts/realism/restir-gi-verify.js",
+    "name": "verifyWebGpuGiBatch",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
   },
   {
     "description": "Catalogue entry: vermilion darkening in light, Blue Wool 5.",
@@ -102539,6 +103357,15 @@
     "filePath": "site/demos/life/cross-panel.js",
     "name": "writeCrossArtifacts",
     "testFile": "site/demos/life/cross-panel.test.js"
+  },
+  {
+    "description": "Packs and uploads GiParams and all five DenoiseParams uniform buffers for the active frame.",
+    "filePath": "site/js/wgpu-restir-gi-state.js",
+    "name": "writeGiFrameUniforms",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
     "description": "Persists the combined base and erosion landscape state into the browser URL hash.",

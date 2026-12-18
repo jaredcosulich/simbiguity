@@ -41,5 +41,9 @@ export const EXPORTS = Object.freeze([
   "house_texture_pixels_ptr",
   "house_texture_srgb",
   "house_texture_width",
+  "house_trace_scene_pack",
+  "house_trace_scene_pack_len",
+  "house_trace_scene_pack_ptr",
+  "house_trace_scene_refit",
   "house_walk",
 ]);

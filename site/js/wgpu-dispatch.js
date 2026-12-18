@@ -9,6 +9,8 @@ import {
 } from "./command-decode.js";
 import { computeWgpuViewport, recordWgpuDraw } from "./wgpu-bindgroups.js";
 import { WGPU_PASS_PROGRAMS, WGSL_PROGRAMS } from "./wgpu-pipelines.js";
+import { ensureCanvasSnapTexture } from "./wgpu-readback.js";
+import { computeBytesHash, dispatchExecutorRtGi, dispatchExecutorRtGiForSss } from "./wgpu-restir-gi-layout.js";
 import {
   updateWgpuMesh,
   uploadWgpuFloat2d,
@@ -90,6 +92,7 @@ export function ensureFrameSlabs(exec, reqs) {
 export function resetWgpuFrameState(exec) {
   const n = exec.neutral;
   const s = exec.state;
+  exec.lastLitHdrTargetId = null;
   s.boundTarget = null;
   s.boundSlice = 0;
   s.depthWrite = true;
@@ -97,6 +100,7 @@ export function resetWgpuFrameState(exec) {
   s.boundMesh = null;
   s.boundTextures = [n.neutral[0].view, n.neutral[1].view, n.neutral[2].view];
   s.passViews = [null, null, null, null, null];
+  s.passTargetIds = [null, null, null, null, null];
   s.shadowArrayView = n.shadowArray.view;
   s.shadowCubeViews = [n.shadowCube.view, n.shadowCube.view, n.shadowCube.view, n.shadowCube.view];
   s.volumeEntry = n.zeroVolume3d;
@@ -118,7 +122,9 @@ function activeTargetSpec(exec, frame) {
     const w = Math.max(1, exec.canvas.width | 0);
     const h = Math.max(1, exec.canvas.height | 0);
     if (!frame.screenView) {
-      frame.screenView = exec.context.getCurrentTexture().createView();
+      const tex = exec.context.getCurrentTexture();
+      frame.screenTexture = tex;
+      frame.screenView = tex.createView();
     }
     exec.ensureScreenDepth(w, h);
     return {
@@ -207,6 +213,12 @@ export function flushFrameEncoder(exec, frame, reopen = false) {
       frame.instanceFloatCursor,
     );
   }
+  if (!reopen && frame.screenTexture && exec._canvasReadback && typeof frame.encoder.copyTextureToTexture === "function") {
+    const w = Math.max(1, exec.canvas.width | 0);
+    const h = Math.max(1, exec.canvas.height | 0);
+    const snap = ensureCanvasSnapTexture(exec, w, h);
+    frame.encoder.copyTextureToTexture({ texture: frame.screenTexture }, { texture: snap }, [w, h, 1]);
+  }
   if (!reopen && frame.timestampWritten && exec.timestampQuerySet) {
     frame.encoder.resolveQuerySet(exec.timestampQuerySet, 0, 2, exec.timestampResolveBuf, 0);
     frame.encoder.copyBufferToBuffer(exec.timestampResolveBuf, 0, exec.timestampReadBuf, 0, 16);
@@ -214,6 +226,10 @@ export function flushFrameEncoder(exec, frame, reopen = false) {
   exec.device.queue.submit([frame.encoder.finish()]);
   if (!reopen && frame.timestampWritten && exec.timestampQuerySet) {
     exec.startTimestampReadback();
+  }
+  if (!reopen && frame.giTs?.hasTimestamps && exec.giEngine) {
+    exec.giEngine.startTimestampReadback(frame.giTs.queryCount, frame.giTs.probesActive);
+    frame.giTs = null;
   }
   frame.drawCount = 0;
   frame.instanceFloatCursor = 0;
@@ -244,6 +260,7 @@ function dispatchResourceCommand(exec, frame, c) {
       closePass(frame);
       s.boundTarget = c.id === null ? null : exec.getTarget(c.id);
       s.boundSlice = 0;
+      if (c.id === 35) frame.velocityRendered = true;
       return true;
     case "bindTexture": {
       const t = exec.getTarget(c.target);
@@ -251,6 +268,7 @@ function dispatchResourceCommand(exec, frame, c) {
       if (!view) throw new CommandBufferError(`target ${c.target} has no image ${c.attachment}`);
       if (c.unit >= 5) throw new CommandBufferError(`no pass texture unit ${c.unit}`);
       s.passViews[c.unit] = view;
+      if (s.passTargetIds) s.passTargetIds[c.unit] = c.target;
       if (c.unit === 3) s.essLutView = view;
       if (c.unit === 4) s.fresnelLutView = view;
       return true;
@@ -311,10 +329,18 @@ function dispatchResourceCommand(exec, frame, c) {
 
 function dispatchAtlasUpload(exec, frame, c) {
   switch (c.op) {
-    case "probes":
+    case "probes": {
+      const probeBytes = new Uint8Array(c.texels.buffer, c.texels.byteOffset, c.texels.byteLength);
+      const probeHash = computeBytesHash(probeBytes, 0, probeBytes.byteLength);
+      if (exec.probes && exec.probes.width === c.width && exec.probes.height === c.height && exec._lastProbeHash === probeHash) {
+        return true;
+      }
       flushBeforeMidFrameUpload(exec, frame);
       exec.probes = uploadWgpuFloat2d(exec.device, c.width, c.height, c.texels, exec.probes);
+      exec._lastProbeHash = probeHash;
+      if (exec.giEngine) exec.giEngine.probeSeeded = false;
       return true;
+    }
     case "bakedAtlas":
       flushBeforeMidFrameUpload(exec, frame);
       exec.bakedAtlas = uploadWgpuFloat2dArray(exec.device, c.width, c.height, c.layers, c.texels, exec.bakedAtlas);
@@ -424,6 +450,20 @@ export function dispatchWgpuCommand(exec, frame, c) {
       }
       if (c.id !== s.currentId) {
         throw new CommandBufferError(`pass ${c.id} drawn while program ${s.currentId} is bound`);
+      }
+      if (c.id === 26 && s.passTargetIds && exec.lastLitHdrTargetId === null) {
+        exec.lastLitHdrTargetId = s.passTargetIds[0] ?? null;
+      }
+      if (c.id === 7 && s.passTargetIds) {
+        exec.lastPreTonemapTargetId = s.passTargetIds[0] ?? null;
+        if (exec.lastLitHdrTargetId === null) {
+          exec.lastLitHdrTargetId = s.passTargetIds[0] ?? null;
+        }
+      }
+      if (c.id === 15 && exec.isRtGiFrameActive?.()) {
+        dispatchExecutorRtGi(exec, frame, closePass);
+      } else if (c.id === 17 && exec.isRtGiFrameActive?.()) {
+        dispatchExecutorRtGiForSss(exec, frame, closePass);
       }
       recordWgpuDraw(exec, frame, openPass, "pass", c);
       break;

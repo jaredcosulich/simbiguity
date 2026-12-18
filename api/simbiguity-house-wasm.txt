@@ -66,6 +66,7 @@ house.rs: pub extern "C" fn house_texture_height(h: u32, i: u32) -> i32
 house.rs: pub extern "C" fn house_texture_srgb(h: u32, i: u32) -> i32
 house.rs: pub extern "C" fn house_texture_pixels_ptr(h: u32, i: u32) -> *const u8
 house.rs: pub extern "C" fn house_texture_pixels_len(h: u32, i: u32) -> i32
+house.rs: pub use crate::house_trace::{house_trace_scene_pack, house_trace_scene_pack_len, house_trace_scene_pack_ptr, house_trace_scene_refit}
 house_scene.rs: pub const COLUMNS: usize = 5
 house_scene.rs: pub const ROWS: usize = 2
 house_scene.rs: pub const ROOM: f64 = 4.0
@@ -93,8 +94,13 @@ house_scene.rs: pub fn room(c: usize, r: usize) -> CellId
 house_scene.rs: pub fn room_bounds(c: usize, r: usize) -> Aabb
 house_scene.rs: pub fn room_centre(c: usize, r: usize) -> Vec3
 house_scene.rs: pub fn house_scene() -> (Scene, HouseLayout)
+house_trace.rs: pub extern "C" fn house_trace_scene_pack(h: u32) -> i32
+house_trace.rs: pub extern "C" fn house_trace_scene_refit(h: u32) -> i32
+house_trace.rs: pub extern "C" fn house_trace_scene_pack_ptr(h: u32) -> *const u8
+house_trace.rs: pub extern "C" fn house_trace_scene_pack_len(h: u32) -> i32
 lib.rs: pub mod house
 lib.rs: pub mod house_scene
+lib.rs: pub mod house_trace
 lib.rs: pub mod status
 lib.rs: pub extern "C" fn house_fingerprint(h: u32) -> u64
 lib.rs: pub extern "C" fn house_det_probe(scenario: u32, seed: u32, steps: u32) -> u64

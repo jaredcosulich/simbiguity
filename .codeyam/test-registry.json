@@ -2888,7 +2888,7 @@
       "file": "crates/simbiguity-geometry/src/bvh.rs",
       "format": "cargo",
       "key": "bvh::tests::build_is_deterministic",
-      "line": 657,
+      "line": 690,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -2897,7 +2897,7 @@
       "file": "crates/simbiguity-geometry/src/bvh.rs",
       "format": "cargo",
       "key": "bvh::tests::bvh_matches_brute_force",
-      "line": 629,
+      "line": 662,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -2906,8 +2906,17 @@
       "file": "crates/simbiguity-geometry/src/bvh.rs",
       "format": "cargo",
       "key": "bvh::tests::bvh_nodes_and_order_partition_all_items",
-      "line": 739,
+      "line": 772,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Refitting a BVH in-place updates node bounds bottom-up after items move so ray queries and overlap queries match the moved boxes, while rejecting mismatched item counts and accepting empty trees.",
+      "file": "crates/simbiguity-geometry/src/bvh.rs",
+      "format": "cargo",
+      "key": "bvh::tests::bvh_refit_updates_bounds_and_rejects_mismatched_lengths",
+      "line": 795,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "cargo"
     },
     {
@@ -2915,7 +2924,7 @@
       "file": "crates/simbiguity-geometry/src/bvh.rs",
       "format": "cargo",
       "key": "bvh::tests::empty_tree_finds_nothing",
-      "line": 667,
+      "line": 700,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -2924,7 +2933,7 @@
       "file": "crates/simbiguity-geometry/src/bvh.rs",
       "format": "cargo",
       "key": "bvh::tests::equal_distances_go_to_the_lower_item",
-      "line": 697,
+      "line": 730,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -2933,7 +2942,7 @@
       "file": "crates/simbiguity-geometry/src/bvh.rs",
       "format": "cargo",
       "key": "bvh::tests::face_normal_follows_the_winding",
-      "line": 721,
+      "line": 754,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -2942,7 +2951,7 @@
       "file": "crates/simbiguity-geometry/src/bvh.rs",
       "format": "cargo",
       "key": "bvh::tests::is_closer_breaks_ties_by_item",
-      "line": 710,
+      "line": 743,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -2951,7 +2960,7 @@
       "file": "crates/simbiguity-geometry/src/bvh.rs",
       "format": "cargo",
       "key": "bvh::tests::overlapping_finds_exactly_the_boxes_touched",
-      "line": 680,
+      "line": 713,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -2960,7 +2969,7 @@
       "file": "crates/simbiguity-geometry/src/bvh.rs",
       "format": "cargo",
       "key": "bvh::tests::ray_hits_unit_cube_four_and_a_half_metres_away",
-      "line": 612,
+      "line": 645,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -2969,7 +2978,7 @@
       "file": "crates/simbiguity-geometry/src/bvh.rs",
       "format": "cargo",
       "key": "bvh::tests::triangles_near_a_face",
-      "line": 730,
+      "line": 763,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -10753,7 +10762,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship/photo.rs",
       "format": "cargo",
       "key": "flagship::photo::tests::flagship_cpu_photo_fallback_exports_step_and_guard_errors",
-      "line": 189,
+      "line": 205,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
       "runner": "cargo"
     },
@@ -10762,8 +10771,17 @@
       "file": "crates/simbiguity-render-wasm/src/flagship/photo.rs",
       "format": "cargo",
       "key": "flagship::photo::tests::flagship_trace_pack_and_camera_exports_are_deterministic",
-      "line": 147,
+      "line": 163,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies render_flagship_trace_scene_refit falls back to WGPT before an initial pack, emits compact WGRF delta packets afterwards, and rejects freed handles.",
+      "file": "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+      "format": "cargo",
+      "key": "flagship::photo::tests::flagship_trace_scene_refit_emits_wgrf_after_pack_and_guards_handles",
+      "line": 232,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "cargo"
     },
     {
@@ -15648,6 +15666,15 @@
       "runner": "cargo"
     },
     {
+      "description": "House trace scene pack emits WGPT, an unchanged refit emits compact WGRF, closing a door triggers a topology WGPT rebuild, and freed handles fail.",
+      "file": "crates/simbiguity-house-wasm/src/house_trace.rs",
+      "format": "cargo",
+      "key": "house_trace::tests::house_trace_scene_pack_and_refit_handle_motion_doors_and_errors",
+      "line": 85,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies the hoisted JSON key-value and RGB array helpers serialize fixed-point numbers, unsigned counts, and 3-channel colours identically to the original `write!` output without linking `core::fmt`.",
       "file": "crates/simbiguity-plants-wasm/src/hud.rs",
       "format": "cargo",
@@ -16447,6 +16474,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Packing, moving the lamp, and refitting through the indirect FFI emits a full WGPT packet followed by a smaller WGRF delta packet and guards errors.",
+      "file": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+      "format": "cargo",
+      "key": "indirect_gi::tests::indirect_trace_pack_refit_and_lamp_exports_work_end_to_end",
+      "line": 204,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Sliding the pendant lamp updates both the point light position and every lamp fixture node transform while clamping extreme offsets and ignoring NaN.",
+      "file": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+      "format": "cargo",
+      "key": "indirect_gi::tests::set_lamp_offset_x_moves_lamp_nodes_clamps_range_and_ignores_nan",
+      "line": 182,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The chandelier is light 0 at full strength, with six bulbs. Its glass is unlit, so the probes' rays pass through it: only PBR surfaces bounce light, and the lamp's own light is already counted directly.",
       "file": "crates/simbiguity-render-wasm/src/indirect_scene.rs",
       "format": "cargo",
@@ -16498,6 +16543,15 @@
       "key": "indirect_scene::tests::no_probe_is_stuck_in_furniture",
       "line": 427,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies sofa_studio contains the crimson sofa, glossy floor, movable pendant lamp, sunlit east window sun light, and an interior probe grid.",
+      "file": "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
+      "format": "cargo",
+      "key": "indirect_sofa::tests::sofa_studio_builds_crimson_sofa_glossy_floor_and_movable_lamp",
+      "line": 269,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "cargo"
     },
     {
@@ -25791,7 +25845,7 @@
       "file": "crates/simbiguity-render/src/probes/gi_scene.rs",
       "format": "cargo",
       "key": "probes::gi_scene::tests::a_projector_has_a_unit_light_and_a_key",
-      "line": 680,
+      "line": 687,
       "registeredAt": "2026-12-07T11:47:26.012094259+00:00",
       "runner": "cargo"
     },
@@ -25800,7 +25854,7 @@
       "file": "crates/simbiguity-render/src/probes/gi_scene.rs",
       "format": "cargo",
       "key": "probes::gi_scene::tests::a_projector_lights_its_frame_and_casts_shadows",
-      "line": 646,
+      "line": 653,
       "registeredAt": "2026-12-07T11:47:26.012094259+00:00",
       "runner": "cargo"
     },
@@ -25809,7 +25863,7 @@
       "file": "crates/simbiguity-render/src/probes/gi_scene.rs",
       "format": "cargo",
       "key": "probes::gi_scene::tests::cast_finds_the_nearest_face",
-      "line": 532,
+      "line": 539,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -25818,7 +25872,7 @@
       "file": "crates/simbiguity-render/src/probes/gi_scene.rs",
       "format": "cargo",
       "key": "probes::gi_scene::tests::cast_from_inside_a_box_reports_inside",
-      "line": 565,
+      "line": 572,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -25827,7 +25881,7 @@
       "file": "crates/simbiguity-render/src/probes/gi_scene.rs",
       "format": "cargo",
       "key": "probes::gi_scene::tests::cast_stops_at_max_distance",
-      "line": 551,
+      "line": 558,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -25836,7 +25890,7 @@
       "file": "crates/simbiguity-render/src/probes/gi_scene.rs",
       "format": "cargo",
       "key": "probes::gi_scene::tests::direct_light_is_inverse_square_and_shadowed",
-      "line": 580,
+      "line": 587,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -25845,7 +25899,7 @@
       "file": "crates/simbiguity-render/src/probes/gi_scene.rs",
       "format": "cargo",
       "key": "probes::gi_scene::tests::from_scene_keeps_visible_opaque_pbr_nodes",
-      "line": 715,
+      "line": 722,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -25854,7 +25908,7 @@
       "file": "crates/simbiguity-render/src/probes/gi_scene.rs",
       "format": "cargo",
       "key": "probes::gi_scene::tests::from_scene_multi_room_proxies_compact_high_poly_meshes_by_aabb",
-      "line": 739,
+      "line": 746,
       "registeredAt": "2026-12-12T11:44:02.988522991+00:00",
       "runner": "cargo"
     },
@@ -25863,7 +25917,7 @@
       "file": "crates/simbiguity-render/src/probes/gi_scene.rs",
       "format": "cargo",
       "key": "probes::gi_scene::tests::light_key_ignores_strength_but_not_position",
-      "line": 631,
+      "line": 638,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -25872,7 +25926,7 @@
       "file": "crates/simbiguity-render/src/probes/gi_scene.rs",
       "format": "cargo",
       "key": "probes::gi_scene::tests::mesh_trace_detects_inside_back_face_when_origin_is_inside_closed_box",
-      "line": 772,
+      "line": 779,
       "registeredAt": "2026-12-12T15:00:58.647771758+00:00",
       "runner": "cargo"
     },
@@ -25881,7 +25935,7 @@
       "file": "crates/simbiguity-render/src/probes/gi_scene.rs",
       "format": "cargo",
       "key": "probes::gi_scene::tests::sun_gives_lux_times_cosine",
-      "line": 599,
+      "line": 606,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -25890,8 +25944,26 @@
       "file": "crates/simbiguity-render/src/probes/gi_scene.rs",
       "format": "cargo",
       "key": "probes::gi_scene::tests::unit_light_scales_back_to_the_real_light",
-      "line": 617,
+      "line": 624,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "GiGeometryMode::Boxes builds box proxies only with zero triangles while GiGeometryMode::Triangles preserves exact mesh triangles.",
+      "file": "crates/simbiguity-render/src/probes/gpu_probes.rs",
+      "format": "cargo",
+      "key": "probes::gpu_probes::tests::gi_scene_geometry_modes_separate_boxes_from_triangles",
+      "line": 100,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "GpuProbeGridParams mirrors Probes::uniforms and packs 16 contiguous f32 scalars with hysteresis, max_distance, rays_per_probe, and frame index.",
+      "file": "crates/simbiguity-render/src/probes/gpu_probes.rs",
+      "format": "cargo",
+      "key": "probes::gpu_probes::tests::gpu_probe_grid_params_packs_uniforms_and_settings",
+      "line": 125,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "cargo"
     },
     {
@@ -26142,7 +26214,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::auto_for_level_multi_room_clears_interior_dividing_walls",
-      "line": 1456,
+      "line": 1458,
       "registeredAt": "2026-12-12T11:44:02.988522991+00:00",
       "runner": "cargo"
     },
@@ -26151,7 +26223,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::auto_for_level_uses_portal_cell_bounds",
-      "line": 1429,
+      "line": 1431,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -26160,7 +26232,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::auto_for_places_and_warms_probes_from_scene_bounds",
-      "line": 1404,
+      "line": 1406,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -26169,7 +26241,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::auto_for_returns_none_for_empty_or_degenerate_scenes",
-      "line": 1495,
+      "line": 1497,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -26178,7 +26250,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::clear_rotation_slots_resets_seen_mask_and_slot_buffers",
-      "line": 1300,
+      "line": 1302,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -26187,7 +26259,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::cornell_box_probe_irradiance_matches_path_tracer",
-      "line": 880,
+      "line": 882,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -26196,7 +26268,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::dark_room_gives_dark_probes",
-      "line": 955,
+      "line": 957,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -26205,7 +26277,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::dimming_a_lamp_scales_the_bounce_light",
-      "line": 1011,
+      "line": 1013,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -26214,7 +26286,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::dimming_lamp_clears_stale_rotation_slots_for_immediate_response",
-      "line": 1365,
+      "line": 1367,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -26223,7 +26295,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::forget_rays_retraces_the_same_answer",
-      "line": 1031,
+      "line": 1033,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -26232,7 +26304,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::lamp_switch_still_fades_in",
-      "line": 1144,
+      "line": 1146,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -26250,7 +26322,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::probe_update_cost",
-      "line": 1254,
+      "line": 1256,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -26259,7 +26331,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::record_rotation_uses_zero_hysteresis_on_first_update_and_averages_seen_slots",
-      "line": 1334,
+      "line": 1336,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -26268,7 +26340,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::red_wall_bleeds_red_onto_the_ceiling",
-      "line": 945,
+      "line": 947,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -26286,7 +26358,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::settled_value_is_the_mean_of_the_rotations",
-      "line": 1111,
+      "line": 1113,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -26295,7 +26367,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::spanning_probes_beat_cell_centred_probes_on_the_walls",
-      "line": 907,
+      "line": 909,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -26304,7 +26376,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::still_scene_bounce_light_settles",
-      "line": 1086,
+      "line": 1088,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -26313,7 +26385,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::strengths_hash_distinguishes_strength_colour_and_count",
-      "line": 1388,
+      "line": 1390,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -26322,7 +26394,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::update_bumps_version_and_repacks_atlas",
-      "line": 997,
+      "line": 999,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -26331,7 +26403,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::update_follows_the_ray_budget",
-      "line": 968,
+      "line": 970,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -26340,7 +26412,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::updates_are_deterministic",
-      "line": 987,
+      "line": 989,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -26349,7 +26421,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::white_furnace_probe_returns_one",
-      "line": 859,
+      "line": 861,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -27910,6 +27982,15 @@
       "key": "realism_floor_tests::tests::no_literal_colours_in_3d_bridges",
       "line": 229,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies parse_gpu_args accepts --renderer webgpu and rejects invalid renderer names, while stdout parsers decode backend, rtGiActive, and giGpuMs fields.",
+      "file": "xtask/src/realism_gpu_args.rs",
+      "format": "cargo",
+      "key": "realism_gpu_args::tests::parse_gpu_args_and_stdout_helpers_handle_webgpu_renderer_fields",
+      "line": 198,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "cargo"
     },
     {
@@ -34685,7 +34766,7 @@
       "file": "xtask/src/stencil_simd_tests.rs",
       "format": "cargo",
       "key": "stencil_simd_tests::morphogenesis_256_simd_speedup",
-      "line": 473,
+      "line": 449,
       "registeredAt": "2026-12-17T20:02:19.714435454+00:00",
       "runner": "cargo"
     },
@@ -34694,7 +34775,7 @@
       "file": "xtask/src/stencil_simd_tests.rs",
       "format": "cargo",
       "key": "stencil_simd_tests::stencil_simd_matches_scalar",
-      "line": 458,
+      "line": 434,
       "registeredAt": "2026-12-17T20:02:19.714435454+00:00",
       "runner": "cargo"
     },
@@ -34703,7 +34784,7 @@
       "file": "xtask/src/stencil_simd_tests.rs",
       "format": "cargo",
       "key": "stencil_simd_tests::wildfire_512_simd_speedup",
-      "line": 489,
+      "line": 473,
       "registeredAt": "2026-12-17T20:02:19.714435454+00:00",
       "runner": "cargo"
     },
@@ -35842,7 +35923,7 @@
       "file": "xtask/src/taa_acceptance_tests.rs",
       "format": "cargo",
       "key": "taa_acceptance_tests::taa_ghosting_on_moving_object",
-      "line": 215,
+      "line": 216,
       "registeredAt": "2026-12-17T21:25:53.773386394+00:00",
       "runner": "cargo"
     },
@@ -35860,7 +35941,7 @@
       "file": "xtask/src/taa_acceptance_tests.rs",
       "format": "cargo",
       "key": "taa_acceptance_tests::upscaled_67pct_vs_native_flip",
-      "line": 168,
+      "line": 169,
       "registeredAt": "2026-12-17T21:25:53.773386394+00:00",
       "runner": "cargo"
     },
@@ -36457,6 +36538,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies appendLampXToHash omits near-zero offsets and formats non-zero offsets cleanly.",
+      "file": "site/demos/indirect/state.test.js",
+      "format": "junit-xml",
+      "key": "test › appends formatted non-zero lampX onto empty or existing hashes",
+      "line": 105,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › appends nodes and spreads an array of children",
       "file": "site/status/dom.test.js",
       "format": "junit-xml",
@@ -36776,7 +36866,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › attaches and detaches external compute textures without destroying caller textures",
-      "line": 339,
+      "line": 364,
       "registeredAt": "2026-12-17T20:23:42.457660304+00:00",
       "runner": "node"
     },
@@ -38464,6 +38554,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies computeBytesHash is deterministic and sensitive to single-byte light edits.",
+      "file": "site/js/wgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › computes deterministic FNV-1a hashes sensitive to light changes",
+      "line": 267,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Produces distinct RGB strings for positive, zero, and negative heatmap values with clamping.",
       "file": "site/demos/learn/chart-primitives.test.js",
       "format": "junit-xml",
@@ -38497,6 +38596,15 @@
       "key": "test › computes isotropic scale and centered plot offsets",
       "line": 8,
       "registeredAt": "2026-12-11T00:07:58.436986798+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies regionMeanRgb linearizes sRGB pixels, averages over normalized crop bounds, and computes luma and R/B ratio.",
+      "file": "site/integration/webgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › computes linear mean RGB, luminance, and red-to-blue ratio over a crop",
+      "line": 24,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
     {
@@ -38837,7 +38945,7 @@
       "file": "site/js/indirect-bridge.test.js",
       "format": "junit-xml",
       "key": "test › copies indirect meshes and frames out of linear memory",
-      "line": 151,
+      "line": 161,
       "registeredAt": "2026-12-07T01:56:19.355555663+00:00",
       "runner": "node"
     },
@@ -39121,6 +39229,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies createStorageTex and uploadOrGrowStorageBuffer reuse buffers in-place and grow only when bytes exceed capacity.",
+      "file": "site/js/wgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › creates storage textures and grows storage buffers only when needed",
+      "line": 311,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "node"
+    },
+    {
       "description": "9000 s in hour slices is two whole hours and the half hour left.",
       "file": "site/js/demo-clock.test.js",
       "format": "junit-xml",
@@ -39296,7 +39413,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › decodes a full readout array into structured fields",
-      "line": 25,
+      "line": 26,
       "registeredAt": "2026-12-09T22:41:02.315234710+00:00",
       "runner": "node"
     },
@@ -39674,7 +39791,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › decodes open and studio showcase mode codes",
-      "line": 64,
+      "line": 65,
       "registeredAt": "2026-12-11T05:37:31.090151776+00:00",
       "runner": "node"
     },
@@ -39775,6 +39892,15 @@
       "key": "test › decodes retinotopy forward inverse and compare buffers",
       "line": 71,
       "registeredAt": "2026-12-11T00:07:58.436986798+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies pre-tonemap HDR readback decodes IEEE-754 float16 texels (1.0, 0.5, 0.0, subnormal) into linear RGB floats.",
+      "file": "site/js/wgpu-readback.test.js",
+      "format": "junit-xml",
+      "key": "test › decodes rgba16float pre-tonemap HDR targets into linear RGB Float32Array",
+      "line": 72,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
     {
@@ -40738,6 +40864,15 @@
       "key": "test › dispatches door view bob af and reset callbacks",
       "line": 97,
       "registeredAt": "2026-12-09T17:39:59.097013945+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies dispatchExecutorRtGi and dispatchExecutorRtGiForSss skip baked frames and forward live frame uniforms to giEngine.",
+      "file": "site/js/wgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › dispatches live ReSTIR GI for both SSR and SSS pipelines while skipping baked scenes",
+      "line": 331,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
     {
@@ -41965,6 +42100,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies lower-level state and pass helpers directly so extracted module boundaries stay independently testable.",
+      "file": "site/js/wgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › exercises state, pass encoding, and executor attach helpers directly",
+      "line": 470,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "node"
+    },
+    {
       "description": "a plain page load uses the real version, signalled by null.",
       "file": "site/examples/box-drop/load-physics.test.js",
       "format": "junit-xml",
@@ -42097,6 +42241,15 @@
       "key": "test › exports a scene fixture and scores a tiny RGBA8 frame via xtask helpers",
       "line": 356,
       "registeredAt": "2026-12-12T16:49:45.836205389+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies layout constants and shader URLs match the WGSL uniform struct sizes.",
+      "file": "site/js/wgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › exports aligned uniform sizes and default shader URLs",
+      "line": 286,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
     {
@@ -42590,7 +42743,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › falls back to noon and room for unknown codes",
-      "line": 57,
+      "line": 58,
       "registeredAt": "2026-12-09T22:41:02.315318140+00:00",
       "runner": "node"
     },
@@ -43006,6 +43159,15 @@
       "key": "test › flags blown only for this bulb",
       "line": 81,
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies acceptance target flagship_room_flip_vs_reference_webgpu: WebGPU ReSTIR GI flagship room scores within FLIP 0.05 of the path tracer reference.",
+      "file": "site/integration/webgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › flagship_room_flip_vs_reference_webgpu",
+      "line": 160,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
     {
@@ -43465,6 +43627,15 @@
       "key": "test › formats complete and partial readout records",
       "line": 25,
       "registeredAt": "2026-12-14T17:08:33Z",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies formatGiBackendLabel formats WebGPU ReSTIR GI timings, WebGPU probes, and WebGL2 fallbacks.",
+      "file": "site/js/wgpu-gi-demo.test.js",
+      "format": "junit-xml",
+      "key": "test › formats concise backend labels with optional GPU milliseconds",
+      "line": 112,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
     {
@@ -44732,7 +44903,7 @@
       "file": "site/js/indirect-bridge.test.js",
       "format": "junit-xml",
       "key": "test › forwards the light, the effects, time, orbit and zoom",
-      "line": 135,
+      "line": 139,
       "registeredAt": "2026-12-07T01:56:19.355541933+00:00",
       "runner": "node"
     },
@@ -44824,6 +44995,15 @@
       "key": "test › generates evenly spaced ticks from zero to one",
       "line": 47,
       "registeredAt": "2026-12-10T23:16:24.789494016+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies advisory target gi_frame_cost_webgpu: real GPU timestamp-query telemetry records all GI stages and stays within 4 ms on hardware adapters.",
+      "file": "site/integration/webgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › gi_frame_cost_webgpu",
+      "line": 174,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
     {
@@ -45529,6 +45709,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies acceptance target house_flip_vs_reference_webgpu: WebGPU ReSTIR GI house scene scores within FLIP 0.08 of the path tracer reference.",
+      "file": "site/integration/webgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › house_flip_vs_reference_webgpu",
+      "line": 146,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Resolves data-ref image URLs relative to module base and toggles show-compare class and aria-pressed.",
       "file": "site/demos/flagship-room/controls.test.js",
       "format": "junit-xml",
@@ -46051,6 +46240,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies invertMat4 recovers an exact inverse for an affine scale-and-translate matrix and falls back to identity for singular input.",
+      "file": "site/js/wgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › inverts affine matrices and handles singular matrices cleanly",
+      "line": 232,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Placing the slider for a hole and reading it back gives the hole.",
       "file": "site/demos/obscura/state.test.js",
       "format": "junit-xml",
@@ -46372,6 +46570,15 @@
       "key": "test › keeps pbr.frag within the 16 guaranteed WebGL2 sampler units",
       "line": 52,
       "registeredAt": "2026-12-18T00:29:45.027607421+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies ReSTIR GI and SVGF denoiser compute shaders stay within WebGPU core 1.0 storage-buffer and storage-texture budgets.",
+      "file": "site/js/shader-limits.test.js",
+      "format": "junit-xml",
+      "key": "test › keeps restir_gi and denoise compute shaders within WebGPU core 1.0 limits",
+      "line": 74,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
     {
@@ -48985,6 +49192,15 @@
       "runner": "node"
     },
     {
+      "description": "Copies packed WGPT and WGRF trace scene bytes out of linear memory when exported, and returns null otherwise.",
+      "file": "site/js/house-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › packs and refits house trace scene bytes",
+      "line": 169,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Packs meshes and tracks dirty vs unchanged textures across repeated frames via createAssetPacker.",
       "file": "site/js/engines/worker-runtime.test.js",
       "format": "junit-xml",
@@ -49219,6 +49435,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies lampXFromHash reads and clamps offsets from hash or search and defaults to zero.",
+      "file": "site/demos/indirect/state.test.js",
+      "format": "junit-xml",
+      "key": "test › parses and clamps lampX offsets from hash and query string",
+      "line": 95,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Explicit metal id and thickness nm parse cleanly and clamp to 0 through 400 nm.",
       "file": "site/demos/materials/state.test.js",
       "format": "junit-xml",
@@ -49349,7 +49574,7 @@
       "file": "site/integration/realism-capture.test.js",
       "format": "junit-xml",
       "key": "test › parses capture and reference CLI arguments with full-res defaults",
-      "line": 50,
+      "line": 54,
       "registeredAt": "2026-12-17T16:20:12Z",
       "runner": "node"
     },
@@ -49441,6 +49666,15 @@
       "key": "test › parses garden presets and numeric overrides from hash",
       "line": 55,
       "registeredAt": "2026-12-10T21:49:24.529758138+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies hash parameters override query parameters and clamp giFrames into 1..256.",
+      "file": "site/js/wgpu-gi-demo.test.js",
+      "format": "junit-xml",
+      "key": "test › parses gi mode and clamps giFrames with hash taking precedence",
+      "line": 18,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
     {
@@ -49585,6 +49819,15 @@
       "key": "test › parses url hashes with presets clamping and play flag defaults",
       "line": 39,
       "registeredAt": "2026-12-14T21:58:22.817623697+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies parseRefitHeader decodes valid WGRF headers and rejects short, bad-magic, bad-version, and truncated buffers.",
+      "file": "site/js/wgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › parses valid WGRF headers and rejects malformed packets",
+      "line": 247,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
     {
@@ -49817,7 +50060,7 @@
       "file": "site/js/indirect-bridge.test.js",
       "format": "junit-xml",
       "key": "test › passes the shot as its number and the effects as bits",
-      "line": 124,
+      "line": 128,
       "registeredAt": "2026-12-07T01:56:19.355528202+00:00",
       "runner": "node"
     },
@@ -50806,7 +51049,7 @@
       "file": "site/integration/realism-capture.test.js",
       "format": "junit-xml",
       "key": "test › reads HDR and consecutive still frames via readDemoFramesInPage",
-      "line": 99,
+      "line": 107,
       "registeredAt": "2026-12-17T16:20:12Z",
       "runner": "node"
     },
@@ -51229,7 +51472,7 @@
       "file": "site/js/indirect-bridge.test.js",
       "format": "junit-xml",
       "key": "test › reads named indirect readouts",
-      "line": 166,
+      "line": 176,
       "registeredAt": "2026-12-07T01:56:19.355570706+00:00",
       "runner": "node"
     },
@@ -53313,6 +53556,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies browser page entry points report navigator.gpu unavailable cleanly when run outside a WebGPU browser context.",
+      "file": "site/integration/webgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › reports unavailable cleanly from browser verification entry points without navigator.gpu",
+      "line": 64,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A room reports its smoke volume's size in cells.",
       "file": "site/js/simbiguity-fluids.test.js",
       "format": "junit-xml",
@@ -53571,6 +53823,15 @@
       "key": "test › respects minAbs floor and rounds up to half-unit steps",
       "line": 34,
       "registeredAt": "2026-12-10T23:16:24.789494016+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies acceptance target restir_gi_converges_to_path_tracer: 64 still frames of live WebGPU ReSTIR GI converge within FLIP 0.03 of pathtrace.wgsl.",
+      "file": "site/integration/webgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › restir_gi_converges_to_path_tracer",
+      "line": 128,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
     {
@@ -53898,6 +54159,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies default parsing returns probe override disabled and null frame count when URL params are empty.",
+      "file": "site/js/wgpu-gi-demo.test.js",
+      "format": "junit-xml",
+      "key": "test › returns defaults for empty search and hash strings",
+      "line": 13,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Vines mode returns crimson-pink-blue options while Mendel mode returns round-wrinkled options.",
       "file": "site/demos/life/controls.test.js",
       "format": "junit-xml",
@@ -53994,6 +54264,15 @@
       "key": "test › returns fallback when fenceSync yields null",
       "line": 28,
       "registeredAt": "2026-12-09T17:39:59.097794547+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies WebGL2 executors are untouched and return false without packing trace scenes.",
+      "file": "site/js/wgpu-gi-demo.test.js",
+      "format": "junit-xml",
+      "key": "test › returns false immediately for non-WebGPU executors",
+      "line": 36,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
     {
@@ -54507,6 +54786,15 @@
       "key": "test › reuses a same-sized volume texture",
       "line": 846,
       "registeredAt": "2026-12-07T01:56:19.356184647+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies snapshot texture is cached for identical dimensions and recreated on resize.",
+      "file": "site/js/wgpu-readback.test.js",
+      "format": "junit-xml",
+      "key": "test › reuses matching snapshot textures and reallocates when canvas resizes",
+      "line": 54,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
     {
@@ -55338,6 +55626,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies settleDemoRtGi runs the expected number of convergence frames for software, hardware, and URL overrides.",
+      "file": "site/js/wgpu-gi-demo.test.js",
+      "format": "junit-xml",
+      "key": "test › runs convergence frames based on adapter kind, alreadyRendered, and giFrames override",
+      "line": 90,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Convolves events, simulates Balloon-Windkessel, and confirms stiff artery doubles pulse pressure.",
       "file": "site/integration/hemodynamics-wasm.test.js",
       "format": "junit-xml",
@@ -55398,6 +55695,15 @@
       "key": "test › runs fixed-seed reference mode and returns linear float HDR and RGBA8 outputs",
       "line": 166,
       "registeredAt": "2026-12-17T16:20:12Z",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies WebGpuGiEngine.create, full WGPT upload, WGRF refit, probe + ReSTIR + SVGF dispatch, timestamp readback, and destroy.",
+      "file": "site/js/wgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › runs full upload, incremental refit, probe and denoiser passes, and timestamp telemetry",
+      "line": 394,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
     {
@@ -55833,6 +56139,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies selectGiResolution keeps native resolution below the pixel cap and scales proportionally above it.",
+      "file": "site/js/wgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › selects native GI resolution within cap and downscales ultra-wide canvases",
+      "line": 276,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Selects HERO_SLUGS in canonical display order from the full site manifest.",
       "file": "site/js/home/featured.test.js",
       "format": "junit-xml",
@@ -55999,7 +56314,7 @@
       "file": "site/integration/realism-capture.test.js",
       "format": "junit-xml",
       "key": "test › serves static files over localhost and returns 404 for missing routes",
-      "line": 82,
+      "line": 90,
       "registeredAt": "2026-12-17T16:20:12Z",
       "runner": "node"
     },
@@ -57615,6 +57930,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies canvas RGBA readback swizzles bgra8unorm into RGBA8 and passes rgba8unorm through unchanged.",
+      "file": "site/js/wgpu-readback.test.js",
+      "format": "junit-xml",
+      "key": "test › swizzles bgra8unorm canvas readbacks into RGBA8 and preserves rgba8unorm",
+      "line": 109,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Syncing to a state without a breeze (another preset picked from the URL) returns the slider to unset.",
       "file": "site/demos/physics/components/breeze-control.test.js",
       "format": "junit-xml",
@@ -58015,7 +58339,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › throws RangeError on short readout buffers",
-      "line": 52,
+      "line": 53,
       "registeredAt": "2026-12-09T22:41:02.315275160+00:00",
       "runner": "node"
     },
@@ -58195,7 +58519,7 @@
       "file": "site/js/indirect-bridge.test.js",
       "format": "junit-xml",
       "key": "test › throws on an error status from the bridge",
-      "line": 177,
+      "line": 187,
       "registeredAt": "2026-12-07T01:56:19.355585308+00:00",
       "runner": "node"
     },
@@ -58476,6 +58800,15 @@
       "key": "test › tolerates missing DOM elements",
       "line": 100,
       "registeredAt": "2026-12-09T23:15:00.880758137+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies tonemapAgxLinearRgb maps black to zero, preserves monotonic luminance, and outputs opaque sRGB RGBA bytes.",
+      "file": "site/integration/webgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › tonemaps exposed linear RGB with the engine AgX filmic curve",
+      "line": 52,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
     {
@@ -59172,6 +59505,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies full and refit uploads respect forceProbes and enabled flags on WebGPU executors.",
+      "file": "site/js/wgpu-gi-demo.test.js",
+      "format": "junit-xml",
+      "key": "test › uploads full or refit trace packets on WebGPU and disables RT GI when overridden",
+      "line": 47,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Uploads meshes and textures only when sim.meshVersion advances.",
       "file": "site/demos/aurora/controller.test.js",
       "format": "junit-xml",
@@ -59532,6 +59874,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies compileValidatedModule returns compiled modules and throws detailed errors on WGSL compilation failures.",
+      "file": "site/js/wgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › validates WGSL shader module compilation",
+      "line": 299,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Wraps verified WASM exports and routes all eval and live API calls cleanly.",
       "file": "site/js/engines/sky.test.js",
       "format": "junit-xml",
@@ -59554,7 +59905,7 @@
       "file": "site/integration/realism-capture.test.js",
       "format": "junit-xml",
       "key": "test › validates captureDemoGpuFrame renderWebGpuReference and executeWebGpuReferenceInPage",
-      "line": 138,
+      "line": 146,
       "registeredAt": "2026-12-17T16:20:12Z",
       "runner": "node"
     },
@@ -59601,6 +59952,15 @@
       "key": "test › verifies air.frag and motes.frag compile and match shadow_cascades.rs quadrant selection",
       "line": 560,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies all four plan GI scenarios plus compact WGRF BVH refit and timestamp-query telemetry in real headless Chromium Dawn.",
+      "file": "site/integration/webgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › verifies ceiling bounce, red sofa bleed, moving lamp refit, and glossy floor reflections",
+      "line": 77,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
     {
@@ -66967,7 +67327,7 @@
       "file": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "format": "cargo",
       "key": "trace::gpu_pack::tests::f64_to_f32_bound_widens_conservatively",
-      "line": 562,
+      "line": 632,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
       "runner": "cargo"
     },
@@ -66976,7 +67336,7 @@
       "file": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "format": "cargo",
       "key": "trace::gpu_pack::tests::pack_empty_scene_emits_valid_sentinel_sections",
-      "line": 511,
+      "line": 581,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
       "runner": "cargo"
     },
@@ -66985,7 +67345,7 @@
       "file": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "format": "cargo",
       "key": "trace::gpu_pack::tests::pack_scene_camera_f32_encodes_camera_and_sky",
-      "line": 583,
+      "line": 653,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
       "runner": "cargo"
     },
@@ -66994,8 +67354,17 @@
       "file": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "format": "cargo",
       "key": "trace::gpu_pack::tests::pack_trace_scene_is_deterministic_and_aligned",
-      "line": 478,
+      "line": 548,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies pack_trace_scene_refit writes aligned WGRF delta headers and refitted BVH nodes matching CPU ray intersections after moving geometry.",
+      "file": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+      "format": "cargo",
+      "key": "trace::gpu_pack::tests::pack_trace_scene_refit_is_compact_and_matches_moved_rays",
+      "line": 682,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "cargo"
     },
     {
@@ -67003,8 +67372,44 @@
       "file": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "format": "cargo",
       "key": "trace::gpu_pack::tests::packed_bvh_matches_cpu_trace_scene_intersect",
-      "line": 524,
+      "line": 594,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "LiveGpuScene emits WGPT on initial pack, compact 16-byte-aligned WGRF on motion/light refits, and falls back to WGPT when node visibility changes.",
+      "file": "crates/simbiguity-render/src/trace/live_gpu.rs",
+      "format": "cargo",
+      "key": "trace::live_gpu::tests::live_gpu_scene_packs_full_refits_in_place_and_rebuilds_on_topology_change",
+      "line": 110,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Hiding a node changes triangle topology, so refit_from_scene falls back to a full rebuild and returns false.",
+      "file": "crates/simbiguity-render/src/trace/refit.rs",
+      "format": "cargo",
+      "key": "trace::refit::tests::refit_from_scene_rebuilds_when_topology_changes",
+      "line": 201,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Refitting after moving a node and light updates BVH intersection hits and light coordinates in-place and returns true.",
+      "file": "crates/simbiguity-render/src/trace/refit.rs",
+      "format": "cargo",
+      "key": "trace::refit::tests::refit_from_scene_updates_moved_geometry_and_lights_in_place",
+      "line": 168,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Calling update_lights_from_scene directly refreshes lights, sky radiance, and camera EV100 in-place without rebuilding BVH geometry.",
+      "file": "crates/simbiguity-render/src/trace/refit.rs",
+      "format": "cargo",
+      "key": "trace::refit::tests::update_lights_from_scene_refreshes_lights_sky_and_ev100",
+      "line": 216,
+      "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "cargo"
     },
     {

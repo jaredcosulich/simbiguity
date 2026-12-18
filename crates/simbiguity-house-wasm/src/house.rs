@@ -19,8 +19,8 @@ use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_render::frame::screen_pixels;
 use simbiguity_render::portals::view_frustum;
 use simbiguity_render::{
-    encode_frame_culled, AutoExposure, CommandBuffer, FirstPersonCamera, FrameBuf, Look, Mesh,
-    NodeId, OrbitCamera, Ray, Scene, Texture, Visibility,
+    encode_frame_culled, AutoExposure, CommandBuffer, FirstPersonCamera, FrameBuf, LiveGpuScene,
+    Look, Mesh, NodeId, OrbitCamera, Ray, Scene, Texture, Visibility,
 };
 
 pub use crate::house_scene::{house_scene, HouseLayout};
@@ -69,6 +69,8 @@ pub struct HouseView {
     pub(crate) out: CommandBuffer,
     bindings_json: Vec<u8>,
     saved_surface_detail: Vec<(f32, f32, u8)>,
+    pub(crate) live_gpu: Option<LiveGpuScene>,
+    pub(crate) trace_pack: Vec<u8>,
 }
 
 impl Default for HouseView {
@@ -119,6 +121,8 @@ impl HouseView {
             out: CommandBuffer::new(),
             bindings_json,
             saved_surface_detail: Vec::new(),
+            live_gpu: None,
+            trace_pack: Vec::new(),
         };
         v.update_visibility(16.0 / 10.0);
         v.update_autofocus(0.0);
@@ -210,7 +214,7 @@ impl HouseView {
 
     /// Shows the map-only nodes (tiles, player marker, lit doorways) in
     /// the map view and hides them while walking.
-    fn set_map_extras(&mut self, map: bool) {
+    pub(crate) fn set_map_extras(&mut self, map: bool) {
         for &n in &self.layout.tiles {
             self.scene.node_mut(n).visible = map;
         }
@@ -424,7 +428,10 @@ fn fmt_u32(prefix: &str, mut n: u32) -> String {
     out
 }
 
-fn with(h: u32, f: impl FnOnce(&mut HouseView, &mut [f64; HOUSE_READOUT_COUNT]) -> i32) -> i32 {
+pub(crate) fn with(
+    h: u32,
+    f: impl FnOnce(&mut HouseView, &mut [f64; HOUSE_READOUT_COUNT]) -> i32,
+) -> i32 {
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
         match (h as usize)
@@ -759,6 +766,11 @@ pub extern "C" fn house_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
 pub extern "C" fn house_texture_pixels_len(h: u32, i: u32) -> i32 {
     with_texture(h, i, |t| t.pixels.len() as i32)
 }
+
+pub use crate::house_trace::{
+    house_trace_scene_pack, house_trace_scene_pack_len, house_trace_scene_pack_ptr,
+    house_trace_scene_refit,
+};
 
 /// Runs `f` with a shared reference to live house view handle `h`.
 pub(crate) fn with_view_ref<R>(h: u32, f: impl FnOnce(&HouseView) -> R) -> Option<R> {

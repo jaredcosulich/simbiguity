@@ -21,6 +21,8 @@ import {
   createPipelineLayouts,
   getOrCompileModule,
 } from "./wgpu-pipelines.js";
+import { readWgpuCanvasRgba, readWgpuPreTonemapHdr } from "./wgpu-readback.js";
+import { setExecutorRtGiEnabled, uploadExecutorTraceScene } from "./wgpu-restir-gi.js";
 import {
   createNeutralResources,
   createSharedSamplers,
@@ -166,6 +168,16 @@ function initExecutorResources(exec, canvas, adapter, device, sources, options) 
   exec.screenDepthView = null;
   exec.screenDepthW = 0;
   exec.screenDepthH = 0;
+  exec.giEngine = null;
+  exec.giEnginePromise = null;
+  exec.rtGiEnabled = true;
+  exec.lastPreTonemapTargetId = null;
+  exec.lastLitHdrTargetId = null;
+  exec._canvasReadback = false;
+  exec.canvasSnapTex = null;
+  exec.canvasSnapW = 0;
+  exec.canvasSnapH = 0;
+  globalThis.__simbiguityLastExecutor = exec;
 
   exec.hasTimestampQuery = Boolean(device.features?.has?.("timestamp-query"));
   exec.timestampQuerySet = null;
@@ -191,6 +203,7 @@ function initExecutorResources(exec, canvas, adapter, device, sources, options) 
     boundMesh: null,
     boundTextures: exec.neutral.neutral.map((e) => e.view),
     passViews: [null, null, null, null, null],
+    passTargetIds: [null, null, null, null, null],
     shadowArrayView: exec.neutral.shadowArray.view,
     shadowCubeViews: [
       exec.neutral.shadowCube.view,
@@ -239,6 +252,7 @@ function destroyExecutorResources(exec) {
   }
   for (const b of [
     exec.screenDepthTex,
+    exec.canvasSnapTex,
     exec.uniformBuffer,
     exec.instanceBuffer,
     exec.timestampQuerySet,
@@ -247,7 +261,12 @@ function destroyExecutorResources(exec) {
   ]) {
     b?.destroy?.();
   }
+  exec.giEngine?.destroy?.();
+  exec.giEngine = null;
   exec.neutral?.destroy?.();
+  if (globalThis.__simbiguityLastExecutor === exec) {
+    globalThis.__simbiguityLastExecutor = null;
+  }
   exec.meshes.clear();
   exec.textures.clear();
   exec.volumes.clear();
@@ -300,11 +319,14 @@ function runExecutorFrame(exec, words) {
     encoder: exec.device.createCommandEncoder(),
     pass: null,
     passSpec: null,
+    screenTexture: null,
     screenView: null,
     drawCount: 0,
     instanceFloatCursor: 0,
     hasOps: false,
     timestampWritten: false,
+    velocityRendered: false,
+    giTs: null,
   };
   for (const c of cmds) dispatchWgpuCommand(exec, frame, c);
   flushFrameEncoder(exec, frame, false);
@@ -369,11 +391,7 @@ export class WebGPUExecutor {
     replaceWgpuTexture(this, id, createWgpuMipChainTexture(this.device, mips, srgb));
   }
 
-  /**
-   * Attaches a GPU-resident `GPUTexture` (e.g. written by a WGSL compute shader
-   * on the same `device`) directly to texture slot `id` with zero CPU readback.
-   * Ownership remains with the caller; `destroy()` will not destroy external textures.
-   */
+  /** Attaches a GPU-resident `GPUTexture` directly to slot `id` with zero CPU readback. */
   attachExternalTexture(id, texture, view = null, width = 0, height = 0, srgb = false) {
     const old = this.textures.get(id);
     if (old && !old.external) old.texture?.destroy?.();
@@ -387,25 +405,16 @@ export class WebGPUExecutor {
     });
   }
 
-  /** Detaches an external GPU texture from slot `id` without destroying it. */
   detachExternalTexture(id) {
     const old = this.textures.get(id);
-    if (old && old.external) {
-      this.textures.delete(id);
-    }
+    if (old?.external) this.textures.delete(id);
   }
 
-  /** Returns whether texture slot `id` is currently backed by an external GPU texture. */
-  hasExternalTexture(id) {
-    return Boolean(this.textures.get(id)?.external);
-  }
+  hasExternalTexture(id) { return Boolean(this.textures.get(id)?.external); }
 
   /** Compatibility timer view mirroring `WebGL2Executor.gpuTimer` for paced demos. */
   get gpuTimer() {
-    return {
-      busy: () => false,
-      lastMs: () => this.lastMeasuredGpuMs,
-    };
+    return { busy: () => false, lastMs: () => this.lastMeasuredGpuMs };
   }
 
   /** Uploads (or refreshes in place) 3D density volume `id`. */
@@ -416,6 +425,14 @@ export class WebGPUExecutor {
 
   /** Polls the latest completed GPU frame time in milliseconds, or `null`. */
   lastGpuMs() { return this.lastMeasuredGpuMs; }
+  uploadTraceScene(bytes, options = {}) { return uploadExecutorTraceScene(this, bytes, options); }
+  setRtGiEnabled(enabled) { setExecutorRtGiEnabled(this, enabled); }
+  isRtGiFrameActive() { return Boolean(this.rtGiEnabled && this.giEngine?.hasScene); }
+  lastGiGpuMs() { return this.giEngine?.lastGiGpuMs ?? null; }
+  lastGiStageMs() { return this.giEngine?.lastStageMs ?? null; }
+  enableReadback(enabled = true) { this._canvasReadback = Boolean(enabled); }
+  readPreTonemapHdr(targetId = this.lastPreTonemapTargetId) { return readWgpuPreTonemapHdr(this, targetId); }
+  readCanvasRgba() { return readWgpuCanvasRgba(this); }
 
   startTimestampReadback() {
     startExecutorTimestampReadback(this);

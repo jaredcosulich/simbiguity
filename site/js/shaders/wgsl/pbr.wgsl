@@ -1493,6 +1493,7 @@ fn fs_main(in: FsIn) -> FragOut {
   let fv = eval_fresnel(f0, nv, filmV);
 
   let baked = u.u_bakedParams.x > 0.5;
+  let rtGi = !baked && u.u_meta1.w > 1.5;
   let bakedUseLm = baked && u.u_bakedParams.y > 0.5 && in.v_uv2.x >= 0.0;
   let probed = !baked && probe_covers(in.v_world);
   let useSkyIbl = !baked && u.u_skySh6.w > 0.5 && (!probed || u.u_skyIblParams.w > 0.5);
@@ -1518,7 +1519,7 @@ fn fs_main(in: FsIn) -> FragOut {
   var spec: vec3<f32>;
   var coatFc = 0.0;
   var diffF = fv;
-  if (baked || probed || useSkyIbl || hasLiveRefl) {
+  if (baked || probed || useSkyIbl || hasLiveRefl || rtGi) {
     var baseSpec: vec3<f32>;
     if (u.u_film.x > 0.5) {
       baseSpec = select(
@@ -1544,30 +1545,34 @@ fn fs_main(in: FsIn) -> FragOut {
     spec = fv;
   }
 
-  var diffuseIndirect = (1.0 - diffF) * color * (1.0 - metallic) * (1.0 - transmission) * irradiance * ao / PI;
+  var diffRefl = (1.0 - diffF) * color * (1.0 - metallic) * (1.0 - transmission) * ao;
   if (snowCov > 0.0) {
-    diffuseIndirect += vec3<f32>(0.07, 0.13, 0.22) * color * snowCov * irradiance * ao / PI;
+    diffRefl += vec3<f32>(0.07, 0.13, 0.22) * color * snowCov * ao;
   }
+  var diffuseIndirect = diffRefl * irradiance / PI;
 
   let sheenColor = clamp(u.u_sheen.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
   let sheenMax = max(sheenColor.r, max(sheenColor.g, sheenColor.b));
   if (sheenMax > 0.0) {
     let sr = clamp(sheenRough, MIN_ROUGHNESS, 1.0);
-    let eS = select(sheen_albedo_approx(nv, sr), charlie_directional_albedo(nv, sr), baked);
+    let eS = select(sheen_albedo_approx(nv, sr), charlie_directional_albedo(nv, sr), baked || rtGi);
     let atten = clamp(1.0 - sheenMax * eS, 0.0, 1.0);
+    diffRefl = diffRefl * atten + sheenColor * eS;
     diffuseIndirect = diffuseIndirect * atten + sheenColor * eS * irradiance / PI;
     spec *= atten;
   }
-  if (!baked && !probed && !useSkyIbl && !hasLiveRefl && u.u_coat.x > 0.0) {
+  if (!baked && !probed && !useSkyIbl && !hasLiveRefl && !rtGi && u.u_coat.x > 0.0) {
     coatFc = schlick_f(vec3<f32>(DIELECTRIC_F0), nv).x * clamp(u.u_coat.x, 0.0, 1.0);
     spec = spec * (1.0 - coatFc) + vec3<f32>(coatFc);
   }
   if (coatFc > 0.0) {
+    diffRefl *= (1.0 - coatFc);
     diffuseIndirect *= (1.0 - coatFc);
   }
 
   let isSss = u.u_subsurface.w != 0.0 && u.u_color.a >= 1.0;
   let split = !isSss && u.u_gi.x > 0.5 && u.u_color.a >= 1.0;
+  let rtSplit = rtGi && !isSss && u.u_color.a >= 1.0;
   var specEnv = irradiance / PI;
   if (!split) {
     let reflDir = reflect(-v, n);
@@ -1588,10 +1593,10 @@ fn fs_main(in: FsIn) -> FragOut {
       }
     }
   }
-  let specHoriz = select(horizon_occlusion(dot(reflect(-v, n), nGeom)), 1.0, split);
+  let specHoriz = select(horizon_occlusion(dot(reflect(-v, n), nGeom)), 1.0, split || rtSplit);
   let specOcc = specular_occlusion(nv, ao, r);
   let specIndirect = spec * specOcc * specHoriz * specEnv;
-  var nits = select(select(diffuseIndirect + specIndirect, specIndirect, isSss), vec3<f32>(0.0), split);
+  var nits = select(select(diffuseIndirect + specIndirect, specIndirect, isSss), vec3<f32>(0.0), split || rtSplit);
   var sssDiffNits = select(vec3<f32>(0.0), diffuseIndirect, isSss);
 
   let frontDist = length(in.v_world - u.u_eye.xyz);
@@ -1752,8 +1757,17 @@ fn fs_main(in: FsIn) -> FragOut {
     let hdrOut = min(light, vec3<f32>(60000.0));
     out.o_color = vec4<f32>(select(srgb(light), hdrOut, u_linearOut() > 0.5), u.u_color.a);
     out.o_emissive = vec4<f32>(min(glow, vec3<f32>(60000.0)), 1.0);
-    out.o_surface = select(vec4<f32>(0.0), vec4<f32>(spec, r), split);
-    out.o_indirect = select(vec4<f32>(0.0), vec4<f32>(diffuseIndirect * expVal, 1.0), split);
+    if (split) {
+      out.o_surface = vec4<f32>(spec, r);
+      out.o_indirect = vec4<f32>(select(diffuseIndirect * expVal, diffRefl, rtGi), 1.0);
+    } else if (rtSplit) {
+      // SSS-enabled scene with WebGPU RT GI: encode roughness < 0.5 in alpha so sss.wgsl keeps non-SSS pixels unblurred.
+      out.o_surface = vec4<f32>(spec, clamp(r, MIN_ROUGHNESS, 1.0) * 0.45);
+      out.o_indirect = vec4<f32>(diffRefl, 0.0);
+    } else {
+      out.o_surface = vec4<f32>(0.0);
+      out.o_indirect = vec4<f32>(0.0);
+    }
   }
   return out;
 }

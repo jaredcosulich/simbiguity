@@ -272,6 +272,8 @@ export function createPipelineLayouts(device) {
       tex(7, F, "float", "2d"),                // t_skyIbl
       tex(8, F, "float", "3d"),                // t_gradingLut
       tex(9, F, "float", "2d"),                // t_reflProbes
+      tex(10, F, "float", "2d"),               // t_rtDiffuse (ReSTIR GI denoised E/PI)
+      tex(11, F, "float", "2d"),               // t_rtSpec (RT glossy reflections)
     ],
     air: [
       tex(0, F, "unfilterable-float", "2d"),   // t_src2 (depth)
@@ -359,6 +361,10 @@ export function getOrCreatePipeline(exec, programId, targetSpec, state) {
   if (programId < 0 || programId >= WGSL_PROGRAMS.length) {
     throw new CommandBufferError(`unknown program ${programId}`);
   }
+  const isShadowPass =
+    (programId === 8 || programId === 29) &&
+    Boolean(state.boundTarget?.array || state.boundTarget?.cube);
+  const effectiveCull = isShadowPass ? 2 : state.cullMode;
   const key = buildPipelineKey(
     programId,
     targetSpec.colorFormat,
@@ -367,7 +373,7 @@ export function getOrCreatePipeline(exec, programId, targetSpec, state) {
     state.blendMode,
     state.depthTest,
     state.depthWrite,
-    state.cullMode,
+    effectiveCull,
   );
   let pipeline = exec.pipelines.get(key);
   if (pipeline) return pipeline;
@@ -396,7 +402,7 @@ export function getOrCreatePipeline(exec, programId, targetSpec, state) {
     primitive: {
       topology: "triangle-list",
       frontFace: "ccw",
-      cullMode: cullForMode(state.cullMode),
+      cullMode: cullForMode(effectiveCull),
     },
   };
   if (targetSpec.hasDepth) {

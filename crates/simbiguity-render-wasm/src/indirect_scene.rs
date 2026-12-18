@@ -87,13 +87,20 @@ pub const BULB_LIT: [f32; 3] = [1.0, 0.82, 0.55];
 /// …and when dark.
 pub const BULB_DARK: [f32; 3] = [0.06, 0.05, 0.04];
 
-/// The Foyer and what [`crate::indirect::IndirectView`] needs to animate it.
+/// The Foyer (or Sofa studio) and what [`crate::indirect::IndirectView`] needs to animate it.
 #[derive(Debug, Clone)]
 pub struct Foyer {
     /// Everything drawable, with the probes.
     pub scene: Scene,
     /// The chandelier's bulbs, whose colour follows the filament.
     pub bulbs: Vec<NodeId>,
+    /// Fixture nodes belonging to the primary movable lamp, paired with their
+    /// original transforms so sliding the lamp moves both geometry and light.
+    pub lamp_nodes: Vec<(NodeId, Mat4)>,
+    /// Base world-space position of light 0 (the movable chandelier / pendant).
+    pub lamp_base: Vec3,
+    /// Nominal output (lumens) of light 0 when fully on.
+    pub lamp_lumens: f64,
 }
 
 struct Builder {
@@ -337,27 +344,34 @@ pub fn foyer() -> Foyer {
     // below the brass, so the arms shade the ceiling (as a real
     // chandelier's do) rather than throwing streaks across the walls.
     let c = CHANDELIER_AT;
-    b.slab(
+    let mut lamp_nodes = Vec::new();
+    let rod = b.slab(
         Vec3::new(c.x - 0.015, c.y + 0.12, c.z - 0.015),
         Vec3::new(c.x + 0.015, h, c.z + 0.015),
         brass,
     );
-    b.slab(
+    lamp_nodes.push((rod, b.s.nodes[rod.0].transform));
+    let arm_x = b.slab(
         Vec3::new(c.x - 0.45, c.y + 0.10, c.z - 0.02),
         Vec3::new(c.x + 0.45, c.y + 0.12, c.z + 0.02),
         brass,
     );
-    b.slab(
+    lamp_nodes.push((arm_x, b.s.nodes[arm_x.0].transform));
+    let arm_z = b.slab(
         Vec3::new(c.x - 0.02, c.y + 0.10, c.z - 0.45),
         Vec3::new(c.x + 0.02, c.y + 0.12, c.z + 0.45),
         brass,
     );
+    lamp_nodes.push((arm_z, b.s.nodes[arm_z.0].transform));
     let mut bulbs = Vec::new();
     for k in 0..6 {
         let a = k as f64 * core::f64::consts::PI / 3.0;
         let (sa, ca) = simbiguity_math::float::sin_cos(a);
         let p = c + Vec3::new(0.42 * ca, 0.16, 0.42 * sa);
-        bulbs.push(b.s.add_node(bulb, Mat4::translation(p), lamp_glass(BULB_LIT)));
+        let xf = Mat4::translation(p);
+        let id = b.s.add_node(bulb, xf, lamp_glass(BULB_LIT));
+        bulbs.push(id);
+        lamp_nodes.push((id, xf));
     }
     // The hall lamp's shade.
     let hl = HALL_LAMP_AT;
@@ -390,8 +404,16 @@ pub fn foyer() -> Foyer {
     }
     s.probes = Some(foyer_probes());
     Look::realistic().apply_to_scene(&mut s);
-    Foyer { scene: s, bulbs }
+    Foyer {
+        scene: s,
+        bulbs,
+        lamp_nodes,
+        lamp_base: CHANDELIER_AT,
+        lamp_lumens: CHANDELIER_LUMENS,
+    }
 }
+
+pub use crate::indirect_sofa::sofa_studio;
 
 #[cfg(test)]
 mod tests {

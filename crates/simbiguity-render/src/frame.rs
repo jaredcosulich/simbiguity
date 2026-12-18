@@ -540,47 +540,6 @@ fn encode_inner(
         Some(p) => {
             let bloom = scene.post.tone == Tone::Filmic || glows;
             let mut source = enc.encode_sss_blur_pass(p, has_sss);
-            if let (true, Some(inv)) = (gi, inv_view_proj) {
-                source = enc.gi_passes(p, inv);
-            }
-            if let Some(inv) = inv_view_proj {
-                source = enc.encode_cloud_passes(p, drawn_vp, inv, buf, source);
-            }
-            if let (true, Some(inv)) = (air, inv_view_proj) {
-                p.air_begin(enc.out);
-                enc.use_program(Program::Air);
-                let air_far = if active_atmos.is_some() {
-                    scene.medium.far.max(8_000.0)
-                } else {
-                    scene.medium.far
-                };
-                let mut froxels = Froxels::new(w, h, air_far);
-                if active_atmos.is_some() && !scene.medium.is_active() {
-                    froxels.slices = 16;
-                }
-                enc.out
-                    .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
-                for (slot, v) in Uniform::AIR
-                    .iter()
-                    .zip(scene.medium.uniforms(&froxels).iter())
-                {
-                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
-                }
-                let atmos_u =
-                    active_atmos.map_or([[0.0; 4]; ATMOS_UNIFORM_COUNT], |a| a.uniforms(origin.y));
-                for (slot, v) in Uniform::ATMOS.iter().zip(atmos_u.iter()) {
-                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
-                }
-                p.air_march_pass(enc.out);
-
-                enc.use_program(Program::AirApply);
-                enc.out
-                    .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
-                for (slot, v) in Uniform::ATMOS.iter().zip(atmos_u.iter()) {
-                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
-                }
-                source = p.air_apply_pass(source, enc.out);
-            }
             let cam = scene.post.camera;
             let cam_active = cam.enabled && scene.post.tone == Tone::Filmic;
             let depth_proj = if let Some(inv_f64) = inv_view_proj_f64 {
@@ -669,6 +628,47 @@ fn encode_inner(
                     }
                 }
                 enc.program = None;
+            }
+            if let (true, Some(inv)) = (gi, inv_view_proj) {
+                source = enc.gi_passes(p, inv);
+            }
+            if let Some(inv) = inv_view_proj {
+                source = enc.encode_cloud_passes(p, drawn_vp, inv, buf, source);
+            }
+            if let (true, Some(inv)) = (air, inv_view_proj) {
+                p.air_begin(enc.out);
+                enc.use_program(Program::Air);
+                let air_far = if active_atmos.is_some() {
+                    scene.medium.far.max(8_000.0)
+                } else {
+                    scene.medium.far
+                };
+                let mut froxels = Froxels::new(w, h, air_far);
+                if active_atmos.is_some() && !scene.medium.is_active() {
+                    froxels.slices = 16;
+                }
+                enc.out
+                    .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+                for (slot, v) in Uniform::AIR
+                    .iter()
+                    .zip(scene.medium.uniforms(&froxels).iter())
+                {
+                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
+                }
+                let atmos_u =
+                    active_atmos.map_or([[0.0; 4]; ATMOS_UNIFORM_COUNT], |a| a.uniforms(origin.y));
+                for (slot, v) in Uniform::ATMOS.iter().zip(atmos_u.iter()) {
+                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
+                }
+                p.air_march_pass(enc.out);
+
+                enc.use_program(Program::AirApply);
+                enc.out
+                    .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+                for (slot, v) in Uniform::ATMOS.iter().zip(atmos_u.iter()) {
+                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
+                }
+                source = p.air_apply_pass(source, enc.out);
             }
             if run_motion {
                 source =

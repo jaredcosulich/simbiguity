@@ -17,9 +17,13 @@ import {
 } from "./wgpu-texture-pack.js";
 
 const TEX_USAGE_SAMPLE = () =>
-  globalThis.GPUTextureUsage.TEXTURE_BINDING | globalThis.GPUTextureUsage.COPY_DST;
+  globalThis.GPUTextureUsage.TEXTURE_BINDING |
+  globalThis.GPUTextureUsage.COPY_DST |
+  (globalThis.GPUTextureUsage.COPY_SRC ?? 0);
 const TEX_USAGE_RENDER = () =>
-  globalThis.GPUTextureUsage.RENDER_ATTACHMENT | globalThis.GPUTextureUsage.TEXTURE_BINDING;
+  globalThis.GPUTextureUsage.RENDER_ATTACHMENT |
+  globalThis.GPUTextureUsage.TEXTURE_BINDING |
+  (globalThis.GPUTextureUsage.COPY_SRC ?? 0);
 
 function createUploadedBuffer(device, typedArray, usage) {
   const byteLength = typedArray.byteLength;

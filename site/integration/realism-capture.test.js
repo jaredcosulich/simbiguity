@@ -44,6 +44,10 @@ describe("realism GPU capture harness helpers", () => {
       buildDemoCaptureUrl("http://127.0.0.1:8080", "house", ""),
       "http://127.0.0.1:8080/demos/house/?embed",
     );
+    assert.equal(
+      buildDemoCaptureUrl("http://127.0.0.1:8080", "house", "", "webgpu"),
+      "http://127.0.0.1:8080/demos/house/?embed&webgpu=1",
+    );
   });
 
   // parseCaptureCliArgs parses defaults, explicit capture/reference flags, and rejects unknown flags.
@@ -56,6 +60,10 @@ describe("realism GPU capture harness helpers", () => {
     assert.equal(def.samples, 1024);
     assert.equal(def.settleFrames, 8);
     assert.equal(def.stabilityFrames, 3);
+    assert.equal(def.renderer, "webgl2");
+
+    const wgpu = parseCaptureCliArgs(["capture-demo", "--slug", "house", "--renderer", "webgpu"]);
+    assert.equal(wgpu.renderer, "webgpu");
 
     const ref = parseCaptureCliArgs([
       "render-reference",

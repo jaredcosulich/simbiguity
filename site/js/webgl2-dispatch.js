@@ -168,17 +168,28 @@ export function dispatchCommand(exec, passPrograms, c) {
     case "cloudDetail": exec.cloudDetail = uploadCloudDetailAtlas(gl, exec.cloudDetail, c); break;
     case "blend": setBlend(gl, c.mode); break;
     case "depth": setDepth(gl, c.test, c.write); break;
-    case "cull": setCull(gl, c.mode); break;
+    case "cull": exec.cullMode = c.mode; setCull(gl, c.mode); break;
     case "target": exec.ensureTarget(c); break;
-    case "bindTarget": exec.bindTarget(c.id === null ? null : exec.getTarget(c.id)); break;
+    case "bindTarget":
+      if (exec._shadowUnculled) { exec._shadowUnculled = false; setCull(gl, exec.cullMode ?? 0); }
+      exec.bindTarget(c.id === null ? null : exec.getTarget(c.id));
+      break;
     case "bindTexture":
       if (exec.currentId === 7 && c.unit === 0 && c.attachment === 0) {
         exec.lastPreTonemapTargetId = c.target;
       }
       bindPassTexture(gl, exec.getTarget(c.target), c.unit, c.attachment, c.target);
       break;
-    case "cubeFace": exec.bound = attachCubeFace(gl, exec.getTarget(c.target), c.target, c.face); break;
-    case "shadowLayer": exec.bound = attachShadowLayer(gl, exec.getTarget(c.target), c.target, c.layer); break;
+    case "cubeFace":
+      exec._shadowUnculled = true;
+      setCull(gl, 2);
+      exec.bound = attachCubeFace(gl, exec.getTarget(c.target), c.target, c.face);
+      break;
+    case "shadowLayer":
+      exec._shadowUnculled = true;
+      setCull(gl, 2);
+      exec.bound = attachShadowLayer(gl, exec.getTarget(c.target), c.target, c.layer);
+      break;
     case "shadow": bindShadowTarget(gl, exec.getTarget(c.target), c.slot, c.target); break;
     case "volume": bindUploadedVolume(gl, exec.volumes, c.id); break;
     case "projector": bindUploadedTexture(gl, exec.textures, c.id, PROJECTOR_UNIT); break;

@@ -68,4 +68,22 @@ describe("shader texture budget", () => {
     const pbrCount = wgslTextures(readFileSync(join(WGSL_SHADERS, "pbr.wgsl"), "utf8")).length;
     assert.ok(pbrCount <= GUARANTEED_UNITS, `expected pbr.wgsl to use <= ${GUARANTEED_UNITS} textures, got ${pbrCount}`);
   });
+
+  // Verifies ReSTIR GI and SVGF denoiser compute shaders stay within WebGPU core 1.0 storage-buffer and storage-texture budgets.
+  it("keeps restir_gi and denoise compute shaders within WebGPU core 1.0 limits", () => {
+    const restir = readFileSync(join(WGSL_SHADERS, "restir_gi.wgsl"), "utf8");
+    const denoise = readFileSync(join(WGSL_SHADERS, "denoise.wgsl"), "utf8");
+    assert.ok(restir.includes("fn probe_trace("));
+    assert.ok(restir.includes("fn restir_initial("));
+    assert.ok(restir.includes("fn restir_temporal("));
+    assert.ok(restir.includes("fn restir_spatial("));
+    assert.ok(denoise.includes("fn denoise_temporal("));
+    assert.ok(denoise.includes("fn denoise_atrous("));
+    const storageTexCount = (src) =>
+      [...src.matchAll(/var\s+\w+\s*:\s*texture_storage_2d</g)].length;
+    assert.ok(storageTexCount(denoise) <= 4, "denoise.wgsl must use <= 4 storage textures");
+    const group0StorageCount = (src) =>
+      [...src.matchAll(/@group\(0\)\s+@binding\(\d+\)\s+var<storage/g)].length;
+    assert.ok(group0StorageCount(restir) <= 6, "restir_gi.wgsl group 0 must leave storage slots for group 1");
+  });
 });

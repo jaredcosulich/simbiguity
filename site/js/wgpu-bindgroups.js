@@ -36,6 +36,8 @@ export function buildGroup1BindGroup(exec, programId, passSpec = null) {
     ? new Set([...(passSpec.colorViews ?? []), ...(passSpec.depthView ? [passSpec.depthView] : [])])
     : null;
   const safe = (view, fallback) => (!view || (active && active.has(view)) ? fallback : view);
+  const probeView =
+    (exec.isRtGiFrameActive?.() && exec.giEngine?.activeProbeEntry?.view) || exec.probes.view;
   let views;
   if (family === "pbr") {
     const heightView = programId === 21 && exec.terrain ? exec.terrain.view : s.heightView;
@@ -53,7 +55,7 @@ export function buildGroup1BindGroup(exec, programId, passSpec = null) {
       safe(s.projView, n.whiteLin.view),
       safe(s.essLutView, n.whiteLin.view),
       safe(s.fresnelLutView, n.whiteLin.view),
-      exec.probes.view,
+      probeView,
       exec.skyIbl ? exec.skyIbl.view : n.zeroFloat2d.view,
       exec.reflProbes ? exec.reflProbes.view : n.zeroFloat2d.view,
     ];
@@ -64,11 +66,13 @@ export function buildGroup1BindGroup(exec, programId, passSpec = null) {
       safe(s.passViews[2], n.depthOne.view),
       safe(s.passViews[3], n.zeroFloat2d.view),
       safe(s.passViews[4], n.zeroFloat2d.view),
-      exec.probes.view,
+      probeView,
       exec.bakedAtlas.view,
       exec.skyIbl ? exec.skyIbl.view : n.zeroFloat2d.view,
       exec.gradingLut ? exec.gradingLut.view : n.identityLut3d.view,
       exec.reflProbes ? exec.reflProbes.view : n.zeroFloat2d.view,
+      safe(exec.giEngine?.denoisedDiffuseView, n.zeroFloat2d.view),
+      safe(exec.giEngine?.denoisedSpecView, n.zeroFloat2d.view),
     ];
   } else if (family === "air") {
     views = [
@@ -125,6 +129,7 @@ export function recordWgpuDraw(exec, frame, openPassFn, mode, cmd) {
     spec.width,
     spec.height,
     s.viewport,
+    exec.isRtGiFrameActive?.() ? 2.0 : 1.0,
   );
 
   pass.setPipeline(pipeline);

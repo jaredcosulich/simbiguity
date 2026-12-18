@@ -12,6 +12,7 @@ import {
   readFlagshipTextures,
   readFlagshipTraceCamera,
   readFlagshipTraceScene,
+  readFlagshipTraceSceneRefit,
 } from "./flagship-bridge-io.js";
 
 /** `f64`s in the readouts buffer (FLAGSHIP_READOUT_COUNT in flagship.rs). */
@@ -166,6 +167,11 @@ export function flagshipClass(w, check) {
     /** Packs the active room's `TraceScene` into a deterministic `WGPT` `Uint8Array`. */
     packTraceScene() {
       return readFlagshipTraceScene(w, check, this.handle);
+    }
+
+    /** Refits the active room's GPU BVH/lights in-place into a compact `WGRF` packet. */
+    refitTraceScene() {
+      return readFlagshipTraceSceneRefit(w, check, this.handle);
     }
 
     /** Packs the 28-float camera & environment block for WebGPU Photo Mode. */

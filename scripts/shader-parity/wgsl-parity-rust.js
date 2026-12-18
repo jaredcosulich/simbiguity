@@ -296,6 +296,7 @@ async function renderWgslCompositeParityInPage(cfg) {
         src0.view, src1.view, neutral.depthOne.view, neutral.zeroFloat2d.view, neutral.zeroFloat2d.view,
         neutral.zeroFloat2d.view, neutral.zeroFloat2dArray.view, neutral.zeroFloat2d.view, lut3d.view,
         neutral.zeroFloat2d.view,
+        neutral.zeroFloat2d.view, neutral.zeroFloat2d.view,
       ].map((resource, binding) => ({ binding, resource })),
     });
     const bank = new Float32Array(UNIFORM_STRIDE_BYTES / 4);

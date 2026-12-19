@@ -29,11 +29,27 @@ jobs:
       - name: Ensure Chromium for WebGL2 shader parity
         run: |
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser || true)"
-          if [ -z "$CHROME_BIN" ]; then
-            npx --yes playwright install chromium
-          else
+          if [ -n "$CHROME_BIN" ]; then
             echo "CHROME_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
           fi
+          PW_DIR="${RUNNER_TEMP}/playwright-deps"
+          mkdir -p "$PW_DIR"
+          npm --prefix "$PW_DIR" install --no-save playwright
+          "$PW_DIR/node_modules/.bin/playwright" install chromium
+          sudo mkdir -p /usr/lib/node_modules
+          sudo ln -sfn "$PW_DIR/node_modules/playwright" /usr/lib/node_modules/playwright
+          echo "NODE_PATH=$PW_DIR/node_modules" >> "$GITHUB_ENV"
+          NODE_PATH="$PW_DIR/node_modules" node -e '
+            const { chromium } = require("playwright");
+            (async () => {
+              const b = await chromium.launch({
+                headless: true,
+                args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+              });
+              console.log("Playwright Chromium OK:", b.version());
+              await b.close();
+            })().catch((e) => { console.error(e); process.exit(1); });
+          '
       - name: Check all
         env:
           SHADOW_PARITY_REQUIRED: "1"

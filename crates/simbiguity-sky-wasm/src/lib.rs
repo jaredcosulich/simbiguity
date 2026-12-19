@@ -462,10 +462,15 @@ pub extern "C" fn sky_fingerprint() -> u64 {
 mod tests {
     use super::*;
 
+    /// Serialises unit tests that share the single-threaded WASM `OUT_BUF` /
+    /// `LAST_ERROR` statics when `cargo test` runs them in parallel on native.
+    static ABI_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     /// The ABI version export reports version 1 and equilibrium calls populate
     /// the output buffer with finite lunar, solar and total heights.
     #[test]
     fn sky_tides_equilibrium_writes_valid_buffer() {
+        let _guard = ABI_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         assert_eq!(sky_abi_version(), 1);
         let len = sky_tides_equilibrium(2025, 3, 14, 12.0, 0.0, 0.0);
         assert_eq!(len, 9);
@@ -482,6 +487,7 @@ mod tests {
     /// larger equatorial range than high-latitude range near an equatorial moon.
     #[test]
     fn sky_tides_bulge_ring_reports_equator_vs_high_latitude() {
+        let _guard = ABI_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let len = sky_tides_equilibrium_bulge_ring(2025, 3, 14, 12.0, 65.0, 72);
         assert_eq!(len, 9 + 72 * 5);
         unsafe {
@@ -496,6 +502,7 @@ mod tests {
     /// all three bundled NOAA stations and rejects invalid indices cleanly.
     #[test]
     fn sky_tides_station_predict_and_constituents_cover_all_stations() {
+        let _guard = ABI_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         for idx in 0..=2 {
             let len = sky_tides_station_predict(idx, 2025, 7, 1, 12.0, 72.0, 1.0);
             assert!(len > 150, "station {idx} buffer too short: {len}");
@@ -512,6 +519,7 @@ mod tests {
     /// valid Smoky Mountains midnight and rejects invalid dates or places.
     #[test]
     fn sky_night_sky_writes_ten_values_and_validates() {
+        let _guard = ABI_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let len = sky_night_sky(2025, 6, 12, 3.5, 35.65, -83.53);
         assert_eq!(len, 10);
         unsafe {

@@ -10,6 +10,12 @@ import { EnergyChart } from './components/energy-chart.js';
 import { startPhysicsLoop } from './loop.js';
 
 export async function setupUI() {
+    if (document.body?.dataset) document.body.dataset.ready = 'false';
+    const loadingBadge = document.createElement('p');
+    loadingBadge.textContent = 'Loading…';
+    loadingBadge.style.cssText = 'position:fixed;bottom:8px;right:12px;margin:0;font-size:12px;opacity:0.7;pointer-events:none;';
+    document.body.appendChild(loadingBadge);
+
     document.body.appendChild(PhysicsHeader());
     const mainEl = document.createElement('main');
     document.body.appendChild(mainEl);
@@ -39,7 +45,7 @@ export async function setupUI() {
     mainEl.appendChild(EnergyChart());
 
     const { World } = await loadPhysics(new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url));
-    const executor = await WebGL2Executor.create(canvas.getContext('webgl2'));
+    const executor = await WebGL2Executor.create(canvas.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true }));
 
     let physics = null;
 
@@ -72,6 +78,10 @@ export async function setupUI() {
         executor,
         canvas,
         () => state,
-        readouts
+        readouts,
+        () => {
+            loadingBadge.remove();
+            if (document.body?.dataset) document.body.dataset.ready = 'true';
+        }
     );
 }

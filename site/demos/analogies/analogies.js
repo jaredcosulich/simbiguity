@@ -4,9 +4,11 @@ import { loadCircuitsView } from "../../js/engines/circuits-view.js";
 import { Integrator, loadPhysics } from "../../js/engines/physics.js";
 import { createMeshUploader } from "../physics/mesh-upload.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { flushAndAwaitFence } from "../../js/gl-pace.js";
 import { MAGIC, VERSION } from "../../js/command-decode.js";
 import { parseState, formatState, DEFAULT_STATE } from "./state.js";
 import { PARAM_LIMITS, getPhysicsParams, getCircuitParams, getDerived } from "./mapping.js";
+import { createAnalogiesLoop, stepAnalogiesOscillators } from "./loop.js";
 import { buildLayout } from "../circuit-lab/experiments.js";
 
 const $ = id => document.getElementById(id);
@@ -81,7 +83,7 @@ function createAnalogiesRlcBoard(Circuit3D, circWasm, circExecutor, cp) {
   return circuit3D;
 }
 
-function drawAnalogiesPlot(circuit, circWasmCore, plotExecutor, width, height) {
+async function drawAnalogiesPlot(circuit, circWasmCore, plotExecutor, width, height) {
   circuit.plotDraw(width, height, -1.0, 1.0);
   const count = circWasmCore.circuits_plot_mesh_count(circuit.handle);
   for (let i = 0; i < count; i++) {
@@ -93,12 +95,18 @@ function drawAnalogiesPlot(circuit, circWasmCore, plotExecutor, width, height) {
   }
   const plotCmds = new Uint32Array(circWasmCore.memory.buffer, circWasmCore.circuits_plot_commands_ptr(circuit.handle), circWasmCore.circuits_plot_commands_len(circuit.handle));
   if (!plotExecutor.current) {
-    plotExecutor.execute(new Uint32Array([MAGIC, VERSION, 3 | (1 << 8), 0]));
+    await plotExecutor.executePaced(new Uint32Array([MAGIC, VERSION, 3 | (1 << 8), 0]));
   }
-  plotExecutor.execute(plotCmds);
+  await plotExecutor.executePaced(plotCmds);
 }
 
 async function main() {
+  if (document.body?.dataset) document.body.dataset.ready = "false";
+  const loadingBadge = document.createElement("p");
+  loadingBadge.textContent = "Loading…";
+  loadingBadge.style.cssText = "position:fixed;bottom:8px;right:12px;margin:0;font-size:12px;opacity:0.7;pointer-events:none;";
+  document.body.appendChild(loadingBadge);
+
   const physCanvas = $("view-phys");
   const circCanvas = $("view-circ");
   const plotCanvas = $("view-plot");
@@ -170,53 +178,56 @@ async function main() {
     circuit3D = createAnalogiesRlcBoard(Circuit3D, circWasm, circExecutor, cp);
   }
 
-  function syncSimulationParams() {
-    const p = getPhysicsParams(currentState);
-    physics.setDrivenOscillatorOmega(p.omega);
-    physics.setDrivenOscillatorC(p.c);
-    // mass and stiffness can't be easily mutated in standard physics wrapper, 
-    // but the plan says "one set of sliders drives both". If they change M or K, 
-    // we need to re-init. Let's just re-init for simplicity when they change M, K, or anything.
-    initEngines();
-  }
-
-  initEngines();
-
   // Loop
   const dt = 1e-4;
   const frameDt = 1/60;
   const stepsPerFrame = Math.floor(frameDt / dt);
 
-  function frame() {
-    for (let i = 0; i < stepsPerFrame; i++) {
-      physics.step(dt);
-      circuit.step(dt);
-      circuit3D.advance(dt);
+  const loop = createAnalogiesLoop({
+    step() {
+      stepAnalogiesOscillators({
+        physics,
+        circuit,
+        circuit3D,
+        cp: getCircuitParams(currentState),
+        dt,
+        steps: stepsPerFrame,
+      });
+    },
+    async renderPhysics() {
+      const physCmds = physics.encode(physCanvas.width, physCanvas.height);
+      physUploader.sync(physics);
+      await physExecutor.executePaced(physCmds);
+      await flushAndAwaitFence(physGl);
+    },
+    async renderCircuit() {
+      const cmds = circuit3D.frame(circCanvas.width, circCanvas.height);
+      await circExecutor.executePaced(cmds);
+      await flushAndAwaitFence(circGl);
+    },
+    async renderPlot() {
+      await drawAnalogiesPlot(circuit, circWasmCore, plotExecutor, plotCanvas.width, plotCanvas.height);
+      await flushAndAwaitFence(plotGl);
+    },
+    onFirstFrame() {
+      loadingBadge.remove();
+      if (document.body?.dataset) document.body.dataset.ready = "true";
+    },
+  });
 
-      const x = physics.positions()[3]; 
-      
-      const results = circuit.step(dt).parts;
-      const vC = results[3 * 4]; 
-      const cp = getCircuitParams(currentState);
-      const q = cp.c * vC;
-
-      circuit.plotPush(x);
-      circuit.plotPush2(q);
-    }
-
-    const physCmds = physics.encode(physCanvas.width, physCanvas.height);
-    physUploader.sync(physics);
-    physExecutor.execute(physCmds, physics.meshCount, physics);
-
-    const cmds = circuit3D.frame(circCanvas.width, circCanvas.height);
-    circExecutor.execute(cmds);
-
-    drawAnalogiesPlot(circuit, circWasmCore, plotExecutor, plotCanvas.width, plotCanvas.height);
-
-    requestAnimationFrame(frame);
+  function syncSimulationParams() {
+    loop.invalidate();
+    const p = getPhysicsParams(currentState);
+    physics.setDrivenOscillatorOmega(p.omega);
+    physics.setDrivenOscillatorC(p.c);
+    // mass and stiffness can't be easily mutated in standard physics wrapper,
+    // but the plan says "one set of sliders drives both". If they change M or K,
+    // we need to re-init. Let's just re-init for simplicity when they change M, K, or anything.
+    initEngines();
   }
 
-  requestAnimationFrame(frame);
+  initEngines();
+  loop.start();
 }
 
 boot(main);

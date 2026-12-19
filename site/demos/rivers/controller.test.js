@@ -238,4 +238,51 @@ describe("createRiversController", () => {
     ctrl.dispose();
     assert.ok(cleared > 0);
   });
+
+  // createRiversController uses executePaced asynchronously and clears Loading status before marking ready
+  it("paces frames asynchronously when executor provides executePaced", async () => {
+    const api = makeFakeApi();
+    const paced = [];
+    const exec = {
+      uploadMesh() {},
+      uploadTexture() {},
+      async executePaced(words) {
+        paced.push(words.length);
+        return true;
+      },
+    };
+    let scheduledFn = null;
+    const win = {
+      devicePixelRatio: 1,
+      location: { hash: "#scene=dam-break" },
+      history: { replaceState() {} },
+      setTimeout(fn) {
+        scheduledFn = fn;
+        return 7;
+      },
+      clearTimeout() {},
+    };
+    const canvas = {
+      clientWidth: 640,
+      clientHeight: 480,
+      width: 640,
+      height: 480,
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 640, height: 480 }),
+    };
+
+    const ctrl = createRiversController({ canvas, api, exec, doc, win });
+    ctrl.build();
+    assert.equal(doc.body.dataset.ready, "false");
+    assert.equal(doc.getElementById("status").textContent, "Loading…");
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(paced.length, 1);
+    assert.equal(doc.body.dataset.ready, "true");
+    assert.equal(doc.getElementById("status").textContent, "");
+    assert.equal(typeof scheduledFn, "function");
+
+    scheduledFn();
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(paced.length, 2);
+    ctrl.dispose();
+  });
 });

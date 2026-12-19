@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import * as assert from "node:assert";
 import { getPhysicsParams, getCircuitParams } from "./mapping.js";
+import { createAnalogiesLoop, stepAnalogiesOscillators } from "./loop.js";
 
 // Verified test behavior
 test("mapping.js is exact and invertible", () => {
@@ -13,4 +14,96 @@ test("mapping.js is exact and invertible", () => {
     assert.equal(cp.l, 2);
     assert.equal(cp.r, 0.5);
     assert.equal(cp.c, 1/50);
+});
+
+// Verified test behavior
+test("stepAnalogiesOscillators advances physics and circuit once per substep and 3D board once per frame", () => {
+    const calls = { physics: 0, circuit: 0, circuit3D: 0, circuit3DDt: 0 };
+    const plottedX = [];
+    const plottedQ = [];
+    const physics = {
+        step(dt) { calls.physics += 1; assert.equal(dt, 1e-4); },
+        positions() { return [0, 0, 0, 0.25 * calls.physics]; },
+    };
+    const circuit = {
+        step(dt) {
+            calls.circuit += 1;
+            assert.equal(dt, 1e-4);
+            const parts = new Float64Array(16);
+            parts[3 * 4] = 2.0 * calls.circuit;
+            return { parts };
+        },
+        plotPush(x) { plottedX.push(x); },
+        plotPush2(q) { plottedQ.push(q); },
+    };
+    const circuit3D = {
+        advance(dt) { calls.circuit3D += 1; calls.circuit3DDt += dt; },
+    };
+
+    stepAnalogiesOscillators({ physics, circuit, circuit3D, cp: { c: 0.01 }, dt: 1e-4, steps: 4 });
+
+    assert.equal(calls.physics, 4);
+    assert.equal(calls.circuit, 4);
+    assert.equal(calls.circuit3D, 1);
+    assert.ok(Math.abs(calls.circuit3DDt - 4e-4) < 1e-12);
+    assert.deepEqual(plottedX, [0.25, 0.5, 0.75, 1.0]);
+    assert.deepEqual(plottedQ, [0.02, 0.04, 0.06, 0.08]);
+});
+
+// Verified test behavior
+test("createAnalogiesLoop paces canvases across macrotasks and honors invalidate and stop", async () => {
+    const events = [];
+    const scheduled = [];
+    const cancelled = [];
+    let nextId = 1;
+    let invalidateOnPhysics = false;
+    let firstFrameCalls = 0;
+
+    const loop = createAnalogiesLoop({
+        step() { events.push("step"); },
+        async renderPhysics() {
+            events.push("phys");
+            if (invalidateOnPhysics) {
+                invalidateOnPhysics = false;
+                loop.invalidate();
+            }
+        },
+        async renderCircuit() { events.push("circ"); },
+        async renderPlot() { events.push("plot"); },
+        onFirstFrame() { firstFrameCalls += 1; },
+        async yieldTurn() { events.push("yield"); },
+        scheduleFrame(fn) {
+            const id = nextId++;
+            scheduled.push({ id, fn });
+            return id;
+        },
+        cancelFrame(id) { cancelled.push(id); },
+    });
+
+    assert.equal(await loop.runOneFrame(), false);
+    loop.start();
+    loop.start();
+    assert.equal(scheduled.length, 1);
+
+    const ok1 = await loop.runOneFrame();
+    assert.equal(ok1, true);
+    assert.equal(firstFrameCalls, 1);
+    assert.deepEqual(events, ["step", "yield", "phys", "yield", "circ", "yield", "plot", "yield"]);
+    assert.equal(scheduled.length, 2);
+
+    const ok1b = await loop.runOneFrame();
+    assert.equal(ok1b, true);
+    assert.equal(firstFrameCalls, 1);
+    assert.equal(scheduled.length, 3);
+
+    events.length = 0;
+    invalidateOnPhysics = true;
+    const ok2 = await loop.runOneFrame();
+    assert.equal(ok2, false);
+    assert.deepEqual(events, ["step", "yield", "phys", "yield"]);
+    assert.equal(scheduled.length, 4);
+
+    loop.stop();
+    assert.deepEqual(cancelled, [4]);
+    assert.equal(await loop.runOneFrame(), false);
 });

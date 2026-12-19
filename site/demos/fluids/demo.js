@@ -4,6 +4,7 @@
 import { boot } from "../../js/boot.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { loadFluids } from "../../js/engines/fluids.js";
+import { flushAndAwaitFence } from "../../js/gl-pace.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { readoutTextFor } from "./format.js";
@@ -38,6 +39,9 @@ async function main() {
   let dye0 = null;
   let warmLeft = 0;
   let lastStepMs = null;
+  let buildGen = 0;
+  let tickActive = false;
+  const yieldTurn = () => new Promise((r) => setTimeout(r, 0));
 
   const tabs = new Tabs((view) => go({ view, warm: 0, swirl: false }));
   const sceneCopy = new SceneCopy();
@@ -66,6 +70,8 @@ async function main() {
   controls.setDebugBand(opts.debugBand);
 
   function build() {
+    buildGen += 1;
+    const gen = buildGen;
     sim?.free();
     const tank = state.view === "tank";
     const pool = POOL_VIEWS.includes(state.view);
@@ -86,14 +92,29 @@ async function main() {
     // once: a few seconds of 3D smoke is a few seconds of work.
     warmLeft = warmSteps(state.warm, sim.dt());
     lastStepMs = null;
-    document.body.dataset.ready = String(warmLeft === 0);
+    document.body.dataset.ready = "false";
     sceneCopy.show(state.view);
     tabs.show(state.view);
     owed = 0;
-    draw();
+    if (warmLeft === 0) {
+      void draw().then(() => {
+        if (gen === buildGen && warmLeft === 0) document.body.dataset.ready = "true";
+      });
+    } else {
+      updateReadouts();
+    }
   }
 
-  function draw() {
+  function updateReadouts() {
+    if (!sim) return;
+    const pool = POOL_VIEWS.includes(state.view);
+    const perf = { iterations: sim.lastIterations(), stepMs: lastStepMs };
+    readouts.show(readoutTextFor(state.view, sim.readouts(), pool, dye0, perf));
+  }
+
+  async function draw() {
+    if (!sim) return;
+    const gen = buildGen;
     if (isPixelView(state.view)) {
       sim.draw(tankCanvas);
     } else {
@@ -104,37 +125,51 @@ async function main() {
       }
       const [nx, ny, nz] = sim.volumeDims();
       exec.uploadVolume(0, nx, ny, nz, sim.volume());
-      exec.execute(sim.frame(w, h));
+      const cmds = sim.frame(w, h);
+      await exec.executePaced(cmds);
+      if (gen !== buildGen) return;
+      await flushAndAwaitFence(gl);
+      if (gen !== buildGen) return;
     }
-    const pool = POOL_VIEWS.includes(state.view);
-    const perf = { iterations: sim.lastIterations(), stepMs: lastStepMs };
-    readouts.show(readoutTextFor(state.view, sim.readouts(), pool, dye0, perf));
+    updateReadouts();
   }
 
-  function tick(now) {
-    if (warmLeft > 0) {
-      const start = performance.now();
-      let ran = 0;
-      while (warmLeft > 0 && performance.now() - start < WARM_BUDGET_MS) {
-        sim.advance(1);
-        warmLeft -= 1;
-        ran += 1;
+  async function tick(now) {
+    if (tickActive) return;
+    tickActive = true;
+    const gen = buildGen;
+    try {
+      if (warmLeft > 0) {
+        const start = performance.now();
+        let ran = 0;
+        while (warmLeft > 0 && performance.now() - start < WARM_BUDGET_MS) {
+          sim.advance(1);
+          warmLeft -= 1;
+          ran += 1;
+        }
+        if (ran > 0) lastStepMs = (performance.now() - start) / ran;
+        if (warmLeft === 0) {
+          await draw();
+          if (gen === buildGen) document.body.dataset.ready = "true";
+        } else {
+          updateReadouts();
+        }
+      } else if (last !== null && !controls.paused) {
+        const due = stepsFor(owed, now - last, sim.dt());
+        owed = due.owed;
+        if (due.steps > 0) {
+          const t0 = performance.now();
+          sim.advance(due.steps);
+          lastStepMs = (performance.now() - t0) / due.steps;
+          await draw();
+        }
       }
-      if (ran > 0) lastStepMs = (performance.now() - start) / ran;
-      draw();
-      if (warmLeft === 0) document.body.dataset.ready = "true";
-    } else if (last !== null && !controls.paused) {
-      const due = stepsFor(owed, now - last, sim.dt());
-      owed = due.owed;
-      if (due.steps > 0) {
-        const t0 = performance.now();
-        sim.advance(due.steps);
-        lastStepMs = (performance.now() - t0) / due.steps;
-        draw();
-      }
+      last = performance.now();
+      await yieldTurn();
+    } finally {
+      tickActive = false;
+      requestAnimationFrame((t) => { void tick(t); });
     }
-    last = now;
-    requestAnimationFrame(tick);
   }
 
   function go(next) {
@@ -159,7 +194,7 @@ async function main() {
   });
 
   build();
-  requestAnimationFrame(tick);
+  requestAnimationFrame((t) => { void tick(t); });
 }
 
 boot(main);
